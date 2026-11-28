@@ -502,7 +502,13 @@ CROQUIS DE TERRAIN (facultatif)
   « Annuler » du croquis les défait aussi après « Fermer ». Dans un
   dossier à projet, un déplacement sur l'état des lieux ne change pas le
   plan d'avant-projet, qui garde ses places, et un déplacement sur
-  l'avant-projet ne change que lui.
+  l'avant-projet ne change que lui. Un toucher sur une étiquette, une
+  bulle ou un texte ouvre sa feuille, qui dit comment il est placé et
+  propose « Replacer », pour une étiquette « Affichée » ou « Masquée »,
+  et, sur l'avant-projet, « Comme l'état des lieux » ; « Masquées (n) »
+  liste les étiquettes masquées, et « ⋯ » replace toutes les étiquettes
+  du plan ou, sur l'avant-projet, reprend les positions de l'état des
+  lieux. Tout se défait par « Annuler » de l'aperçu.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface

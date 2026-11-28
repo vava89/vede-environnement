@@ -1,6 +1,6 @@
-// Aperçu du plan (lecture seule : m168 ; déplacer : m170 ; A5 à A8, A21 et A23 de la conception de l'aperçu), dans Chromium : données
-// fictives, fond fictif de VCroquis.demoDxf(), croquis de démonstration ou dessins construits ici. L'aperçu s'ouvre par le vrai chemin
-// (panneau Sorties, toucher « Aperçu du plan », fin du calcul attendue sur aria-busy). Contrôles :
+// Aperçu du plan (lecture seule : m168 ; déplacer : m170 ; feuille : m172 ; A5 à A8, A21 et A23 de la conception de l'aperçu), dans
+// Chromium : données fictives, fond fictif de VCroquis.demoDxf(), croquis de démonstration ou dessins construits ici. L'aperçu s'ouvre par
+// le vrai chemin (panneau Sorties, toucher « Aperçu du plan », fin du calcul attendue sur aria-busy). Contrôles :
 // a : surcouche (pas une .vc-modal), rôle et nom, titre, focus sur « Fermer », S.pp, bouton en tête de Sorties, calcul signalé par aria-busy ;
 // b : rendu lu par getImageData (pixels sombres dans la boîte d'une étiquette, aucun dans un coin de la zone, hors de la page) ;
 // c : livrable : ordres de la page 1 relevés = ordres que sortie('pdfEdl') ou sortie('pdfAvp') donne au vrai jsPDF (espion du constructeur,
@@ -32,12 +32,19 @@
 //     après « Fermer » ; abandons (second doigt, pointercancel, Échap, fenêtre redimensionnée) ; toast de la première ouverture
 //     (navigateur à part) ; toast de « Replacer toutes les étiquettes » ; constat signé inchangé ; gardes de m168 : glissé de la page hors
 //     de portée des marques, toucher de 3 px à la souris.
+// m : feuille (m172 ; P2, 3e partie ; A7) : voisine de la zone, jamais dedans (la zone garde sa taille) ; un toucher sur une étiquette, une
+//     bulle ou un texte ouvre sa feuille (titre, comment il est placé, du côté opposé à l'élément) ; « Replacer », « Affichée » et « Masquée »,
+//     un pas chacun, que « Annuler » et « Rétablir » de l'aperçu défont et refont ; « Masquées (n) » et sa liste ; « ⋯ » : « Replacer toutes
+//     les étiquettes de ce plan » et « Reprendre les positions de l'état des lieux », après leur dialogue ; dossier à projet (toast du gel
+//     une fois par ouverture, « Comme l'état des lieux ») ; bulle et texte ; fermetures (vide, « × », Échap, changement de plan) et « ‹ › » ;
+//     rien pendant un calcul ou un déplacement ; Tab et focus. i : « ⋯ » est le dernier bouton du tour.
 // Sur e1ce71f (avant m168) : 7/59, les six « aucune erreur dans la console » et la garde « croquis désactivé » ; « jsPDF absent » échoue
 // faute de bouton « Aperçu du plan ». Avant la reprise du parcours (ordre de lecture, vue « × 2 », déplaçable choisi) : 47/59, les douze
 // contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Sur 0e3a9e8 (avant m169) : 61/67 ; des huit contrôles de k, seuls
 // la garde et « aucune erreur dans la console » passent ; après : 67/67. Sur fb184ea (avant m170) : 68/81 ; des quatorze contrôles de
-// l, seuls les deux « aucune erreur dans la console » passent, et (a) échoue sur le sous-titre ; après : 81/81. Ni capture d'écran ni
-// image : les pixels se lisent dans la page.
+// l, seuls les deux « aucune erreur dans la console » passent, et (a) échoue sur le sous-titre ; après : 81/81. Sur a73eea3 (avant m172) :
+// 81/93 ; des douze contrôles de m, seul « aucune erreur dans la console » passe, et i échoue (« ⋯ » est le dernier bouton du tour) ;
+// après : 93/93. Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -893,14 +900,18 @@ async function clavier(){
       for (let k = 0; k < 14; k++){ await p.keyboard.press('Shift+Tab'); vus.push(await p.evaluate(() => window.__ppT.foyer())); }
       const retour = await p.evaluate(() => window.__ppT.foyer());
       await p.keyboard.press('Shift+Tab'); const dernier = await p.evaluate(() => window.__ppT.foyer());
+      /* m172 : « ⋯ » (data-pp="plus") est le dernier bouton du tour (« Masquées (0) », grisé, est sauté) ; Maj+Tab, quatre fois au plus,
+         ramène à « Repères », où Entrée bascule l'état comme avant */
+      let versReperes = 0;
+      while (versReperes < 4 && await p.evaluate(() => window.__ppT.foyer()) !== 'reperes'){ await p.keyboard.press('Shift+Tab'); versReperes++; }
       await p.keyboard.press('Enter'); await C.pause(p, 300);
       const ap = await p.evaluate(() => ({ed: window.__ppT.editeur(), fichiers: window.__fichiers.length, reperes: window.__vcEd.etat.pp && window.__vcEd.etat.pp.reperes}));
       if (ap.reperes) { await p.keyboard.press('Enter'); await C.pause(p, 200); }
       await p.evaluate(() => document.querySelector('.vc').focus());
       const hors = vus.filter(v => /^HORS/.test(v)), dif = Object.keys(av.ed).filter(k => av.ed[k] !== ap.ed[k]);
-      return [m.modal === 'true' && (!m.inert || m.inertes === m.n) && !m.toast && !hors.length && retour === 'fermer' && dernier === 'reperes' && ap.reperes === true && !dif.length && ap.fichiers === av.fichiers,
+      return [m.modal === 'true' && (!m.inert || m.inertes === m.n) && !m.toast && !hors.length && retour === 'fermer' && dernier === 'plus' && ap.reperes === true && !dif.length && ap.fichiers === av.fichiers,
         'aria-modal ' + m.modal + ', inertes ' + m.inertes + '/' + m.n + (m.inert ? '' : ' (inert inconnu)') + ', message inerte ' + m.toast + ' ; ' + (hors.length ? hors.length + ' fois hors de l\'aperçu (' + hors.slice(0, 3).join(', ') + ')' : 'jamais hors de l\'aperçu')
-          + ' ; tour : ' + vus.slice(0, 9).join(' ') + ' ; Maj+Tab depuis « Fermer » : ' + dernier + ' ; Entrée : Repères ' + ap.reperes + ', ' + (dif.length ? 'changé : ' + dif.join(', ') : 'éditeur inchangé') + ', fichiers ' + av.fichiers + ' → ' + ap.fichiers];
+          + ' ; tour : ' + vus.slice(0, 9).join(' ') + ' ; Maj+Tab depuis « Fermer » : ' + dernier + ' (puis ' + versReperes + ' Maj+Tab jusqu\'à « Repères »)' + ' ; Entrée : Repères ' + ap.reperes + ', ' + (dif.length ? 'changé : ' + dif.join(', ') : 'éditeur inchangé') + ', fichiers ' + av.fichiers + ' → ' + ap.fichiers];
     });
     await controle('i : Échap (fenêtre de l\'hôte, echapHote) ferme l\'aperçu, pas l\'éditeur ; le focus revient au bouton « Aperçu du plan » ; plus rien d\'inerte', async () => {
       await p.keyboard.press('Escape');
@@ -1579,6 +1590,482 @@ async function deplacer(){
     erreurs(A, 'l12 : déplacer');
   } finally { await A.fermer(); }
 }
+/* ---------- m : feuille (m172 ; A7) ---------- */
+/* dessin de m, à 1/200, plan non tourné : A (étiquette placée à la main, à gauche de la page), B (posée d'office, à droite), le texte libre
+   X1 ; anomalies manuelles : m1 sur B (observation fictive, bulle posée d'office), m2 sur A (sans observation, bulle placée à la main).
+   o.masque : le regard M, étiquette masquée ; o.projet : le regard projeté Z, étiquette posée d'office (dossier à projet) ; o.paire : P et
+   Q, étiquettes qui se recouvrent (une entrée du parcours) ; o.decal : X1 décalé, et un second texte décalé, X2 ; o.sansAnom : sans
+   anomalie */
+const elM = o => [Rg('A', -5, 0, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', 25, 0, 'Regard fictif B', null),
+  Object.assign({id: 'X1', k: 'tx', x: 10, y: -5, txt: 'Texte fictif', taille: 2.5}, o.decal ? {decal: {dx: 1, dy: 1}} : {})]
+  .concat(o.decal ? [{id: 'X2', k: 'tx', x: 0, y: 5, txt: 'Second texte fictif', taille: 2.5, decal: {dx: 1, dy: 1}}] : [],
+    o.masque ? [Rg('M', 10, 5, 'Regard fictif M')] : [], o.projet ? [Rg('Z', 15, 3, 'Regard projeté fictif', null, 'projet')] : [],
+    o.paire ? [Rg('P', 3, -3, 'Regard fictif P', {dx: 0, dy: 1.5}), Rg('Q', 3.4, -3, 'Regard fictif Q', {dx: 0, dy: 1.5})] : []);
+const anomM = () => [{id: 'm1', objId: 'B', reseau: 'EU', obs: 'Anomalie fictive', preco: '', nc: true, st: 'retenue'},
+  {id: 'm2', objId: 'A', reseau: 'EU', obs: '', preco: '', nc: true, st: 'retenue', bulle: {dx: 1.2, dy: -1.6}}];
+async function poserM(p, o){
+  o = o || {};
+  await C.injecter(p, {el: elM(o), anomManu: o.sansAnom ? [] : anomM(), echelle: 200, mode: 'edl'});
+  await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rot = 0; S.vue.rot = 0; delete S.doc.plans; ed.synchroniser(); ed.redessiner(); });
+  await C.pause(p, 300);
+}
+/* état de la feuille : présente, visible, nom, titre, état, boutons (data-pp, data-v, grisé, aria-pressed, texte), lignes de la liste
+   (texte | puce | aria-pressed), à gauche ; « Masquées (n) » et « ⋯ » (texte, grisé, aria-expanded) ; S.pp.feuille, S.pp.pas ; le focus
+   (foyer), dans la feuille ou sur la surcouche */
+const etatM = p => p.evaluate(() => {
+  const o = document.querySelector('.vc .vc-pp'), f = o && o.querySelector('.vc-pp-feuille'), s = window.__vcEd.etat.pp, a = document.activeElement;
+  const tx = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null;
+  const bt = b => ({pp: b.dataset.pp, v: b.dataset.v === undefined ? null : b.dataset.v, dis: b.disabled, pr: b.getAttribute('aria-pressed'), t: tx(b)});
+  const bm = o && o.querySelector('[data-pp="masquees"]'), bp = o && o.querySelector('[data-pp="plus"]');
+  return {existe: !!f, vu: !!f && !f.hidden, nom: f ? f.getAttribute('aria-label') : null, titre: f ? tx(f.querySelector('.vc-pp-ftitre')) : null,
+    etat: f ? tx(f.querySelector('.vc-pp-fetat')) : null, boutons: f ? Array.from(f.querySelectorAll('button')).map(bt) : [],
+    lignes: f ? Array.from(f.querySelectorAll('.vc-pp-fligne')).map(l => { const b = l.querySelector('button'); return tx(l.querySelector('span')) + '|' + (b ? tx(b) + '|' + b.getAttribute('aria-pressed') : '-'); }) : [],
+    gauche: !!f && f.classList.contains('gauche'), masquees: bm ? {t: tx(bm), dis: bm.disabled, exp: bm.getAttribute('aria-expanded')} : null,
+    plus: bp ? {t: tx(bp), dis: bp.disabled, exp: bp.getAttribute('aria-expanded'), nom: bp.getAttribute('aria-label'), titre: bp.getAttribute('title')} : null,
+    feuille: s && s.feuille ? JSON.parse(JSON.stringify(s.feuille)) : null, pas: s ? s.pas : null, foyer: window.__ppT.foyer(),
+    dansF: !!f && !!a && f.contains(a), surPP: !!o && a === o};
+});
+/* boutons de la feuille, résumés : data-pp/data-v, (grisé), [aria-pressed], texte */
+const resumeM = f => f.boutons.map(b => b.pp + (b.v != null ? '/' + b.v : '') + (b.dis ? '(grisé)' : '') + (b.pr != null ? '[' + b.pr + ']' : '') + (b.t ? ' ' + b.t : '')).join(', ');
+const idM = f => f.feuille && f.feuille.quoi === 'elem' ? f.feuille.id : f.feuille ? f.feuille.quoi : null;
+/* bouton de l'aperçu cliqué s'il existe (sans attendre 30 s qu'il paraisse) */
+async function boutonM(p, pp, v){
+  const sel = '.vc .vc-pp [data-pp="' + pp + '"]' + (v != null ? '[data-v="' + v + '"]' : '');
+  if (!(await p.$(sel))) throw new Error('pas de bouton ' + pp + (v != null ? '/' + v : ''));
+  await p.click(sel, {timeout: 3000});
+}
+/* toucher au centre de la marque (k, id) de la page 1 ; si un autre candidat passe d'abord, un toucher plus tardif au même point prend le
+   suivant (deux fois au plus) ; rend la marque, ou null sans elle. Un point que la feuille ouverte couvre ne se toucherait pas (le doigt
+   tomberait sur la feuille) : la feuille est d'abord fermée par son « × » */
+async function toucherMarque(p, k, id){
+  const m = marqueDe(await marques(p), k, id); if (!m) return null;
+  const q = await pointDe(p, m), cle = k + ':' + id;
+  if (await p.evaluate(([x, y]) => { const f = document.querySelector('.vc .vc-pp-feuille'), e = document.elementFromPoint(x, y); return !!f && !f.hidden && !!e && f.contains(e); }, [q.x, q.y])){
+    await boutonM(p, 'ffermer'); await C.pause(p, 150);
+  }
+  for (let n = 0; n < 3; n++){
+    await toucher(p, q);
+    const c = await p.evaluate(() => { const s = window.__vcEd.etat.pp, mq = s.choix >= 0 ? s.rel.marques[s.choix] : null; return mq ? mq.k + ':' + (mq.k === 'bulle' ? mq.cle : mq.id) : ''; });
+    if (c === cle) break;
+  }
+  return m;
+}
+/* dialogue ouvert par « ⋯ » : titre, texte, boutons ; null sans dialogue (attendu 3 s) */
+async function dialogueM(p){
+  const d = await p.waitForSelector('.vc .vc-modal', {timeout: 3000}).catch(() => null); if (!d) return null;
+  await C.pause(p, 120);
+  return p.evaluate(() => { const m = document.querySelector('.vc .vc-modal'); return m && {titre: m.querySelector('h3').textContent, texte: m.querySelector('p') ? m.querySelector('p').textContent : '',
+    boutons: Array.from(m.querySelectorAll('button')).map(b => b.textContent.trim()), foyer: document.activeElement && m.contains(document.activeElement) ? document.activeElement.textContent.trim() : 'hors du dialogue'}; });
+}
+/* objet trié par clés (comparaison des positions, quel que soit l'ordre des champs) */
+const jsTri = v => v && typeof v === 'object' && !Array.isArray(v) ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + jsTri(v[k])).join(',') + '}' : JSON.stringify(v);
+const T_TOUT = 'Replacer toutes les étiquettes de ce plan ?', T_TOUT_TXT = 'Les étiquettes imprimées sur ce plan sont reposées d\'office, celles placées à la main comprises ; les masquées, les textes et les bulles ne bougent pas. « Annuler » de l\'aperçu le défait.';
+const T_REP = 'Reprendre les positions de l\'état des lieux ?', T_REP_TXT = 'Les étiquettes, les textes et les bulles du plan d\'avant-projet reprennent leur place de l\'état des lieux (les éléments au statut « Projet » gardent la leur) ; l\'échelle ne change pas. « Annuler » de l\'aperçu le défait.';
+const G_REPLACEE = 'Replacée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.', G_REPLACE = 'Replacé sur le plan de l\'état des lieux ; le plan d\'avant-projet garde le sien.';
+const G_MASQUEE = 'Masquée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.', G_AFFICHEE = 'Affichée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.';
+const G_TOUT = 'Étiquettes replacées sur le plan de l\'état des lieux ; le plan d\'avant-projet garde les siennes.';
+const GELS = [G_REPLACEE, G_REPLACE, G_MASQUEE, G_AFFICHEE];
+const gels = L => L.filter(t => GELS.includes(t));
+/* « ⋯ » puis l'action a, confirmée (ok) ou non ; rend le dialogue lu */
+async function plusM(p, a, ok){
+  await boutonM(p, 'plus'); await C.pause(p, 150);
+  await boutonM(p, a);
+  const d = await dialogueM(p); if (!d) return null;
+  await p.click('.vc .vc-modal [data-r="' + (ok ? '1' : '0') + '"]'); await C.pause(p, 250);
+  return d;
+}
+/* plan montré par la puce de plan, calcul fini */
+async function planM(p, mode){
+  await boutonM(p, 'plan', mode);
+  await attendreQue(p, m => window.__vcEd.etat.pp.mode === m && !window.__vcEd.etat.pp.calcul, mode); await attendre(p);
+}
+async function feuille(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await noterToasts(p);
+    await controle('m1 : la feuille (.vc-pp-feuille, role region, cachée) est voisine de la zone dans .vc-pp-milieu, jamais dedans ; le rectangle de la zone est celui de .vc-pp-milieu, inchangé quand la feuille s\'ouvre et se ferme (canevas aussi) ; elle défile, sans touch-action', async () => {
+      await poserM(p); await ouvrirApercu(p);
+      const lire = () => p.evaluate(() => {
+        const o = document.querySelector('.vc .vc-pp'), z = o.querySelector('.vc-pp-zone'), m = o.querySelector('.vc-pp-milieu'), f = o.querySelector('.vc-pp-feuille'), cv = o.querySelector('.vc-pp-cv');
+        const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(v => Math.round(v * 10) / 10); };
+        const cs = f && getComputedStyle(f);
+        return {zone: r(z), milieu: r(m), cv: cv ? [cv.width, cv.height] : null, f: !!f, dansZone: !!f && !!z && z.contains(f), parent: f && f.parentNode ? f.parentNode.className : null,
+          role: f ? f.getAttribute('role') : null, cache: !!f && f.hidden, touch: cs ? cs.touchAction : null, defile: cs ? cs.overflowY : null};
+      });
+      const a = await lire(); if (!a.f) return [false, 'pas de .vc-pp-feuille'];
+      await toucherMarque(p, 'etiq', 'A');
+      const b = await lire();
+      await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const c = await lire(), meme = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+      return [!a.dansZone && a.parent === 'vc-pp-milieu' && a.role === 'region' && a.cache && meme(a.zone, a.milieu) && !b.cache && meme(b.zone, a.zone) && meme(b.cv, a.cv)
+        && c.cache && meme(c.zone, a.zone) && meme(c.cv, a.cv) && b.touch === 'auto' && b.defile === 'auto',
+        JSON.stringify({a, b: {zone: b.zone, cv: b.cv, cache: b.cache, touch: b.touch, defile: b.defile}, c: {zone: c.zone, cv: c.cv, cache: c.cache}})];
+    });
+    await controle('m2 : un toucher sur une étiquette ouvre sa feuille, nommée par son titre : « Étiquette : Regard fictif A », « Placée à la main », « Replacer », « Affichée » ; du côté opposé à l\'élément (à droite pour A ; à gauche pour B, « Posée d\'office », « Replacer » grisé) ; le focus n\'y va pas ; rien d\'écrit', async () => {
+      await fermerApercu(p); await poserM(p); await ouvrirApercu(p);
+      const ko = [], j0 = await docJ(p), e = await etat(p);
+      const cote = async (k, id) => {
+        const m = await toucherMarque(p, k, id); if (!m) return null;
+        const f = await etatM(p), q = await pointDe(p, m), r = await p.evaluate(() => { const f = document.querySelector('.vc .vc-pp-feuille'); if (!f) return null; const b = f.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; });
+        return {f, droite: q.x - e.zone.l > e.zone.w / 2, dessous: !!r && q.x >= r[0] && q.x <= r[1] && q.y >= r[2] && q.y <= r[3]};
+      };
+      const a = await cote('etiq', 'A'); if (!a) return [false, 'pas d\'étiquette de A'];
+      if (!a.f.vu || a.f.titre !== 'Étiquette : Regard fictif A' || a.f.nom !== a.f.titre || a.f.etat !== 'Placée à la main') ko.push('A : ' + JSON.stringify([a.f.vu, a.f.titre, a.f.nom, a.f.etat]));
+      if (resumeM(a.f) !== 'ffermer, replacer Replacer, onoff/A[true] Affichée') ko.push('boutons de A : ' + resumeM(a.f));
+      if (a.droite || a.f.gauche || a.dessous || a.f.dansF || idM(a.f) !== 'etiq:A') ko.push('A : à droite ' + a.droite + ', feuille à gauche ' + a.f.gauche + ', A dessous ' + a.dessous + ', focus dans la feuille ' + a.f.dansF + ', ' + idM(a.f));
+      const b = await cote('etiq', 'B'); if (!b) return [false, ko.concat(['pas d\'étiquette de B']).join(' ; ')];
+      if (b.f.titre !== 'Étiquette : Regard fictif B' || b.f.nom !== b.f.titre || b.f.etat !== 'Posée d\'office' || resumeM(b.f) !== 'ffermer, replacer(grisé) Replacer, onoff/B[true] Affichée') ko.push('B : ' + JSON.stringify([b.f.titre, b.f.etat, resumeM(b.f)]));
+      if (!b.droite || !b.f.gauche || b.dessous || b.f.dansF || idM(b.f) !== 'etiq:B') ko.push('B : à droite ' + b.droite + ', feuille à gauche ' + b.f.gauche + ', B dessous ' + b.dessous + ', focus dans la feuille ' + b.f.dansF + ', ' + idM(b.f));
+      if (await docJ(p) !== j0) ko.push('dossier changé');
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m3 : « Replacer » d\'une étiquette placée à la main : « Posée d\'office » en un pas (e.lab sans main, à l\'échelle du plan), la feuille toujours sur elle ; « Annuler » de l\'aperçu le défait, « Rétablir » le refait ; un second « Replacer » : « L\'étiquette est déjà à sa place d\'office. », aucun pas', async () => {
+      await fermerApercu(p); await poserM(p); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [], l0 = await labDe(p, 'A');
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      await boutonM(p, 'replacer');
+      if (!(await apresLacher(p, 1))) return [false, 'pas non compté (pas ' + (await etatM(p)).pas + ')'];
+      const f1 = await etatM(p), l1 = await labDe(p, 'A');
+      if (f1.titre !== 'Étiquette : Regard fictif A' || f1.etat !== 'Posée d\'office' || idM(f1) !== 'etiq:A') ko.push('après « Replacer » : ' + JSON.stringify([f1.titre, f1.etat, idM(f1)]));
+      if (!l1 || l1.main || l1.off || l1.E !== 200 || typeof l1.dx !== 'number' || typeof l1.dy !== 'number') ko.push('e.lab ' + JSON.stringify(l1));
+      await boutonM(p, 'annuler');
+      if (!(await apresLacher(p, 0))) ko.push('« Annuler » sans effet');
+      const f2 = await etatM(p), l2 = await labDe(p, 'A');
+      if (f2.etat !== 'Placée à la main' || idM(f2) !== 'etiq:A' || jsTri(l2) !== jsTri(l0)) ko.push('après « Annuler » : ' + JSON.stringify([f2.etat, idM(f2), l2]));
+      await boutonM(p, 'refaire');
+      if (!(await apresLacher(p, 1))) ko.push('« Rétablir » sans effet');
+      const f3 = await etatM(p), l3 = await labDe(p, 'A');
+      if (f3.etat !== 'Posée d\'office' || idM(f3) !== 'etiq:A' || jsTri(l3) !== jsTri(l1)) ko.push('après « Rétablir » : ' + JSON.stringify([f3.etat, idM(f3), l3]));
+      const j0 = await docJ(p);
+      await boutonM(p, 'replacer'); await C.pause(p, 400); await attendre(p);
+      const t = await toastsNotes(p), f4 = await etatM(p);
+      if (combien(t, 'L\'étiquette est déjà à sa place d\'office.') !== 1 || f4.pas !== 1 || await docJ(p) !== j0) ko.push('second « Replacer » : toasts ' + JSON.stringify(t) + ', pas ' + f4.pas);
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m4 : la puce « Affichée » masque l\'étiquette, « Masquée » la rend (posée d\'office), un pas chacune ; « Masquées (n) » passe de 0 (grisé) à 1 puis à 0 ; l\'étiquette quitte la page 1 et revient ; la feuille reste sur elle (« Masquée : le PDF ne l\'imprime pas », sans « Replacer »)', async () => {
+      await fermerApercu(p); await poserM(p, {sansAnom: true}); await ouvrirApercu(p);
+      const ko = [], f0 = await etatM(p);
+      if (!f0.masquees || f0.masquees.t !== 'Masquées (0)' || !f0.masquees.dis || f0.masquees.exp !== 'false') return [false, 'au départ : ' + JSON.stringify(f0.masquees)];
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      await boutonM(p, 'onoff', 'A');
+      if (!(await apresLacher(p, 1))) return [false, 'masquer : pas non compté'];
+      const f1 = await etatM(p), M1 = await marques(p), l1 = await labDe(p, 'A');
+      if (marqueDe(M1, 'etiq', 'A')) ko.push('étiquette encore sur la page');
+      if (f1.titre !== 'Étiquette : Regard fictif A' || f1.etat !== 'Masquée : le PDF ne l\'imprime pas' || resumeM(f1) !== 'ffermer, onoff/A[false] Masquée' || idM(f1) !== 'etiq:A') ko.push('masquée : ' + JSON.stringify([f1.titre, f1.etat, resumeM(f1), idM(f1)]));
+      if (f1.masquees.t !== 'Masquées (1)' || f1.masquees.dis) ko.push('« Masquées » : ' + JSON.stringify(f1.masquees));
+      if (jsTri(l1) !== '{"off":true}') ko.push('e.lab ' + JSON.stringify(l1));
+      await boutonM(p, 'onoff', 'A');
+      if (!(await apresLacher(p, 2))) return [false, ko.concat(['afficher : pas non compté']).join(' ; ')];
+      const f2 = await etatM(p), M2 = await marques(p), l2 = await labDe(p, 'A');
+      if (!marqueDe(M2, 'etiq', 'A')) ko.push('étiquette pas revenue');
+      if (f2.etat !== 'Posée d\'office' || resumeM(f2) !== 'ffermer, replacer Replacer, onoff/A[true] Affichée' || idM(f2) !== 'etiq:A') ko.push('affichée : ' + JSON.stringify([f2.etat, resumeM(f2), idM(f2)]));
+      if (f2.masquees.t !== 'Masquées (0)' || !f2.masquees.dis) ko.push('« Masquées » ensuite : ' + JSON.stringify(f2.masquees));
+      if (!l2 || l2.off || l2.main || l2.E !== 200 || typeof l2.dx !== 'number') ko.push('e.lab ensuite ' + JSON.stringify(l2));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m5 : « Masquées (n) » ouvre la liste « Étiquettes masquées » (une ligne par étiquette, puce « Masquée »), focus sur son « × » ; sa puce affiche l\'étiquette en un pas : la ligne reste (« Affichée »), « Masquées (0) » reste actif tant que la liste est ouverte ; un second toucher la ferme ; liste vide (garde) : « Aucune étiquette masquée sur ce plan. »', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true, sansAnom: true}); await ouvrirApercu(p);
+      const ko = [], f0 = await etatM(p);
+      if (!f0.masquees || f0.masquees.t !== 'Masquées (1)' || f0.masquees.dis || f0.masquees.exp !== 'false') return [false, 'au départ : ' + JSON.stringify(f0.masquees)];
+      await boutonM(p, 'masquees'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (!f1.vu || f1.titre !== 'Étiquettes masquées' || f1.nom !== f1.titre || JSON.stringify(f1.lignes) !== '["Regard fictif M|Masquée|false"]' || f1.masquees.exp !== 'true' || f1.foyer !== 'ffermer' || idM(f1) !== 'masquees')
+        ko.push('liste : ' + JSON.stringify([f1.vu, f1.titre, f1.lignes, f1.masquees, f1.foyer, idM(f1)]));
+      await boutonM(p, 'onoff', 'M');
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['puce : pas non compté']).join(' ; ')];
+      const f2 = await etatM(p);
+      if (!marqueDe(await marques(p), 'etiq', 'M')) ko.push('étiquette de M pas affichée');
+      if (JSON.stringify(f2.lignes) !== '["Regard fictif M|Affichée|true"]' || f2.masquees.t !== 'Masquées (0)' || f2.masquees.dis || f2.masquees.exp !== 'true' || idM(f2) !== 'masquees' || f2.foyer !== 'onoff/M')
+        ko.push('après la puce : ' + JSON.stringify([f2.lignes, f2.masquees, idM(f2), f2.foyer]));
+      await boutonM(p, 'masquees'); await C.pause(p, 200);
+      const f3 = await etatM(p);
+      if (f3.vu || f3.feuille || f3.masquees.t !== 'Masquées (0)' || !f3.masquees.dis || f3.masquees.exp !== 'false') ko.push('second toucher : ' + JSON.stringify([f3.vu, f3.feuille, f3.masquees]));
+      await p.evaluate(() => { const b = document.querySelector('.vc .vc-pp [data-pp="masquees"]'); b.disabled = false; b.click(); }); await C.pause(p, 200);
+      const f4 = await etatM(p);
+      if (!f4.vu || f4.etat !== 'Aucune étiquette masquée sur ce plan.' || f4.lignes.length) ko.push('liste vide : ' + JSON.stringify([f4.vu, f4.etat, f4.lignes]));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m6 : « ⋯ » ouvre « Plus d\'actions » (focus sur son « × » ; sur l\'état des lieux, pas de « Reprendre… ») ; « Replacer toutes les étiquettes de ce plan » ferme la feuille et demande (titre, texte, « Annuler », « Replacer ») ; « Annuler » : rien, focus sur « ⋯ » ; « Replacer » : un pas, « Étiquettes replacées sur ce plan. », les étiquettes imprimées reposées d\'office, la masquée, les textes et les bulles inchangés, focus sur « ⋯ » ; une seconde fois : « Les étiquettes de ce plan sont déjà à leur place d\'office. », aucun pas ; « Annuler » de l\'aperçu le défait', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true}); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [], j0 = await docJ(p), avant = await p.evaluate(() => JSON.parse(JSON.stringify(window.__vcEd.etat.doc)));
+      await boutonM(p, 'plus'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (!f1.vu || f1.titre !== 'Plus d\'actions' || f1.nom !== f1.titre || resumeM(f1) !== 'ffermer, replacerTout Replacer toutes les étiquettes de ce plan' || f1.plus.exp !== 'true' || f1.foyer !== 'ffermer'
+        || f1.plus.t !== '⋯' || f1.plus.nom !== 'Plus d\'actions' || f1.plus.titre !== 'Plus d\'actions' || f1.plus.dis) ko.push('« ⋯ » : ' + JSON.stringify([f1.vu, f1.titre, resumeM(f1), f1.plus, f1.foyer]));
+      await boutonM(p, 'replacerTout');
+      const d1 = await dialogueM(p), f2 = await etatM(p);
+      if (!d1 || d1.titre !== T_TOUT || d1.texte !== T_TOUT_TXT || JSON.stringify(d1.boutons) !== '["Annuler","Replacer"]') ko.push('dialogue : ' + JSON.stringify(d1));
+      if (f2.vu || f2.feuille || f2.plus.exp !== 'false') ko.push('feuille pendant le dialogue : ' + JSON.stringify([f2.vu, f2.feuille, f2.plus]));
+      if (d1){ await p.click('.vc .vc-modal [data-r="0"]'); await C.pause(p, 300); }
+      const f3 = await etatM(p);
+      if (await p.$('.vc .vc-modal') || await docJ(p) !== j0 || f3.pas !== 0 || f3.foyer !== 'plus') ko.push('annulé : dossier ' + (await docJ(p) === j0 ? 'inchangé' : 'changé') + ', pas ' + f3.pas + ', focus ' + f3.foyer);
+      const d2 = await plusM(p, 'replacerTout', true);
+      if (!d2 || !(await apresLacher(p, 1))) return [false, ko.concat(['confirmé : pas non compté']).join(' ; ')];
+      const f4 = await etatM(p), t4 = await toastsNotes(p), apres = await p.evaluate(() => JSON.parse(JSON.stringify(window.__vcEd.etat.doc)));
+      const el = (d, id) => d.el.filter(x => x.id === id)[0], lA = el(apres, 'A').lab, lB = el(apres, 'B').lab;
+      if (combien(t4, 'Étiquettes replacées sur ce plan.') !== 1 || f4.foyer !== 'plus') ko.push('confirmé : toasts ' + JSON.stringify(t4) + ', focus ' + f4.foyer);
+      if (!lA || lA.main || lA.E !== 200 || !lB || lB.E !== 200 || jsTri(el(apres, 'M').lab) !== '{"off":true}' || jsTri(el(apres, 'X1')) !== jsTri(el(avant, 'X1')) || jsTri(apres.anomManu) !== jsTri(avant.anomManu))
+        ko.push('confirmé : A ' + JSON.stringify(lA) + ', B ' + JSON.stringify(lB) + ', M ' + JSON.stringify(el(apres, 'M').lab) + ', texte ' + (jsTri(el(apres, 'X1')) === jsTri(el(avant, 'X1')) ? 'inchangé' : 'changé') + ', bulles ' + (jsTri(apres.anomManu) === jsTri(avant.anomManu) ? 'inchangées' : 'changées'));
+      await noterToasts(p);
+      const j1 = await docJ(p), d3 = await plusM(p, 'replacerTout', true); await C.pause(p, 300); await attendre(p);
+      const f5 = await etatM(p), t5 = await toastsNotes(p);
+      if (!d3 || combien(t5, 'Les étiquettes de ce plan sont déjà à leur place d\'office.') !== 1 || f5.pas !== 1 || await docJ(p) !== j1) ko.push('seconde fois : toasts ' + JSON.stringify(t5) + ', pas ' + f5.pas);
+      await boutonM(p, 'annuler');
+      if (!(await apresLacher(p, 0)) || await docJ(p) !== j0) ko.push('« Annuler » de l\'aperçu : dossier ' + (await docJ(p) === j0 ? 'rendu' : 'pas rendu'));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m7 : dossier à projet. État des lieux : ni « Comme l\'état des lieux » ni « Reprendre… » ; la première action de la feuille qui écrit dit le gel, une fois par ouverture (« Replacée… la sienne », « Affichée… », « Masquée… », « Replacé… le sien ») ; l\'avant-projet garde la place gelée ; « Replacer toutes » le dit (« …garde les siennes. ») et l\'a dit pour la suite de l\'ouverture. Avant-projet : rien pour un « Projet » ; « Comme l\'état des lieux » ôte la valeur propre, puis « · comme l\'état des lieux » et grisé ; « Étiquettes replacées sur le plan d\'avant-projet. » ; « Reprendre les positions de l\'état des lieux » (dialogue, un pas, toast ; grisé ensuite)', async () => {
+      await fermerApercu(p); await poserM(p, {projet: true, decal: true, masque: true, paire: true});
+      const ko = [], l0 = await labDe(p, 'A'), b0 = await p.evaluate(() => JSON.parse(JSON.stringify(window.__vcEd.etat.doc.anomManu.filter(a => a.id === 'm2')[0].bulle)));
+      const rouvrir = async () => { await fermerApercu(p); await ouvrirApercu(p); await noterToasts(p); };
+      /* 1re ouverture : « Replacer » de A, puis de la bulle de A */
+      await ouvrirApercu(p); await noterToasts(p);
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      const f1 = await etatM(p);
+      if (f1.boutons.some(b => b.pp === 'commeEdl')) ko.push('« Comme l\'état des lieux » sur l\'état des lieux');
+      await boutonM(p, 'replacer'); if (!(await apresLacher(p, 1))) return [false, ko.concat(['« Replacer » de A : pas non compté']).join(' ; ')];
+      if (!(await toucherMarque(p, 'bulle', 'm2'))) ko.push('pas de bulle m2');
+      else { await boutonM(p, 'replacer'); if (!(await apresLacher(p, 2))) ko.push('« Replacer » de la bulle : pas non compté'); }
+      const t1 = gels(await toastsNotes(p)), P1 = await plansDe(p), av = P1 && P1.avp || {};
+      if (JSON.stringify(t1) !== JSON.stringify([G_REPLACEE])) ko.push('1re ouverture : ' + JSON.stringify(t1));
+      if (jsTri((av.lab || {}).A) !== jsTri(l0) || jsTri((av.bulle || {}).m2) !== jsTri(b0)) ko.push('gel : ' + JSON.stringify(P1));
+      /* 2e : la puce de la liste affiche M, puis celle de A le masque */
+      await rouvrir();
+      await boutonM(p, 'masquees'); await C.pause(p, 200); await boutonM(p, 'onoff', 'M'); if (!(await apresLacher(p, 1))) ko.push('afficher M : pas non compté');
+      if (await toucherMarque(p, 'etiq', 'A')){ await boutonM(p, 'onoff', 'A'); if (!(await apresLacher(p, 2))) ko.push('masquer A : pas non compté'); } else ko.push('pas d\'étiquette de A (2e)');
+      const t2 = gels(await toastsNotes(p));
+      if (JSON.stringify(t2) !== JSON.stringify([G_AFFICHEE])) ko.push('2e ouverture : ' + JSON.stringify(t2));
+      /* 3e : la puce de B le masque */
+      await rouvrir();
+      if (await toucherMarque(p, 'etiq', 'B')){ await boutonM(p, 'onoff', 'B'); if (!(await apresLacher(p, 1))) ko.push('masquer B : pas non compté'); } else ko.push('pas d\'étiquette de B');
+      const t3 = gels(await toastsNotes(p));
+      if (JSON.stringify(t3) !== JSON.stringify([G_MASQUEE])) ko.push('3e ouverture : ' + JSON.stringify(t3));
+      /* 4e : « Replacer toutes » (P et Q, placées à la main), puis « Replacer » du texte X2 */
+      await rouvrir();
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      const f4 = await etatM(p);
+      if (f4.boutons.some(b => b.pp === 'reprendreEdl')) ko.push('« Reprendre… » sur l\'état des lieux');
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      if (!(await plusM(p, 'replacerTout', true)) || !(await apresLacher(p, 1))) ko.push('« Replacer toutes » : pas non compté');
+      if (await toucherMarque(p, 'tx', 'X2')){ await boutonM(p, 'replacer'); if (!(await apresLacher(p, 2))) ko.push('« Replacer » de X2 : pas non compté'); } else ko.push('pas de texte X2');
+      const t4 = await toastsNotes(p);
+      if (combien(t4, G_TOUT) !== 1 || gels(t4).length) ko.push('4e ouverture : ' + JSON.stringify(t4));
+      /* 5e : « Replacer » du texte X1, puis l'avant-projet */
+      await rouvrir();
+      if (await toucherMarque(p, 'tx', 'X1')){ await boutonM(p, 'replacer'); if (!(await apresLacher(p, 1))) ko.push('« Replacer » de X1 : pas non compté'); } else ko.push('pas de texte X1');
+      const t5 = gels(await toastsNotes(p));
+      if (JSON.stringify(t5) !== JSON.stringify([G_REPLACE])) ko.push('5e ouverture : ' + JSON.stringify(t5));
+      await planM(p, 'avp');
+      const f6 = await etatM(p);
+      if (f6.vu || f6.feuille) ko.push('feuille ouverte après le changement de plan');
+      if (await toucherMarque(p, 'etiq', 'Z')){
+        const fz = await etatM(p);
+        if (fz.etat !== 'Posée d\'office' || fz.boutons.some(b => b.pp === 'commeEdl')) ko.push('« Projet » : ' + JSON.stringify([fz.etat, resumeM(fz)]));
+      } else ko.push('pas d\'étiquette de Z sur l\'avant-projet');
+      if (await toucherMarque(p, 'etiq', 'B')){
+        const fb = await etatM(p);
+        if (fb.etat !== 'Posée d\'office' || !fb.boutons.some(b => b.pp === 'commeEdl' && !b.dis)) ko.push('B gelée sur l\'avant-projet : ' + JSON.stringify([fb.etat, resumeM(fb)]));
+        else {
+          await boutonM(p, 'commeEdl');
+          if (!(await apresLacher(p, 2))) ko.push('« Comme l\'état des lieux » : pas non compté');
+          const fc = await etatM(p), Pc = await plansDe(p);
+          if (fc.etat !== 'Masquée : le PDF ne l\'imprime pas · comme l\'état des lieux' || !fc.boutons.some(b => b.pp === 'commeEdl' && b.dis) || idM(fc) !== 'etiq:B' || ((Pc.avp || {}).lab || {}).B !== undefined)
+            ko.push('« Comme l\'état des lieux » : ' + JSON.stringify([fc.etat, resumeM(fc), idM(fc), Pc]));
+        }
+      } else ko.push('pas d\'étiquette de B sur l\'avant-projet');
+      await noterToasts(p);
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      const f7 = await etatM(p), rep = f7.boutons.filter(b => b.pp === 'reprendreEdl')[0];
+      if (!rep || rep.dis || rep.t !== 'Reprendre les positions de l\'état des lieux') ko.push('« ⋯ » de l\'avant-projet : ' + resumeM(f7));
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      if (!(await plusM(p, 'replacerTout', true)) || !(await apresLacher(p, 3))) ko.push('« Replacer toutes » sur l\'avant-projet : pas non compté');
+      const d8 = await plusM(p, 'reprendreEdl', true);
+      if (!d8 || d8.titre !== T_REP || d8.texte !== T_REP_TXT || JSON.stringify(d8.boutons) !== '["Annuler","Reprendre"]') ko.push('dialogue de « Reprendre » : ' + JSON.stringify(d8));
+      if (!(await apresLacher(p, 4))) ko.push('« Reprendre » : pas non compté');
+      const t8 = await toastsNotes(p), P8 = await plansDe(p), f8 = await etatM(p);
+      if (combien(t8, 'Étiquettes replacées sur le plan d\'avant-projet.') !== 1 || combien(t8, 'Positions de l\'état des lieux reprises sur le plan d\'avant-projet.') !== 1 || gels(t8).length) ko.push('toasts de l\'avant-projet : ' + JSON.stringify(t8));
+      if (P8 !== '(absent)' && P8.avp && (P8.avp.lab || P8.avp.bulle)) ko.push('après « Reprendre » : ' + JSON.stringify(P8));
+      if (f8.foyer !== 'plus') ko.push('focus après « Reprendre » : ' + f8.foyer);
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      const f9 = await etatM(p), rep9 = f9.boutons.filter(b => b.pp === 'reprendreEdl')[0];
+      if (!rep9 || !rep9.dis) ko.push('« Reprendre… » pas grisé ensuite : ' + resumeM(f9));
+      if (await toucherMarque(p, 'tx', 'X1')){
+        const fx = await etatM(p);
+        if (fx.etat !== 'À sa place du croquis · comme l\'état des lieux' || !fx.boutons.some(b => b.pp === 'commeEdl' && b.dis)) ko.push('X1 sur l\'avant-projet : ' + JSON.stringify([fx.etat, resumeM(fx)]));
+      } else ko.push('pas de texte X1 sur l\'avant-projet');
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m8 : bulle : « Bulle n : » et son observation (sans observation : « Bulle n »), son état ; « Replacer » grisé si elle est posée d\'office, sinon il la pose d\'office en un pas (grisé ensuite) ; ni puce ni « Comme l\'état des lieux » ; texte : « Texte : Texte fictif », « À sa place du croquis », « Replacer » grisé ; glissé au doigt, la feuille le suit : « Déplacé dans l\'aperçu » ; « Replacer » le remet à son point (e.decal ôté)', async () => {
+      await fermerApercu(p); await poserM(p); await ouvrirApercu(p);
+      const ko = [], M = await marques(p), b1 = marqueDe(M, 'bulle', 'm1'), b2 = marqueDe(M, 'bulle', 'm2');
+      if (!b1 || !b2) return [false, 'bulles ' + !!b1 + ', ' + !!b2];
+      await toucherMarque(p, 'bulle', 'm1');
+      const f1 = await etatM(p);
+      if (f1.titre !== 'Bulle ' + b1.num + ' : Anomalie fictive' || f1.nom !== f1.titre || f1.etat !== 'Posée d\'office' || resumeM(f1) !== 'ffermer, replacer(grisé) Replacer' || idM(f1) !== 'bulle:m1')
+        ko.push('bulle m1 : ' + JSON.stringify([f1.titre, f1.etat, resumeM(f1), idM(f1)]));
+      await toucherMarque(p, 'bulle', 'm2');
+      const f2 = await etatM(p);
+      if (f2.titre !== 'Bulle ' + b2.num || f2.etat !== 'Placée à la main' || resumeM(f2) !== 'ffermer, replacer Replacer' || idM(f2) !== 'bulle:m2') ko.push('bulle m2 : ' + JSON.stringify([f2.titre, f2.etat, resumeM(f2), idM(f2)]));
+      else {
+        await boutonM(p, 'replacer');
+        if (!(await apresLacher(p, 1))) ko.push('« Replacer » de la bulle : pas non compté');
+        const f3 = await etatM(p);
+        if (f3.etat !== 'Posée d\'office' || resumeM(f3) !== 'ffermer, replacer(grisé) Replacer' || idM(f3) !== 'bulle:m2') ko.push('bulle replacée : ' + JSON.stringify([f3.etat, resumeM(f3), idM(f3)]));
+      }
+      const tx = await toucherMarque(p, 'tx', 'X1'); if (!tx) return [false, ko.concat(['pas de texte']).join(' ; ')];
+      const f4 = await etatM(p);
+      if (f4.titre !== 'Texte : Texte fictif' || f4.etat !== 'À sa place du croquis' || resumeM(f4) !== 'ffermer, replacer(grisé) Replacer' || idM(f4) !== 'tx:X1') ko.push('texte : ' + JSON.stringify([f4.titre, f4.etat, resumeM(f4), idM(f4)]));
+      const pas0 = (await etatM(p)).pas, c = cibleDans(marqueDe(await marques(p), 'tx', 'X1'), [[15, 10], [-15, 10], [15, -10], [-15, -10], [25, 0], [-25, 0]]);
+      if (!c) return [false, ko.concat(['pas de cible pour le texte']).join(' ; ')];
+      await glisserVers(p, marqueDe(await marques(p), 'tx', 'X1'), c);
+      if (!(await apresLacher(p, pas0 + 1))) return [false, ko.concat(['glissé du texte non suivi']).join(' ; ')];
+      const f5 = await etatM(p);
+      if (f5.etat !== 'Déplacé dans l\'aperçu' || resumeM(f5) !== 'ffermer, replacer Replacer' || idM(f5) !== 'tx:X1') ko.push('texte déplacé : ' + JSON.stringify([f5.etat, resumeM(f5), idM(f5)]));
+      await boutonM(p, 'replacer');
+      if (!(await apresLacher(p, pas0 + 2))) ko.push('« Replacer » du texte : pas non compté');
+      const f6 = await etatM(p), dx = await labDe(p, 'X1');
+      if (f6.etat !== 'À sa place du croquis' || dx !== null || idM(f6) !== 'tx:X1') ko.push('texte replacé : ' + JSON.stringify([f6.etat, dx, idM(f6)]));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m9 : la feuille se ferme par un toucher dans le vide, par son « × » (focus sur la surcouche), par Échap (le dialogue de « ⋯ » d\'abord, focus sur « ⋯ » ; puis la feuille ; puis l\'aperçu), au changement de plan ; « ‹ › » : la feuille d\'un élément suit l\'entrée choisie, la liste et « ⋯ » restent ouvertes, le parcours n\'ouvre jamais la feuille', async () => {
+      await fermerApercu(p); await poserM(p, {projet: true, masque: true, paire: true}); await ouvrirApercu(p);
+      const ko = [], e0 = await etat(p), ouverte = f => f.vu && !!f.feuille, fermee = f => !f.vu && !f.feuille;
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      if (!ouverte(await etatM(p))) return [false, 'feuille pas ouverte'];
+      await toucher(p, vide(e0));
+      if (!fermee(await etatM(p))) ko.push('toucher dans le vide : feuille ouverte');
+      await toucherMarque(p, 'etiq', 'A'); await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const f2 = await etatM(p);
+      if (!fermee(f2) || !f2.surPP) ko.push('« × » : ' + JSON.stringify([f2.vu, f2.feuille, f2.foyer]));
+      await boutonM(p, 'plus'); await C.pause(p, 150); await boutonM(p, 'replacerTout');
+      if (!(await dialogueM(p))) ko.push('pas de dialogue');
+      await p.keyboard.press('Escape'); await C.pause(p, 300);
+      const f3 = await etatM(p), e3 = await etat(p);
+      if (await p.$('.vc .vc-modal') || !e3.ouvert || f3.foyer !== 'plus' || f3.pas !== 0) ko.push('Échap sur le dialogue : ' + JSON.stringify({ouvert: e3.ouvert, foyer: f3.foyer, pas: f3.pas}));
+      await toucherMarque(p, 'etiq', 'A');
+      await p.keyboard.press('Escape'); await C.pause(p, 300);
+      const f4 = await etatM(p), e4 = await etat(p);
+      if (!fermee(f4) || !e4.ouvert) ko.push('Échap sur la feuille : ' + JSON.stringify({vu: f4.vu, ouvert: e4.ouvert}));
+      await p.keyboard.press('Escape');
+      if (!(await attendreQue(p, () => !document.querySelector('.vc .vc-pp') && !window.__vcEd.etat.pp, null, 3000))) ko.push('second Échap : aperçu ouvert');
+      await C.pause(p, 300);
+      await ouvrirApercu(p);
+      for (const [quoi, ouvrir] of [['elem', () => toucherMarque(p, 'etiq', 'A')], ['plus', () => boutonM(p, 'plus')], ['masquees', () => boutonM(p, 'masquees')]]){
+        await ouvrir(); await C.pause(p, 150);
+        const fa = await etatM(p); if (!ouverte(fa) || fa.feuille.quoi !== quoi){ ko.push(quoi + ' : pas ouverte'); continue; }
+        await planM(p, (await etat(p)).pp.mode === 'edl' ? 'avp' : 'edl');
+        if (!fermee(await etatM(p))) ko.push(quoi + ' : ouverte après le changement de plan');
+      }
+      await planM(p, 'edl');
+      await boutonM(p, 'suiv'); await C.pause(p, 200);
+      const g1 = await etatM(p), c1 = await etat(p);
+      if (c1.pp.choix < 0 || !fermee(g1)) ko.push('« › » sans feuille : choix ' + c1.pp.choix + ', feuille ' + JSON.stringify(g1.feuille));
+      /* la feuille de A ouverte, « › » jusqu'à une entrée qui choisit un autre élément (six fois au plus) : à chaque pas, la feuille est
+         celle de l'élément choisi, son titre de sa sorte */
+      await toucherMarque(p, 'etiq', 'A');
+      const suivis = [];
+      for (let n = 0; n < 6; n++){
+        await boutonM(p, 'suiv'); await C.pause(p, 200);
+        const g = await etatM(p), ch = await p.evaluate(() => { const s = window.__vcEd.etat.pp, mq = s.choix >= 0 ? s.rel.marques[s.choix] : null; return mq ? mq.k + ':' + (mq.k === 'bulle' ? mq.cle : mq.id) : ''; });
+        const sorte = ch.split(':')[0], titre = {etiq: /^Étiquette : /, tx: /^Texte : /, bulle: /^Bulle/}[sorte];
+        suivis.push(ch);
+        if (!ouverte(g) || idM(g) !== ch || !titre || !titre.test(g.titre || '')){ ko.push('« › » suivi : ' + JSON.stringify([idM(g), ch, g.titre])); break; }
+        if (ch !== 'etiq:A') break;
+      }
+      if (!suivis.some(c => c !== 'etiq:A')) ko.push('« › » : toujours A (' + suivis.join(', ') + ')');
+      for (const quoi of ['plus', 'masquees']){
+        await boutonM(p, quoi); await C.pause(p, 150);
+        await boutonM(p, 'prec'); await C.pause(p, 200);
+        const g = await etatM(p);
+        if (!ouverte(g) || g.feuille.quoi !== quoi) ko.push('« ‹ » : ' + quoi + ' ' + JSON.stringify(g.feuille));
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m10 : pendant un calcul, ni la feuille (la puce, « × »), ni « Masquées (n) », ni « ⋯ » n\'agissent ; pendant un déplacement non plus (« Replacer », la puce, « × », « Masquées (n) », « ⋯ ») ; la réponse du dialogue de « ⋯ » n\'agit pas pendant un calcul, ni l\'aperçu fermé', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true, paire: true}); await ouvrirApercu(p);
+      const ko = [], clics = sels => p.evaluate(sels => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp, r = {calcul: s.calcul, geste: null};
+        sels.forEach(q => { const b = o.querySelector(q); if (b) b.click(); else r.manque = (r.manque || []).concat(q); });
+        r.feuille = s.feuille ? JSON.stringify(s.feuille) : null; return r; }, sels);
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      /* même tâche : « Replacer » (le calcul commence), puis la puce, « × », « Masquées (1) », « ⋯ » */
+      const r1 = await p.evaluate(() => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp, q = sel => o.querySelector(sel); if (!q('.vc-pp-feuille [data-pp="replacer"]')) return null;
+        q('.vc-pp-feuille [data-pp="replacer"]').click(); const calc = s.calcul;
+        ['.vc-pp-feuille [data-pp="onoff"]', '.vc-pp-feuille [data-pp="ffermer"]', '[data-pp="masquees"]', '[data-pp="plus"]'].forEach(sel => { const b = q(sel); if (b) b.click(); });
+        return {calc, feuille: JSON.stringify(s.feuille)}; });
+      if (!r1) return [false, 'pas de « Replacer »'];
+      const ok1 = await apresLacher(p, 1), f1 = await etatM(p), l1 = await labDe(p, 'A');
+      if (!r1.calc || r1.feuille !== '{"quoi":"elem","id":"etiq:A"}' || !ok1 || idM(f1) !== 'etiq:A' || !l1 || l1.off || l1.main || f1.pas !== 1) ko.push('pendant le calcul : ' + JSON.stringify({r1, pas: f1.pas, feuille: idM(f1), lab: l1}));
+      /* la feuille de P (placée à la main : « Replacer » et la puce actifs), pendant le glissé de l'étiquette de A : « Replacer », la puce,
+         « × », « Masquées (1) », « ⋯ » ; au lâcher, la feuille suit A (l'élément déplacé), P n'a pas bougé */
+      if (!(await toucherMarque(p, 'etiq', 'P'))) return [false, ko.concat(['pas d\'étiquette de P']).join(' ; ')];
+      const lP = await labDe(p, 'P'), mA = marqueDe(await marques(p), 'etiq', 'A'); if (!mA) return [false, ko.concat(['pas d\'étiquette de A (glissé)']).join(' ; ')];
+      const a = await pointDe(p, mA); let r2 = null;
+      await glisserEtapes(p, a, {x: a.x - 60, y: a.y + 40}, {entre: async k => { if (k === 6) r2 = await clics(['.vc-pp-feuille [data-pp="replacer"]', '.vc-pp-feuille [data-pp="onoff"]', '.vc-pp-feuille [data-pp="ffermer"]', '[data-pp="masquees"]', '[data-pp="plus"]']); }});
+      const ok2 = await apresLacher(p, 2), f2 = await etatM(p), l2 = await labDe(p, 'P');
+      if (!r2 || r2.manque || r2.feuille !== '{"quoi":"elem","id":"etiq:P"}' || !ok2 || f2.pas !== 2 || idM(f2) !== 'etiq:A' || f2.masquees.exp !== 'false' || f2.plus.exp !== 'false'
+        || jsTri(l2) !== jsTri(lP) || !marqueDe(await marques(p), 'etiq', 'P')) ko.push('pendant le glissé : ' + JSON.stringify({r2, pas: f2.pas, feuille: f2.feuille, labP: l2}));
+      /* dialogue de « Replacer toutes » : « Annuler » de l'aperçu (un calcul), puis « Replacer » du dialogue, dans la même tâche */
+      await boutonM(p, 'plus'); await C.pause(p, 150); await boutonM(p, 'replacerTout');
+      if (!(await dialogueM(p))) ko.push('pas de dialogue (1)');
+      else {
+        await p.evaluate(() => { document.querySelector('.vc .vc-pp [data-pp="annuler"]').click(); document.querySelector('.vc .vc-modal [data-r="1"]').click(); });
+        const ok3 = await apresLacher(p, 1); await C.pause(p, 300); await attendre(p);
+        const f3 = await etatM(p), lB = await labDe(p, 'B');
+        if (!ok3 || f3.pas !== 1 || lB !== null) ko.push('réponse pendant un calcul : ' + JSON.stringify({pas: f3.pas, labB: lB}));
+      }
+      /* dialogue de « Replacer toutes » : l'aperçu fermé, puis « Replacer » du dialogue */
+      await boutonM(p, 'plus'); await C.pause(p, 150); await boutonM(p, 'replacerTout');
+      if (!(await dialogueM(p))) ko.push('pas de dialogue (2)');
+      else {
+        const j0 = await docJ(p);
+        await p.evaluate(() => { document.querySelector('.vc .vc-pp [data-pp="fermer"]').click(); document.querySelector('.vc .vc-modal [data-r="1"]').click(); });
+        await C.pause(p, 500);
+        const r4 = await p.evaluate(() => ({pp: !!window.__vcEd.etat.pp, modal: !!document.querySelector('.vc .vc-modal')}));
+        if (r4.pp || r4.modal || await docJ(p) !== j0) ko.push('réponse l\'aperçu fermé : ' + JSON.stringify(r4) + ', dossier ' + (await docJ(p) === j0 ? 'inchangé' : 'changé'));
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m11 : Tab : barre du haut, puis la feuille (« × », ses boutons), puis la barre du bas, et Maj+Tab à l\'envers ; Entrée sur la puce : le focus y reste après le calcul (deux fois) ; sur « Replacer » d\'une bulle, qui devient grisé : il va au « × » ; Échap dans la liste ou dans « ⋯ » : la feuille se ferme, le focus revient à « Masquées (n) » ou à « ⋯ »', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true}); await ouvrirApercu(p);
+      const ko = [], foyer = () => p.evaluate(() => window.__ppT.foyer());
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      await p.evaluate(() => document.querySelector('.vc .vc-pp [data-pp="pdf"]').focus());
+      const vus = [];
+      for (let k = 0; k < 4; k++){ await p.keyboard.press('Tab'); vus.push(await foyer()); }
+      for (let k = 0; k < 4; k++){ await p.keyboard.press('Shift+Tab'); vus.push(await foyer()); }
+      if (vus.join(' ') !== 'ffermer replacer onoff/A zoom/1 onoff/A replacer ffermer pdf') ko.push('Tab : ' + vus.join(' '));
+      await p.evaluate(() => document.querySelector('.vc .vc-pp-feuille [data-pp="onoff"]').focus());
+      await p.keyboard.press('Enter'); const ok1 = await apresLacher(p, 1), v1 = await foyer();
+      await p.keyboard.press('Enter'); const ok2 = await apresLacher(p, 2), v2 = await foyer();
+      if (!ok1 || !ok2 || v1 !== 'onoff/A' || v2 !== 'onoff/A') ko.push('Entrée sur la puce : ' + [ok1, ok2, v1, v2].join(', '));
+      if (await toucherMarque(p, 'bulle', 'm2')){
+        await p.evaluate(() => { const b = document.querySelector('.vc .vc-pp-feuille [data-pp="replacer"]'); if (b) b.focus(); });
+        await p.keyboard.press('Enter'); const ok3 = await apresLacher(p, 3), v3 = await foyer();
+        if (!ok3 || v3 !== 'ffermer') ko.push('« Replacer » grisé : ' + [ok3, v3].join(', '));
+      } else ko.push('pas de bulle m2');
+      for (const quoi of ['masquees', 'plus']){
+        await p.evaluate(q => document.querySelector('.vc .vc-pp [data-pp="' + q + '"]').focus(), quoi);
+        await p.keyboard.press('Enter'); await C.pause(p, 200);
+        const a = await etatM(p);
+        await p.keyboard.press('Escape'); await C.pause(p, 200);
+        const b = await etatM(p), e = await etat(p);
+        if (!a.vu || a.foyer !== 'ffermer' || b.vu || b.feuille || b.foyer !== quoi || !e.ouvert) ko.push(quoi + ' : ouvert ' + a.vu + ' (focus ' + a.foyer + '), Échap : ' + JSON.stringify({vu: b.vu, focus: b.foyer, apercu: e.ouvert}));
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    erreurs(A, 'm12 : feuille');
+  } finally { await A.fermer(); }
+}
 /* l8 : toast de la première ouverture, dans un navigateur à part (chargement neuf de la page) */
 async function astuce(){
   const A = await croquisNeuf(), p = A.p;
@@ -1599,7 +2086,7 @@ async function astuce(){
 }
 
 (async () => {
-  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, astuce]){
+  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, astuce]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();

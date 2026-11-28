@@ -18,6 +18,9 @@
 // changement d'échelle ; M1 (echelleOk) et M4 (lirePropre) de la relecture de m169, avec le gel d'un off propre, reporterProjet et
 // tournerPlans (relecture de m170) ; rejouerPage avec sauf et seul ; garde. (h) a et (h) f suivent M1 et M4. Sur fb184ea (avant m170) :
 // 63/73 ; des neuf contrôles nouveaux de (i), seule la garde de (i) h passe, et (h) a et (h) f échouent ; après : 73/73.
+// (j) feuille (m172 ; P2, 3e partie) : marques « masquee » (rel.masquees, jamais dans rel.marques) ; observation de la marque d'une bulle ;
+// replacerEtiquettes (la pose séquentielle, gel par clé, idempotente) ; heriteAvp, reprendreEdl et aReprendreEdl ; garde. Sur a73eea3
+// (avant m172) : 74/78 ; des cinq contrôles nouveaux de (j), seule la garde de (j) e passe ; après : 78/78.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -1270,6 +1273,164 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
       msg.push(mode + ' ' + j.pages.map(g => g.length).join('+') + ' ordres');
     }
     return [!('plans' in demoF), msg.join(', ')];
+  });
+
+  /* ---------- (j) P2, feuille (m172 ; A7 de la conception de l'aperçu) ----------
+     pdfPlan note l'étiquette masquée d'un élément montré par une marque {k: 'masquee', id, txt}, sans ordres ni fermeture ; le releveur la
+     range dans rel.masquees, jamais dans rel.marques. La marque d'une bulle porte l'observation de son anomalie (obs). replacerEtiquettes
+     pose d'office, une à une dans l'ordre de doc.el, les étiquettes données ; heriteAvp, reprendreEdl et aReprendreEdl servent la feuille
+     sur l'avant-projet. */
+  const J = x => JSON.stringify(x);
+  /* appels de o.marque, notés tels quels (null compris), sur un releveur sans strict */
+  const appelsMarque = (d, mode) => { const L = []; fige(() => V.pdfPlan(copie(d), null, {mode, cible: V.releveurPdf(J0), marque(m){ L.push(m ? cp(m) : null); }})); return L; };
+
+  ctrl('(j) a. marques « masquee » (releveur strict) : une par étiquette masquée d\'un élément montré, avec son texte, dans l\'ordre de doc.el, dans rel.masquees et jamais dans rel.marques ; masquée dans le dossier : sur les deux plans ; par une valeur propre : sur l\'avant-projet seul ; aucune pour un texte, une bulle, un membre d\'une étiquette commune, un élément sans texte ou que le plan ne montre pas ; o.marque appelée une fois, sans null après ; rel.masquees vide sans masquée', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c && ko.length < 8) ko.push(quoi); };
+    /* Lb : masquée dans le dossier (construit) ; R1 : masquée en propre sur l'avant-projet ; L7 (« Projet ») : masquée, sur l'avant-projet
+       seul ; off sans effet : X1 (texte libre), m1 (bulle), Ev (membre de l'étiquette commune de W), L1 (tracé sans texte) */
+    const d = base(); el(d, 'Ev').p.etiqAvec = 'W'; el(d, 'L7').p.etiq = 'Tuyau projet fictif';
+    ['Ev', 'L1', 'L7', 'X1'].forEach(id => { el(d, id).lab = {off: true}; });
+    d.plans = {avp: {lab: {R1: {off: true}, X1: {off: true}}, bulle: {m1: {off: true}}}};
+    const ATT = {edl: ['Lb'], avp: ['R1', 'Lb', 'L7']};
+    for (const mode of ['edl', 'avp']){
+      const rel = releve(d, mode), an = V.analyser(d, mode), att = ATT[mode].map(id => id + '=' + V.texteEtiquette(el(d, id), an));
+      vrai(Array.isArray(rel.masquees) && rel.masquees.map(x => x.id + '=' + x.txt).join('|') === att.join('|'), mode + ' : rel.masquees ' + court(rel.masquees) + ', attendu ' + court(att));
+      vrai(rel.masquees.every(x => x.txt && J(Object.keys(x).sort()) === J(['id', 'txt'])), mode + ' : entrée de rel.masquees');
+      vrai(!rel.marques.some(m => m.k === 'masquee') && rel.masquees.every(x => !mq(rel, 'etiq', x.id)), mode + ' : marque « masquee » dans rel.marques');
+      vrai(!!mq(rel, 'tx', 'X1') && !!mq(rel, 'bulle', 'm1') && !!mq(rel, 'etiq', 'W') && (mode === 'avp' || !!mq(rel, 'etiq', 'R1')), mode + ' : texte, bulle, porteur ou R1 absent');
+      const L = appelsMarque(d, mode), M = L.filter(m => m && m.k === 'masquee');
+      vrai(M.map(m => m.id + '=' + m.txt).join('|') === att.join('|') && M.every(m => J(Object.keys(m).sort()) === J(['id', 'k', 'txt'])), mode + ' : appels « masquee » ' + court(M));
+      vrai(L.every((m, i) => !(m && m.k === 'masquee') || L[i + 1] !== null), mode + ' : o.marque(null) après une marque « masquee »');
+    }
+    const d0 = base(); el(d0, 'Lb').lab = null;
+    for (const mode of ['edl', 'avp']){ const r = releve(d0, mode); vrai(Array.isArray(r.masquees) && r.masquees.length === 0, mode + ' : sans masquée, rel.masquees ' + court(r.masquees)); }
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(j) b. marque d\'une bulle : obs, l\'observation de son anomalie (vide sans observation), sur les deux plans', () => {
+    const ko = [], d = base();
+    d.anomManu.push({id: 'm2', objId: 'R1', reseau: 'EU', obs: '', preco: '', nc: true, st: 'retenue'});
+    const obs = {}; V.anomaliesDoc(d, V.analyser(d, 'edl'), null, {telQuel: false}).forEach(a => { obs[a.cle] = String(a.obs || ''); });
+    let n = 0;
+    for (const mode of ['edl', 'avp']){
+      const B = releve(d, mode).marques.filter(m => m.k === 'bulle'), q = k => B.find(m => m.cle === k) || {};
+      B.forEach(m => { n++; if (m.obs !== obs[m.cle]) ko.push(mode + ' ' + m.cle + ' : ' + court(m.obs) + ' au lieu de ' + court(obs[m.cle])); });
+      if (q('m1').obs !== 'Anomalie fictive' || q('m2').obs !== '' || !B.some(m => !/^m\d$/.test(m.cle) && m.obs)) ko.push(mode + ' : ' + court(B.map(m => [m.cle, m.obs])));
+    }
+    return [!ko.length && n >= 6, n + ' bulles' + (ko.length ? ' ; ' + ko.slice(0, 6).join(' ; ') : '')];
+  });
+
+  /* pose séquentielle simulée (m172) : les étiquettes données (ordre de doc.el ; ni texte libre, ni membre, ni élément sans texte, ni
+     masquée) posées d'office, puis placées une à une par placerEtiquette, chacune voyant les places déjà écrites ; rend leurs ids */
+  const poseSimulee = (d, mode, ids) => {
+    const an = V.analyser(d, mode), E = V.echellePlan(d, mode), I = V.indexDoc(d);
+    const C = d.el.filter(e => ids.includes(e.id) && e.k !== 'tx' && !(V.labPlan(d, e, mode) || {}).off && V.texteEtiquette(e, an));
+    C.forEach(e => V.ecrirePos(d, mode, 'lab', e.id, {auto: true}));
+    C.forEach(e => { const p = V.placerEtiquette(d, an, e, E, I, null, mode); V.ecrirePos(d, mode, 'lab', e.id, p ? {dx: p.dx, dy: p.dy, E: p.E} : {auto: true}); });
+    return C.map(e => e.id);
+  };
+  /* valeur écrite pour l'étiquette d'id id sur le plan mode : e.lab à l'état des lieux et pour un « Projet », sinon la valeur propre */
+  const ecrite = (d, mode, id) => mode === 'edl' || el(d, id).p.st === 'projet' ? el(d, id).lab : (P2(d).lab || {})[id];
+  /* dossier de (j) c (à projet) : baseI (étiquette commune de W et Ev, L7 « Projet » étiqueté), R1 placée à la main, B1 par « Espacer », X1
+     décalé ; sur l'avant-projet, De placée à la main, Rp masquée et la bulle m1 placée ; Lb masquée (construit) */
+  const baseJ = () => { const d = baseI(); el(d, 'R1').lab = {dx: 3, dy: -2, main: true}; el(d, 'B1').lab = {dx: 1, dy: 1, ecart: true}; el(d, 'X1').decal = {dx: 1, dy: 1};
+    d.plans = {avp: {lab: {De: {dx: 2, dy: 2, main: true}, Rp: {off: true}}, bulle: {m1: {dx: 1, dy: -1, main: true}}}}; return d; };
+  /* ids des étiquettes imprimées en page 1 (marques « etiq »), comme « Replacer toutes » les donne */
+  const idsEtiq = (d, mode) => releve(d, mode).marques.filter(m => m.k === 'etiq' && m.page === 1).map(m => m.id);
+
+  ctrl('(j) c. replacerEtiquettes : égale à la pose séquentielle simulée (ordre de doc.el) ; valeurs {dx, dy, E}, sans main ni ecart ; masquées, textes, bulles et éléments hors d\'ids intacts ; état des lieux d\'un dossier à projet : gel par clé, PDF de l\'avant-projet inchangé ; avant-projet : état des lieux intact, « Projet » écrit dans e.lab ; ids inconnues ou en double ignorées ; mode invalide : 0 ; idempotente ; deux étiquettes posées d\'office qui se chevauchent ne se chevauchent plus', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c && ko.length < 10) ko.push(quoi); };
+    const HORS = {edl: ['X1', 'Ev', 'Lb'], avp: ['X1', 'Ev', 'Lb', 'Rp']};
+    for (const mode of ['edl', 'avp']){
+      const d = baseJ(), ids = idsEtiq(d, mode).concat(['X1', 'Ev', 'Lb', 'Rp', 'inconnu', 'R1', 'B1']), s = copie(d), av = copie(d);
+      const att = poseSimulee(s, mode, ids), n = V.replacerEtiquettes(d, mode, ids), E = V.echellePlan(d, mode);
+      vrai(n === att.length && J(d) === J(s), mode + ' : ' + n + ' candidats, ' + att.length + ' attendus' + (J(d) === J(s) ? '' : ' ; dossier autre que la pose simulée'));
+      vrai(att.length >= 6 && !att.some(id => HORS[mode].includes(id)), mode + ' : candidats ' + att.join());
+      att.forEach(id => { const v = ecrite(d, mode, id); vrai(v && J(Object.keys(v).sort()) === J(['E', 'dx', 'dy']) && Number.isFinite(v.dx) && Number.isFinite(v.dy) && v.E === E, mode + ' ' + id + ' : ' + court(v)); });
+      /* intacts : hors des candidats (masquées, textes, éléments hors d'ids), bulles, échelles */
+      const garde = x => J([x.el.filter(e => !att.includes(e.id)).map(e => [e.id, e.lab, e.decal]), Object.entries(P2(x).lab || {}).filter(([k]) => !att.includes(k)),
+        x.anomManu, x.decisions, x.echelle, P2(x).bulle, P2(x).echelle]);
+      vrai(garde(d) === garde(av), mode + ' : hors des candidats, quelque chose a changé');
+      if (mode === 'edl'){
+        /* gel par clé : chaque candidat sans valeur propre reçoit sur l'avant-projet ce que celui-ci montrait ; PDF de l'avant-projet inchangé */
+        const g = id => { const v0 = V.propreAvp(av, 'lab', id), l0 = el(av, id).lab; return v0 !== undefined ? v0 : l0 ? V.lirePropre(l0) : {auto: true}; };
+        att.forEach(id => vrai(egal(V.propreAvp(d, 'lab', id), g(id)), 'edl ' + id + ' : gel ' + court(V.propreAvp(d, 'lab', id)) + ', attendu ' + court(g(id))));
+        vrai(Object.keys(P2(d).lab || {}).sort().join() === [...new Set(Object.keys(P2(av).lab || {}).concat(att))].sort().join(), 'edl : clés gelées ' + Object.keys(P2(d).lab || {}).join());
+        const e = ecartOrdres(ordres(releve(av, 'avp')), ordres(releve(d, 'avp')));
+        vrai(!e, 'edl : PDF de l\'avant-projet changé : ' + e);
+      } else {
+        /* état des lieux intact ; L7 (« Projet ») écrit dans e.lab, sans valeur propre */
+        const edl = x => J(x.el.filter(e => (e.p || {}).st !== 'projet').map(e => [e.id, e.lab, e.decal]).concat([x.anomManu, x.decisions, x.echelle]));
+        vrai(edl(d) === edl(av), 'avp : état des lieux changé');
+        vrai(att.includes('L7') && J(Object.keys(el(d, 'L7').lab || {}).sort()) === J(['E', 'dx', 'dy']) && !Object.prototype.hasOwnProperty.call(P2(d).lab || {}, 'L7'), 'avp : L7 ' + court(el(d, 'L7').lab));
+      }
+    }
+    /* ids inconnues ou en double ignorées (ordre de doc.el) ; mode invalide : 0, rien de changé ; idempotente */
+    const a = baseJ(), b = baseJ(), na = V.replacerEtiquettes(a, 'edl', ['R1', 'R1', 'inconnu', 'B1', 'B1']), nb = V.replacerEtiquettes(b, 'edl', ['B1', 'R1']);
+    vrai(na === 2 && nb === 2 && J(a) === J(b), 'doublons ou inconnues : ' + na + ', ' + nb);
+    const c = baseJ(), c0 = J(c);
+    vrai(['x', undefined, null, 'EDL', ''].every(m => V.replacerEtiquettes(c, m, ['R1', 'B1']) === 0) && J(c) === c0, 'mode invalide');
+    for (const mode of ['edl', 'avp']){
+      const x = baseJ(), ids = idsEtiq(x, mode); V.replacerEtiquettes(x, mode, ids); const x1 = J(x), n2 = V.replacerEtiquettes(x, mode, ids);
+      vrai(J(x) === x1 && n2 > 0, mode + ' : non idempotente');
+    }
+    /* deux regards proches, étiquettes posées d'office qui se chevauchent : après, plus de chevauchement, toujours « Posée d'office » */
+    const deuxR = rep => {
+      const d = doc({o: [['A', 'regard', 0, 0, {etiq: 'Regard A fictif'}], ['B', 'regard', 0, 0.4, {etiq: 'Regard B fictif'}], ['Z', 'regard', -15, -10]]});
+      Object.assign(d, {echelle: 200, rot: 0}); lab(d, 'A', null); lab(d, 'B', null);
+      if (rep) V.replacerEtiquettes(d, 'edl', ['A', 'B']);
+      const rel = releve(d, 'edl'), c = V.chevauchementsPlan(rel), i = id => rel.marques.findIndex(m => m.k === 'etiq' && m.id === id);
+      return {n: c.paires.filter(x => (x.a === i('A') && x.b === i('B')) || (x.a === i('B') && x.b === i('A'))).length, st: [st(rel, 'etiq', 'A'), st(rel, 'etiq', 'B')].join()};
+    };
+    const p0 = deuxR(false), p1 = deuxR(true);
+    vrai(p0.n >= 1 && p1.n === 0 && p1.st === 'office,office', 'chevauchement : ' + p0.n + ' paire(s) avant, ' + p1.n + ' après (' + p1.st + ')');
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(j) d. heriteAvp (sans valeur propre, auto, off d\'une étiquette, d\'un texte ou d\'une bulle, position, valeur invalide, « Projet », absent, sorte inconnue ; pure), reprendreEdl (lab et bulle ôtés, échelle et e.lab d\'un « Projet » gardés ; false sans rien à reprendre), aReprendreEdl (pure)', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c && ko.length < 10) ko.push(quoi); };
+    const d = baseI(), poser = plans => { if (plans === undefined) delete d.plans; else d.plans = copie(plans); };
+    const h = (plans, sorte, cle) => { poser(plans); const av = J(d), r = V.heriteAvp(d, sorte, cle); if (J(d) !== av) vrai(false, 'heriteAvp change le dossier'); return r; };
+    const A1 = {auto: true}, O1 = {off: true}, P1 = {dx: 1, dy: 1, main: true}, NV = {dx: 'x', dy: 0};
+    [[undefined, 'lab', 'R1', true], [{avp: {lab: {R1: A1}}}, 'lab', 'R1', false], [{avp: {lab: {R1: O1}}}, 'lab', 'R1', false],
+      [{avp: {lab: {R1: P1}}}, 'lab', 'R1', false], [{avp: {lab: {R1: NV}}}, 'lab', 'R1', true], [{avp: {bulle: {R1: A1}}}, 'lab', 'R1', true],
+      [undefined, 'lab', 'X1', true], [{avp: {lab: {X1: O1}}}, 'lab', 'X1', true], [{avp: {lab: {X1: A1}}}, 'lab', 'X1', false], [{avp: {lab: {X1: P1}}}, 'lab', 'X1', false],
+      [undefined, 'bulle', 'm1', true], [{avp: {bulle: {m1: O1}}}, 'bulle', 'm1', true], [{avp: {bulle: {m1: A1}}}, 'bulle', 'm1', false], [{avp: {bulle: {m1: P1}}}, 'bulle', 'm1', false],
+      [{avp: {bulle: {m1: NV}}}, 'bulle', 'm1', true], [undefined, 'lab', 'L7', false], [{avp: {lab: {L7: P1}}}, 'lab', 'L7', false], [undefined, 'lab', 'inconnu', false],
+      [undefined, 'echelle', 'R1', false], [undefined, 'x', 'R1', false], [{avp: {lab: {R1: A1}}}, 'bulle', 'R1', true]]
+      .forEach(([plans, sorte, cle, att]) => vrai(h(plans, sorte, cle) === att, 'heriteAvp(' + sorte + ', ' + cle + ') avec ' + court(plans) + ' : ' + att + ' attendu'));
+    /* reprendreEdl */
+    const r = baseI(); el(r, 'L7').lab = {dx: 1, dy: 2, main: true};
+    r.plans = {avp: {lab: {R1: P1, X1: {dx: 2, dy: 2}}, bulle: {m1: A1}, echelle: 500}};
+    vrai(V.reprendreEdl(r) === true && J(r.plans) === J({avp: {echelle: 500}}) && egal(el(r, 'L7').lab, {dx: 1, dy: 2, main: true}), 'reprendreEdl : ' + court(r.plans));
+    r.plans = {avp: {bulle: {m1: A1}}};
+    vrai(V.reprendreEdl(r) === true && !('plans' in r), 'reprendreEdl sans échelle : ' + court(r.plans));
+    [undefined, {}, {avp: {echelle: 500}}, {avp: 'x'}].forEach(p => { const x = baseI(); if (p !== undefined) x.plans = copie(p); const x0 = J(x);
+      vrai(V.reprendreEdl(x) === false && J(x) === x0, 'reprendreEdl sans rien à reprendre : ' + court(p)); });
+    /* aReprendreEdl */
+    const q = plans => { poser(plans); const av = J(d), v = V.aReprendreEdl(d); if (J(d) !== av) vrai(false, 'aReprendreEdl change le dossier'); return v; };
+    [undefined, {}, {avp: {echelle: 500}}, {avp: {lab: {}}}, {avp: {lab: {R1: NV}, bulle: {m1: 'x'}}}, {avp: {lab: 'x'}}, {avp: {lab: [A1]}}, {avp: 'x'}]
+      .forEach(p => vrai(q(p) === false, 'aReprendreEdl(' + court(p) + ') : faux attendu'));
+    [{avp: {lab: {R1: A1}}}, {avp: {bulle: {m1: O1}}}, {avp: {lab: {X1: {dx: 1, dy: 1}}, echelle: 500}}, {avp: {lab: {R1: NV, De: O1}}}]
+      .forEach(p => vrai(q(p) === true, 'aReprendreEdl(' + court(p) + ') : vrai attendu'));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(j) e. garde (passe aussi avant m172) : démonstration avec une étiquette masquée, plans de l\'état des lieux et de l\'avant-projet : ordres du releveur (avec marques) = ordres du vrai jsPDF (espion de (a)), ordre pour ordre', () => {
+    const d = copie(demoF), an = V.analyser(d, 'edl');
+    const e = d.el.find(x => x.k !== 'tx' && (x.p || {}).st !== 'projet' && V.texteEtiquette(x, an) && !(x.lab && x.lab.off));
+    if (!e) return [false, 'aucune étiquette à masquer'];
+    e.lab = {off: true};
+    const msg = [];
+    for (const mode of ['edl', 'avp']){
+      const j = espion(() => V.pdfPlan(copie(d), FOND, {mode})), rel = V.releveurPdf(J0, {strict: true});
+      fige(() => V.pdfPlan(copie(d), FOND, {mode, cible: rel, marque: rel.marque}));
+      const x = ecartOrdres(rel.pages.map(g => g.ordres.map(o => ({m: o.m, a: o.a}))), j.pages);
+      if (x) return [false, mode + ' : ' + x];
+      if (rel.marques.some(m => m.k === 'etiq' && m.id === e.id)) return [false, mode + ' : ' + e.id + ' imprimée'];
+      msg.push(mode + ' ' + j.pages.map(g => g.length).join('+') + ' ordres');
+    }
+    return [true, e.id + ' masquée ; ' + msg.join(', ')];
   });
 }
 
