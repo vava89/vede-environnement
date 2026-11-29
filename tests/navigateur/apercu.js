@@ -59,6 +59,9 @@
 //     croquis disent ; avis du cadre (Sorties, Réglages, bandeau) qui disent où se règle l'échelle de chaque plan ; clavier ; rien pendant
 //     un calcul ; o9 (C1 de la même relecture) : Sorties, resté ouvert sous l'aperçu, redessiné à sa fermeture (« Fermer », Échap, échec du
 //     calcul). h : le bandeau dit « … pour ce plan. » ; i : la puce « Échelle » est le dernier bouton du tour (voir m).
+// p : cache du fond de l'aperçu (m176 ; A23) : S.pp.cacheFond, un cache par plan ({edl, avp}), compte les calculs et les reprises des
+//     ordres du fond ; à l'ouverture, un calcul ; une étiquette glissée, « Annuler », le retour à un plan déjà vu : une reprise ; une autre
+//     échelle : un calcul ; fermé puis rouvert : un cache neuf ; à chaque pas, le relevé reste celui du livrable (Sorties, sans cache).
 // Sur e1ce71f (avant m168) : 7/59, les six « aucune erreur dans la console » et la garde « croquis désactivé » ; « jsPDF absent » échoue
 // faute de bouton « Aperçu du plan ». Avant la reprise du parcours (ordre de lecture, vue « × 2 », déplaçable choisi) : 47/59, les douze
 // contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Sur 0e3a9e8 (avant m169) : 61/67 ; des huit contrôles de k, seuls
@@ -69,7 +72,8 @@
 // Sur 1d10df9 (avant m174) : 106/117 ; des onze contrôles de o, seuls o5 c et o8 (aucune erreur dans la console) passent, et h (bandeau) et
 // i échouent ; après : 117/117. Sans la ligne « if (S.panneau) majPanneau(); » de fermerApercu (le redessin de Sorties) : 116/117, seul o9
 // échoue ; sans la garde de la puce déjà pressée (agirEchelle) : 116/117, seul o4 échoue (poserO ferme l'aperçu qu'un contrôle en échec
-// laisse ouvert).
+// laisse ouvert). Sur 4c44867 (avant m176) : 118/124 ; des sept contrôles de p, seul p7 (aucune erreur dans la console) passe ;
+// après : 124/124.
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -2959,6 +2963,79 @@ async function echelleApercu(){
     erreurs(A, 'o8 : échelle dans l\'aperçu');
   } finally { await A.fermer(); }
 }
+/* ---------- p : cache du fond de l'aperçu (m176 ; A23) ---------- */
+/* le cache du fond de chaque plan (S.pp.cacheFond, lu par window.__vcEd.etat) : ses clés, et pour chaque plan les compteurs et le nombre
+   d'ordres gardés (-1 sans relevé gardé) ; null hors de l'aperçu ou sans cache */
+const cacheP = p => p.evaluate(() => {
+  const s = window.__vcEd.etat.pp; if (!s || !s.cacheFond || typeof s.cacheFond !== 'object') return null;
+  const c = m => { const x = s.cacheFond[m]; return x && typeof x === 'object' ? {calculs: x.calculs, reprises: x.reprises, n: x.releve && x.releve.ordres ? x.releve.ordres.length : -1} : null; };
+  return {cles: Object.keys(s.cacheFond).sort().join(), edl: c('edl'), avp: c('avp')};
+});
+const comptesP = (c, m) => c && c[m] ? c[m].calculs + '/' + c[m].reprises : 'absent';
+/* le relevé de la page 1 égal à celui du livrable du plan (a : 'pdfEdl' ou 'pdfAvp') : '' ou l'écart */
+async function livreP(p, a){
+  const n = await p.evaluate(a => window.__ppT.sortieEspionnee(a), a), ec = await p.evaluate(() => window.__ppT.ecartApercuLivrable());
+  return n !== 1 ? n + ' documents' : ec;
+}
+async function cacheDuFond(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await demo(p);
+    const ouvert = await ouvrirOuNoter(p);
+    await controle('p1 : démonstration avec son fond, aperçu ouvert : un cache par plan (edl, avp) ; celui de l\'état des lieux compte 1 calcul et 0 reprise et garde des ordres ; le relevé est celui du livrable', async () => {
+      if (ouvert) return [false, ouvert];
+      const c = await cacheP(p), e = await livreP(p, 'pdfEdl');
+      return [!!c && c.cles === 'avp,edl' && comptesP(c, 'edl') === '1/0' && c.edl.n > 0 && !e, 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '')];
+    });
+    await controle('p2 : une étiquette glissée et lâchée (la clé ne change pas : une étiquette ne compte ni dans l\'emprise ni dans l\'échelle automatique) : 1 reprise de plus, aucun calcul de plus ; le relevé est celui du livrable', async () => {
+      const M = await marques(p), libre = m => M.every(o => o === m || o.page !== 1 || !dansB(boiteM(o), m.cx, m.cy, 1));
+      const et = M.filter(m => m.k === 'etiq' && m.page === 1 && m.b && m.cx > 40 && m.cx < 180 && libre(m)).sort((a, b) => (b.w * b.h) - (a.w * a.h))[0];
+      if (!et) return [false, 'pas d\'étiquette libre au milieu du cadre'];
+      const cib = cibleDans(et, [[15, 10], [-15, 10], [15, -10], [-15, -10], [25, 0], [-25, 0]]);
+      if (!cib) return [false, 'pas de cible dans le milieu du cadre'];
+      const v = await glisserVers(p, et, cib, true);
+      if (!(await apresLacher(p, 1))) return [false, 'lâcher non suivi'];
+      const c = await cacheP(p), e = await livreP(p, 'pdfEdl'), m1 = marqueDe(await marques(p), 'etiq', et.id);
+      const place = !!m1 && ecartMm(m1, v.X, v.Y) <= 0.05;
+      return [comptesP(c, 'edl') === '1/1' && !e && place, 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '') + (place ? '' : ' ; étiquette pas au point lâché')];
+    });
+    await controle('p3 : « Annuler » : encore 1 reprise, aucun calcul ; le relevé est celui du livrable', async () => {
+      await bouton(p, 'annuler');
+      const ok = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 0 && s.redo === 1; }, null, 4000);
+      await attendre(p);
+      const c = await cacheP(p), e = await livreP(p, 'pdfEdl');
+      return [ok && comptesP(c, 'edl') === '1/2' && !e, (ok ? '' : 'annulation non suivie ; ') + 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '')];
+    });
+    await controle('p4 : la puce « Avant-projet » : le cache de l\'avant-projet compte 1 calcul et 0 reprise, celui de l\'état des lieux ne bouge pas ; le relevé est celui du livrable de l\'avant-projet', async () => {
+      await planM(p, 'avp');
+      const c = await cacheP(p), e = await livreP(p, 'pdfAvp');
+      return [comptesP(c, 'avp') === '1/0' && c.avp.n > 0 && comptesP(c, 'edl') === '1/2' && !e, 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '')];
+    });
+    await controle('p5 : retour à l\'état des lieux : son cache reprend le fond (1 reprise de plus) ; puis la puce « Échelle », 1/500 (l\'état des lieux est en automatique) : 1 calcul de plus ; le relevé est celui du livrable', async () => {
+      await planM(p, 'edl');
+      const c1 = await cacheP(p), ko = [];
+      if (comptesP(c1, 'edl') !== '1/3' || comptesP(c1, 'avp') !== '1/0') ko.push('retour : cache ' + JSON.stringify(c1));
+      const E0 = await p.evaluate(() => window.__vcEd.etat.pp.E);
+      if (E0 === 500) ko.push('échelle du moment déjà 1/500');
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await boutonM(p, 'echelleV', 500);
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['choix de l\'échelle non suivi']).join(' ; ')];
+      const c2 = await cacheP(p), e = await livreP(p, 'pdfEdl'), E1 = await p.evaluate(() => window.__vcEd.etat.pp.E);
+      if (comptesP(c2, 'edl') !== '2/3' || comptesP(c2, 'avp') !== '1/0' || E1 !== 500) ko.push('1/500 : cache ' + JSON.stringify(c2) + ', échelle ' + E1);
+      if (e) ko.push('livrable : ' + e);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('p6 : « Fermer » puis rouvrir : un cache neuf (un autre objet ; état des lieux : 1 calcul et 0 reprise ; avant-projet vide)', async () => {
+      await p.evaluate(() => { window.__cacheP6 = window.__vcEd.etat.pp.cacheFond; });
+      await fermerApercu(p);
+      await ouvrirApercu(p);
+      const c = await cacheP(p), autre = await p.evaluate(() => { const s = window.__vcEd.etat.pp, r = !!s && !!s.cacheFond && s.cacheFond !== window.__cacheP6; delete window.__cacheP6; return r; });
+      await fermerApercu(p);
+      return [autre && comptesP(c, 'edl') === '1/0' && !!c.avp && c.avp.calculs === undefined && c.avp.reprises === undefined, (autre ? '' : 'le même cache ; ') + 'cache ' + JSON.stringify(c)];
+    });
+    erreurs(A, 'p7 : cache du fond');
+  } finally { await A.fermer(); }
+}
 /* l8 : toast de la première ouverture, dans un navigateur à part (chargement neuf de la page) */
 async function astuce(){
   const A = await croquisNeuf(), p = A.p;
@@ -2979,7 +3056,7 @@ async function astuce(){
 }
 
 (async () => {
-  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, astuce]){
+  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();

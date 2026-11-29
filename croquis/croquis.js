@@ -8023,7 +8023,8 @@ function editeur(racine, opts){
      du dernier calcul (A15) ; m172 (A7) : feuille, ce que montre la feuille voisine de la zone, un seul contenu à la fois [p] : null
      (fermée), {quoi: 'elem', id} (un élément ; id : son identité idApercu, 'etiq:<id>', 'tx:<id>' ou 'bulle:<clé>'), {quoi: 'masquees',
      vus: [{id, txt}]} (« Masquées (n) » : les étiquettes vues masquées depuis l'ouverture de la liste), {quoi: 'plus'} (« ⋯ ») ou, m174
-     (A21), {quoi: 'echelle'} (la puce « Échelle » : l'échelle du plan affiché) ; fHtml, le HTML qu'elle montre). Variables : ppEl, la
+     (A21), {quoi: 'echelle'} (la puce « Échelle » : l'échelle du plan affiché) ; fHtml, le HTML qu'elle montre ; m176 (A23) : cacheFond,
+     le cache des ordres du fond de chaque plan, {edl, avp} (o.cacheFond de pdfPlan), perdu à la fermeture). Variables : ppEl, la
      surcouche ; ppJeton, le dernier calcul lancé ; ppVu, la vue du dernier rendu ; ppZone,
      la taille de la zone ; ppPtr et ppGeste, les pointeurs et le geste en cours ('attente', 'glisser', 'pince', 'fini' ; 'deplacer' en
      m170) ; ppTMolette, le rendu qui suit la molette ; ppTap, le dernier toucher ; pour la garde de la feuille (m173 : appuiFeuille),
@@ -8047,7 +8048,9 @@ function editeur(racine, opts){
       pas: 0, redo: 0, pileU: [], pileR: [], saisie: -1, flash: null, avisGel: false, E: 0,
       /* m172 (A7) : la feuille et son HTML ; m173 : sa place à refaire à la fin de majApercu ('coin' : sans glisser la vue, 'glisser' : la
          vue peut glisser), sinon null */
-      feuille: null, fHtml: '', placer: null};
+      feuille: null, fHtml: '', placer: null,
+      /* m176, A23 : un cache par plan, perdu à la fermeture */
+      cacheFond: {edl: {}, avp: {}}};
     ppVu = null; ppZone = null; ppPtr = {}; ppGeste = null; ppTap = null; ppRefait = 0; clearTimeout(ppTMolette); ppTMolette = null; clearTimeout(ppTFlash); ppTFlash = null;
     ppRelache = null; ppAppui = null; ppPlace = 0; ppVueFeuille = '';
     var puce = function(a, v, t){ return '<button type="button" class="vc-chip" data-pp="' + a + '" data-v="' + v + '" aria-pressed="false">' + t + '</button>'; };
@@ -8130,7 +8133,10 @@ function editeur(racine, opts){
      Sans elle (ouverture, changement de plan), rien ne change. s.E : l'échelle du plan calculé, lue sur la copie que lit pdfPlan (A15) ;
      « Annuler » et « Rétablir » de l'aperçu sont grisés pendant le calcul (A19). m172 (A7) : une feuille d'élément ouverte suit la marque
      suivie (sans suivre donné, c'est son élément qui est suivi) ; la liste des masquées gagne celles qui manquent à la fin de vus ; la
-     feuille est placée dans un coin qui laisse voir son élément, la vue glissant s'il le faut (m173 : S.pp.placer, placerFeuille) */
+     feuille est placée dans un coin qui laisse voir son élément, la vue glissant s'il le faut (m173 : S.pp.placer, placerFeuille).
+     m176 (A23) : pdfPlan reçoit aussi le cache du fond du plan (s.cacheFond[mode]) : les ordres du fond, relevés au dernier calcul qui
+     a dû les dessiner, sont repris tant que leur clé est la même (échelle, centre, rotation, cadre, origines, fond imprimé ou non, fond
+     et réseau, avec leurs calques) */
   function calculerApercu(suite){
     var s = S.pp; if (!s || !ppEl) return;
     if (suite && suite.suivre === undefined && s.feuille && s.feuille.quoi === 'elem') suite.suivre = s.feuille.id;
@@ -8147,7 +8153,7 @@ function editeur(racine, opts){
         rel = releveurPdf(global.jspdf.jsPDF);
         /* m170 (A15) : la copie lue par pdfPlan et l'échelle de son plan */
         var d0 = copie(S.doc); E0 = echellePlan(d0, mode);
-        fin(pdfPlan(d0, S.fond, Object.assign(optsPlan(mode), {cible: rel, marque: rel.marque})));
+        fin(pdfPlan(d0, S.fond, Object.assign(optsPlan(mode), {cible: rel, marque: rel.marque, cacheFond: s.cacheFond[mode]})));
       }).then(function(){
         if (!vif()) return;
         s.rel = rel; s.chev = chevauchementsPlan(rel); s.P = echellesPlans(S.doc); s.E = E0; s.calcul = false; ppEl.removeAttribute('aria-busy');
@@ -9298,7 +9304,9 @@ function pdfPlan(doc, fond, o){
      output('blob') : le releveur lui-même. o.marque : fonction appelée avant les ordres d'un élément (symbole, étiquette, texte libre, bulle,
      nord, échelle, mention) avec sa description, puis avec null ; une fois avec {k: 'segs', liste}. m172 (A7) : une fois, sans null après,
      avec {k: 'masquee', id, txt} pour l'étiquette masquée d'un élément que ce plan montre (aucun ordre ne la suit) ; la description d'une
-     bulle porte aussi obs, l'observation de son anomalie. Sorties et index.html n'en passent pas. */
+     bulle porte aussi obs, l'observation de son anomalie. Sorties et index.html n'en passent pas. m176 (A23) : o.cacheFond, aperçu
+     seulement, lu avec o.cible : le cache des ordres du fond, {cle, fond, reseau, releve, calculs, reprises}, que pdfPlan tient à jour ;
+     Sorties et index.html n'en passent pas. */
   var mode = o.mode || 'edl', J = global.jspdf.jsPDF, pdf = o.cible || new J({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
   /* o.anomalies : anomalies du dossier (mode intégré), pour des numéros et des textes identiques à ceux du dossier */
   var ext = o.anomalies || null, oL = {telQuel: !!o.telQuel}, an = analyser(doc, mode), liste = anomaliesDoc(doc, an, ext, oL), idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
@@ -9351,8 +9359,35 @@ function pdfPlan(doc, fond, o){
   pdf.saveGraphicsState(); pdf.rect(F.x, F.y, F.w, F.h, null); pdf.clip(); pdf.discardPath();
   function dedans(P){ var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; P.forEach(function(p){ if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }); return x1 >= RC[0] && x0 <= RC[2] && y1 >= RC[1] && y0 <= RC[3]; }
   var offF = fond && decalageFond(fond, doc), offR = o.reseau && decalageFond(o.reseau, doc);
-  if (fond && o.fond !== false && offF) fondPdf(fond, offF, false);
-  if (o.reseau && offR) fondPdf(o.reseau, offR, true);
+  /* m176 (A23) : o.cacheFond (aperçu seulement, avec o.cible) garde les ordres du fond et du réseau ; au calcul suivant de même clé, le
+     releveur les reprend tels quels, avec l'état qu'ils laissent (pdf.reprise.reprendre). Clé : échelle, rotation, centre, cadre,
+     origines (offF, offR), fond imprimé ou non, et pour le fond et le réseau, l'objet lui-même (cF.fond, cF.reseau) et ce qui peut
+     changer sans lui (nombres de traits, de sommets, de textes et de calques ; vis et style de chaque calque). Compteurs : calculs,
+     reprises */
+  var rpF = o.cacheFond && typeof o.cacheFond === 'object' && o.cible ? pdf.reprise : null;
+  var cF = rpF && typeof rpF.reprendre === 'function' && typeof rpF.repere === 'function' && typeof rpF.depuis === 'function' ? o.cacheFond : null;
+  var reprisF = false, repF = null, cleF = null;
+  if (cF){
+    if (typeof cF.calculs !== 'number') cF.calculs = 0;
+    if (typeof cF.reprises !== 'number') cF.reprises = 0;
+    /* JSON.stringify écrit null pour NaN et l'infini : ils sont écrits en texte */
+    cleF = JSON.stringify([Ech, rot, cP.x, cP.y, F.x, F.y, F.w, F.h, offF ? [offF.x, offF.y] : null, offR ? [offR.x, offR.y] : null, o.fond !== false, !!fond, !!o.reseau,
+      revisionFond(fond), revisionFond(o.reseau)], function(k, v){ return typeof v === 'number' && !isFinite(v) ? String(v) : v; });
+    reprisF = cF.cle === cleF && cF.fond === fond && cF.reseau === (o.reseau || null) && rpF.reprendre(cF.releve) === true;
+    if (reprisF) cF.reprises++; else repF = rpF.repere();
+  }
+  if (!reprisF){
+    if (fond && o.fond !== false && offF) fondPdf(fond, offF, false);
+    if (o.reseau && offR) fondPdf(o.reseau, offR, true);
+  }
+  if (cF && !reprisF){ var rvF = rpF.depuis(repF); cF.cle = rvF ? cleF : null; cF.fond = fond; cF.reseau = o.reseau || null; cF.releve = rvF; cF.calculs++; }
+  /* m176 (A23) : ce qui change dans un fond sans changer son identité (null sans fond) ; ne lève jamais */
+  function revisionFond(f){
+    if (!f) return null;
+    var C = Array.isArray(f.calques) ? f.calques : [];
+    return [f.L ? f.L.length : null, f.xy ? f.xy.length : null, f.T ? f.T.length : null, Array.isArray(f.calques) ? C.length : null,
+      C.map(function(c){ return c ? [!!c.vis, typeof c.style === 'string' ? c.style : null] : null; })];
+  }
   function fondPdf(f, off, reseau){
     for (var i = 0; i < f.L.length; i++){
       var l = f.L[i], cal = f.calques[l.c]; if (!cal.vis) continue;
@@ -9723,6 +9758,8 @@ var mesurePdf = null;
    rel.marques : les marques de pdfPlan (o.marque = rel.marque), chacune avec sa page et ses ordres (indices dans la page) ;
    rel.segs : les segments des traits sur le papier, [x0, y0, x1, y1, id] (null sans marques) ; rel.masquees (m172, A7) : les étiquettes
    masquées des éléments que le plan montre, [{id, txt}], dans l'ordre de doc.el (marques 'masquee' de pdfPlan, jamais dans rel.marques).
+   rel.reprise (m176, A23 : pas une méthode de jsPDF) : {repere, depuis, reprendre}, la reprise des ordres du fond par pdfPlan
+   (o.cacheFond) ; aucune de ses fonctions n'est notée.
    J : la classe jsPDF (celle du module par défaut). opt.strict : une méthode absente, une option de text() autre qu'angle, renderingMode
    ou align, ou un cas non pris en charge lèvent une erreur ; sans lui, une méthode absente est notée telle quelle. Avec ou sans strict,
    ce que jsPDF refuse pour un texte (coordonnée, type, alignement), un tracé, un pointillé, un bout, une jonction ou une image lève la
@@ -9736,6 +9773,8 @@ function releveurPdf(J, opt){
      jsPDF, jamais reprises, qu'il reporte sur une page ajoutée */
   var et = {police: 'helvetica', style: 'normal', pt: 16, coul: null, ep: .200025}, jv = {ep: .200025, trait: null, cap: 0, join: 0}, pile = [];
   var rel = {pages: [{n: 1, ordres: [], etat: null, format: null, epFin: null}], marques: [], segs: null, masquees: []}, cur = rel.pages[0], ouverte = -1, P = rel;
+  /* m176 (A23) : tours, le nombre de changements de page (addPage, setPage), que rel.reprise compare */
+  var tours = 0;
   function erreur(s){ throw new Error('releveurPdf : ' + s); }
   /* l'instance de mesure, mise à la police et à la taille du moment */
   function mesure(){ mes.setFont(et.police, et.style); mes.setFontSize(et.pt); return mes; }
@@ -9770,14 +9809,14 @@ function releveurPdf(J, opt){
   rel.addPage = function(){
     cur.epFin = et.ep;
     cur = {n: rel.pages.length + 1, ordres: [], etat: {ep: jv.ep, trait: copiePdf(jv.trait), cap: jv.cap, join: jv.join}, format: copiePdf(tranche.call(arguments)), epFin: null};
-    rel.pages.push(cur); et.ep = jv.ep;
+    rel.pages.push(cur); et.ep = jv.ep; tours++;
     return P;
   };
   /* page absente : ignorée, comme jsPDF (erreur en strict) ; la page reprise garde l'épaisseur qu'elle avait */
   rel.setPage = function(n){
     var pg = n > 0 && n <= rel.pages.length ? rel.pages[n - 1] : null;
     if (!pg){ if (strict) erreur('page ' + n + ' absente'); return P; }
-    cur.epFin = et.ep; cur = pg; et.ep = pg.epFin;
+    cur.epFin = et.ep; cur = pg; et.ep = pg.epFin; tours++;
     return P;
   };
   rel.getNumberOfPages = function(){ return rel.pages.length; };
@@ -9868,6 +9907,58 @@ function releveurPdf(J, opt){
     } else {
       if (strict && ouverte < 0) erreur('marque fermée sans être ouverte');
       ouverte = -1;
+    }
+  };
+  /* m176 (A23) : rel.reprise, la reprise des ordres du fond par pdfPlan (o.cacheFond, aperçu seulement). Un objet, pas une méthode de
+     jsPDF : aucune de ses trois fonctions n'est notée. repere() note où en est le relevé ; depuis(r) rend les ordres notés depuis le
+     repère (les objets mêmes, dans un tableau neuf), avec l'état d'avant et d'après, ou null si autre chose a changé (pages, page,
+     marques, segs, pile) ; reprendre(x) ajoute ces ordres et remet l'état d'après, seulement si la page, la pile et l'état sont ceux
+     d'avant (sinon false, sans rien changer) ; x n'est jamais modifié. Gardes en plus (prudence) : depuis rend aussi null après un
+     changement de page (tours) ou quand une entrée de la pile a été remplacée */
+  function etatPdf(){ return {et: copiePdf(et), jv: copiePdf(jv)}; }
+  function objetPdf(v){ return !!v && typeof v === 'object'; }
+  function etatPdfOk(e){ return objetPdf(e) && objetPdf(e.et) && objetPdf(e.jv); }
+  /* mêmes clés, valeurs égales (===), tableaux comparés élément par élément */
+  function memesPdf(a, b){
+    var ka = Object.keys(a), kb = Object.keys(b), i, j, x, y;
+    if (ka.length !== kb.length) return false;
+    for (i = 0; i < ka.length; i++){
+      if (!Object.prototype.hasOwnProperty.call(b, ka[i])) return false;
+      x = a[ka[i]]; y = b[ka[i]];
+      if (Array.isArray(x) || Array.isArray(y)){
+        if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
+        for (j = 0; j < x.length; j++) if (x[j] !== y[j]) return false;
+      } else if (x !== y) return false;
+    }
+    return true;
+  }
+  function memesClesPdf(a, b){ return objetPdf(b) && Object.keys(a).sort().join() === Object.keys(b).sort().join(); }
+  rel.reprise = {
+    repere: function(){
+      return {pages: rel.pages.length, page: cur.n, n: cur.ordres.length, marques: rel.marques.length, masquees: rel.masquees.length, segs: rel.segs,
+        ouverte: ouverte, prof: pile.length, avant: etatPdf(), tours: tours, etats: pile.slice()};
+    },
+    depuis: function(r){
+      var i;
+      if (!objetPdf(r) || !etatPdfOk(r.avant) || !Array.isArray(r.etats) || typeof r.n !== 'number' || !(r.n >= 0) || Math.floor(r.n) !== r.n) return null;
+      if (r.pages !== rel.pages.length || r.page !== cur.n || r.tours !== tours || r.ouverte !== -1 || ouverte !== -1) return null;
+      if (r.marques !== rel.marques.length || r.masquees !== rel.masquees.length || r.segs !== rel.segs) return null;
+      if (r.prof !== pile.length || r.etats.length !== pile.length || cur.ordres.length < r.n) return null;
+      for (i = 0; i < pile.length; i++) if (r.etats[i] !== pile[i]) return null;
+      return {pages: r.pages, page: r.page, prof: r.prof, avant: copiePdf(r.avant), ordres: cur.ordres.slice(r.n), apres: etatPdf()};
+    },
+    reprendre: function(x){
+      var ap, i;
+      if (!objetPdf(x) || !Array.isArray(x.ordres) || !etatPdfOk(x.avant) || !etatPdfOk(x.apres)) return false;
+      if (ouverte !== -1 || x.pages !== rel.pages.length || x.page !== cur.n || x.prof !== pile.length) return false;
+      if (!memesPdf(et, x.avant.et) || !memesPdf(jv, x.avant.jv)) return false;
+      ap = copiePdf(x.apres);
+      if (!memesClesPdf(et, ap.et) || !memesClesPdf(jv, ap.jv)) return false;
+      /* un par un : jamais push.apply (pile d'appel bornée) */
+      for (i = 0; i < x.ordres.length; i++) cur.ordres.push(x.ordres[i]);
+      Object.keys(et).forEach(function(k){ et[k] = ap.et[k]; });
+      Object.keys(jv).forEach(function(k){ jv[k] = ap.jv[k]; });
+      return true;
     }
   };
   if (typeof Proxy === 'function') P = new Proxy(rel, {get: function(cible, k){

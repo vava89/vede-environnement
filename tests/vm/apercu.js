@@ -30,6 +30,12 @@
 // de l'avant-projet si elle est lisible, sinon celle du dossier, lue telle quelle ; conteneurs étrangers), que lit echellePlan ;
 // echellesPlans à ses clés exactes (edl, avp, autoEdl, autoAvp, avpPropre, eAutoEdl, eAutoAvp, coupeEdl, coupeAvp ; plus de auto), de
 // vrais booléens ; (h) f suit ces clés. Sur 1d10df9 (avant m174) : 85/88 ; (h) f et les deux contrôles de (l) échouent ; après : 88/88.
+// (m) cache du fond (m176 ; P2, suite de m175 ; A23) : rel.reprise du releveur (repere, depuis, reprendre : rien de noté ; depuis rend
+// null quand autre chose a changé ; refus de reprendre sans rien changer ; les ordres mêmes et l'état remis ; x figé) ; pdfPlan avec
+// o.cacheFond : relevé égal à celui d'un releveur sans cache, au calcul et à la reprise (ordres du fond : les objets mêmes), compteurs ;
+// chaque élément de la clé fait recalculer (révision du fond et origine du réseau seule comprises), une étiquette déplacée est reprise ;
+// garde sur le vrai jsPDF (mêmes ordres, reprise jamais lue, cache sans clé). Sur 4c44867 (avant m176) : 89/94 ; (m) a, les trois contrôles de (m) b et (m) c échouent, la garde (m) d passe ;
+// après : 94/94.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -1612,6 +1618,279 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
       const r = V.echellesPlans(d), a = att(d);
       if (!egal(r, a)) ko.push(quoi + ' : ' + court(r) + ' au lieu de ' + court(a));
       const nb = BOOL.filter(k => typeof r[k] !== 'boolean'); if (nb.length) ko.push(quoi + ' : pas booléens ' + nb.join(', '));
+    });
+    return [!ko.length, ko.join(' ; ')];
+  });
+}
+
+/* ---------- (m) P2, cache du fond (m176 ; A23 de la conception de l'aperçu) ----------
+   rel.reprise du releveur : repere() note où en est le relevé ; depuis(r) rend les ordres notés depuis, avec l'état d'avant et d'après
+   (null si autre chose a changé) ; reprendre(x) les ajoute tels quels et remet l'état d'après. pdfPlan avec o.cacheFond (aperçu seulement,
+   avec o.cible) reprend les ordres du fond tant que sa clé est la même. FOND n'est jamais modifié : un calque se change sur un fond propre
+   au contrôle */
+{
+  const RESEAU = V.lireFondDxf(Buffer.from(V.demoDxf(), 'utf8'), 'Réseau fictif', 'reseau');
+  const relu = () => V.lireFondDxf(Buffer.from(V.demoDxf(), 'utf8'), 'Plan fictif');
+  const strict = () => V.releveurPdf(J0, {strict: true});
+  /* le relevé entier, comparé exactement : pages (ordres et tous leurs champs, état reporté, format, épaisseur de fin), marques, segs,
+     masquees */
+  const releve = rel => JSON.stringify({pages: rel.pages, marques: rel.marques, segs: rel.segs, masquees: rel.masquees});
+  const ecartJ = (a, b) => {
+    if (a === b) return '';
+    let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    return 'écart au caractère ' + i + ' : …' + a.slice(Math.max(0, i - 30), i + 50) + '… / …' + b.slice(Math.max(0, i - 30), i + 50) + '…';
+  };
+  const compte = c => (c ? c.calculs : '?') + ' calcul(s) et ' + (c ? c.reprises : '?') + ' reprise(s)';
+  /* plan d'un témoin sur un releveur strict neuf, avec marques (comme l'aperçu), avec ou sans cache */
+  const plan = (t, cache) => {
+    const rel = strict();
+    fige(() => signe(t.sig, () => V.pdfPlan(copie(t.d), t.fond, Object.assign({}, t.o, {cible: rel, marque: rel.marque}, cache ? {cacheFond: cache} : {}))));
+    return rel;
+  };
+
+  /* (m) a. prepare : un début de relevé (une page, pile à 1, aucune marque ouverte), six ordres ; fondT : onze ordres qui changent
+     l'épaisseur, les couleurs et la police, comme ceux du fond ; sonde : ce que notent ensuite un text sans setFont ni setTextColor
+     (police, couleur ; épaisseur du trait en mode trait), un restoreGraphicsState suivi d'un text, une page ajoutée (état reporté) et la
+     page 1 reprise */
+  const NP = 6, NF = 11;
+  const prepare = rel => { rel.setLineCap('round'); rel.setLineJoin('round'); rel.saveGraphicsState(); rel.rect(10, 10, 270, 180, null); rel.clip(); rel.discardPath(); };
+  const fondT = rel => {
+    rel.setDrawColor(150, 150, 150); rel.setLineWidth(.12); rel.lines([[1, 1], [2, 0]], 20, 20, [1, 1], 'S', false);
+    rel.setDrawColor(125, 125, 125); rel.setLineWidth(.18); rel.setFillColor(236, 234, 230); rel.lines([[3, 0], [0, 3]], 30, 30, [1, 1], 'FD', true);
+    rel.setFont('helvetica', 'italic'); rel.setFontSize(7); rel.setTextColor(60, 60, 60); rel.text('Rue Fictive', 40, 40, {angle: 12});
+  };
+  const sonde = rel => {
+    rel.text('Sonde fictive', 50, 50); rel.text('Sonde fictive', 50, 52, {renderingMode: 'stroke'});
+    rel.restoreGraphicsState(); rel.text('Sonde fictive', 50, 54); rel.text('Sonde fictive', 50, 56, {renderingMode: 'stroke'});
+    rel.addPage('a4', 'landscape'); rel.text('Sonde fictive', 50, 58, {renderingMode: 'stroke'});
+    rel.setPage(1); rel.text('Sonde fictive', 50, 60, {renderingMode: 'stroke'});
+  };
+  ctrl('(m) a. rel.reprise sur un releveur strict : un objet {repere, depuis, reprendre} qui ne note rien ; depuis rend null après une page ajoutée, une page ajoutée puis la page 1 reprise, une marque ouverte (au repère ou à la fin), une marque ouverte puis fermée, une marque masquee, la marque segs, un saveGraphicsState sans restoreGraphicsState, un restoreGraphicsState seul (pile plus basse), un repère forgé qui compte plus d\'ordres que la page ; reprendre refuse (false, rien de changé) null, un objet incomplet, une marque ouverte, un autre nombre de pages, une autre page, une autre profondeur de pile, un autre état (épaisseur, couleur du trait, couleur du texte, police) ; une reprise ajoute les objets mêmes, dans l\'ordre, et remet l\'état ; x reste figé', () => {
+    const ko = [];
+    const A = strict(), rp = A.reprise;
+    if (!rp || typeof rp !== 'object' || ['repere', 'depuis', 'reprendre'].some(k => typeof rp[k] !== 'function')) return [false, 'rel.reprise n\'est pas un objet {repere, depuis, reprendre}'];
+    if (Object.keys(rp).sort().join() !== 'depuis,repere,reprendre') ko.push('clés de rel.reprise : ' + Object.keys(rp).join(', '));
+    /* 1. rien de noté, rien de changé : A (avec les appels) et B (sans) restent égaux, sonde comprise */
+    const B = strict();
+    prepare(A); prepare(B);
+    const r = rp.repere();
+    fondT(A); fondT(B);
+    const x = rp.depuis(r), n1 = A.pages[0].ordres.length;
+    if (rp.reprendre(null) !== false) ko.push('reprendre(null) ne rend pas false');
+    rp.repere(); rp.depuis(r);
+    if (A.pages[0].ordres.length !== n1 || n1 !== NP + NF) ko.push('repere, depuis ou reprendre refusé ont noté un ordre (' + n1 + ', puis ' + A.pages[0].ordres.length + ')');
+    const RC = ['avant', 'marques', 'masquees', 'n', 'ouverte', 'page', 'pages', 'prof', 'segs'];
+    if (!r || typeof r !== 'object' || RC.some(k => !(k in r))) ko.push('repère sans ' + RC.filter(k => !r || typeof r !== 'object' || !(k in r)).join(', '));
+    else if (r.pages !== 1 || r.page !== 1 || r.n !== NP || r.marques !== 0 || r.masquees !== 0 || r.segs !== null || r.ouverte !== -1 || r.prof !== 1
+      || !egal(r.avant, {et: {police: 'helvetica', style: 'normal', pt: 16, coul: null, ep: .200025}, jv: {ep: .200025, trait: null, cap: 1, join: 1}})) ko.push('repère : ' + court(r));
+    if (!x || typeof x !== 'object') return [false, 'depuis rend ' + court(x)];
+    if (x.pages !== 1 || x.page !== 1 || x.prof !== 1) ko.push('depuis : pages, page et prof ' + [x.pages, x.page, x.prof].join(', '));
+    if (!Array.isArray(x.ordres) || x.ordres.length !== NF || x.ordres === A.pages[0].ordres || x.ordres.some((o, i) => o !== A.pages[0].ordres[NP + i])) ko.push('depuis : ordres autres que les onze ordres mêmes, dans un tableau neuf');
+    if (!r || !egal(x.avant, r.avant)) ko.push('depuis : avant ' + court(x.avant) + ' au lieu de ' + court(r && r.avant));
+    const apres = {et: {police: 'helvetica', style: 'italic', pt: 7, coul: [60, 60, 60], ep: .18}, jv: {ep: .18, trait: [125, 125, 125], cap: 1, join: 1}};
+    if (!egal(x.apres, apres)) ko.push('depuis : apres ' + court(x.apres) + ' au lieu de ' + court(apres));
+    sonde(A); sonde(B);
+    const eAB = ecartJ(releve(A), releve(B)); if (eAB) ko.push('repere, depuis ou reprendre refusé ont changé le relevé ou l\'état : ' + eAB);
+    [null, 5, {}, {pages: 1, page: 1, n: 0}].forEach(v => { if (A.reprise.depuis(v) !== null) ko.push('depuis(' + court(v) + ') ne rend pas null'); });
+
+    /* 2. depuis rend null : [quoi, avant le repère, après fondT et avant depuis] ; les deux derniers cas sont des gardes en plus (prudence) */
+    [
+      ['une page ajoutée', null, rel => rel.addPage()],
+      ['une page ajoutée puis la page 1 reprise', null, rel => { rel.addPage(); rel.setPage(1); }],
+      ['une marque ouverte au repère', rel => rel.marque({k: 'etiq', id: 'F1'}), rel => rel.marque(null)],
+      ['une marque ouverte à la fin', null, rel => rel.marque({k: 'etiq', id: 'F1'})],
+      ['une marque ouverte puis fermée', null, rel => { rel.marque({k: 'etiq', id: 'F1'}); rel.text('Fictif', 5, 5); rel.marque(null); }],
+      ['une marque masquee', null, rel => rel.marque({k: 'masquee', id: 'F2', txt: 'Fictif'})],
+      ['la marque segs', null, rel => rel.marque({k: 'segs', liste: [[0, 0, 1, 1, 'F3']]})],
+      ['un saveGraphicsState sans restoreGraphicsState', null, rel => rel.saveGraphicsState()],
+      ['un restoreGraphicsState seul (pile plus basse qu\'au repère)', null, rel => rel.restoreGraphicsState()],
+      ['un aller et retour entre deux pages (garde en plus)', rel => { rel.addPage(); rel.setPage(1); }, rel => { rel.setPage(2); rel.setPage(1); }],
+      ['un restoreGraphicsState suivi d\'un saveGraphicsState (garde en plus)', null, rel => { rel.restoreGraphicsState(); rel.saveGraphicsState(); }]
+    ].forEach(([quoi, av, ap]) => {
+      const C = strict(); prepare(C); if (av) av(C);
+      const rr = C.reprise.repere(); fondT(C); ap(C);
+      const v = C.reprise.depuis(rr);
+      if (v !== null) ko.push('depuis après ' + quoi + ' : ' + court(v && {pages: v.pages, page: v.page, prof: v.prof, n: v.ordres && v.ordres.length}));
+    });
+    /* un repère forgé qui compte un ordre de plus que la page : null (la page a moins d'ordres qu'au repère) ; témoin : le vrai repère */
+    {
+      const C = strict(); prepare(C);
+      const rr = C.reprise.repere(); fondT(C);
+      const v = C.reprise.depuis(Object.assign({}, rr, {n: NP + NF + 1})), v0 = C.reprise.depuis(rr);
+      if (v !== null) ko.push('depuis, repère de ' + (NP + NF + 1) + ' ordres sur une page de ' + (NP + NF) + ' : ' + court(v && {n: v.ordres && v.ordres.length}));
+      if (!v0 || !Array.isArray(v0.ordres) || v0.ordres.length !== NF) ko.push('depuis, témoin du repère forgé : ' + court(v0 && {n: v0.ordres && v0.ordres.length}));
+    }
+
+    /* 3. reprendre refuse : false, aucun ordre ni état changé (D avec l'appel, E sans : égaux, sonde comprise), x inchangé ; x2 : les mêmes
+       ordres sur un relevé de deux pages, à la page 1 */
+    const xJ = JSON.stringify(x), xO = x.ordres.slice();
+    const A2 = strict(); prepare(A2); A2.addPage(); A2.setPage(1);
+    const r2 = A2.reprise.repere(); fondT(A2);
+    const x2 = A2.reprise.depuis(r2);
+    if (!x2 || x2.pages !== 2 || x2.page !== 1) ko.push('depuis sur deux pages : ' + court(x2 && {pages: x2.pages, page: x2.page}));
+    [
+      ['null', null, null],
+      ['un nombre', null, 5],
+      ['un objet vide', null, {}],
+      ['ordres hors d\'un tableau', null, Object.assign({}, x, {ordres: 'Fictif'})],
+      ['avant absent', null, Object.assign({}, x, {avant: null})],
+      ['avant sans et', null, Object.assign({}, x, {avant: {jv: x.avant && x.avant.jv}})],
+      ['apres sans jv', null, Object.assign({}, x, {apres: {et: x.apres && x.apres.et}})],
+      ['une marque ouverte', rel => rel.marque({k: 'etiq', id: 'F4'}), x, rel => rel.marque(null)],
+      ['un autre nombre de pages', rel => { rel.addPage(); rel.setPage(1); }, x],
+      ['une autre page', rel => rel.addPage(), x2],
+      ['une autre profondeur de pile', rel => rel.saveGraphicsState(), x],
+      ['une autre épaisseur', rel => rel.setLineWidth(.5), x],
+      ['une autre couleur du trait', rel => rel.setDrawColor(9, 9, 9), x],
+      ['une autre couleur du texte', rel => rel.setTextColor(9, 9, 9), x],
+      ['une autre police', rel => rel.setFont('courier', 'normal'), x],
+      ['une autre taille de texte', rel => rel.setFontSize(11), x],
+      ['un autre bout de trait', rel => rel.setLineCap('butt'), x]
+    ].forEach(([quoi, av, arg, ap]) => {
+      const D = strict(), E = strict(); prepare(D); prepare(E); if (av){ av(D); av(E); }
+      const n = D.pages.map(p => p.ordres.length).join(), v = D.reprise.reprendre(arg);
+      if (v !== false) ko.push('reprendre (' + quoi + ') rend ' + court(v));
+      if (D.pages.map(p => p.ordres.length).join() !== n) ko.push('reprendre (' + quoi + ') a noté des ordres');
+      if (ap){ ap(D); ap(E); }
+      sonde(D); sonde(E);
+      const e = ecartJ(releve(D), releve(E)); if (e) ko.push('reprendre (' + quoi + ') a changé l\'état : ' + e);
+    });
+    if (JSON.stringify(x) !== xJ || x.ordres.length !== xO.length || x.ordres.some((o, i) => o !== xO[i])) ko.push('x changé par les refus');
+
+    /* 4. une reprise : les objets mêmes, dans l'ordre, et l'état remis (G reprend, H refait fondT : égaux, sonde comprise) */
+    const G = strict(), H = strict(); prepare(G); prepare(H);
+    const ok = G.reprise.reprendre(x); fondT(H);
+    if (ok !== true) ko.push('reprendre(x) rend ' + court(ok));
+    const og = G.pages[0].ordres;
+    if (og.length !== NP + NF || xO.some((o, i) => og[NP + i] !== o)) ko.push('reprise : ordres autres que ceux de x, les objets mêmes, dans l\'ordre');
+    const eGH0 = ecartJ(releve(G), releve(H)); if (eGH0) ko.push('reprise : relevé autre que celui de fondT : ' + eGH0);
+    sonde(G); sonde(H);
+    const eGH = ecartJ(releve(G), releve(H)); if (eGH) ko.push('reprise : état autre que celui de fondT (sonde) : ' + eGH);
+
+    /* 5. x figé : après une reprise, G2 change tout son état ; une deuxième reprise (G3) donne les mêmes ordres et le même état */
+    const G2 = strict(), G3 = strict(), H3 = strict(); prepare(G2); prepare(G3); prepare(H3);
+    G2.reprise.reprendre(x);
+    G2.setLineWidth(.9); G2.setDrawColor(7, 7, 7); G2.setTextColor(8, 8, 8); G2.setFont('courier', 'bold'); G2.setFontSize(20); G2.setLineCap('butt'); G2.setLineJoin('bevel');
+    const ok3 = G3.reprise.reprendre(x); fondT(H3);
+    if (ok3 !== true) ko.push('deuxième reprise : ' + court(ok3));
+    if (JSON.stringify(x) !== xJ || x.ordres.some((o, i) => o !== xO[i])) ko.push('x changé par une reprise ou par l\'état qui la suit');
+    const g2 = G2.pages[0].ordres, g3 = G3.pages[0].ordres;
+    if (xO.some((o, i) => g2[NP + i] !== o || g3[NP + i] !== o)) ko.push('deux reprises : ordres différents');
+    sonde(G3); sonde(H3);
+    const e3 = ecartJ(releve(G3), releve(H3)); if (e3) ko.push('deuxième reprise : état autre que celui de fondT : ' + e3);
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  /* (m) b. les témoins des l. 113 et 114, et le premier avec le réseau fictif ; n0 : le premier ordre du fond (après discardPath) */
+  [TEMOINS[0], TEMOINS[1], Object.assign({}, TEMOINS[0], {nom: TEMOINS[0].nom + ', réseau fictif', o: {mode: 'edl', reseau: RESEAU}})].forEach(t =>
+    ctrl('(m) b. ' + t.nom + ' : avec o.cacheFond, le relevé est celui d\'un releveur sans cache, au calcul puis à la reprise (releveur neuf) ; à la reprise, les ordres du fond sont les objets mêmes du premier relevé, ceux du croquis sont neufs ; 1 calcul et 0 reprise, puis 1 et 1', () => {
+      const ko = [], ref = releve(plan(t)), cache = {};
+      const r1 = plan(t, cache), e1 = ecartJ(releve(r1), ref);
+      if (e1) ko.push('au calcul : ' + e1);
+      if (cache.calculs !== 1 || cache.reprises !== 0) ko.push('après le calcul : ' + compte(cache));
+      const r2 = plan(t, cache), e2 = ecartJ(releve(r2), ref);
+      if (e2) ko.push('à la reprise : ' + e2);
+      if (cache.calculs !== 1 || cache.reprises !== 1) ko.push('après la reprise : ' + compte(cache));
+      const p1 = r1.pages[0].ordres, n0 = p1.findIndex(o => o.m === 'discardPath') + 1;
+      const fo = cache.releve && Array.isArray(cache.releve.ordres) ? cache.releve.ordres : null, nF = fo ? fo.length : -1;
+      if (!(nF > 0) || p1.indexOf(fo[0]) !== n0 || fo.some((o, i) => p1[n0 + i] !== o)) ko.push('ordres du fond gardés : ' + nF + ', à partir de l\'ordre ' + (nF > 0 ? p1.indexOf(fo[0]) : '?') + ' au lieu de ' + n0);
+      else {
+        const vus = new Set(); r1.pages.forEach(p => p.ordres.forEach(o => vus.add(o)));
+        let memes = 0, vieux = 0;
+        r2.pages.forEach((p, k) => p.ordres.forEach((o, i) => {
+          if (k === 0 && i >= n0 && i < n0 + nF){ if (o === p1[i]) memes++; }
+          else if (vus.has(o)) vieux++;
+        }));
+        if (memes !== nF) ko.push('à la reprise, ' + memes + ' ordres du fond sur ' + nF + ' sont les objets mêmes');
+        if (vieux) ko.push('à la reprise, ' + vieux + ' ordres du croquis viennent du premier relevé');
+      }
+      return [!ko.length, ko.length ? ko.join(' ; ') : nF + ' ordres du fond repris sur ' + p1.length + ' en page 1'];
+    }));
+
+  /* (m) c. échelle fixée à 200 ; pour chaque cas, sur un cache neuf : le plan d'avant (calculé), puis le plan changé, qui recalcule (ou
+     reprend, pour l'étiquette), puis le plan changé encore, repris ; relevé toujours égal à celui d'un releveur sans cache. La clé vue du
+     dehors (fonctions publiques) ne change que par l'élément visé (la rotation du croquis de démonstration déplace aussi le centre, pas
+     celle d'un croquis d'un seul regard) ; le plan changé diffère du plan d'avant, sauf pour l'autre fond ou réseau de même contenu */
+  ctrl('(m) c. chaque élément de la clé, changé seul, fait recalculer (calculs + 1, reprises inchangées, relevé égal à celui d\'un releveur sans cache) : échelle, centre (un objet déplacé), rotation (avec le centre, puis seule), visibilité d\'un calque, style d\'un calque, un trait ou un texte ajouté au fond (sa révision), origine du fond (offF), origine du réseau seule (offR), réseau ajouté puis retiré, autre fond de même contenu, autre réseau de même contenu, o.fond à false ; une étiquette déplacée est reprise', () => {
+    const ko = [];
+    const base = (fond, o) => ({nom: 'base', d: Object.assign(copie(demoF), {echelle: 200}), fond: fond, o: Object.assign({mode: 'edl'}, o)});
+    /* croquis d'un seul regard à l'origine du fond : son emprise est un point, le centre ne bouge pas quand le plan tourne */
+    const unRegard = fond => ({nom: 'un regard', d: Object.assign(doc({o: [['R1', 'regard', 0, 0]]}), {origine: {x: fond.origine.x, y: fond.origine.y}, echelle: 200}), fond: fond, o: {mode: 'edl'}});
+    const avec = (t, f) => { const u = {nom: t.nom, d: copie(t.d), fond: t.fond, o: Object.assign({}, t.o)}; f(u); return u; };
+    const ids = new Map(), id = v => { if (!v) return null; if (!ids.has(v)) ids.set(v, ids.size + 1); return ids.get(v); };
+    const cleVue = t => {
+      const d = copie(t.d), b = V.emprisePlan(d, null, t.o.mode);
+      return {echelle: V.echellePlan(d, t.o.mode), rot: d.rot || 0, centre: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2],
+        offF: t.fond ? V.decalageFond(t.fond, d) : null, offR: t.o.reseau ? V.decalageFond(t.o.reseau, d) : null, imprime: t.o.fond !== false,
+        fond: id(t.fond), reseau: id(t.o.reseau), calques: t.fond ? t.fond.calques.map(c => (c.vis ? 1 : 0) + ':' + c.style).join() : '',
+        contenu: t.fond ? [t.fond.L.length, t.fond.xy.length, t.fond.T.length, t.fond.calques.length].join() : ''};
+    };
+    /* ajouts en place sur un fond propre, près de la boîte du croquis (un point du croquis moins le décalage du fond : le même point dans le
+       fond) : un trait de deux sommets sur le calque du bâti dur (xy, un Float32Array, est remplacé par un tableau plus long), un texte sur
+       celui des numéros de voie */
+    const auFond = t => { const b = t.d.el.find(e => e.k === 'pt' && e.t === 'boite'), off = V.decalageFond(t.fond, t.d); return {x: b.x - off.x, y: b.y - off.y}; };
+    const ajouterTrait = t => {
+      const f = t.fond, p = auFond(t), n = f.xy.length / 2, xy = new Float32Array(f.xy.length + 4);
+      xy.set(f.xy); xy[2 * n] = p.x - 3; xy[2 * n + 1] = p.y + 2; xy[2 * n + 2] = p.x + 3; xy[2 * n + 3] = p.y + 2;
+      f.xy = xy; f.L.push({c: f.calques.findIndex(c => c.style === 'bati'), aci: 7, rgb: null, d: n, n: 2, f: 0});
+    };
+    const ajouterTexte = t => {
+      const f = t.fond, p = auFond(t);
+      f.T.push({c: f.calques.findIndex(c => c.style === 'numvoie'), aci: 7, rgb: null, x: p.x, y: p.y + 4, h: 2, r: 0, t: '99', ha: 0, va: 0, wf: 1});
+    };
+    const fondC = relu();
+    /* [quoi, plan d'avant, plan changé, éléments de la clé vue qui changent, le plan change, repris] */
+    [
+      ['l\'échelle (200, puis 250)', () => base(fondC), de => avec(de, u => { u.d.echelle = 250; }), ['echelle'], true, false],
+      ['le centre (un regard déplacé de 50 m)', () => base(fondC), de => avec(de, u => { u.d.el.find(e => e.k === 'pt' && e.t === 'regard').x += 50; }), ['centre'], true, false],
+      ['la rotation (+ 0,3 rad)', () => base(fondC), de => avec(de, u => { u.d.rot = (u.d.rot || 0) + .3; }), ['rot', 'centre'], true, false],
+      ['la rotation seule (croquis d\'un regard à l\'origine : le centre ne bouge pas)', () => unRegard(fondC), de => avec(de, u => { u.d.rot = .3; }), ['rot'], true, false],
+      ['la visibilité d\'un calque (fond propre)', () => base(relu()), de => { de.fond.calques[0].vis = false; return avec(de, () => {}); }, ['calques'], true, false],
+      ['le style d\'un calque (fond propre : le bâti dur passé en parcelle)', () => base(relu()), de => { de.fond.calques[de.fond.calques.findIndex(c => c.style === 'bati')].style = 'parcelle'; return avec(de, () => {}); }, ['calques'], true, false],
+      ['un trait ajouté au fond (fond propre)', () => base(relu()), de => { ajouterTrait(de); return avec(de, () => {}); }, ['contenu'], true, false],
+      ['un texte ajouté au fond (fond propre)', () => base(relu()), de => { ajouterTexte(de); return avec(de, () => {}); }, ['contenu'], true, false],
+      ['l\'origine du fond (offF)', () => base(fondC), de => avec(de, u => { u.d.origine = {x: u.d.origine.x + 1, y: u.d.origine.y}; }), ['offF'], true, false],
+      ['l\'origine du réseau, seule (sans fond : offF reste null)', () => base(null, {reseau: RESEAU}), de => avec(de, u => { u.d.origine = {x: u.d.origine.x + 3, y: u.d.origine.y}; }), ['offR'], true, false],
+      ['le réseau ajouté', () => base(fondC), de => avec(de, u => { u.o.reseau = RESEAU; }), ['offR', 'reseau'], true, false],
+      ['le réseau retiré', () => base(fondC, {reseau: RESEAU}), de => avec(de, u => { delete u.o.reseau; }), ['offR', 'reseau'], true, false],
+      ['un autre fond de même contenu (relu)', () => base(fondC), de => avec(de, u => { u.fond = relu(); }), ['fond'], false, false],
+      ['un autre réseau de même contenu (relu)', () => base(fondC, {reseau: RESEAU}), de => avec(de, u => { u.o.reseau = V.lireFondDxf(Buffer.from(V.demoDxf(), 'utf8'), 'Réseau fictif', 'reseau'); }), ['reseau'], false, false],
+      ['o.fond à false', () => base(fondC), de => avec(de, u => { u.o.fond = false; }), ['imprime'], true, false],
+      ['une étiquette déplacée (e.lab, reprise)', () => base(fondC), de => avec(de, u => { u.d.el.find(e => e.k === 'pt' && e.t === 'boite').lab = {dx: 3, dy: -2, main: true}; }), [], true, true]
+    ].forEach(([quoi, faireDe, faireVers, att, change, repris]) => {
+      const de = faireDe(), cache = {}, k0 = cleVue(de), refDe = releve(plan(de));
+      plan(de, cache);
+      const c0 = cache.calculs, p0 = cache.reprises;
+      const vers = faireVers(de), k1 = cleVue(vers);
+      const diffs = Object.keys(k0).filter(k => JSON.stringify(k0[k]) !== JSON.stringify(k1[k]));
+      if (diffs.join() !== att.join()) ko.push(quoi + ' : la clé vue du dehors change par ' + (diffs.join(', ') || 'rien') + ' au lieu de ' + (att.join(', ') || 'rien'));
+      const refV = releve(plan(vers));
+      if (change === (refV === refDe)) ko.push(quoi + (change ? ' : le plan ne change pas (contrôle sans portée)' : ' : le plan change'));
+      const e1 = ecartJ(releve(plan(vers, cache)), refV);
+      if (e1) ko.push(quoi + ' : ' + e1);
+      const dc = cache.calculs - c0, dp = cache.reprises - p0;
+      if (repris ? dc !== 0 || dp !== 1 : dc !== 1 || dp !== 0) ko.push(quoi + ' : ' + dc + ' calcul(s) et ' + dp + ' reprise(s) de plus au lieu de ' + (repris ? '0 et 1' : '1 et 0'));
+      if (!repris){
+        const e2 = ecartJ(releve(plan(vers, cache)), refV);
+        if (e2) ko.push(quoi + ', encore : ' + e2);
+        if (cache.calculs - c0 !== 1 || cache.reprises - p0 !== 1) ko.push(quoi + ', encore : ' + compte(cache) + ' (reprise attendue)');
+      }
+    });
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  /* (m) d. garde, qui passe aussi sur la base : sur le vrai jsPDF (espion), o.cacheFond ne change rien */
+  ctrl('(m) d. garde : sur le vrai jsPDF (espion), pdfPlan avec o.cacheFond donne les mêmes ordres que sans lui, deux fois de suite ; aucun nom lu n\'est reprise ; le cache reste un objet sans clé', () => {
+    const ko = [];
+    [TEMOINS[0], TEMOINS[1], Object.assign({}, TEMOINS[0], {nom: TEMOINS[0].nom + ', réseau fictif', o: {mode: 'edl', reseau: RESEAU}})].forEach(t => {
+      const cache = {}, s0 = espion(() => signe(t.sig, () => V.pdfPlan(copie(t.d), t.fond, t.o)));
+      for (let k = 0; k < 2; k++){
+        const s = espion(() => signe(t.sig, () => V.pdfPlan(copie(t.d), t.fond, Object.assign({}, t.o, {cacheFond: cache}))));
+        const e = ecartOrdres(s.pages, s0.pages); if (e) ko.push(t.nom + ' : ' + e);
+        if (s.noms.has('reprise')) ko.push(t.nom + ' : reprise lue');
+        if (s.n !== 1) ko.push(t.nom + ' : ' + s.n + ' documents jsPDF');
+      }
+      if (Object.keys(cache).length) ko.push(t.nom + ' : cache écrit (' + Object.keys(cache).join(', ') + ')');
     });
     return [!ko.length, ko.join(' ; ')];
   });
