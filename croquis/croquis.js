@@ -8381,6 +8381,9 @@ function editeur(racine, opts){
       ch.paires.forEach(function(p){ if (p.a === s.choix) part.push(nomApercu(p.b)); else if (p.b === s.choix) part.push(nomApercu(p.a)); });
       if (part.length) info += ' · chevauche ' + (part.length > 1 ? part.slice(0, -1).join(', ') + ' et ' + part[part.length - 1] : part[0]);
       if (ch.coupes.some(function(x){ return x.i === s.choix; })) info += ' · sort du cadre';
+      /* m178 (11.5 a) : une étiquette ou une bulle sans forme est posée d'office près d'un objet hors du cadre, qui la masque en entier
+         (« Replacer », « Annuler » ou « Rétablir » l'y a remise ; la marque suivie est choisie sans regarder sa forme) : ni paire ni coupe */
+      if ((m.k === 'etiq' || m.k === 'bulle') && !ch.formes[s.choix]) info += ' · hors du cadre, comme son objet';
     }
     else if (ch) info = 'Touchez une étiquette, une bulle ou un texte pour voir ses chevauchements.';
     q('.vc-pp-info').textContent = info;
@@ -10114,9 +10117,13 @@ function rejouerPage(ctx, page, vue){
    {paires: [{a, b, p}], coupes: [{i, d}], cadre, formes}. a < b et i sont des indices de rel.marques. Une paire : une étiquette, un texte
    libre ou une bulle qui pénètre de plus de 0,3 mm (p, en mm) un autre de ceux-là, un symbole (centre dans le cadre) ou un élément fixe
    (nord, échelle, mention) ; symbole contre symbole ne compte pas. Une coupe : une étiquette, un texte libre ou une bulle qui sort du cadre
-   de dessin de plus de 0,3 mm (d, en mm). cadre : ce cadre de dessin [x0, y0, x1, y1] (mm). formes : pour chaque marque, sa forme
-   (morceaux {c: [x, y, r]} ou {b: [x0, y0, x1, y1]}), ou null (page 2 et suivantes, symbole dont le centre est hors du cadre, marque sans
-   forme). L'interface de l'aperçu (m168) s'en sert pour ses repères, le choix au toucher et le surlignage. */
+   de dessin de plus de 0,3 mm (d, en mm), sauf l'étiquette ou la bulle qui n'a pas été placée à la main (statut 'office', 'collecteur' ou
+   'ecart') et que le cadre masque en entier près d'un objet hors du cadre (sa forme est null, voir formes). cadre : ce cadre de dessin
+   [x0, y0, x1, y1] (mm). formes : pour chaque marque, sa forme (morceaux {c: [x, y, r]} ou {b: [x0, y0, x1, y1]}), ou null (page 2 et
+   suivantes, symbole dont le centre est hors du cadre, marque sans forme ; question 11.5, option a ; m178 : étiquette ou bulle au statut
+   'office', 'collecteur' ou 'ecart', donc pas placée à la main, dont l'ancre est hors du cadre et dont aucun morceau n'entre dans le cadre
+   de plus de 0,3 mm : le PDF n'en montre rien, comme de son objet ; elle n'a alors ni coupe ni paire). L'interface de l'aperçu (m168)
+   s'en sert pour ses repères, le choix au toucher et le surlignage. */
 function chevauchementsPlan(rel){
   var O = (rel.pages[0] || {ordres: []}).ordres, RC = null, MMPT = 25.4 / 72, ACC = /[ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŠŽŸ]/;
   /* cadre de dessin : le rectangle sans peinture qui précède la découpe */
@@ -10166,9 +10173,17 @@ function chevauchementsPlan(rel){
     return d;
   }
   function mobile(m){ return m.k === 'etiq' || m.k === 'tx' || m.k === 'bulle'; }
+  /* point dans le cadre de dessin, bords compris */
+  function dansRC(P){ return P.x >= RC[0] && P.x <= RC[2] && P.y >= RC[1] && P.y <= RC[3]; }
   var M = rel.marques, Fm = M.map(function(m){
-    if (m.page !== 1 || (m.k === 'symb' && !(m.A.x >= RC[0] && m.A.x <= RC[2] && m.A.y >= RC[1] && m.A.y <= RC[3]))) return null;
-    var F = formes(m); return F.length ? F : null;
+    if (m.page !== 1 || (m.k === 'symb' && !dansRC(m.A))) return null;
+    var F = formes(m); if (!F.length) return null;
+    /* m178 (question 11.5, option a) : une étiquette ou une bulle posée d'office, le long d'un collecteur ou par « Espacer », près d'un
+       objet hors du cadre (son ancre au-delà du bord), que le cadre masque en entier (aucun morceau n'y entre de plus de 0,3 mm), est
+       ignorée comme son objet. Une marque placée à la main ('main') ou sans statut reste comptée */
+    if ((m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur' || m.statut === 'ecart') && m.A && !dansRC(m.A)
+      && F.every(function(f){ return penetre(f, {b: RC}) <= .3; })) return null;
+    return F;
   }), paires = [], coupes = [];
   M.forEach(function(m, i){
     if (!Fm[i]) return;

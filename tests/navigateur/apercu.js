@@ -6,12 +6,15 @@
 // c : livrable : ordres de la page 1 relevés = ordres que sortie('pdfEdl') ou sortie('pdfAvp') donne au vrai jsPDF (espion du constructeur,
 //     premier niveau, nombres à 1e-9 ; en cas d'écart, la méthode et le rang seulement : le logo de l'hôte est une image base64 d'index.html) ;
 //     bouton « PDF » ; fraîcheur après un changement du croquis ;
-// d : compteur (aucun, 1, plusieurs chevauchements ; coupés par le cadre) ; « ‹ » et « › » désactivés sans entrée ;
+// d : compteur (aucun, 1, plusieurs chevauchements ; coupés par le cadre ; m178 : une étiquette posée d'office près d'un objet hors du
+//     cadre, que le cadre masque en entier, n'est pas comptée, dessin horsPage) ; « ‹ » et « › » désactivés sans entrée ;
 // e : parcours « ‹ › » dans l'ordre de lecture (de haut en bas, puis de gauche à droite, à 0,1 mm ; dessin « lecture », où il diffère de
 //     celui du moteur, de l'ordre sans l'arrondi et de celui du centre du seul déplaçable), en boucle ; à chaque pas, la vue « × 2 » centrée
 //     sur l'entrée (depuis « Page », × 4 ou la molette ; au bord de la page pour une étiquette qui en sort), son déplaçable choisi (entre deux
 //     étiquettes, celle du dessus), seul marqué plus fort ; un toucher reprend la main ; après « › », un toucher au même endroit qu'avant est
-//     un premier toucher ; textes de la ligne d'info, noms (étiquette, symbole par son libellé, rose du nord, bulle) ;
+//     un premier toucher ; textes de la ligne d'info, noms (étiquette, symbole par son libellé, rose du nord, bulle) ; m178 (question 11.5,
+//     option a) : « Replacer » d'une étiquette placée à la main hors du cadre la rend ignorée (sans forme, hors du parcours, toujours
+//     choisie, « · hors du cadre, comme son objet »), « Annuler » la rend coupée ;
 // f : zoom (puces, molette bornée à 1 et 8, pince, déplacement au doigt borné, double toucher dans le vide ; un toucher après un glissé
 //     n'en fait pas un ; trois doigts : lever un doigt de la pince la finit) ;
 // g : surlignage orange (A17) : éléments en cause entourés dès l'ouverture (trait plein, pointillé si coupé), l'élément choisi plus fort
@@ -73,7 +76,8 @@
 // i échouent ; après : 117/117. Sans la ligne « if (S.panneau) majPanneau(); » de fermerApercu (le redessin de Sorties) : 116/117, seul o9
 // échoue ; sans la garde de la puce déjà pressée (agirEchelle) : 116/117, seul o4 échoue (poserO ferme l'aperçu qu'un contrôle en échec
 // laisse ouvert). Sur 4c44867 (avant m176) : 118/124 ; des sept contrôles de p, seul p7 (aucune erreur dans la console) passe ;
-// après : 124/124.
+// après : 124/124. Sur 484fcbe (avant m178) : 124/126 ; le cas horsPage du compteur (d) et le contrôle de « Replacer » (e, 11.5 a)
+// échouent ; après : 126/126.
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -294,8 +298,13 @@ const D = {
     Rg('Cc', 20.6, 3, 'Regard fictif C', {dx: 2, dy: 0}),
     Rg('A', -12, 0.01, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', -9.4, -0.016, 'Regard fictif B', {dx: 0, dy: 1.5}), Rg('Dd', -20.6, -3)],
   /* reprise de m168 (A17, A8) : un regard posé loin à 1/200 ; le plan, centré sur l'étendue du dessin, met l'étiquette de A (placée d'office)
-     hors de la page, à gauche ; celles de B et de Z sortent aussi du cadre, à gauche et à droite (toutes trois à la même hauteur) */
+     hors de la page, à gauche ; celles de B et de Z sortent aussi du cadre, à gauche et à droite (toutes trois à la même hauteur). Depuis
+     m178 (question 11.5, option a), les étiquettes de A et de Z, posées d'office près de leur regard hors du cadre et que le cadre masque en
+     entier, ne sont plus comptées : seule celle de B, à cheval sur le bord gauche, l'est (« 1 coupé par le cadre ») */
   horsPage: () => [Rg('A', -5, 0, 'Regard fictif A', null), Rg('B', 5, 0, 'Regard fictif B', null), Rg('Z', 60, 0, 'Regard fictif Z', null)],
+  /* m178 : horsPage, ses trois étiquettes placées à la main au-dessus de leur regard : toutes trois sortent du cadre et restent comptées
+     (ce qui est placé à la main et sort du cadre est toujours compté coupé) */
+  horsPageMain: () => [Rg('A', -5, 0, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', 5, 0, 'Regard fictif B', {dx: 0, dy: 1.5}), Rg('Z', 60, 0, 'Regard fictif Z', {dx: 0, dy: 1.5})],
   /* l'étiquette de A posée sur le symbole de B */
   symbole: () => [Rg('A', 0, 0, 'Regard fictif A', {dx: 3, dy: 0}), Rg('B', 3.6, 0)],
   /* l'étiquette de Hn sur le « N » de la rose du nord (comme dans tests/vm/apercu.js) : ancre hors du cadre, position donnée sans « main »,
@@ -600,7 +609,7 @@ async function compteur(){
   const A = await croquisNeuf(), p = A.p;
   try {
     const cas = [['aucun', 'Aucun chevauchement'], ['un', '1 chevauchement'], ['trois', /^[2-9] chevauchements$/], ['coupe1', 'Aucun chevauchement · 1 coupé par le cadre'],
-      ['coupe2', 'Aucun chevauchement · 2 coupés par le cadre']];
+      ['coupe2', 'Aucun chevauchement · 2 coupés par le cadre'], ['horsPage', 'Aucun chevauchement · 1 coupé par le cadre']];
     for (const [k, att] of cas){
       await controle('d : compteur, dessin « ' + k + ' » : ' + att + (k === 'aucun' ? ' ; « ‹ » et « › » désactivés' : ''), async () => {
         await fermerApercu(p); await dessin(p, D[k]()); await ouvrirApercu(p);
@@ -749,9 +758,10 @@ async function compteur(){
     });
     /* reprise de m168 (A17, A8) : la vue du parcours garde les bornes d'A8 (le point de la page au centre de la zone reste sur la page) :
        l'étiquette de A, hors de la page à gauche, est montrée au bord gauche de la page, à la hauteur de son centre, et non au centre de la
-       zone (question 11.5, objet hors du cadre, encore ouverte) */
+       zone. Question 11.5 (objet hors du cadre) réalisée par m178 à l'option a : sur horsPage, l'étiquette de A, posée d'office et masquée
+       en entier par le cadre, n'est plus comptée ; le contrôle passe donc sur horsPageMain, où elle est placée à la main (toujours comptée) */
     await controle('e : « › » sur une étiquette qui sort de la page (regard posé loin, 1/200) : × 2, son étiquette choisie, la vue au bord gauche de la page (bornes d\'A8) et centrée en hauteur (reprise)', async () => {
-      await fermerApercu(p); await dessin(p, D.horsPage()); const pb = await ouvrirOuNoter(p); if (pb) return [false, pb];
+      await fermerApercu(p); await dessin(p, D.horsPageMain()); const pb = await ouvrirOuNoter(p); if (pb) return [false, pb];
       const M = await marques(p), iA = (M.find(m => m.k === 'etiq' && m.id === 'A') || {i: -1}).i, mA = M[iA];
       if (!mA || !mA.b) return [false, 'pas d\'étiquette de A sur la page 1'];
       await bouton(p, 'suiv'); await attendreQue(p, () => window.__vcEd.etat.pp.iListe === 0); await attendre(p);
@@ -759,6 +769,43 @@ async function compteur(){
       return [mA.b[2] < 0 && e.pp.z === 2 && e.pp.choix === iA && Math.abs(c.x) < 1e-6 && Math.abs(d.dy) <= 1 && e.info === '1/3 · L\'étiquette « Regard fictif A » sort du cadre.',
         'boîte de A ' + mA.b.map(f3).join(', ') + ' mm ; z ' + f3(e.pp.z) + ', choix ' + e.pp.choix + ' (attendu ' + iA + ') ; centre de la vue ' + f3(c.x) + ', ' + f3(c.y)
         + ' mm ; écart de A au centre de la zone ' + f3(d.dx) + ', ' + f3(d.dy) + ' px ; « ' + e.info + ' »'];
+    });
+    /* m178 (question 11.5, option a) : « Replacer » remet l'étiquette de A (horsPageMain, placée à la main, sortie du cadre) à sa place
+       d'office, que le cadre masque en entier près de son regard hors du cadre : elle n'est plus comptée (sans forme, ni paire ni coupe,
+       donc hors du parcours, lu dans S.pp.chev) mais reste la marque suivie, choisie, la feuille sur elle ; « Annuler » de l'aperçu la rend
+       coupée ; « Rétablir », puis « › » deux fois : le parcours n'a que les étiquettes de B et de Z */
+    await controle('e : « Replacer » de l\'étiquette de A (horsPageMain) : 3 puis 2 coupés, A choisie, sans forme, ni paire ni coupe, « Étiquette « Regard fictif A » · hors du cadre, comme son objet », feuille « Posée d\'office » ; « Annuler » : 3 coupés, sa forme, « … · sort du cadre » ; « Rétablir » : parcours de B et Z seuls (11.5 a ; m178)', async () => {
+      await fermerApercu(p); await dessin(p, D.horsPageMain()); const pb = await ouvrirOuNoter(p); if (pb) return [false, pb];
+      const ko = [], iDe = async () => ((await marques(p)).find(m => m.k === 'etiq' && m.id === 'A') || {i: -1}).i;
+      const surA = i => p.evaluate(i => { const s = window.__vcEd.etat.pp, c = s.chev, m = s.rel.marques[i] || {};
+        return {forme: !!c.formes[i], paire: c.paires.some(x => x.a === i || x.b === i), coupe: c.coupes.some(x => x.i === i), statut: m.statut, k: m.k, id: m.id}; }, i);
+      const e0 = await etat(p);
+      if (e0.compte !== 'Aucun chevauchement · 3 coupés par le cadre') ko.push('à l\'ouverture : « ' + e0.compte + ' »');
+      await bouton(p, 'suiv'); await attendreQue(p, () => window.__vcEd.etat.pp.iListe === 0); await attendre(p);
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, ko.concat(['pas d\'étiquette de A']).join(' ; ')];
+      const f0 = await etatM(p);
+      if (!f0.vu || idM(f0) !== 'etiq:A' || f0.etat !== 'Placée à la main') ko.push('feuille au toucher : ' + JSON.stringify([f0.vu, idM(f0), f0.etat]));
+      await boutonM(p, 'replacer');
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['« Replacer » : pas non compté (pas ' + (await etatM(p)).pas + ')']).join(' ; ')];
+      const i1 = await iDe(), e1 = await etat(p), f1 = await etatM(p), a1 = await surA(i1);
+      if (e1.compte !== 'Aucun chevauchement · 2 coupés par le cadre' || e1.pp.choix !== i1 || a1.k !== 'etiq' || a1.id !== 'A' || a1.statut !== 'office' || a1.forme || a1.paire || a1.coupe
+        || e1.info !== 'Étiquette « Regard fictif A » · hors du cadre, comme son objet')
+        ko.push('après « Replacer » : « ' + e1.compte + ' », choix ' + e1.pp.choix + ' (A ' + i1 + '), ' + JSON.stringify(a1) + ', « ' + e1.info + ' »');
+      if (!f1.vu || idM(f1) !== 'etiq:A' || f1.etat !== 'Posée d\'office') ko.push('feuille après « Replacer » : ' + JSON.stringify([f1.vu, idM(f1), f1.etat]));
+      await boutonM(p, 'annuler');
+      if (!(await apresLacher(p, 0))) return [false, ko.concat(['« Annuler » sans effet']).join(' ; ')];
+      const i2 = await iDe(), e2 = await etat(p), f2 = await etatM(p), a2 = await surA(i2);
+      if (e2.compte !== 'Aucun chevauchement · 3 coupés par le cadre' || e2.pp.choix !== i2 || a2.statut !== 'main' || !a2.forme || !a2.coupe
+        || e2.info !== 'Étiquette « Regard fictif A » · sort du cadre')
+        ko.push('après « Annuler » : « ' + e2.compte + ' », choix ' + e2.pp.choix + ' (A ' + i2 + '), ' + JSON.stringify(a2) + ', « ' + e2.info + ' »');
+      if (!f2.vu || idM(f2) !== 'etiq:A' || f2.etat !== 'Placée à la main') ko.push('feuille après « Annuler » : ' + JSON.stringify([f2.vu, idM(f2), f2.etat]));
+      await boutonM(p, 'refaire');
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['« Rétablir » sans effet']).join(' ; ')];
+      const lus = [];
+      for (const r of [0, 1]){ await bouton(p, 'suiv'); await attendreQue(p, r => window.__vcEd.etat.pp.iListe === r, r); await attendre(p); lus.push((await etat(p)).info); }
+      if (lus.join(' | ') !== '1/2 · L\'étiquette « Regard fictif B » sort du cadre. | 2/2 · L\'étiquette « Regard fictif Z » sort du cadre.') ko.push('parcours après « Rétablir » : ' + lus.join(' | '));
+      if (A.erreurs.length) ko.push('console : ' + A.erreurs.slice(0, 2).join(' | ').slice(0, 300));
+      return [!ko.length, ko.join(' ; ')];
     });
     await controle('e : noms : l\'étiquette et le symbole « Regard » (son libellé), la rose du nord', async () => {
       const lu = [];

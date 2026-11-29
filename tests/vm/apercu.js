@@ -38,6 +38,14 @@
 // après : 94/94.
 // (n) notice du croquis (m177) : tant que croquis.js n'a pas le libellé Espacer seul, entre guillemets droits ou entre balises (le bouton
 // de P3, à venir), croquis/LISEZMOI.txt ne nomme pas « Espacer ». Sur 21fdb91 (avant m177) : 94/95 ; (n) échoue ; après : 95/95.
+// (o) objet hors du cadre (m178 ; question 11.5, option a) : une étiquette ou une bulle posée d'office (statut office, collecteur ou
+// ecart), dont l'ancre est hors du cadre (bords compris dedans) et dont aucun morceau n'entre dans le cadre de plus de 0,3 mm, est ignorée
+// comme son objet (forme null, ni coupe ni paire) : relevés écrits à la main (trois statuts, ancre à 1e-6 mm du bord, seuil à 0,25 et
+// 0,35 mm, aucune paire) et plans construits (étiquette de « Lo », horsPage, bulles office et ecart) ; restent comptés un morceau qui se
+// voit, une étiquette tombée en entier dans le cadre, ce qui est placé à la main, sans statut ou sans ancre, un texte libre, une ancre sur
+// le bord ; comptes des témoins et des plans construits. (g) formes et (g) étiquettes suivent la liste écrite en dur des marques ignorées
+// des témoins (IGNOREES : l'étiquette de « Lo » de TEMOINS[3]). Sur 484fcbe (avant m178) : 100/107 ; (g) formes, les deux contrôles
+// de (o) a, (o) d, (o) e à 0,25 mm, (o) f sans paire et (o) g des comptes qui changent échouent ; après : 107/107.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -634,13 +642,18 @@ const CADRE_PDF = [7, 7, 212, 199];
 const bornes = F => F.reduce((b, f) => { const q = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b;
   return [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]);
 const chevDe = t => { const rel = surReleveur(t, true).rel; return {rel, c: V.chevauchementsPlan(rel)}; };
+/* m178 (question 11.5, option a) : parmi les étiquettes, textes et bulles des cinq témoins, celles que le moteur ignore, écrites en dur (la
+   règle n'est pas recalculée ici) : sur TEMOINS[3] (construit(200), état des lieux), l'étiquette de « Lo », posée d'office près de son
+   objet hors du cadre, que le cadre masque en entier ; TEMOINS[4] et la démonstration n'en ont pas */
+const IGNOREES = [{t: 3, k: 'etiq', id: 'Lo'}];
+const ignoree = (t, m) => IGNOREES.some(x => TEMOINS[x.t] === t && x.k === m.k && x.id === m.id);
 ctrl('(g) cadre : [7, 7, 212, 199] sur la démonstration et sur le croquis construit, et faute de découpe (releveur écrit à la main)', () => {
   const r = TEMOINS.map(t => chevDe(t).c.cadre), m = V.releveurPdf(J0, {strict: true});
   m.setFontSize(8); m.marque({k: 'etiq', id: 'T'}); m.text('Texte fictif', 60, 100); m.marque(null);
   r.push(V.chevauchementsPlan(m).cadre);
   return [r.every(c => egal(c, CADRE_PDF)), court(r)];
 });
-ctrl('(g) formes : une entrée par marque ; null en page 2 et pour un symbole dont le centre est hors du cadre (« Lo »), présente sinon', () => {
+ctrl('(g) formes : une entrée par marque ; null en page 2, pour un symbole dont le centre est hors du cadre (« Lo ») et pour l\'étiquette de « Lo », posée d\'office et masquée en entier par le cadre (11.5 a ; m178), présente sinon', () => {
   const ecarts = [];
   /* une étiquette en page 1, une en page 2 */
   const r = V.releveurPdf(J0, {strict: true});
@@ -652,12 +665,16 @@ ctrl('(g) formes : une entrée par marque ; null en page 2 et pour un symbole do
     const {rel, c: cc} = chevDe(t);
     if (!Array.isArray(cc.formes) || cc.formes.length !== rel.marques.length){ ecarts.push(t.nom + ' : ' + (cc.formes ? cc.formes.length : 'aucune') + ' formes pour ' + rel.marques.length + ' marques'); continue; }
     rel.marques.forEach((m, i) => {
-      const attendue = m.page === 1 && (m.k !== 'symb' || (m.A.x >= 7 && m.A.x <= 212 && m.A.y >= 7 && m.A.y <= 199));
+      const attendue = m.page === 1 && (m.k !== 'symb' || (m.A.x >= 7 && m.A.x <= 212 && m.A.y >= 7 && m.A.y <= 199)) && !ignoree(t, m);
       if (attendue !== (Array.isArray(cc.formes[i]) && cc.formes[i].length > 0) || (!attendue && cc.formes[i] !== null)) ecarts.push(t.nom + ', marque ' + i + ' (' + m.k + ' ' + (m.id || m.cle) + ') : ' + court(cc.formes[i]));
     });
   }
   const {rel: r3, c: c3} = chevDe(TEMOINS[3]), lo = r3.marques.findIndex(m => m.k === 'symb' && m.id === 'Lo');
   if (lo < 0 || !c3.formes || c3.formes[lo] !== null) ecarts.push('symbole « Lo » : ' + (lo < 0 ? 'sans marque' : court(c3.formes && c3.formes[lo])));
+  /* m178 (11.5 a) : l'étiquette de « Lo », en page 1, posée d'office (statut 'office'), son ancre hors du cadre : sans forme */
+  const le = r3.marques.findIndex(m => m.k === 'etiq' && m.id === 'Lo'), me = r3.marques[le];
+  if (le < 0 || me.page !== 1 || me.statut !== 'office' || !me.A || (me.A.x >= 7 && me.A.x <= 212 && me.A.y >= 7 && me.A.y <= 199) || !c3.formes || c3.formes[le] !== null)
+    ecarts.push('étiquette de « Lo » : ' + (le < 0 ? 'sans marque' : court([me.page, me.statut, me.A, c3.formes && c3.formes[le]])));
   return [!ecarts.length, ecarts.slice(0, 4).join(' ; ')];
 });
 ctrl('(g) chaque paire et chaque coupe désigne des marques dont la forme existe (témoins et plans construits)', () => {
@@ -689,6 +706,8 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
     const {rel, c} = chevDe(t), O = rel.pages[0].ordres;
     rel.marques.forEach((m, i) => {
       if (m.page !== 1 || (m.k !== 'etiq' && m.k !== 'tx')) return;
+      /* m178 (11.5 a) : l'étiquette de « Lo » de TEMOINS[3] (liste écrite en dur) n'a pas de forme, ce que contrôle (g) formes */
+      if (ignoree(t, m)) return;
       const F = c.formes && c.formes[i];
       if (!F){ ecarts.push(t.nom + ', ' + m.k + ' ' + m.id + ' : sans forme'); return; }
       const b = bornes(F);
@@ -1906,6 +1925,159 @@ ctrl('(n) notice du croquis : croquis/LISEZMOI.txt ne nomme « Espacer » que si
   const notice = fs.readFileSync(path.join(dir, 'croquis', 'LISEZMOI.txt'), 'utf8');
   const bouton = /['">]Espacer['"<]/.test(src), nomme = /Espacer/.test(notice);
   return [bouton || !nomme, bouton ? 'croquis.js a le libellé « Espacer »' : nomme ? 'la notice le nomme, croquis.js ne l\'a pas' : ''];
+});
+
+/* (o) objet hors du cadre (m178 ; question 11.5, option a) : une étiquette ou une bulle posée d'office (statut 'office', 'collecteur' ou
+   'ecart'), dont l'ancre est hors du cadre (bords compris dedans) et dont aucun morceau n'entre dans le cadre de plus de 0,3 mm, est
+   ignorée comme son objet : forme null, ni coupe ni paire. Une marque placée à la main, sans statut ou sans ancre, un texte libre, une
+   ancre sur le bord, un morceau qui se voit : comptés comme avant. Les contrôles qui attendent une marque ignorée sont à part de ceux qui
+   attendent une marque comptée. Relevés écrits à la main (releveur strict, sans découpe : cadre [7, 7, 212, 199] ; lignes de 8 pt, une
+   par text()) et plans construits de (e). */
+const dansCadre = P => P.x >= 7 && P.x <= 212 && P.y >= 7 && P.y <= 199;
+function aLaMain(Q){
+  const r = V.releveurPdf(J0, {strict: true});
+  Q.forEach(q => { r.marque(q.m); if (q.l){ r.setFontSize(8); q.l.forEach(([t, x, y]) => r.text(t, x, y)); } r.marque(null); });
+  return {rel: r, c: V.chevauchementsPlan(r), i: id => r.marques.findIndex(m => m.id === id || m.cle === id)};
+}
+/* lignes de texte d'une marque, dans l'ordre (largeur imprimée l.w comprise) */
+const lignesDe = (p, i) => [].concat(...p.rel.marques[i].ordres.map(j => p.rel.pages[0].ordres[j]).filter(o => o.m === 'text').map(o => o.lignes));
+/* pénétration d'un morceau dans le cadre [7, 7, 212, 199] (penetre d'A17 contre la boîte du cadre) */
+const entreRC = f => f.c ? f.c[2] - Math.hypot(Math.max(7 - f.c[0], 0, f.c[0] - 212), Math.max(7 - f.c[1], 0, f.c[1] - 199))
+  : Math.min(Math.min(f.b[2], 212) - Math.max(f.b[0], 7), Math.min(f.b[3], 199) - Math.max(f.b[1], 7));
+const ignoreeDe = (p, i) => i >= 0 && p.c.formes[i] === null && !p.c.coupes.some(x => x.i === i) && !p.c.paires.some(x => x.a === i || x.b === i);
+const coupeDe = (p, i) => p.c.coupes.find(x => x.i === i);
+const comptee = (p, i) => i >= 0 && !!p.c.formes[i] && !!coupeDe(p, i);
+const off = d => d.el.forEach(e => { e.lab = null; });
+/* plans construits : celui de tests/navigateur/apercu.js (horsPage, étiquettes posées d'office ; A et Z loin du cadre, B à cheval), celui
+   de (e) « sans chevauchement » avec un troisième regard loin (loin), deux étiquettes au-delà des bords gauche et droit (coupe2, placées à
+   la main ou posées d'office), l'étiquette sur le « N » de (e) (nord), une bulle d'un regard au-delà du bord droit (bulle) */
+const horsPage = () => plan([['A', 'regard', -5, 0, {etiq: 'Regard fictif A'}], ['B', 'regard', 5, 0, {etiq: 'Regard fictif B'}], ['Z', 'regard', 60, 0, {etiq: 'Regard fictif Z'}]], off);
+const loin = () => plan([['A', 'regard', -5, 0, {etiq: 'Regard fictif A'}], ['B', 'regard', 5, 0, {etiq: 'Regard fictif B'}], ['Z', 'regard', 60, 0]], d => { lab(d, 'A', null); lab(d, 'B', null); });
+const coupe2 = main => plan([['Cc', 'regard', 20.6, 0.6, {etiq: 'Regard fictif C'}], ['Cs', 'regard', -20.6, -0.6, {etiq: 'Regard fictif D'}]],
+  d => { lab(d, 'Cc', Object.assign({dx: 2, dy: 0}, main ? {main: true} : {})); lab(d, 'Cs', Object.assign({dx: -2, dy: 0}, main ? {main: true} : {})); });
+const nord = () => plan([['Hn', 'regard', 21.1, 18.7, {etiq: 'Regard N'}], ['Hs', 'regard', -21.1, -18.7]], d => lab(d, 'Hn', {dx: -2.8, dy: 0}));
+const bulle = b => plan([['Bc', 'regard', 24, 0.6], ['Bs', 'regard', -20.6, -0.6]], d => { d.anomManu = [manu('Bc', b)]; });
+const vu = (p, i) => { const m = p.rel.marques[i] || {}; return (m.id || m.cle) + ' ' + m.statut + ' ' + court(m.A) + ' forme ' + (p.c.formes[i] ? 'oui' : 'null'); };
+
+ctrl('(o) a : étiquettes écrites à la main aux statuts office, collecteur et ecart, entièrement hors du cadre, ancre hors du cadre (à droite, à 1e-6 mm du bord gauche, à 1e-6 mm sous le bas) : forme null, ni coupe ni paire', () => {
+  const p = aLaMain([
+    {m: {k: 'etiq', id: 'O', A: {x: 225, y: 100}, statut: 'office', support: null}, l: [['Regard fictif O', 230, 100]]},
+    {m: {k: 'etiq', id: 'C', A: {x: 225, y: 120}, statut: 'collecteur'}, l: [['Collecteur fictif', 230, 120]]},
+    {m: {k: 'etiq', id: 'E', A: {x: 225, y: 140}, statut: 'ecart'}, l: [['Regard fictif E', 230, 140]]},
+    {m: {k: 'etiq', id: 'G', A: {x: 7 - 1e-6, y: 60}, statut: 'office'}, l: [['Regard fictif G', -30, 60]]},
+    {m: {k: 'etiq', id: 'H', A: {x: 100, y: 199 + 1e-6}, statut: 'office'}, l: [['Regard fictif H', 100, 203]]}]);
+  const ids = ['O', 'C', 'E', 'G', 'H'], ko = ids.filter(id => !ignoreeDe(p, p.i(id)));
+  const dehors = ids.every(id => lignesDe(p, p.i(id)).length === 1 && p.c.formes.length === 5);
+  return [!ko.length && dehors, (ko.length ? 'comptées : ' + ko.map(id => vu(p, p.i(id))).join(', ') + ' ; ' : '') + dit(p.c)];
+});
+ctrl('(o) a : par pdfPlan, l\'étiquette de « Lo » (TEMOINS[3]) et celles de A et de Z du plan horsPage, posées d\'office, objets hors du cadre : forme null, ni coupe ni paire', () => {
+  const t = chevDe(TEMOINS[3]), lo = t.rel.marques.findIndex(m => m.k === 'etiq' && m.id === 'Lo'), h = horsPage(), ko = [];
+  if (!ignoreeDe(t, lo)) ko.push('Lo : ' + vu(t, lo));
+  ['A', 'Z'].forEach(id => { const i = h.i('etiq', id), m = h.rel.marques[i];
+    if (!ignoreeDe(h, i) || m.statut !== 'office' || dansCadre(m.A)) ko.push(id + ' : ' + vu(h, i)); });
+  return [lo >= 0 && t.rel.marques[lo].statut === 'office' && !ko.length, ko.join(' ; ') + ' ; horsPage : ' + dit(h.c)];
+});
+ctrl('(o) b : un morceau se voit (il entre dans le cadre de plus de 0,3 mm) : une ligne qui entre de 1 mm (office, ecart), deux lignes dont la seconde entre de 1,593 mm (collecteur), l\'étiquette de B de horsPage : forme gardée, coupée (d exact)', () => {
+  const em = 8 * MM, ko = [];
+  const p = aLaMain([
+    {m: {k: 'etiq', id: 'O', A: {x: 216, y: 100}, statut: 'office'}, l: [['Regard fictif O', 211, 100]]},
+    {m: {k: 'etiq', id: 'E', A: {x: 216, y: 120}, statut: 'ecart'}, l: [['Regard fictif E', 211, 120]]},
+    {m: {k: 'etiq', id: 'C', A: {x: 100, y: 3}, statut: 'collecteur'}, l: [['Collecteur fictif', 100, 2], ['sur deux lignes', 100, 8]]}]);
+  ['O', 'E'].forEach(id => { const i = p.i(id), F = p.c.formes[i], cp = coupeDe(p, i), w = i >= 0 ? lignesDe(p, i)[0].w : NaN;
+    if (!F || F.length !== 1 || Math.abs(entreRC(F[0]) - 1) > 1e-9 || !cp || Math.abs(cp.d - (w - 1)) > 1e-9) ko.push(id + ' : ' + court(F) + ' ' + court(cp) + ' w ' + w); });
+  const c = p.i('C'), Fc = p.c.formes[c], cc = coupeDe(p, c);
+  if (!Fc || Fc.length !== 2 || entreRC(Fc[0]) > 0 || Math.abs(entreRC(Fc[1]) - (1 + .21 * em)) > 1e-9 || Math.abs(1 + .21 * em - 1.593) > 5e-4 || !cc || Math.abs(cc.d - (5 + .72 * em)) > 1e-9)
+    ko.push('C : ' + court(Fc) + ' ' + court(cc));
+  const h = horsPage(), b = h.i('etiq', 'B'), mb = h.rel.marques[b], Fb = h.c.formes[b];
+  if (!mb || mb.statut !== 'office' || dansCadre(mb.A) || !Fb || !(Math.max(...Fb.map(entreRC)) > .3) || !comptee(h, b)) ko.push('B : ' + vu(h, b) + ' ' + court(coupeDe(h, b)));
+  return [!ko.length && p.c.coupes.length === 3 && !p.c.paires.length, ko.join(' ; ') + ' ; ' + dit(p.c)];
+});
+ctrl('(o) b : étiquette posée d\'office tombée en entier dans le cadre, son objet dehors (plan de (e) sur le « N ») : forme gardée, sa paire avec la rose du nord, aucune coupe', () => {
+  const p = nord(), a = p.i('etiq', 'Hn'), b = p.i('fixe', 'nord'), m = p.rel.marques[a] || {};
+  return [a >= 0 && m.statut === 'office' && m.A && !dansCadre(m.A) && !!p.c.formes[a] && p.c.paires.length === 1 && p.c.paires[0].a === a && p.c.paires[0].b === b && !p.c.coupes.length,
+    vu(p, a) + ' ; ' + dit(p.c)];
+});
+ctrl('(o) c : comptées comme avant, entièrement hors du cadre : étiquette et bulle placées à la main, étiquette sans statut ou sans ancre, textes libres (main, office), ancre sur le bord gauche ou bas, coupe2 placé à la main, bulle placée à la main par pdfPlan : forme gardée, coupée', () => {
+  const p = aLaMain([
+    {m: {k: 'etiq', id: 'M', A: {x: 225, y: 30}, statut: 'main'}, l: [['Regard fictif M', 230, 30]]},
+    {m: {k: 'bulle', cle: 'b1', id: 'b1', num: 1, A: {x: 225, y: 50}, cx: 230, cy: 50, r: 2.1, R: 1, statut: 'main'}},
+    {m: {k: 'etiq', id: 'S', A: {x: 225, y: 70}}, l: [['Regard fictif S', 230, 70]]},
+    {m: {k: 'etiq', id: 'N', statut: 'office'}, l: [['Regard fictif N', 230, 90]]},
+    {m: {k: 'tx', id: 'T1', A: {x: 225, y: 110}, statut: 'main'}, l: [['Texte fictif', 230, 110]]},
+    {m: {k: 'tx', id: 'T2', A: {x: 225, y: 130}, statut: 'office'}, l: [['Texte fictif', 230, 130]]},
+    {m: {k: 'etiq', id: 'G', A: {x: 7, y: 60}, statut: 'office'}, l: [['Regard fictif G', -30, 60]]},
+    {m: {k: 'etiq', id: 'H', A: {x: 100, y: 199}, statut: 'collecteur'}, l: [['Regard fictif H', 100, 203]]}]);
+  const ids = ['M', 'b1', 'S', 'N', 'T1', 'T2', 'G', 'H'], ko = ids.filter(id => { const i = p.i(id);
+    return !comptee(p, i) || p.c.formes[i].some(f => entreRC(f) > 0); });
+  const q = coupe2(true), qi = ['Cc', 'Cs'].map(id => q.i('etiq', id));
+  if (q.c.paires.length || q.c.coupes.length !== 2 || !qi.every(i => i >= 0 && q.rel.marques[i].statut === 'main' && comptee(q, i))) ko.push('coupe2 : ' + dit(q.c));
+  const u = bulle({dx: 0.6, dy: 0}), ub = u.i('bulle', 'm1'), mu = u.rel.marques[ub] || {};
+  if (mu.statut !== 'main' || !mu.A || dansCadre(mu.A) || !comptee(u, ub) || entreRC(u.c.formes[ub][0]) > 0) ko.push('bulle : ' + vu(u, ub) + ' ; ' + dit(u.c));
+  return [!ko.length && p.c.coupes.length === 8 && !p.c.paires.length, ko.map(x => p.i(x) >= 0 ? vu(p, p.i(x)) : x).join(' ; ') + ' ; ' + dit(p.c)];
+});
+ctrl('(o) d : bulles posées d\'office près d\'un regard au-delà du bord droit, par pdfPlan (sans place : office ; écartée : ecart) et écrites à la main (office, collecteur), le cadre les masque en entier : forme null, ni coupe ni paire', () => {
+  const ko = [];
+  [[undefined, 'office'], [{dx: 0.6, dy: 0, ecart: true}, 'ecart']].forEach(([b, st]) => {
+    const u = bulle(b), i = u.i('bulle', 'm1'), m = u.rel.marques[i] || {};
+    if (m.statut !== st || !m.A || dansCadre(m.A) || !ignoreeDe(u, i) || u.c.coupes.length) ko.push(st + ' : ' + vu(u, i) + ' ; ' + dit(u.c));
+  });
+  const p = aLaMain([
+    {m: {k: 'bulle', cle: 'b1', id: 'b1', num: 1, A: {x: 225, y: 50}, cx: 230, cy: 50, r: 2.1, R: 1, statut: 'office'}},
+    {m: {k: 'bulle', cle: 'b2', id: 'b2', num: 2, A: {x: 225, y: 70}, cx: 230, cy: 70, r: 2.1, R: 1, statut: 'collecteur'}}]);
+  ['b1', 'b2'].forEach(id => { if (!ignoreeDe(p, p.i(id))) ko.push(vu(p, p.i(id))); });
+  return [!ko.length, ko.join(' ; ') + ' ; ' + dit(p.c)];
+});
+ctrl('(o) e : seuil de 0,3 mm : une étiquette et une bulle posées d\'office, ancre dehors, qui n\'entrent que de 0,25 mm dans le cadre sont ignorées (forme null, ni coupe ni paire)', () => {
+  const q = .25, p = aLaMain([
+    {m: {k: 'etiq', id: 'O', A: {x: 216, y: 100}, statut: 'office'}, l: [['Regard fictif O', 212 - q, 100]]},
+    {m: {k: 'bulle', cle: 'b1', id: 'b1', num: 1, A: {x: 220, y: 130}, cx: 212 + 2.225 - q, cy: 130, r: 2.1, R: 1, statut: 'office'}}]);
+  return [ignoreeDe(p, p.i('O')) && ignoreeDe(p, p.i('b1')), vu(p, p.i('O')) + ' ; ' + vu(p, p.i('b1')) + ' ; ' + dit(p.c)];
+});
+ctrl('(o) e : seuil de 0,3 mm : les mêmes qui entrent de 0,35 mm sont comptées, coupées (d = largeur − 0,35 mm ; 4,45 − 0,35 mm)', () => {
+  const q = .35, p = aLaMain([
+    {m: {k: 'etiq', id: 'O', A: {x: 216, y: 100}, statut: 'office'}, l: [['Regard fictif O', 212 - q, 100]]},
+    {m: {k: 'bulle', cle: 'b1', id: 'b1', num: 1, A: {x: 220, y: 130}, cx: 212 + 2.225 - q, cy: 130, r: 2.1, R: 1, statut: 'office'}}]);
+  const o = p.i('O'), b = p.i('b1'), w = o >= 0 ? lignesDe(p, o)[0].w : NaN, co = coupeDe(p, o), cb = coupeDe(p, b);
+  const bon = comptee(p, o) && comptee(p, b) && Math.abs(entreRC(p.c.formes[o][0]) - q) < 1e-9 && Math.abs(entreRC(p.c.formes[b][0]) - q) < 1e-9
+    && Math.abs(co.d - (w - q)) < 1e-9 && Math.abs(cb.d - (4.45 - q)) < 1e-9 && !p.c.paires.length;
+  return [bon, 'w ' + w + ' ; ' + dit(p.c)];
+});
+ctrl('(o) f : une marque ignorée n\'a aucune paire : deux étiquettes posées d\'office hors du cadre qui se recouvrent, une étiquette posée d\'office sur la part d\'un symbole (centre dans le cadre) qui dépasse du bord : ni paire ni coupe', () => {
+  const p = aLaMain([
+    {m: {k: 'etiq', id: 'P', A: {x: 225, y: 100}, statut: 'office'}, l: [['Regard fictif P', 230, 100]]},
+    {m: {k: 'etiq', id: 'Q', A: {x: 226, y: 101}, statut: 'office'}, l: [['Regard fictif Q', 231, 101]]}]);
+  const s = aLaMain([
+    {m: {k: 'symb', id: 'S', A: {x: 211, y: 150}, R: 2}},
+    {m: {k: 'etiq', id: 'T', A: {x: 216, y: 150}, statut: 'office'}, l: [['Regard fictif T', 212.4, 150.5]]}]);
+  const bon = ignoreeDe(p, p.i('P')) && ignoreeDe(p, p.i('Q')) && !p.c.paires.length && !p.c.coupes.length
+    && ignoreeDe(s, s.i('T')) && !!s.c.formes[s.i('S')] && !s.c.paires.length && !s.c.coupes.length;
+  return [bon, dit(p.c) + ' / ' + dit(s.c)];
+});
+ctrl('(o) f : les mêmes placées à la main : une paire et deux coupes ; la paire avec le symbole (p = 0,6 mm) et la coupe de l\'étiquette', () => {
+  const p = aLaMain([
+    {m: {k: 'etiq', id: 'P', A: {x: 225, y: 100}, statut: 'main'}, l: [['Regard fictif P', 230, 100]]},
+    {m: {k: 'etiq', id: 'Q', A: {x: 226, y: 101}, statut: 'main'}, l: [['Regard fictif Q', 231, 101]]}]);
+  const s = aLaMain([
+    {m: {k: 'symb', id: 'S', A: {x: 211, y: 150}, R: 2}},
+    {m: {k: 'etiq', id: 'T', A: {x: 216, y: 150}, statut: 'main'}, l: [['Regard fictif T', 212.4, 150.5]]}]);
+  const a = p.i('P'), b = p.i('Q'), si = s.i('S'), ti = s.i('T');
+  const bon = p.c.paires.length === 1 && p.c.paires[0].a === a && p.c.paires[0].b === b && p.c.coupes.length === 2 && comptee(p, a) && comptee(p, b)
+    && s.c.paires.length === 1 && s.c.paires[0].a === si && s.c.paires[0].b === ti && Math.abs(s.c.paires[0].p - .6) < 1e-9
+    && s.c.coupes.length === 1 && comptee(s, ti);
+  return [bon, dit(p.c) + ' / ' + dit(s.c)];
+});
+/* comptes (paires, coupes) qui changent avec m178 : l'étiquette de « Lo » de TEMOINS[3], celles de A et de Z de horsPage, celle de A de
+   loin et celles de coupe2 posé d'office ne sont plus coupées */
+ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 1 paire, 0 coupe ; horsPage 0, 1 (l\'étiquette de B) ; loin 0, 1 (B) ; coupe2 posé d\'office 0, 0', () => {
+  const t = chevDe(TEMOINS[3]), h = horsPage(), l = loin(), q = coupe2(false);
+  const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
+  const vus = [n(t), n(h), n(l), n(q)], bon = vus.join(' ') === '1/0 0/1 0/1 0/0' && h.c.coupes[0].i === h.i('etiq', 'B') && l.c.coupes[0].i === l.i('etiq', 'B');
+  return [bon, vus.join(' ') + ' ; horsPage : ' + dit(h.c) + ' ; loin : ' + dit(l.c)];
+});
+ctrl('(o) g : comptes inchangés : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 1, 0 ; TEMOINS[1] 3, 0 ; TEMOINS[2] 1, 0 ; TEMOINS[4] 5, 0', () => {
+  const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
+  const vus = [n(coupe2(true)), n(nord()), n(chevDe(TEMOINS[0])), n(chevDe(TEMOINS[1])), n(chevDe(TEMOINS[2])), n(chevDe(TEMOINS[4]))];
+  return [vus.join(' ') === '0/2 1/0 1/0 3/0 1/0 5/0', vus.join(' ')];
 });
 
 (async () => {
