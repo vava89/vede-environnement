@@ -7998,11 +7998,14 @@ function editeur(racine, opts){
      vus: [{id, txt}]} (« Masquées (n) » : les étiquettes vues masquées depuis l'ouverture de la liste) ou {quoi: 'plus'} (« ⋯ ») ; fHtml,
      le HTML qu'elle montre). Variables : ppEl, la surcouche ; ppJeton, le dernier calcul lancé ; ppVu, la vue du dernier rendu ; ppZone,
      la taille de la zone ; ppPtr et ppGeste, les pointeurs et le geste en cours ('attente', 'glisser', 'pince', 'fini' ; 'deplacer' en
-     m170) ; ppTMolette, le rendu qui suit la molette ; ppTap, le dernier toucher ; ppRefait, le calcul déjà redessiné une fois ; ppGarde,
-     la garde de « Fermer » ; ppInertes, les parties de l'éditeur rendues inertes pendant l'aperçu. Au niveau du module (m170) : ppAstuce,
-     le toast de la première ouverture déjà montré depuis le chargement (A7), et ppTFlash, la minuterie du clignotement */
+     m170) ; ppTMolette, le rendu qui suit la molette ; ppTap, le dernier toucher ; pour la garde de la feuille (m173 : appuiFeuille),
+     ppRelache, le dernier relâcher d'un toucher ou d'un clic de la zone {t, x, y} (t : la fin de son traitement, rendu compris), ppAppui, le
+     dernier appui sur la surcouche {t, sur, ok, souris}, ppPlace, l'heure où la feuille s'est placée pour la dernière fois, et ppVueFeuille,
+     sa place et son contenu notés (suivreFeuille) ; ppRefait, le calcul déjà redessiné une fois ; ppGarde, la garde de « Fermer » ;
+     ppInertes, les parties de l'éditeur rendues inertes pendant l'aperçu. Au niveau du module (m170) : ppAstuce, le toast de la première
+     ouverture déjà montré depuis le chargement (A7), et ppTFlash, la minuterie du clignotement */
   var PP_W = 297, PP_H = 210, ppEl = null, ppJeton = 0, ppVu = null, ppZone = null, ppPtr = {}, ppGeste = null, ppTMolette = null, ppTap = null, ppRefait = 0;
-  var ppGarde = null, ppGardeEcoute = false, ppInertes = [];
+  var ppGarde = null, ppGardeEcoute = false, ppInertes = [], ppRelache = null, ppAppui = null, ppPlace = 0, ppVueFeuille = '';
   /* ouvre l'aperçu (A5, A6 ; premier bouton de Sorties) : surcouche .vc-pp sur tout l'éditeur (pas un dialogue .vc-modal : le panneau Sorties
      reste ouvert dessous), focus sur « Fermer », le reste de l'éditeur inerte, puis le calcul. Le plan de l'avant-projet s'ouvre si l'éditeur
      le montre */
@@ -8014,9 +8017,11 @@ function editeur(racine, opts){
     S.pp = {mode: S.mode === 'avp' && P.avp ? 'avp' : 'edl', rel: null, chev: null, P: P, z: 1, k: 0, ox: 0, oy: 0, choix: -1, iListe: -1, reperes: false, calcul: false, jeton: 0,
       /* m170 : déplacements à défaire et à refaire (A19), marque saisie (A23), clignotement (A16), toast du gel (A13), échelle du calcul (A15) */
       pas: 0, redo: 0, pileU: [], pileR: [], saisie: -1, flash: null, avisGel: false, E: 0,
-      /* m172 (A7) : la feuille et son HTML */
-      feuille: null, fHtml: ''};
+      /* m172 (A7) : la feuille et son HTML ; m173 : sa place à refaire à la fin de majApercu ('coin' : sans glisser la vue, 'glisser' : la
+         vue peut glisser), sinon null */
+      feuille: null, fHtml: '', placer: null};
     ppVu = null; ppZone = null; ppPtr = {}; ppGeste = null; ppTap = null; ppRefait = 0; clearTimeout(ppTMolette); ppTMolette = null; clearTimeout(ppTFlash); ppTFlash = null;
+    ppRelache = null; ppAppui = null; ppPlace = 0; ppVueFeuille = '';
     var puce = function(a, v, t){ return '<button type="button" class="vc-chip" data-pp="' + a + '" data-v="' + v + '" aria-pressed="false">' + t + '</button>'; };
     ppEl = document.createElement('div');
     ppEl.className = 'vc-pp'; ppEl.setAttribute('role', 'dialog'); ppEl.setAttribute('aria-modal', 'true'); ppEl.setAttribute('aria-label', 'Aperçu du plan'); ppEl.tabIndex = -1;
@@ -8053,6 +8058,12 @@ function editeur(racine, opts){
     zone.addEventListener('pointercancel', annulerGesteApercu);
     zone.addEventListener('wheel', moletteApercu, {passive: false});
     zone.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+    /* m173 : garde de la feuille (appuiFeuille). Chaque appui sur la surcouche est jugé à son début, même pendant un calcul ; un mousedown
+       sur la feuille est refusé comme le serait son clic (refusFeuille) ; une touche oublie l'appui (le clavier n'est jamais filtré).
+       Les trois en capture */
+    ppEl.addEventListener('pointerdown', appuiFeuille, true);
+    ppEl.addEventListener('mousedown', function(ev){ if (refusFeuille(ev, ppAppui)) ev.preventDefault(); }, true);
+    ppEl.addEventListener('keydown', function(){ ppAppui = null; }, true);
     /* m171 : un glissé dans la zone (page, pincement, étiquette, bulle ou texte) ne lance aucune glissade : le toucher qui le suit
        agit, même aussitôt */
     sansGlissade(zone);
@@ -8071,6 +8082,7 @@ function editeur(racine, opts){
     var el0 = ppEl;
     /* m170 : un déplacement en cours est abandonné avec la surcouche (ppGeste effacé, rien d'écrit) ; le clignotement s'arrête */
     clearTimeout(ppTMolette); ppTMolette = null; clearTimeout(ppTFlash); ppTFlash = null; ppEl = null; S.pp = null; ppVu = null; ppZone = null; ppPtr = {}; ppGeste = null; ppTap = null;
+    ppRelache = null; ppAppui = null; ppPlace = 0; ppVueFeuille = '';
     ppInertes.forEach(function(c){ c.inert = false; }); ppInertes = [];
     if (el0 && el0.parentNode) el0.parentNode.removeChild(el0);
     var b = pan.hidden ? null : pcorps.querySelector('[data-a="apercu"]');
@@ -8086,7 +8098,7 @@ function editeur(racine, opts){
      Sans elle (ouverture, changement de plan), rien ne change. s.E : l'échelle du plan calculé, lue sur la copie que lit pdfPlan (A15) ;
      « Annuler » et « Rétablir » de l'aperçu sont grisés pendant le calcul (A19). m172 (A7) : une feuille d'élément ouverte suit la marque
      suivie (sans suivre donné, c'est son élément qui est suivi) ; la liste des masquées gagne celles qui manquent à la fin de vus ; la
-     feuille est posée du côté opposé à son élément (coterFeuille) */
+     feuille est placée dans un coin qui laisse voir son élément, la vue glissant s'il le faut (m173 : S.pp.placer, placerFeuille) */
   function calculerApercu(suite){
     var s = S.pp; if (!s || !ppEl) return;
     if (suite && suite.suivre === undefined && s.feuille && s.feuille.quoi === 'elem') suite.suivre = s.feuille.id;
@@ -8129,7 +8141,8 @@ function editeur(racine, opts){
         if (s.feuille && s.feuille.quoi === 'masquees') rel.masquees.forEach(function(x){
           if (!s.feuille.vus.some(function(v){ return v.id === x.id; })) s.feuille.vus.push({id: x.id, txt: x.txt});
         });
-        coterFeuille();
+        /* m173 : la feuille placée par majApercu, la vue pouvant glisser (hors de « Page » et d'un geste) */
+        s.placer = 'glisser';
         /* m170 (A23) : la marque saisie reparaît sur la page ; .vc-pp-saisie est caché par le rendu qui suit */
         if (!ppGeste || ppGeste.type !== 'deplacer') s.saisie = -1;
         majApercu(); rendreApercu();
@@ -8249,8 +8262,14 @@ function editeur(racine, opts){
     cvp.style.transform = 'translate(' + (s.ox - v.ox * e) + 'px,' + (s.oy - v.oy * e) + 'px) scale(' + e + ')';
   }
   /* redim() pendant l'aperçu (A8) : zone remesurée et redessinée, z et le point de la page au centre gardés ; un geste en cours est abandonné
-     (m170 : un déplacement aussi, sans rien écrire ; abandonnerDeplacer redessine) */
-  function redimApercu(){ if (!S.pp || !ppEl) return; var dep = !!ppGeste && ppGeste.type === 'deplacer'; ppGeste = null; ppPtr = {}; clearTimeout(ppTMolette); ppTMolette = null; if (dep) abandonnerDeplacer(); else rendreApercu(); }
+     (m170 : un déplacement aussi, sans rien écrire ; abandonnerDeplacer redessine). m173 : une feuille ouverte est replacée dans la zone
+     remesurée (placerFeuille, qui la remesure), la vue pouvant glisser, puis notée pour sa garde (suivreFeuille) */
+  function redimApercu(){
+    if (!S.pp || !ppEl) return;
+    var dep = !!ppGeste && ppGeste.type === 'deplacer'; ppGeste = null; ppPtr = {}; clearTimeout(ppTMolette); ppTMolette = null;
+    if (S.pp.feuille){ placerFeuille(true); suivreFeuille(); }
+    if (dep) abandonnerDeplacer(); else rendreApercu();
+  }
   /* liste parcourue (A6, A17) : paires et coupes mêlées, dans l'ordre de lecture : le centre de la boîte englobante de leurs formes
      (bornesApercu), arrondi à 0,1 mm, de haut en bas, puis de gauche à droite ; à égalité, les paires dans l'ordre de chev.paires, puis les
      coupes (départage explicite : le tri des moteurs anciens n'est pas stable) ; une entrée sans boîte va à la fin (simple garde : paires et
@@ -8329,8 +8348,11 @@ function editeur(racine, opts){
     var coupe = s.mode === 'avp' ? P.coupeAvp : P.coupeEdl, bd = q('.vc-pp-bandeau');
     bd.hidden = !coupe;
     bd.textContent = coupe ? avisCadre({auto: P.auto, edl: P.edl, avp: P.avp, coupeEdl: s.mode === 'edl' && !!P.coupeEdl, coupeAvp: s.mode === 'avp' && !!P.coupeAvp}) : '';
-    /* m172 (A7) : la feuille, « Masquées (n) » et « ⋯ » */
+    /* m172 (A7) : la feuille, « Masquées (n) » et « ⋯ » ; m173 : sa place, si un toucher, « ‹ › » ou la fin d'un calcul la demande */
     majFeuille();
+    if (s.placer){ var g = s.placer === 'glisser'; s.placer = null; placerFeuille(g); }
+    /* m173 : la feuille a pu bouger (placée, ou poussée par le compteur ou le bandeau écrits plus haut) : notée pour sa garde */
+    suivreFeuille();
   }
   /* --- feuille de l'aperçu (m172 ; A7) ---
      Voisine de la zone, elle montre un seul contenu à la fois [p] : l'élément touché (étiquette, bulle ou texte : comment il est placé,
@@ -8423,6 +8445,7 @@ function editeur(racine, opts){
       if (bm.disabled && document.activeElement === bm) focusApercu();
     }
     if (bp) bp.setAttribute('aria-expanded', String(!!f && f.quoi === 'plus'));
+    suivreFeuille();
   }
   /* ferme la feuille (m172 ; A7 : « × », second toucher de « Masquées (n) » ou de « ⋯ », toucher dans le vide, changement de plan, Échap
      par fermerNiveau, « ⋯ » avant son dialogue) ; si le focus y était, il va au bouton qui l'a ouverte (« Masquées (n) » ou « ⋯ », s'il
@@ -8435,16 +8458,35 @@ function editeur(racine, opts){
     var b = q === 'masquees' || q === 'plus' ? ppEl.querySelector('[data-pp="' + q + '"]') : null;
     if (b && !b.disabled && b.offsetParent !== null) b.focus(); else focusApercu();
   }
-  /* côté de la feuille (m172 ; A7) [p] : celle d'un élément dont la marque est en page 1 passe à gauche (classe gauche) quand la marque
-     est dans la moitié droite de la zone, à droite sinon ; sans marque ou sans zone mesurée, rien ne change ; la liste et « ⋯ » sont à
-     droite. Appelée à l'ouverture, au changement d'élément et à la fin d'un calcul ; jamais pendant un geste ni au zoom */
-  function coterFeuille(){
+  /* place de la feuille (m173 ; A7, A8 ; M5 de la relecture de m172) [p] : celle d'un élément dont la marque est en page 1 prend un coin de
+     la zone qui laisse voir l'élément (sa boîte : celle de l'entrée parcourue qui le contient, sinon la sienne), le premier libre dans
+     l'ordre de placeFeuille : en haut du côté opposé à l'élément (le côté de m172 : à gauche, classe gauche, quand la marque est dans la
+     moitié droite de la zone), en haut de l'autre côté, puis en bas (classe bas). Si aucun ne l'est et que glisser le permet, hors de
+     « Page » (z = 1) et de tout geste (doigts posés, molette), la vue glisse juste assez pour écarter l'élément d'un coin, le centre de la
+     zone restant sur la page ; sinon, la feuille prend le coin qui le couvre le moins. Sans zone mesurée ou sans relevé, rien ne change ;
+     sans marque (étiquette masquée), seule la zone est remesurée ; sans boîte, la feuille est en haut, du côté de m172 ; la liste et « ⋯ »
+     sont en haut à droite. Appelée par majApercu quand S.pp.placer le demande (toucher : sans glisser, pour qu'un double toucher reste sur
+     place ; « ‹ › » et fin d'un calcul : en glissant), à l'ouverture de la liste ou de « ⋯ », et par redimApercu ; jamais pendant un geste
+     ni au zoom */
+  function placerFeuille(glisser){
     var s = S.pp, f = s && s.feuille, fe = ppEl && ppEl.querySelector('.vc-pp-feuille'); if (!f || !fe) return;
-    if (f.quoi !== 'elem'){ fe.classList.remove('gauche'); return; }
-    if (!ppZone || !s.rel) return;
-    var mq = null; s.rel.marques.forEach(function(m){ if (!mq && m.page === 1 && idApercu(m) === f.id) mq = m; });
+    if (f.quoi !== 'elem'){ fe.classList.remove('gauche'); fe.classList.remove('bas'); return; }
+    if (!ppZone || !s.rel || !s.chev) return;
+    /* M1 de la relecture de m173 : le compteur que majApercu vient d'écrire (barres à plusieurs lignes) ou le bandeau qu'il montre ou cache
+       peut changer la hauteur de la zone sans passer par redimApercu : la zone est remesurée avant le choix du coin (mesurerApercu peut
+       vider les canevas : l'appelant rend ensuite) */
+    mesurerApercu();
+    var mq = null, i = -1; s.rel.marques.forEach(function(m, j){ if (!mq && m.page === 1 && idApercu(m) === f.id){ mq = m; i = j; } });
     if (!mq || mq.cx == null) return;
-    if (s.ox + mq.cx * s.k > ppZone.w / 2) fe.classList.add('gauche'); else fe.classList.remove('gauche');
+    var g0 = s.ox + mq.cx * s.k > ppZone.w / 2, e = s.iListe >= 0 ? listeApercu()[s.iListe] : null, X = bornesApercu(e && e.indexOf(i) >= 0 ? e : [i]);
+    if (!X){ fe.classList[g0 ? 'add' : 'remove']('gauche'); fe.classList.remove('bas'); return; }
+    var b = {x0: s.ox + X[0] * s.k, y0: s.oy + X[1] * s.k, x1: s.ox + X[2] * s.k, y1: s.oy + X[3] * s.k}, rf = fe.getBoundingClientRect();
+    var lim = glisser && s.z > 1 && !ppGeste && !ppTMolette && !Object.keys(ppPtr).length
+      ? {dx0: ppZone.w / 2 - s.ox - PP_W * s.k, dx1: ppZone.w / 2 - s.ox, dy0: ppZone.h / 2 - s.oy - PP_H * s.k, dy1: ppZone.h / 2 - s.oy} : null;
+    var r = placeFeuille(b, ppZone.w, ppZone.h, rf.width, rf.height, g0, lim);
+    fe.classList[r.gauche ? 'add' : 'remove']('gauche'); fe.classList[r.bas ? 'add' : 'remove']('bas');
+    /* la vue glissée : le toucher suivant est un premier toucher (la vue n'est plus celle du précédent) */
+    if (r.dx || r.dy){ s.ox += r.dx; s.oy += r.dy; bornerApercu(); ppTap = null; }
   }
   /* « Masquées (n) » et « ⋯ » (m172 ; A7) : un toucher ouvre la liste des étiquettes masquées (vus : une copie de rel.masquees) ou les
      actions de « ⋯ », à la place de ce que montrait la feuille, le focus sur son « × » [p] ; un second toucher la ferme */
@@ -8452,7 +8494,8 @@ function editeur(racine, opts){
     var s = S.pp;
     if (s.feuille && s.feuille.quoi === q){ fermerFeuille(); return; }
     s.feuille = q === 'plus' ? {quoi: 'plus'} : {quoi: 'masquees', vus: (s.rel.masquees || []).map(function(x){ return {id: x.id, txt: x.txt}; })};
-    coterFeuille(); majFeuille();
+    /* m173 : la liste et « ⋯ » en haut à droite (classes gauche et bas ôtées) */
+    majFeuille(); placerFeuille(false); suivreFeuille();
     var x = ppEl.querySelector('.vc-pp-feuille [data-pp="ffermer"]'); if (x) x.focus();
   }
   /* un pas de l'aperçu (m172 ; A7, A19) pour une action de la feuille ou de « ⋯ », comme un lâcher : etat, l'état du croquis d'avant
@@ -8549,7 +8592,8 @@ function editeur(racine, opts){
        ouvertes ; le parcours n'ouvre jamais la feuille */
     if (s.feuille && s.feuille.quoi === 'elem'){
       var mq = s.rel.marques[s.choix];
-      if (mq && (mq.k === 'etiq' || mq.k === 'tx' || mq.k === 'bulle')){ s.feuille.id = idApercu(mq); coterFeuille(); } else fermerFeuille();
+      /* m173 : placée par majApercu, la vue pouvant glisser si la feuille couvre l'entrée dans tous les coins */
+      if (mq && (mq.k === 'etiq' || mq.k === 'tx' || mq.k === 'bulle')){ s.feuille.id = idApercu(mq); s.placer = 'glisser'; } else fermerFeuille();
     }
     majApercu(); rendreApercu();
   }
@@ -8561,9 +8605,54 @@ function editeur(racine, opts){
     ev.preventDefault();
     if (n) bs[i < 0 ? (ev.shiftKey ? n - 1 : 0) : (i + (ev.shiftKey ? n - 1 : 1)) % n].focus();
   }
+  /* garde de la feuille (m173 : C1 de sa relecture, puis un appui commencé pendant un calcul, relevé par sa contre-vérification) : la
+     feuille s'ouvre, change ou bouge sous un doigt ou un pointeur qui ne la visait pas. Le toucher qui choisit un élément l'ouvre avant que
+     le navigateur n'envoie son clic, au point du doigt ; la fin d'un calcul la déplace sous un appui commencé pendant lui, ou fait pendant
+     un écran figé et traité ensuite. Un appui (appuiFeuille, au pointerdown) ne peut presser un bouton de la feuille que s'il commence sur
+     elle, après qu'elle s'est placée (ppPlace ; ev.timeStamp, l'heure de l'appui, est dans la base de performance.now() [p]), et s'il n'est
+     pas le second appui d'un double toucher ou d'un double clic : moins de 600 ms après la fin du traitement du relâcher d'un toucher ou
+     d'un clic de la zone (rendu compris, qui peut être long sur une tablette ; les 380 ms du double toucher d'A8 et la durée du second
+     appui, comme S.gardeFiche dans l'éditeur), à moins de 24 px de lui (le rayon du double toucher d'A8 : plus loin, c'est un autre
+     toucher). Le clic d'un appui refusé, ou commencé avant que la feuille ne se place, est écarté (refusFeuille), et son mousedown n'a pas
+     d'effet par défaut (ni focus ni sélection) ; un message le dit quand l'appui était sur la feuille (sinon, c'est le clic du toucher qui
+     l'a ouverte, ou celui d'un appui commencé dans la zone). Le clavier et les évènements programmés ne sont jamais filtrés. Limite [p] :
+     un appui fait sur un écran qui n'a pas encore été repeint compte comme fait après le changement */
+  function tempsApercu(){ return global.performance && global.performance.now ? global.performance.now() : Date.now(); }
+  /* la feuille vient de se placer : ppPlace, maintenant, puis à la fin du traitement en cours (rendu compris : une microtâche) */
+  function marquerFeuille(){
+    ppPlace = tempsApercu(); var el = ppEl;
+    Promise.resolve().then(function(){ if (ppEl === el) ppPlace = tempsApercu(); });
+  }
+  /* place de la feuille dans la fenêtre (son rectangle, au demi-pixel près) et son HTML, notés : un changement la marque (marquerFeuille).
+     Appelée après chaque écriture ou placement de la feuille, et après ce qui peut la déplacer (compteur, bandeau, taille de la fenêtre) */
+  function suivreFeuille(){
+    var s = S.pp, fe = ppEl && ppEl.querySelector('.vc-pp-feuille'); if (!s || !fe) return;
+    var r = fe.hidden ? null : fe.getBoundingClientRect();
+    var v = r ? [r.left, r.top, r.right, r.bottom].map(function(x){ return Math.round(x * 2); }).join(',') + '|' + s.fHtml : '';
+    if (v !== ppVueFeuille){ ppVueFeuille = v; marquerFeuille(); }
+  }
+  function appuiFeuille(ev){
+    var fe = ppEl && ppEl.querySelector('.vc-pp-feuille'), r = ppRelache, sur = !!fe && fe.contains(ev.target);
+    var second = !!r && ev.timeStamp - r.t < 600 && Math.hypot(ev.clientX - r.x, ev.clientY - r.y) < 24;
+    ppAppui = {t: ev.timeStamp, sur: sur, ok: sur && ev.timeStamp >= ppPlace && !second, souris: ev.pointerType === 'mouse'};
+    if (ev.isTrusted && sur && !ppAppui.ok) ev.preventDefault();
+  }
+  /* mousedown ou clic de l'utilisateur sur la feuille, après l'appui a : refusé si l'appui l'est, ou s'il a commencé avant que la feuille ne
+     se place */
+  function refusFeuille(ev, a){
+    var fe = ppEl && ppEl.querySelector('.vc-pp-feuille');
+    return !!ev.isTrusted && !!fe && fe.contains(ev.target) && !!a && (!a.ok || a.t < ppPlace);
+  }
   /* boutons (A6) ; pendant le calcul, ou pendant un déplacement (m170), seul « Fermer » agit ; m172 (A7) : aussi ceux de la feuille,
      « Masquées (n) » et « ⋯ » */
   function clicApercu(ev){
+    /* m173 : le clic d'un appui refusé est écarté (garde de la feuille) ; tout clic de l'utilisateur oublie l'appui */
+    var ap = ev.isTrusted ? ppAppui : null; if (ev.isTrusted) ppAppui = null;
+    if (refusFeuille(ev, ap)){
+      ev.preventDefault();
+      if (ap.sur) toast(ap.souris ? 'La feuille vient de se placer sous le pointeur : cliquez de nouveau pour vous en servir.' : 'La feuille vient de se placer sous le doigt : touchez-la de nouveau pour vous en servir.', 3500);
+      return;
+    }
     var b = ev.target.closest ? ev.target.closest('[data-pp]') : null, s = S.pp; if (!b || !s || !ppEl || !ppEl.contains(b)) return;
     var a = b.dataset.pp;
     if (a === 'fermer'){ garderFermer(b); fermerApercu(); return; }
@@ -8653,7 +8742,8 @@ function editeur(racine, opts){
     delete ppPtr[ev.pointerId];
     var reste = Object.keys(ppPtr).length;
     if (!g) return;
-    if (g.type === 'attente' && g.id === ev.pointerId){ ppGeste = null; toucherApercu(g.x0, g.y0, g.t0); return; }
+    /* m173 : le relâcher noté après son traitement (rendu compris), pour la garde de la feuille (appuiFeuille) */
+    if (g.type === 'attente' && g.id === ev.pointerId){ ppGeste = null; toucherApercu(g.x0, g.y0, g.t0); ppRelache = {t: tempsApercu(), x: ev.clientX, y: ev.clientY}; return; }
     if (g.type === 'glisser' && g.id === ev.pointerId){ ppGeste = null; majApercu(); rendreApercu(); return; }
     /* m170 (A15) : fin d'un déplacement, la place lâchée écrite (lacherApercu) */
     if (g.type === 'deplacer' && g.id === ev.pointerId){ ppGeste = null; lacherApercu(g); return; }
@@ -8701,7 +8791,8 @@ function editeur(racine, opts){
     /* m172 (A7) : un toucher dans le vide ferme la feuille [p] ; celui qui choisit un élément ouvre sa feuille, à la place de la liste ou
        de « ⋯ », sans y porter le focus */
     if (!C.length){ s.choix = -1; s.iListe = -1; if (s.feuille) fermerFeuille(); }
-    else { var j = pres && s.choix >= 0 ? C.indexOf(s.choix) : -2; s.choix = j === -2 || j < 0 ? C[0] : C[(j + 1) % C.length]; s.iListe = -1; s.feuille = {quoi: 'elem', id: idApercu(s.rel.marques[s.choix])}; coterFeuille(); }
+    else { var j = pres && s.choix >= 0 ? C.indexOf(s.choix) : -2; s.choix = j === -2 || j < 0 ? C[0] : C[(j + 1) % C.length]; s.iListe = -1; s.feuille = {quoi: 'elem', id: idApercu(s.rel.marques[s.choix])}; s.placer = 'coin'; }
+    /* m173 : la feuille placée par majApercu, sans glisser la vue (le second toucher d'un double toucher tombe sur la même vue) */
     majApercu(); rendreApercu();
   }
   /* candidats d'un toucher (A8) : étiquettes, textes libres et bulles de la page 1 dont la boîte d'encre, élargie autour de son centre à
@@ -9023,10 +9114,13 @@ var CSS = [
 '.vc-pp-info{flex:none;padding:6px 12px;height:calc(2.7em + 13px);overflow-y:auto;font-size:14.5px;line-height:1.35;border-top:1px solid var(--line,#C7D1D8)}',
 '.vc-pp-echelle{margin-left:auto;color:var(--muted,#5C6C78);font-size:14px}',
 '.vc-pp .vc-chip{min-height:44px}',
-/* m172 (A7) : la zone et la feuille ; la feuille à droite, à gauche (classe gauche) quand l'élément est dans la moitié droite de la zone */
+/* m172 (A7) : la zone et la feuille. m173 : la feuille d'un élément dans le coin que choisit placeFeuille (classe gauche pour un coin de
+   gauche, classe bas pour un coin du bas) ; sans boîte, en haut, à gauche quand l'élément est dans la moitié droite de la zone (m172) ;
+   la liste et « ⋯ » en haut à droite */
 '.vc-pp-milieu{flex:1;min-height:0;position:relative;display:flex}',
 '.vc-pp-feuille{position:absolute;top:8px;right:8px;z-index:1;width:min(340px,calc(100% - 16px));max-height:calc(100% - 16px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--surface,#fff);border:1px solid var(--line,#C7D1D8);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)}',
 '.vc-pp-feuille.gauche{right:auto;left:8px}',
+'.vc-pp-feuille.bas{top:auto;bottom:8px}',
 '.vc-pp-feuille[hidden]{display:none}',
 '.vc-pp-fhaut{display:flex;align-items:center;gap:8px}',
 '.vc-pp-ftitre{flex:1;min-width:0;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}',
@@ -9932,7 +10026,42 @@ function chevauchementsPlan(rel){
   });
   return {paires: paires, coupes: coupes, cadre: RC, formes: Fm};
 }
-VC.releveurPdf = releveurPdf; VC.rejouerPage = rejouerPage; VC.chevauchementsPlan = chevauchementsPlan;
+/* Coin de la feuille de l'aperçu (m173 ; A7, A8 ; M5 de la relecture de m172), sans DOM : placerFeuille s'en sert. b : la boîte de
+   l'élément {x0, y0, x1, y1} (px, dans le repère de la zone) ; w, h : la taille de la zone ; fw, fh : celle de la feuille ; gauche0 : le
+   côté que lui donne m172 (vrai : à gauche) ; lim : null, ou les glissements de la vue permis {dx0, dx1, dy0, dy1} (px). Les quatre coins,
+   à 8 px des bords, dans l'ordre : en haut du côté gauche0, en haut de l'autre côté, en bas du côté gauche0, en bas de l'autre côté.
+   1) Le premier coin dont le rectangle ne couvre rien de la boîte (aire nulle). 2) Sinon, avec lim : pour chaque coin, dans l'ordre, le
+   glissement horizontal, puis le vertical, qui met la boîte à 8 px du rectangle, du côté opposé au bord du coin, si la boîte reste alors
+   à 8 px au moins du bord opposé de la zone et que le glissement tient dans lim (à 1e-6 près) ; le plus petit |dx| + |dy| l'emporte (à
+   1e-6 près, le premier). 3) Sinon, le coin qui couvre le moins la boîte (à 1e-6 près, le premier). Rend un objet neuf {gauche, bas, dx,
+   dy} : le coin, et le glissement de la vue (0 et 0 hors du cas 2) */
+function placeFeuille(b, w, h, fw, fh, gauche0, lim){
+  var E = 1e-6, i, c, dx, dy, m = null, k = 0;
+  var C = [[gauche0, false], [!gauche0, false], [gauche0, true], [!gauche0, true]].map(function(q){
+    var x0 = q[0] ? 8 : w - 8 - fw, y0 = q[1] ? h - 8 - fh : 8, x1 = x0 + fw, y1 = y0 + fh;
+    return {gauche: q[0], bas: q[1], x0: x0, y0: y0, x1: x1, y1: y1,
+      a: Math.max(0, Math.min(x1, b.x1) - Math.max(x0, b.x0)) * Math.max(0, Math.min(y1, b.y1) - Math.max(y0, b.y0))};
+  });
+  for (i = 0; i < 4; i++) if (C[i].a === 0) return {gauche: C[i].gauche, bas: C[i].bas, dx: 0, dy: 0};
+  if (lim){
+    var essai = function(c, dx, dy){
+      var n = Math.abs(dx) + Math.abs(dy);
+      if (dx >= lim.dx0 - E && dx <= lim.dx1 + E && dy >= lim.dy0 - E && dy <= lim.dy1 + E && (!m || n < m.n - E)) m = {gauche: c.gauche, bas: c.bas, dx: dx, dy: dy, n: n};
+    };
+    for (i = 0; i < 4; i++){
+      c = C[i];
+      /* à droite, la boîte passe à gauche du coin ; à gauche, à droite ; en haut, dessous ; en bas, dessus */
+      dx = c.gauche ? c.x1 + 8 - b.x0 : c.x0 - 8 - b.x1;
+      if (c.gauche ? b.x1 + dx <= w - 8 : b.x0 + dx >= 8) essai(c, dx, 0);
+      dy = c.bas ? c.y0 - 8 - b.y1 : c.y1 + 8 - b.y0;
+      if (c.bas ? b.y0 + dy >= 8 : b.y1 + dy <= h - 8) essai(c, 0, dy);
+    }
+    if (m) return {gauche: m.gauche, bas: m.bas, dx: m.dx, dy: m.dy};
+  }
+  for (i = 1; i < 4; i++) if (C[i].a < C[k].a - E) k = i;
+  return {gauche: C[k].gauche, bas: C[k].bas, dx: 0, dy: 0};
+}
+VC.releveurPdf = releveurPdf; VC.rejouerPage = rejouerPage; VC.chevauchementsPlan = chevauchementsPlan; VC.placeFeuille = placeFeuille;
 
 /* ---------- DXF R12 pour la DAO : coordonnées du fond, calques VEDE-*, symboles en blocs à l'échelle du plan ---------- */
 var CP1252 = {0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E,

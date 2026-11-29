@@ -21,6 +21,11 @@
 // (j) feuille (m172 ; P2, 3e partie) : marques « masquee » (rel.masquees, jamais dans rel.marques) ; observation de la marque d'une bulle ;
 // replacerEtiquettes (la pose séquentielle, gel par clé, idempotente) ; heriteAvp, reprendreEdl et aReprendreEdl ; garde. Sur a73eea3
 // (avant m172) : 74/78 ; des cinq contrôles nouveaux de (j), seule la garde de (j) e passe ; après : 78/78.
+// (k) place de la feuille (m173 ; P2, suite de m172) : placeFeuille, sur des cas construits comparés exactement : le premier coin libre
+// (celui de m172, l'autre coin du haut, puis ceux du bas, le côté de m172 d'abord) ; sinon, quand la vue peut glisser, le plus petit
+// glissement qui met l'élément à 8 px de la feuille et des bords, dans les bornes de la vue ; sinon le coin qui couvre le moins l'élément ;
+// égalités, refus, cas limites, entrées inchangées. Sur ae1286c (avant m173) : 78/86 ; aucun des huit contrôles de (k) ne passe ; après :
+// 86/86.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -1431,6 +1436,121 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
       msg.push(mode + ' ' + j.pages.map(g => g.length).join('+') + ' ordres');
     }
     return [true, e.id + ' masquée ; ' + msg.join(', ')];
+  });
+}
+
+/* ---------- (k) P2, place de la feuille (m173 ; A7 et A8 de la conception de l'aperçu ; M5 de la relecture de m172) ----------
+   placeFeuille(b, w, h, fw, fh, gauche0, lim) : b, la boîte de l'élément (px, dans le repère de la zone, [0, w] × [0, h]) ; fw × fh, la
+   taille de la feuille ; gauche0, le côté de m172 ; lim, les glissements que la vue permet (ou null). Les coins, à 8 px des bords, dans
+   l'ordre : en haut du côté gauche0, en haut de l'autre côté, en bas du côté gauche0, en bas de l'autre côté. Règle 1 : le premier coin
+   libre ; règle 2 (aucun libre, lim donné) : le plus petit glissement, horizontal puis vertical pour chaque coin, qui met l'élément à 8 px
+   de la feuille et des bords, dans lim (à 1e-6 près ; à égalité, le premier) ; règle 3 : le coin qui couvre le moins l'élément. Chaque
+   résultat est comparé exactement (===, mêmes clés). Feuille de 340 × 150 px ; zones de 1000 × 600, 600 × 600 ou 600 × 300 px : les
+   coins de gauche vont de 8 à 348, ceux de droite de w - 348 à w - 8 ; ceux du haut de 8 à 158, ceux du bas de h - 158 à h - 8. */
+{
+  const FW = 340, FH = 150, LARGE = {dx0: -1e4, dx1: 1e4, dy0: -1e4, dy1: 1e4};
+  const pf = (...a) => { if (typeof V.placeFeuille !== 'function') throw new Error('VCroquis.placeFeuille absente'); return V.placeFeuille(...a); };
+  const Bx = (x0, y0, x1, y1) => ({x0, y0, x1, y1});
+  const exact = (r, a) => !!r && typeof r === 'object' && Object.keys(r).sort().join() === 'bas,dx,dy,gauche'
+    && r.gauche === a[0] && r.bas === a[1] && r.dx === a[2] && r.dy === a[3];
+  /* un cas : [quoi, b, w, h, gauche0, lim, attendu [gauche, bas, dx, dy]] ; rend les écarts */
+  const cas = L => { const ko = []; L.forEach(([quoi, b, w, h, g0, lim, a]) => { const r = pf(b, w, h, FW, FH, g0, lim);
+    if (!exact(r, a) && ko.length < 6) ko.push(quoi + ' : ' + court(r) + ' au lieu de ' + court({gauche: a[0], bas: a[1], dx: a[2], dy: a[3]})); }); return ko; };
+  const fin = (ko, n) => [!ko.length, ko.length ? ko.join(' ; ') : n + ' cas'];
+  /* rectangle du coin choisi (r), boîte glissée de (r.dx, r.dy), écart de l'une à l'autre (> 0 : séparées) */
+  const coin = (r, w, h) => { const x0 = r.gauche ? 8 : w - 8 - FW, y0 = r.bas ? h - 8 - FH : 8; return {x0, y0, x1: x0 + FW, y1: y0 + FH}; };
+  const ecart = (b, c) => Math.max(c.x0 - b.x1, b.x0 - c.x1, c.y0 - b.y1, b.y0 - c.y1);
+
+  ctrl('(k) a. le coin de m172 libre : il est gardé, sans glissement, que la vue puisse glisser ou non (en haut, du côté opposé à l\'élément)', () => {
+    const L = [];
+    for (const lim of [null, LARGE]){
+      const n = lim ? ', lim large' : '';
+      L.push(['élément à gauche, feuille à droite' + n, Bx(100, 50, 200, 80), 1000, 600, false, lim, [false, false, 0, 0]],
+        ['élément à droite, feuille à gauche' + n, Bx(800, 50, 900, 80), 1000, 600, true, lim, [true, false, 0, 0]],
+        ['zone étroite, élément à gauche' + n, Bx(100, 20, 140, 40), 600, 300, false, lim, [false, false, 0, 0]],
+        ['élément sous le coin du haut' + n, Bx(700, 200, 800, 260), 1000, 600, false, lim, [false, false, 0, 0]]);
+    }
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) b. le coin de m172 couvre l\'élément, l\'autre coin du haut est libre : la feuille y passe, sans glissement', () => {
+    const L = [];
+    for (const lim of [null, LARGE]){
+      const n = lim ? ', lim large' : '';
+      L.push(['feuille de droite sur l\'élément' + n, Bx(700, 20, 800, 40), 1000, 600, false, lim, [true, false, 0, 0]],
+        ['feuille de gauche sur l\'élément' + n, Bx(200, 20, 300, 40), 1000, 600, true, lim, [false, false, 0, 0]]);
+    }
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) c. les deux coins du haut couvrent l\'élément : un coin du bas, celui du côté de gauche0 d\'abord, sans glissement', () => {
+    const L = [];
+    for (const lim of [null, LARGE]){
+      const n = lim ? ', lim large' : '';
+      L.push(['gauche0 faux' + n, Bx(280, 50, 320, 70), 600, 600, false, lim, [false, true, 0, 0]],
+        ['gauche0 vrai' + n, Bx(280, 50, 320, 70), 600, 600, true, lim, [true, true, 0, 0]],
+        ['élément haut et étroit' + n, Bx(300, 8, 301, 300), 600, 600, false, lim, [false, true, 0, 0]]);
+    }
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) d. aucun coin libre, lim large : le plus petit glissement (horizontal à gauche, vertical vers le bas, horizontal à droite) ; l\'élément glissé est à 8 px au moins de la feuille et des bords', () => {
+    const L = [['élément au milieu, côté droit', Bx(250, 100, 262, 200), 600, 300, false, LARGE, [false, false, -18, 0]],
+      ['élément au milieu, plus large', Bx(280, 140, 320, 160), 600, 300, false, LARGE, [false, false, 0, 26]],
+      ['feuille de gauche, élément à sa droite', Bx(340, 100, 352, 200), 600, 300, true, LARGE, [true, false, 16, 0]]];
+    const ko = cas(L);
+    L.forEach(([quoi, b, w, h, g0, lim]) => {
+      const r = pf(b, w, h, FW, FH, g0, lim); if (!r) return;
+      const bb = {x0: b.x0 + r.dx, y0: b.y0 + r.dy, x1: b.x1 + r.dx, y1: b.y1 + r.dy}, e = ecart(bb, coin(r, w, h));
+      if (e < 8 - 1e-9 || bb.x0 < 8 - 1e-9 || bb.y0 < 8 - 1e-9 || bb.x1 > w - 8 + 1e-9 || bb.y1 > h - 8 + 1e-9) ko.push(quoi + ' : boîte glissée ' + court(bb) + ', écart ' + e);
+    });
+    return fin(ko, L.length);
+  });
+
+  ctrl('(k) e. aucun coin libre, lim null (vue à « Page », ou juste après un toucher) : le coin qui couvre le moins l\'élément, sans glissement', () => {
+    const L = [['élément au milieu, gauche0 vrai', Bx(250, 100, 262, 200), 600, 300, true, null, [false, false, 0, 0]],
+      ['élément au milieu, gauche0 faux', Bx(250, 100, 262, 200), 600, 300, false, null, [false, false, 0, 0]],
+      ['élément du haut, gauche0 faux : en bas à droite', Bx(250, 20, 262, 150), 600, 300, false, null, [false, true, 0, 0]],
+      ['élément du haut, gauche0 vrai : en bas à droite', Bx(250, 20, 262, 150), 600, 300, true, null, [false, true, 0, 0]],
+      ['feuille de gauche, élément à sa droite', Bx(340, 100, 352, 200), 600, 300, true, null, [true, false, 0, 0]]];
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) f. égalités : à coût égal (à 1e-6 près), le premier glissement dans l\'ordre (le coin d\'abord, l\'horizontal avant le vertical) ; à aire égale, le premier coin', () => {
+    const y1 = 146.000002;
+    const L = [['quatre glissements verticaux de 26, gauche0 vrai', Bx(280, 140, 320, 160), 600, 300, true, LARGE, [true, false, 0, 26]],
+      ['quatre aires égales, gauche0 vrai', Bx(280, 140, 320, 160), 600, 300, true, null, [true, false, 0, 0]],
+      ['quatre aires égales, gauche0 faux', Bx(280, 140, 320, 160), 600, 300, false, null, [false, false, 0, 0]],
+      ['horizontal et vertical de 20', Bx(255, 146, 264, 156), 600, 300, false, LARGE, [false, false, -20, 0]],
+      ['vertical plus court de 5e-7', Bx(255, 146 + 5e-7, 264, 156), 600, 300, false, LARGE, [false, false, -20, 0]],
+      ['vertical plus court de 2e-6', Bx(255, y1, 264, 156), 600, 300, false, LARGE, [false, false, 0, 166 - y1]]];
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) g. glissements refusés (l\'élément sortirait de la zone, ou hors de lim, à 1e-6 près) : le suivant est pris ; aucun : le coin qui couvre le moins', () => {
+    const L = [['horizontal qui sort à gauche et à droite : vertical vers le haut', Bx(20, 100, 262, 180), 600, 300, false, LARGE, [false, true, 0, -46]],
+      ['horizontal hors de lim', Bx(250, 100, 262, 200), 600, 300, false, {dx0: -10, dx1: 1e4, dy0: -1e4, dy1: 1e4}, [false, false, 0, 66]],
+      ['horizontal à 5e-7 hors de lim : admis', Bx(250, 100, 262, 200), 600, 300, false, {dx0: -18 + 5e-7, dx1: 1e4, dy0: -1e4, dy1: 1e4}, [false, false, -18, 0]],
+      ['horizontal à 2e-6 hors de lim : refusé', Bx(250, 100, 262, 200), 600, 300, false, {dx0: -18 + 2e-6, dx1: 1e4, dy0: -1e4, dy1: 1e4}, [false, false, 0, 66]],
+      ['vertical vers le bas hors de lim : vers le haut', Bx(280, 140, 320, 160), 600, 300, false, {dx0: -1e4, dx1: 1e4, dy0: -1e4, dy1: 25}, [false, true, 0, -26]],
+      ['bord de la zone atteint juste : admis', Bx(26, 100, 262, 180), 600, 300, false, LARGE, [false, false, -18, 0]],
+      ['lim nul : le coin qui couvre le moins', Bx(250, 100, 262, 200), 600, 300, false, {dx0: 0, dx1: 0, dy0: 0, dy1: 0}, [false, false, 0, 0]],
+      ['aucun glissement dans la zone : le coin qui couvre le moins (en bas à droite)', Bx(20, 60, 262, 230), 600, 300, false, LARGE, [false, true, 0, 0]]];
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) h. cas limites : boîte qui touche la feuille sans y entrer (libre) ; boîte plus grande que la zone (le premier coin) ; entrées inchangées, même résultat au second appel', () => {
+    const L = [['boîte au bord gauche du coin', Bx(600, 20, 652, 40), 1000, 600, false, null, [false, false, 0, 0]],
+      ['boîte sous le bas du coin', Bx(700, 158, 800, 200), 1000, 600, false, null, [false, false, 0, 0]],
+      ['boîte au bord du coin, lim large', Bx(600, 20, 652, 40), 1000, 600, false, LARGE, [false, false, 0, 0]],
+      ['boîte plus grande que la zone, gauche0 vrai', Bx(-100, -100, 1100, 700), 1000, 600, true, LARGE, [true, false, 0, 0]],
+      ['boîte plus grande que la zone, gauche0 faux', Bx(-100, -100, 1100, 700), 1000, 600, false, LARGE, [false, false, 0, 0]]];
+    const ko = cas(L);
+    const b = Bx(250, 100, 262, 200), lim = {dx0: -10, dx1: 1e4, dy0: -1e4, dy1: 1e4}, jb = JSON.stringify(b), jl = JSON.stringify(lim);
+    const r1 = pf(b, 600, 300, FW, FH, false, lim), r2 = pf(b, 600, 300, FW, FH, false, lim);
+    if (JSON.stringify(b) !== jb || JSON.stringify(lim) !== jl) ko.push('entrées changées : ' + JSON.stringify(b) + ' ' + JSON.stringify(lim));
+    if (JSON.stringify(r1) !== JSON.stringify(r2) || r1 === r2) ko.push('second appel : ' + court(r1) + ' puis ' + court(r2));
+    return fin(ko, L.length + 1);
   });
 }
 

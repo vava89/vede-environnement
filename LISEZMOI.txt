@@ -508,7 +508,14 @@ CROQUIS DE TERRAIN (facultatif)
   et, sur l'avant-projet, « Comme l'état des lieux » ; « Masquées (n) »
   liste les étiquettes masquées, et « ⋯ » replace toutes les étiquettes
   du plan ou, sur l'avant-projet, reprend les positions de l'état des
-  lieux. Tout se défait par « Annuler » de l'aperçu.
+  lieux. Tout se défait par « Annuler » de l'aperçu. La feuille se met
+  dans un coin qui laisse voir l'élément : en haut, du côté opposé,
+  sinon dans un autre coin, en bas s'il le faut ; quand aucun ne
+  convient, la vue glisse juste assez pour le montrer, sauf en « Page »
+  et juste après un toucher, où la feuille prend le coin qui le cache le
+  moins. Un toucher qui tombe sur la feuille au moment où elle se place
+  sous le doigt n'en presse aucun bouton : un message invite à la
+  toucher de nouveau.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface
