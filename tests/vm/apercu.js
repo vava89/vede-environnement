@@ -36,6 +36,8 @@
 // chaque élément de la clé fait recalculer (révision du fond et origine du réseau seule comprises), une étiquette déplacée est reprise ;
 // garde sur le vrai jsPDF (mêmes ordres, reprise jamais lue, cache sans clé). Sur 4c44867 (avant m176) : 89/94 ; (m) a, les trois contrôles de (m) b et (m) c échouent, la garde (m) d passe ;
 // après : 94/94.
+// (n) notice du croquis (m177) : tant que croquis.js n'a pas le libellé Espacer seul, entre guillemets droits ou entre balises (le bouton
+// de P3, à venir), croquis/LISEZMOI.txt ne nomme pas « Espacer ». Sur 21fdb91 (avant m177) : 94/95 ; (n) échoue ; après : 95/95.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -1895,6 +1897,16 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
     return [!ko.length, ko.join(' ; ')];
   });
 }
+
+/* (n) notice du croquis (m177) : le bouton « Espacer » (P3) n'est pas encore dans l'aperçu, donc la notice ne le nomme pas ; le jour où
+   croquis.js aura le libellé 'Espacer', ce contrôle la laisse le nommer. */
+ctrl('(n) notice du croquis : croquis/LISEZMOI.txt ne nomme « Espacer » que si croquis.js a ce libellé (le bouton de P3)', () => {
+  const fs = require('fs'), path = require('path'), dir = require('./charger.js').dossierApp();
+  const src = fs.readFileSync(path.join(dir, 'croquis', 'croquis.js'), 'utf8');
+  const notice = fs.readFileSync(path.join(dir, 'croquis', 'LISEZMOI.txt'), 'utf8');
+  const bouton = /['">]Espacer['"<]/.test(src), nomme = /Espacer/.test(notice);
+  return [bouton || !nomme, bouton ? 'croquis.js a le libellé « Espacer »' : nomme ? 'la notice le nomme, croquis.js ne l\'a pas' : ''];
+});
 
 (async () => {
   for (const c of controles){
