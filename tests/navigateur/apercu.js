@@ -1,6 +1,6 @@
-// Aperçu du plan (lecture seule : m168 ; déplacer : m170 ; feuille : m172 ; A5 à A8, A21 et A23 de la conception de l'aperçu), dans
-// Chromium : données fictives, fond fictif de VCroquis.demoDxf(), croquis de démonstration ou dessins construits ici. L'aperçu s'ouvre par
-// le vrai chemin (panneau Sorties, toucher « Aperçu du plan », fin du calcul attendue sur aria-busy). Contrôles :
+// Aperçu du plan (lecture seule : m168 ; déplacer : m170 ; feuille : m172 et m173 ; échelle : m174 ; A5 à A8, A21 et A23 de la conception
+// de l'aperçu), dans Chromium : données fictives, fond fictif de VCroquis.demoDxf(), croquis de démonstration ou dessins construits ici.
+// L'aperçu s'ouvre par le vrai chemin (panneau Sorties, toucher « Aperçu du plan », fin du calcul attendue sur aria-busy). Contrôles :
 // a : surcouche (pas une .vc-modal), rôle et nom, titre, focus sur « Fermer », S.pp, bouton en tête de Sorties, calcul signalé par aria-busy ;
 // b : rendu lu par getImageData (pixels sombres dans la boîte d'une étiquette, aucun dans un coin de la zone, hors de la page) ;
 // c : livrable : ordres de la page 1 relevés = ordres que sortie('pdfEdl') ou sortie('pdfAvp') donne au vrai jsPDF (espion du constructeur,
@@ -37,7 +37,7 @@
 //     un pas chacun, que « Annuler » et « Rétablir » de l'aperçu défont et refont ; « Masquées (n) » et sa liste ; « ⋯ » : « Replacer toutes
 //     les étiquettes de ce plan » et « Reprendre les positions de l'état des lieux », après leur dialogue ; dossier à projet (toast du gel
 //     une fois par ouverture, « Comme l'état des lieux ») ; bulle et texte ; fermetures (vide, « × », Échap, changement de plan) et « ‹ › » ;
-//     rien pendant un calcul ou un déplacement ; Tab et focus. i : « ⋯ » est le dernier bouton du tour.
+//     rien pendant un calcul ou un déplacement ; Tab et focus. i : la puce « Échelle » (m174), après « ⋯ », est le dernier bouton du tour.
 // n : place de la feuille (m173 ; M5 de la relecture de m172), fenêtre de 600 × 500 : après un toucher et à chaque « ‹ › », la feuille
 //     ne recouvre pas son élément (premier coin libre : en haut du côté opposé, en haut de l'autre côté, puis en bas) ; à × 2, la vue
 //     glisse de ce que rend VCroquis.placeFeuille ; à × 1, et après un toucher, le coin qui le recouvre le moins, sans glisser (fin d'un
@@ -50,6 +50,15 @@
 //     remesurée quand le nouveau texte du compteur en change la hauteur ; n13 (contre-vérification de la même relecture) : un appui
 //     commencé pendant le calcul qui suit « Replacer » (écran figé, appui tenu dans la zone, appui sur la feuille d'avant) ne presse
 //     aucun bouton de la feuille que la fin du calcul déplace, le focus hors de la feuille.
+// o : échelle de chaque plan réglée dans l'aperçu (m174 ; P2, suite de m173 ; A21) : la puce « Échelle », dernière de la barre du bas, dit
+//     celle du plan affiché (« Auto (1/E) », « 1/E », « (comme l'état des lieux) ») et ouvre sa feuille en haut à droite (titre du plan,
+//     état, six puces « Auto » et 1/100 à 1/500, « Comme l'état des lieux » sur l'avant-projet ; une seule feuille à la fois ;
+//     fermetures) ; chaque choix est un pas que « Annuler » et « Rétablir » de l'aperçu défont et refont ; la puce déjà pressée ne fait
+//     rien (o4, M1 et M3 de la relecture de m174 : ni gel, ni échelle propre égale) ; sur l'état des lieux d'un dossier à projet,
+//     l'avant-projet gelé garde la sienne (toast du gel une fois) ; sur l'avant-projet, une échelle propre que Sorties et les Réglages du
+//     croquis disent ; avis du cadre (Sorties, Réglages, bandeau) qui disent où se règle l'échelle de chaque plan ; clavier ; rien pendant
+//     un calcul ; o9 (C1 de la même relecture) : Sorties, resté ouvert sous l'aperçu, redessiné à sa fermeture (« Fermer », Échap, échec du
+//     calcul). h : le bandeau dit « … pour ce plan. » ; i : la puce « Échelle » est le dernier bouton du tour (voir m).
 // Sur e1ce71f (avant m168) : 7/59, les six « aucune erreur dans la console » et la garde « croquis désactivé » ; « jsPDF absent » échoue
 // faute de bouton « Aperçu du plan ». Avant la reprise du parcours (ordre de lecture, vue « × 2 », déplaçable choisi) : 47/59, les douze
 // contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Sur 0e3a9e8 (avant m169) : 61/67 ; des huit contrôles de k, seuls
@@ -57,6 +66,10 @@
 // l, seuls les deux « aucune erreur dans la console » passent, et (a) échoue sur le sous-titre ; après : 81/81. Sur a73eea3 (avant m172) :
 // 81/93 ; des douze contrôles de m, seul « aucune erreur dans la console » passe, et i échoue (« ⋯ » est le dernier bouton du tour) ;
 // après : 93/93. Sur ae1286c (avant m173) : 97/106 ; des treize contrôles de n, seuls n5, n7, n9 et n10 passent ; après : 106/106.
+// Sur 1d10df9 (avant m174) : 106/117 ; des onze contrôles de o, seuls o5 c et o8 (aucune erreur dans la console) passent, et h (bandeau) et
+// i échouent ; après : 117/117. Sans la ligne « if (S.panneau) majPanneau(); » de fermerApercu (le redessin de Sorties) : 116/117, seul o9
+// échoue ; sans la garde de la puce déjà pressée (agirEchelle) : 116/117, seul o4 échoue (poserO ferme l'aperçu qu'un contrôle en échec
+// laisse ouvert).
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -866,7 +879,8 @@ async function bandeau(){
       await dessin(p, D.aucun()); await ouvrirApercu(p); const e0 = await etat(p);
       await fermerApercu(p); await dessin(p, D.projetLoin()); await ouvrirApercu(p); const e1 = await etat(p);
       await bouton(p, 'plan', 'avp'); await attendreQue(p, () => { const S = window.__vcEd.etat; return S.pp && S.pp.mode === 'avp' && !S.pp.calcul; }); await attendre(p); const e2 = await etat(p);
-      const att = 'À 1/200, le dessin ne tient pas dans le cadre du plan d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite (Réglages du croquis).';
+      /* m174 : dans l'aperçu, l'avis renvoie à l'échelle du plan affiché (« pour ce plan. »), qui s'y règle */
+      const att = 'À 1/200, le dessin ne tient pas dans le cadre du plan d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite pour ce plan.';
       return [e0.bandeau === '' && e0.plans.length === 0 && e1.bandeau === '' && e2.bandeau === att, JSON.stringify([e0.bandeau, e1.bandeau, e2.bandeau]).slice(0, 300)];
     });
     await controle('h : bandeau : ouvrage posé loin, état des lieux coupé : présent', async () => {
@@ -913,8 +927,9 @@ async function clavier(){
       for (let k = 0; k < 14; k++){ await p.keyboard.press('Shift+Tab'); vus.push(await p.evaluate(() => window.__ppT.foyer())); }
       const retour = await p.evaluate(() => window.__ppT.foyer());
       await p.keyboard.press('Shift+Tab'); const dernier = await p.evaluate(() => window.__ppT.foyer());
-      /* m172 : « ⋯ » (data-pp="plus") est le dernier bouton du tour (« Masquées (0) », grisé, est sauté) ; Maj+Tab, quatre fois au plus,
-         ramène à « Repères », où Entrée bascule l'état comme avant */
+      /* m174 : la puce « Échelle » (data-pp="echelle"), après « ⋯ », est le dernier bouton du tour (m172 : « ⋯ » ; « Masquées (0) »,
+         grisé, est sauté) ; Maj+Tab, quatre fois au plus (« ⋯ », puis « Repères »), ramène à « Repères », où Entrée bascule l'état comme
+         avant */
       let versReperes = 0;
       while (versReperes < 4 && await p.evaluate(() => window.__ppT.foyer()) !== 'reperes'){ await p.keyboard.press('Shift+Tab'); versReperes++; }
       await p.keyboard.press('Enter'); await C.pause(p, 300);
@@ -922,7 +937,7 @@ async function clavier(){
       if (ap.reperes) { await p.keyboard.press('Enter'); await C.pause(p, 200); }
       await p.evaluate(() => document.querySelector('.vc').focus());
       const hors = vus.filter(v => /^HORS/.test(v)), dif = Object.keys(av.ed).filter(k => av.ed[k] !== ap.ed[k]);
-      return [m.modal === 'true' && (!m.inert || m.inertes === m.n) && !m.toast && !hors.length && retour === 'fermer' && dernier === 'plus' && ap.reperes === true && !dif.length && ap.fichiers === av.fichiers,
+      return [m.modal === 'true' && (!m.inert || m.inertes === m.n) && !m.toast && !hors.length && retour === 'fermer' && dernier === 'echelle' && ap.reperes === true && !dif.length && ap.fichiers === av.fichiers,
         'aria-modal ' + m.modal + ', inertes ' + m.inertes + '/' + m.n + (m.inert ? '' : ' (inert inconnu)') + ', message inerte ' + m.toast + ' ; ' + (hors.length ? hors.length + ' fois hors de l\'aperçu (' + hors.slice(0, 3).join(', ') + ')' : 'jamais hors de l\'aperçu')
           + ' ; tour : ' + vus.slice(0, 9).join(' ') + ' ; Maj+Tab depuis « Fermer » : ' + dernier + ' (puis ' + versReperes + ' Maj+Tab jusqu\'à « Repères »)' + ' ; Entrée : Repères ' + ap.reperes + ', ' + (dif.length ? 'changé : ' + dif.join(', ') : 'éditeur inchangé') + ', fichiers ' + av.fichiers + ' → ' + ap.fichiers];
     });
@@ -2622,6 +2637,328 @@ async function coinsFeuille(){
     erreurs(A, 'n10 : place de la feuille');
   } finally { await A.fermer(); }
 }
+/* ---------- o : l'échelle de chaque plan réglée dans l'aperçu (m174 ; P2, suite de m173 ; A21) ---------- */
+/* puce « Échelle » de la barre du bas : texte, aria-expanded, cachée, grisée, dans la barre du bas, puce (.vc-chip), le bouton qui la
+   précède (data-pp) ; null sans elle */
+const puceO = p => p.evaluate(() => {
+  const o = document.querySelector('.vc .vc-pp'), b = o && o.querySelector('[data-pp="echelle"]'); if (!b) return null;
+  const av = b.previousElementSibling;
+  return {t: b.textContent.replace(/\s+/g, ' ').trim(), exp: b.getAttribute('aria-expanded'), cache: b.hidden || b.offsetParent === null, dis: b.disabled,
+    bas: !!b.closest('.vc-pp-bas'), puce: b.tagName === 'BUTTON' && b.classList.contains('vc-chip'), avant: av ? av.getAttribute('data-pp') : null};
+});
+/* boutons attendus de la feuille de l'échelle (resumeM) : « × », les six puces (E : l'échelle automatique du plan ; v0 : la puce pressée),
+   puis, sur l'avant-projet, « Comme l'état des lieux » (edl : 'actif' ou 'grisé') */
+const boutonsO = (E, v0, edl) => ['ffermer'].concat([0, 100, 150, 200, 250, 500].map(v => 'echelleV/' + v + '[' + (v === v0) + '] ' + (v ? '1/' + v : 'Auto (1/' + E + ')')),
+  edl ? ['echelleEdl' + (edl === 'grisé' ? '(grisé)' : '') + ' Comme l\'état des lieux'] : []).join(', ');
+/* dossier de m (elM(o) et ses anomalies ; o.el : ces éléments, sans anomalie), à 1/o.ech (200 par défaut ; 0 : Auto), doc.plans = o.plans
+   (ôté sans o.plans), plan non tourné */
+async function poserO(p, o){
+  o = o || {};
+  /* un aperçu laissé ouvert par un contrôle en échec (sortie avant sa fermeture) est d'abord fermé : l'échec ne gagne pas les suivants */
+  await fermerApercu(p);
+  await C.injecter(p,{el: o.el || elM(o), anomManu: o.el ? [] : anomM(), echelle: o.ech == null ? 200 : o.ech, mode: 'edl'});
+  await p.evaluate(plans => { const ed = window.__vcEd, S = ed.etat; S.doc.rot = 0; S.vue.rot = 0; if (plans) S.doc.plans = plans; else delete S.doc.plans; ed.synchroniser(); ed.redessiner(); }, o.plans || null);
+  await C.pause(p, 300);
+}
+/* dossier relu : doc.echelle, doc.plans ('(absent)' sans lui), S.pp.E (l'échelle du plan calculé), S.pp.pas */
+const dossierO = p => p.evaluate(() => { const S = window.__vcEd.etat, d = S.doc;
+  return {e: d.echelle, plans: 'plans' in d ? JSON.parse(JSON.stringify(d.plans)) : '(absent)', E: S.pp ? S.pp.E : null, pas: S.pp ? S.pp.pas : null}; });
+/* échelles automatiques du dossier (VCroquis.echelleAuto) : {edl, avp} */
+const autoO = p => p.evaluate(() => { const V = window.VCroquis, d = window.__vcEd.etat.doc; return {edl: V.echelleAuto(d, 'edl'), avp: V.echelleAuto(d, 'avp')}; });
+/* textes des p.vc-muet de Sorties ; puis le panneau fermé */
+async function sortiesO(p){
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau('sorties')); await C.pause(p, 250);
+  const r = await p.evaluate(() => Array.from(document.querySelectorAll('.vc .vc-pcorps p.vc-muet')).map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau(null)); await C.pause(p, 150);
+  return r;
+}
+/* champ de l'échelle des Réglages : libellé, puce pressée, texte de la puce « Auto », textes de ses p.vc-muet (null sans lui) ; puis le
+   panneau fermé */
+async function reglagesO(p){
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau('reglages')); await C.pause(p, 250);
+  const r = await p.evaluate(() => {
+    const b = document.querySelector('.vc .vc-pcorps [data-a="docEchelle"]'), c = b && b.closest('.vc-champ'); if (!c) return null;
+    const tx = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, bs = Array.from(c.querySelectorAll('[data-a="docEchelle"]'));
+    return {lib: tx(c.querySelector('.vc-lab')), presse: bs.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.v).join(','),
+      auto: tx(bs.filter(x => x.dataset.v === '0')[0]), muets: Array.from(c.querySelectorAll('p.vc-muet')).map(tx)};
+  });
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau(null)); await C.pause(p, 150);
+  return r;
+}
+/* la ligne d'échelle de Sorties, sans le compte des points à compléter qui peut la suivre */
+const ligneO = (t, att) => t === att || (typeof t === 'string' && t.indexOf(att + ' ') === 0);
+const G_ECHELLE = 'Échelle changée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.';
+const AV_EDL = 'À 1/200, le dessin ne tient pas dans le cadre du plan de l\'état des lieux : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite';
+const AV_AVP = 'À 1/200, le dessin ne tient pas dans le cadre du plan d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite';
+const AV_DEUX = 'À 1/200, le dessin ne tient pas dans le cadre des plans de l\'état des lieux et d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite';
+/* le bandeau du cadre de chaque plan de l'aperçu (ouvert puis fermé) */
+async function bandeauxO(p){
+  await ouvrirApercu(p); const e = (await etat(p)).bandeau;
+  let a = null; if ((await etat(p)).plans.length){ await planM(p, 'avp'); a = (await etat(p)).bandeau; }
+  await fermerApercu(p);
+  return {edl: e, avp: a};
+}
+async function echelleApercu(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await controle('o1 : la puce « Échelle » (dernière de la barre du bas, après « ⋯ ») dit « Échelle : 1/200 », aria-expanded faux ; elle ouvre la feuille « Échelle du plan » (sans projet) en haut à droite : « Choisie : 1/200 », six puces (« Auto (1/E) », de 1/100 à 1/500), 1/200 seule pressée, sans « Comme l\'état des lieux », le focus sur « × », aria-expanded vrai ; elle remplace la liste et « ⋯ », et inversement ; « › » la laisse, un toucher sur une étiquette la remplace ; un second toucher de la puce la ferme, comme un toucher dans le vide, Échap et « × » (le focus rendu à la puce)', async () => {
+      await poserO(p, {masque: true, paire: true}); await ouvrirApercu(p);
+      const ko = [], E = (await autoO(p)).edl, b0 = await puceO(p);
+      if (!b0) return [false, 'pas de puce « Échelle » (data-pp="echelle")'];
+      if (b0.t !== 'Échelle : 1/200' || b0.exp !== 'false' || b0.cache || b0.dis || !b0.bas || !b0.puce || b0.avant !== 'plus') ko.push('puce : ' + JSON.stringify(b0));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f1 = await etatM(p), b1 = await puceO(p);
+      if (!f1.vu || f1.titre !== 'Échelle du plan' || f1.nom !== f1.titre || f1.etat !== 'Choisie : 1/200' || resumeM(f1) !== boutonsO(E, 200) || idM(f1) !== 'echelle'
+        || f1.foyer !== 'ffermer' || f1.gauche || f1.bas || b1.exp !== 'true' || f1.masquees.exp !== 'false' || f1.plus.exp !== 'false')
+        ko.push('feuille : ' + JSON.stringify([f1.vu, f1.titre, f1.nom, f1.etat, idM(f1), f1.foyer, f1.gauche, f1.bas, b1.exp]) + ' ; ' + resumeM(f1));
+      /* une seule feuille : la liste, puis la feuille de l'échelle, puis « ⋯ », puis de nouveau l'échelle */
+      const suite = [];
+      for (const q of ['masquees', 'echelle', 'plus', 'echelle']){
+        await boutonM(p, q); await C.pause(p, 200);
+        const f = await etatM(p), b = await puceO(p); suite.push(idM(f) + ':' + [b.exp, f.masquees.exp, f.plus.exp].join('/'));
+      }
+      if (suite.join(' ') !== 'masquees:false/true/false echelle:true/false/false plus:false/false/true echelle:true/false/false') ko.push('une seule feuille : ' + suite.join(' '));
+      await boutonM(p, 'suiv'); await C.pause(p, 250);
+      const f2 = await etatM(p); if (idM(f2) !== 'echelle' || !f2.vu) ko.push('« › » : ' + idM(f2));
+      /* « Page » (la vue « × 2 » du parcours pourrait laisser A hors de la zone), puis un toucher sur l'étiquette de A */
+      await boutonM(p, 'zoom', 1); await C.pause(p, 250);
+      await toucherMarque(p, 'etiq', 'A');
+      const f3 = await etatM(p), b3 = await puceO(p); if (idM(f3) !== 'etiq:A' || b3.exp !== 'false') ko.push('toucher sur A : ' + idM(f3) + ', aria-expanded ' + b3.exp);
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f4 = await etatM(p), b4 = await puceO(p);
+      if (f4.vu || f4.feuille || b4.exp !== 'false') ko.push('second toucher : ' + JSON.stringify([f4.vu, f4.feuille, b4.exp]));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await toucher(p, vide(await etat(p)));
+      const f5 = await etatM(p); if (f5.vu || f5.feuille) ko.push('toucher dans le vide : ' + JSON.stringify(f5.feuille));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f6a = await etatM(p);
+      await p.keyboard.press('Escape'); await C.pause(p, 250);
+      const f6 = await etatM(p), e6 = await etat(p);
+      if (f6a.foyer !== 'ffermer' || f6.vu || f6.feuille || f6.foyer !== 'echelle' || !e6.ouvert) ko.push('Échap : ' + JSON.stringify({avant: f6a.foyer, vu: f6.vu, focus: f6.foyer, apercu: e6.ouvert}));
+      await boutonM(p, 'echelle'); await C.pause(p, 200); await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const f7 = await etatM(p), b7 = await puceO(p);
+      if (f7.vu || f7.feuille || f7.foyer !== 'echelle' || b7.exp !== 'false') ko.push('« × » : ' + JSON.stringify({vu: f7.vu, focus: f7.foyer, exp: b7.exp}));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o2 : sans projet, « 1/500 » : un pas (pas 1), doc.echelle 500, pas de doc.plans, aucun toast ; la puce « Échelle : 1/500 », la feuille « Choisie : 1/500 », 1/500 seule pressée, le focus sur elle ; S.pp.E 500 ; « 1/500 » de nouveau : aucun pas ; « Auto (1/E) » : doc.echelle 0, « Échelle : Auto (1/E) », « Automatique : 1/E » ; « Annuler » et « Rétablir » de l\'aperçu les défont et refont, la feuille ouverte', async () => {
+      await poserO(p); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await boutonM(p, 'echelleV', 500);
+      if (!(await apresLacher(p, 1))) return [false, 'pas non compté (pas ' + (await dossierO(p)).pas + ')'];
+      const d1 = await dossierO(p), f1 = await etatM(p), b1 = await puceO(p), E = (await autoO(p)).edl;
+      if (d1.e !== 500 || d1.plans !== '(absent)' || d1.E !== 500 || b1.t !== 'Échelle : 1/500' || f1.etat !== 'Choisie : 1/500' || resumeM(f1) !== boutonsO(E, 500) || f1.foyer !== 'echelleV/500' || idM(f1) !== 'echelle')
+        ko.push('1/500 : ' + JSON.stringify([d1, b1.t, f1.etat, f1.foyer]) + ' ; ' + resumeM(f1));
+      /* au même point plus de 600 ms après : un second toucher, pas un double toucher (garde de la feuille) */
+      const j1 = await docJ(p); await C.pause(p, 700);
+      await boutonM(p, 'echelleV', 500); await C.pause(p, 400);
+      const d2 = await dossierO(p);
+      if (d2.pas !== 1 || await docJ(p) !== j1 || (await etat(p)).pp.calcul) ko.push('1/500 de nouveau : pas ' + d2.pas + ', dossier ' + (await docJ(p) === j1 ? 'inchangé' : 'changé'));
+      await boutonM(p, 'echelleV', 0);
+      if (!(await apresLacher(p, 2))) return [false, ko.concat(['Auto : pas non compté']).join(' ; ')];
+      const d3 = await dossierO(p), f3 = await etatM(p), b3 = await puceO(p);
+      if (d3.e !== 0 || d3.E !== E || b3.t !== 'Échelle : Auto (1/' + E + ')' || f3.etat !== 'Automatique : 1/' + E || resumeM(f3) !== boutonsO(E, 0) || f3.foyer !== 'echelleV/0')
+        ko.push('Auto : ' + JSON.stringify([d3.e, d3.E, b3.t, f3.etat, f3.foyer]) + ' ; ' + resumeM(f3));
+      await boutonM(p, 'annuler');
+      if (!(await apresLacher(p, 1))) ko.push('« Annuler » sans effet');
+      const d4 = await dossierO(p), f4 = await etatM(p), b4 = await puceO(p);
+      if (d4.e !== 500 || d4.E !== 500 || b4.t !== 'Échelle : 1/500' || f4.etat !== 'Choisie : 1/500' || idM(f4) !== 'echelle') ko.push('« Annuler » : ' + JSON.stringify([d4.e, d4.E, b4.t, f4.etat, idM(f4)]));
+      await boutonM(p, 'refaire');
+      if (!(await apresLacher(p, 2))) ko.push('« Rétablir » sans effet');
+      const d5 = await dossierO(p), f5 = await etatM(p), b5 = await puceO(p);
+      if (d5.e !== 0 || b5.t !== 'Échelle : Auto (1/' + E + ')' || f5.etat !== 'Automatique : 1/' + E || idM(f5) !== 'echelle') ko.push('« Rétablir » : ' + JSON.stringify([d5.e, b5.t, f5.etat, idM(f5)]));
+      const t = await toastsNotes(p); if (t.length) ko.push('toasts ' + JSON.stringify(t));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o3 : dossier à projet en Auto. État des lieux : feuille « Échelle du plan de l\'état des lieux » ; « 1/200 » : doc.echelle 200, l\'avant-projet gelé en Auto (doc.plans.avp.echelle 0), le toast « Échelle changée… la sienne. » une fois ; « 1/250 » : pas d\'autre toast. Le passage à l\'avant-projet ferme la feuille, la puce dit « Échelle : Auto (1/EA) » ; sa feuille : « Échelle du plan d\'avant-projet », « Automatique : 1/EA », Auto pressée, « Comme l\'état des lieux » actif ; celui-ci : « Échelle : 1/250 (comme l\'état des lieux) », « Choisie : 1/250 · comme l\'état des lieux », le bouton grisé, le focus sur « × », plus d\'échelle propre', async () => {
+      await poserO(p, {projet: true, ech: 0}); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [], a0 = await autoO(p), b0 = await puceO(p);
+      if (!b0) return [false, 'pas de puce « Échelle »'];
+      if (b0.t !== 'Échelle : Auto (1/' + a0.edl + ')') ko.push('puce : ' + b0.t);
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f0 = await etatM(p);
+      if (f0.titre !== 'Échelle du plan de l\'état des lieux' || f0.etat !== 'Automatique : 1/' + a0.edl || resumeM(f0) !== boutonsO(a0.edl, 0)) ko.push('feuille : ' + JSON.stringify([f0.titre, f0.etat]) + ' ; ' + resumeM(f0));
+      await boutonM(p, 'echelleV', 200);
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['1/200 : pas non compté']).join(' ; ')];
+      const d1 = await dossierO(p), t1 = await toastsNotes(p), b1 = await puceO(p);
+      if (d1.e !== 200 || !d1.plans.avp || d1.plans.avp.echelle !== 0 || combien(t1, G_ECHELLE) !== 1 || b1.t !== 'Échelle : 1/200') ko.push('1/200 : ' + JSON.stringify({e: d1.e, avp: d1.plans.avp ? d1.plans.avp.echelle : '(absent)', toasts: t1, puce: b1.t}));
+      await boutonM(p, 'echelleV', 250);
+      if (!(await apresLacher(p, 2))) return [false, ko.concat(['1/250 : pas non compté']).join(' ; ')];
+      const d2 = await dossierO(p), t2 = await toastsNotes(p);
+      if (d2.e !== 250 || d2.plans.avp.echelle !== 0 || t2.length !== 1) ko.push('1/250 : ' + JSON.stringify({e: d2.e, avp: d2.plans.avp.echelle, toasts: t2}));
+      await planM(p, 'avp');
+      const f3 = await etatM(p), b3 = await puceO(p), a3 = await autoO(p);
+      if (f3.vu || f3.feuille || b3.t !== 'Échelle : Auto (1/' + a3.avp + ')' || b3.exp !== 'false') ko.push('avant-projet : ' + JSON.stringify([f3.vu, f3.feuille, b3.t, b3.exp]));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f4 = await etatM(p);
+      if (f4.titre !== 'Échelle du plan d\'avant-projet' || f4.nom !== f4.titre || f4.etat !== 'Automatique : 1/' + a3.avp || resumeM(f4) !== boutonsO(a3.avp, 0, 'actif'))
+        ko.push('feuille de l\'avant-projet : ' + JSON.stringify([f4.titre, f4.etat]) + ' ; ' + resumeM(f4));
+      await boutonM(p, 'echelleEdl');
+      if (!(await apresLacher(p, 3))) return [false, ko.concat(['« Comme l\'état des lieux » : pas non compté']).join(' ; ')];
+      const d5 = await dossierO(p), f5 = await etatM(p), b5 = await puceO(p), t5 = await toastsNotes(p);
+      if (b5.t !== 'Échelle : 1/250 (comme l\'état des lieux)' || f5.etat !== 'Choisie : 1/250 · comme l\'état des lieux' || resumeM(f5) !== boutonsO(a3.avp, 250, 'grisé') || f5.foyer !== 'ffermer'
+        || d5.e !== 250 || (d5.plans.avp && 'echelle' in d5.plans.avp) || d5.E !== 250 || t5.length !== 1)
+        ko.push('« Comme l\'état des lieux » : ' + JSON.stringify({puce: b5.t, etat: f5.etat, focus: f5.foyer, e: d5.e, avp: d5.plans.avp, E: d5.E, toasts: t5}) + ' ; ' + resumeM(f5));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o4 : l\'avant-projet suit le dossier à 1/200 : les Réglages disent « Échelle du plan », Sorties « Échelle du plan : 1/200 · A4 paysage. » ; la puce déjà pressée ne fait rien : sur l\'état des lieux, « 1/200 » : ni pas, ni gel (pas de doc.plans), ni toast ; sur l\'avant-projet, « Échelle : 1/200 (comme l\'état des lieux) », sa feuille « Choisie : 1/200 · comme l\'état des lieux » (« Comme l\'état des lieux » grisé), puis « 1/200 » : ni pas, ni échelle propre, la puce et la feuille inchangées ; « 1/500 » : doc.echelle reste 200, doc.plans.avp.echelle 500, aucun toast, « Échelle : 1/500 » ; l\'aperçu fermé, les Réglages : « Échelle du plan de l\'état des lieux », 1/200 pressée, « Auto (1/E) », « Avant-projet : 1/500, réglée dans l\'aperçu du plan. » ; Sorties : « Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage. »', async () => {
+      await poserO(p, {projet: true});
+      const ko = [], a0 = await autoO(p), r0 = await reglagesO(p), s0 = await sortiesO(p);
+      if (!r0 || r0.lib !== 'Échelle du plan' || r0.presse !== '200' || r0.muets.length || !ligneO(s0[0], 'Échelle du plan : 1/200 · A4 paysage.')) ko.push('au départ : ' + JSON.stringify({reglages: r0, sorties: s0}));
+      await ouvrirApercu(p); await noterToasts(p);
+      /* la puce déjà pressée ne fait rien (M1 et M3 de la relecture de m174) : sans la garde d'agirEchelle, « 1/200 » gèlerait ici
+         l'avant-projet (doc.plans.avp.echelle 200 : un pas, le toast du gel), puis lui donnerait une échelle propre égale à celle du
+         dossier */
+      const j0 = await docJ(p);
+      if (!(await puceO(p))) return [false, ko.concat(['pas de puce « Échelle »']).join(' ; ')];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const g0 = await etatM(p);
+      await boutonM(p, 'echelleV', 200); await C.pause(p, 500);
+      const g1 = await etatM(p), dg = await dossierO(p), tg = await toastsNotes(p);
+      if (g0.titre !== 'Échelle du plan de l\'état des lieux' || resumeM(g0) !== boutonsO(a0.edl, 200) || dg.pas !== 0 || dg.plans !== '(absent)' || await docJ(p) !== j0 || tg.length
+        || (await etat(p)).pp.calcul || idM(g1) !== 'echelle' || g1.etat !== 'Choisie : 1/200' || resumeM(g1) !== resumeM(g0))
+        ko.push('état des lieux, « 1/200 » déjà pressée : ' + JSON.stringify({pas: dg.pas, plans: dg.plans, toasts: tg, feuille: idM(g1), etat: g1.etat}) + ' ; ' + resumeM(g1));
+      await planM(p, 'avp');
+      const b1 = await puceO(p);
+      if (!b1) return [false, ko.concat(['pas de puce « Échelle »']).join(' ; ')];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (b1.t !== 'Échelle : 1/200 (comme l\'état des lieux)' || f1.titre !== 'Échelle du plan d\'avant-projet' || f1.etat !== 'Choisie : 1/200 · comme l\'état des lieux' || resumeM(f1) !== boutonsO(a0.avp, 200, 'grisé'))
+        ko.push('avant-projet : ' + JSON.stringify([b1.t, f1.titre, f1.etat]) + ' ; ' + resumeM(f1));
+      await boutonM(p, 'echelleV', 200); await C.pause(p, 500);
+      const h1 = await etatM(p), dh = await dossierO(p), bh = await puceO(p);
+      if (dh.pas !== 0 || dh.plans !== '(absent)' || await docJ(p) !== j0 || (await etat(p)).pp.calcul || bh.t !== b1.t || idM(h1) !== 'echelle' || h1.etat !== f1.etat || resumeM(h1) !== resumeM(f1))
+        ko.push('avant-projet, « 1/200 » déjà pressée : ' + JSON.stringify({pas: dh.pas, plans: dh.plans, puce: bh.t, feuille: idM(h1), etat: h1.etat}) + ' ; ' + resumeM(h1));
+      await boutonM(p, 'echelleV', 500);
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['1/500 : pas non compté']).join(' ; ')];
+      const d2 = await dossierO(p), f2 = await etatM(p), b2 = await puceO(p), t2 = await toastsNotes(p);
+      if (d2.e !== 200 || !d2.plans.avp || d2.plans.avp.echelle !== 500 || d2.E !== 500 || t2.length || b2.t !== 'Échelle : 1/500' || f2.etat !== 'Choisie : 1/500' || resumeM(f2) !== boutonsO(a0.avp, 500, 'actif'))
+        ko.push('1/500 : ' + JSON.stringify({e: d2.e, avp: d2.plans.avp, E: d2.E, toasts: t2, puce: b2.t, etat: f2.etat}) + ' ; ' + resumeM(f2));
+      await fermerApercu(p);
+      const r3 = await reglagesO(p), s3 = await sortiesO(p);
+      if (!r3 || r3.lib !== 'Échelle du plan de l\'état des lieux' || r3.presse !== '200' || r3.auto !== 'Auto (1/' + a0.edl + ')' || JSON.stringify(r3.muets) !== JSON.stringify(['Avant-projet : 1/500, réglée dans l\'aperçu du plan.']))
+        ko.push('Réglages : ' + JSON.stringify(r3));
+      if (!ligneO(s3[0], 'Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage.')) ko.push('Sorties : ' + JSON.stringify(s3));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o5 a : ouvrage projeté posé loin, l\'avant-projet à son échelle propre 1/200 : Sorties et Réglages disent « … une échelle plus petite (aperçu du plan). », le bandeau de l\'avant-projet « … pour ce plan. » ; la ligne de Sorties dit l\'échelle de chaque plan', async () => {
+      await poserO(p, {el: D.projetLoin(), plans: {avp: {echelle: 200}}});
+      const ko = [], s = await sortiesO(p), r = await reglagesO(p), b = await bandeauxO(p);
+      if (!ligneO(s[0], 'Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/200, réglée dans l\'aperçu du plan · A4 paysage.') || s[1] !== AV_AVP + ' (aperçu du plan).') ko.push('Sorties : ' + JSON.stringify(s));
+      if (!r || JSON.stringify(r.muets) !== JSON.stringify(['Avant-projet : 1/200, réglée dans l\'aperçu du plan.', AV_AVP + ' (aperçu du plan).'])) ko.push('Réglages : ' + JSON.stringify(r && r.muets));
+      if (b.edl !== '' || b.avp !== AV_AVP + ' pour ce plan.') ko.push('bandeaux : ' + JSON.stringify(b));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o5 b : les deux plans coupés, l\'état des lieux à 1/200 choisi aux Réglages, l\'avant-projet à son échelle propre 1/200 : une phrase par plan, chacune dit où se règle son échelle (Sorties : « (Réglages du croquis). » puis « (aperçu du plan). » ; Réglages : « plus petite. » puis « (aperçu du plan). » ; bandeaux : « pour ce plan. »)', async () => {
+      await poserO(p, {el: D.loin().concat([Rg('Zp', 1, 1, null, undefined, 'projet')]), plans: {avp: {echelle: 200}}});
+      const ko = [], s = await sortiesO(p), r = await reglagesO(p), b = await bandeauxO(p);
+      if (s[1] !== AV_EDL + ' (Réglages du croquis). ' + AV_AVP + ' (aperçu du plan).') ko.push('Sorties : ' + JSON.stringify(s[1]));
+      if (!r || JSON.stringify(r.muets) !== JSON.stringify(['Avant-projet : 1/200, réglée dans l\'aperçu du plan.', AV_EDL + '. ' + AV_AVP + ' (aperçu du plan).'])) ko.push('Réglages : ' + JSON.stringify(r && r.muets));
+      if (b.edl !== AV_EDL + ' pour ce plan.' || b.avp !== AV_AVP + ' pour ce plan.') ko.push('bandeaux : ' + JSON.stringify(b));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o5 c : garde : les deux plans coupés sans échelle propre : une seule phrase commune (Sorties : « …des plans de l\'état des lieux et d\'avant-projet… (Réglages du croquis). » ; Réglages : « … plus petite. ») ; Sorties dit « Échelle du plan : 1/200 · A4 paysage. » ; passe aussi avant m174', async () => {
+      await poserO(p, {el: D.loin().concat([Rg('Zp', 1, 1, null, undefined, 'projet')])});
+      const ko = [], s = await sortiesO(p), r = await reglagesO(p);
+      if (!ligneO(s[0], 'Échelle du plan : 1/200 · A4 paysage.') || s[1] !== AV_DEUX + ' (Réglages du croquis).') ko.push('Sorties : ' + JSON.stringify(s));
+      if (!r || r.lib !== 'Échelle du plan' || JSON.stringify(r.muets) !== JSON.stringify([AV_DEUX + '.'])) ko.push('Réglages : ' + JSON.stringify(r));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o6 : clavier : Entrée sur la puce « Échelle » ouvre la feuille, le focus sur « × » ; Tab jusqu\'à « 1/500 », Entrée : un pas, le focus y reste après le calcul ; Maj+Tab sur « 1/250 », Entrée : de même ; Échap ferme la feuille, le focus rendu à la puce, l\'aperçu ouvert', async () => {
+      await poserO(p); await ouvrirApercu(p);
+      const ko = [], foyer = () => p.evaluate(() => window.__ppT.foyer());
+      if (!(await puceO(p))) return [false, 'pas de puce « Échelle »'];
+      await p.evaluate(() => document.querySelector('.vc .vc-pp [data-pp="echelle"]').focus());
+      await p.keyboard.press('Enter'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (!f1.vu || idM(f1) !== 'echelle' || f1.foyer !== 'ffermer') ko.push('Entrée sur la puce : ' + JSON.stringify([f1.vu, idM(f1), f1.foyer]));
+      let n = 0; while (n < 8 && await foyer() !== 'echelleV/500'){ await p.keyboard.press('Tab'); n++; }
+      await p.keyboard.press('Enter'); const ok1 = await apresLacher(p, 1), v1 = await foyer(), d1 = await dossierO(p);
+      await p.keyboard.press('Shift+Tab'); const v2a = await foyer();
+      await p.keyboard.press('Enter'); const ok2 = await apresLacher(p, 2), v2 = await foyer(), d2 = await dossierO(p);
+      if (n !== 6 || !ok1 || v1 !== 'echelleV/500' || d1.e !== 500 || v2a !== 'echelleV/250' || !ok2 || v2 !== 'echelleV/250' || d2.e !== 250)
+        ko.push('Tab et Entrée : ' + JSON.stringify({tabs: n, ok1, v1, e1: d1.e, v2a, ok2, v2, e2: d2.e}));
+      await p.keyboard.press('Escape'); await C.pause(p, 250);
+      const f3 = await etatM(p), e3 = await etat(p);
+      if (f3.vu || f3.feuille || f3.foyer !== 'echelle' || !e3.ouvert) ko.push('Échap : ' + JSON.stringify({vu: f3.vu, focus: f3.foyer, apercu: e3.ouvert}));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o7 : pendant un calcul, rien : « 1/500 » commence le calcul ; dans la même tâche, « 1/250 », « Auto », « × » et la puce « Échelle » n\'agissent pas (un seul pas, la feuille ouverte) ; « Annuler » de l\'aperçu puis la puce : la feuille ne s\'ouvre pas', async () => {
+      await poserO(p); await ouvrirApercu(p);
+      const ko = [];
+      if (!(await puceO(p))) return [false, 'pas de puce « Échelle »'];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const r1 = await p.evaluate(() => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp, q = sel => o.querySelector(sel);
+        q('.vc-pp-feuille [data-pp="echelleV"][data-v="500"]').click(); const calc = s.calcul;
+        ['.vc-pp-feuille [data-pp="echelleV"][data-v="250"]', '.vc-pp-feuille [data-pp="echelleV"][data-v="0"]', '.vc-pp-feuille [data-pp="ffermer"]', '[data-pp="echelle"]'].forEach(sel => { const b = q(sel); if (b) b.click(); });
+        return {calc, feuille: JSON.stringify(s.feuille)}; });
+      const ok1 = await apresLacher(p, 1); await C.pause(p, 300);
+      const d1 = await dossierO(p), f1 = await etatM(p);
+      if (!r1.calc || r1.feuille !== '{"quoi":"echelle"}' || !ok1 || d1.e !== 500 || d1.pas !== 1 || idM(f1) !== 'echelle' || !f1.vu) ko.push('pendant le calcul : ' + JSON.stringify({r1, ok1, e: d1.e, pas: d1.pas, feuille: idM(f1)}));
+      await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const r2 = await p.evaluate(() => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp;
+        o.querySelector('[data-pp="annuler"]').click(); const calc = s.calcul; o.querySelector('[data-pp="echelle"]').click(); return {calc, feuille: JSON.stringify(s.feuille)}; });
+      const ok2 = await apresLacher(p, 0); await C.pause(p, 300);
+      const d2 = await dossierO(p), f2 = await etatM(p), b2 = await puceO(p);
+      if (!r2.calc || r2.feuille !== 'null' || !ok2 || d2.e !== 200 || f2.vu || f2.feuille || b2.exp !== 'false') ko.push('« Annuler » puis la puce : ' + JSON.stringify({r2, ok2, e: d2.e, feuille: f2.feuille, exp: b2.exp}));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o9 : Sorties, resté ouvert sous l\'aperçu, est redessiné à sa fermeture (C1 de la relecture de m174) : sans le rouvrir, il dit l\'échelle choisie dans l\'aperçu, le focus sur son bouton « Aperçu du plan » : « 1/500 », puis « Fermer » : « Échelle du plan : 1/500 · A4 paysage. » ; « 1/100 » (plan coupé), puis Échap : « Échelle du plan : 1/100 · A4 paysage. » et l\'avis « À 1/100, … plus petite (Réglages du croquis). » ; dossier à projet, l\'avant-projet à 1/500, puis « Fermer » : « Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage. » ; échec du calcul (jspdf illisible au calcul qui suit « 1/500 ») : toast « Aperçu impossible : … », aperçu fermé, « Échelle du plan : 1/500 · A4 paysage. », aucune erreur dans la console', async () => {
+      /* Sorties tel qu'il est, sans le rouvrir : panneau ouvert, textes de ses p.vc-muet, bouton de Sorties qui a le focus (data-a) */
+      const telO = () => p.evaluate(() => { const a = document.activeElement, c = document.querySelector('.vc .vc-pcorps');
+        return {panneau: window.__vcEd.etat.panneau, muets: Array.from(c.querySelectorAll('p.vc-muet')).map(x => x.textContent.replace(/\s+/g, ' ').trim()),
+          foyer: a && c.contains(a) ? a.getAttribute('data-a') : null}; });
+      const juste = (t, l0, avis) => t.panneau === 'sorties' && ligneO(t.muets[0], l0) && t.muets[1] === avis && t.foyer === 'apercu';
+      /* l'échelle v choisie dans la feuille de l'échelle, un pas (le n-ième de l'ouverture) */
+      const choisir = async (v, n) => { await boutonM(p, 'echelle'); await C.pause(p, 200); await boutonM(p, 'echelleV', v); return apresLacher(p, n); };
+      const ko = [];
+      await poserO(p); await ouvrirApercu(p);
+      if (!(await puceO(p))) return [false, 'pas de puce « Échelle »'];
+      if (!(await choisir(500, 1))) return [false, '1/500 : pas non compté'];
+      await fermerApercu(p);
+      const t1 = await telO();
+      if (!juste(t1, 'Échelle du plan : 1/500 · A4 paysage.', undefined)) ko.push('« Fermer » : ' + JSON.stringify(t1));
+      await ouvrirApercu(p);
+      if (!(await choisir(100, 1))) return [false, ko.concat(['1/100 : pas non compté']).join(' ; ')];
+      const coupe = await p.evaluate(() => window.VCroquis.depasseCadre(window.__vcEd.etat.doc, 'edl'));
+      for (let i = 0; i < 3 && (await etat(p)).ouvert; i++){ await p.keyboard.press('Escape'); await C.pause(p, 250); }
+      await p.waitForFunction(() => !document.querySelector('.vc .vc-pp') && !window.__vcEd.etat.pp, null, {timeout: 3000}).catch(() => null); await C.pause(p, 450);
+      const t2 = await telO();
+      if (!coupe || !juste(t2, 'Échelle du plan : 1/100 · A4 paysage.', 'À 1/100, le dessin ne tient pas dans le cadre du plan de l\'état des lieux : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite (Réglages du croquis).'))
+        ko.push('Échap' + (coupe ? '' : ' (cas mal construit : plan non coupé à 1/100)') + ' : ' + JSON.stringify(t2));
+      await poserO(p, {projet: true}); await ouvrirApercu(p); await planM(p, 'avp');
+      if (!(await choisir(500, 1))) return [false, ko.concat(['avant-projet, 1/500 : pas non compté']).join(' ; ')];
+      await fermerApercu(p);
+      const t3 = await telO();
+      if (!juste(t3, 'Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage.', undefined)) ko.push('avant-projet : ' + JSON.stringify(t3));
+      /* échec du calcul : jspdf illisible au calcul qui suit « 1/500 » ; le catch du calcul appelle fermerApercu, qui redessine Sorties.
+         jspdf est rendu même si un pas échoue */
+      await poserO(p); await ouvrirApercu(p); await noterToasts(p);
+      if (!(await puceO(p))) return [false, ko.concat(['échec du calcul : pas de puce « Échelle »']).join(' ; ')];
+      const e0 = A.erreurs.length;
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await p.evaluate(() => { window.__jspdfO9 = window.jspdf; Object.defineProperty(window, 'jspdf', {configurable: true, get(){ throw new Error('jspdf illisible (o9)'); }}); });
+      try {
+        await boutonM(p, 'echelleV', 500);
+        await p.waitForFunction(() => !window.__vcEd.etat.pp, null, {timeout: 5000}).catch(() => null); await C.pause(p, 400);
+      } finally {
+        await p.evaluate(() => { Object.defineProperty(window, 'jspdf', {configurable: true, writable: true, value: window.__jspdfO9}); delete window.__jspdfO9; });
+      }
+      const t4 = await telO(), T4 = await toastsNotes(p), e4 = A.erreurs.slice(e0);
+      const reste = await p.evaluate(() => !!window.__vcEd.etat.pp || !!document.querySelector('.vc .vc-pp'));
+      if (reste || !juste(t4, 'Échelle du plan : 1/500 · A4 paysage.', undefined) || !T4.some(x => /^Aperçu impossible : jspdf illisible \(o9\)/.test(x)) || e4.length)
+        ko.push('échec du calcul : ' + JSON.stringify({reste, t4, toasts: T4, erreurs: e4.slice(0, 2)}));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    erreurs(A, 'o8 : échelle dans l\'aperçu');
+  } finally { await A.fermer(); }
+}
 /* l8 : toast de la première ouverture, dans un navigateur à part (chargement neuf de la page) */
 async function astuce(){
   const A = await croquisNeuf(), p = A.p;
@@ -2642,7 +2979,7 @@ async function astuce(){
 }
 
 (async () => {
-  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, astuce]){
+  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, astuce]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();

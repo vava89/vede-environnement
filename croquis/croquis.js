@@ -3317,15 +3317,18 @@ function bullePlan(doc, a, mode){ var v = mode === 'avp' ? propreAvp(doc, 'bulle
   return v === undefined || v.off ? (a.bulle || null) : (v.auto ? null : v); }
 /* échelle lisible (A21 ; M1 de m170) : un nombre fini de 0 à 100 000, le domaine de planValide (index.html) ; 0 : automatique */
 function echelleOk(x){ return typeof x === 'number' && isFinite(x) && x >= 0 && x <= 100000; }
-/* échelle du plan mode (A21 ; m169) : celle de l'avant-projet si elle est lisible (echelleOk, M1 de m170 ; 0 : automatique), sinon celle du
-   dossier, lue telle quelle ; automatique à défaut */
-function echellePlan(doc, mode){ var a = mode === 'avp' && doc.plans && doc.plans.avp;
+/* échelle réglée du plan mode (A21 ; m169, m174) : celle de l'avant-projet si elle est lisible (echelleOk, M1 de m170 ; 0 : automatique),
+   sinon celle du dossier, lue telle quelle ; 0 quand elle n'est pas choisie (automatique). C'est la puce pressée de la feuille de
+   l'échelle de l'aperçu */
+function reglageEchelle(doc, mode){ var a = mode === 'avp' && doc.plans && doc.plans.avp;
   var v = a && echelleOk(a.echelle) ? a.echelle : doc.echelle;
-  return v > 0 ? v : echelleAuto(doc, mode); }
+  return v > 0 ? v : 0; }
+/* échelle du plan mode (A21 ; m169) : la réglée (reglageEchelle), automatique à défaut */
+function echellePlan(doc, mode){ return reglageEchelle(doc, mode) || echelleAuto(doc, mode); }
 /* dossier dont l'avant-projet diffère de l'état des lieux (A12 et A21 ; m169) : un tracé projeté ou un ouvrage à supprimer */
 function aProjet(doc){ return (Array.isArray(doc.el) ? doc.el : []).some(function(e){ return e && e.p && (e.p.st === 'projet' || e.p.st === 'supprimer'); }); }
 VC.posOk = posOk; VC.propreAvp = propreAvp; VC.labPlan = labPlan; VC.decalPlan = decalPlan; VC.bullePlan = bullePlan; VC.echellePlan = echellePlan;
-VC.lirePropre = lirePropre; VC.echelleOk = echelleOk;
+VC.lirePropre = lirePropre; VC.echelleOk = echelleOk; VC.reglageEchelle = reglageEchelle;
 /* conteneur des positions propres de l'avant-projet (A12 ; m169), créé au besoin : doc.plans.avp, ou son lab ou sa bulle (sorte) ; un
    conteneur qui n'est pas un objet simple est remplacé par {} */
 function conteneurAvp(doc, sorte){
@@ -3824,13 +3827,17 @@ function depasseCadre(doc, mode){
   /* échelle du plan : celle de l'avant-projet quand elle lui est propre (m169) */
   return coupePlan(doc, mode, echellePlan(doc, mode), pts);
 }
-/* échelle de chaque plan (choisie à la main pour les deux, ou automatique pour chacun) et plans qui dépassent leur cadre ; avant-projet dès
-   qu'il diffère de l'état des lieux : tracé projeté ou ouvrage à supprimer (fosse supprimée, raccordement direct) ; auto : échelle du
-   dossier automatique ; avp : échelle propre de l'avant-projet quand il en a une (m169) */
+/* échelle de chaque plan (choisie, ou automatique pour chacun) et plans qui dépassent leur cadre ; avant-projet dès qu'il diffère de l'état
+   des lieux : tracé projeté ou ouvrage à supprimer (fosse supprimée, raccordement direct), sinon avp 0. m174 (A21) : edl et avp, l'échelle
+   de chaque plan (echellePlan) ; autoEdl et autoAvp, la sienne automatique (aucune n'est réglée : reglageEchelle) ; avpPropre,
+   l'avant-projet a son échelle propre (lisible, 0 compris : réglée dans l'aperçu du plan, m169) ; eAutoEdl et eAutoAvp, l'échelle
+   automatique de chaque plan (puce « Auto » ; 0 sans avant-projet) ; coupeEdl et coupeAvp, le plan dépasse son cadre ; que des booléens
+   pour les clés auto*, avpPropre et coupe* */
 function echellesPlans(doc){
-  var projet = aProjet(doc), auto = !(doc.echelle > 0);
-  return {auto: auto, edl: echellePlan(doc, 'edl'), avp: projet ? echellePlan(doc, 'avp') : 0,
-    coupeEdl: depasseCadre(doc, 'edl'), coupeAvp: projet && depasseCadre(doc, 'avp')};
+  var projet = aProjet(doc), a = doc.plans && doc.plans.avp, rE = reglageEchelle(doc, 'edl'), rA = projet ? reglageEchelle(doc, 'avp') : 0;
+  var eE = echelleAuto(doc, 'edl'), eA = projet ? echelleAuto(doc, 'avp') : 0;
+  return {edl: rE || eE, avp: projet ? rA || eA : 0, autoEdl: !rE, autoAvp: projet && !rA, avpPropre: projet && !!a && echelleOk(a.echelle),
+    eAutoEdl: eE, eAutoAvp: eA, coupeEdl: depasseCadre(doc, 'edl'), coupeAvp: projet && depasseCadre(doc, 'avp')};
 }
 VC.depasseCadre = depasseCadre; VC.echellesPlans = echellesPlans;
 VC.echelleAuto = echelleAuto; VC.echelleDoc = echelleDoc; VC.emprisePlan = emprisePlan; VC.ECHELLES = ECHELLES;
@@ -7437,7 +7444,9 @@ function editeur(racine, opts){
   }
   function sortiesHtml(){
     var manque = S.an.controles.filter(function(x){ return x.niveau === 'manque'; }).length, P = echellesPlans(S.doc);
-    var h = '<p class="vc-muet">Échelle du plan : 1/' + P.edl + (P.auto ? ' (automatique' + (P.avp && P.avp !== P.edl ? ' ; avant-projet 1/' + P.avp : '') + ')' : '') + ' · A4 paysage.' + (manque ? ' <strong>' + manque + ' point' + (manque > 1 ? 's' : '') + ' à compléter</strong> (voir Contrôles).' : '') + '</p>'
+    /* m174 (A21) : l'échelle de chaque plan quand l'avant-projet a la sienne, réglée dans l'aperçu du plan */
+    var h = '<p class="vc-muet">' + (P.avpPropre ? 'Échelle du plan de l\'état des lieux : 1/' + P.edl + (P.autoEdl ? ' (automatique)' : '') + ' ; avant-projet : 1/' + P.avp + (P.autoAvp ? ' (automatique)' : '') + ', réglée dans l\'aperçu du plan'
+      : 'Échelle du plan : 1/' + P.edl + (P.autoEdl ? ' (automatique' + (P.avp && P.avp !== P.edl ? ' ; avant-projet 1/' + P.avp : '') + ')' : '')) + ' · A4 paysage.' + (manque ? ' <strong>' + manque + ' point' + (manque > 1 ? 's' : '') + ' à compléter</strong> (voir Contrôles).' : '') + '</p>'
       + (P.coupeEdl || P.coupeAvp ? '<p class="vc-muet"><strong>' + avisCadre(P) + '</strong></p>' : '');
     h += '<div class="vc-sorties">'
       /* m170 (A6) : le sous-titre dit qu'on y déplace étiquettes, bulles et textes */
@@ -7449,14 +7458,28 @@ function editeur(racine, opts){
       + '</div>';
     return h;
   }
-  /* plan coupé à son échelle : lequel, à quelle échelle, que faire (en automatique, seul le 1/5000 peut être coupé : un objet posé loin ?) */
-  function avisCadre(P, ici){
-    var qui = P.coupeEdl && P.coupeAvp ? 'des plans de l\'état des lieux et d\'avant-projet' : P.coupeEdl ? 'du plan de l\'état des lieux' : 'du plan d\'avant-projet', E0 = P.coupeEdl ? P.edl : P.avp;
-    if (P.auto) return 'Même au 1/' + E0 + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Vérifiez qu\'aucun objet n\'a été posé loin du branchement.';
-    return 'À 1/' + E0 + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite' + (ici ? '.' : ' (Réglages du croquis).');
+  /* plan coupé à son échelle (P : echellesPlans) : lequel, à quelle échelle, que faire (en automatique, seul le 1/5000 peut être coupé : un
+     objet posé loin ?). m174 (A21) : chaque plan dit où se règle son échelle : aux Réglages du croquis, sauf celle propre à l'avant-projet,
+     dans l'aperçu du plan ; ou : où l'avis se lit ('reglages', 'apercu' ; Sorties sans lui), qui tait le lieu où l'on est (« pour ce plan. »
+     dans l'aperçu, qui ne montre qu'un plan). Une seule phrase pour les deux plans coupés à la même échelle, toutes deux automatiques ou
+     toutes deux réglées au même lieu ; sinon une phrase par plan */
+  function avisCadre(P, ou){
+    var lieu = function(m){ return m === 'avp' && P.avpPropre ? 'apercu' : 'reglages'; };
+    var auto = function(m){ return m === 'avp' ? P.autoAvp : P.autoEdl; };
+    var E = function(m){ return m === 'avp' ? P.avp : P.edl; };
+    var phrase = function(ms){
+      var m = ms[0], qui = ms.length > 1 ? 'des plans de l\'état des lieux et d\'avant-projet' : m === 'edl' ? 'du plan de l\'état des lieux' : 'du plan d\'avant-projet';
+      if (auto(m)) return 'Même au 1/' + E(m) + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Vérifiez qu\'aucun objet n\'a été posé loin du branchement.';
+      var fin = ou === 'apercu' ? ' pour ce plan.' : lieu(m) === ou ? '.' : lieu(m) === 'apercu' ? ' (aperçu du plan).' : ' (Réglages du croquis).';
+      return 'À 1/' + E(m) + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite' + fin;
+    };
+    var ms = (P.coupeEdl ? ['edl'] : []).concat(P.coupeAvp ? ['avp'] : []);
+    if (ms.length === 2 && P.edl === P.avp && auto('edl') === auto('avp') && (auto('edl') || lieu('edl') === lieu('avp'))) return phrase(ms);
+    return ms.map(function(m){ return phrase([m]); }).join(' ');
   }
   function reglagesHtml(){
-    var d = S.doc, eA = echelleAuto(d, 'edl'), P = echellesPlans(d), aA = P.avp ? echelleAuto(d, 'avp') : 0, h = '';
+    /* m174 (A21) : eA et aA, échelles automatiques de la puce « Auto » (celle de l'avant-projet quand il suit l'échelle du dossier) */
+    var d = S.doc, P = echellesPlans(d), eA = P.eAutoEdl, aA = P.avpPropre ? 0 : P.eAutoAvp, h = '';
     h += champ('Nom du croquis', saisie('nom', d.nom, {a: 'docTxt', lab: 'Nom du croquis'}));
     if (opts.cartoucheHote) h += champ('Dossier', '<p class="vc-fixe">' + esc([d.numero ? 'n° ' + d.numero : '', d.adresse, d.commune, d.date ? 'visite du ' + String(d.date).split('-').reverse().join('/') : ''].filter(Boolean).join(' · ') || '—') + '</p>', 'repris du dossier : numéro, adresse, commune et date de visite');
     else {
@@ -7466,8 +7489,11 @@ function editeur(racine, opts){
       h += champ('Date de visite', '<input class="vc-in" type="date" data-a="docTxt" data-k="date" value="' + esc(d.date || '') + '" aria-label="Date de visite">');
     }
     h += champ('Technicien', saisie('technicien', d.technicien, {a: 'docTxt', lab: 'Technicien'}));
-    h += champ('Échelle du plan', chipsHtml('echelle', [['0', 'Auto (1/' + eA + (aA && aA !== eA ? ', avant-projet 1/' + aA : '') + ')'], ['100', '1/100'], ['150', '1/150'], ['200', '1/200'], ['250', '1/250'], ['500', '1/500']], String(d.echelle || 0), {a: 'docEchelle', garder: true})
-      + (P.coupeEdl || P.coupeAvp ? '<p class="vc-muet"><strong>' + avisCadre(P, true) + '</strong></p>' : ''));
+    /* m174 (A21) : l'échelle du dossier est celle de l'état des lieux quand l'avant-projet a la sienne, réglée dans l'aperçu du plan (dite
+       sous les puces) */
+    h += champ(P.avpPropre ? 'Échelle du plan de l\'état des lieux' : 'Échelle du plan', chipsHtml('echelle', [['0', 'Auto (1/' + eA + (aA && aA !== eA ? ', avant-projet 1/' + aA : '') + ')'], ['100', '1/100'], ['150', '1/150'], ['200', '1/200'], ['250', '1/250'], ['500', '1/500']], String(d.echelle || 0), {a: 'docEchelle', garder: true})
+      + (P.avpPropre ? '<p class="vc-muet">Avant-projet : 1/' + P.avp + (P.autoAvp ? ' (automatique)' : '') + ', réglée dans l\'aperçu du plan.</p>' : '')
+      + (P.coupeEdl || P.coupeAvp ? '<p class="vc-muet"><strong>' + avisCadre(P, 'reglages') + '</strong></p>' : ''));
     h += champ('Gestionnaire par défaut', ['EU', 'EP', 'UN'].map(function(r){ return '<div class="vc-ligne"><span class="vc-g ' + r + '">' + (r === 'UN' ? 'UN' : r) + '</span>' + chipsHtml(r, [['D', 'Départemental'], ['T', 'Territorial']], (d.gest || {})[r] || 'D', {a: 'docGest', garder: true}) + '</div>'; }).join(''), 'quand le collecteur n\'est pas dessiné');
     h += champ('Orientation', '<div class="vc-chips"><span class="vc-val">' + frNum(Math.round(((d.rot || 0) * 180 / Math.PI) * 10) / 10) + '°</span><button type="button" class="vc-chip" data-a="aligner">' + ico('aligner', 18) + 'Aligner sur une voie</button><button type="button" class="vc-chip" data-a="nordHaut">Nord en haut</button></div>');
     h += champ('Étiquettes', '<button type="button" class="vc-b vc-bt" data-a="replacerTout">Replacer toutes les étiquettes</button>');
@@ -7995,8 +8021,9 @@ function editeur(racine, opts){
      clignotent après un lâcher (A16), null sinon ; avisGel : le toast du gel déjà montré à cette ouverture (A13) ; E : l'échelle du plan
      du dernier calcul (A15) ; m172 (A7) : feuille, ce que montre la feuille voisine de la zone, un seul contenu à la fois [p] : null
      (fermée), {quoi: 'elem', id} (un élément ; id : son identité idApercu, 'etiq:<id>', 'tx:<id>' ou 'bulle:<clé>'), {quoi: 'masquees',
-     vus: [{id, txt}]} (« Masquées (n) » : les étiquettes vues masquées depuis l'ouverture de la liste) ou {quoi: 'plus'} (« ⋯ ») ; fHtml,
-     le HTML qu'elle montre). Variables : ppEl, la surcouche ; ppJeton, le dernier calcul lancé ; ppVu, la vue du dernier rendu ; ppZone,
+     vus: [{id, txt}]} (« Masquées (n) » : les étiquettes vues masquées depuis l'ouverture de la liste), {quoi: 'plus'} (« ⋯ ») ou, m174
+     (A21), {quoi: 'echelle'} (la puce « Échelle » : l'échelle du plan affiché) ; fHtml, le HTML qu'elle montre). Variables : ppEl, la
+     surcouche ; ppJeton, le dernier calcul lancé ; ppVu, la vue du dernier rendu ; ppZone,
      la taille de la zone ; ppPtr et ppGeste, les pointeurs et le geste en cours ('attente', 'glisser', 'pince', 'fini' ; 'deplacer' en
      m170) ; ppTMolette, le rendu qui suit la molette ; ppTap, le dernier toucher ; pour la garde de la feuille (m173 : appuiFeuille),
      ppRelache, le dernier relâcher d'un toucher ou d'un clic de la zone {t, x, y} (t : la fin de son traitement, rendu compris), ppAppui, le
@@ -8045,10 +8072,11 @@ function editeur(racine, opts){
       + '<div class="vc-pp-info" aria-live="polite"></div>'
       + '<div class="vc-pp-bas"><span class="vc-chips">' + puce('zoom', 1, 'Page') + puce('zoom', 2, '× 2') + puce('zoom', 4, '× 4') + '</span>'
       + '<button type="button" class="vc-chip" data-pp="reperes" aria-pressed="false">Repères</button>'
-      /* m172 (A7) : « Masquées (n) » et « ⋯ », qui ouvrent la feuille */
+      /* m172 (A7) : « Masquées (n) » et « ⋯ », qui ouvrent la feuille ; m174 (A21) : la puce « Échelle » aussi, qui dit celle du plan affiché
+         (majApercu) */
       + '<button type="button" class="vc-chip" data-pp="masquees" aria-expanded="false">Masquées (0)</button>'
       + '<button type="button" class="vc-chip" data-pp="plus" aria-label="Plus d\'actions" title="Plus d\'actions" aria-expanded="false">⋯</button>'
-      + '<span class="vc-pp-echelle"></span></div>';
+      + '<button type="button" class="vc-chip vc-pp-echelle" data-pp="echelle" aria-expanded="false"></button></div>';
     R.appendChild(ppEl);
     var zone = ppEl.querySelector('.vc-pp-zone');
     ppEl.addEventListener('click', clicApercu);
@@ -8075,8 +8103,8 @@ function editeur(racine, opts){
     if (!ppAstuce){ ppAstuce = true; toast('Glissez une étiquette, une bulle ou un texte : le PDF l\'imprimera là.'); }
     majApercu(); rendreApercu(); calculerApercu();
   }
-  /* ferme l'aperçu (« Fermer », fermerNiveau, ouvrir) : surcouche ôtée, l'éditeur de nouveau actif, S.pp = null, focus rendu au bouton
-     « Aperçu du plan » de Sorties s'il est là, sinon à l'éditeur */
+  /* ferme l'aperçu (« Fermer », fermerNiveau, ouvrir, échec du calcul) : surcouche ôtée, l'éditeur de nouveau actif, S.pp = null,
+     panneau resté ouvert dessous (Sorties) redessiné, focus rendu au bouton « Aperçu du plan » de Sorties s'il est là, sinon à l'éditeur */
   function fermerApercu(){
     if (!S.pp && !ppEl) return;
     var el0 = ppEl;
@@ -8085,6 +8113,9 @@ function editeur(racine, opts){
     ppRelache = null; ppAppui = null; ppPlace = 0; ppVueFeuille = '';
     ppInertes.forEach(function(c){ c.inert = false; }); ppInertes = [];
     if (el0 && el0.parentNode) el0.parentNode.removeChild(el0);
+    /* m174 : un pas de l'aperçu garde le panneau tel quel (pasApercu, lacherApercu) ; redessiné ici, Sorties dit l'échelle choisie dans
+       l'aperçu et l'avis du cadre. Le bouton cherché ensuite est le nouveau */
+    if (S.panneau) majPanneau();
     var b = pan.hidden ? null : pcorps.querySelector('[data-a="apercu"]');
     if (b) b.focus(); else R.focus();
   }
@@ -8319,7 +8350,9 @@ function editeur(racine, opts){
     return maj ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
   /* textes et états (A6, A17, A21) : puces, compteur, « ‹ » et « › », ligne d'info (pendant le parcours, son entrée, le déplaçable choisi
-     nommé d'abord ; sinon l'élément choisi ; sinon l'invite), échelle, bandeau du cadre */
+     nommé d'abord ; sinon l'élément choisi ; sinon l'invite), échelle, bandeau du cadre. m174 (A21) : l'échelle est la puce « Échelle »,
+     qui ouvre sa feuille et dit celle du plan affiché (« Auto (1/E) » ou « 1/E » ; sur l'avant-projet qui suit l'échelle du dossier, « comme
+     l'état des lieux ») ; le bandeau dit « pour ce plan », dont l'échelle se règle ici */
   function majApercu(){
     var s = S.pp; if (!s || !ppEl) return;
     var q = function(sel){ return ppEl.querySelector(sel); }, ch = s.chev, L = listeApercu(), P = s.P, E0 = s.mode === 'avp' ? P.avp : P.edl, info = '';
@@ -8344,10 +8377,12 @@ function editeur(racine, opts){
     }
     else if (ch) info = 'Touchez une étiquette, une bulle ou un texte pour voir ses chevauchements.';
     q('.vc-pp-info').textContent = info;
-    q('.vc-pp-echelle').textContent = E0 ? 'Échelle : ' + (P.auto ? 'Auto (1/' + E0 + ')' : '1/' + E0) : '';
+    var be = q('[data-pp="echelle"]'), aE = s.mode === 'avp', auto = aE ? P.autoAvp : P.autoEdl, herite = aE && !P.avpPropre;
+    var te = !E0 ? '' : 'Échelle : ' + (herite ? (auto ? 'Auto (1/' + E0 + '), comme l\'état des lieux' : '1/' + E0 + ' (comme l\'état des lieux)') : auto ? 'Auto (1/' + E0 + ')' : '1/' + E0);
+    be.hidden = !E0; if (be.textContent !== te) be.textContent = te;
     var coupe = s.mode === 'avp' ? P.coupeAvp : P.coupeEdl, bd = q('.vc-pp-bandeau');
     bd.hidden = !coupe;
-    bd.textContent = coupe ? avisCadre({auto: P.auto, edl: P.edl, avp: P.avp, coupeEdl: s.mode === 'edl' && !!P.coupeEdl, coupeAvp: s.mode === 'avp' && !!P.coupeAvp}) : '';
+    bd.textContent = coupe ? avisCadre(Object.assign({}, P, {coupeEdl: s.mode === 'edl' && !!P.coupeEdl, coupeAvp: s.mode === 'avp' && !!P.coupeAvp}), 'apercu') : '';
     /* m172 (A7) : la feuille, « Masquées (n) » et « ⋯ » ; m173 : sa place, si un toucher, « ‹ › » ou la fin d'un calcul la demande */
     majFeuille();
     if (s.placer){ var g = s.placer === 'glisser'; s.placer = null; placerFeuille(g); }
@@ -8381,7 +8416,11 @@ function editeur(racine, opts){
      d'office ou à sa place du croquis [p] ; pas pour une étiquette masquée) ; la puce « Affichée » ou « Masquée » (étiquettes) ; sur
      l'avant-projet, « Comme l'état des lieux » (grisé s'il le suit déjà [p] ; jamais pour un « Projet »). Liste : une ligne par entrée
      de vus encore affichée ou masquée [p]. « ⋯ » : « Replacer toutes les étiquettes de ce plan » (grisé sans étiquette imprimée),
-     sur l'avant-projet « Reprendre les positions de l'état des lieux » (grisé sans rien à reprendre, aReprendreEdl) */
+     sur l'avant-projet « Reprendre les positions de l'état des lieux » (grisé sans rien à reprendre, aReprendreEdl). m174 (A21) :
+     l'échelle du plan affiché (S.pp.P, du dernier calcul) : titre du plan (« Échelle du plan » sans avant-projet), son état
+     (« Automatique : 1/E » ou « Choisie : 1/E », « · comme l'état des lieux » pour l'avant-projet qui suit l'échelle du dossier), les
+     puces « Auto (1/E) » (E : son échelle automatique) et 1/100 à 1/500, la réglée pressée (reglageEchelle ; « Auto » sans échelle
+     choisie), puis sur l'avant-projet « Comme l'état des lieux » (grisé s'il la suit déjà) */
   function htmlFeuille(){
     var s = S.pp, f = s.feuille, avp = s.mode === 'avp', titre = '', corps = '';
     if (!f || !s.rel) return {titre: '', html: ''};
@@ -8410,6 +8449,13 @@ function editeur(racine, opts){
       });
       corps = L.length ? L.join('') : '<div class="vc-pp-fetat">Aucune étiquette masquée sur ce plan.</div>';
     }
+    else if (f.quoi === 'echelle'){
+      var P = s.P, auto = avp ? P.autoAvp : P.autoEdl, E0 = avp ? P.avp : P.edl, eAuto = avp ? P.eAutoAvp : P.eAutoEdl, suit = avp && !P.avpPropre, v0 = auto ? 0 : E0;
+      titre = !P.avp ? 'Échelle du plan' : avp ? 'Échelle du plan d\'avant-projet' : 'Échelle du plan de l\'état des lieux';
+      corps = '<div class="vc-pp-fetat">' + esc((auto ? 'Automatique : 1/' : 'Choisie : 1/') + E0 + (suit ? ' · comme l\'état des lieux' : '')) + '</div><div class="vc-chips">'
+        + [0, 100, 150, 200, 250, 500].map(function(v){ return puce('echelleV', v ? '1/' + v : 'Auto (1/' + eAuto + ')', false, v, v === v0); }).join('')
+        + (avp ? puce('echelleEdl', 'Comme l\'état des lieux', suit) : '') + '</div>';
+    }
     else {
       titre = 'Plus d\'actions';
       corps = '<div class="vc-chips">' + puce('replacerTout', 'Replacer toutes les étiquettes de ce plan', !s.rel.marques.some(function(m){ return m.page === 1 && m.k === 'etiq'; }))
@@ -8421,7 +8467,7 @@ function editeur(racine, opts){
   /* feuille écrite d'après s.feuille (m172 ; A7 ; appelée à la fin de majApercu), seulement si son HTML change (s.fHtml) ; le focus qui
      était dans la feuille réécrite revient au bouton de mêmes data-pp et data-v, sinon au « × ». Fermée : cachée, vide, sans nom ; une
      feuille d'élément qui a perdu son élément se ferme. Puis « Masquées (n) » (n : les masquées du relevé ; grisé sans masquée, la liste
-     fermée [p]) et « ⋯ » (jamais grisé [p]), avec leur aria-expanded */
+     fermée [p]), « ⋯ » (jamais grisé [p]) et la puce « Échelle » (m174), avec leur aria-expanded */
   function majFeuille(){
     var s = S.pp; if (!s || !ppEl) return;
     var fe = ppEl.querySelector('.vc-pp-feuille'), r = htmlFeuille();
@@ -8445,17 +8491,18 @@ function editeur(racine, opts){
       if (bm.disabled && document.activeElement === bm) focusApercu();
     }
     if (bp) bp.setAttribute('aria-expanded', String(!!f && f.quoi === 'plus'));
+    var be = ppEl.querySelector('[data-pp="echelle"]'); if (be) be.setAttribute('aria-expanded', String(!!f && f.quoi === 'echelle'));
     suivreFeuille();
   }
-  /* ferme la feuille (m172 ; A7 : « × », second toucher de « Masquées (n) » ou de « ⋯ », toucher dans le vide, changement de plan, Échap
-     par fermerNiveau, « ⋯ » avant son dialogue) ; si le focus y était, il va au bouton qui l'a ouverte (« Masquées (n) » ou « ⋯ », s'il
-     est actif et visible), sinon à la surcouche [p] */
+  /* ferme la feuille (m172 ; A7 : « × », second toucher de « Masquées (n) », de « ⋯ » ou de la puce « Échelle » (m174), toucher dans le
+     vide, changement de plan, Échap par fermerNiveau, « ⋯ » avant son dialogue) ; si le focus y était, il va au bouton qui l'a ouverte
+     (« Masquées (n) », « ⋯ » ou « Échelle », s'il est actif et visible), sinon à la surcouche [p] */
   function fermerFeuille(){
     var s = S.pp; if (!s || !ppEl) return;
     var fe = ppEl.querySelector('.vc-pp-feuille'), a = document.activeElement, dedans = !!fe && !!a && fe.contains(a), q = s.feuille && s.feuille.quoi;
     s.feuille = null; majFeuille();
     if (!dedans) return;
-    var b = q === 'masquees' || q === 'plus' ? ppEl.querySelector('[data-pp="' + q + '"]') : null;
+    var b = q === 'masquees' || q === 'plus' || q === 'echelle' ? ppEl.querySelector('[data-pp="' + q + '"]') : null;
     if (b && !b.disabled && b.offsetParent !== null) b.focus(); else focusApercu();
   }
   /* place de la feuille (m173 ; A7, A8 ; M5 de la relecture de m172) [p] : celle d'un élément dont la marque est en page 1 prend un coin de
@@ -8464,10 +8511,10 @@ function editeur(racine, opts){
      moitié droite de la zone), en haut de l'autre côté, puis en bas (classe bas). Si aucun ne l'est et que glisser le permet, hors de
      « Page » (z = 1) et de tout geste (doigts posés, molette), la vue glisse juste assez pour écarter l'élément d'un coin, le centre de la
      zone restant sur la page ; sinon, la feuille prend le coin qui le couvre le moins. Sans zone mesurée ou sans relevé, rien ne change ;
-     sans marque (étiquette masquée), seule la zone est remesurée ; sans boîte, la feuille est en haut, du côté de m172 ; la liste et « ⋯ »
-     sont en haut à droite. Appelée par majApercu quand S.pp.placer le demande (toucher : sans glisser, pour qu'un double toucher reste sur
-     place ; « ‹ › » et fin d'un calcul : en glissant), à l'ouverture de la liste ou de « ⋯ », et par redimApercu ; jamais pendant un geste
-     ni au zoom */
+     sans marque (étiquette masquée), seule la zone est remesurée ; sans boîte, la feuille est en haut, du côté de m172 ; la liste, « ⋯ »
+     et l'échelle (m174) sont en haut à droite. Appelée par majApercu quand S.pp.placer le demande (toucher : sans glisser, pour qu'un
+     double toucher reste sur place ; « ‹ › » et fin d'un calcul : en glissant), à l'ouverture de la liste, de « ⋯ » ou de l'échelle, et
+     par redimApercu ; jamais pendant un geste ni au zoom */
   function placerFeuille(glisser){
     var s = S.pp, f = s && s.feuille, fe = ppEl && ppEl.querySelector('.vc-pp-feuille'); if (!f || !fe) return;
     if (f.quoi !== 'elem'){ fe.classList.remove('gauche'); fe.classList.remove('bas'); return; }
@@ -8488,13 +8535,14 @@ function editeur(racine, opts){
     /* la vue glissée : le toucher suivant est un premier toucher (la vue n'est plus celle du précédent) */
     if (r.dx || r.dy){ s.ox += r.dx; s.oy += r.dy; bornerApercu(); ppTap = null; }
   }
-  /* « Masquées (n) » et « ⋯ » (m172 ; A7) : un toucher ouvre la liste des étiquettes masquées (vus : une copie de rel.masquees) ou les
-     actions de « ⋯ », à la place de ce que montrait la feuille, le focus sur son « × » [p] ; un second toucher la ferme */
+  /* « Masquées (n) » et « ⋯ » (m172 ; A7), la puce « Échelle » (m174 ; A21) : un toucher ouvre la liste des étiquettes masquées (vus : une
+     copie de rel.masquees), les actions de « ⋯ » ou l'échelle du plan affiché, à la place de ce que montrait la feuille, le focus sur son
+     « × » [p] ; un second toucher la ferme */
   function basculerFeuille(q){
     var s = S.pp;
     if (s.feuille && s.feuille.quoi === q){ fermerFeuille(); return; }
-    s.feuille = q === 'plus' ? {quoi: 'plus'} : {quoi: 'masquees', vus: (s.rel.masquees || []).map(function(x){ return {id: x.id, txt: x.txt}; })};
-    /* m173 : la liste et « ⋯ » en haut à droite (classes gauche et bas ôtées) */
+    s.feuille = q === 'plus' ? {quoi: 'plus'} : q === 'echelle' ? {quoi: 'echelle'} : {quoi: 'masquees', vus: (s.rel.masquees || []).map(function(x){ return {id: x.id, txt: x.txt}; })};
+    /* m173 : la liste et « ⋯ » en haut à droite (classes gauche et bas ôtées) ; m174 : l'échelle aussi */
     majFeuille(); placerFeuille(false); suivreFeuille();
     var x = ppEl.querySelector('.vc-pp-feuille [data-pp="ffermer"]'); if (x) x.focus();
   }
@@ -8513,8 +8561,8 @@ function editeur(racine, opts){
     return true;
   }
   /* toast du gel (m172 ; A7, A13) : sur l'état des lieux d'un dossier à projet, la première action de la feuille qui écrit le dit, si le
-     lâcher ne l'a pas déjà dit à cette ouverture (avisGel) ; fait : « Masquée », « Affichée », « Replacée » ou « Replacé » ; sien : « la
-     sienne » ou « le sien » */
+     lâcher ne l'a pas déjà dit à cette ouverture (avisGel) ; fait : « Masquée », « Affichée », « Replacée », « Replacé » ou « Échelle
+     changée » (m174) ; sien : « la sienne » ou « le sien » */
   function avisFeuille(fait, sien){
     var s = S.pp; if (!s || s.mode !== 'edl' || s.avisGel || !aProjet(S.doc)) return;
     s.avisGel = true;
@@ -8551,6 +8599,19 @@ function editeur(racine, opts){
       ecrirePos(S.doc, 'avp', c.sorte === 'bulle' ? 'bulle' : 'lab', c.id, null);
       pasApercu(etat, s.feuille.id);
     }
+  }
+  /* actions de la feuille de l'échelle (m174 ; A21, A12, A19), chacune un seul pas de l'aperçu (pasApercu). Une puce (data-v : 0 pour
+     « Auto », sinon l'échelle) règle celle du plan affiché, rien si c'est déjà la réglée (reglageEchelle ; un avant-projet qui suit
+     l'échelle du dossier ne prend donc pas d'échelle propre égale [p]) : sur l'état des lieux, l'échelle du dossier (celle des Réglages du
+     croquis) ; dans un dossier à projet, l'avant-projet gelé garde la sienne (gelerAvp par ecrirePos ; le toast du gel une fois par
+     ouverture, avisFeuille) ; sur l'avant-projet, son échelle propre (doc.plans.avp.echelle). « Comme l'état des lieux » (avant-projet)
+     ôte l'échelle propre ; rien sans elle. Toutes les marques bougent : aucune n'est suivie, la feuille reste ouverte */
+  function agirEchelle(a, b){
+    var s = S.pp, avp = s.mode === 'avp', etat = etatCourant();
+    if (a === 'echelleEdl'){ if (avp && ecrirePos(S.doc, 'avp', 'echelle', null, null)) pasApercu(etat, undefined); return; }
+    var v = parseInt(b.getAttribute('data-v'), 10) || 0;
+    if (reglageEchelle(S.doc, s.mode) === v) return;
+    if (ecrirePos(S.doc, s.mode, 'echelle', null, v) && pasApercu(etat, undefined)) avisFeuille('Échelle changée', 'la sienne');
   }
   /* actions de « ⋯ » (m172 ; A7), chacune après sa confirmation : la feuille se ferme, puis le dialogue ; sa réponse ou son abandon rend
      le focus à « ⋯ » si l'aperçu est le même ; rien n'est fait si l'aperçu a changé, pendant un calcul ou un déplacement. Un seul pas de
@@ -8589,7 +8650,7 @@ function editeur(racine, opts){
     if (!ppZone || !b){ if (ppZone) zoomerApercu(2, ppZone.w / 2, ppZone.h / 2); else s.z = 2; }
     else { s.z = 2; s.k = ppZone.kP * 2; s.ox = ppZone.w / 2 - (b[0] + b[2]) / 2 * s.k; s.oy = ppZone.h / 2 - (b[1] + b[3]) / 2 * s.k; bornerApercu(); }
     /* m172 (A7) [p] : une feuille d'élément suit le choix (étiquette, texte ou bulle), sinon elle se ferme ; la liste et « ⋯ » restent
-       ouvertes ; le parcours n'ouvre jamais la feuille */
+       ouvertes, comme l'échelle (m174) ; le parcours n'ouvre jamais la feuille */
     if (s.feuille && s.feuille.quoi === 'elem'){
       var mq = s.rel.marques[s.choix];
       /* m173 : placée par majApercu, la vue pouvant glisser si la feuille couvre l'entrée dans tous les coins */
@@ -8644,7 +8705,7 @@ function editeur(racine, opts){
     return !!ev.isTrusted && !!fe && fe.contains(ev.target) && !!a && (!a.ok || a.t < ppPlace);
   }
   /* boutons (A6) ; pendant le calcul, ou pendant un déplacement (m170), seul « Fermer » agit ; m172 (A7) : aussi ceux de la feuille,
-     « Masquées (n) » et « ⋯ » */
+     « Masquées (n) » et « ⋯ » ; m174 (A21) : la puce « Échelle » */
   function clicApercu(ev){
     /* m173 : le clic d'un appui refusé est écarté (garde de la feuille) ; tout clic de l'utilisateur oublie l'appui */
     var ap = ev.isTrusted ? ppAppui : null; if (ev.isTrusted) ppAppui = null;
@@ -8662,10 +8723,11 @@ function editeur(racine, opts){
     if (a === 'refaire'){ retablirApercu(); return; }
     /* m172 (A7) : changer de plan ferme la feuille [p] */
     if (a === 'plan'){ if (b.dataset.v !== s.mode){ s.mode = b.dataset.v === 'avp' ? 'avp' : 'edl'; s.z = 1; s.choix = -1; s.iListe = -1; fermerFeuille(); bornerApercu(); calculerApercu(); } return; }
-    /* m172 (A7) : la feuille, « Masquées (n) » et « ⋯ » */
-    if (a === 'masquees' || a === 'plus'){ basculerFeuille(a); return; }
+    /* m172 (A7) : la feuille, « Masquées (n) » et « ⋯ » ; m174 (A21) : la puce « Échelle » et les puces de sa feuille */
+    if (a === 'masquees' || a === 'plus' || a === 'echelle'){ basculerFeuille(a); return; }
     if (a === 'ffermer'){ fermerFeuille(); return; }
     if (a === 'replacer' || a === 'onoff' || a === 'commeEdl'){ agirFeuille(a, b); return; }
+    if (a === 'echelleV' || a === 'echelleEdl'){ agirEchelle(a, b); return; }
     if (a === 'replacerTout' || a === 'reprendreEdl'){ demanderPlus(a); return; }
     if (a === 'prec' || a === 'suiv'){ parcourirApercu(a === 'suiv' ? 1 : -1); return; }
     if (a === 'pdf'){ sortie(s.mode === 'avp' ? 'pdfAvp' : 'pdfEdl'); return; }
@@ -9112,11 +9174,12 @@ var CSS = [
 /* la ligne d'info garde la hauteur de deux lignes (2 × 1,35 em, plus 12 px de marge intérieure et 1 px de bordure) : la page ne change pas
    d'échelle quand le texte s'allonge ; un texte plus long défile dans la case */
 '.vc-pp-info{flex:none;padding:6px 12px;height:calc(2.7em + 13px);overflow-y:auto;font-size:14.5px;line-height:1.35;border-top:1px solid var(--line,#C7D1D8)}',
-'.vc-pp-echelle{margin-left:auto;color:var(--muted,#5C6C78);font-size:14px}',
+/* m174 (A21) : la puce « Échelle », au bout de la barre du bas */
+'.vc-pp-echelle{margin-left:auto}', '.vc-pp-echelle[hidden]{display:none}',
 '.vc-pp .vc-chip{min-height:44px}',
 /* m172 (A7) : la zone et la feuille. m173 : la feuille d'un élément dans le coin que choisit placeFeuille (classe gauche pour un coin de
    gauche, classe bas pour un coin du bas) ; sans boîte, en haut, à gauche quand l'élément est dans la moitié droite de la zone (m172) ;
-   la liste et « ⋯ » en haut à droite */
+   la liste, « ⋯ » et l'échelle (m174) en haut à droite */
 '.vc-pp-milieu{flex:1;min-height:0;position:relative;display:flex}',
 '.vc-pp-feuille{position:absolute;top:8px;right:8px;z-index:1;width:min(340px,calc(100% - 16px));max-height:calc(100% - 16px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--surface,#fff);border:1px solid var(--line,#C7D1D8);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)}',
 '.vc-pp-feuille.gauche{right:auto;left:8px}',

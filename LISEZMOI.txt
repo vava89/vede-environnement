@@ -515,7 +515,13 @@ CROQUIS DE TERRAIN (facultatif)
   et juste après un toucher, où la feuille prend le coin qui le cache le
   moins. Un toucher qui tombe sur la feuille au moment où elle se place
   sous le doigt n'en presse aucun bouton : un message invite à la
-  toucher de nouveau.
+  toucher de nouveau. La puce « Échelle », au bout de la barre du bas,
+  dit l'échelle du plan affiché et ouvre sa feuille, qui la règle :
+  « Auto » ou du 1/100 au 1/500 et, sur l'avant-projet, « Comme l'état
+  des lieux ». Sur l'état des lieux, c'est l'échelle des Réglages du
+  croquis. Dans un dossier à projet, la changer ici sur l'état des lieux
+  ne change pas celle de l'avant-projet, qui garde la sienne ; Sorties
+  et les Réglages du croquis disent alors l'échelle de chaque plan.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface

@@ -26,6 +26,10 @@
 // glissement qui met l'élément à 8 px de la feuille et des bords, dans les bornes de la vue ; sinon le coin qui couvre le moins l'élément ;
 // égalités, refus, cas limites, entrées inchangées. Sur ae1286c (avant m173) : 78/86 ; aucun des huit contrôles de (k) ne passe ; après :
 // 86/86.
+// (l) réglage de l'échelle (m174 ; P2, suite de m173 ; A21) : reglageEchelle (l'échelle choisie du plan, 0 en automatique : celle propre
+// de l'avant-projet si elle est lisible, sinon celle du dossier, lue telle quelle ; conteneurs étrangers), que lit echellePlan ;
+// echellesPlans à ses clés exactes (edl, avp, autoEdl, autoAvp, avpPropre, eAutoEdl, eAutoAvp, coupeEdl, coupeAvp ; plus de auto), de
+// vrais booléens ; (h) f suit ces clés. Sur 1d10df9 (avant m174) : 85/88 ; (h) f et les deux contrôles de (l) échouent ; après : 88/88.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -833,7 +837,7 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
     return [!!ok && texteDe(r, /chelle 1\/500\b/), court(q && [q.cx - q.A.x, q.cy - q.A.y]) + ' ; ' + court(q2 && [q2.cx - q2.A.x, q2.cy - q2.A.y])];
   });
 
-  ctrl('(h) f. échelle propre de l\'avant-projet : 1/500 (distances et cartouche), état des lieux au 1/200 ; 0 = Auto ; valeur invalide ignorée ; depasseCadre, echellesPlans.avp et .coupeAvp suivent ; .edl et .auto inchangés', () => {
+  ctrl('(h) f. échelle propre de l\'avant-projet : 1/500 (distances et cartouche), état des lieux au 1/200 ; 0 = Auto ; valeur invalide ignorée ; depasseCadre, echellesPlans.avp et .coupeAvp suivent ; .edl inchangé ; clés exactes de m174 (autoEdl, autoAvp, avpPropre, eAutoEdl, eAutoAvp ; plus de .auto)', () => {
     const ko = [], p = v => { const x = base(); if (v !== undefined) x.plans = {avp: {echelle: v}}; return x; }, eA = V.echelleAuto(base(), 'avp');
     const dist = rel => { const w = mq(rel, 'symb', 'W'), v = mq(rel, 'symb', 'Ev'); return Math.hypot(w.A.x - v.A.x, w.A.y - v.A.y); };
     const ra = releve(p(500), 'avp'), re = releve(p(500), 'edl');
@@ -845,12 +849,14 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
     if (!texteDe(releve(p(200000), 'avp'), /chelle 1\/200\b/)) ko.push('200 000 non ignorée');
     const vus = [V.depasseCadre(p(), 'avp'), V.depasseCadre(p(500), 'avp'), V.depasseCadre(p(0), 'avp'), V.depasseCadre(p(30), 'avp'), V.depasseCadre(p(500), 'edl')];
     if (vus.join() !== 'true,false,false,true,true') ko.push('depasseCadre ' + vus.join());
-    const e5 = V.echellesPlans(p(500)), e0 = V.echellesPlans(p(0));
-    if (!egal(e5, {auto: false, edl: 200, avp: 500, coupeEdl: true, coupeAvp: false}) || !egal(e0, {auto: false, edl: 200, avp: eA, coupeEdl: true, coupeAvp: false})) ko.push('echellesPlans ' + court([e5, e0]));
-    const da = p(200); da.echelle = 0; const ea = V.echellesPlans(da);
-    if (!egal(ea, {auto: true, edl: V.echelleAuto(da, 'edl'), avp: 200, coupeEdl: false, coupeAvp: true})) ko.push('echellesPlans, dossier en Auto ' + court(ea));
+    /* m174 : clés exactes ; eAutoEdl et eAutoAvp, les échelles automatiques des deux plans, même quand l'échelle est choisie */
+    const e5 = V.echellesPlans(p(500)), e0 = V.echellesPlans(p(0)), eE = V.echelleAuto(p(500), 'edl');
+    if (!egal(e5, {edl: 200, avp: 500, autoEdl: false, autoAvp: false, avpPropre: true, eAutoEdl: eE, eAutoAvp: eA, coupeEdl: true, coupeAvp: false})
+      || !egal(e0, {edl: 200, avp: eA, autoEdl: false, autoAvp: true, avpPropre: true, eAutoEdl: eE, eAutoAvp: eA, coupeEdl: true, coupeAvp: false})) ko.push('echellesPlans ' + court([e5, e0]));
+    const da = p(200); da.echelle = 0; const ea = V.echellesPlans(da), aE = V.echelleAuto(da, 'edl');
+    if (!egal(ea, {edl: aE, avp: 200, autoEdl: true, autoAvp: false, avpPropre: true, eAutoEdl: aE, eAutoAvp: V.echelleAuto(da, 'avp'), coupeEdl: false, coupeAvp: true})) ko.push('echellesPlans, dossier en Auto ' + court(ea));
     const es = V.echellesPlans(sansProjet(p(500)));
-    if (es.avp !== 0 || es.coupeAvp !== false) ko.push('sans projet ' + court(es));
+    if (es.avp !== 0 || es.coupeAvp !== false || es.autoAvp !== false || es.avpPropre !== false || es.eAutoAvp !== 0) ko.push('sans projet ' + court(es));
     return [!ko.length, ko.join(' ; ')];
   });
 
@@ -1551,6 +1557,63 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
     if (JSON.stringify(b) !== jb || JSON.stringify(lim) !== jl) ko.push('entrées changées : ' + JSON.stringify(b) + ' ' + JSON.stringify(lim));
     if (JSON.stringify(r1) !== JSON.stringify(r2) || r1 === r2) ko.push('second appel : ' + court(r1) + ' puis ' + court(r2));
     return fin(ko, L.length + 1);
+  });
+}
+
+/* ---------- (l) P2, réglage de l'échelle (m174 ; A21 de la conception de l'aperçu) ----------
+   reglageEchelle : l'échelle choisie pour un plan (0 : automatique), que lisent echellePlan, echellesPlans et la feuille de l'échelle ;
+   echellesPlans : l'échelle de chaque plan, choisie ou automatique, et les échelles automatiques des deux plans (Sorties, Réglages,
+   aperçu) */
+{
+  const el = (d, id) => d.el.find(e => e.id === id);
+  /* croquis construit au 1/200, dossier à projet (L7 projeté, Fs et L6 à supprimer) ; e : échelle du dossier (undefined : ôtée) ;
+     pr : échelle propre de l'avant-projet (undefined : sans doc.plans) ; sansProjet : plus rien de projeté ni à supprimer */
+  const avec = (e, pr) => { const d = construit(200); if (e === undefined) delete d.echelle; else d.echelle = e; if (pr !== undefined) d.plans = {avp: {echelle: pr}}; return d; };
+  const sansProjet = d => { ['L6', 'L7', 'Fs'].forEach(id => { el(d, id).p.st = 'existant'; }); return d; };
+  const BOOL = ['autoEdl', 'autoAvp', 'avpPropre', 'coupeEdl', 'coupeAvp'];
+
+  ctrl('(l) a. reglageEchelle, l\'échelle choisie du plan (0 : automatique) : dossier sans échelle, à 0, 200, -5, NaN, \'500\' → 0, 0, 200, 0, 0, \'500\' (lue telle quelle), sur les deux plans ; avant-projet d\'un dossier à 200, d\'échelle propre 0, 500, 30, 200 000, \'500\', null → 0, 500, 30, 200, 200, 200 ; dossier à 0 sans échelle propre → 0 ; conteneur illisible : celle du dossier ; l\'état des lieux ne lit jamais l\'échelle propre ; echellePlan = reglageEchelle || echelleAuto dans tous ces cas', () => {
+    const ko = [], RE = V.reglageEchelle;
+    if (typeof RE !== 'function') return [false, 'VCroquis.reglageEchelle absente'];
+    const voir = (d, mode, att, quoi) => {
+      const v = RE(d, mode); if (!Object.is(v, att)) ko.push(quoi + ' : ' + court(v) + ' au lieu de ' + court(att));
+      const ep = V.echellePlan(d, mode), ae = v || V.echelleAuto(d, mode); if (!Object.is(ep, ae)) ko.push(quoi + ' : echellePlan ' + court(ep) + ' au lieu de ' + court(ae));
+    };
+    [[undefined, 0], [0, 0], [200, 200], [-5, 0], [NaN, 0], ['500', '500']].forEach(([e, att]) => {
+      voir(avec(e), 'edl', att, 'état des lieux, dossier ' + String(e)); voir(avec(e), 'avp', att, 'avant-projet sans échelle propre, dossier ' + String(e));
+    });
+    [[0, 0], [500, 500], [30, 30], [200000, 200], ['500', 200], [null, 200]].forEach(([pr, att]) => {
+      voir(avec(200, pr), 'avp', att, 'avant-projet, échelle propre ' + court(pr));
+      voir(avec(200, pr), 'edl', 200, 'état des lieux, échelle propre ' + court(pr) + ' ignorée');
+    });
+    voir(avec(0), 'avp', 0, 'dossier à 0 sans échelle propre');
+    voir(avec(0, 500), 'edl', 0, 'état des lieux d\'un dossier à 0, échelle propre 500 ignorée');
+    [null, 5, 'x', []].forEach(a => { const d = avec(200); d.plans = {avp: a}; voir(d, 'avp', 200, 'conteneur ' + court(a)); });
+    const dn = avec(200); dn.plans = null; voir(dn, 'avp', 200, 'doc.plans null');
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(l) b. echellesPlans : clés exactes (edl, avp, autoEdl, autoAvp, avpPropre, eAutoEdl, eAutoAvp, coupeEdl, coupeAvp ; plus de auto), vrais booléens : sans projet ; avant-projet qui suit le dossier à 200 ; dossier en Auto ; échelle propre 500, puis 0 ; dossier en Auto et échelle propre 200 ; projet ôté, échelle propre restée (avpPropre faux, avp 0) ; échelle propre illisible (\'500\', 200 000 : avpPropre faux, l\'avant-projet suit le dossier)', () => {
+    const ko = [], A = (d, m) => V.echelleAuto(d, m);
+    const choisi = (d, avp, cA) => ({edl: 200, avp, autoEdl: false, autoAvp: false, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: true, coupeAvp: cA});
+    const cas = [
+      ['sans projet', sansProjet(avec(200)), d => ({edl: 200, avp: 0, autoEdl: false, autoAvp: false, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: 0, coupeEdl: true, coupeAvp: false})],
+      ['l\'avant-projet suit le dossier à 200', avec(200), d => choisi(d, 200, true)],
+      ['dossier en Auto', avec(0), d => ({edl: A(d, 'edl'), avp: A(d, 'avp'), autoEdl: true, autoAvp: true, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: false, coupeAvp: false})],
+      ['échelle propre 500', avec(200, 500), d => Object.assign(choisi(d, 500, false), {avpPropre: true})],
+      ['échelle propre 0', avec(200, 0), d => Object.assign(choisi(d, A(d, 'avp'), false), {autoAvp: true, avpPropre: true})],
+      ['dossier en Auto, échelle propre 200', avec(0, 200), d => ({edl: A(d, 'edl'), avp: 200, autoEdl: true, autoAvp: false, avpPropre: true, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: false, coupeAvp: true})],
+      ['projet ôté, échelle propre 500 restée', sansProjet(avec(200, 500)), d => ({edl: 200, avp: 0, autoEdl: false, autoAvp: false, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: 0, coupeEdl: true, coupeAvp: false})],
+      ['échelle propre \'500\'', avec(200, '500'), d => choisi(d, 200, true)],
+      ['échelle propre 200 000', avec(200, 200000), d => choisi(d, 200, true)],
+      ['dossier en Auto, échelle propre \'500\'', avec(0, '500'), d => ({edl: A(d, 'edl'), avp: A(d, 'avp'), autoEdl: true, autoAvp: true, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: false, coupeAvp: false})]
+    ];
+    cas.forEach(([quoi, d, att]) => {
+      const r = V.echellesPlans(d), a = att(d);
+      if (!egal(r, a)) ko.push(quoi + ' : ' + court(r) + ' au lieu de ' + court(a));
+      const nb = BOOL.filter(k => typeof r[k] !== 'boolean'); if (nb.length) ko.push(quoi + ' : pas booléens ' + nb.join(', '));
+    });
+    return [!ko.length, ko.join(' ; ')];
   });
 }
 
