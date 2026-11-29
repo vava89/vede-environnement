@@ -188,11 +188,27 @@
 //     « WC : déclarée conforme alors qu'une anomalie liée est une non-conformité. » (échoue sur c5f8caf : « alors que une anomalie liée »).
 //     Témoins : « Gouttière(s) avant » raccordée au réseau EU, déclarée conforme : « … alors que son raccordement (réseau eu départemental)
 //     ne l'est pas. », mot pour mot ; le rappel du puits (RAP_PUITS, 132) reste tel quel.
+// 144 à 153 (m175 ; M5 de la relecture de m174 ; A21 de l'aperçu) : à la fin de l'export de l'étude, « Plan coupé pour … » renvoie à
+//     l'aperçu du plan pour un avant-projet qui a son échelle propre (doc.plans.avp.echelle), aux Réglages du croquis pour les autres
+//     plans (avisPlansCoupes ; drapeaux renvoiApercu et renvoiReglages de vcPlansPdf). Dossier fictif, croquis sans fond, autour du
+//     centre de la vue (cx, cy) : D1, WC en (cx, cy + 4), boîte EU en (cx, cy), tracé existant EU du WC à la boîte, tracé projeté EU de
+//     la boîte à (cx + 30, cy) : l'état des lieux tient au 1/100, l'avant-projet y est coupé et tient en automatique (1/200) ; D2, D1 et
+//     un tracé existant EU du WC à (cx - 30, cy + 4) : ses deux plans sont coupés au 1/100. Chaque cas règle les échelles dans la base,
+//     puis lance l'export. 144 (témoin) : D1 au 1/100, l'avant-projet sans échelle propre : le message d'avant, mot pour mot (« … vérifiez
+//     l'échelle (Réglages du croquis) et qu'aucun objet n'a été posé loin du branchement. ») ; 145 : drapeaux {coupe: true, renvoiApercu:
+//     false, renvoiReglages: true} ; 146 (témoin) : D1 en automatique : export réussi, aucun « Plan coupé » ; 147 : drapeaux tous faux ;
+//     148 : D1 en automatique, l'avant-projet à son échelle propre 1/100 : « … vérifiez l'échelle de l'avant-projet (aperçu du plan) … » ;
+//     149 : drapeaux {true, true, false} ; 150 : D2 au 1/100, l'avant-projet à son échelle propre 1/100 : « … vérifiez l'échelle
+//     (Réglages du croquis ; aperçu du plan pour l'avant-projet du dossier n) … » ; 151 : drapeaux {true, true, true} ; 152 :
+//     avisPlansCoupes sur six listes (vide : '' ; avant-projets seuls ; mélange, un dossier aux deux lieux ; sept dossiers, cinq
+//     numéros ; mélange de huit dossiers, cinq numéros dans chaque liste ; un dossier sans l'un ni l'autre, lu comme Réglages du
+//     croquis) ; 153 : aucune erreur dans la console. Sur d64f99a, 144, 146 et 153 passent et les sept autres échouent (243/250) ;
+//     après, 250/250.
 // m163 (DL3 ; réponse du 24 nov. 2026 à Q1 : a) : le constat imprimé est délesté par défaut. Les cas qui lisent le PDF du constat ou
 //     la marque notée à la signature, écrits pour le formulaire complet, le rangent dans leur étude dès sa création (C.formeConstat ;
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
-//     132 à 134, 140 et 141. Leurs attentes ne changent pas ; sans ce rangement, 29 vérifications sur 240 échouent (PDF délesté,
-//     marque 3 à la signature).
+//     132 à 134, 140 et 141. Leurs attentes ne changent pas ; sans ce rangement, 29 vérifications sur 240 échouaient (mesure de m163 ;
+//     PDF délesté, marque 3 à la signature).
 // usage : node tests/navigateur/dossier.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -1838,6 +1854,87 @@ async function rappelConforme(){
   finally { R.ok(!A.erreurs.length, '143 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* 144 à 153 (m175 ; M5 de la relecture de m174) : message « Plan coupé » de la fin de l'export de l'étude (avisPlansCoupes) et drapeaux
+   de vcPlansPdf (coupe, renvoiApercu, renvoiReglages). D1 est dessiné par l'éditeur, sans fond, autour du centre de la vue ; chaque cas
+   règle ensuite la base (échelle du dossier, échelle propre de l'avant-projet, tracé te de D2), lance l'export (enregistrement simulé) et
+   note les messages de #toast pendant l'export */
+async function planCoupe(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
+    const v0 = await C.vue(p), cx = v0.cx, cy = v0.cy;
+    const els = [C.P('w', 'wc', cx, cy + 4), C.P('B', 'boite', cx, cy, {res: 'EU'})], I = C.index(els);
+    els.push(C.L('t', 'tr', ['w', 'B'], I, {res: 'EU'}), C.L('tp', 'tr', ['B', [cx + 30, cy]], I, {res: 'EU', st: 'projet'}));
+    const te = C.L('te', 'tr', ['w', [cx - 30, cy + 4]], I, {res: 'EU'});
+    await C.injecter(p, {el: els, echelle: 100});
+    await p.evaluate(() => { const S = window.__vcEd.etat; S.doc.rev = (S.doc.rev || 0) + 1; window.__vcEd.enregistrer(); });
+    await C.fermerCroquis(p);
+    /* un cas : échelle du dossier (100 ou 0), doc.plans ({avp: {echelle: 100}} ou null), te pour D2 ; puis l'export, les messages
+       « Plan coupé » notés et les drapeaux lus par vcPlansPdf (liste : les anomalies du dossier ; les drapeaux n'en dépendent pas) */
+    const exporter = (echelle, plans, avecTe) => p.evaluate(async ([echelle, plans, te]) => {
+      const T = window.__VT, v = T.S.visites[0]; await T.flushSaves();
+      const d = await T.DB.get('plans', v.id); d.echelle = echelle; d.plans = plans;
+      d.el = d.el.filter(e => e.id !== 'te'); if (te) d.el.push(te);
+      await T.DB.put('plans', d);
+      const vus = [], noter = r => { if (r.addedNodes.length) vus.push(Array.from(r.addedNodes).map(x => x.textContent).join('').trim()); };
+      const mo = new MutationObserver(L => L.forEach(noter)), S0 = window.__VT_SAVE; let ok = null;
+      mo.observe(document.querySelector('#toast'), {childList: true});
+      window.__VT_SAVE = async () => true;
+      try { ok = await T.exportEtude(); } finally { window.__VT_SAVE = S0; mo.takeRecords().forEach(noter); mo.disconnect(); }
+      const pls = await T.vcPlansPdf(v, T.S.anoms.filter(a => a.visiteId === v.id));
+      return {ok, n: v.numero, coupes: vus.filter(t => /^Plan coupé/.test(t)),
+        drapeaux: JSON.stringify({coupe: pls.coupe, renvoiApercu: pls.renvoiApercu, renvoiReglages: pls.renvoiReglages})};
+    }, [echelle, plans, avecTe ? te : null]);
+    const unSeul = (r, t) => r.ok === true && r.coupes.length === 1 && r.coupes[0] === t;
+    const vu = r => ' (lu : ' + JSON.stringify(r.coupes) + (r.ok === true ? '' : ' ; export : ' + JSON.stringify(r.ok)) + ')';
+    const r1 = await exporter(100, null, false), n1 = r1.n;
+    const T144 = 'Plan coupé pour 1 dossier (' + n1 + ') : vérifiez l\'échelle (Réglages du croquis) et qu\'aucun objet n\'a été posé loin du branchement.';
+    R.ok(unSeul(r1, T144), '144 témoin, D1 au 1/100, avant-projet sans échelle propre (seul l\'avant-projet est coupé) : « ' + T144 + ' », mot pour mot' + vu(r1));
+    const F145 = '{"coupe":true,"renvoiApercu":false,"renvoiReglages":true}';
+    R.ok(r1.drapeaux === F145, '145 même cas, drapeaux de vcPlansPdf : ' + r1.drapeaux + (r1.drapeaux === F145 ? '' : ' (attendu ' + F145 + ')'));
+    const r2 = await exporter(0, null, false);
+    R.ok(r2.ok === true && !r2.coupes.length, '146 témoin, D1 en automatique, avant-projet sans échelle propre : export réussi, aucun « Plan coupé »' + vu(r2));
+    const F147 = '{"coupe":false,"renvoiApercu":false,"renvoiReglages":false}';
+    R.ok(r2.drapeaux === F147, '147 même cas, drapeaux de vcPlansPdf : ' + r2.drapeaux + (r2.drapeaux === F147 ? '' : ' (attendu ' + F147 + ')'));
+    const r3 = await exporter(0, {avp: {echelle: 100}}, false), n3 = r3.n;
+    const T148 = 'Plan coupé pour 1 dossier (' + n3 + ') : vérifiez l\'échelle de l\'avant-projet (aperçu du plan) et qu\'aucun objet n\'a été posé loin du '
+      + 'branchement.';
+    R.ok(unSeul(r3, T148), '148 D1 en automatique, avant-projet à son échelle propre 1/100 : « ' + T148 + ' », mot pour mot' + vu(r3));
+    const F149 = '{"coupe":true,"renvoiApercu":true,"renvoiReglages":false}';
+    R.ok(r3.drapeaux === F149, '149 même cas, drapeaux de vcPlansPdf : ' + r3.drapeaux + (r3.drapeaux === F149 ? '' : ' (attendu ' + F149 + ')'));
+    const r4 = await exporter(100, {avp: {echelle: 100}}, true), n4 = r4.n;
+    const T150 = 'Plan coupé pour 1 dossier (' + n4 + ') : vérifiez l\'échelle (Réglages du croquis ; aperçu du plan pour l\'avant-projet du dossier ' + n4
+      + ') et qu\'aucun objet n\'a été posé loin du branchement.';
+    R.ok(unSeul(r4, T150), '150 D2 au 1/100, avant-projet à son échelle propre 1/100 (les deux plans coupés) : « ' + T150 + ' », mot pour mot' + vu(r4));
+    const F151 = '{"coupe":true,"renvoiApercu":true,"renvoiReglages":true}';
+    R.ok(r4.drapeaux === F151, '151 même cas, drapeaux de vcPlansPdf : ' + r4.drapeaux + (r4.drapeaux === F151 ? '' : ' (attendu ' + F151 + ')'));
+    /* 152 : la phrase seule, sur six listes ; fonction absente : null, un échec sans exception. Les deux dernières (M1 de la relecture de
+       m175) : un mélange de huit dossiers, dont la liste de l'aperçu ne garde que ses cinq premiers numéros ; un dossier sans l'un ni
+       l'autre, lu comme Réglages du croquis : avec un avant-projet à échelle propre, le message renvoie donc aux deux lieux */
+    const lus = await p.evaluate(() => { const T = window.__VT; if (typeof T.avisPlansCoupes !== 'function') return null;
+      const c = (numero, apercu, reglages) => ({numero, apercu, reglages});
+      return [T.avisPlansCoupes([]), T.avisPlansCoupes([c('3', true, false), c('8', true, false)]),
+        T.avisPlansCoupes([c('2', false, true), c('5', true, false), c('9', true, true)]),
+        T.avisPlansCoupes(['1', '2', '3', '4', '5', '6', '7'].map(k => c(k, false, true))),
+        T.avisPlansCoupes([c('1', false, true)].concat(['2', '3', '4', '5', '6', '7', '8'].map(k => c(k, true, false)))),
+        T.avisPlansCoupes([c('4', false, false), c('6', true, false)])]; });
+    const A152 = ['',
+      'Plan coupé pour 2 dossiers (3, 8) : vérifiez l\'échelle des avant-projets (aperçu du plan) et qu\'aucun objet n\'a été posé loin du branchement.',
+      'Plan coupé pour 3 dossiers (2, 5, 9) : vérifiez l\'échelle (Réglages du croquis ; aperçu du plan pour les avant-projets des dossiers 5, 9) et '
+        + 'qu\'aucun objet n\'a été posé loin du branchement.',
+      'Plan coupé pour 7 dossiers (1, 2, 3, 4, 5) : vérifiez l\'échelle (Réglages du croquis) et qu\'aucun objet n\'a été posé loin du branchement.',
+      'Plan coupé pour 8 dossiers (1, 2, 3, 4, 5) : vérifiez l\'échelle (Réglages du croquis ; aperçu du plan pour les avant-projets des dossiers '
+        + '2, 3, 4, 5, 6) et qu\'aucun objet n\'a été posé loin du branchement.',
+      'Plan coupé pour 2 dossiers (4, 6) : vérifiez l\'échelle (Réglages du croquis ; aperçu du plan pour l\'avant-projet du dossier 6) et '
+        + 'qu\'aucun objet n\'a été posé loin du branchement.'];
+    R.ok(JSON.stringify(lus) === JSON.stringify(A152), '152 avisPlansCoupes, six listes (vide ; deux avant-projets à échelle propre ; mélange, le '
+      + 'dossier 9 aux deux lieux ; sept dossiers, cinq numéros ; mélange de huit dossiers, cinq numéros dans chaque liste ; dossier 4 sans lieu, '
+      + 'lu comme Réglages du croquis) : ' + (lus ? JSON.stringify(lus) : 'fonction absente')
+      + (JSON.stringify(lus) === JSON.stringify(A152) ? '' : ' (attendu ' + JSON.stringify(A152) + ')'));
+  } catch (err){ R.ok(false, '144 à 153 exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, '153 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try {
     await reglagesAides();
@@ -1873,6 +1970,7 @@ async function rappelConforme(){
     await puitsCroquis();
     await puitsSigne();
     await rappelConforme();
+    await planCoupe();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   R.fin();
 })();

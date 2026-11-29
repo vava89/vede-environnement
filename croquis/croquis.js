@@ -3820,7 +3820,8 @@ function echelleAuto(doc, mode){
   return ECHELLES[ECHELLES.length - 1];
 }
 function echelleDoc(doc){ return doc.echelle > 0 ? doc.echelle : echelleAuto(doc); }
-/* le dessin dépasse-t-il le cadre du plan à son échelle (choisie à la main, ou au 1/500 automatique) : une partie manquerait au PDF */
+/* le dessin dépasse-t-il le cadre du plan à son échelle (réglée : reglageEchelle ; sinon automatique, où seul le 1/5000 peut être
+   coupé) : une partie manquerait au PDF */
 function depasseCadre(doc, mode){
   mode = mode || 'edl';
   var pts = pointsPlan(doc, mode); if (!pts.b) return false;

@@ -522,6 +522,9 @@ CROQUIS DE TERRAIN (facultatif)
   croquis. Dans un dossier à projet, la changer ici sur l'état des lieux
   ne change pas celle de l'avant-projet, qui garde la sienne ; Sorties
   et les Réglages du croquis disent alors l'échelle de chaque plan.
+  À la fin de l'export de l'étude, « Plan coupé pour … » renvoie aux
+  Réglages du croquis, ou à l'aperçu du plan pour un avant-projet qui a
+  sa propre échelle.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface

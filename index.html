@@ -5287,9 +5287,30 @@ async function vcPlansPdf(v, list){
   var projet = (doc.el || []).some(function(e){ return e && e.p && (e.p.st === 'projet' || e.p.st === 'supprimer'); });
   out.push({nom: planFileName(v, false), ab: await blobToAB(await window.VCroquis.pdfPlan(doc, fond, Object.assign({mode: 'edl'}, o)))});
   if (projet) out.push({nom: planFileName(v, true), ab: await blobToAB(await window.VCroquis.pdfPlan(doc, fond, Object.assign({mode: 'avp'}, o)))});
-  /* plan coupé à son échelle : signalé à la fin de l'export */
-  out.coupe = !!(window.VCroquis.depasseCadre && (window.VCroquis.depasseCadre(doc, 'edl') || (projet && window.VCroquis.depasseCadre(doc, 'avp'))));
+  /* plan coupé à son échelle : signalé à la fin de l'export (avisPlansCoupes ; m175, A21). Le message renvoie là où se règle l'échelle du
+     plan coupé, comme avisCadre du croquis : renvoiApercu, l'avant-projet a son échelle propre (aperçu du plan) ; renvoiReglages, l'état
+     des lieux, ou l'avant-projet qui suit l'échelle du dossier (Réglages du croquis). coupe : l'un ou l'autre, comme avant */
+  var P = window.VCroquis.echellesPlans ? window.VCroquis.echellesPlans(doc) : null;
+  out.renvoiApercu = !!(P && P.coupeAvp && P.avpPropre);
+  out.renvoiReglages = !!(P && (P.coupeEdl || (P.coupeAvp && !P.avpPropre)));
+  out.coupe = out.renvoiApercu || out.renvoiReglages;
   return out;
+}
+/* Message de la fin de l'export de l'étude pour les plans coupés à leur échelle (m175 ; M5 de la relecture de m174 ; A21). coupes : les
+   dossiers dont un plan est coupé, dans l'ordre de l'export : [{numero, apercu, reglages}] (renvoiApercu et renvoiReglages de vcPlansPdf ;
+   une entrée sans l'un ni l'autre se lit comme reglages). Rend '' pour une liste vide ; sinon une phrase avec les cinq premiers numéros,
+   qui renvoie aux Réglages du croquis, à l'aperçu du plan (avant-projet à échelle propre) ou aux deux. Un dossier aux deux lieux compte
+   une fois et figure aussi dans la liste de l'aperçu */
+function avisPlansCoupes(coupes){
+  if (!coupes || !coupes.length) return '';
+  var num = function(c){ return c.numero; }, n = coupes.length;
+  var ap = coupes.filter(function(c){ return c.apercu; }), rg = coupes.filter(function(c){ return c.reglages || !c.apercu; });
+  var debut = 'Plan coupé pour ' + plural(n, 'dossier', 'dossiers') + ' (' + coupes.slice(0, 5).map(num).join(', ') + ') : vérifiez l\'échelle',
+    fin = ' et qu\'aucun objet n\'a été posé loin du branchement.';
+  if (!ap.length) return debut + ' (Réglages du croquis)' + fin;
+  if (!rg.length) return debut + (n > 1 ? ' des avant-projets' : ' de l\'avant-projet') + ' (aperçu du plan)' + fin;
+  return debut + ' (Réglages du croquis ; aperçu du plan pour ' + (ap.length > 1 ? 'les avant-projets des dossiers ' : 'l\'avant-projet du dossier ')
+    + ap.slice(0, 5).map(num).join(', ') + ')' + fin;
 }
 function vcNombre(x){ return typeof x === 'number' && isFinite(x); }
 function vcBorne(x, m){ return vcNombre(x) && Math.abs(x) <= m; }
@@ -5452,7 +5473,7 @@ async function exportEtude(){
         }
       }
       if (pdfOk){ var d = newPdf(); d.setProperties({title: 'Préco ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); await fichePdfDoc(d, v, {}, true); vf.file(ficheFileName(v), d.output('arraybuffer'), {binary: true}); }
-      if (pdfOk && vcPret() && planDe(v.id)){ try { var pls = await vcPlansPdf(v, list); pls.forEach(function(x){ vf.file(x.nom, x.ab, {binary: true}); }); if (pls.coupe) plansCoupes.push(v.numero); } catch(errP){ plansKo.push(v.numero); if (window.console) console.warn('Plan', v.numero, errP); } }
+      if (pdfOk && vcPret() && planDe(v.id)){ try { var pls = await vcPlansPdf(v, list); pls.forEach(function(x){ vf.file(x.nom, x.ab, {binary: true}); }); if (pls.coupe) plansCoupes.push({numero: v.numero, apercu: pls.renvoiApercu, reglages: pls.renvoiReglages}); } catch(errP){ plansKo.push(v.numero); if (window.console) console.warn('Plan', v.numero, errP); } }
       if (pdfOk && v.constat && v.constat.signeLe){ var dc = newPdf(); dc.setProperties({title: 'Constat ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); drawConstat(dc, v, list, true); vf.file(constatFileName(v), dc.output('arraybuffer'), {binary: true}); }
       busy.set('Dossiers préparés : ' + done + ' sur ' + vs.length, 0.5 * done / Math.max(1, vs.length));
     }
@@ -5474,7 +5495,7 @@ async function exportEtude(){
     var ok = await saveFile(blob, safeName('Obs & preco - ' + e.nom + ' - ' + todayStr(), 120) + '.zip');
     /* après le message du téléchargement, qui ne les recouvre donc pas */
     var avis = (plansKo.length ? 'Plan PDF non joint pour ' + plural(plansKo.length, 'dossier', 'dossiers') + ' (' + plansKo.slice(0, 5).join(', ') + ') : le croquis reste dans la sauvegarde. ' : '')
-      + (plansCoupes.length ? 'Plan coupé pour ' + plural(plansCoupes.length, 'dossier', 'dossiers') + ' (' + plansCoupes.slice(0, 5).join(', ') + ') : vérifiez l\'échelle (Réglages du croquis) et qu\'aucun objet n\'a été posé loin du branchement.' : '');
+      + avisPlansCoupes(plansCoupes);
     if (ok && avis) toast(avis.trim(), 9000);
     if (ok){ e.lastExportAt = nowISO(); if (e.updatedAt > e.lastExportAt) e.updatedAt = e.lastExportAt; await DB.put('etudes', e); render(); }
     return ok;
@@ -5885,7 +5906,7 @@ async function init(){
   await render();
   outboxRepair().then(function(){ refreshEnvoiUI(); return processOutbox(true); }).catch(function(){});
 }
-window.__VT = {VC: VC, vcOuvrir: vcOuvrir, vcAppliquer: vcAppliquer, vcPdf: vcPdf, vcPlansPdf: vcPlansPdf, planDe: planDe, fondLire: fondLire, vcResume: vcResume, constatDepuisCroquis: constatDepuisCroquis, vcEcarts: vcEcarts, vcBoiteCle: vcBoiteCle, VC_RESUMES: VC_RESUMES, S: S, DB: DB, startImport: startImport, computeImport: computeImport, guessMap: guessMap, issuesOf: issuesOf, createEtude: createEtude, applyUpdate: applyUpdate, exportEtude: exportEtude, restoreZip: restoreZip, addPhotos: addPhotos, ACTIONS: ACTIONS, render: render, flushSaves: flushSaves, recapXlsx: recapXlsx, deleteEtudeData: deleteEtudeData, etudeCsv: etudeCsv, fichePdfBlob: fichePdfBlob, ficheFileName: ficheFileName, ficheHeader: ficheHeader, exportFichesPdf: exportFichesPdf, exportCsv: exportCsv, fmtDateLong: fmtDateLong, autoCat: autoCat, constatEval: constatEval, constatIssues: constatIssues, constatPdfBlob: constatPdfBlob, anomRow: anomRow, anomRows: anomRows, anomNC: anomNC, ctc: ctc, croqPng: croqPng, croquisAJour: croquisAJour, croquisType: croquisType, croqPlaceLabel: croqPlaceLabel, mailModal: mailModal, processOutbox: processOutbox, outboxAll: outboxAll, mailCfg: mailCfg, pdfText: pdfText, mailsDe: mailsDe, telsDe: telsDe, qualiteTxt: qualiteTxt, signataireAuto: signataireAuto, imgData: imgData, croqPlaceLabel: croqPlaceLabel, croqTextBox: croqTextBox, croqSegHitsBox: croqSegHitsBox, CROQ_GAB: CROQ_GAB, cstColonnes: cstColonnes, cstTableDeleste: cstTableDeleste, constatDeleste: constatDeleste, cstMesure: cstMesure, newPdf: newPdf, constatPourDessin: constatPourDessin, anomsOf: anomsOf, ready: null};
+window.__VT = {VC: VC, vcOuvrir: vcOuvrir, vcAppliquer: vcAppliquer, vcPdf: vcPdf, vcPlansPdf: vcPlansPdf, avisPlansCoupes: avisPlansCoupes, planDe: planDe, fondLire: fondLire, vcResume: vcResume, constatDepuisCroquis: constatDepuisCroquis, vcEcarts: vcEcarts, vcBoiteCle: vcBoiteCle, VC_RESUMES: VC_RESUMES, S: S, DB: DB, startImport: startImport, computeImport: computeImport, guessMap: guessMap, issuesOf: issuesOf, createEtude: createEtude, applyUpdate: applyUpdate, exportEtude: exportEtude, restoreZip: restoreZip, addPhotos: addPhotos, ACTIONS: ACTIONS, render: render, flushSaves: flushSaves, recapXlsx: recapXlsx, deleteEtudeData: deleteEtudeData, etudeCsv: etudeCsv, fichePdfBlob: fichePdfBlob, ficheFileName: ficheFileName, ficheHeader: ficheHeader, exportFichesPdf: exportFichesPdf, exportCsv: exportCsv, fmtDateLong: fmtDateLong, autoCat: autoCat, constatEval: constatEval, constatIssues: constatIssues, constatPdfBlob: constatPdfBlob, anomRow: anomRow, anomRows: anomRows, anomNC: anomNC, ctc: ctc, croqPng: croqPng, croquisAJour: croquisAJour, croquisType: croquisType, croqPlaceLabel: croqPlaceLabel, mailModal: mailModal, processOutbox: processOutbox, outboxAll: outboxAll, mailCfg: mailCfg, pdfText: pdfText, mailsDe: mailsDe, telsDe: telsDe, qualiteTxt: qualiteTxt, signataireAuto: signataireAuto, imgData: imgData, croqPlaceLabel: croqPlaceLabel, croqTextBox: croqTextBox, croqSegHitsBox: croqSegHitsBox, CROQ_GAB: CROQ_GAB, cstColonnes: cstColonnes, cstTableDeleste: cstTableDeleste, constatDeleste: constatDeleste, cstMesure: cstMesure, newPdf: newPdf, constatPourDessin: constatPourDessin, anomsOf: anomsOf, ready: null};
 window.__VT.ready = init();
 })();
 </script>
