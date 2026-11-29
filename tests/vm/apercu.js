@@ -8,6 +8,36 @@
 // (« ecart » compris) ; (e) chevauchements de plans construits : recouvrement exact, boîte d'une ligne, seuils de 0,3 mm ;
 // (f) mode strict du releveur ; arguments que jsPDF refuse : la même erreur que lui, avec ou sans strict ;
 // (g) ce que chevauchementsPlan rend aussi pour l'interface de l'aperçu (m168) : le cadre de dessin et la forme de chaque marque.
+// (h) positions propres à chaque plan (m169 ; P2, 1re partie) : lectures (posOk, propreAvp, labPlan, decalPlan, bullePlan, echellePlan) ;
+// l'avant-projet à ses places propres (étiquettes, textes libres, bulles, échelle), l'état des lieux inchangé ; obstacles ; ecrirePos (gel
+// à la première écriture sur l'état des lieux, refus) ; menagePlans, reporterProjet, tournerPlans, reposerPropre ; DXF d'un texte décalé ;
+// dansCadrePage (idempotente, la même que dans pdfPlan). Sur 0e3a9e8 (avant m169) : 47/64 ; des dix-huit contrôles nouveaux de (h),
+// seule la garde de (h) i passe ; après : 64/64.
+// (i) déplacer (m170 ; P2, 2e partie) : placeLachee (la place, ramenée dans le cadre et hors des zones réservées, et la position
+// {dx, dy, E, main} à écrire) puis ecrirePos, pour chaque sorte, onze lâchers et les deux plans ; plans indépendants ; idempotence ;
+// changement d'échelle ; M1 (echelleOk) et M4 (lirePropre) de la relecture de m169, avec le gel d'un off propre, reporterProjet et
+// tournerPlans (relecture de m170) ; rejouerPage avec sauf et seul ; garde. (h) a et (h) f suivent M1 et M4. Sur fb184ea (avant m170) :
+// 63/73 ; des neuf contrôles nouveaux de (i), seule la garde de (i) h passe, et (h) a et (h) f échouent ; après : 73/73.
+// (j) feuille (m172 ; P2, 3e partie) : marques « masquee » (rel.masquees, jamais dans rel.marques) ; observation de la marque d'une bulle ;
+// replacerEtiquettes (la pose séquentielle, gel par clé, idempotente) ; heriteAvp, reprendreEdl et aReprendreEdl ; garde. Sur a73eea3
+// (avant m172) : 74/78 ; des cinq contrôles nouveaux de (j), seule la garde de (j) e passe ; après : 78/78.
+// (k) place de la feuille (m173 ; P2, suite de m172) : placeFeuille, sur des cas construits comparés exactement : le premier coin libre
+// (celui de m172, l'autre coin du haut, puis ceux du bas, le côté de m172 d'abord) ; sinon, quand la vue peut glisser, le plus petit
+// glissement qui met l'élément à 8 px de la feuille et des bords, dans les bornes de la vue ; sinon le coin qui couvre le moins l'élément ;
+// égalités, refus, cas limites, entrées inchangées. Sur ae1286c (avant m173) : 78/86 ; aucun des huit contrôles de (k) ne passe ; après :
+// 86/86.
+// (l) réglage de l'échelle (m174 ; P2, suite de m173 ; A21) : reglageEchelle (l'échelle choisie du plan, 0 en automatique : celle propre
+// de l'avant-projet si elle est lisible, sinon celle du dossier, lue telle quelle ; conteneurs étrangers), que lit echellePlan ;
+// echellesPlans à ses clés exactes (edl, avp, autoEdl, autoAvp, avpPropre, eAutoEdl, eAutoAvp, coupeEdl, coupeAvp ; plus de auto), de
+// vrais booléens ; (h) f suit ces clés. Sur 1d10df9 (avant m174) : 85/88 ; (h) f et les deux contrôles de (l) échouent ; après : 88/88.
+// (m) cache du fond (m176 ; P2, suite de m175 ; A23) : rel.reprise du releveur (repere, depuis, reprendre : rien de noté ; depuis rend
+// null quand autre chose a changé ; refus de reprendre sans rien changer ; les ordres mêmes et l'état remis ; x figé) ; pdfPlan avec
+// o.cacheFond : relevé égal à celui d'un releveur sans cache, au calcul et à la reprise (ordres du fond : les objets mêmes), compteurs ;
+// chaque élément de la clé fait recalculer (révision du fond et origine du réseau seule comprises), une étiquette déplacée est reprise ;
+// garde sur le vrai jsPDF (mêmes ordres, reprise jamais lue, cache sans clé). Sur 4c44867 (avant m176) : 89/94 ; (m) a, les trois contrôles de (m) b et (m) c échouent, la garde (m) d passe ;
+// après : 94/94.
+// (n) notice du croquis (m177) : tant que croquis.js n'a pas le libellé Espacer seul, entre guillemets droits ou entre balises (le bouton
+// de P3, à venir), croquis/LISEZMOI.txt ne nomme pas « Espacer ». Sur 21fdb91 (avant m177) : 94/95 ; (n) échoue ; après : 95/95.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -669,6 +699,1213 @@ ctrl('(g) étiquettes et textes libres : départ et ligne de base de chaque lign
     });
   }
   return [!ecarts.length && n > 20, n + ' lignes' + (ecarts.length ? ' ; ' + ecarts.slice(0, 3).join(' ; ') : '')];
+});
+
+/* ---------- (h) P2, positions propres (m169 ; A11 à A14 bis et A19 à A22 de la conception de l'aperçu) ----------
+   Chaque plan garde ses positions : doc.plans.avp.lab (étiquettes et textes libres de l'avant-projet), .bulle (bulles), .echelle ; e.decal,
+   écart d'un texte libre depuis son point. L'état des lieux lit e.lab tel quel ; une valeur nouvelle invalide se lit comme absente. */
+{
+  const RD = require('./charger.js').rendus({V, ctx});
+  const releve = (d, mode) => { const rel = V.releveurPdf(J0, {strict: true}); fige(() => V.pdfPlan(copie(d), null, {mode, cible: rel, marque: rel.marque})); return rel; };
+  const ordres = rel => rel.pages.map(g => g.ordres.map(x => ({m: x.m, a: x.a})));
+  const mq = (rel, k, id) => rel.marques.find(x => x.k === k && (x.id === id || x.cle === id));
+  const el = (d, id) => d.el.find(e => e.id === id);
+  /* croquis construit au 1/200, avec une étiquette sur le tracé L3 (sans texte, un tracé n'en a pas) */
+  const base = () => { const d = construit(200); el(d, 'L3').p.etiq = 'Tuyau fictif L3'; return d; };
+  const M = 0.2;
+  /* écart (m) qui met le centre d'une marque d'ancre A au point T du papier (mm), à m mètres par mm */
+  const vers = (A, T, m) => ({dx: (T[0] - A.x) * m, dy: (A.y - T[1]) * m});
+  /* centre attendu d'une marque : A + decalLab(v, Ech) / m (y vers le bas) */
+  const attendu = (A, v, Ech) => { const dl = V.decalLab(v, Ech), m = Ech / 1000; return {x: A.x + dl.dx / m, y: A.y - dl.dy / m}; };
+  const pres = (q, c, tol) => !!q && Math.abs(q.cx - c.x) <= (tol || 1e-3) && Math.abs(q.cy - c.y) <= (tol || 1e-3);
+  const texteDe = (rel, re) => rel.pages[0].ordres.some(o => o.m === 'text' && (o.lignes || []).some(l => re.test(l.t)));
+  const st = (rel, k, id) => (mq(rel, k, id) || {}).statut;
+  const P2 = d => (d.plans && d.plans.avp) || {};
+  const sansProjet = d => { ['L6', 'L7', 'Fs'].forEach(id => { el(d, id).p.st = 'existant'; }); return d; };
+
+  ctrl('(h) a. lectures : posOk, propreAvp (valeur ou conteneur invalide = absent), labPlan (e.lab tel quel à l\'état des lieux), seulProjet, decalPlan, bullePlan, echellePlan', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c) ko.push(quoi); }, d = construit(200);
+    [[{dx: 0, dy: 0}, true], [{dx: 1.5, dy: -2, E: 200, main: true}, true], [null, false], [undefined, false], [{}, false], [{dx: 1}, false],
+      [{dx: NaN, dy: 0}, false], [{dx: 0, dy: Infinity}, false], [{dx: '1', dy: 2}, false], [[1, 2], false], [5, false], ['dx', false]]
+      .forEach(([v, att]) => vrai(V.posOk(v) === att, 'posOk(' + String(JSON.stringify(v)) + ')'));
+    const pa = (plans, sorte, cle) => { d.plans = plans; return V.propreAvp(d, sorte, cle); };
+    const A1 = {auto: true}, O1 = {off: true}, P1 = {dx: 1, dy: 2, E: 500, main: true};
+    vrai(pa(undefined, 'lab', 'R1') === undefined && pa(null, 'lab', 'R1') === undefined && pa('x', 'lab', 'R1') === undefined && pa({avp: 'x'}, 'lab', 'R1') === undefined
+      && pa({avp: {lab: [A1]}}, 'lab', 'R1') === undefined && pa({avp: {lab: null}}, 'lab', 'R1') === undefined && pa({avp: {lab: {}}}, 'lab', 'toString') === undefined, 'propreAvp : conteneurs invalides');
+    /* M4 de m170 : propreAvp rend une copie sous la forme stricte (lirePropre), non plus la valeur elle-même */
+    vrai(egal(pa({avp: {lab: {R1: A1}}}, 'lab', 'R1'), A1) && egal(pa({avp: {lab: {R1: O1}}}, 'lab', 'R1'), O1) && egal(pa({avp: {lab: {R1: P1}}}, 'lab', 'R1'), P1)
+      && egal(pa({avp: {bulle: {m1: P1}}}, 'bulle', 'm1'), P1) && pa({avp: {bulle: {m1: P1}}}, 'lab', 'm1') === undefined, 'propreAvp : valeurs valides');
+    [null, 0, 5, 'auto', [], {}, {auto: 'oui'}, {off: 1}, {dx: NaN, dy: 0}, {dx: 1, dy: Infinity}, {dx: '1', dy: 2}].forEach(v =>
+      vrai(pa({avp: {lab: {R1: v}}}, 'lab', 'R1') === undefined, 'propreAvp(' + String(JSON.stringify(v)) + ')'));
+    const r1 = el(d, 'R1'), bizarre = {dx: 'x'};
+    d.plans = undefined; r1.lab = bizarre;
+    vrai(V.labPlan(d, r1, 'edl') === bizarre && V.labPlan(d, r1, 'avp') === bizarre && V.labPlan(d, r1) === bizarre, 'labPlan : e.lab tel quel, même invalide');
+    r1.lab = undefined; vrai(V.labPlan(d, r1, 'edl') === null, 'labPlan : e.lab absent');
+    r1.lab = {dx: 3, dy: 3};
+    /* M4 de m170 : la valeur propre est lue sous sa forme stricte (une copie) */
+    d.plans = {avp: {lab: {R1: P1}}}; vrai(egal(V.labPlan(d, r1, 'avp'), P1) && V.labPlan(d, r1, 'edl') === r1.lab, 'labPlan : Pos propre');
+    d.plans = {avp: {lab: {R1: A1}}}; vrai(V.labPlan(d, r1, 'avp') === null, 'labPlan : auto');
+    d.plans = {avp: {lab: {R1: O1}}}; vrai(egal(V.labPlan(d, r1, 'avp'), O1), 'labPlan : off'); // M4 de m170
+    d.plans = {avp: {lab: {R1: {dx: NaN, dy: 0}}}}; vrai(V.labPlan(d, r1, 'avp') === r1.lab, 'labPlan : valeur propre invalide');
+    const l7 = el(d, 'L7'); l7.lab = {dx: 1, dy: 1};
+    d.plans = {avp: {lab: {L7: P1}}}; vrai(V.labPlan(d, l7, 'avp') === l7.lab && V.decalPlan(d, l7, 'avp') === null, 'seulProjet : valeur propre ignorée');
+    const x1 = el(d, 'X1'); d.plans = undefined;
+    vrai(V.decalPlan(d, x1, 'edl') === null, 'decalPlan : sans écart');
+    x1.decal = {dx: 1, dy: 2}; vrai(V.decalPlan(d, x1, 'edl') === x1.decal && V.decalPlan(d, x1, 'avp') === x1.decal, 'decalPlan : e.decal');
+    [{dx: NaN, dy: 0}, {dx: 1}, 'x', 5, {auto: true}].forEach(v => { x1.decal = v; vrai(V.decalPlan(d, x1, 'edl') === null, 'decalPlan(' + String(JSON.stringify(v)) + ')'); });
+    x1.decal = {dx: 1, dy: 2};
+    d.plans = {avp: {lab: {X1: P1}}}; vrai(egal(V.decalPlan(d, x1, 'avp'), P1) && V.decalPlan(d, x1, 'edl') === x1.decal, 'decalPlan : Pos propre'); // M4 de m170
+    d.plans = {avp: {lab: {X1: A1}}}; vrai(V.decalPlan(d, x1, 'avp') === null, 'decalPlan : auto');
+    d.plans = {avp: {lab: {X1: {dx: 'a', dy: 0}}}}; vrai(V.decalPlan(d, x1, 'avp') === x1.decal, 'decalPlan : valeur propre invalide');
+    const a = {cle: 'm1', bulle: {dx: 1.2, dy: 1.6}}, b0 = {cle: 'k2', bulle: null}, inv = {cle: 'm1', bulle: {dx: 'x'}};
+    d.plans = undefined;
+    vrai(V.bullePlan(d, a, 'edl') === a.bulle && V.bullePlan(d, a, 'avp') === a.bulle && V.bullePlan(d, b0, 'avp') === null && V.bullePlan(d, inv, 'edl') === inv.bulle, 'bullePlan : bulle du dossier');
+    d.plans = {avp: {bulle: {m1: P1}}}; vrai(egal(V.bullePlan(d, a, 'avp'), P1) && V.bullePlan(d, a, 'edl') === a.bulle, 'bullePlan : Pos propre'); // M4 de m170
+    d.plans = {avp: {bulle: {m1: A1}}}; vrai(V.bullePlan(d, a, 'avp') === null, 'bullePlan : auto');
+    d.plans = {avp: {bulle: {m1: {dx: Infinity, dy: 0}}}}; vrai(V.bullePlan(d, a, 'avp') === a.bulle, 'bullePlan : valeur propre invalide');
+    d.plans = undefined; const eA = V.echelleAuto(d, 'avp');
+    vrai(V.echellePlan(d, 'edl') === 200 && V.echellePlan(d, 'avp') === 200, 'echellePlan : échelle du dossier');
+    d.plans = {avp: {echelle: 500}}; vrai(V.echellePlan(d, 'avp') === 500 && V.echellePlan(d, 'edl') === 200, 'echellePlan : 500 propre');
+    d.plans = {avp: {echelle: 0}}; vrai(V.echellePlan(d, 'avp') === eA && eA !== 200 && V.echellePlan(d, 'edl') === 200, 'echellePlan : 0 propre (Auto, 1/' + eA + ')');
+    /* M1 de m170 : une échelle propre se lit de 0 à 100 000 (echelleOk), 30 comprise ; les autres valeurs sont ignorées */
+    d.plans = {avp: {echelle: 30}}; vrai(V.echellePlan(d, 'avp') === 30 && V.echellePlan(d, 'edl') === 200, 'echellePlan : 30 propre');
+    ['500', NaN, Infinity, -200, null, 200000].forEach(v => { d.plans = {avp: {echelle: v}}; vrai(V.echellePlan(d, 'avp') === 200, 'echellePlan : ' + String(v) + ' ignorée'); });
+    d.echelle = 0; d.plans = {avp: {echelle: 250}}; vrai(V.echellePlan(d, 'avp') === 250 && V.echellePlan(d, 'edl') === V.echelleAuto(d, 'edl'), 'echellePlan : dossier en Auto');
+    return [!ko.length, ko.slice(0, 6).join(' ; ')];
+  });
+
+  ctrl('(h) b. plans indépendants : une valeur propre de chaque sorte (symbole, tracé, collecteur placé à la main, texte, bulle) imprimée à l\'avant-projet à sa place ; état des lieux identique avec et sans doc.plans ; e.lab ne change que l\'avant-projet des éléments sans valeur propre', () => {
+    const d0 = base(), r0 = releve(d0, 'avp'), ko = [];
+    const A = {R1: mq(r0, 'etiq', 'R1').A, L3: mq(r0, 'etiq', 'L3').A, C1: mq(r0, 'etiq', 'C1').A, X1: mq(r0, 'tx', 'X1').A, m1: mq(r0, 'bulle', 'm1').A};
+    /* L3 : écart noté au 1/100 (E), ramené au 1/200 ; C1 : ancre hors du cadre, placée à la main dans le cadre */
+    const v = {R1: vers(A.R1, [60, 60], M), L3: Object.assign(vers(A.L3, [100, 160], M / 2), {E: 100}), C1: Object.assign(vers(A.C1, [150, 40], M), {E: 200, main: true}),
+      X1: vers(A.X1, [60, 130], M), m1: vers(A.m1, [160, 150], M)};
+    const d = base(); d.plans = {avp: {lab: {R1: v.R1, L3: v.L3, C1: v.C1, X1: v.X1}, bulle: {m1: v.m1}}};
+    const r = releve(d, 'avp');
+    [['etiq', 'R1'], ['etiq', 'L3'], ['etiq', 'C1'], ['tx', 'X1'], ['bulle', 'm1']].forEach(([k, id]) => {
+      const q = mq(r, k, id), c = attendu(A[id], v[id], 200);
+      if (!pres(q, c)) ko.push(id + ' en ' + court(q && [q.cx, q.cy]) + ' au lieu de ' + court([c.x, c.y]));
+    });
+    const eE = ecartOrdres(ordres(releve(d, 'edl')), ordres(releve(d0, 'edl')));
+    if (eE) ko.push('état des lieux changé par doc.plans : ' + eE);
+    const d1 = copie(d); el(d1, 'R1').lab = {dx: 0, dy: -3, main: true};
+    const e1 = ecartOrdres(ordres(releve(d1, 'avp')), ordres(r));
+    if (e1) ko.push('e.lab de R1 change l\'avant-projet : ' + e1);
+    const d2 = copie(d); el(d2, 'B1').lab = {dx: 0, dy: 3, main: true};
+    const qB = mq(releve(d2, 'avp'), 'etiq', 'B1'), cB = attendu(mq(r, 'etiq', 'B1').A, {dx: 0, dy: 3}, 200);
+    if (!pres(qB, cB)) ko.push('e.lab de B1 sans effet à l\'avant-projet : ' + court(qB && [qB.cx, qB.cy]));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) c. off et auto propres : étiquette masquée à l\'avant-projet ; Ev placée à la main, auto à l\'avant-projet : posée d\'office (statut « office ») ; bulle auto d\'office ; statuts « main » et « ecart » ; texte auto à son point', () => {
+    const d = base(), ko = [];
+    el(d, 'X1').decal = {dx: 4, dy: -3};
+    d.plans = {avp: {lab: {R1: {off: true}, Ev: {auto: true}, X1: {auto: true}}, bulle: {m1: {auto: true}}}};
+    const a = releve(d, 'avp'), e = releve(d, 'edl');
+    if (mq(a, 'etiq', 'R1') || !mq(e, 'etiq', 'R1')) ko.push('R1 : marque ' + !!mq(a, 'etiq', 'R1') + ' à l\'avant-projet, ' + !!mq(e, 'etiq', 'R1') + ' à l\'état des lieux');
+    /* même avant-projet qu'un dossier où R1 est masquée, Ev et la bulle de m1 posées d'office, X1 sans écart */
+    const t = base(); el(t, 'R1').lab = {off: true}; el(t, 'Ev').lab = null; t.anomManu[0].bulle = null;
+    const ea = ecartOrdres(ordres(a), ordres(releve(t, 'avp')));
+    if (ea) ko.push('avant-projet : ' + ea);
+    if (st(a, 'etiq', 'Ev') !== 'office' || st(e, 'etiq', 'Ev') !== 'main' || st(a, 'bulle', 'm1') !== 'office' || st(e, 'bulle', 'm1') !== 'main')
+      ko.push('statuts Ev ' + st(a, 'etiq', 'Ev') + '/' + st(e, 'etiq', 'Ev') + ', m1 ' + st(a, 'bulle', 'm1') + '/' + st(e, 'bulle', 'm1'));
+    const xa = mq(a, 'tx', 'X1'), xe = mq(e, 'tx', 'X1');
+    if (!xa || !pres(xa, xa.A, TOL) || !xe || !pres(xe, attendu(xe.A, {dx: 4, dy: -3}, 200))) ko.push('X1 ' + court(xa && [xa.cx - xa.A.x, xa.cy - xa.A.y]) + ' / ' + court(xe && [xe.cx - xe.A.x, xe.cy - xe.A.y]));
+    const d3 = base(); d3.plans = {avp: {lab: {R1: {dx: 2, dy: 2, main: true}, B1: {dx: 0, dy: 3, ecart: true}}, bulle: {m1: {dx: 1, dy: -1, ecart: true}, 'ep-eu:De': {dx: -1, dy: 1, main: true}}}};
+    const c = releve(d3, 'avp'), vus = [st(c, 'etiq', 'R1'), st(c, 'etiq', 'B1'), st(c, 'bulle', 'm1'), st(c, 'bulle', 'ep-eu:De')].join();
+    if (vus !== 'main,ecart,ecart,main') ko.push('statuts propres ' + vus);
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) d. obstacles de l\'avant-projet : la boîte d\'une étiquette à sa place propre (pas à celle de e.lab) ; aucune étiquette posée d\'office dessus', () => {
+    const d = base(), ko = [], r1 = el(d, 'R1');
+    r1.lab = {dx: 0, dy: 3}; d.plans = {avp: {lab: {R1: {dx: 6, dy: -4, E: 100}}}};
+    const idx = V.indexDoc(d), a = V.ancre(r1, idx), A2 = V.versPlan(a.x, a.y, d.rot);
+    const centres = mode => V.obstaclesPlan(d, V.analyser(d, mode), 200, idx, null, mode).boites.map(b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]);
+    const y = (C, x, yy) => C.some(c => Math.abs(c[0] - x) < 1e-9 && Math.abs(c[1] - yy) < 1e-9);
+    const ca = centres('avp'), ce = centres('edl');
+    if (!y(ca, A2.x + 12, A2.y - 8) || y(ca, A2.x, A2.y + 3)) ko.push('avant-projet : ' + court(ca));
+    if (!y(ce, A2.x, A2.y + 3) || y(ce, A2.x + 12, A2.y - 8)) ko.push('état des lieux : ' + court(ce));
+    /* A et B à 2 mm l'un de l'autre : la place d'office de B (A masquée) devient la place propre de l'étiquette de A */
+    const o = [['A', 'regard', 0, 0, {etiq: 'Regard A fictif'}], ['B', 'regard', 0.4, 0, {etiq: 'Regard B fictif'}]];
+    const prep = pa => { const x = doc({o}); lab(x, 'A', {off: true}); lab(x, 'B', null); Object.assign(x, {echelle: 200, rot: 0}); if (pa) x.plans = {avp: {lab: {A: pa}}}; return x; };
+    const r0 = releve(prep(), 'avp'), qB = mq(r0, 'etiq', 'B'), sA = mq(r0, 'symb', 'A');
+    const d2 = prep(Object.assign(vers(sA.A, [qB.cx, qB.cy], M), {E: 200, main: true})), r2 = releve(d2, 'avp'), qA2 = mq(r2, 'etiq', 'A'), qB2 = mq(r2, 'etiq', 'B');
+    const recouvre = (p, q) => Math.abs(p.cx - q.cx) < (p.w + q.w) / 2 && Math.abs(p.cy - q.cy) < (p.h + q.h) / 2;
+    if (!pres(qA2, {x: qB.cx, y: qB.cy})) ko.push('A pas à sa place propre : ' + court(qA2 && [qA2.cx, qA2.cy]));
+    else if (!qB2 || recouvre(qA2, qB2)) ko.push('B posée sur A : ' + court(qB2 && [qB2.cx, qB2.cy]));
+    if (!pres(mq(releve(d2, 'edl'), 'etiq', 'B'), {x: qB.cx, y: qB.cy})) ko.push('B a bougé à l\'état des lieux');
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) e. bulle propre {dx, dy, E: 200} sur un avant-projet au 1/500 propre : même écart sur le papier qu\'au 1/200 (sans E : même écart en mètres)', () => {
+    const d = base(); d.plans = {avp: {echelle: 500, bulle: {m1: {dx: 1, dy: -1.5, E: 200}, 'ep-eu:De': {dx: 1, dy: -1.5}}}};
+    const r = releve(d, 'avp'), q = mq(r, 'bulle', 'm1'), q2 = mq(r, 'bulle', 'ep-eu:De');
+    const ok = q && Math.abs(q.cx - q.A.x - 5) < 1e-3 && Math.abs(q.cy - q.A.y - 7.5) < 1e-3 && q2 && Math.abs(q2.cx - q2.A.x - 2) < 1e-3 && Math.abs(q2.cy - q2.A.y - 3) < 1e-3;
+    return [!!ok && texteDe(r, /chelle 1\/500\b/), court(q && [q.cx - q.A.x, q.cy - q.A.y]) + ' ; ' + court(q2 && [q2.cx - q2.A.x, q2.cy - q2.A.y])];
+  });
+
+  ctrl('(h) f. échelle propre de l\'avant-projet : 1/500 (distances et cartouche), état des lieux au 1/200 ; 0 = Auto ; valeur invalide ignorée ; depasseCadre, echellesPlans.avp et .coupeAvp suivent ; .edl inchangé ; clés exactes de m174 (autoEdl, autoAvp, avpPropre, eAutoEdl, eAutoAvp ; plus de .auto)', () => {
+    const ko = [], p = v => { const x = base(); if (v !== undefined) x.plans = {avp: {echelle: v}}; return x; }, eA = V.echelleAuto(base(), 'avp');
+    const dist = rel => { const w = mq(rel, 'symb', 'W'), v = mq(rel, 'symb', 'Ev'); return Math.hypot(w.A.x - v.A.x, w.A.y - v.A.y); };
+    const ra = releve(p(500), 'avp'), re = releve(p(500), 'edl');
+    if (Math.abs(dist(ra) - 6) > 1e-6 || !texteDe(ra, /chelle 1\/500\b/)) ko.push('avant-projet : ' + dist(ra));
+    if (Math.abs(dist(re) - 15) > 1e-6 || !texteDe(re, /chelle 1\/200\b/)) ko.push('état des lieux : ' + dist(re));
+    if (!texteDe(releve(p(0), 'avp'), new RegExp('chelle 1/' + eA + '\\b')) || eA === 200) ko.push('0 : Auto (1/' + eA + ') attendu');
+    /* M1 de m170 : 30 est une échelle propre lisible (de 0 à 100 000) ; 200 000 reste ignorée */
+    if (!texteDe(releve(p(30), 'avp'), /chelle 1\/30\b/)) ko.push('30 non lue');
+    if (!texteDe(releve(p(200000), 'avp'), /chelle 1\/200\b/)) ko.push('200 000 non ignorée');
+    const vus = [V.depasseCadre(p(), 'avp'), V.depasseCadre(p(500), 'avp'), V.depasseCadre(p(0), 'avp'), V.depasseCadre(p(30), 'avp'), V.depasseCadre(p(500), 'edl')];
+    if (vus.join() !== 'true,false,false,true,true') ko.push('depasseCadre ' + vus.join());
+    /* m174 : clés exactes ; eAutoEdl et eAutoAvp, les échelles automatiques des deux plans, même quand l'échelle est choisie */
+    const e5 = V.echellesPlans(p(500)), e0 = V.echellesPlans(p(0)), eE = V.echelleAuto(p(500), 'edl');
+    if (!egal(e5, {edl: 200, avp: 500, autoEdl: false, autoAvp: false, avpPropre: true, eAutoEdl: eE, eAutoAvp: eA, coupeEdl: true, coupeAvp: false})
+      || !egal(e0, {edl: 200, avp: eA, autoEdl: false, autoAvp: true, avpPropre: true, eAutoEdl: eE, eAutoAvp: eA, coupeEdl: true, coupeAvp: false})) ko.push('echellesPlans ' + court([e5, e0]));
+    const da = p(200); da.echelle = 0; const ea = V.echellesPlans(da), aE = V.echelleAuto(da, 'edl');
+    if (!egal(ea, {edl: aE, avp: 200, autoEdl: true, autoAvp: false, avpPropre: true, eAutoEdl: aE, eAutoAvp: V.echelleAuto(da, 'avp'), coupeEdl: false, coupeAvp: true})) ko.push('echellesPlans, dossier en Auto ' + court(ea));
+    const es = V.echellesPlans(sansProjet(p(500)));
+    if (es.avp !== 0 || es.coupeAvp !== false || es.autoAvp !== false || es.avpPropre !== false || es.eAutoAvp !== 0) ko.push('sans projet ' + court(es));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) g. ecrirePos sur l\'état des lieux d\'un dossier à projet : gel de chaque sorte (R1 sans étiquette → auto, Ev → copie non partagée, Lb → off, X1 → auto, m1 → copie, échelle → 200 ou 0 en Auto), puis écriture ; la deuxième écriture ne recopie plus', () => {
+    const ko = [], d = base(), ev0 = el(d, 'Ev').lab, b0 = d.anomManu[0].bulle;
+    const w = (x, ...a) => { const r = V.ecrirePos(x, ...a); if (r !== true) ko.push('refusé : ' + court(a) + ' → ' + r); };
+    w(d, 'edl', 'lab', 'R1', {dx: 1, dy: 1}); w(d, 'edl', 'lab', 'Ev', {auto: true}); w(d, 'edl', 'lab', 'Lb', {dx: 0, dy: 2, E: 200, main: true});
+    w(d, 'edl', 'lab', 'X1', {dx: 1, dy: 0}); w(d, 'edl', 'bulle', 'm1', {dx: 0, dy: -2}); w(d, 'edl', 'echelle', null, 500);
+    const gel = {lab: {R1: {auto: true}, Ev: {dx: 2, dy: 1.5, main: true}, Lb: {off: true}, X1: {auto: true}}, bulle: {m1: {dx: 1.2, dy: 1.6}}, echelle: 200};
+    if (!egal(P2(d), gel) || P2(d).lab.Ev === ev0 || P2(d).bulle.m1 === b0) ko.push('gel ' + court(d.plans));
+    const edl = () => [el(d, 'R1').lab, el(d, 'Ev').lab, el(d, 'Lb').lab, el(d, 'X1').decal, d.anomManu[0].bulle, d.echelle];
+    if (!egal(edl(), [{dx: 1, dy: 1}, null, {dx: 0, dy: 2, E: 200, main: true}, {dx: 1, dy: 0}, {dx: 0, dy: -2}, 500])) ko.push('état des lieux ' + court(edl()));
+    ev0.dx = 99; b0.dx = 99; if (!egal(P2(d), gel)) ko.push('copie partagée');
+    w(d, 'edl', 'lab', 'R1', {dx: 5, dy: 5}); w(d, 'edl', 'lab', 'Ev', {dx: 3, dy: 3}); w(d, 'edl', 'lab', 'Lb', {off: true}); w(d, 'edl', 'lab', 'X1', {auto: true});
+    w(d, 'edl', 'bulle', 'm1', {dx: 4, dy: 4}); w(d, 'edl', 'echelle', null, 250);
+    if (!egal(P2(d), gel)) ko.push('deuxième écriture : ' + court(d.plans));
+    if (!egal(edl(), [{dx: 5, dy: 5}, {dx: 3, dy: 3}, {off: true}, undefined, {dx: 4, dy: 4}, 250])) ko.push('deuxième écriture, état des lieux ' + court(edl()));
+    const da = construit(0); w(da, 'edl', 'echelle', null, 200);
+    if (P2(da).echelle !== 0 || da.echelle !== 200) ko.push('échelle en Auto : ' + court([da.plans, da.echelle]));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) g. ecrirePos sur l\'avant-projet : doc.plans seul (copie), sans gel ni état des lieux touché ; seulProjet (L7) : e.lab dans les deux modes, rien dans doc.plans ; null efface (sans rien créer)', () => {
+    const ko = [], d = base(), j0 = JSON.stringify([d.el, d.anomManu, d.decisions, d.echelle]), v = {dx: 1, dy: 1, E: 200, main: true};
+    const w = (...a) => V.ecrirePos(d, ...a);
+    const r = [w('avp', 'lab', 'B1', v), w('avp', 'lab', 'R1', {off: true}), w('avp', 'lab', 'X1', {dx: 2, dy: 0, ecart: true}), w('avp', 'lab', 'Ev', {auto: true}),
+      w('avp', 'bulle', 'm1', {dx: 3, dy: 3}), w('avp', 'bulle', 'ep-eu:De', {auto: true}), w('avp', 'echelle', null, 500)];
+    if (r.some(x => x !== true)) ko.push('refus ' + r.join());
+    if (JSON.stringify([d.el, d.anomManu, d.decisions, d.echelle]) !== j0) ko.push('état des lieux touché');
+    if (!egal(d.plans, {avp: {lab: {B1: v, R1: {off: true}, X1: {dx: 2, dy: 0, ecart: true}, Ev: {auto: true}}, bulle: {m1: {dx: 3, dy: 3}, 'ep-eu:De': {auto: true}}, echelle: 500}}) || P2(d).lab.B1 === v)
+      ko.push('doc.plans ' + court(d.plans));
+    const l7 = el(d, 'L7'), sans7 = () => !('L7' in (P2(d).lab || {}));
+    if (w('edl', 'lab', 'L7', {dx: 1, dy: 1}) !== true || !egal(l7.lab, {dx: 1, dy: 1}) || !sans7()) ko.push('L7 état des lieux ' + court(l7.lab));
+    if (w('avp', 'lab', 'L7', {dx: 2, dy: 2, main: true}) !== true || !egal(l7.lab, {dx: 2, dy: 2, main: true}) || !sans7()) ko.push('L7 avant-projet ' + court(l7.lab));
+    if (w('avp', 'lab', 'L7', {auto: true}) !== true || l7.lab !== null || w('edl', 'lab', 'L7', {off: true}) !== true || !egal(l7.lab, {off: true}) || !sans7()) ko.push('L7 auto, off ' + court(l7.lab));
+    const n = [w('avp', 'lab', 'B1', null), w('avp', 'bulle', 'm1', null), w('avp', 'echelle', null, null)];
+    if (n.some(x => x !== true) || 'B1' in P2(d).lab || 'm1' in P2(d).bulle || 'echelle' in P2(d)) ko.push('null ' + n.join() + ' ' + court(d.plans));
+    const d2 = base(), n2 = [V.ecrirePos(d2, 'avp', 'lab', 'B1', null), V.ecrirePos(d2, 'avp', 'bulle', 'm1', null), V.ecrirePos(d2, 'avp', 'echelle', null, null)];
+    if (n2.some(x => x !== true) || 'plans' in d2) ko.push('null sans entrée ' + n2.join() + ' ' + court(d2.plans));
+    const d3 = base(); V.ecrirePos(d3, 'avp', 'lab', 'B1', {auto: true}); V.ecrirePos(d3, 'avp', 'lab', 'B1', null);
+    if ('plans' in d3) ko.push('doc.plans vide gardé ' + court(d3.plans));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) g. ecrirePos : refus (false, dossier inchangé) : mode ou sorte inconnus, id absent, clé de bulle vide ou non chaîne, valeur invalide, null sur l\'état des lieux ou pour un seulProjet, off pour un texte ou une bulle, échelle invalide', () => {
+    const d = base(); d.plans = {avp: {lab: {R1: {auto: true}}}};
+    const j0 = JSON.stringify(d), ko = [];
+    const cas = [['x', 'lab', 'R1', {auto: true}], [undefined, 'lab', 'R1', {auto: true}], ['avp', 'y', 'R1', {auto: true}], ['edl', 'lab', 'ZZ', {dx: 1, dy: 1}],
+      ['avp', 'lab', 'ZZ', {auto: true}], ['avp', 'lab', '', {auto: true}], ['avp', 'lab', 'toString', {auto: true}],
+      ['avp', 'bulle', '', {dx: 1, dy: 1}], ['edl', 'bulle', 5, {dx: 1, dy: 1}], ['avp', 'bulle', null, {auto: true}],
+      ['edl', 'bulle', '__proto__', {dx: 1, dy: 1}], ['avp', 'bulle', '__proto__', {auto: true}], ['avp', 'lab', '__proto__', {auto: true}]]
+      .concat(...[{dx: 'a', dy: 1}, {dx: NaN, dy: 0}, {dx: 1, dy: Infinity}, {dx: 1}, {}, 'auto', 5, [], undefined, {auto: 'oui'}, {off: 1}]
+        .map(v => [['edl', 'lab', 'R1', v], ['avp', 'lab', 'R1', v], ['edl', 'lab', 'X1', v], ['edl', 'bulle', 'm1', v], ['avp', 'bulle', 'm1', v]]))
+      .concat([['edl', 'lab', 'R1', null], ['edl', 'lab', 'X1', null], ['edl', 'bulle', 'm1', null], ['edl', 'echelle', null, null], ['avp', 'lab', 'L7', null], ['edl', 'lab', 'L7', null],
+        ['edl', 'lab', 'X1', {off: true}], ['avp', 'lab', 'X1', {off: true}], ['edl', 'bulle', 'm1', {off: true}], ['avp', 'bulle', 'm1', {off: true}]])
+      .concat(...[30, '200', NaN, Infinity, -200, 200000, {auto: true}, undefined].map(v => [['edl', 'echelle', null, v], ['avp', 'echelle', null, v]]));
+    cas.forEach(c => { const r = V.ecrirePos(d, ...c); if (r !== false || JSON.stringify(d) !== j0) ko.push(court(c) + ' → ' + r); });
+    if (({}).bulle !== undefined || ({}).dx !== undefined || ({}).auto !== undefined) ko.push('prototype des objets touché');
+    return [!ko.length, cas.length + ' cas' + (ko.length ? ' ; ' + ko.length + ' acceptés ou dossier changé : ' + ko.slice(0, 4).join(' ; ') : '')];
+  });
+
+  ctrl('(h) g. ecrirePos sur l\'état des lieux : auto, off, écart d\'un texte, bulle manuelle et de décision (aucune décision créée pour auto), échelle ; dossier sans projet : pas de gel', () => {
+    const ko = [], d = sansProjet(base());
+    d.decisions['ep-eu:De'] = {st: 'retenue', obs: 'Observation fictive'};
+    const w = (...a) => { const r = V.ecrirePos(d, ...a); if (r !== true) ko.push('refusé ' + court(a)); };
+    w('edl', 'lab', 'Ev', {auto: true}); if (el(d, 'Ev').lab !== null) ko.push('auto');
+    w('edl', 'lab', 'R1', {off: true}); if (!egal(el(d, 'R1').lab, {off: true})) ko.push('off');
+    w('edl', 'lab', 'B1', {dx: 1, dy: 2, E: 200, main: true, ecart: true}); if (!egal(el(d, 'B1').lab, {dx: 1, dy: 2, E: 200, main: true, ecart: true})) ko.push('Pos');
+    w('edl', 'lab', 'X1', {dx: 1, dy: 2}); if (!egal(el(d, 'X1').decal, {dx: 1, dy: 2}) || 'lab' in el(d, 'X1')) ko.push('écart du texte ' + court(el(d, 'X1')));
+    w('edl', 'lab', 'X1', {auto: true}); if ('decal' in el(d, 'X1')) ko.push('auto du texte');
+    w('edl', 'bulle', 'm1', {dx: 2, dy: 2, E: 200}); if (!egal(d.anomManu[0].bulle, {dx: 2, dy: 2, E: 200}) || 'm1' in d.decisions) ko.push('bulle manuelle');
+    w('edl', 'bulle', 'm1', {auto: true}); if ('bulle' in d.anomManu[0]) ko.push('bulle manuelle auto');
+    w('edl', 'bulle', 'ep-eu:De', {dx: -1, dy: 1}); if (!egal(d.decisions['ep-eu:De'], {st: 'retenue', obs: 'Observation fictive', bulle: {dx: -1, dy: 1}})) ko.push('bulle de décision ' + court(d.decisions));
+    w('edl', 'bulle', 'ep-eu:De', {auto: true}); if (!egal(d.decisions['ep-eu:De'], {st: 'retenue', obs: 'Observation fictive'})) ko.push('bulle de décision auto');
+    w('edl', 'bulle', 'cle-fictive', {dx: 1, dy: 1}); if (!egal(d.decisions['cle-fictive'], {bulle: {dx: 1, dy: 1}})) ko.push('décision créée');
+    w('edl', 'bulle', 'autre-fictive', {auto: true}); if ('autre-fictive' in d.decisions) ko.push('décision créée pour auto');
+    w('edl', 'echelle', null, 0); if (d.echelle !== 0) ko.push('échelle 0');
+    w('edl', 'echelle', null, 250); if (d.echelle !== 250) ko.push('échelle 250');
+    if ('plans' in d) ko.push('gel sans projet : ' + court(d.plans));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) g. ecrirePos : conteneurs invalides remplacés par {} (écriture et gel) ; ménage après chaque écriture acceptée, rien sur un refus', () => {
+    const ko = [];
+    for (const pl of ['x', 5, [], null, {avp: 'x'}, {avp: []}, {avp: {lab: 'x', bulle: 5}}, {avp: {lab: [], bulle: []}}]){
+      const d = base(); d.plans = cp(pl);
+      const ok = V.ecrirePos(d, 'avp', 'lab', 'B1', {auto: true}) === true && V.ecrirePos(d, 'avp', 'bulle', 'm1', {dx: 1, dy: 1}) === true;
+      if (!ok || !egal(d.plans, {avp: {lab: {B1: {auto: true}}, bulle: {m1: {dx: 1, dy: 1}}}})) ko.push(court(pl) + ' : ' + court(d.plans));
+      const g = base(); g.plans = cp(pl);
+      if (V.ecrirePos(g, 'edl', 'lab', 'R1', {dx: 1, dy: 1}) !== true || !egal(g.plans, {avp: {lab: {R1: {auto: true}}}})) ko.push('gel, ' + court(pl) + ' : ' + court(g.plans));
+    }
+    const d = base(); d.plans = {avp: {lab: {ZZ: {auto: true}, R1: {auto: true}}, bulle: {zz: {auto: true}}}};
+    const j = JSON.stringify(d);
+    if (V.ecrirePos(d, 'avp', 'lab', 'R1', {dx: 'x'}) !== false || JSON.stringify(d) !== j) ko.push('un refus fait le ménage');
+    if (V.ecrirePos(d, 'avp', 'echelle', null, 500) !== true || !egal(d.plans, {avp: {lab: {R1: {auto: true}}, bulle: {zz: {auto: true}}, echelle: 500}})) ko.push('ménage ' + court(d.plans));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) h. menagePlans : conteneurs invalides ôtés, id absents ôtés de lab (les bulles restent), conteneurs vides ôtés, clés inconnues et valeurs invalides gardées ; supprimerElement fait le ménage', () => {
+    const ko = [], m = pl => { const d = base(); if (pl !== undefined) d.plans = cp(pl); V.menagePlans(d); return d; };
+    ['x', 5, null, [], {}, {avp: 'x'}, {avp: []}, {avp: {}}, {avp: {lab: 'x'}}, {avp: {lab: [], bulle: 5}}, {avp: {lab: {}, bulle: {}}}, {avp: {lab: {ZZ: {auto: true}}}}]
+      .forEach(pl => { const d = m(pl); if ('plans' in d) ko.push(court(pl) + ' → ' + court(d.plans)); });
+    const garde = (pl, att) => { const d = m(pl); if (!egal(d.plans, att)) ko.push(court(pl) + ' → ' + court(d.plans)); };
+    garde({avp: {lab: {R1: {auto: true}, ZZ: {auto: true}}, bulle: {zz: {auto: true}}}}, {avp: {lab: {R1: {auto: true}}, bulle: {zz: {auto: true}}}});
+    garde({avp: {lab: {R1: 'x', B1: {dx: NaN}}, autre: 1}, v: 2}, {avp: {lab: {R1: 'x', B1: {dx: NaN}}, autre: 1}, v: 2});
+    garde({avp: {}, autre: 1}, {autre: 1});
+    garde({avp: {echelle: 'x', lab: {ZZ: {off: true}}}}, {avp: {echelle: 'x'}});
+    if ('plans' in m()) ko.push('doc.plans créé');
+    const s = base(); s.plans = {avp: {lab: {R1: {auto: true}, B1: {off: true}, W: {auto: true}}, bulle: {m1: {dx: 1, dy: 1}}}};
+    V.ops.supprimerElement(s, 'R1'); V.ops.supprimerElement(s, 'W');
+    if (!egal(s.plans, {avp: {lab: {B1: {off: true}}, bulle: {m1: {dx: 1, dy: 1}}}})) ko.push('supprimerElement ' + court(s.plans));
+    const s2 = base(); s2.plans = {avp: {lab: {R1: {auto: true}}}}; V.ops.supprimerElement(s2, 'R1');
+    if ('plans' in s2) ko.push('supprimerElement, dernière entrée ' + court(s2.plans));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) h. reporterProjet : au statut « Projet », la valeur propre passe dans e.lab (auto → null, off, Pos copiée, invalide ignorée), puis l\'entrée est ôtée ; hors du statut « Projet », rien ne change', () => {
+    const ko = [], labs = d => P2(d).lab || {};
+    const r = (id, v) => { const d = base(), e = el(d, id); e.lab = {dx: 9, dy: 9}; d.plans = {avp: {lab: {[id]: v}, bulle: {m1: {auto: true}}}}; V.reporterProjet(d, e); return {d, e}; };
+    let t = r('L7', {auto: true}); if (t.e.lab !== null || 'L7' in labs(t.d) || !egal(t.d.plans, {avp: {bulle: {m1: {auto: true}}}})) ko.push('auto ' + court([t.e.lab, t.d.plans]));
+    t = r('L7', {off: true}); if (!egal(t.e.lab, {off: true}) || 'L7' in labs(t.d)) ko.push('off ' + court(t.e.lab));
+    const v = {dx: 1, dy: 2, E: 200, main: true}; t = r('L7', v);
+    if (!egal(t.e.lab, v) || t.e.lab === v || 'L7' in labs(t.d)) ko.push('Pos ' + court(t.e.lab));
+    t = r('L7', {dx: 'x'}); if (!egal(t.e.lab, {dx: 9, dy: 9}) || 'L7' in labs(t.d)) ko.push('invalide ' + court([t.e.lab, t.d.plans]));
+    t = r('R1', v); if (!egal(t.e.lab, {dx: 9, dy: 9}) || !egal(labs(t.d).R1, v)) ko.push('hors du statut « Projet » ' + court([t.e.lab, t.d.plans]));
+    const u = base(), l7 = el(u, 'L7'); l7.lab = {dx: 9, dy: 9}; V.reporterProjet(u, l7);
+    if (!egal(l7.lab, {dx: 9, dy: 9}) || 'plans' in u) ko.push('sans entrée ' + court([l7.lab, u.plans]));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) h. tournerPlans : e.decal et les Pos main, ecart ou de texte tournent (1e-9) ; Pos d\'office d\'un tracé → auto à chaque appel ; symbole, auto, off, invalides et id absents inchangés ; bulles propres tournées ; sans rotation, seules les Pos d\'office des tracés changent', () => {
+    const ko = [], r0 = 0.5, r1 = 0.5 + Math.PI / 12;
+    const tourne = v => { const w = V.depuisPlan(v.dx, v.dy, r0), q = V.versPlan(w.x, w.y, r1); return Object.assign({}, v, {dx: q.x, dy: q.y}); };
+    const prep = () => { const d = base(); el(d, 'X1').decal = {dx: 1, dy: 2, E: 100};
+      d.plans = {avp: {lab: {R1: {dx: 1, dy: 1, main: true}, B1: {dx: 2, dy: 0, ecart: true}, De: {dx: 1, dy: 0, E: 200}, L3: {dx: 0, dy: 1, E: 200}, C1: {dx: 1, dy: 1, main: true},
+        X1: {dx: -1, dy: 1}, Ev: {auto: true}, Rp: {off: true}, Fs: {dx: 'x'}, ZZ: {dx: 1, dy: 1, main: true}},
+        bulle: {m1: {dx: 1, dy: 2}, 'ep-eu:De': {auto: true}, k3: {dx: NaN, dy: 1}}, echelle: 500}};
+      return d; };
+    const d = prep(), a = cp(d.plans.avp);
+    V.tournerPlans(d, r0, r1, V.indexDoc(d));
+    const att = {lab: {R1: tourne(a.lab.R1), B1: tourne(a.lab.B1), De: a.lab.De, L3: {auto: true}, C1: tourne(a.lab.C1), X1: tourne(a.lab.X1), Ev: a.lab.Ev, Rp: a.lab.Rp, Fs: a.lab.Fs, ZZ: a.lab.ZZ},
+      bulle: {m1: tourne(a.bulle.m1), 'ep-eu:De': {auto: true}, k3: a.bulle.k3}, echelle: 500};
+    Object.keys(att.lab).forEach(k => { if (!egal(P2(d).lab[k], att.lab[k])) ko.push(k + ' ' + court(P2(d).lab[k]) + ' au lieu de ' + court(att.lab[k])); });
+    if (!egal(P2(d).bulle, att.bulle) || P2(d).echelle !== 500) ko.push('bulles ' + court(P2(d).bulle));
+    if (!egal(el(d, 'X1').decal, tourne({dx: 1, dy: 2, E: 100}))) ko.push('e.decal ' + court(el(d, 'X1').decal));
+    const s = prep(), s0 = cp(s.plans); V.tournerPlans(s, r0, r0, V.indexDoc(s)); s0.avp.lab.L3 = {auto: true};
+    if (!egal(s.plans, s0) || !egal(el(s, 'X1').decal, {dx: 1, dy: 2, E: 100})) ko.push('sans rotation ' + court(s.plans.avp.lab));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) h. reposerPropre : une valeur propre autre que off et auto devient auto (main comprise) ; aucune entrée créée', () => {
+    const d = base(); d.plans = {avp: {lab: {R1: {dx: 1, dy: 1, main: true}, B1: {off: true}, De: {auto: true}, Ev: {dx: 2, dy: 2}}}};
+    ['R1', 'B1', 'De', 'Ev', 'W'].forEach(id => V.reposerPropre(d, id));
+    return [egal(d.plans, {avp: {lab: {R1: {auto: true}, B1: {off: true}, De: {auto: true}, Ev: {auto: true}}}}), court(d.plans)];
+  });
+
+  ctrl('(h) i. DXF d\'un texte décalé : point d\'insertion décalé de depuisPlan(decalLab(decal, Ech), rot), aux unités et à l\'origine près', () => {
+    const d = base(); Object.assign(d, {u: 2, origine: {x: 100, y: 50}}); el(d, 'X1').decal = {dx: 3, dy: -2, E: 100};
+    const ins = x => { const t = RD.dxf(x).ents.find(q => q.type === 'TEXT' && q.c['1'] === 'Jardin fictif'); return t && t.a; };
+    const s = copie(d); delete el(s, 'X1').decal;
+    const p1 = ins(d), p0 = ins(s), dl = V.decalLab(el(d, 'X1').decal, 200), w = V.depuisPlan(dl.dx, dl.dy, d.rot);
+    const ok = p1 && p0 && Math.abs(p0.x - 100.5) < 1e-4 && Math.abs(p0.y - 55) < 1e-4 && Math.abs(p1.x - p0.x - w.x / 2) < 1e-4 && Math.abs(p1.y - p0.y - w.y / 2) < 1e-4;
+    return [!!ok, court([p1, p0, w])];
+  });
+
+  ctrl('(h) i. garde (passe aussi avant m169) : exportJson garde doc.plans et e.decal (copies profondes) ; le DXF ne lit ni doc.plans ni un e.decal invalide', () => {
+    const ko = [], d = base();
+    d.plans = {avp: {lab: {R1: {dx: 1, dy: 1, main: true}}, bulle: {m1: {auto: true}}, echelle: 500}}; el(d, 'X1').decal = {dx: 3, dy: -2, E: 100};
+    const j = V.exportJson(d), jx = j.el.find(e => e.id === 'X1');
+    if (!egal(j.plans, d.plans) || j.plans === d.plans || j.plans.avp.lab.R1 === d.plans.avp.lab.R1 || !egal(jx.decal, el(d, 'X1').decal) || jx.decal === el(d, 'X1').decal) ko.push('exportJson ' + court(j.plans));
+    const t = base(), ref = Buffer.from(V.ecrireDxf(copie(t))).toString('latin1');
+    const p = copie(t); p.plans = {avp: {lab: {R1: {dx: 1, dy: 1, main: true}, X1: {dx: 2, dy: 2}}, bulle: {m1: {dx: 3, dy: 3}}, echelle: 500}};
+    const q = cp(t); el(q, 'X1').decal = {dx: NaN, dy: 1};
+    [p, q].forEach((x, i) => { if (Buffer.from(V.ecrireDxf(cp(x))).toString('latin1') !== ref) ko.push(['doc.plans', 'e.decal invalide'][i] + ' change le DXF'); });
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(h) j. dansCadrePage : idempotente à 1e-6 sur toute la page (grille d\'un mm ; boîtes de 4 × 2, 30 × 6, 60 × 12 mm et bulle) ; même résultat que le dansCadre de pdfPlan pour une étiquette placée à la main sur la rose du nord', () => {
+    /* cadre et zones réservées de pdfPlan au 1/200 (zonesReservees ; barreEchelle : 5 m, soit 25 mm) */
+    const F = {x: 7, y: 7, w: 205, h: 192}, Lp = 25, ko = [];
+    const reserve = [[F.x + F.w - 22, F.y + 1, F.x + F.w, F.y + 23], [F.x + 4, F.y + F.h - 14, F.x + Lp + 38, F.y + F.h - 4]];
+    let n = 0, nk = 0;
+    for (const [w, h] of [[4, 2], [30, 6], [60, 12], [2 * 2.1 + .6, 2 * 2.1 + .6]]){
+      for (let x = 0; x <= 297; x++) for (let y = 0; y <= 210; y++){
+        const q = V.dansCadrePage(F, reserve, x, y, w, h), q2 = V.dansCadrePage(F, reserve, q.x, q.y, w, h); n++;
+        if (!(Math.abs(q2.x - q.x) <= 1e-6 && Math.abs(q2.y - q.y) <= 1e-6)){ nk++; if (ko.length < 3) ko.push('non idempotente en ' + x + ', ' + y + ' (boîte ' + w + ' × ' + h + ') : ' + court([q.x, q.y]) + ' puis ' + court([q2.x, q2.y])); }
+      }
+    }
+    if (nk) ko.push(nk + ' points non idempotents');
+    const p = plan([['Hn', 'regard', 15, 10, {etiq: 'Regard N fictif'}], ['Hs', 'regard', -15, -10]], x => lab(x, 'Hn', {dx: 3.1, dy: 7, main: true}));
+    const m = p.rel.marques[p.i('etiq', 'Hn')];
+    if (!m) ko.push('pas de marque pour Hn');
+    else {
+      const c0 = {x: m.A.x + 3.1 / M, y: m.A.y - 7 / M}, c = V.dansCadrePage(F, reserve, c0.x, c0.y, m.w, m.h), z = reserve[0];
+      const surRose = c0.x + m.w / 2 > z[0] && c0.x - m.w / 2 < z[2] && c0.y + m.h / 2 > z[1] && c0.y - m.h / 2 < z[3];
+      if (!surRose || Math.abs(c.x - m.cx) > 1e-9 || Math.abs(c.y - m.cy) > 1e-9 || Math.hypot(c.x - c0.x, c.y - c0.y) < .5) ko.push('rose : ' + court([c0, c, [m.cx, m.cy]]));
+    }
+    return [!ko.length, n + ' points' + (ko.length ? ' ; ' + ko.join(' ; ') : '')];
+  });
+
+  /* ---------- (i) P2, déplacer (m170 ; A11, A12, A15 et A23 de la conception de l'aperçu ; M1 et M4 de la relecture de m169) ----------
+     Au lâcher, placeLachee rend la place de la marque, ramenée dans le cadre et hors des zones réservées (dansCadrePage, comme pdfPlan), et la
+     position à écrire {dx, dy, E, main: true} ; ecrirePos l'écrit sur le plan montré. M1 : une échelle propre se lit de 0 à 100 000
+     (echelleOk). M4 : une position propre se lit sous une forme stricte (lirePropre). rejouerPage : sauf (tout sauf une marque) et seul. */
+  /* cadre de dessin de pdfPlan (cadrePlan) et zones réservées à l'échelle Ech (zonesReservees ; barreEchelle) */
+  const Fp = {x: 7, y: 7, w: 205, h: 192};
+  const barreMm = Ech => { const m = Ech / 1000; let L = 1; [1, 2, 5, 10, 20, 50, 100].forEach(v => { if (v / m <= 45) L = v; }); return L / m; };
+  const reserveDe = Ech => [[Fp.x + Fp.w - 22, Fp.y + 1, Fp.x + Fp.w, Fp.y + 23], [Fp.x + 4, Fp.y + Fp.h - 14, Fp.x + barreMm(Ech) + 38, Fp.y + Fp.h - 4]];
+  const tailleDe = q => q.k === 'bulle' ? {w: 2 * q.r + 0.6, h: 2 * q.r + 0.6} : {w: q.w, h: q.h};
+  /* boîte w × h centrée en r : dans le cadre (1 mm de marge) et hors des zones réservées */
+  const boiteOk = (r, t, Ech) => r.x - t.w / 2 >= Fp.x + 1 - 1e-6 && r.x + t.w / 2 <= Fp.x + Fp.w - 1 + 1e-6 && r.y - t.h / 2 >= Fp.y + 1 - 1e-6 && r.y + t.h / 2 <= Fp.y + Fp.h - 1 + 1e-6
+    && reserveDe(Ech).every(z => r.x + t.w / 2 <= z[0] + 1e-6 || r.x - t.w / 2 >= z[2] - 1e-6 || r.y + t.h / 2 <= z[1] + 1e-6 || r.y - t.h / 2 >= z[3] - 1e-6);
+  const dansFp = A => A.x >= Fp.x && A.x <= Fp.x + Fp.w && A.y >= Fp.y && A.y <= Fp.y + Fp.h;
+  /* lâchers : centre voulu de la marque sur la page (mm) */
+  const cX = Fp.x + Fp.w / 2, cY = Fp.y + Fp.h / 2;
+  const LACHERS = [['au milieu', cX, cY], ['à 0,5 mm du bord gauche', Fp.x + 0.5, cY], ['à 0,5 mm du bord droit', Fp.x + Fp.w - 0.5, cY],
+    ['à 0,5 mm du bord haut', cX, Fp.y + 0.5], ['à 0,5 mm du bord bas', cX, Fp.y + Fp.h - 0.5], ['au-delà du bord gauche', -20, cY],
+    ['au-delà du bord droit', 330, cY], ['au-delà du bord haut', cX, -30], ['au-delà du bord bas', cX, 250],
+    ['sur la rose du nord', Fp.x + Fp.w - 11, Fp.y + 12], ['sur l\'échelle graphique', Fp.x + 25, Fp.y + Fp.h - 9]];
+  /* sortes : nom, genre de la marque, id (ou clé de la bulle), sorte d'écriture, plans où elle est */
+  const SORTES = [['étiquette de symbole (R1)', 'etiq', 'R1', 'lab', ['edl', 'avp']], ['étiquette de tracé (L3)', 'etiq', 'L3', 'lab', ['edl', 'avp']],
+    ['collecteur dont l\'ancre est hors du cadre (C1)', 'etiq', 'C1', 'lab', ['edl', 'avp']], ['étiquette commune, par son porteur (W)', 'etiq', 'W', 'lab', ['edl', 'avp']],
+    ['texte (X1)', 'tx', 'X1', 'lab', ['edl', 'avp']], ['bulle (m1)', 'bulle', 'm1', 'bulle', ['edl', 'avp']], ['élément « Projet » (L7)', 'etiq', 'L7', 'lab', ['avp']]];
+  /* croquis de base, avec une étiquette commune (Ev réuni à W) et une étiquette sur le tracé projeté L7 ; dossier à projet */
+  const baseI = () => { const d = base(); el(d, 'Ev').p.etiqAvec = 'W'; el(d, 'L7').p.etiq = 'Tuyau projet fictif'; return d; };
+
+  ctrl('(i) a. placeLachee et ecrirePos : chaque sorte (symbole, tracé, collecteur dont l\'ancre est hors du cadre, étiquette commune par son porteur, texte, bulle, élément « Projet ») lâchée au milieu, à 0,5 mm de chaque bord, au-delà de chacun, sur la rose du nord ou sur l\'échelle graphique s\'imprime à la place rendue (1e-3 mm), sur l\'état des lieux et sur l\'avant-projet d\'un dossier à projet ; boîte dans le cadre, hors des zones réservées ; position {dx, dy, E, main: true}', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c && ko.length < 8) ko.push(quoi); };
+    let n = 0;
+    vrai(egal(V.cadrePlan(), Fp), 'cadrePlan ' + court(V.cadrePlan()));
+    for (const mode of ['edl', 'avp']){
+      for (const [nomL, X, Y] of LACHERS){
+        const d = baseI(), r0 = releve(d, mode), Ech = V.echellePlan(d, mode), m = Ech / 1000, att = [];
+        vrai(!mq(r0, 'etiq', 'Ev'), mode + ' : Ev garde son étiquette (pas d\'étiquette commune)');
+        for (const [nomS, k, id, sorte, modes] of SORTES){
+          if (modes.indexOf(mode) < 0) continue;
+          const q = mq(r0, k, id), nom = mode + ', ' + nomS + ', ' + nomL;
+          if (!q){ vrai(false, nom + ' : pas de marque'); continue; }
+          if (id === 'C1') vrai(!dansFp(q.A), mode + ' : l\'ancre de C1 est dans le cadre');
+          const r = V.placeLachee(q, X, Y, Ech), t = tailleDe(q);
+          vrai(boiteOk(r, t, Ech), nom + ' : boîte ' + court([r.x, r.y, t.w, t.h]));
+          vrai(Object.keys(r.v).sort().join() === 'E,dx,dy,main' && r.v.E === Ech && r.v.main === true && Math.abs(r.v.dx - (r.x - q.A.x) * m) <= 1e-9
+            && Math.abs(r.v.dy - (q.A.y - r.y) * m) <= 1e-9, nom + ' : position ' + court(r.v));
+          vrai(V.ecrirePos(d, mode, sorte, id, r.v) === true, nom + ' : écriture refusée');
+          att.push([nom, k, id, r]);
+        }
+        const r1 = releve(d, mode);
+        att.forEach(([nom, k, id, r]) => { n++; const q = mq(r1, k, id); vrai(pres(q, r), nom + ' : imprimée en ' + court(q && [q.cx, q.cy]) + ' au lieu de ' + court([r.x, r.y])); });
+        vrai(!(P2(d).lab && 'L7' in P2(d).lab), mode + ', ' + nomL + ' : L7 dans doc.plans');
+      }
+    }
+    return [!ko.length && n === 2 * LACHERS.length * SORTES.length - LACHERS.length, n + ' lâchers' + (ko.length ? ' ; ' + ko.join(' ; ') : '')];
+  });
+
+  ctrl('(i) b. plans indépendants : un lâcher sur l\'avant-projet laisse les ordres de l\'état des lieux identiques ; un lâcher sur l\'état des lieux laisse les marques de l\'avant-projet à leur place (1e-9 : gel) ; sans projet, aucun doc.plans', () => {
+    const ko = [], lacher = (d, mode) => { const rel = releve(d, mode), Ech = V.echellePlan(d, mode); let n = 0;
+      SORTES.forEach(([nomS, k, id, sorte, modes]) => { const q = mq(rel, k, id); if (modes.indexOf(mode) < 0 || !q) return;
+        if (V.ecrirePos(d, mode, sorte, id, V.placeLachee(q, q.cx + 12, q.cy - 9, Ech).v)) n++; else ko.push(mode + ', ' + nomS + ' : écriture refusée'); });
+      return n; };
+    const cleM = q => q.k + ':' + (q.k === 'bulle' ? q.cle : q.id);
+    const d = baseI(), e0 = ordres(releve(d, 'edl')), na = lacher(d, 'avp'), dif = ecartOrdres(ordres(releve(d, 'edl')), e0);
+    if (na !== SORTES.length || dif) ko.push('lâcher sur l\'avant-projet (' + na + ') : état des lieux changé : ' + dif);
+    const g = baseI(), a0 = releve(g, 'avp').marques.filter(q => /^(etiq|tx|bulle)$/.test(q.k)), ne = lacher(g, 'edl');
+    const a1 = new Map(releve(g, 'avp').marques.filter(q => /^(etiq|tx|bulle)$/.test(q.k)).map(q => [cleM(q), q]));
+    a0.forEach(q => { const r = a1.get(cleM(q)); if (!r || Math.abs(r.cx - q.cx) > 1e-9 || Math.abs(r.cy - q.cy) > 1e-9) ko.push('avant-projet, ' + cleM(q) + ' : ' + court(r && [r.cx, r.cy]) + ' au lieu de ' + court([q.cx, q.cy])); });
+    if (ne !== SORTES.length - 1 || a1.size !== a0.length) ko.push('lâcher sur l\'état des lieux : ' + ne + ' écrits, ' + a1.size + ' marques au lieu de ' + a0.length);
+    const s = sansProjet(baseI()), ns = lacher(s, 'edl');
+    if (ns !== SORTES.length - 1 || 'plans' in s) ko.push('sans projet : ' + ns + ' écrits, doc.plans ' + court(s.plans));
+    return [!ko.length, a0.length + ' marques de l\'avant-projet' + (ko.length ? ' ; ' + ko.slice(0, 6).join(' ; ') : '')];
+  });
+
+  ctrl('(i) c. idempotence : placeLachee rend sa place quand on y lâche (1e-6) ; un second lâcher au même point ne change pas le dossier (JSON)', () => {
+    const ko = [];
+    let n = 0;
+    for (const mode of ['edl', 'avp']) for (const [nomL, X, Y] of LACHERS){
+      const d = baseI(), r0 = releve(d, mode), Ech = V.echellePlan(d, mode), faits = [];
+      SORTES.forEach(([nomS, k, id, sorte, modes]) => {
+        const q = mq(r0, k, id); if (modes.indexOf(mode) < 0 || !q) return;
+        const r = V.placeLachee(q, X, Y, Ech), r2 = V.placeLachee(q, r.x, r.y, Ech); n++;
+        if (Math.abs(r2.x - r.x) > 1e-6 || Math.abs(r2.y - r.y) > 1e-6) ko.push(mode + ', ' + nomS + ', ' + nomL + ' : ' + court([r.x, r.y]) + ' puis ' + court([r2.x, r2.y]));
+        V.ecrirePos(d, mode, sorte, id, r.v); faits.push([nomS, k, id, sorte]);
+      });
+      const s1 = JSON.stringify(d), r1 = releve(d, mode);
+      faits.forEach(([nomS, k, id, sorte]) => { const q = mq(r1, k, id); if (q) V.ecrirePos(d, mode, sorte, id, V.placeLachee(q, X, Y, Ech).v); });
+      if (JSON.stringify(d) !== s1) ko.push(mode + ', ' + nomL + ' : le second lâcher change le dossier');
+    }
+    return [!ko.length && n > 0, n + ' places' + (ko.length ? ' ; ' + ko.slice(0, 6).join(' ; ') : '')];
+  });
+
+  ctrl('(i) d. échelle : une étiquette et une bulle lâchées au 1/200, imprimées au 1/500, gardent leur écart sur le papier (1e-3 mm)', () => {
+    const d = sansProjet(baseI()), r0 = releve(d, 'edl'), ko = [], ec = {}, vus = [];
+    [['etiq', 'R1', 'lab'], ['bulle', 'm1', 'bulle']].forEach(([k, id, sorte]) => {
+      const q = mq(r0, k, id), r = V.placeLachee(q, q.A.x + 9, q.A.y - 7, 200);
+      ec[id] = [r.x - q.A.x, r.y - q.A.y]; if (!V.ecrirePos(d, 'edl', sorte, id, r.v)) ko.push(id + ' : écriture refusée');
+    });
+    d.echelle = 500;
+    const r1 = releve(d, 'edl');
+    [['etiq', 'R1'], ['bulle', 'm1']].forEach(([k, id]) => {
+      const q = mq(r1, k, id), e = q ? [q.cx - q.A.x, q.cy - q.A.y] : null; vus.push(id + ' ' + court(e && e.map(v => +v.toFixed(4))));
+      if (!e || Math.abs(e[0] - ec[id][0]) > 1e-3 || Math.abs(e[1] - ec[id][1]) > 1e-3) ko.push(id + ' : écart ' + court(e) + ' au lieu de ' + court(ec[id]));
+    });
+    return [!ko.length && texteDe(r1, /chelle 1\/500\b/), vus.join(', ') + (ko.length ? ' ; ' + ko.join(' ; ') : '')];
+  });
+
+  ctrl('(i) e. M1 de m170 : echelleOk (vrai de 0 à 100 000) ; dossier au 1/30 sans échelle propre, échelle de l\'état des lieux écrite au 1/200 : l\'avant-projet gelé reste au 1/30 ; une échelle propre lisible n\'est pas regelée ; une échelle propre illisible fait suivre le dossier ; gel d\'une échelle du dossier illisible : Auto', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c) ko.push(quoi); };
+    [[0, true], [30, true], [200, true], [100000, true], [-1, false], [100001, false], [NaN, false], [Infinity, false], ['200', false], [null, false], [undefined, false]]
+      .forEach(([v, a]) => vrai(V.echelleOk(v) === a, 'echelleOk(' + String(v) + ')'));
+    const d = baseI(); d.echelle = 30; delete d.plans;
+    vrai(V.ecrirePos(d, 'edl', 'echelle', null, 200) === true, 'écriture refusée');
+    vrai(V.echellePlan(d, 'avp') === 30 && P2(d).echelle === 30 && V.echellePlan(d, 'edl') === 200 && texteDe(releve(d, 'avp'), /chelle 1\/30\b/),
+      'gel : avant-projet 1/' + V.echellePlan(d, 'avp') + ', propre ' + P2(d).echelle + ', état des lieux 1/' + V.echellePlan(d, 'edl'));
+    const g = baseI(); g.echelle = 250; g.plans = {avp: {echelle: 30}};
+    vrai(V.ecrirePos(g, 'edl', 'echelle', null, 200) === true && P2(g).echelle === 30 && V.echellePlan(g, 'avp') === 30, 'propre 30 regelée : ' + P2(g).echelle);
+    ['200', -5, NaN, 100001, null, {}].forEach(v => { const x = baseI(); x.echelle = 250; x.plans = {avp: {echelle: v}}; vrai(V.echellePlan(x, 'avp') === 250, 'propre ' + String(JSON.stringify(v)) + ' : 1/' + V.echellePlan(x, 'avp')); });
+    const z = baseI(); z.echelle = 200000; delete z.plans;
+    vrai(V.ecrirePos(z, 'edl', 'echelle', null, 200) === true && P2(z).echelle === 0, 'dossier au 1/200 000 : propre ' + P2(z).echelle);
+    return [!ko.length, ko.slice(0, 6).join(' ; ')];
+  });
+
+  ctrl('(i) f. M4 de m170 : lirePropre et propreAvp (forme stricte, copie neuve) ; off propre d\'un texte ou d\'une bulle : l\'état des lieux ; ecrirePos écrit la forme propre (off refusé pour un texte ou une bulle) ; gel sous la même forme, l\'avant-projet gelé imprimé où il l\'était (1e-9) ; l\'état des lieux lit e.lab tel quel', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c) ko.push(quoi); }, js = v => String(JSON.stringify(v));
+    const cas = [[{auto: true, dx: 1, dy: 2}, {auto: true}], [{off: true, dx: 1, dy: 2}, {off: true}], [{off: 1}, undefined],
+      [{dx: 1, dy: 2, E: 200, main: 1, ecart: 'oui', z: 9}, {dx: 1, dy: 2, E: 200}], [{dx: 1, dy: 2, E: '200', main: true, ecart: true}, {dx: 1, dy: 2, main: true, ecart: true}],
+      [{dx: 1, dy: 2, E: NaN}, {dx: 1, dy: 2}], [{auto: 1, dx: 1, dy: 2}, {dx: 1, dy: 2}], [null, undefined], ['x', undefined], [[1, 2], undefined], [{dx: 1}, undefined]];
+    cas.forEach(([v, att]) => { const r = V.lirePropre(v); vrai(att === undefined ? r === undefined : egal(r, att) && r !== v, 'lirePropre(' + js(v) + ') : ' + js(r)); });
+    const d = baseI();
+    cas.forEach(([v, att]) => { d.plans = {avp: {lab: {R1: v}, bulle: {m1: v}}}; const a = V.propreAvp(d, 'lab', 'R1'), b = V.propreAvp(d, 'bulle', 'm1');
+      vrai(att === undefined ? a === undefined && b === undefined : egal(a, att) && egal(b, att) && a !== v, 'propreAvp(' + js(v) + ') : ' + js([a, b])); });
+    /* off propre d'un texte ou d'une bulle : comme absent (e.decal, a.bulle, lus tels quels) ; imprimés comme sans valeur propre */
+    const x1 = el(d, 'X1'), an = {cle: 'm1', bulle: {dx: 1.2, dy: 1.6}};
+    x1.decal = {dx: 1, dy: -1}; d.plans = {avp: {lab: {X1: {off: true}}, bulle: {m1: {off: true}}}};
+    vrai(V.decalPlan(d, x1, 'avp') === x1.decal && V.bullePlan(d, an, 'avp') === an.bulle, 'off propre : ' + js([V.decalPlan(d, x1, 'avp'), V.bullePlan(d, an, 'avp')]));
+    const d0 = copie(d); delete d0.plans;
+    const ra = releve(d, 'avp'), r0 = releve(d0, 'avp');
+    [['tx', 'X1'], ['bulle', 'm1']].forEach(([k, id]) => { const q = mq(ra, k, id), q0 = mq(r0, k, id);
+      vrai(!!q && !!q0 && Math.abs(q.cx - q0.cx) <= 1e-9 && Math.abs(q.cy - q0.cy) <= 1e-9, 'off propre de ' + id + ' imprimé en ' + court(q && [q.cx, q.cy]) + ' au lieu de ' + court(q0 && [q0.cx, q0.cy])); });
+    /* ecrirePos : la forme propre, sur les deux plans */
+    const w = baseI(); delete w.plans;
+    vrai(V.ecrirePos(w, 'avp', 'lab', 'R1', {dx: 1, dy: 2, E: 200, main: 1, ecart: 'oui', z: 9}) && egal(P2(w).lab.R1, {dx: 1, dy: 2, E: 200}), 'avant-projet : ' + js(P2(w).lab));
+    vrai(V.ecrirePos(w, 'avp', 'lab', 'R1', {off: true, dx: 1, dy: 2}) && egal(P2(w).lab.R1, {off: true}), 'off : ' + js(P2(w).lab));
+    vrai(V.ecrirePos(w, 'avp', 'lab', 'R1', {auto: true, dx: 1, dy: 2}) && egal(P2(w).lab.R1, {auto: true}), 'auto : ' + js(P2(w).lab));
+    vrai(V.ecrirePos(w, 'avp', 'bulle', 'm1', {dx: 1, dy: 2, main: true, ecart: 1, q: 3}) && egal(P2(w).bulle.m1, {dx: 1, dy: 2, main: true}), 'bulle : ' + js(P2(w).bulle));
+    vrai(V.ecrirePos(w, 'edl', 'lab', 'B1', {dx: 3, dy: 4, main: true, ecart: 1, q: 3}) && egal(el(w, 'B1').lab, {dx: 3, dy: 4, main: true}), 'état des lieux : ' + js(el(w, 'B1').lab));
+    vrai(V.ecrirePos(w, 'edl', 'lab', 'X1', {dx: 3, dy: 4, E: 200, q: 3}) && egal(el(w, 'X1').decal, {dx: 3, dy: 4, E: 200}), 'écart du texte : ' + js(el(w, 'X1').decal));
+    const s0 = JSON.stringify(w);
+    vrai([['avp', 'lab', 'X1', {off: true}], ['avp', 'bulle', 'm1', {off: true}], ['edl', 'lab', 'X1', {off: true}], ['edl', 'bulle', 'm1', {off: true}], ['avp', 'lab', 'R1', {off: 1}],
+      ['avp', 'lab', 'R1', {dx: 1}], ['edl', 'lab', 'R1', [1, 2]]].every(([mo, so, cl, v]) => V.ecrirePos(w, mo, so, cl, v) === false) && JSON.stringify(w) === s0, 'refus : dossier changé');
+    /* gel : la forme de l'état des lieux (main et ecart par leur vérité) ; l'avant-projet gelé s'imprime où il s'imprimait */
+    const g = baseI(); delete g.plans;
+    el(g, 'R1').lab = {dx: 1, dy: 2, main: 1, ecart: 0, q: 3}; el(g, 'B1').lab = {off: 1, dx: 1, dy: 2}; el(g, 'X1').decal = {dx: 1, dy: 1, z: 3};
+    g.anomManu[0].bulle = {dx: 1.2, dy: 1.6, E: 200, main: 'oui'};
+    const av = releve(g, 'avp'), ae = releve(g, 'edl');
+    vrai(st(ae, 'etiq', 'R1') === 'main' && !mq(ae, 'etiq', 'B1'), 'état des lieux : R1 ' + st(ae, 'etiq', 'R1') + ', B1 ' + (mq(ae, 'etiq', 'B1') ? 'imprimée' : 'masquée'));
+    [['lab', 'R1'], ['lab', 'B1'], ['lab', 'X1'], ['bulle', 'm1']].forEach(([so, cl]) => vrai(V.ecrirePos(g, 'edl', so, cl, {dx: 5, dy: 5}), 'gel de ' + cl + ' : écriture refusée'));
+    vrai(egal(P2(g).lab, {R1: {dx: 1, dy: 2, main: true}, B1: {off: true}, X1: {dx: 1, dy: 1}}) && egal(P2(g).bulle, {m1: {dx: 1.2, dy: 1.6, E: 200, main: true}}), 'gel : ' + js(P2(g)));
+    const ap = releve(g, 'avp');
+    [['etiq', 'R1'], ['tx', 'X1'], ['bulle', 'm1']].forEach(([k, id]) => { const q = mq(ap, k, id), q0 = mq(av, k, id);
+      vrai(!!q && !!q0 && Math.abs(q.cx - q0.cx) <= 1e-9 && Math.abs(q.cy - q0.cy) <= 1e-9 && q.statut === q0.statut, 'avant-projet gelé, ' + id + ' : ' + court(q && [q.cx, q.cy, q.statut]) + ' au lieu de ' + court(q0 && [q0.cx, q0.cy, q0.statut])); });
+    vrai(!mq(ap, 'etiq', 'B1'), 'avant-projet gelé : B1 imprimée');
+    /* off propre d'un texte et d'une bulle (fichier mal formé) : compté pour absent au gel aussi (M2 de la relecture de m170) ; la première
+       écriture sur l'état des lieux le remplace par ce que l'avant-projet montrait (e.decal, a.bulle), qui ne bouge pas */
+    const h = baseI(); h.plans = {avp: {lab: {X1: {off: true}}, bulle: {m1: {off: true}}}}; el(h, 'X1').decal = {dx: 1, dy: -1};
+    const hv = releve(h, 'avp');
+    vrai(V.ecrirePos(h, 'edl', 'lab', 'X1', {dx: 5, dy: -4, E: 200, main: true}) && V.ecrirePos(h, 'edl', 'bulle', 'm1', {dx: 5, dy: -4, E: 200, main: true}), 'off propre, gel : écriture refusée');
+    vrai(egal(P2(h).lab, {X1: {dx: 1, dy: -1}}) && egal(P2(h).bulle, {m1: {dx: 1.2, dy: 1.6}}), 'off propre, gel : ' + js(P2(h)));
+    const hp = releve(h, 'avp');
+    [['tx', 'X1'], ['bulle', 'm1']].forEach(([k, id]) => { const q = mq(hp, k, id), q0 = mq(hv, k, id);
+      vrai(!!q && !!q0 && Math.abs(q.cx - q0.cx) <= 1e-9 && Math.abs(q.cy - q0.cy) <= 1e-9, 'off propre de ' + id + ', gel : avant-projet en ' + court(q && [q.cx, q.cy]) + ' au lieu de ' + court(q0 && [q0.cx, q0.cy])); });
+    return [!ko.length, ko.slice(0, 6).join(' ; ')];
+  });
+
+  ctrl('(i) f. M4 de m170, suite (relecture de m170) : reporterProjet et tournerPlans lisent la valeur propre sous sa forme stricte (main: 1 et ecart: \'oui\' ne comptent pas) ; reporterProjet l\'écrit sous cette forme dans e.lab, que l\'avant-projet imprime comme avant le statut « Projet »', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c) ko.push(quoi); }, js = v => String(JSON.stringify(v));
+    /* reporterProjet : L3 passé au statut « Projet » ; sa valeur propre mal formée devient e.lab sous la forme stricte, sans champ étranger */
+    const d = base(); d.plans = {avp: {lab: {L3: {dx: 0.5, dy: 30, main: 1, ecart: 'oui', z: 9}}}};
+    const a0 = releve(d, 'avp'), e = el(d, 'L3'); e.p.st = 'projet';
+    V.reporterProjet(d, e);
+    vrai(egal(e.lab, {dx: 0.5, dy: 30}) && !('plans' in d), 'reporterProjet : e.lab ' + js(e.lab) + ', plans ' + js(d.plans));
+    const a1 = releve(d, 'avp'), q0 = mq(a0, 'etiq', 'L3'), q1 = mq(a1, 'etiq', 'L3');
+    vrai(!!q0 && !!q1 && Math.abs(q0.cx - q1.cx) <= 1e-9 && Math.abs(q0.cy - q1.cy) <= 1e-9 && q0.statut === q1.statut,
+      'reporterProjet, avant-projet : ' + court(q0 && [q0.cx, q0.cy, q0.statut]) + ' puis ' + court(q1 && [q1.cx, q1.cy, q1.statut]));
+    /* tournerPlans : ni main: 1 ni ecart: 'oui' ne font tourner une position ; celle d'un tracé est reposée d'office, celle d'un symbole reste */
+    const t = base(); t.plans = {avp: {lab: {L3: {dx: 0, dy: 1, main: 1}, R1: {dx: 1, dy: 1, ecart: 'oui'}}}};
+    V.tournerPlans(t, 0.5, 0.5 + Math.PI / 12, V.indexDoc(t));
+    vrai(egal(P2(t).lab.L3, {auto: true}) && egal(P2(t).lab.R1, {dx: 1, dy: 1, ecart: 'oui'}), 'tournerPlans : ' + js(P2(t).lab));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(i) g. rejouerPage, sauf et seul (faux contexte 2D de (c)) : les textes peints sont ceux du rendu complet moins ceux de la marque (sauf), ou ceux de la marque seuls (seul), aux mêmes départ, ligne de base, largeur, police et couleur ; sans option, les mêmes appels', () => {
+    const r = surReleveur(TEMOINS[3], true), pg = r.rel.pages[0], ko = [];
+    /* textes peints d'un rejeu : méthode, texte, transformation, police, couleur, épaisseur du halo ; et tout le journal */
+    const peints = vue => {
+      const f = fauxCtx(), L = []; let tr = null; V.rejouerPage(f.ctx, pg, vue);
+      f.j.forEach(c => { if (c.f === 'setTransform') tr = c.a; if (c.f === 'fillText' || c.f === 'strokeText')
+        L.push({f: c.f, t: c.a[0], tr, font: c.e.font, coul: c.f === 'fillText' ? c.e.fillStyle : c.e.strokeStyle, ep: c.f === 'strokeText' ? c.e.lineWidth : null}); });
+      return {L, j: f.j};
+    };
+    const tout = peints(VUE), mqL = [];
+    pg.ordres.forEach(o => { if (o.m === 'text') (o.lignes || []).forEach(l => { if (l.t) mqL.push(o.mq); }); });
+    if (mqL.length !== tout.L.length) return [false, mqL.length + ' lignes notées, ' + tout.L.length + ' peintes'];
+    const meme = (a, b) => a.f === b.f && a.t === b.t && egal(a.tr, b.tr) && a.font === b.font && a.coul === b.coul && a.ep === b.ep;
+    const liste = (A, B) => A.length === B.length && A.every((x, j) => meme(x, B[j]));
+    let n = 0;
+    r.rel.marques.forEach((m, i) => {
+      if (m.page !== 1 || !/^(etiq|tx|bulle)$/.test(m.k)) return;
+      const attS = tout.L.filter((x, j) => mqL[j] !== i), attO = tout.L.filter((x, j) => mqL[j] === i), nom = m.k + ' ' + (m.k === 'bulle' ? m.cle : m.id);
+      if (!attO.length){ ko.push(nom + ' : aucun texte'); return; }
+      const sauf = peints(Object.assign({}, VUE, {sauf: i})).L, seul = peints(Object.assign({}, VUE, {seul: i})).L; n++;
+      if (!liste(sauf, attS)) ko.push('sauf ' + nom + ' : ' + sauf.length + ' textes peints, ' + attS.length + ' attendus');
+      if (!liste(seul, attO)) ko.push('seul ' + nom + ' : ' + seul.length + ' textes peints, ' + attO.length + ' attendus');
+    });
+    const j0 = JSON.stringify(tout.j);
+    if (JSON.stringify(peints(Object.assign({}, VUE, {sauf: undefined, seul: undefined})).j) !== j0 || JSON.stringify(peints(Object.assign({}, VUE, {sauf: null, seul: null})).j) !== j0) ko.push('sans option : appels changés');
+    return [!ko.length && n >= 5, n + ' marques, ' + tout.L.length + ' textes' + (ko.length ? ' ; ' + ko.slice(0, 6).join(' ; ') : '')];
+  });
+
+  ctrl('(i) h. garde (passe aussi avant m170) : démonstration sans champ nouveau, plans de l\'état des lieux et de l\'avant-projet : ordres du releveur (avec marques) = ordres du vrai jsPDF (espion de (a)), ordre pour ordre', () => {
+    const msg = [];
+    for (const mode of ['edl', 'avp']){
+      const j = espion(() => V.pdfPlan(copie(demoF), FOND, {mode})), rel = V.releveurPdf(J0, {strict: true});
+      fige(() => V.pdfPlan(copie(demoF), FOND, {mode, cible: rel, marque: rel.marque}));
+      const e = ecartOrdres(rel.pages.map(g => g.ordres.map(o => ({m: o.m, a: o.a}))), j.pages);
+      if (e) return [false, mode + ' : ' + e];
+      msg.push(mode + ' ' + j.pages.map(g => g.length).join('+') + ' ordres');
+    }
+    return [!('plans' in demoF), msg.join(', ')];
+  });
+
+  /* ---------- (j) P2, feuille (m172 ; A7 de la conception de l'aperçu) ----------
+     pdfPlan note l'étiquette masquée d'un élément montré par une marque {k: 'masquee', id, txt}, sans ordres ni fermeture ; le releveur la
+     range dans rel.masquees, jamais dans rel.marques. La marque d'une bulle porte l'observation de son anomalie (obs). replacerEtiquettes
+     pose d'office, une à une dans l'ordre de doc.el, les étiquettes données ; heriteAvp, reprendreEdl et aReprendreEdl servent la feuille
+     sur l'avant-projet. */
+  const J = x => JSON.stringify(x);
+  /* appels de o.marque, notés tels quels (null compris), sur un releveur sans strict */
+  const appelsMarque = (d, mode) => { const L = []; fige(() => V.pdfPlan(copie(d), null, {mode, cible: V.releveurPdf(J0), marque(m){ L.push(m ? cp(m) : null); }})); return L; };
+
+  ctrl('(j) a. marques « masquee » (releveur strict) : une par étiquette masquée d\'un élément montré, avec son texte, dans l\'ordre de doc.el, dans rel.masquees et jamais dans rel.marques ; masquée dans le dossier : sur les deux plans ; par une valeur propre : sur l\'avant-projet seul ; aucune pour un texte, une bulle, un membre d\'une étiquette commune, un élément sans texte ou que le plan ne montre pas ; o.marque appelée une fois, sans null après ; rel.masquees vide sans masquée', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c && ko.length < 8) ko.push(quoi); };
+    /* Lb : masquée dans le dossier (construit) ; R1 : masquée en propre sur l'avant-projet ; L7 (« Projet ») : masquée, sur l'avant-projet
+       seul ; off sans effet : X1 (texte libre), m1 (bulle), Ev (membre de l'étiquette commune de W), L1 (tracé sans texte) */
+    const d = base(); el(d, 'Ev').p.etiqAvec = 'W'; el(d, 'L7').p.etiq = 'Tuyau projet fictif';
+    ['Ev', 'L1', 'L7', 'X1'].forEach(id => { el(d, id).lab = {off: true}; });
+    d.plans = {avp: {lab: {R1: {off: true}, X1: {off: true}}, bulle: {m1: {off: true}}}};
+    const ATT = {edl: ['Lb'], avp: ['R1', 'Lb', 'L7']};
+    for (const mode of ['edl', 'avp']){
+      const rel = releve(d, mode), an = V.analyser(d, mode), att = ATT[mode].map(id => id + '=' + V.texteEtiquette(el(d, id), an));
+      vrai(Array.isArray(rel.masquees) && rel.masquees.map(x => x.id + '=' + x.txt).join('|') === att.join('|'), mode + ' : rel.masquees ' + court(rel.masquees) + ', attendu ' + court(att));
+      vrai(rel.masquees.every(x => x.txt && J(Object.keys(x).sort()) === J(['id', 'txt'])), mode + ' : entrée de rel.masquees');
+      vrai(!rel.marques.some(m => m.k === 'masquee') && rel.masquees.every(x => !mq(rel, 'etiq', x.id)), mode + ' : marque « masquee » dans rel.marques');
+      vrai(!!mq(rel, 'tx', 'X1') && !!mq(rel, 'bulle', 'm1') && !!mq(rel, 'etiq', 'W') && (mode === 'avp' || !!mq(rel, 'etiq', 'R1')), mode + ' : texte, bulle, porteur ou R1 absent');
+      const L = appelsMarque(d, mode), M = L.filter(m => m && m.k === 'masquee');
+      vrai(M.map(m => m.id + '=' + m.txt).join('|') === att.join('|') && M.every(m => J(Object.keys(m).sort()) === J(['id', 'k', 'txt'])), mode + ' : appels « masquee » ' + court(M));
+      vrai(L.every((m, i) => !(m && m.k === 'masquee') || L[i + 1] !== null), mode + ' : o.marque(null) après une marque « masquee »');
+    }
+    const d0 = base(); el(d0, 'Lb').lab = null;
+    for (const mode of ['edl', 'avp']){ const r = releve(d0, mode); vrai(Array.isArray(r.masquees) && r.masquees.length === 0, mode + ' : sans masquée, rel.masquees ' + court(r.masquees)); }
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(j) b. marque d\'une bulle : obs, l\'observation de son anomalie (vide sans observation), sur les deux plans', () => {
+    const ko = [], d = base();
+    d.anomManu.push({id: 'm2', objId: 'R1', reseau: 'EU', obs: '', preco: '', nc: true, st: 'retenue'});
+    const obs = {}; V.anomaliesDoc(d, V.analyser(d, 'edl'), null, {telQuel: false}).forEach(a => { obs[a.cle] = String(a.obs || ''); });
+    let n = 0;
+    for (const mode of ['edl', 'avp']){
+      const B = releve(d, mode).marques.filter(m => m.k === 'bulle'), q = k => B.find(m => m.cle === k) || {};
+      B.forEach(m => { n++; if (m.obs !== obs[m.cle]) ko.push(mode + ' ' + m.cle + ' : ' + court(m.obs) + ' au lieu de ' + court(obs[m.cle])); });
+      if (q('m1').obs !== 'Anomalie fictive' || q('m2').obs !== '' || !B.some(m => !/^m\d$/.test(m.cle) && m.obs)) ko.push(mode + ' : ' + court(B.map(m => [m.cle, m.obs])));
+    }
+    return [!ko.length && n >= 6, n + ' bulles' + (ko.length ? ' ; ' + ko.slice(0, 6).join(' ; ') : '')];
+  });
+
+  /* pose séquentielle simulée (m172) : les étiquettes données (ordre de doc.el ; ni texte libre, ni membre, ni élément sans texte, ni
+     masquée) posées d'office, puis placées une à une par placerEtiquette, chacune voyant les places déjà écrites ; rend leurs ids */
+  const poseSimulee = (d, mode, ids) => {
+    const an = V.analyser(d, mode), E = V.echellePlan(d, mode), I = V.indexDoc(d);
+    const C = d.el.filter(e => ids.includes(e.id) && e.k !== 'tx' && !(V.labPlan(d, e, mode) || {}).off && V.texteEtiquette(e, an));
+    C.forEach(e => V.ecrirePos(d, mode, 'lab', e.id, {auto: true}));
+    C.forEach(e => { const p = V.placerEtiquette(d, an, e, E, I, null, mode); V.ecrirePos(d, mode, 'lab', e.id, p ? {dx: p.dx, dy: p.dy, E: p.E} : {auto: true}); });
+    return C.map(e => e.id);
+  };
+  /* valeur écrite pour l'étiquette d'id id sur le plan mode : e.lab à l'état des lieux et pour un « Projet », sinon la valeur propre */
+  const ecrite = (d, mode, id) => mode === 'edl' || el(d, id).p.st === 'projet' ? el(d, id).lab : (P2(d).lab || {})[id];
+  /* dossier de (j) c (à projet) : baseI (étiquette commune de W et Ev, L7 « Projet » étiqueté), R1 placée à la main, B1 par « Espacer », X1
+     décalé ; sur l'avant-projet, De placée à la main, Rp masquée et la bulle m1 placée ; Lb masquée (construit) */
+  const baseJ = () => { const d = baseI(); el(d, 'R1').lab = {dx: 3, dy: -2, main: true}; el(d, 'B1').lab = {dx: 1, dy: 1, ecart: true}; el(d, 'X1').decal = {dx: 1, dy: 1};
+    d.plans = {avp: {lab: {De: {dx: 2, dy: 2, main: true}, Rp: {off: true}}, bulle: {m1: {dx: 1, dy: -1, main: true}}}}; return d; };
+  /* ids des étiquettes imprimées en page 1 (marques « etiq »), comme « Replacer toutes » les donne */
+  const idsEtiq = (d, mode) => releve(d, mode).marques.filter(m => m.k === 'etiq' && m.page === 1).map(m => m.id);
+
+  ctrl('(j) c. replacerEtiquettes : égale à la pose séquentielle simulée (ordre de doc.el) ; valeurs {dx, dy, E}, sans main ni ecart ; masquées, textes, bulles et éléments hors d\'ids intacts ; état des lieux d\'un dossier à projet : gel par clé, PDF de l\'avant-projet inchangé ; avant-projet : état des lieux intact, « Projet » écrit dans e.lab ; ids inconnues ou en double ignorées ; mode invalide : 0 ; idempotente ; deux étiquettes posées d\'office qui se chevauchent ne se chevauchent plus', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c && ko.length < 10) ko.push(quoi); };
+    const HORS = {edl: ['X1', 'Ev', 'Lb'], avp: ['X1', 'Ev', 'Lb', 'Rp']};
+    for (const mode of ['edl', 'avp']){
+      const d = baseJ(), ids = idsEtiq(d, mode).concat(['X1', 'Ev', 'Lb', 'Rp', 'inconnu', 'R1', 'B1']), s = copie(d), av = copie(d);
+      const att = poseSimulee(s, mode, ids), n = V.replacerEtiquettes(d, mode, ids), E = V.echellePlan(d, mode);
+      vrai(n === att.length && J(d) === J(s), mode + ' : ' + n + ' candidats, ' + att.length + ' attendus' + (J(d) === J(s) ? '' : ' ; dossier autre que la pose simulée'));
+      vrai(att.length >= 6 && !att.some(id => HORS[mode].includes(id)), mode + ' : candidats ' + att.join());
+      att.forEach(id => { const v = ecrite(d, mode, id); vrai(v && J(Object.keys(v).sort()) === J(['E', 'dx', 'dy']) && Number.isFinite(v.dx) && Number.isFinite(v.dy) && v.E === E, mode + ' ' + id + ' : ' + court(v)); });
+      /* intacts : hors des candidats (masquées, textes, éléments hors d'ids), bulles, échelles */
+      const garde = x => J([x.el.filter(e => !att.includes(e.id)).map(e => [e.id, e.lab, e.decal]), Object.entries(P2(x).lab || {}).filter(([k]) => !att.includes(k)),
+        x.anomManu, x.decisions, x.echelle, P2(x).bulle, P2(x).echelle]);
+      vrai(garde(d) === garde(av), mode + ' : hors des candidats, quelque chose a changé');
+      if (mode === 'edl'){
+        /* gel par clé : chaque candidat sans valeur propre reçoit sur l'avant-projet ce que celui-ci montrait ; PDF de l'avant-projet inchangé */
+        const g = id => { const v0 = V.propreAvp(av, 'lab', id), l0 = el(av, id).lab; return v0 !== undefined ? v0 : l0 ? V.lirePropre(l0) : {auto: true}; };
+        att.forEach(id => vrai(egal(V.propreAvp(d, 'lab', id), g(id)), 'edl ' + id + ' : gel ' + court(V.propreAvp(d, 'lab', id)) + ', attendu ' + court(g(id))));
+        vrai(Object.keys(P2(d).lab || {}).sort().join() === [...new Set(Object.keys(P2(av).lab || {}).concat(att))].sort().join(), 'edl : clés gelées ' + Object.keys(P2(d).lab || {}).join());
+        const e = ecartOrdres(ordres(releve(av, 'avp')), ordres(releve(d, 'avp')));
+        vrai(!e, 'edl : PDF de l\'avant-projet changé : ' + e);
+      } else {
+        /* état des lieux intact ; L7 (« Projet ») écrit dans e.lab, sans valeur propre */
+        const edl = x => J(x.el.filter(e => (e.p || {}).st !== 'projet').map(e => [e.id, e.lab, e.decal]).concat([x.anomManu, x.decisions, x.echelle]));
+        vrai(edl(d) === edl(av), 'avp : état des lieux changé');
+        vrai(att.includes('L7') && J(Object.keys(el(d, 'L7').lab || {}).sort()) === J(['E', 'dx', 'dy']) && !Object.prototype.hasOwnProperty.call(P2(d).lab || {}, 'L7'), 'avp : L7 ' + court(el(d, 'L7').lab));
+      }
+    }
+    /* ids inconnues ou en double ignorées (ordre de doc.el) ; mode invalide : 0, rien de changé ; idempotente */
+    const a = baseJ(), b = baseJ(), na = V.replacerEtiquettes(a, 'edl', ['R1', 'R1', 'inconnu', 'B1', 'B1']), nb = V.replacerEtiquettes(b, 'edl', ['B1', 'R1']);
+    vrai(na === 2 && nb === 2 && J(a) === J(b), 'doublons ou inconnues : ' + na + ', ' + nb);
+    const c = baseJ(), c0 = J(c);
+    vrai(['x', undefined, null, 'EDL', ''].every(m => V.replacerEtiquettes(c, m, ['R1', 'B1']) === 0) && J(c) === c0, 'mode invalide');
+    for (const mode of ['edl', 'avp']){
+      const x = baseJ(), ids = idsEtiq(x, mode); V.replacerEtiquettes(x, mode, ids); const x1 = J(x), n2 = V.replacerEtiquettes(x, mode, ids);
+      vrai(J(x) === x1 && n2 > 0, mode + ' : non idempotente');
+    }
+    /* deux regards proches, étiquettes posées d'office qui se chevauchent : après, plus de chevauchement, toujours « Posée d'office » */
+    const deuxR = rep => {
+      const d = doc({o: [['A', 'regard', 0, 0, {etiq: 'Regard A fictif'}], ['B', 'regard', 0, 0.4, {etiq: 'Regard B fictif'}], ['Z', 'regard', -15, -10]]});
+      Object.assign(d, {echelle: 200, rot: 0}); lab(d, 'A', null); lab(d, 'B', null);
+      if (rep) V.replacerEtiquettes(d, 'edl', ['A', 'B']);
+      const rel = releve(d, 'edl'), c = V.chevauchementsPlan(rel), i = id => rel.marques.findIndex(m => m.k === 'etiq' && m.id === id);
+      return {n: c.paires.filter(x => (x.a === i('A') && x.b === i('B')) || (x.a === i('B') && x.b === i('A'))).length, st: [st(rel, 'etiq', 'A'), st(rel, 'etiq', 'B')].join()};
+    };
+    const p0 = deuxR(false), p1 = deuxR(true);
+    vrai(p0.n >= 1 && p1.n === 0 && p1.st === 'office,office', 'chevauchement : ' + p0.n + ' paire(s) avant, ' + p1.n + ' après (' + p1.st + ')');
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(j) d. heriteAvp (sans valeur propre, auto, off d\'une étiquette, d\'un texte ou d\'une bulle, position, valeur invalide, « Projet », absent, sorte inconnue ; pure), reprendreEdl (lab et bulle ôtés, échelle et e.lab d\'un « Projet » gardés ; false sans rien à reprendre), aReprendreEdl (pure)', () => {
+    const ko = [], vrai = (c, quoi) => { if (!c && ko.length < 10) ko.push(quoi); };
+    const d = baseI(), poser = plans => { if (plans === undefined) delete d.plans; else d.plans = copie(plans); };
+    const h = (plans, sorte, cle) => { poser(plans); const av = J(d), r = V.heriteAvp(d, sorte, cle); if (J(d) !== av) vrai(false, 'heriteAvp change le dossier'); return r; };
+    const A1 = {auto: true}, O1 = {off: true}, P1 = {dx: 1, dy: 1, main: true}, NV = {dx: 'x', dy: 0};
+    [[undefined, 'lab', 'R1', true], [{avp: {lab: {R1: A1}}}, 'lab', 'R1', false], [{avp: {lab: {R1: O1}}}, 'lab', 'R1', false],
+      [{avp: {lab: {R1: P1}}}, 'lab', 'R1', false], [{avp: {lab: {R1: NV}}}, 'lab', 'R1', true], [{avp: {bulle: {R1: A1}}}, 'lab', 'R1', true],
+      [undefined, 'lab', 'X1', true], [{avp: {lab: {X1: O1}}}, 'lab', 'X1', true], [{avp: {lab: {X1: A1}}}, 'lab', 'X1', false], [{avp: {lab: {X1: P1}}}, 'lab', 'X1', false],
+      [undefined, 'bulle', 'm1', true], [{avp: {bulle: {m1: O1}}}, 'bulle', 'm1', true], [{avp: {bulle: {m1: A1}}}, 'bulle', 'm1', false], [{avp: {bulle: {m1: P1}}}, 'bulle', 'm1', false],
+      [{avp: {bulle: {m1: NV}}}, 'bulle', 'm1', true], [undefined, 'lab', 'L7', false], [{avp: {lab: {L7: P1}}}, 'lab', 'L7', false], [undefined, 'lab', 'inconnu', false],
+      [undefined, 'echelle', 'R1', false], [undefined, 'x', 'R1', false], [{avp: {lab: {R1: A1}}}, 'bulle', 'R1', true]]
+      .forEach(([plans, sorte, cle, att]) => vrai(h(plans, sorte, cle) === att, 'heriteAvp(' + sorte + ', ' + cle + ') avec ' + court(plans) + ' : ' + att + ' attendu'));
+    /* reprendreEdl */
+    const r = baseI(); el(r, 'L7').lab = {dx: 1, dy: 2, main: true};
+    r.plans = {avp: {lab: {R1: P1, X1: {dx: 2, dy: 2}}, bulle: {m1: A1}, echelle: 500}};
+    vrai(V.reprendreEdl(r) === true && J(r.plans) === J({avp: {echelle: 500}}) && egal(el(r, 'L7').lab, {dx: 1, dy: 2, main: true}), 'reprendreEdl : ' + court(r.plans));
+    r.plans = {avp: {bulle: {m1: A1}}};
+    vrai(V.reprendreEdl(r) === true && !('plans' in r), 'reprendreEdl sans échelle : ' + court(r.plans));
+    [undefined, {}, {avp: {echelle: 500}}, {avp: 'x'}].forEach(p => { const x = baseI(); if (p !== undefined) x.plans = copie(p); const x0 = J(x);
+      vrai(V.reprendreEdl(x) === false && J(x) === x0, 'reprendreEdl sans rien à reprendre : ' + court(p)); });
+    /* aReprendreEdl */
+    const q = plans => { poser(plans); const av = J(d), v = V.aReprendreEdl(d); if (J(d) !== av) vrai(false, 'aReprendreEdl change le dossier'); return v; };
+    [undefined, {}, {avp: {echelle: 500}}, {avp: {lab: {}}}, {avp: {lab: {R1: NV}, bulle: {m1: 'x'}}}, {avp: {lab: 'x'}}, {avp: {lab: [A1]}}, {avp: 'x'}]
+      .forEach(p => vrai(q(p) === false, 'aReprendreEdl(' + court(p) + ') : faux attendu'));
+    [{avp: {lab: {R1: A1}}}, {avp: {bulle: {m1: O1}}}, {avp: {lab: {X1: {dx: 1, dy: 1}}, echelle: 500}}, {avp: {lab: {R1: NV, De: O1}}}]
+      .forEach(p => vrai(q(p) === true, 'aReprendreEdl(' + court(p) + ') : vrai attendu'));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(j) e. garde (passe aussi avant m172) : démonstration avec une étiquette masquée, plans de l\'état des lieux et de l\'avant-projet : ordres du releveur (avec marques) = ordres du vrai jsPDF (espion de (a)), ordre pour ordre', () => {
+    const d = copie(demoF), an = V.analyser(d, 'edl');
+    const e = d.el.find(x => x.k !== 'tx' && (x.p || {}).st !== 'projet' && V.texteEtiquette(x, an) && !(x.lab && x.lab.off));
+    if (!e) return [false, 'aucune étiquette à masquer'];
+    e.lab = {off: true};
+    const msg = [];
+    for (const mode of ['edl', 'avp']){
+      const j = espion(() => V.pdfPlan(copie(d), FOND, {mode})), rel = V.releveurPdf(J0, {strict: true});
+      fige(() => V.pdfPlan(copie(d), FOND, {mode, cible: rel, marque: rel.marque}));
+      const x = ecartOrdres(rel.pages.map(g => g.ordres.map(o => ({m: o.m, a: o.a}))), j.pages);
+      if (x) return [false, mode + ' : ' + x];
+      if (rel.marques.some(m => m.k === 'etiq' && m.id === e.id)) return [false, mode + ' : ' + e.id + ' imprimée'];
+      msg.push(mode + ' ' + j.pages.map(g => g.length).join('+') + ' ordres');
+    }
+    return [true, e.id + ' masquée ; ' + msg.join(', ')];
+  });
+}
+
+/* ---------- (k) P2, place de la feuille (m173 ; A7 et A8 de la conception de l'aperçu ; M5 de la relecture de m172) ----------
+   placeFeuille(b, w, h, fw, fh, gauche0, lim) : b, la boîte de l'élément (px, dans le repère de la zone, [0, w] × [0, h]) ; fw × fh, la
+   taille de la feuille ; gauche0, le côté de m172 ; lim, les glissements que la vue permet (ou null). Les coins, à 8 px des bords, dans
+   l'ordre : en haut du côté gauche0, en haut de l'autre côté, en bas du côté gauche0, en bas de l'autre côté. Règle 1 : le premier coin
+   libre ; règle 2 (aucun libre, lim donné) : le plus petit glissement, horizontal puis vertical pour chaque coin, qui met l'élément à 8 px
+   de la feuille et des bords, dans lim (à 1e-6 près ; à égalité, le premier) ; règle 3 : le coin qui couvre le moins l'élément. Chaque
+   résultat est comparé exactement (===, mêmes clés). Feuille de 340 × 150 px ; zones de 1000 × 600, 600 × 600 ou 600 × 300 px : les
+   coins de gauche vont de 8 à 348, ceux de droite de w - 348 à w - 8 ; ceux du haut de 8 à 158, ceux du bas de h - 158 à h - 8. */
+{
+  const FW = 340, FH = 150, LARGE = {dx0: -1e4, dx1: 1e4, dy0: -1e4, dy1: 1e4};
+  const pf = (...a) => { if (typeof V.placeFeuille !== 'function') throw new Error('VCroquis.placeFeuille absente'); return V.placeFeuille(...a); };
+  const Bx = (x0, y0, x1, y1) => ({x0, y0, x1, y1});
+  const exact = (r, a) => !!r && typeof r === 'object' && Object.keys(r).sort().join() === 'bas,dx,dy,gauche'
+    && r.gauche === a[0] && r.bas === a[1] && r.dx === a[2] && r.dy === a[3];
+  /* un cas : [quoi, b, w, h, gauche0, lim, attendu [gauche, bas, dx, dy]] ; rend les écarts */
+  const cas = L => { const ko = []; L.forEach(([quoi, b, w, h, g0, lim, a]) => { const r = pf(b, w, h, FW, FH, g0, lim);
+    if (!exact(r, a) && ko.length < 6) ko.push(quoi + ' : ' + court(r) + ' au lieu de ' + court({gauche: a[0], bas: a[1], dx: a[2], dy: a[3]})); }); return ko; };
+  const fin = (ko, n) => [!ko.length, ko.length ? ko.join(' ; ') : n + ' cas'];
+  /* rectangle du coin choisi (r), boîte glissée de (r.dx, r.dy), écart de l'une à l'autre (> 0 : séparées) */
+  const coin = (r, w, h) => { const x0 = r.gauche ? 8 : w - 8 - FW, y0 = r.bas ? h - 8 - FH : 8; return {x0, y0, x1: x0 + FW, y1: y0 + FH}; };
+  const ecart = (b, c) => Math.max(c.x0 - b.x1, b.x0 - c.x1, c.y0 - b.y1, b.y0 - c.y1);
+
+  ctrl('(k) a. le coin de m172 libre : il est gardé, sans glissement, que la vue puisse glisser ou non (en haut, du côté opposé à l\'élément)', () => {
+    const L = [];
+    for (const lim of [null, LARGE]){
+      const n = lim ? ', lim large' : '';
+      L.push(['élément à gauche, feuille à droite' + n, Bx(100, 50, 200, 80), 1000, 600, false, lim, [false, false, 0, 0]],
+        ['élément à droite, feuille à gauche' + n, Bx(800, 50, 900, 80), 1000, 600, true, lim, [true, false, 0, 0]],
+        ['zone étroite, élément à gauche' + n, Bx(100, 20, 140, 40), 600, 300, false, lim, [false, false, 0, 0]],
+        ['élément sous le coin du haut' + n, Bx(700, 200, 800, 260), 1000, 600, false, lim, [false, false, 0, 0]]);
+    }
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) b. le coin de m172 couvre l\'élément, l\'autre coin du haut est libre : la feuille y passe, sans glissement', () => {
+    const L = [];
+    for (const lim of [null, LARGE]){
+      const n = lim ? ', lim large' : '';
+      L.push(['feuille de droite sur l\'élément' + n, Bx(700, 20, 800, 40), 1000, 600, false, lim, [true, false, 0, 0]],
+        ['feuille de gauche sur l\'élément' + n, Bx(200, 20, 300, 40), 1000, 600, true, lim, [false, false, 0, 0]]);
+    }
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) c. les deux coins du haut couvrent l\'élément : un coin du bas, celui du côté de gauche0 d\'abord, sans glissement', () => {
+    const L = [];
+    for (const lim of [null, LARGE]){
+      const n = lim ? ', lim large' : '';
+      L.push(['gauche0 faux' + n, Bx(280, 50, 320, 70), 600, 600, false, lim, [false, true, 0, 0]],
+        ['gauche0 vrai' + n, Bx(280, 50, 320, 70), 600, 600, true, lim, [true, true, 0, 0]],
+        ['élément haut et étroit' + n, Bx(300, 8, 301, 300), 600, 600, false, lim, [false, true, 0, 0]]);
+    }
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) d. aucun coin libre, lim large : le plus petit glissement (horizontal à gauche, vertical vers le bas, horizontal à droite) ; l\'élément glissé est à 8 px au moins de la feuille et des bords', () => {
+    const L = [['élément au milieu, côté droit', Bx(250, 100, 262, 200), 600, 300, false, LARGE, [false, false, -18, 0]],
+      ['élément au milieu, plus large', Bx(280, 140, 320, 160), 600, 300, false, LARGE, [false, false, 0, 26]],
+      ['feuille de gauche, élément à sa droite', Bx(340, 100, 352, 200), 600, 300, true, LARGE, [true, false, 16, 0]]];
+    const ko = cas(L);
+    L.forEach(([quoi, b, w, h, g0, lim]) => {
+      const r = pf(b, w, h, FW, FH, g0, lim); if (!r) return;
+      const bb = {x0: b.x0 + r.dx, y0: b.y0 + r.dy, x1: b.x1 + r.dx, y1: b.y1 + r.dy}, e = ecart(bb, coin(r, w, h));
+      if (e < 8 - 1e-9 || bb.x0 < 8 - 1e-9 || bb.y0 < 8 - 1e-9 || bb.x1 > w - 8 + 1e-9 || bb.y1 > h - 8 + 1e-9) ko.push(quoi + ' : boîte glissée ' + court(bb) + ', écart ' + e);
+    });
+    return fin(ko, L.length);
+  });
+
+  ctrl('(k) e. aucun coin libre, lim null (vue à « Page », ou juste après un toucher) : le coin qui couvre le moins l\'élément, sans glissement', () => {
+    const L = [['élément au milieu, gauche0 vrai', Bx(250, 100, 262, 200), 600, 300, true, null, [false, false, 0, 0]],
+      ['élément au milieu, gauche0 faux', Bx(250, 100, 262, 200), 600, 300, false, null, [false, false, 0, 0]],
+      ['élément du haut, gauche0 faux : en bas à droite', Bx(250, 20, 262, 150), 600, 300, false, null, [false, true, 0, 0]],
+      ['élément du haut, gauche0 vrai : en bas à droite', Bx(250, 20, 262, 150), 600, 300, true, null, [false, true, 0, 0]],
+      ['feuille de gauche, élément à sa droite', Bx(340, 100, 352, 200), 600, 300, true, null, [true, false, 0, 0]]];
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) f. égalités : à coût égal (à 1e-6 près), le premier glissement dans l\'ordre (le coin d\'abord, l\'horizontal avant le vertical) ; à aire égale, le premier coin', () => {
+    const y1 = 146.000002;
+    const L = [['quatre glissements verticaux de 26, gauche0 vrai', Bx(280, 140, 320, 160), 600, 300, true, LARGE, [true, false, 0, 26]],
+      ['quatre aires égales, gauche0 vrai', Bx(280, 140, 320, 160), 600, 300, true, null, [true, false, 0, 0]],
+      ['quatre aires égales, gauche0 faux', Bx(280, 140, 320, 160), 600, 300, false, null, [false, false, 0, 0]],
+      ['horizontal et vertical de 20', Bx(255, 146, 264, 156), 600, 300, false, LARGE, [false, false, -20, 0]],
+      ['vertical plus court de 5e-7', Bx(255, 146 + 5e-7, 264, 156), 600, 300, false, LARGE, [false, false, -20, 0]],
+      ['vertical plus court de 2e-6', Bx(255, y1, 264, 156), 600, 300, false, LARGE, [false, false, 0, 166 - y1]]];
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) g. glissements refusés (l\'élément sortirait de la zone, ou hors de lim, à 1e-6 près) : le suivant est pris ; aucun : le coin qui couvre le moins', () => {
+    const L = [['horizontal qui sort à gauche et à droite : vertical vers le haut', Bx(20, 100, 262, 180), 600, 300, false, LARGE, [false, true, 0, -46]],
+      ['horizontal hors de lim', Bx(250, 100, 262, 200), 600, 300, false, {dx0: -10, dx1: 1e4, dy0: -1e4, dy1: 1e4}, [false, false, 0, 66]],
+      ['horizontal à 5e-7 hors de lim : admis', Bx(250, 100, 262, 200), 600, 300, false, {dx0: -18 + 5e-7, dx1: 1e4, dy0: -1e4, dy1: 1e4}, [false, false, -18, 0]],
+      ['horizontal à 2e-6 hors de lim : refusé', Bx(250, 100, 262, 200), 600, 300, false, {dx0: -18 + 2e-6, dx1: 1e4, dy0: -1e4, dy1: 1e4}, [false, false, 0, 66]],
+      ['vertical vers le bas hors de lim : vers le haut', Bx(280, 140, 320, 160), 600, 300, false, {dx0: -1e4, dx1: 1e4, dy0: -1e4, dy1: 25}, [false, true, 0, -26]],
+      ['bord de la zone atteint juste : admis', Bx(26, 100, 262, 180), 600, 300, false, LARGE, [false, false, -18, 0]],
+      ['lim nul : le coin qui couvre le moins', Bx(250, 100, 262, 200), 600, 300, false, {dx0: 0, dx1: 0, dy0: 0, dy1: 0}, [false, false, 0, 0]],
+      ['aucun glissement dans la zone : le coin qui couvre le moins (en bas à droite)', Bx(20, 60, 262, 230), 600, 300, false, LARGE, [false, true, 0, 0]]];
+    return fin(cas(L), L.length);
+  });
+
+  ctrl('(k) h. cas limites : boîte qui touche la feuille sans y entrer (libre) ; boîte plus grande que la zone (le premier coin) ; entrées inchangées, même résultat au second appel', () => {
+    const L = [['boîte au bord gauche du coin', Bx(600, 20, 652, 40), 1000, 600, false, null, [false, false, 0, 0]],
+      ['boîte sous le bas du coin', Bx(700, 158, 800, 200), 1000, 600, false, null, [false, false, 0, 0]],
+      ['boîte au bord du coin, lim large', Bx(600, 20, 652, 40), 1000, 600, false, LARGE, [false, false, 0, 0]],
+      ['boîte plus grande que la zone, gauche0 vrai', Bx(-100, -100, 1100, 700), 1000, 600, true, LARGE, [true, false, 0, 0]],
+      ['boîte plus grande que la zone, gauche0 faux', Bx(-100, -100, 1100, 700), 1000, 600, false, LARGE, [false, false, 0, 0]]];
+    const ko = cas(L);
+    const b = Bx(250, 100, 262, 200), lim = {dx0: -10, dx1: 1e4, dy0: -1e4, dy1: 1e4}, jb = JSON.stringify(b), jl = JSON.stringify(lim);
+    const r1 = pf(b, 600, 300, FW, FH, false, lim), r2 = pf(b, 600, 300, FW, FH, false, lim);
+    if (JSON.stringify(b) !== jb || JSON.stringify(lim) !== jl) ko.push('entrées changées : ' + JSON.stringify(b) + ' ' + JSON.stringify(lim));
+    if (JSON.stringify(r1) !== JSON.stringify(r2) || r1 === r2) ko.push('second appel : ' + court(r1) + ' puis ' + court(r2));
+    return fin(ko, L.length + 1);
+  });
+}
+
+/* ---------- (l) P2, réglage de l'échelle (m174 ; A21 de la conception de l'aperçu) ----------
+   reglageEchelle : l'échelle choisie pour un plan (0 : automatique), que lisent echellePlan, echellesPlans et la feuille de l'échelle ;
+   echellesPlans : l'échelle de chaque plan, choisie ou automatique, et les échelles automatiques des deux plans (Sorties, Réglages,
+   aperçu) */
+{
+  const el = (d, id) => d.el.find(e => e.id === id);
+  /* croquis construit au 1/200, dossier à projet (L7 projeté, Fs et L6 à supprimer) ; e : échelle du dossier (undefined : ôtée) ;
+     pr : échelle propre de l'avant-projet (undefined : sans doc.plans) ; sansProjet : plus rien de projeté ni à supprimer */
+  const avec = (e, pr) => { const d = construit(200); if (e === undefined) delete d.echelle; else d.echelle = e; if (pr !== undefined) d.plans = {avp: {echelle: pr}}; return d; };
+  const sansProjet = d => { ['L6', 'L7', 'Fs'].forEach(id => { el(d, id).p.st = 'existant'; }); return d; };
+  const BOOL = ['autoEdl', 'autoAvp', 'avpPropre', 'coupeEdl', 'coupeAvp'];
+
+  ctrl('(l) a. reglageEchelle, l\'échelle choisie du plan (0 : automatique) : dossier sans échelle, à 0, 200, -5, NaN, \'500\' → 0, 0, 200, 0, 0, \'500\' (lue telle quelle), sur les deux plans ; avant-projet d\'un dossier à 200, d\'échelle propre 0, 500, 30, 200 000, \'500\', null → 0, 500, 30, 200, 200, 200 ; dossier à 0 sans échelle propre → 0 ; conteneur illisible : celle du dossier ; l\'état des lieux ne lit jamais l\'échelle propre ; echellePlan = reglageEchelle || echelleAuto dans tous ces cas', () => {
+    const ko = [], RE = V.reglageEchelle;
+    if (typeof RE !== 'function') return [false, 'VCroquis.reglageEchelle absente'];
+    const voir = (d, mode, att, quoi) => {
+      const v = RE(d, mode); if (!Object.is(v, att)) ko.push(quoi + ' : ' + court(v) + ' au lieu de ' + court(att));
+      const ep = V.echellePlan(d, mode), ae = v || V.echelleAuto(d, mode); if (!Object.is(ep, ae)) ko.push(quoi + ' : echellePlan ' + court(ep) + ' au lieu de ' + court(ae));
+    };
+    [[undefined, 0], [0, 0], [200, 200], [-5, 0], [NaN, 0], ['500', '500']].forEach(([e, att]) => {
+      voir(avec(e), 'edl', att, 'état des lieux, dossier ' + String(e)); voir(avec(e), 'avp', att, 'avant-projet sans échelle propre, dossier ' + String(e));
+    });
+    [[0, 0], [500, 500], [30, 30], [200000, 200], ['500', 200], [null, 200]].forEach(([pr, att]) => {
+      voir(avec(200, pr), 'avp', att, 'avant-projet, échelle propre ' + court(pr));
+      voir(avec(200, pr), 'edl', 200, 'état des lieux, échelle propre ' + court(pr) + ' ignorée');
+    });
+    voir(avec(0), 'avp', 0, 'dossier à 0 sans échelle propre');
+    voir(avec(0, 500), 'edl', 0, 'état des lieux d\'un dossier à 0, échelle propre 500 ignorée');
+    [null, 5, 'x', []].forEach(a => { const d = avec(200); d.plans = {avp: a}; voir(d, 'avp', 200, 'conteneur ' + court(a)); });
+    const dn = avec(200); dn.plans = null; voir(dn, 'avp', 200, 'doc.plans null');
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(l) b. echellesPlans : clés exactes (edl, avp, autoEdl, autoAvp, avpPropre, eAutoEdl, eAutoAvp, coupeEdl, coupeAvp ; plus de auto), vrais booléens : sans projet ; avant-projet qui suit le dossier à 200 ; dossier en Auto ; échelle propre 500, puis 0 ; dossier en Auto et échelle propre 200 ; projet ôté, échelle propre restée (avpPropre faux, avp 0) ; échelle propre illisible (\'500\', 200 000 : avpPropre faux, l\'avant-projet suit le dossier)', () => {
+    const ko = [], A = (d, m) => V.echelleAuto(d, m);
+    const choisi = (d, avp, cA) => ({edl: 200, avp, autoEdl: false, autoAvp: false, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: true, coupeAvp: cA});
+    const cas = [
+      ['sans projet', sansProjet(avec(200)), d => ({edl: 200, avp: 0, autoEdl: false, autoAvp: false, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: 0, coupeEdl: true, coupeAvp: false})],
+      ['l\'avant-projet suit le dossier à 200', avec(200), d => choisi(d, 200, true)],
+      ['dossier en Auto', avec(0), d => ({edl: A(d, 'edl'), avp: A(d, 'avp'), autoEdl: true, autoAvp: true, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: false, coupeAvp: false})],
+      ['échelle propre 500', avec(200, 500), d => Object.assign(choisi(d, 500, false), {avpPropre: true})],
+      ['échelle propre 0', avec(200, 0), d => Object.assign(choisi(d, A(d, 'avp'), false), {autoAvp: true, avpPropre: true})],
+      ['dossier en Auto, échelle propre 200', avec(0, 200), d => ({edl: A(d, 'edl'), avp: 200, autoEdl: true, autoAvp: false, avpPropre: true, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: false, coupeAvp: true})],
+      ['projet ôté, échelle propre 500 restée', sansProjet(avec(200, 500)), d => ({edl: 200, avp: 0, autoEdl: false, autoAvp: false, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: 0, coupeEdl: true, coupeAvp: false})],
+      ['échelle propre \'500\'', avec(200, '500'), d => choisi(d, 200, true)],
+      ['échelle propre 200 000', avec(200, 200000), d => choisi(d, 200, true)],
+      ['dossier en Auto, échelle propre \'500\'', avec(0, '500'), d => ({edl: A(d, 'edl'), avp: A(d, 'avp'), autoEdl: true, autoAvp: true, avpPropre: false, eAutoEdl: A(d, 'edl'), eAutoAvp: A(d, 'avp'), coupeEdl: false, coupeAvp: false})]
+    ];
+    cas.forEach(([quoi, d, att]) => {
+      const r = V.echellesPlans(d), a = att(d);
+      if (!egal(r, a)) ko.push(quoi + ' : ' + court(r) + ' au lieu de ' + court(a));
+      const nb = BOOL.filter(k => typeof r[k] !== 'boolean'); if (nb.length) ko.push(quoi + ' : pas booléens ' + nb.join(', '));
+    });
+    return [!ko.length, ko.join(' ; ')];
+  });
+}
+
+/* ---------- (m) P2, cache du fond (m176 ; A23 de la conception de l'aperçu) ----------
+   rel.reprise du releveur : repere() note où en est le relevé ; depuis(r) rend les ordres notés depuis, avec l'état d'avant et d'après
+   (null si autre chose a changé) ; reprendre(x) les ajoute tels quels et remet l'état d'après. pdfPlan avec o.cacheFond (aperçu seulement,
+   avec o.cible) reprend les ordres du fond tant que sa clé est la même. FOND n'est jamais modifié : un calque se change sur un fond propre
+   au contrôle */
+{
+  const RESEAU = V.lireFondDxf(Buffer.from(V.demoDxf(), 'utf8'), 'Réseau fictif', 'reseau');
+  const relu = () => V.lireFondDxf(Buffer.from(V.demoDxf(), 'utf8'), 'Plan fictif');
+  const strict = () => V.releveurPdf(J0, {strict: true});
+  /* le relevé entier, comparé exactement : pages (ordres et tous leurs champs, état reporté, format, épaisseur de fin), marques, segs,
+     masquees */
+  const releve = rel => JSON.stringify({pages: rel.pages, marques: rel.marques, segs: rel.segs, masquees: rel.masquees});
+  const ecartJ = (a, b) => {
+    if (a === b) return '';
+    let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    return 'écart au caractère ' + i + ' : …' + a.slice(Math.max(0, i - 30), i + 50) + '… / …' + b.slice(Math.max(0, i - 30), i + 50) + '…';
+  };
+  const compte = c => (c ? c.calculs : '?') + ' calcul(s) et ' + (c ? c.reprises : '?') + ' reprise(s)';
+  /* plan d'un témoin sur un releveur strict neuf, avec marques (comme l'aperçu), avec ou sans cache */
+  const plan = (t, cache) => {
+    const rel = strict();
+    fige(() => signe(t.sig, () => V.pdfPlan(copie(t.d), t.fond, Object.assign({}, t.o, {cible: rel, marque: rel.marque}, cache ? {cacheFond: cache} : {}))));
+    return rel;
+  };
+
+  /* (m) a. prepare : un début de relevé (une page, pile à 1, aucune marque ouverte), six ordres ; fondT : onze ordres qui changent
+     l'épaisseur, les couleurs et la police, comme ceux du fond ; sonde : ce que notent ensuite un text sans setFont ni setTextColor
+     (police, couleur ; épaisseur du trait en mode trait), un restoreGraphicsState suivi d'un text, une page ajoutée (état reporté) et la
+     page 1 reprise */
+  const NP = 6, NF = 11;
+  const prepare = rel => { rel.setLineCap('round'); rel.setLineJoin('round'); rel.saveGraphicsState(); rel.rect(10, 10, 270, 180, null); rel.clip(); rel.discardPath(); };
+  const fondT = rel => {
+    rel.setDrawColor(150, 150, 150); rel.setLineWidth(.12); rel.lines([[1, 1], [2, 0]], 20, 20, [1, 1], 'S', false);
+    rel.setDrawColor(125, 125, 125); rel.setLineWidth(.18); rel.setFillColor(236, 234, 230); rel.lines([[3, 0], [0, 3]], 30, 30, [1, 1], 'FD', true);
+    rel.setFont('helvetica', 'italic'); rel.setFontSize(7); rel.setTextColor(60, 60, 60); rel.text('Rue Fictive', 40, 40, {angle: 12});
+  };
+  const sonde = rel => {
+    rel.text('Sonde fictive', 50, 50); rel.text('Sonde fictive', 50, 52, {renderingMode: 'stroke'});
+    rel.restoreGraphicsState(); rel.text('Sonde fictive', 50, 54); rel.text('Sonde fictive', 50, 56, {renderingMode: 'stroke'});
+    rel.addPage('a4', 'landscape'); rel.text('Sonde fictive', 50, 58, {renderingMode: 'stroke'});
+    rel.setPage(1); rel.text('Sonde fictive', 50, 60, {renderingMode: 'stroke'});
+  };
+  ctrl('(m) a. rel.reprise sur un releveur strict : un objet {repere, depuis, reprendre} qui ne note rien ; depuis rend null après une page ajoutée, une page ajoutée puis la page 1 reprise, une marque ouverte (au repère ou à la fin), une marque ouverte puis fermée, une marque masquee, la marque segs, un saveGraphicsState sans restoreGraphicsState, un restoreGraphicsState seul (pile plus basse), un repère forgé qui compte plus d\'ordres que la page ; reprendre refuse (false, rien de changé) null, un objet incomplet, une marque ouverte, un autre nombre de pages, une autre page, une autre profondeur de pile, un autre état (épaisseur, couleur du trait, couleur du texte, police) ; une reprise ajoute les objets mêmes, dans l\'ordre, et remet l\'état ; x reste figé', () => {
+    const ko = [];
+    const A = strict(), rp = A.reprise;
+    if (!rp || typeof rp !== 'object' || ['repere', 'depuis', 'reprendre'].some(k => typeof rp[k] !== 'function')) return [false, 'rel.reprise n\'est pas un objet {repere, depuis, reprendre}'];
+    if (Object.keys(rp).sort().join() !== 'depuis,repere,reprendre') ko.push('clés de rel.reprise : ' + Object.keys(rp).join(', '));
+    /* 1. rien de noté, rien de changé : A (avec les appels) et B (sans) restent égaux, sonde comprise */
+    const B = strict();
+    prepare(A); prepare(B);
+    const r = rp.repere();
+    fondT(A); fondT(B);
+    const x = rp.depuis(r), n1 = A.pages[0].ordres.length;
+    if (rp.reprendre(null) !== false) ko.push('reprendre(null) ne rend pas false');
+    rp.repere(); rp.depuis(r);
+    if (A.pages[0].ordres.length !== n1 || n1 !== NP + NF) ko.push('repere, depuis ou reprendre refusé ont noté un ordre (' + n1 + ', puis ' + A.pages[0].ordres.length + ')');
+    const RC = ['avant', 'marques', 'masquees', 'n', 'ouverte', 'page', 'pages', 'prof', 'segs'];
+    if (!r || typeof r !== 'object' || RC.some(k => !(k in r))) ko.push('repère sans ' + RC.filter(k => !r || typeof r !== 'object' || !(k in r)).join(', '));
+    else if (r.pages !== 1 || r.page !== 1 || r.n !== NP || r.marques !== 0 || r.masquees !== 0 || r.segs !== null || r.ouverte !== -1 || r.prof !== 1
+      || !egal(r.avant, {et: {police: 'helvetica', style: 'normal', pt: 16, coul: null, ep: .200025}, jv: {ep: .200025, trait: null, cap: 1, join: 1}})) ko.push('repère : ' + court(r));
+    if (!x || typeof x !== 'object') return [false, 'depuis rend ' + court(x)];
+    if (x.pages !== 1 || x.page !== 1 || x.prof !== 1) ko.push('depuis : pages, page et prof ' + [x.pages, x.page, x.prof].join(', '));
+    if (!Array.isArray(x.ordres) || x.ordres.length !== NF || x.ordres === A.pages[0].ordres || x.ordres.some((o, i) => o !== A.pages[0].ordres[NP + i])) ko.push('depuis : ordres autres que les onze ordres mêmes, dans un tableau neuf');
+    if (!r || !egal(x.avant, r.avant)) ko.push('depuis : avant ' + court(x.avant) + ' au lieu de ' + court(r && r.avant));
+    const apres = {et: {police: 'helvetica', style: 'italic', pt: 7, coul: [60, 60, 60], ep: .18}, jv: {ep: .18, trait: [125, 125, 125], cap: 1, join: 1}};
+    if (!egal(x.apres, apres)) ko.push('depuis : apres ' + court(x.apres) + ' au lieu de ' + court(apres));
+    sonde(A); sonde(B);
+    const eAB = ecartJ(releve(A), releve(B)); if (eAB) ko.push('repere, depuis ou reprendre refusé ont changé le relevé ou l\'état : ' + eAB);
+    [null, 5, {}, {pages: 1, page: 1, n: 0}].forEach(v => { if (A.reprise.depuis(v) !== null) ko.push('depuis(' + court(v) + ') ne rend pas null'); });
+
+    /* 2. depuis rend null : [quoi, avant le repère, après fondT et avant depuis] ; les deux derniers cas sont des gardes en plus (prudence) */
+    [
+      ['une page ajoutée', null, rel => rel.addPage()],
+      ['une page ajoutée puis la page 1 reprise', null, rel => { rel.addPage(); rel.setPage(1); }],
+      ['une marque ouverte au repère', rel => rel.marque({k: 'etiq', id: 'F1'}), rel => rel.marque(null)],
+      ['une marque ouverte à la fin', null, rel => rel.marque({k: 'etiq', id: 'F1'})],
+      ['une marque ouverte puis fermée', null, rel => { rel.marque({k: 'etiq', id: 'F1'}); rel.text('Fictif', 5, 5); rel.marque(null); }],
+      ['une marque masquee', null, rel => rel.marque({k: 'masquee', id: 'F2', txt: 'Fictif'})],
+      ['la marque segs', null, rel => rel.marque({k: 'segs', liste: [[0, 0, 1, 1, 'F3']]})],
+      ['un saveGraphicsState sans restoreGraphicsState', null, rel => rel.saveGraphicsState()],
+      ['un restoreGraphicsState seul (pile plus basse qu\'au repère)', null, rel => rel.restoreGraphicsState()],
+      ['un aller et retour entre deux pages (garde en plus)', rel => { rel.addPage(); rel.setPage(1); }, rel => { rel.setPage(2); rel.setPage(1); }],
+      ['un restoreGraphicsState suivi d\'un saveGraphicsState (garde en plus)', null, rel => { rel.restoreGraphicsState(); rel.saveGraphicsState(); }]
+    ].forEach(([quoi, av, ap]) => {
+      const C = strict(); prepare(C); if (av) av(C);
+      const rr = C.reprise.repere(); fondT(C); ap(C);
+      const v = C.reprise.depuis(rr);
+      if (v !== null) ko.push('depuis après ' + quoi + ' : ' + court(v && {pages: v.pages, page: v.page, prof: v.prof, n: v.ordres && v.ordres.length}));
+    });
+    /* un repère forgé qui compte un ordre de plus que la page : null (la page a moins d'ordres qu'au repère) ; témoin : le vrai repère */
+    {
+      const C = strict(); prepare(C);
+      const rr = C.reprise.repere(); fondT(C);
+      const v = C.reprise.depuis(Object.assign({}, rr, {n: NP + NF + 1})), v0 = C.reprise.depuis(rr);
+      if (v !== null) ko.push('depuis, repère de ' + (NP + NF + 1) + ' ordres sur une page de ' + (NP + NF) + ' : ' + court(v && {n: v.ordres && v.ordres.length}));
+      if (!v0 || !Array.isArray(v0.ordres) || v0.ordres.length !== NF) ko.push('depuis, témoin du repère forgé : ' + court(v0 && {n: v0.ordres && v0.ordres.length}));
+    }
+
+    /* 3. reprendre refuse : false, aucun ordre ni état changé (D avec l'appel, E sans : égaux, sonde comprise), x inchangé ; x2 : les mêmes
+       ordres sur un relevé de deux pages, à la page 1 */
+    const xJ = JSON.stringify(x), xO = x.ordres.slice();
+    const A2 = strict(); prepare(A2); A2.addPage(); A2.setPage(1);
+    const r2 = A2.reprise.repere(); fondT(A2);
+    const x2 = A2.reprise.depuis(r2);
+    if (!x2 || x2.pages !== 2 || x2.page !== 1) ko.push('depuis sur deux pages : ' + court(x2 && {pages: x2.pages, page: x2.page}));
+    [
+      ['null', null, null],
+      ['un nombre', null, 5],
+      ['un objet vide', null, {}],
+      ['ordres hors d\'un tableau', null, Object.assign({}, x, {ordres: 'Fictif'})],
+      ['avant absent', null, Object.assign({}, x, {avant: null})],
+      ['avant sans et', null, Object.assign({}, x, {avant: {jv: x.avant && x.avant.jv}})],
+      ['apres sans jv', null, Object.assign({}, x, {apres: {et: x.apres && x.apres.et}})],
+      ['une marque ouverte', rel => rel.marque({k: 'etiq', id: 'F4'}), x, rel => rel.marque(null)],
+      ['un autre nombre de pages', rel => { rel.addPage(); rel.setPage(1); }, x],
+      ['une autre page', rel => rel.addPage(), x2],
+      ['une autre profondeur de pile', rel => rel.saveGraphicsState(), x],
+      ['une autre épaisseur', rel => rel.setLineWidth(.5), x],
+      ['une autre couleur du trait', rel => rel.setDrawColor(9, 9, 9), x],
+      ['une autre couleur du texte', rel => rel.setTextColor(9, 9, 9), x],
+      ['une autre police', rel => rel.setFont('courier', 'normal'), x],
+      ['une autre taille de texte', rel => rel.setFontSize(11), x],
+      ['un autre bout de trait', rel => rel.setLineCap('butt'), x]
+    ].forEach(([quoi, av, arg, ap]) => {
+      const D = strict(), E = strict(); prepare(D); prepare(E); if (av){ av(D); av(E); }
+      const n = D.pages.map(p => p.ordres.length).join(), v = D.reprise.reprendre(arg);
+      if (v !== false) ko.push('reprendre (' + quoi + ') rend ' + court(v));
+      if (D.pages.map(p => p.ordres.length).join() !== n) ko.push('reprendre (' + quoi + ') a noté des ordres');
+      if (ap){ ap(D); ap(E); }
+      sonde(D); sonde(E);
+      const e = ecartJ(releve(D), releve(E)); if (e) ko.push('reprendre (' + quoi + ') a changé l\'état : ' + e);
+    });
+    if (JSON.stringify(x) !== xJ || x.ordres.length !== xO.length || x.ordres.some((o, i) => o !== xO[i])) ko.push('x changé par les refus');
+
+    /* 4. une reprise : les objets mêmes, dans l'ordre, et l'état remis (G reprend, H refait fondT : égaux, sonde comprise) */
+    const G = strict(), H = strict(); prepare(G); prepare(H);
+    const ok = G.reprise.reprendre(x); fondT(H);
+    if (ok !== true) ko.push('reprendre(x) rend ' + court(ok));
+    const og = G.pages[0].ordres;
+    if (og.length !== NP + NF || xO.some((o, i) => og[NP + i] !== o)) ko.push('reprise : ordres autres que ceux de x, les objets mêmes, dans l\'ordre');
+    const eGH0 = ecartJ(releve(G), releve(H)); if (eGH0) ko.push('reprise : relevé autre que celui de fondT : ' + eGH0);
+    sonde(G); sonde(H);
+    const eGH = ecartJ(releve(G), releve(H)); if (eGH) ko.push('reprise : état autre que celui de fondT (sonde) : ' + eGH);
+
+    /* 5. x figé : après une reprise, G2 change tout son état ; une deuxième reprise (G3) donne les mêmes ordres et le même état */
+    const G2 = strict(), G3 = strict(), H3 = strict(); prepare(G2); prepare(G3); prepare(H3);
+    G2.reprise.reprendre(x);
+    G2.setLineWidth(.9); G2.setDrawColor(7, 7, 7); G2.setTextColor(8, 8, 8); G2.setFont('courier', 'bold'); G2.setFontSize(20); G2.setLineCap('butt'); G2.setLineJoin('bevel');
+    const ok3 = G3.reprise.reprendre(x); fondT(H3);
+    if (ok3 !== true) ko.push('deuxième reprise : ' + court(ok3));
+    if (JSON.stringify(x) !== xJ || x.ordres.some((o, i) => o !== xO[i])) ko.push('x changé par une reprise ou par l\'état qui la suit');
+    const g2 = G2.pages[0].ordres, g3 = G3.pages[0].ordres;
+    if (xO.some((o, i) => g2[NP + i] !== o || g3[NP + i] !== o)) ko.push('deux reprises : ordres différents');
+    sonde(G3); sonde(H3);
+    const e3 = ecartJ(releve(G3), releve(H3)); if (e3) ko.push('deuxième reprise : état autre que celui de fondT : ' + e3);
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  /* (m) b. les témoins des l. 113 et 114, et le premier avec le réseau fictif ; n0 : le premier ordre du fond (après discardPath) */
+  [TEMOINS[0], TEMOINS[1], Object.assign({}, TEMOINS[0], {nom: TEMOINS[0].nom + ', réseau fictif', o: {mode: 'edl', reseau: RESEAU}})].forEach(t =>
+    ctrl('(m) b. ' + t.nom + ' : avec o.cacheFond, le relevé est celui d\'un releveur sans cache, au calcul puis à la reprise (releveur neuf) ; à la reprise, les ordres du fond sont les objets mêmes du premier relevé, ceux du croquis sont neufs ; 1 calcul et 0 reprise, puis 1 et 1', () => {
+      const ko = [], ref = releve(plan(t)), cache = {};
+      const r1 = plan(t, cache), e1 = ecartJ(releve(r1), ref);
+      if (e1) ko.push('au calcul : ' + e1);
+      if (cache.calculs !== 1 || cache.reprises !== 0) ko.push('après le calcul : ' + compte(cache));
+      const r2 = plan(t, cache), e2 = ecartJ(releve(r2), ref);
+      if (e2) ko.push('à la reprise : ' + e2);
+      if (cache.calculs !== 1 || cache.reprises !== 1) ko.push('après la reprise : ' + compte(cache));
+      const p1 = r1.pages[0].ordres, n0 = p1.findIndex(o => o.m === 'discardPath') + 1;
+      const fo = cache.releve && Array.isArray(cache.releve.ordres) ? cache.releve.ordres : null, nF = fo ? fo.length : -1;
+      if (!(nF > 0) || p1.indexOf(fo[0]) !== n0 || fo.some((o, i) => p1[n0 + i] !== o)) ko.push('ordres du fond gardés : ' + nF + ', à partir de l\'ordre ' + (nF > 0 ? p1.indexOf(fo[0]) : '?') + ' au lieu de ' + n0);
+      else {
+        const vus = new Set(); r1.pages.forEach(p => p.ordres.forEach(o => vus.add(o)));
+        let memes = 0, vieux = 0;
+        r2.pages.forEach((p, k) => p.ordres.forEach((o, i) => {
+          if (k === 0 && i >= n0 && i < n0 + nF){ if (o === p1[i]) memes++; }
+          else if (vus.has(o)) vieux++;
+        }));
+        if (memes !== nF) ko.push('à la reprise, ' + memes + ' ordres du fond sur ' + nF + ' sont les objets mêmes');
+        if (vieux) ko.push('à la reprise, ' + vieux + ' ordres du croquis viennent du premier relevé');
+      }
+      return [!ko.length, ko.length ? ko.join(' ; ') : nF + ' ordres du fond repris sur ' + p1.length + ' en page 1'];
+    }));
+
+  /* (m) c. échelle fixée à 200 ; pour chaque cas, sur un cache neuf : le plan d'avant (calculé), puis le plan changé, qui recalcule (ou
+     reprend, pour l'étiquette), puis le plan changé encore, repris ; relevé toujours égal à celui d'un releveur sans cache. La clé vue du
+     dehors (fonctions publiques) ne change que par l'élément visé (la rotation du croquis de démonstration déplace aussi le centre, pas
+     celle d'un croquis d'un seul regard) ; le plan changé diffère du plan d'avant, sauf pour l'autre fond ou réseau de même contenu */
+  ctrl('(m) c. chaque élément de la clé, changé seul, fait recalculer (calculs + 1, reprises inchangées, relevé égal à celui d\'un releveur sans cache) : échelle, centre (un objet déplacé), rotation (avec le centre, puis seule), visibilité d\'un calque, style d\'un calque, un trait ou un texte ajouté au fond (sa révision), origine du fond (offF), origine du réseau seule (offR), réseau ajouté puis retiré, autre fond de même contenu, autre réseau de même contenu, o.fond à false ; une étiquette déplacée est reprise', () => {
+    const ko = [];
+    const base = (fond, o) => ({nom: 'base', d: Object.assign(copie(demoF), {echelle: 200}), fond: fond, o: Object.assign({mode: 'edl'}, o)});
+    /* croquis d'un seul regard à l'origine du fond : son emprise est un point, le centre ne bouge pas quand le plan tourne */
+    const unRegard = fond => ({nom: 'un regard', d: Object.assign(doc({o: [['R1', 'regard', 0, 0]]}), {origine: {x: fond.origine.x, y: fond.origine.y}, echelle: 200}), fond: fond, o: {mode: 'edl'}});
+    const avec = (t, f) => { const u = {nom: t.nom, d: copie(t.d), fond: t.fond, o: Object.assign({}, t.o)}; f(u); return u; };
+    const ids = new Map(), id = v => { if (!v) return null; if (!ids.has(v)) ids.set(v, ids.size + 1); return ids.get(v); };
+    const cleVue = t => {
+      const d = copie(t.d), b = V.emprisePlan(d, null, t.o.mode);
+      return {echelle: V.echellePlan(d, t.o.mode), rot: d.rot || 0, centre: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2],
+        offF: t.fond ? V.decalageFond(t.fond, d) : null, offR: t.o.reseau ? V.decalageFond(t.o.reseau, d) : null, imprime: t.o.fond !== false,
+        fond: id(t.fond), reseau: id(t.o.reseau), calques: t.fond ? t.fond.calques.map(c => (c.vis ? 1 : 0) + ':' + c.style).join() : '',
+        contenu: t.fond ? [t.fond.L.length, t.fond.xy.length, t.fond.T.length, t.fond.calques.length].join() : ''};
+    };
+    /* ajouts en place sur un fond propre, près de la boîte du croquis (un point du croquis moins le décalage du fond : le même point dans le
+       fond) : un trait de deux sommets sur le calque du bâti dur (xy, un Float32Array, est remplacé par un tableau plus long), un texte sur
+       celui des numéros de voie */
+    const auFond = t => { const b = t.d.el.find(e => e.k === 'pt' && e.t === 'boite'), off = V.decalageFond(t.fond, t.d); return {x: b.x - off.x, y: b.y - off.y}; };
+    const ajouterTrait = t => {
+      const f = t.fond, p = auFond(t), n = f.xy.length / 2, xy = new Float32Array(f.xy.length + 4);
+      xy.set(f.xy); xy[2 * n] = p.x - 3; xy[2 * n + 1] = p.y + 2; xy[2 * n + 2] = p.x + 3; xy[2 * n + 3] = p.y + 2;
+      f.xy = xy; f.L.push({c: f.calques.findIndex(c => c.style === 'bati'), aci: 7, rgb: null, d: n, n: 2, f: 0});
+    };
+    const ajouterTexte = t => {
+      const f = t.fond, p = auFond(t);
+      f.T.push({c: f.calques.findIndex(c => c.style === 'numvoie'), aci: 7, rgb: null, x: p.x, y: p.y + 4, h: 2, r: 0, t: '99', ha: 0, va: 0, wf: 1});
+    };
+    const fondC = relu();
+    /* [quoi, plan d'avant, plan changé, éléments de la clé vue qui changent, le plan change, repris] */
+    [
+      ['l\'échelle (200, puis 250)', () => base(fondC), de => avec(de, u => { u.d.echelle = 250; }), ['echelle'], true, false],
+      ['le centre (un regard déplacé de 50 m)', () => base(fondC), de => avec(de, u => { u.d.el.find(e => e.k === 'pt' && e.t === 'regard').x += 50; }), ['centre'], true, false],
+      ['la rotation (+ 0,3 rad)', () => base(fondC), de => avec(de, u => { u.d.rot = (u.d.rot || 0) + .3; }), ['rot', 'centre'], true, false],
+      ['la rotation seule (croquis d\'un regard à l\'origine : le centre ne bouge pas)', () => unRegard(fondC), de => avec(de, u => { u.d.rot = .3; }), ['rot'], true, false],
+      ['la visibilité d\'un calque (fond propre)', () => base(relu()), de => { de.fond.calques[0].vis = false; return avec(de, () => {}); }, ['calques'], true, false],
+      ['le style d\'un calque (fond propre : le bâti dur passé en parcelle)', () => base(relu()), de => { de.fond.calques[de.fond.calques.findIndex(c => c.style === 'bati')].style = 'parcelle'; return avec(de, () => {}); }, ['calques'], true, false],
+      ['un trait ajouté au fond (fond propre)', () => base(relu()), de => { ajouterTrait(de); return avec(de, () => {}); }, ['contenu'], true, false],
+      ['un texte ajouté au fond (fond propre)', () => base(relu()), de => { ajouterTexte(de); return avec(de, () => {}); }, ['contenu'], true, false],
+      ['l\'origine du fond (offF)', () => base(fondC), de => avec(de, u => { u.d.origine = {x: u.d.origine.x + 1, y: u.d.origine.y}; }), ['offF'], true, false],
+      ['l\'origine du réseau, seule (sans fond : offF reste null)', () => base(null, {reseau: RESEAU}), de => avec(de, u => { u.d.origine = {x: u.d.origine.x + 3, y: u.d.origine.y}; }), ['offR'], true, false],
+      ['le réseau ajouté', () => base(fondC), de => avec(de, u => { u.o.reseau = RESEAU; }), ['offR', 'reseau'], true, false],
+      ['le réseau retiré', () => base(fondC, {reseau: RESEAU}), de => avec(de, u => { delete u.o.reseau; }), ['offR', 'reseau'], true, false],
+      ['un autre fond de même contenu (relu)', () => base(fondC), de => avec(de, u => { u.fond = relu(); }), ['fond'], false, false],
+      ['un autre réseau de même contenu (relu)', () => base(fondC, {reseau: RESEAU}), de => avec(de, u => { u.o.reseau = V.lireFondDxf(Buffer.from(V.demoDxf(), 'utf8'), 'Réseau fictif', 'reseau'); }), ['reseau'], false, false],
+      ['o.fond à false', () => base(fondC), de => avec(de, u => { u.o.fond = false; }), ['imprime'], true, false],
+      ['une étiquette déplacée (e.lab, reprise)', () => base(fondC), de => avec(de, u => { u.d.el.find(e => e.k === 'pt' && e.t === 'boite').lab = {dx: 3, dy: -2, main: true}; }), [], true, true]
+    ].forEach(([quoi, faireDe, faireVers, att, change, repris]) => {
+      const de = faireDe(), cache = {}, k0 = cleVue(de), refDe = releve(plan(de));
+      plan(de, cache);
+      const c0 = cache.calculs, p0 = cache.reprises;
+      const vers = faireVers(de), k1 = cleVue(vers);
+      const diffs = Object.keys(k0).filter(k => JSON.stringify(k0[k]) !== JSON.stringify(k1[k]));
+      if (diffs.join() !== att.join()) ko.push(quoi + ' : la clé vue du dehors change par ' + (diffs.join(', ') || 'rien') + ' au lieu de ' + (att.join(', ') || 'rien'));
+      const refV = releve(plan(vers));
+      if (change === (refV === refDe)) ko.push(quoi + (change ? ' : le plan ne change pas (contrôle sans portée)' : ' : le plan change'));
+      const e1 = ecartJ(releve(plan(vers, cache)), refV);
+      if (e1) ko.push(quoi + ' : ' + e1);
+      const dc = cache.calculs - c0, dp = cache.reprises - p0;
+      if (repris ? dc !== 0 || dp !== 1 : dc !== 1 || dp !== 0) ko.push(quoi + ' : ' + dc + ' calcul(s) et ' + dp + ' reprise(s) de plus au lieu de ' + (repris ? '0 et 1' : '1 et 0'));
+      if (!repris){
+        const e2 = ecartJ(releve(plan(vers, cache)), refV);
+        if (e2) ko.push(quoi + ', encore : ' + e2);
+        if (cache.calculs - c0 !== 1 || cache.reprises - p0 !== 1) ko.push(quoi + ', encore : ' + compte(cache) + ' (reprise attendue)');
+      }
+    });
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  /* (m) d. garde, qui passe aussi sur la base : sur le vrai jsPDF (espion), o.cacheFond ne change rien */
+  ctrl('(m) d. garde : sur le vrai jsPDF (espion), pdfPlan avec o.cacheFond donne les mêmes ordres que sans lui, deux fois de suite ; aucun nom lu n\'est reprise ; le cache reste un objet sans clé', () => {
+    const ko = [];
+    [TEMOINS[0], TEMOINS[1], Object.assign({}, TEMOINS[0], {nom: TEMOINS[0].nom + ', réseau fictif', o: {mode: 'edl', reseau: RESEAU}})].forEach(t => {
+      const cache = {}, s0 = espion(() => signe(t.sig, () => V.pdfPlan(copie(t.d), t.fond, t.o)));
+      for (let k = 0; k < 2; k++){
+        const s = espion(() => signe(t.sig, () => V.pdfPlan(copie(t.d), t.fond, Object.assign({}, t.o, {cacheFond: cache}))));
+        const e = ecartOrdres(s.pages, s0.pages); if (e) ko.push(t.nom + ' : ' + e);
+        if (s.noms.has('reprise')) ko.push(t.nom + ' : reprise lue');
+        if (s.n !== 1) ko.push(t.nom + ' : ' + s.n + ' documents jsPDF');
+      }
+      if (Object.keys(cache).length) ko.push(t.nom + ' : cache écrit (' + Object.keys(cache).join(', ') + ')');
+    });
+    return [!ko.length, ko.join(' ; ')];
+  });
+}
+
+/* (n) notice du croquis (m177) : le bouton « Espacer » (P3) n'est pas encore dans l'aperçu, donc la notice ne le nomme pas ; le jour où
+   croquis.js aura le libellé 'Espacer', ce contrôle la laisse le nommer. */
+ctrl('(n) notice du croquis : croquis/LISEZMOI.txt ne nomme « Espacer » que si croquis.js a ce libellé (le bouton de P3)', () => {
+  const fs = require('fs'), path = require('path'), dir = require('./charger.js').dossierApp();
+  const src = fs.readFileSync(path.join(dir, 'croquis', 'croquis.js'), 'utf8');
+  const notice = fs.readFileSync(path.join(dir, 'croquis', 'LISEZMOI.txt'), 'utf8');
+  const bouton = /['">]Espacer['"<]/.test(src), nomme = /Espacer/.test(notice);
+  return [bouton || !nomme, bouton ? 'croquis.js a le libellé « Espacer »' : nomme ? 'la notice le nomme, croquis.js ne l\'a pas' : ''];
 });
 
 (async () => {

@@ -3245,8 +3245,9 @@ function ancre(e, idx){
 VC.ancre = ancre;
 /* point d'attache d'une bulle d'anomalie : le symbole, ou le milieu du plus long segment d'un tronçon */
 function ancreBulle(ob, idx){ return ob.k === 'ln' ? ancre(ob, idx) : {x: ob.x, y: ob.y}; }
-/* Placement proposé d'une étiquette, dans le repère du plan (mètres) : la position la moins encombrée autour de l'ancre */
-function placerEtiquette(doc, an, e, E, idx, obstacles){
+/* Placement proposé d'une étiquette, dans le repère du plan (mètres) : la position la moins encombrée autour de l'ancre ; mode : plan dont
+   les étiquettes font obstacle (positions propres de l'avant-projet, m169) */
+function placerEtiquette(doc, an, e, E, idx, obstacles, mode){
   var txt = texteEtiquette(e, an); if (!txt) return null;
   var m = E / 1000, rot = doc.rot || 0, b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancre(e, idx), A = versPlan(a.x, a.y, rot), cands = [];
   if (e.k === 'pt'){
@@ -3259,7 +3260,7 @@ function placerEtiquette(doc, an, e, E, idx, obstacles){
     [1, -1].forEach(function(sg){ [0, .35, -.35].forEach(function(f){ var L = b.w * f; cands.push({dx: sg * nx * (d0 + ext) + tx * L, dy: sg * ny * (d0 + ext) + ty * L}); }); });
     if (ny < 0) cands = cands.slice(3).concat(cands.slice(0, 3));
   }
-  obstacles = obstacles || obstaclesPlan(doc, an, E, idx, e.id);
+  obstacles = obstacles || obstaclesPlan(doc, an, E, idx, e.id, mode);
   var best = null, bs = Infinity;
   cands.forEach(function(c, k){
     var bx = [A.x + c.dx - b.w / 2, A.y + c.dy - b.h / 2, A.x + c.dx + b.w / 2, A.y + c.dy + b.h / 2], sc = k * .01;
@@ -3273,6 +3274,265 @@ function placerEtiquette(doc, an, e, E, idx, obstacles){
 function decalLab(lab, E){ lab = lab || {}; var k = vcEchelle(lab.E) && E > 0 ? E / lab.E : 1; return {dx: (lab.dx || 0) * k, dy: (lab.dy || 0) * k}; }
 function vcEchelle(x){ return typeof x === 'number' && isFinite(x) && x >= 50 && x <= 100000; }
 VC.decalLab = decalLab;
+/* ---------- Positions propres à chaque plan (m169 ; A11 à A14 bis, A21 et A22 de la conception de l'aperçu) ----------
+   doc.plans.avp garde les positions de l'avant-projet qui diffèrent de celles de l'état des lieux : lab (étiquettes, et écarts des textes
+   libres, par id d'élément), bulle (bulles, par clé d'anomalie) et echelle. Une valeur est une position {dx, dy, E?, main?, ecart?} (mètres
+   du repère du plan), {auto: true} (posée d'office) ou {off: true} (masquée) ; une valeur ou un conteneur invalide se lit comme absent.
+   e.decal : écart d'un texte libre depuis son point, sur l'état des lieux. Sans doc.plans ni e.decal, tout se lit comme avant. */
+/* objet simple, ni null ni tableau : seul conteneur valide pour doc.plans et ses parties, et pour les décisions (A12 et A14 ; m169) */
+function objetSimple(x){ return !!x && typeof x === 'object' && !Array.isArray(x); }
+/* position valide (A11 ; m169) : dx et dy, nombres finis */
+function posOk(p){ return !!p && typeof p.dx === 'number' && typeof p.dy === 'number' && isFinite(p.dx) && isFinite(p.dy); }
+/* lecture stricte d'une valeur propre (A11 ; M4 de m170) : un objet neuf, {auto: true} (posée d'office), {off: true} (masquée) ou une
+   position {dx, dy}, avec E (nombre fini), main et ecart (vrais) s'ils y sont, rien d'autre ; undefined pour tout le reste */
+function lirePropre(v){
+  if (!objetSimple(v)) return undefined;
+  if (v.auto === true) return {auto: true};
+  if (v.off === true) return {off: true};
+  if (!posOk(v)) return undefined;
+  var r = {dx: v.dx, dy: v.dy};
+  if (typeof v.E === 'number' && isFinite(v.E)) r.E = v.E;
+  if (v.main === true) r.main = true;
+  if (v.ecart === true) r.ecart = true;
+  return r;
+}
+/* valeur propre de l'avant-projet (sorte 'lab' ou 'bulle', clé cle), lue par lirePropre (M4 de m170) ; undefined si elle est absente ou
+   invalide (A11 ; m169) */
+function propreAvp(doc, sorte, cle){
+  var a = doc.plans && doc.plans.avp, t = a && typeof a[sorte] === 'object' ? a[sorte] : null, v = t && Object.prototype.hasOwnProperty.call(t, cle) ? t[cle] : undefined;
+  return lirePropre(v);
+}
+/* élément de l'avant-projet seul (statut « Projet ») : son étiquette est e.lab sur les deux plans (A11 ; m169) */
+function seulProjet(e){ return !!(e.p && e.p.st === 'projet'); }
+/* étiquette d'un élément sur le plan mode (A11 ; m169) : sa valeur propre sur l'avant-projet (auto : null, posée d'office), sinon e.lab */
+function labPlan(doc, e, mode){ var v = mode === 'avp' && !seulProjet(e) ? propreAvp(doc, 'lab', e.id) : undefined;
+  return v === undefined ? (e.lab || null) : (v.auto ? null : v); }
+/* écart d'un texte libre sur le plan mode (A11 ; m169) : sa valeur propre sur l'avant-projet, sinon e.decal ; null : le texte est à son point ;
+   un {off: true} propre compte pour absent (M4 de m170 : un texte ne se masque pas), e.decal est alors lu tel quel */
+function decalPlan(doc, e, mode){ var v = mode === 'avp' && !seulProjet(e) ? propreAvp(doc, 'lab', e.id) : undefined;
+  if (v === undefined || v.off) v = e.decal; return posOk(v) && !v.auto ? v : null; }
+/* bulle d'une anomalie sur le plan mode (A11 ; m169) : sa valeur propre sur l'avant-projet (auto : null, posée d'office), sinon a.bulle ;
+   un {off: true} propre compte pour absent (M4 de m170 : une bulle ne se masque pas), a.bulle est alors lu tel quel */
+function bullePlan(doc, a, mode){ var v = mode === 'avp' ? propreAvp(doc, 'bulle', a.cle) : undefined;
+  return v === undefined || v.off ? (a.bulle || null) : (v.auto ? null : v); }
+/* échelle lisible (A21 ; M1 de m170) : un nombre fini de 0 à 100 000, le domaine de planValide (index.html) ; 0 : automatique */
+function echelleOk(x){ return typeof x === 'number' && isFinite(x) && x >= 0 && x <= 100000; }
+/* échelle réglée du plan mode (A21 ; m169, m174) : celle de l'avant-projet si elle est lisible (echelleOk, M1 de m170 ; 0 : automatique),
+   sinon celle du dossier, lue telle quelle ; 0 quand elle n'est pas choisie (automatique). C'est la puce pressée de la feuille de
+   l'échelle de l'aperçu */
+function reglageEchelle(doc, mode){ var a = mode === 'avp' && doc.plans && doc.plans.avp;
+  var v = a && echelleOk(a.echelle) ? a.echelle : doc.echelle;
+  return v > 0 ? v : 0; }
+/* échelle du plan mode (A21 ; m169) : la réglée (reglageEchelle), automatique à défaut */
+function echellePlan(doc, mode){ return reglageEchelle(doc, mode) || echelleAuto(doc, mode); }
+/* dossier dont l'avant-projet diffère de l'état des lieux (A12 et A21 ; m169) : un tracé projeté ou un ouvrage à supprimer */
+function aProjet(doc){ return (Array.isArray(doc.el) ? doc.el : []).some(function(e){ return e && e.p && (e.p.st === 'projet' || e.p.st === 'supprimer'); }); }
+VC.posOk = posOk; VC.propreAvp = propreAvp; VC.labPlan = labPlan; VC.decalPlan = decalPlan; VC.bullePlan = bullePlan; VC.echellePlan = echellePlan;
+VC.lirePropre = lirePropre; VC.echelleOk = echelleOk; VC.reglageEchelle = reglageEchelle;
+/* conteneur des positions propres de l'avant-projet (A12 ; m169), créé au besoin : doc.plans.avp, ou son lab ou sa bulle (sorte) ; un
+   conteneur qui n'est pas un objet simple est remplacé par {} */
+function conteneurAvp(doc, sorte){
+  if (!objetSimple(doc.plans)) doc.plans = {};
+  if (!objetSimple(doc.plans.avp)) doc.plans.avp = {};
+  if (!sorte) return doc.plans.avp;
+  if (!objetSimple(doc.plans.avp[sorte])) doc.plans.avp[sorte] = {};
+  return doc.plans.avp[sorte];
+}
+/* anomalie manuelle d'id cle : sa bulle est la sienne, comme au glisser (A12 ; m169) */
+function manuDe(doc, cle){ return (Array.isArray(doc.anomManu) ? doc.anomManu : []).filter(function(m){ return m && m.id === cle; })[0]; }
+/* Écrire une position sur un plan (A12 et A13 de la conception de l'aperçu ; m169). mode : 'edl' ou 'avp' ; sorte : 'lab' (cle : id d'un
+   élément ; pour un texte libre, son écart), 'bulle' (cle : clé d'une anomalie) ou 'echelle' (cle ignorée). v : null (ôte la valeur
+   propre de l'avant-projet), sinon lu par lirePropre (M4 de m170) : {auto: true} (posée d'office), {off: true} (masquée ; ni pour un
+   texte ni pour une bulle), une position (sa forme propre, dx, dy, E, main et ecart : les champs étrangers ne sont pas écrits) ; pour
+   l'échelle : 0 (automatique), une échelle valide, ou null (avant-projet seulement). L'état des lieux
+   s'écrit dans le dossier (e.lab, e.decal, bulle de l'anomalie, doc.echelle), l'avant-projet dans doc.plans.avp ; un élément « Projet »
+   n'est que sur l'avant-projet : son étiquette est e.lab dans les deux modes. Dossier à avant-projet : la première écriture sur l'état
+   des lieux recopie d'abord sur l'avant-projet ce qu'il montrait (gel), pour qu'il ne bouge pas. Rend true, ou false sans rien changer. */
+function ecrirePos(doc, mode, sorte, cle, v){
+  if (mode !== 'edl' && mode !== 'avp') return false;
+  var e = null, val;
+  if (sorte === 'lab'){ e = (Array.isArray(doc.el) ? doc.el : []).filter(function(x){ return x && x.id === cle; })[0]; if (!e) return false; }
+  else if (sorte === 'bulle'){ if (typeof cle !== 'string' || !cle) return false; }
+  else if (sorte !== 'echelle') return false;
+  /* clé qui toucherait au prototype d'un conteneur ou des décisions : refusée */
+  if (sorte !== 'echelle' && cle === '__proto__') return false;
+  var texte = !!e && e.k === 'tx', seul = !!e && seulProjet(e);
+  if (sorte === 'echelle') val = v === null ? null : typeof v === 'number' && (v === 0 || vcEchelle(v)) ? v || 0 : undefined;
+  else if (v === null) val = null;
+  /* forme propre (M4 de m170) ; {off: true} refusé pour une bulle ou un texte */
+  else { val = lirePropre(v); if (val && val.off && (sorte === 'bulle' || texte)) val = undefined; }
+  if (val === undefined || (val === null && (mode === 'edl' || seul))) return false;
+  if (mode === 'edl' || seul){
+    if (mode === 'edl' && !seul && aProjet(doc)) gelerAvp(doc, sorte, cle, e);
+    ecrireDossier(doc, sorte, cle, e, val);
+  }
+  else if (val === null){
+    var a = objetSimple(doc.plans) && objetSimple(doc.plans.avp) ? doc.plans.avp : null;
+    if (a && sorte === 'echelle') delete a.echelle; else if (a && objetSimple(a[sorte])) delete a[sorte][cle];
+  }
+  else if (sorte === 'echelle') conteneurAvp(doc).echelle = val;
+  else conteneurAvp(doc, sorte)[cle] = val;
+  menagePlans(doc);
+  return true;
+}
+/* écriture dans le dossier (A12 ; m169) : étiquette (e.lab ; auto : null), écart d'un texte libre (e.decal ; auto : ôté), bulle (comme le
+   glisser : l'anomalie manuelle d'id cle, sinon la décision doc.decisions[cle], créée au besoin ; auto : champ bulle ôté), échelle */
+function ecrireDossier(doc, sorte, cle, e, val){
+  if (sorte === 'echelle'){ doc.echelle = val; return; }
+  if (sorte === 'lab'){
+    if (e.k === 'tx'){ if (val.auto) delete e.decal; else e.decal = val; }
+    else e.lab = val.auto ? null : val;
+    return;
+  }
+  var man = manuDe(doc, cle);
+  if (man){ if (val.auto) delete man.bulle; else man.bulle = val; return; }
+  var d = objetSimple(doc.decisions) ? doc.decisions[cle] : undefined;
+  if (val.auto){ if (objetSimple(d)) delete d.bulle; return; }
+  if (!objetSimple(doc.decisions)) doc.decisions = {};
+  if (!objetSimple(d)) d = doc.decisions[cle] = {};
+  d.bulle = val;
+}
+/* forme propre d'une position de l'état des lieux (A12 ; M4 de m170) : {dx, dy}, avec E (nombre fini), main et ecart s'ils sont vrais (pris par
+   leur vérité, comme pdfPlan les lit), rien d'autre */
+function formeEdl(p){ var r = {dx: p.dx, dy: p.dy}; if (typeof p.E === 'number' && isFinite(p.E)) r.E = p.E; if (p.main) r.main = true; if (p.ecart) r.ecart = true; return r; }
+/* gel (A12 ; m169) : avant une écriture sur l'état des lieux d'un dossier à avant-projet, ce que l'avant-projet montrait (il lisait l'état
+   des lieux) y devient sa valeur propre, s'il n'en a pas : étiquette masquée, position (sa forme propre, formeEdl : M4 de m170), ou posée
+   d'office, l'état des lieux lu comme pdfPlan le lit ; échelle du dossier si elle est lisible (echelleOk, M1 de m170), sinon 0 (automatique).
+   Un off propre d'un texte ou d'une bulle compte pour absent, comme dans decalPlan et bullePlan : il est remplacé (M4 de m170) */
+function gelerAvp(doc, sorte, cle, e){
+  if (sorte === 'echelle'){
+    var a = objetSimple(doc.plans) && objetSimple(doc.plans.avp) ? doc.plans.avp : null;
+    if (!a || !echelleOk(a.echelle)) conteneurAvp(doc).echelle = echelleOk(doc.echelle) ? doc.echelle : 0;
+    return;
+  }
+  var pr = propreAvp(doc, sorte, cle);
+  if (pr !== undefined && !(pr.off && (sorte === 'bulle' || (e && e.k === 'tx')))) return;
+  var g, b, man;
+  if (sorte === 'bulle'){ man = manuDe(doc, cle); b = man ? man.bulle : ((objetSimple(doc.decisions) ? doc.decisions[cle] : null) || {}).bulle; g = posOk(b) ? formeEdl(b) : {auto: true}; }
+  else if (e.k === 'tx') g = posOk(e.decal) && !e.decal.auto ? formeEdl(e.decal) : {auto: true};
+  else g = e.lab && e.lab.off ? {off: true} : posOk(e.lab) ? formeEdl(e.lab) : {auto: true};
+  conteneurAvp(doc, sorte)[cle] = g;
+}
+/* Ménage des positions propres (A14 ; m169) : doc.plans, avp, avp.lab et avp.bulle qui ne sont pas des objets simples sont ôtés ; avp.lab
+   perd les éléments absents (les bulles restent : une anomalie peut revenir) ; les conteneurs vides sont ôtés ; les clés inconnues et les
+   valeurs invalides restent */
+function menagePlans(doc){
+  if (!('plans' in doc)) return;
+  var p = doc.plans;
+  if (!objetSimple(p)){ delete doc.plans; return; }
+  if ('avp' in p){
+    var a = p.avp;
+    if (!objetSimple(a)) delete p.avp;
+    else {
+      if ('lab' in a){
+        if (!objetSimple(a.lab)) delete a.lab;
+        else {
+          var ids = Object.create(null); (Array.isArray(doc.el) ? doc.el : []).forEach(function(e){ if (e && e.id != null) ids[e.id] = true; });
+          Object.keys(a.lab).forEach(function(k){ if (!ids[k]) delete a.lab[k]; });
+          if (!Object.keys(a.lab).length) delete a.lab;
+        }
+      }
+      if ('bulle' in a && (!objetSimple(a.bulle) || !Object.keys(a.bulle).length)) delete a.bulle;
+      if (!Object.keys(a).length) delete p.avp;
+    }
+  }
+  if (!Object.keys(p).length) delete doc.plans;
+}
+/* Élément passé au statut « Projet » (A14 bis ; m169) : il n'est plus que sur l'avant-projet ; sa valeur propre y devient son étiquette
+   (auto : posée d'office, off : masquée, position copiée ; une valeur invalide est ignorée), puis son entrée est ôtée. La valeur est lue
+   par lirePropre (M4 de m170) : e.lab reçoit sa forme stricte, celle que l'avant-projet imprimait */
+function reporterProjet(doc, e){
+  if (!e || e.k === 'tx' || !seulProjet(e)) return;
+  var t = objetSimple(doc.plans) && objetSimple(doc.plans.avp) && objetSimple(doc.plans.avp.lab) ? doc.plans.avp.lab : null;
+  if (!t || !Object.prototype.hasOwnProperty.call(t, e.id)) return;
+  var v = lirePropre(t[e.id]);
+  if (v) e.lab = v.auto ? null : v;
+  delete t[e.id];
+  menagePlans(doc);
+}
+/* Plan tourné de r0 à r1 (A22 ; m169) : les écarts des textes libres, les positions propres placées à la main (main, ecart) ou d'un texte
+   et les bulles propres suivent le dessin ; une position propre posée d'office sur un tracé est reposée d'office ({auto: true}), même sans
+   rotation, comme son étiquette de l'état des lieux ; auto, off, valeurs invalides et éléments absents ne changent pas. main et ecart ne
+   comptent que s'ils valent true, comme lirePropre les lit (M4 de m170) */
+function tournerPlans(doc, r0, r1, idx){
+  var tourne = Math.abs(r1 - r0) > 1e-12;
+  function suivre(v){ var w = depuisPlan(v.dx, v.dy, r0), q = versPlan(w.x, w.y, r1); v.dx = q.x; v.dy = q.y; }
+  if (tourne) (Array.isArray(doc.el) ? doc.el : []).forEach(function(e){ if (e && e.k === 'tx' && posOk(e.decal)) suivre(e.decal); });
+  var a = objetSimple(doc.plans) && objetSimple(doc.plans.avp) ? doc.plans.avp : null;
+  if (!a) return;
+  idx = idx || indexDoc(doc);
+  if (objetSimple(a.lab)) Object.keys(a.lab).forEach(function(k){
+    var e = Object.prototype.hasOwnProperty.call(idx, k) ? idx[k] : null, v = a.lab[k];
+    if (!e || !v || v.auto === true || v.off === true || !posOk(v)) return;
+    if (e.k === 'tx' || v.main === true || v.ecart === true){ if (tourne) suivre(v); }
+    else if (e.k === 'ln') a.lab[k] = {auto: true};
+  });
+  if (tourne && objetSimple(a.bulle)) Object.keys(a.bulle).forEach(function(k){ var v = a.bulle[k]; if (v && v.auto !== true && posOk(v)) suivre(v); });
+}
+/* Type d'un élément changé (A22 ; m169) : sa position propre de l'avant-projet est reposée d'office, comme son étiquette (off et auto
+   restent) */
+function reposerPropre(doc, id){
+  var v = propreAvp(doc, 'lab', id);
+  if (v && v.auto !== true && v.off !== true) doc.plans.avp.lab[id] = {auto: true};
+}
+/* Élément ou bulle qui suit l'état des lieux sur l'avant-projet (m172 ; A7) : vrai s'il n'y a pas de valeur propre (lue par propreAvp :
+   absente ou invalide). sorte 'lab' (cle : id d'un élément) : faux pour un élément absent ou « Projet » (il n'est que sur l'avant-projet) ;
+   un {off: true} propre d'un texte libre compte pour absent, comme dans decalPlan. sorte 'bulle' (cle : clé d'une anomalie) : un
+   {off: true} propre compte pour absent, comme dans bullePlan. Autre sorte : faux. Ne change rien (feuille de l'aperçu : « · comme l'état
+   des lieux », « Comme l'état des lieux ») */
+function heriteAvp(doc, sorte, cle){
+  var v;
+  if (sorte === 'lab'){
+    var e = (Array.isArray(doc.el) ? doc.el : []).filter(function(x){ return x && x.id === cle; })[0];
+    if (!e || seulProjet(e)) return false;
+    v = propreAvp(doc, 'lab', cle);
+    return v === undefined || (e.k === 'tx' && !!v.off);
+  }
+  if (sorte === 'bulle'){ v = propreAvp(doc, 'bulle', cle); return v === undefined || !!v.off; }
+  return false;
+}
+/* Étiquettes reposées d'office sur le plan mode (m172 ; A7 : « Replacer » de la feuille, « Replacer toutes les étiquettes de ce plan »
+   de « ⋯ »). Candidats, dans l'ordre de doc.el : les éléments d'ids (ids inconnues ignorées, doublons comptés une fois), sauf un texte
+   libre, un membre d'une étiquette commune, une étiquette masquée sur ce plan (labPlan) ou sans texte. Passage 1 : chacun est écrit
+   posé d'office (ecrirePos, {auto: true} ; sur l'état des lieux d'un dossier à projet, chaque écriture gèle d'abord l'avant-projet,
+   élément par élément). Passage 2, même ordre : chacun est placé par placerEtiquette, qui voit les places déjà écrites (obstaclesPlan),
+   puis écrit {dx, dy, E}, sans main ni ecart ({auto: true} si rien n'est rendu). L'analyse, l'échelle et l'index sont pris une fois,
+   au début. Rend le nombre de candidats ; un autre mode que 'edl' ou 'avp' : 0, sans rien changer. Déterministe et idempotente ; rien
+   d'autre ne change (masquées, textes, bulles, éléments hors d'ids, l'autre plan hors du gel). Réserve [p] : l'étiquette d'un collecteur
+   dont l'ancre est hors du cadre (statut 'collecteur') s'imprime le long de son morceau visible, et pdfPlan y ignore une place
+   {dx, dy, E} sans main : après « Replacer », son état reste « Posée d'office » */
+function replacerEtiquettes(doc, mode, ids){
+  if (mode !== 'edl' && mode !== 'avp') return 0;
+  var an = analyser(doc, mode), E = echellePlan(doc, mode), I = indexDoc(doc), voulu = Object.create(null);
+  (Array.isArray(ids) ? ids : []).forEach(function(id){ voulu[id] = true; });
+  var C = (Array.isArray(doc.el) ? doc.el : []).filter(function(e){
+    if (!e || !voulu[e.id] || e.k === 'tx' || porteurEtiq(e, an)) return false;
+    var L = labPlan(doc, e, mode);
+    return !(L && L.off) && !!texteEtiquette(e, an);
+  });
+  C.forEach(function(e){ ecrirePos(doc, mode, 'lab', e.id, {auto: true}); });
+  C.forEach(function(e){ var p = placerEtiquette(doc, an, e, E, I, null, mode); ecrirePos(doc, mode, 'lab', e.id, p ? {dx: p.dx, dy: p.dy, E: p.E} : {auto: true}); });
+  return C.length;
+}
+/* « Reprendre les positions de l'état des lieux » (m172 ; A7 : « ⋯ », avant-projet) : les positions propres des étiquettes, des textes
+   libres et des bulles de l'avant-projet (doc.plans.avp.lab et .bulle) sont ôtées, puis le ménage (menagePlans) ; l'avant-projet reprend
+   les places de l'état des lieux. L'échelle propre reste ; un élément « Projet » garde son étiquette (e.lab). Rend true, ou false sans
+   rien changer si doc.plans.avp n'a ni lab ni bulle */
+function reprendreEdl(doc){
+  var a = objetSimple(doc.plans) && objetSimple(doc.plans.avp) ? doc.plans.avp : null, has = Object.prototype.hasOwnProperty;
+  if (!a || !(has.call(a, 'lab') || has.call(a, 'bulle'))) return false;
+  delete a.lab; delete a.bulle;
+  menagePlans(doc);
+  return true;
+}
+/* L'avant-projet a-t-il une position propre à reprendre (m172 ; A7) : vrai si doc.plans.avp.lab ou .bulle, objets simples, ont une clé
+   propre dont la valeur se lit (lirePropre) ; « Reprendre les positions de l'état des lieux » est grisé sinon. Ne crée rien */
+function aReprendreEdl(doc){
+  var a = objetSimple(doc.plans) && objetSimple(doc.plans.avp) ? doc.plans.avp : null;
+  return !!a && ['lab', 'bulle'].some(function(k){ var t = a[k]; return objetSimple(t) && Object.keys(t).some(function(c){ return lirePropre(t[c]) !== undefined; }); });
+}
+VC.ecrirePos = ecrirePos; VC.menagePlans = menagePlans; VC.reporterProjet = reporterProjet; VC.tournerPlans = tournerPlans; VC.reposerPropre = reposerPropre;
+VC.heriteAvp = heriteAvp; VC.replacerEtiquettes = replacerEtiquettes; VC.reprendreEdl = reprendreEdl; VC.aReprendreEdl = aReprendreEdl;
 function segBoite(s, b){
   var x1 = s[0], y1 = s[1], x2 = s[2], y2 = s[3];
   if (Math.max(x1, x2) < b[0] || Math.min(x1, x2) > b[2] || Math.max(y1, y2) < b[1] || Math.min(y1, y2) > b[3]) return false;
@@ -3284,15 +3544,17 @@ function segBoite(s, b){
 function segSeg(a, b, c, d, e, f, g, h){ var den = (c - a) * (h - f) - (d - b) * (g - e); if (!den) return false; var t = ((e - a) * (h - f) - (f - b) * (g - e)) / den, u = ((e - a) * (d - b) - (f - b) * (c - a)) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
 /* Encombrement du plan (repère du plan) : symboles, étiquettes déjà posées, segments de tracés. Une étiquette vide ne pose rien : celle
    d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte) */
-function obstaclesPlan(doc, an, E, idx, sauf){
+function obstaclesPlan(doc, an, E, idx, sauf, mode){
   var m = E / 1000, rot = doc.rot || 0, boites = [], segs = [];
   doc.el.forEach(function(e){
     if (e.k === 'pt'){ var A = versPlan(e.x, e.y, rot), r = rayonSymbole(e.t) * m; boites.push([A.x - r, A.y - r, A.x + r, A.y + r]); }
     if (e.k === 'ln') segmentsTrace(e, idx).forEach(function(sg){ var a = versPlan(sg[0].x, sg[0].y, rot), b = versPlan(sg[1].x, sg[1].y, rot); segs.push([a.x, a.y, b.x, b.y]); });
-    if (e.id !== sauf && e.lab && !e.lab.off){
+    /* étiquette du plan mode (positions propres de l'avant-projet, m169) ; un texte libre garde la lecture d'avant (e.lab) */
+    var L = e.k === 'tx' ? e.lab : labPlan(doc, e, mode);
+    if (e.id !== sauf && L && !L.off){
       var txt = texteEtiquette(e, an); if (!txt) return;
       var b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancre(e, idx), A2 = versPlan(a.x, a.y, rot);
-      var dl = decalLab(e.lab, E); boites.push([A2.x + dl.dx - b.w / 2, A2.y + dl.dy - b.h / 2, A2.x + dl.dx + b.w / 2, A2.y + dl.dy + b.h / 2]);
+      var dl = decalLab(L, E); boites.push([A2.x + dl.dx - b.w / 2, A2.y + dl.dy - b.h / 2, A2.x + dl.dx + b.w / 2, A2.y + dl.dy + b.h / 2]);
     }
   });
   return {boites: boites, segs: segs};
@@ -3427,7 +3689,8 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
     if (!txt || (!libre && (!montrer || (e.lab && e.lab.off)))) return;
     var h = libre ? Math.max(9, (num(e.taille) || 2.5) * k) : hpx; if (libre && h < 6.5 && o.sel !== e.id) h = 6.5;
-    var a = ancre(e, idx), A = vue.ecran(a.x, a.y), lab = libre ? {dx: 0, dy: 0} : decalLab(e.lab || placerEtiquette(doc, an, e, E, idx) || {dx: 0, dy: 0}, E);
+    /* écart d'un texte libre depuis son point (e.decal : l'écran suit l'état des lieux ; positions propres de l'avant-projet, m169) */
+    var a = ancre(e, idx), A = vue.ecran(a.x, a.y), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), E) : decalLab(e.lab || placerEtiquette(doc, an, e, E, idx) || {dx: 0, dy: 0}, E);
     var cx = A.x + lab.dx * vue.s, cy = A.y - lab.dy * vue.s, L = String(txt).split('\n');
     var col = libre ? '#1f2328' : e.k === 'pt' ? (TXT_RES[(function(){ var r = an.resPt[e.id]; var ty = T[e.t] || {}; if (e.p.st === 'projet') return 'PRJ'; if (ty.role === 'source') return ty.nat; if (ty.role === 'note') return 'ANN'; return r; })()] || TXT_RES.INC) : TXT_RES[resLigne(e, an)] || TXT_RES.INC;
     ctx.globalAlpha = attenue(e) ? .4 : 1;
@@ -3459,13 +3722,14 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
   ctx.restore();
   return zones;
 }
-/* Position des bulles non déplacées à la main : autour de l'objet, à l'endroit le moins encombré, sans se chevaucher */
-function placerBulles(doc, an, liste, E, idx){
-  var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null), res = {}, r = TAILLE_BULLE * m;
+/* Position des bulles non déplacées à la main : autour de l'objet, à l'endroit le moins encombré, sans se chevaucher ; mode : plan dont les
+   bulles et les étiquettes placées sont lues (positions propres de l'avant-projet, m169) ; une bulle placée est ramenée à l'échelle E */
+function placerBulles(doc, an, liste, E, idx, mode){
+  var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode), res = {}, r = TAILLE_BULLE * m;
   function boite(q){ return [q.x - r, q.y - r, q.x + r, q.y + r]; }
-  (liste || []).forEach(function(a){ if (a.num && a.bulle && a.objId && idx[a.objId]){ var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot); obs.boites.push(boite({x: A.x + a.bulle.dx, y: A.y + a.bulle.dy})); res[a.cle] = a.bulle; } });
+  (liste || []).forEach(function(a){ var bP = bullePlan(doc, a, mode); if (a.num && bP && a.objId && idx[a.objId]){ var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot), dd = decalLab(bP, E); obs.boites.push(boite({x: A.x + dd.dx, y: A.y + dd.dy})); res[a.cle] = dd; } });
   (liste || []).forEach(function(a){
-    if (!a.num || a.bulle || !a.objId || !idx[a.objId]) return;
+    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId]) return;
     var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot), R = (ob.k === 'pt' ? rayonSymbole(ob.t) : 1.2) * m, best = null, bs = Infinity;
     [1.15, 2.1, 3.1].forEach(function(f, fi){
       [135, 45, 180, 0, 225, 315, 90, 270].forEach(function(deg, k){
@@ -3556,18 +3820,25 @@ function echelleAuto(doc, mode){
   return ECHELLES[ECHELLES.length - 1];
 }
 function echelleDoc(doc){ return doc.echelle > 0 ? doc.echelle : echelleAuto(doc); }
-/* le dessin dépasse-t-il le cadre du plan à son échelle (choisie à la main, ou au 1/500 automatique) : une partie manquerait au PDF */
+/* le dessin dépasse-t-il le cadre du plan à son échelle (réglée : reglageEchelle ; sinon automatique, où seul le 1/5000 peut être
+   coupé) : une partie manquerait au PDF */
 function depasseCadre(doc, mode){
   mode = mode || 'edl';
   var pts = pointsPlan(doc, mode); if (!pts.b) return false;
-  return coupePlan(doc, mode, doc.echelle > 0 ? doc.echelle : echelleAuto(doc, mode), pts);
+  /* échelle du plan : celle de l'avant-projet quand elle lui est propre (m169) */
+  return coupePlan(doc, mode, echellePlan(doc, mode), pts);
 }
-/* échelle de chaque plan (choisie à la main pour les deux, ou automatique pour chacun) et plans qui dépassent leur cadre ; avant-projet dès
-   qu'il diffère de l'état des lieux : tracé projeté ou ouvrage à supprimer (fosse supprimée, raccordement direct) */
+/* échelle de chaque plan (choisie, ou automatique pour chacun) et plans qui dépassent leur cadre ; avant-projet dès qu'il diffère de l'état
+   des lieux : tracé projeté ou ouvrage à supprimer (fosse supprimée, raccordement direct), sinon avp 0. m174 (A21) : edl et avp, l'échelle
+   de chaque plan (echellePlan) ; autoEdl et autoAvp, la sienne automatique (aucune n'est réglée : reglageEchelle) ; avpPropre,
+   l'avant-projet a son échelle propre (lisible, 0 compris : réglée dans l'aperçu du plan, m169) ; eAutoEdl et eAutoAvp, l'échelle
+   automatique de chaque plan (puce « Auto » ; 0 sans avant-projet) ; coupeEdl et coupeAvp, le plan dépasse son cadre ; que des booléens
+   pour les clés auto*, avpPropre et coupe* */
 function echellesPlans(doc){
-  var projet = doc.el.some(function(e){ return e.p && (e.p.st === 'projet' || e.p.st === 'supprimer'); }), auto = !(doc.echelle > 0);
-  return {auto: auto, edl: auto ? echelleAuto(doc, 'edl') : doc.echelle, avp: projet ? (auto ? echelleAuto(doc, 'avp') : doc.echelle) : 0,
-    coupeEdl: depasseCadre(doc, 'edl'), coupeAvp: projet && depasseCadre(doc, 'avp')};
+  var projet = aProjet(doc), a = doc.plans && doc.plans.avp, rE = reglageEchelle(doc, 'edl'), rA = projet ? reglageEchelle(doc, 'avp') : 0;
+  var eE = echelleAuto(doc, 'edl'), eA = projet ? echelleAuto(doc, 'avp') : 0;
+  return {edl: rE || eE, avp: projet ? rA || eA : 0, autoEdl: !rE, autoAvp: projet && !rA, avpPropre: projet && !!a && echelleOk(a.echelle),
+    eAutoEdl: eE, eAutoAvp: eA, coupeEdl: depasseCadre(doc, 'edl'), coupeAvp: projet && depasseCadre(doc, 'avp')};
 }
 VC.depasseCadre = depasseCadre; VC.echellesPlans = echellesPlans;
 VC.echelleAuto = echelleAuto; VC.echelleDoc = echelleDoc; VC.emprisePlan = emprisePlan; VC.ECHELLES = ECHELLES;
@@ -3640,6 +3911,8 @@ function supprimerElement(doc, id, gardes){
   }
   doc.anomManu = (doc.anomManu || []).filter(function(m){ return m.objId !== id; });
   nettoyerJonctions(doc, null, gardes);
+  /* positions propres des éléments ôtés (m169) */
+  menagePlans(doc);
   return lies;
 }
 /* raccord créé par le dessin (jonctionSur) : marqué, ou, dans un croquis plus ancien, sans étiquette ; un raccord posé à la main n'en est pas un */
@@ -3827,6 +4100,17 @@ var BIBLIO_MANU = {
 };
 function famDe(e){ if (e.k === 'ln') return 'tr'; var ty = T[e.t] || {}; if (ty.regard) return 'reg'; return ty.fam || 'equ'; }
 
+/* m171 : un glissé au doigt levé en mouvement lance dans Chromium (vu en test ; [p] sur la tablette, même moteur) une glissade
+   (défilement par inertie). Sur une surface en touch-action: none, rien ne défile et on ne la voit pas ; mais le toucher suivant, tant
+   qu'elle dure, ne fait que l'arrêter : ni clic ni événements souris, le bouton touché n'agit pas. Le touchmove empêché ne laisse
+   commencer aucun défilement, donc aucune glissade [p] ; les événements de pointeur, qui portent les gestes, ne changent pas. Seulement
+   sur une surface de dessin (canevas du plan, zone de l'aperçu), jamais sur un conteneur qui défile (palette, panneau) ; et rien ne
+   doit défiler dedans : les touchmove de ses enfants remontent jusqu'à elle, et leur défilement serait bloqué */
+function sansGlissade(el){ el.addEventListener('touchmove', function(ev){ if (ev.cancelable) ev.preventDefault(); }, {passive: false}); }
+
+/* aperçu du plan (m170) : ppAstuce, le toast de la première ouverture de l'aperçu déjà montré depuis le chargement (A7) ; ppTFlash, la
+   minuterie du clignotement des marques qui ont bougé après un lâcher (A16) */
+var ppAstuce = false, ppTFlash = null;
 function editeur(racine, opts){
   opts = opts || {};
   injecterStyle();
@@ -3925,10 +4209,12 @@ function editeur(racine, opts){
   function textesDoc(){ return opts.cartoucheHote ? ['nom', 'technicien'] : TEXTES_DOC; }
   function etatCourant(){
     var t = {}; textesDoc().forEach(function(k){ if (S.doc[k] != null) t[k] = S.doc[k]; });
-    return JSON.stringify({el: S.doc.el, decisions: S.doc.decisions, ordre: S.doc.ordre, anomManu: S.doc.anomManu, rot: S.doc.rot, echelle: S.doc.echelle || 0, gest: S.doc.gest || null, txt: t});
+    /* plans : positions propres de l'avant-projet (m169), remises par Annuler et Rétablir (restaurer) */
+    return JSON.stringify({el: S.doc.el, decisions: S.doc.decisions, ordre: S.doc.ordre, anomManu: S.doc.anomManu, rot: S.doc.rot, echelle: S.doc.echelle || 0, gest: S.doc.gest || null, plans: S.doc.plans || null, txt: t});
   }
-  function instantane(){
-    S.undo.push(etatCourant());
+  /* etat (m170, A19) : l'état d'avant, noté par l'aperçu avant d'écrire, poussé à la place de l'état courant ; sans argument, comme avant */
+  function instantane(etat){
+    S.undo.push(typeof etat === 'string' ? etat : etatCourant());
     if (S.undo.length > 100) S.undo.shift(); S.redo = [];
     S.nInst++; noterCommun();
   }
@@ -3936,6 +4222,8 @@ function editeur(racine, opts){
     var o = JSON.parse(json); S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0; S.vue.rot = S.doc.rot;
     if ('echelle' in o) S.doc.echelle = o.echelle || 0;
     if ('gest' in o) S.doc.gest = o.gest || {EU: 'D', EP: 'D', UN: 'D'};
+    /* positions propres de l'avant-projet (m169) */
+    if ('plans' in o){ if (o.plans) S.doc.plans = o.plans; else delete S.doc.plans; }
     if (o.txt) textesDoc().forEach(function(k){ if (o.txt[k] != null) S.doc[k] = o.txt[k]; else delete S.doc[k]; });
   }
   var tEnr = null;
@@ -3958,14 +4246,16 @@ function editeur(racine, opts){
   var BARRIERE = 'barriere';
   function barriere(){ if (S.undo[S.undo.length - 1] !== BARRIERE){ S.undo.push(BARRIERE); if (S.undo.length > 100) S.undo.shift(); } }
   /* « Annuler » et « Rétablir » mettent fin aux saisies en cours, pose par cotes comprise (m101 : son trait de référence a pu disparaître),
-     et au mode « Réunir » (m135 : rien n'y est écrit) */
-  function annuler(){
-    fermerMenu(); fermerReunir(); S.noteEtiq = null;
+     et au mode « Réunir » (m135 : rien n'y est écrit). garder (aperçu, m170) : le pas défait ou refait n'est qu'un déplacement de l'aperçu
+     (sa garde d'identité) ; il ne change ni les éléments, ni leurs id, ni leurs points. L'objet choisi, le tracé en cours et les autres
+     saisies restent alors tels quels, comme à la fermeture de l'aperçu : ce qu'ils retiennent vaut encore après restaurer */
+  function annuler(garder){
+    fermerMenu(); if (!garder) fermerReunir(); S.noteEtiq = null;
     if (!S.undo.length) return toast('Rien à annuler');
     if (S.undo[S.undo.length - 1] === BARRIERE){ S.undo.pop(); majBarre(); return toast('Le dernier changement porte sur une anomalie du dossier : « Annuler » ne le défait pas (pour un placement : « Retirer du plan »).' + (S.undo.length ? ' Touchez de nouveau « Annuler » pour revenir sur le dessin.' : ''), 6500); }
-    S.redo.push(etatCourant()); restaurer(S.undo.pop()); S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; changement(); majAide();
+    S.redo.push(etatCourant()); restaurer(S.undo.pop()); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide();
   }
-  function refaire(){ fermerMenu(); fermerReunir(); S.noteEtiq = null; if (!S.redo.length) return toast('Rien à rétablir'); S.undo.push(etatCourant()); restaurer(S.redo.pop()); S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; changement(); majAide(); }
+  function refaire(garder){ fermerMenu(); if (!garder) fermerReunir(); S.noteEtiq = null; if (!S.redo.length) return toast('Rien à rétablir'); S.undo.push(etatCourant()); restaurer(S.redo.pop()); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide(); }
 
   /* --- affichage --- */
   function redim(){
@@ -4547,8 +4837,10 @@ function editeur(racine, opts){
   /* clic droit ou appui long, quel que soit le pointeur : aucun menu du navigateur sur le plan */
   cv.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
   /* au doigt, un toucher commencé sur le plan ne produit ni clic ni événements souris de compatibilité : rien n'agit sur ce qui vient se
-     placer sous le doigt (fiche, barre de navigation, dialogue) ; le plan ne lit que les événements de pointeur */
+     placer sous le doigt (fiche, barre de navigation, dialogue) ; son glissé ne lance aucune glissade (touchmove empêché, m171) : le
+     toucher qui le suit agit, même aussitôt. Le plan ne lit que les événements de pointeur */
   cv.addEventListener('touchend', function(ev){ if (ev.cancelable) ev.preventDefault(); }, {passive: false});
+  sansGlissade(cv);
   cv.addEventListener('wheel', function(ev){
     /* la molette ferme le menu de poignée et arrête l'attente de la pause (m109) */
     ev.preventDefault(); fermerMenu(); var p = pos(ev), w = S.vue.monde(p.x, p.y);
@@ -6339,13 +6631,16 @@ function editeur(racine, opts){
     analyse();
     S.doc.el.forEach(function(x){
       if (!x.lab || x.lab.off) return;
-      if (x.lab.main){ if (tourne) suivre(x.lab); }
+      /* placée à la main, ou posée par « Espacer » (ecart) : elle suit le dessin (positions propres, m169) */
+      if (x.lab.main || x.lab.ecart){ if (tourne) suivre(x.lab); }
       else if (x.k === 'ln') x.lab = placerEtiquette(S.doc, S.an, x, E(), I) || x.lab;
     });
     if (tourne){
       Object.keys(S.doc.decisions || {}).forEach(function(k){ var d = S.doc.decisions[k]; if (d && d.bulle) suivre(d.bulle); });
       (S.doc.anomManu || []).forEach(function(m){ if (m.bulle) suivre(m.bulle); });
     }
+    /* positions propres de l'avant-projet et écarts des textes libres (m169) */
+    tournerPlans(S.doc, r0 || 0, r1, I);
   }
   function choisirOutil(o){
     fermerMenu();
@@ -6777,10 +7072,12 @@ function editeur(racine, opts){
     if (R.querySelector('.vc-modal')){ if (ev.key === 'Escape' && !opts.echapHote) fermerNiveau(); return; }
     /* une fenêtre de l'hôte ouverte par-dessus l'éditeur garde ses touches */
     if (ev.target && ev.target !== document.body && ev.target !== document.documentElement && !R.contains(ev.target)) return;
-    /* aperçu du plan ouvert (m168) : rien à annuler ; Échap le ferme (fermerNiveau) ; Suppr et Retour arrière ne suppriment rien ; Entrée ne
-       termine pas le tracé en cours ; Tab reste dans l'aperçu (tabApercu) */
+    /* aperçu du plan ouvert (m168) : Ctrl+Z et Ctrl+Maj+Z défont et refont les seuls déplacements de l'aperçu (m170, A19 : annulerApercu,
+       retablirApercu ; rien pendant un calcul ou un déplacement) ; Échap abandonne le déplacement en cours, sinon ferme l'aperçu
+       (fermerNiveau) ; Suppr et Retour arrière ne suppriment rien ; Entrée ne termine pas le tracé en cours ; Tab reste dans l'aperçu
+       (tabApercu) */
     if (S.pp){
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); toast('Rien à annuler dans l\'aperçu'); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); if (ev.shiftKey) retablirApercu(); else annulerApercu(); }
       else if (ev.key === 'Escape'){ if (!opts.echapHote) fermerNiveau(); }
       else if (ev.key === 'Delete' || ev.key === 'Backspace') ev.preventDefault();
       else if (ev.key === 'Tab' && ppEl) tabApercu(ev);
@@ -7148,10 +7445,13 @@ function editeur(racine, opts){
   }
   function sortiesHtml(){
     var manque = S.an.controles.filter(function(x){ return x.niveau === 'manque'; }).length, P = echellesPlans(S.doc);
-    var h = '<p class="vc-muet">Échelle du plan : 1/' + P.edl + (P.auto ? ' (automatique' + (P.avp && P.avp !== P.edl ? ' ; avant-projet 1/' + P.avp : '') + ')' : '') + ' · A4 paysage.' + (manque ? ' <strong>' + manque + ' point' + (manque > 1 ? 's' : '') + ' à compléter</strong> (voir Contrôles).' : '') + '</p>'
+    /* m174 (A21) : l'échelle de chaque plan quand l'avant-projet a la sienne, réglée dans l'aperçu du plan */
+    var h = '<p class="vc-muet">' + (P.avpPropre ? 'Échelle du plan de l\'état des lieux : 1/' + P.edl + (P.autoEdl ? ' (automatique)' : '') + ' ; avant-projet : 1/' + P.avp + (P.autoAvp ? ' (automatique)' : '') + ', réglée dans l\'aperçu du plan'
+      : 'Échelle du plan : 1/' + P.edl + (P.autoEdl ? ' (automatique' + (P.avp && P.avp !== P.edl ? ' ; avant-projet 1/' + P.avp : '') + ')' : '')) + ' · A4 paysage.' + (manque ? ' <strong>' + manque + ' point' + (manque > 1 ? 's' : '') + ' à compléter</strong> (voir Contrôles).' : '') + '</p>'
       + (P.coupeEdl || P.coupeAvp ? '<p class="vc-muet"><strong>' + avisCadre(P) + '</strong></p>' : '');
     h += '<div class="vc-sorties">'
-      + '<button type="button" class="vc-b vc-bt vc-grand" data-a="apercu">' + ico('chercher', 20) + '<span>Aperçu du plan<small>La page 1 du PDF, à l\'échelle du livrable</small></span></button>'
+      /* m170 (A6) : le sous-titre dit qu'on y déplace étiquettes, bulles et textes */
+      + '<button type="button" class="vc-b vc-bt vc-grand" data-a="apercu">' + ico('chercher', 20) + '<span>Aperçu du plan<small>La page 1 du PDF, à l\'échelle du livrable : déplacez étiquettes, bulles et textes</small></span></button>'
       + '<button type="button" class="vc-b vc-bt vc-grand" data-a="pdfEdl">' + ico('sorties', 20) + '<span>Plan de l\'état des lieux<small>PDF : plan, légende, cartouche, anomalies et méthodes de test</small></span></button>'
       + '<button type="button" class="vc-b vc-bt vc-grand" data-a="pdfAvp">' + ico('sorties', 20) + '<span>Plan d\'avant-projet<small>PDF : tracés projet et préconisations</small></span></button>'
       + '<button type="button" class="vc-b vc-bt vc-grand" data-a="dxf">' + ico('sorties', 20) + '<span>Plan pour la DAO<small>DXF R12 en coordonnées du fond, calques VEDE-…, à ouvrir sur le cadastre</small></span></button>'
@@ -7159,14 +7459,28 @@ function editeur(racine, opts){
       + '</div>';
     return h;
   }
-  /* plan coupé à son échelle : lequel, à quelle échelle, que faire (en automatique, seul le 1/5000 peut être coupé : un objet posé loin ?) */
-  function avisCadre(P, ici){
-    var qui = P.coupeEdl && P.coupeAvp ? 'des plans de l\'état des lieux et d\'avant-projet' : P.coupeEdl ? 'du plan de l\'état des lieux' : 'du plan d\'avant-projet', E0 = P.coupeEdl ? P.edl : P.avp;
-    if (P.auto) return 'Même au 1/' + E0 + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Vérifiez qu\'aucun objet n\'a été posé loin du branchement.';
-    return 'À 1/' + E0 + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite' + (ici ? '.' : ' (Réglages du croquis).');
+  /* plan coupé à son échelle (P : echellesPlans) : lequel, à quelle échelle, que faire (en automatique, seul le 1/5000 peut être coupé : un
+     objet posé loin ?). m174 (A21) : chaque plan dit où se règle son échelle : aux Réglages du croquis, sauf celle propre à l'avant-projet,
+     dans l'aperçu du plan ; ou : où l'avis se lit ('reglages', 'apercu' ; Sorties sans lui), qui tait le lieu où l'on est (« pour ce plan. »
+     dans l'aperçu, qui ne montre qu'un plan). Une seule phrase pour les deux plans coupés à la même échelle, toutes deux automatiques ou
+     toutes deux réglées au même lieu ; sinon une phrase par plan */
+  function avisCadre(P, ou){
+    var lieu = function(m){ return m === 'avp' && P.avpPropre ? 'apercu' : 'reglages'; };
+    var auto = function(m){ return m === 'avp' ? P.autoAvp : P.autoEdl; };
+    var E = function(m){ return m === 'avp' ? P.avp : P.edl; };
+    var phrase = function(ms){
+      var m = ms[0], qui = ms.length > 1 ? 'des plans de l\'état des lieux et d\'avant-projet' : m === 'edl' ? 'du plan de l\'état des lieux' : 'du plan d\'avant-projet';
+      if (auto(m)) return 'Même au 1/' + E(m) + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Vérifiez qu\'aucun objet n\'a été posé loin du branchement.';
+      var fin = ou === 'apercu' ? ' pour ce plan.' : lieu(m) === ou ? '.' : lieu(m) === 'apercu' ? ' (aperçu du plan).' : ' (Réglages du croquis).';
+      return 'À 1/' + E(m) + ', le dessin ne tient pas dans le cadre ' + qui + ' : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite' + fin;
+    };
+    var ms = (P.coupeEdl ? ['edl'] : []).concat(P.coupeAvp ? ['avp'] : []);
+    if (ms.length === 2 && P.edl === P.avp && auto('edl') === auto('avp') && (auto('edl') || lieu('edl') === lieu('avp'))) return phrase(ms);
+    return ms.map(function(m){ return phrase([m]); }).join(' ');
   }
   function reglagesHtml(){
-    var d = S.doc, eA = echelleAuto(d, 'edl'), P = echellesPlans(d), aA = P.avp ? echelleAuto(d, 'avp') : 0, h = '';
+    /* m174 (A21) : eA et aA, échelles automatiques de la puce « Auto » (celle de l'avant-projet quand il suit l'échelle du dossier) */
+    var d = S.doc, P = echellesPlans(d), eA = P.eAutoEdl, aA = P.avpPropre ? 0 : P.eAutoAvp, h = '';
     h += champ('Nom du croquis', saisie('nom', d.nom, {a: 'docTxt', lab: 'Nom du croquis'}));
     if (opts.cartoucheHote) h += champ('Dossier', '<p class="vc-fixe">' + esc([d.numero ? 'n° ' + d.numero : '', d.adresse, d.commune, d.date ? 'visite du ' + String(d.date).split('-').reverse().join('/') : ''].filter(Boolean).join(' · ') || '—') + '</p>', 'repris du dossier : numéro, adresse, commune et date de visite');
     else {
@@ -7176,8 +7490,11 @@ function editeur(racine, opts){
       h += champ('Date de visite', '<input class="vc-in" type="date" data-a="docTxt" data-k="date" value="' + esc(d.date || '') + '" aria-label="Date de visite">');
     }
     h += champ('Technicien', saisie('technicien', d.technicien, {a: 'docTxt', lab: 'Technicien'}));
-    h += champ('Échelle du plan', chipsHtml('echelle', [['0', 'Auto (1/' + eA + (aA && aA !== eA ? ', avant-projet 1/' + aA : '') + ')'], ['100', '1/100'], ['150', '1/150'], ['200', '1/200'], ['250', '1/250'], ['500', '1/500']], String(d.echelle || 0), {a: 'docEchelle', garder: true})
-      + (P.coupeEdl || P.coupeAvp ? '<p class="vc-muet"><strong>' + avisCadre(P, true) + '</strong></p>' : ''));
+    /* m174 (A21) : l'échelle du dossier est celle de l'état des lieux quand l'avant-projet a la sienne, réglée dans l'aperçu du plan (dite
+       sous les puces) */
+    h += champ(P.avpPropre ? 'Échelle du plan de l\'état des lieux' : 'Échelle du plan', chipsHtml('echelle', [['0', 'Auto (1/' + eA + (aA && aA !== eA ? ', avant-projet 1/' + aA : '') + ')'], ['100', '1/100'], ['150', '1/150'], ['200', '1/200'], ['250', '1/250'], ['500', '1/500']], String(d.echelle || 0), {a: 'docEchelle', garder: true})
+      + (P.avpPropre ? '<p class="vc-muet">Avant-projet : 1/' + P.avp + (P.autoAvp ? ' (automatique)' : '') + ', réglée dans l\'aperçu du plan.</p>' : '')
+      + (P.coupeEdl || P.coupeAvp ? '<p class="vc-muet"><strong>' + avisCadre(P, 'reglages') + '</strong></p>' : ''));
     h += champ('Gestionnaire par défaut', ['EU', 'EP', 'UN'].map(function(r){ return '<div class="vc-ligne"><span class="vc-g ' + r + '">' + (r === 'UN' ? 'UN' : r) + '</span>' + chipsHtml(r, [['D', 'Départemental'], ['T', 'Territorial']], (d.gest || {})[r] || 'D', {a: 'docGest', garder: true}) + '</div>'; }).join(''), 'quand le collecteur n\'est pas dessiné');
     h += champ('Orientation', '<div class="vc-chips"><span class="vc-val">' + frNum(Math.round(((d.rot || 0) * 180 / Math.PI) * 10) / 10) + '°</span><button type="button" class="vc-chip" data-a="aligner">' + ico('aligner', 18) + 'Aligner sur une voie</button><button type="button" class="vc-chip" data-a="nordHaut">Nord en haut</button></div>');
     h += champ('Étiquettes', '<button type="button" class="vc-b vc-bt" data-a="replacerTout">Replacer toutes les étiquettes</button>');
@@ -7427,7 +7744,8 @@ function editeur(racine, opts){
     if (a === 'reseauRetirer'){ S.reseau = null; S.doc.reseauId = null; changement(); return; }
     if (a === 'aligner'){ S.aligner = []; fermerPanneau(); choisirOutil({k: 'main'}); S.aligner = []; majAide(); return; }
     if (a === 'nordHaut'){ if (Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0; S.doc.rot = 0; S.vue.rot = 0; replacerTraces(r0); changement(); return; }
-    if (a === 'replacerTout'){ instantane(); var I = idx(); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && !(x.lab && x.lab.off)) x.lab = null; }); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && x.lab === null && texteEtiquette(x, S.an)) x.lab = placerEtiquette(S.doc, S.an, x, E(), I); }); changement(); toast('Étiquettes replacées'); return; }
+    /* m170 (A7, A13) : les étiquettes placées dans l'aperçu de l'avant-projet (positions propres) ne sont pas replacées ; le toast le dit */
+    if (a === 'replacerTout'){ instantane(); var I = idx(); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && !(x.lab && x.lab.off)) x.lab = null; }); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && x.lab === null && texteEtiquette(x, S.an)) x.lab = placerEtiquette(S.doc, S.an, x, E(), I); }); changement(); toast(S.doc.el.some(function(x){ return x && x.k !== 'tx' && !seulProjet(x) && posOk(propreAvp(S.doc, 'lab', x.id)); }) ? 'Étiquettes replacées ; celles réglées dans l\'aperçu de l\'avant-projet gardent leur place sur ce plan.' : 'Étiquettes replacées'); return; }
     if (a === 'aide'){ var k = b.dataset.k; S.aides[k] = !accrocheOn(k); majAides(); return; }
     if (a === 'docEchelle'){ var ve = parseInt(b.dataset.v, 10) || 0; if ((S.doc.echelle || 0) === ve) return; instantane(); S.doc.echelle = ve; changement(); return; }
     if (a === 'docGest'){ var g0 = Object.assign({EU: 'D', EP: 'D', UN: 'D'}, S.doc.gest); if (g0[b.dataset.k] === b.dataset.v) return; instantane(); S.doc.gest = g0; S.doc.gest[b.dataset.k] = b.dataset.v; changement(); return; }
@@ -7491,6 +7809,8 @@ function editeur(racine, opts){
   }
   function apresProp(e, o){
     if (e.p.st === '') e.p.st = 'existant';
+    /* passé au statut « Projet » : sa position propre de l'avant-projet devient son étiquette (m169) */
+    reporterProjet(S.doc, e);
     if (!e.lab && texteEtiquette(e, S.an)){ analyse(); e.lab = placerEtiquette(S.doc, S.an, e, E(), idx()); }
     suivreCommun(e);
     changement(o);
@@ -7541,6 +7861,8 @@ function editeur(racine, opts){
     /* une zone suspecte ne tient aucun tuyau : un point de test qui reliait deux tuyaux laisse un raccord à sa place, comme à l'ouverture */
     if (v === 'zone') libererZones(S.doc, e.id);
     if (e.lab && !e.lab.off) e.lab = placerEtiquette(S.doc, S.an, e, E(), idx());
+    /* positions propres de l'avant-projet (m169) : reposée d'office, comme l'étiquette */
+    reposerPropre(S.doc, e.id);
     suivreCommun(e);
     changement();
     if (perdus.length) toast('Type changé : ' + (perdus.length > 1 ? perdus.length + ' caractéristiques ne s\'appliquent plus et sont effacées' : 'une caractéristique ne s\'applique plus et est effacée') + ' · « Annuler » les rétablit', 5000);
@@ -7684,20 +8006,35 @@ function editeur(racine, opts){
       Promise.resolve(pdfPlan(S.doc, S.fond, optsPlan(mode))).then(function(blob){ annoncer(telecharger(blob, nomFichier(mode === 'avp' ? 'Avant-projet' : opts.cartoucheHote ? 'Plan' : 'État des lieux', 'pdf')), 'PDF enregistré'); }).catch(function(err){ toast('PDF impossible : ' + (err && err.message || err), 6000); });
     } catch(err){ toast('Sortie impossible : ' + (err && err.message || err), 6000); }
   }
-  /* --- aperçu du plan, en lecture seule (m168) ---
+  /* --- aperçu du plan (m168 ; déplacer : m170) ---
      La page 1 du PDF redessinée à l'échelle du livrable, par-dessus l'éditeur (A5, A6) : compteur des chevauchements et des coupés par le
-     cadre, parcours de l'un à l'autre dans l'ordre de lecture (A6, A17), zoom et gestes (A8), repères, échelle et avis du cadre (A21). Rien ne
-     s'y déplace : l'aperçu n'écrit ni S.doc, ni l'historique, ni la vue du croquis. S.pp : null hors de l'aperçu, sinon {mode, rel, chev, P,
-     z, k, ox, oy, choix, iListe, reperes, calcul, jeton} (rel et chev : relevé et chevauchements du dernier calcul ; P : échelles des plans ;
-     z : zoom, 1 = la page entière ; k : pixels CSS par mm de page ; ox, oy : coin haut gauche de la page dans la zone, en pixels CSS ; choix :
-     indice dans rel.marques de l'élément choisi (au toucher, ou le déplaçable de l'entrée parcourue), ou -1 ; iListe : rang dans la liste
+     cadre, parcours de l'un à l'autre dans l'ordre de lecture (A6, A17), zoom et gestes (A8), repères, échelle et avis du cadre (A21). On y
+     glisse une étiquette, une bulle ou un texte (m170 ; A8, A15) : le lâcher écrit sa place sur le plan montré (ecrirePos), en un pas
+     d'annulation du croquis que « Annuler » et « Rétablir » de l'aperçu défont et refont (A19) ; l'aperçu n'écrit rien d'autre, ni la vue
+     du croquis. S.pp : null hors de l'aperçu, sinon {mode, rel, chev, P, z, k, ox, oy, choix, iListe, reperes, calcul, jeton, pas, redo,
+     pileU, pileR, saisie, flash, avisGel, E} (rel et chev : relevé et chevauchements du dernier calcul ; P : échelles des plans ; z : zoom,
+     1 = la page entière ; k : pixels CSS par mm de page ; ox, oy : coin haut gauche de la page dans la zone, en pixels CSS ; choix : indice
+     dans rel.marques de l'élément choisi (au toucher, ou le déplaçable de l'entrée parcourue), ou -1 ; iListe : rang dans la liste
      parcourue (ordre de lecture), ou -1 ; reperes : la bascule ; calcul : vrai pendant le calcul ; jeton : celui du calcul en cours ou du
-     dernier). Variables : ppEl, la surcouche ; ppJeton, le dernier calcul lancé ; ppVu, la vue du dernier rendu ; ppZone, la taille de la
-     zone ; ppPtr et ppGeste, les pointeurs et le geste en cours ; ppTMolette, le rendu qui suit la molette ; ppTap, le dernier toucher ;
-     ppRefait, le calcul déjà redessiné une fois ; ppGarde, la garde de « Fermer » ; ppInertes, les parties de l'éditeur rendues inertes
-     pendant l'aperçu */
+     dernier ; m170 : pas et redo, les déplacements que « Annuler » et « Rétablir » de l'aperçu peuvent défaire et refaire ; pileU et
+     pileR, les états que l'aperçu a laissés en haut de S.undo et de S.redo, du plus ancien au plus récent (toujours pas === pileU.length
+     et redo === pileR.length) ; saisie : rang de la marque saisie pendant un déplacement (A23), -1 sinon ; flash : rangs des marques qui
+     clignotent après un lâcher (A16), null sinon ; avisGel : le toast du gel déjà montré à cette ouverture (A13) ; E : l'échelle du plan
+     du dernier calcul (A15) ; m172 (A7) : feuille, ce que montre la feuille voisine de la zone, un seul contenu à la fois [p] : null
+     (fermée), {quoi: 'elem', id} (un élément ; id : son identité idApercu, 'etiq:<id>', 'tx:<id>' ou 'bulle:<clé>'), {quoi: 'masquees',
+     vus: [{id, txt}]} (« Masquées (n) » : les étiquettes vues masquées depuis l'ouverture de la liste), {quoi: 'plus'} (« ⋯ ») ou, m174
+     (A21), {quoi: 'echelle'} (la puce « Échelle » : l'échelle du plan affiché) ; fHtml, le HTML qu'elle montre ; m176 (A23) : cacheFond,
+     le cache des ordres du fond de chaque plan, {edl, avp} (o.cacheFond de pdfPlan), perdu à la fermeture). Variables : ppEl, la
+     surcouche ; ppJeton, le dernier calcul lancé ; ppVu, la vue du dernier rendu ; ppZone,
+     la taille de la zone ; ppPtr et ppGeste, les pointeurs et le geste en cours ('attente', 'glisser', 'pince', 'fini' ; 'deplacer' en
+     m170) ; ppTMolette, le rendu qui suit la molette ; ppTap, le dernier toucher ; pour la garde de la feuille (m173 : appuiFeuille),
+     ppRelache, le dernier relâcher d'un toucher ou d'un clic de la zone {t, x, y} (t : la fin de son traitement, rendu compris), ppAppui, le
+     dernier appui sur la surcouche {t, sur, ok, souris}, ppPlace, l'heure où la feuille s'est placée pour la dernière fois, et ppVueFeuille,
+     sa place et son contenu notés (suivreFeuille) ; ppRefait, le calcul déjà redessiné une fois ; ppGarde, la garde de « Fermer » ;
+     ppInertes, les parties de l'éditeur rendues inertes pendant l'aperçu. Au niveau du module (m170) : ppAstuce, le toast de la première
+     ouverture déjà montré depuis le chargement (A7), et ppTFlash, la minuterie du clignotement */
   var PP_W = 297, PP_H = 210, ppEl = null, ppJeton = 0, ppVu = null, ppZone = null, ppPtr = {}, ppGeste = null, ppTMolette = null, ppTap = null, ppRefait = 0;
-  var ppGarde = null, ppGardeEcoute = false, ppInertes = [];
+  var ppGarde = null, ppGardeEcoute = false, ppInertes = [], ppRelache = null, ppAppui = null, ppPlace = 0, ppVueFeuille = '';
   /* ouvre l'aperçu (A5, A6 ; premier bouton de Sorties) : surcouche .vc-pp sur tout l'éditeur (pas un dialogue .vc-modal : le panneau Sorties
      reste ouvert dessous), focus sur « Fermer », le reste de l'éditeur inerte, puis le calcul. Le plan de l'avant-projet s'ouvre si l'éditeur
      le montre */
@@ -7706,8 +8043,16 @@ function editeur(racine, opts){
     if (S.pp || !S.doc) return;
     fermerMenu(); fermerBullePoint();
     var P = echellesPlans(S.doc);
-    S.pp = {mode: S.mode === 'avp' && P.avp ? 'avp' : 'edl', rel: null, chev: null, P: P, z: 1, k: 0, ox: 0, oy: 0, choix: -1, iListe: -1, reperes: false, calcul: false, jeton: 0};
-    ppVu = null; ppZone = null; ppPtr = {}; ppGeste = null; ppTap = null; ppRefait = 0; clearTimeout(ppTMolette); ppTMolette = null;
+    S.pp = {mode: S.mode === 'avp' && P.avp ? 'avp' : 'edl', rel: null, chev: null, P: P, z: 1, k: 0, ox: 0, oy: 0, choix: -1, iListe: -1, reperes: false, calcul: false, jeton: 0,
+      /* m170 : déplacements à défaire et à refaire (A19), marque saisie (A23), clignotement (A16), toast du gel (A13), échelle du calcul (A15) */
+      pas: 0, redo: 0, pileU: [], pileR: [], saisie: -1, flash: null, avisGel: false, E: 0,
+      /* m172 (A7) : la feuille et son HTML ; m173 : sa place à refaire à la fin de majApercu ('coin' : sans glisser la vue, 'glisser' : la
+         vue peut glisser), sinon null */
+      feuille: null, fHtml: '', placer: null,
+      /* m176, A23 : un cache par plan, perdu à la fermeture */
+      cacheFond: {edl: {}, avp: {}}};
+    ppVu = null; ppZone = null; ppPtr = {}; ppGeste = null; ppTap = null; ppRefait = 0; clearTimeout(ppTMolette); ppTMolette = null; clearTimeout(ppTFlash); ppTFlash = null;
+    ppRelache = null; ppAppui = null; ppPlace = 0; ppVueFeuille = '';
     var puce = function(a, v, t){ return '<button type="button" class="vc-chip" data-pp="' + a + '" data-v="' + v + '" aria-pressed="false">' + t + '</button>'; };
     ppEl = document.createElement('div');
     ppEl.className = 'vc-pp'; ppEl.setAttribute('role', 'dialog'); ppEl.setAttribute('aria-modal', 'true'); ppEl.setAttribute('aria-label', 'Aperçu du plan'); ppEl.tabIndex = -1;
@@ -7718,14 +8063,24 @@ function editeur(racine, opts){
       + '<span class="vc-pp-parcours"><button type="button" class="vc-b vc-bt" data-pp="prec" aria-label="Chevauchement précédent">‹</button>'
       + '<span class="vc-pp-compte" aria-live="polite"></span>'
       + '<button type="button" class="vc-b vc-bt" data-pp="suiv" aria-label="Chevauchement suivant">›</button></span>'
+      /* m170 (A6, A19) : « Annuler » et « Rétablir » des déplacements de l'aperçu, juste avant « PDF » */
+      + '<button type="button" class="vc-b vc-bt" data-pp="annuler" aria-label="Annuler" title="Annuler">' + ico('annuler') + '<span>Annuler</span></button>'
+      + '<button type="button" class="vc-b vc-bt" data-pp="refaire" aria-label="Rétablir" title="Rétablir">' + ico('refaire') + '<span>Rétablir</span></button>'
       + '<button type="button" class="vc-b vc-bt" data-pp="pdf" aria-label="Faire le PDF de ce plan" title="Faire le PDF de ce plan">' + ico('sorties') + '<span>PDF</span></button>'
       + '</div>'
-      + '<div class="vc-pp-zone"><canvas class="vc-pp-cv" aria-hidden="true"></canvas><div class="vc-pp-calcul">Calcul…</div></div>'
+      /* m170 (A23) : .vc-pp-saisie, la marque saisie pendant un déplacement, par-dessus la page (caché hors d'un déplacement) ; m172 (A7) :
+         la zone et la feuille dans .vc-pp-milieu, la feuille voisine de la zone, jamais dedans (la zone garde sa taille) */
+      + '<div class="vc-pp-milieu"><div class="vc-pp-zone"><canvas class="vc-pp-cv" aria-hidden="true"></canvas><canvas class="vc-pp-saisie" aria-hidden="true" hidden></canvas><div class="vc-pp-calcul">Calcul…</div></div>'
+      + '<div class="vc-pp-feuille" role="region" hidden></div></div>'
       + '<div class="vc-pp-bandeau" hidden></div>'
       + '<div class="vc-pp-info" aria-live="polite"></div>'
       + '<div class="vc-pp-bas"><span class="vc-chips">' + puce('zoom', 1, 'Page') + puce('zoom', 2, '× 2') + puce('zoom', 4, '× 4') + '</span>'
       + '<button type="button" class="vc-chip" data-pp="reperes" aria-pressed="false">Repères</button>'
-      + '<span class="vc-pp-echelle"></span></div>';
+      /* m172 (A7) : « Masquées (n) » et « ⋯ », qui ouvrent la feuille ; m174 (A21) : la puce « Échelle » aussi, qui dit celle du plan affiché
+         (majApercu) */
+      + '<button type="button" class="vc-chip" data-pp="masquees" aria-expanded="false">Masquées (0)</button>'
+      + '<button type="button" class="vc-chip" data-pp="plus" aria-label="Plus d\'actions" title="Plus d\'actions" aria-expanded="false">⋯</button>'
+      + '<button type="button" class="vc-chip vc-pp-echelle" data-pp="echelle" aria-expanded="false"></button></div>';
     R.appendChild(ppEl);
     var zone = ppEl.querySelector('.vc-pp-zone');
     ppEl.addEventListener('click', clicApercu);
@@ -7735,20 +8090,36 @@ function editeur(racine, opts){
     zone.addEventListener('pointercancel', annulerGesteApercu);
     zone.addEventListener('wheel', moletteApercu, {passive: false});
     zone.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+    /* m173 : garde de la feuille (appuiFeuille). Chaque appui sur la surcouche est jugé à son début, même pendant un calcul ; un mousedown
+       sur la feuille est refusé comme le serait son clic (refusFeuille) ; une touche oublie l'appui (le clavier n'est jamais filtré).
+       Les trois en capture */
+    ppEl.addEventListener('pointerdown', appuiFeuille, true);
+    ppEl.addEventListener('mousedown', function(ev){ if (refusFeuille(ev, ppAppui)) ev.preventDefault(); }, true);
+    ppEl.addEventListener('keydown', function(){ ppAppui = null; }, true);
+    /* m171 : un glissé dans la zone (page, pincement, étiquette, bulle ou texte) ne lance aucune glissade : le toucher qui le suit
+       agit, même aussitôt */
+    sansGlissade(zone);
     ppEl.querySelector('[data-pp="fermer"]').focus();
     /* le reste de l'éditeur, caché dessous, devient inerte (ni focus ni clic) ; le message (toast) reste lu */
     ppInertes = Array.prototype.filter.call(R.children, function(c){ return c !== ppEl && !c.inert && !c.classList.contains('vc-toast') && !c.classList.contains('vc-modal'); });
     ppInertes.forEach(function(c){ c.inert = true; });
+    /* m170 (A7) : à la première ouverture depuis le chargement, l'astuce du déplacement */
+    if (!ppAstuce){ ppAstuce = true; toast('Glissez une étiquette, une bulle ou un texte : le PDF l\'imprimera là.'); }
     majApercu(); rendreApercu(); calculerApercu();
   }
-  /* ferme l'aperçu (« Fermer », fermerNiveau, ouvrir) : surcouche ôtée, l'éditeur de nouveau actif, S.pp = null, focus rendu au bouton
-     « Aperçu du plan » de Sorties s'il est là, sinon à l'éditeur */
+  /* ferme l'aperçu (« Fermer », fermerNiveau, ouvrir, échec du calcul) : surcouche ôtée, l'éditeur de nouveau actif, S.pp = null,
+     panneau resté ouvert dessous (Sorties) redessiné, focus rendu au bouton « Aperçu du plan » de Sorties s'il est là, sinon à l'éditeur */
   function fermerApercu(){
     if (!S.pp && !ppEl) return;
     var el0 = ppEl;
-    clearTimeout(ppTMolette); ppTMolette = null; ppEl = null; S.pp = null; ppVu = null; ppZone = null; ppPtr = {}; ppGeste = null; ppTap = null;
+    /* m170 : un déplacement en cours est abandonné avec la surcouche (ppGeste effacé, rien d'écrit) ; le clignotement s'arrête */
+    clearTimeout(ppTMolette); ppTMolette = null; clearTimeout(ppTFlash); ppTFlash = null; ppEl = null; S.pp = null; ppVu = null; ppZone = null; ppPtr = {}; ppGeste = null; ppTap = null;
+    ppRelache = null; ppAppui = null; ppPlace = 0; ppVueFeuille = '';
     ppInertes.forEach(function(c){ c.inert = false; }); ppInertes = [];
     if (el0 && el0.parentNode) el0.parentNode.removeChild(el0);
+    /* m174 : un pas de l'aperçu garde le panneau tel quel (pasApercu, lacherApercu) ; redessiné ici, Sorties dit l'échelle choisie dans
+       l'aperçu et l'avis du cadre. Le bouton cherché ensuite est le nouveau */
+    if (S.panneau) majPanneau();
     var b = pan.hidden ? null : pcorps.querySelector('[data-a="apercu"]');
     if (b) b.focus(); else R.focus();
   }
@@ -7756,20 +8127,62 @@ function editeur(racine, opts){
      (releveurPdf, pdfPlan avec les options de Sorties) et ses chevauchements comptés. pdfPlan lit une copie du croquis : il complète
      doc.ordre pour le plan demandé (anomaliesDoc), le même ordre que celui de Sorties, sans rien écrire au dossier. Un calcul est ignoré
      si l'aperçu a été fermé ou si un autre a été lancé (jeton) ; une erreur ferme l'aperçu. Le plan affiché reste celui du dernier calcul */
-  function calculerApercu(){
+  /* m170 : suite, facultative, après un lâcher, « Annuler » ou « Rétablir » de l'aperçu : {suivre, lache} ; suivre, l'identité (idApercu)
+     de la marque à garder choisie ; lache, le point lâché {X, Y}, en mm de page, avant d'être ramené dans le cadre. Avec elle, à la fin du
+     calcul, la marque suivie est choisie, la liste parcourue quittée, et les marques qui ont bougé de plus de 0,3 mm clignotent (A16).
+     Sans elle (ouverture, changement de plan), rien ne change. s.E : l'échelle du plan calculé, lue sur la copie que lit pdfPlan (A15) ;
+     « Annuler » et « Rétablir » de l'aperçu sont grisés pendant le calcul (A19). m172 (A7) : une feuille d'élément ouverte suit la marque
+     suivie (sans suivre donné, c'est son élément qui est suivi) ; la liste des masquées gagne celles qui manquent à la fin de vus ; la
+     feuille est placée dans un coin qui laisse voir son élément, la vue glissant s'il le faut (m173 : S.pp.placer, placerFeuille).
+     m176 (A23) : pdfPlan reçoit aussi le cache du fond du plan (s.cacheFond[mode]) : les ordres du fond, relevés au dernier calcul qui
+     a dû les dessiner, sont repris tant que leur clé est la même (échelle, centre, rotation, cadre, origines, fond imprimé ou non, fond
+     et réseau, avec leurs calques) */
+  function calculerApercu(suite){
     var s = S.pp; if (!s || !ppEl) return;
+    if (suite && suite.suivre === undefined && s.feuille && s.feuille.quoi === 'elem') suite.suivre = s.feuille.id;
     var j = s.jeton = ++ppJeton, mode = s.mode, vif = function(){ return S.pp === s && s.jeton === j; };
     var image = global.requestAnimationFrame ? function(f){ global.requestAnimationFrame(f); } : function(f){ setTimeout(f, 16); };
-    s.calcul = true; ppEl.setAttribute('aria-busy', 'true');
+    /* places d'avant (m170, A16) : identité → [cx, cy] des étiquettes, textes et bulles de la page 1 de l'ancien relevé */
+    var avant = null;
+    if (suite && s.rel){ avant = {}; s.rel.marques.forEach(function(mq){ if (mq.page === 1 && (mq.k === 'etiq' || mq.k === 'tx' || mq.k === 'bulle') && mq.cx != null) avant[idApercu(mq)] = [mq.cx, mq.cy]; }); }
+    s.calcul = true; ppEl.setAttribute('aria-busy', 'true'); majPasApercu();
     image(function(){ image(function(){
       if (!vif()) return;
-      var rel = null;
+      var rel = null, E0 = 0;
       new Promise(function(fin){
         rel = releveurPdf(global.jspdf.jsPDF);
-        fin(pdfPlan(copie(S.doc), S.fond, Object.assign(optsPlan(mode), {cible: rel, marque: rel.marque})));
+        /* m170 (A15) : la copie lue par pdfPlan et l'échelle de son plan */
+        var d0 = copie(S.doc); E0 = echellePlan(d0, mode);
+        fin(pdfPlan(d0, S.fond, Object.assign(optsPlan(mode), {cible: rel, marque: rel.marque, cacheFond: s.cacheFond[mode]})));
       }).then(function(){
         if (!vif()) return;
-        s.rel = rel; s.chev = chevauchementsPlan(rel); s.P = echellesPlans(S.doc); s.calcul = false; ppEl.removeAttribute('aria-busy');
+        s.rel = rel; s.chev = chevauchementsPlan(rel); s.P = echellesPlans(S.doc); s.E = E0; s.calcul = false; ppEl.removeAttribute('aria-busy');
+        if (suite){
+          /* m170 (A16, A19) : la marque suivie choisie (-1 si elle n'est plus sur la page 1), la liste parcourue quittée ; clignotent les
+             marques qui ont bougé de plus de 0,3 mm depuis le relevé d'avant (la marque suivie : depuis le point lâché, s'il est donné) */
+          var fl = [];
+          s.choix = -1; s.iListe = -1;
+          rel.marques.forEach(function(mq, i){
+            if (mq.page !== 1 || !(mq.k === 'etiq' || mq.k === 'tx' || mq.k === 'bulle') || mq.cx == null) return;
+            var id = idApercu(mq), suivie = suite.suivre !== undefined && id === suite.suivre, ref = suivie && suite.lache ? [suite.lache.X, suite.lache.Y] : avant ? avant[id] : null;
+            if (suivie && s.choix < 0) s.choix = i;
+            if (ref && Math.hypot(mq.cx - ref[0], mq.cy - ref[1]) > 0.3) fl.push(i);
+          });
+          clearTimeout(ppTFlash); ppTFlash = null; s.flash = fl.length ? fl : null;
+          if (fl.length) ppTFlash = setTimeout(function(){ ppTFlash = null; if (S.pp === s){ s.flash = null; rendreApercu(); } }, 300);
+          /* m172 (A7) : la feuille d'élément suit la marque suivie */
+          if (s.feuille && s.feuille.quoi === 'elem' && suite.suivre !== undefined) s.feuille.id = suite.suivre;
+        }
+        /* garde (m170) : un clignotement encore en cours désignait des rangs de l'ancien relevé */
+        else if (s.flash){ clearTimeout(ppTFlash); ppTFlash = null; s.flash = null; }
+        /* m172 (A7) : la liste des masquées garde ses lignes et gagne, à la fin, les masquées qu'elle n'a pas encore vues [p] */
+        if (s.feuille && s.feuille.quoi === 'masquees') rel.masquees.forEach(function(x){
+          if (!s.feuille.vus.some(function(v){ return v.id === x.id; })) s.feuille.vus.push({id: x.id, txt: x.txt});
+        });
+        /* m173 : la feuille placée par majApercu, la vue pouvant glisser (hors de « Page » et d'un geste) */
+        s.placer = 'glisser';
+        /* m170 (A23) : la marque saisie reparaît sur la page ; .vc-pp-saisie est caché par le rendu qui suit */
+        if (!ppGeste || ppGeste.type !== 'deplacer') s.saisie = -1;
         majApercu(); rendreApercu();
       }).catch(function(e){
         if (!vif()) return;
@@ -7782,8 +8195,12 @@ function editeur(racine, opts){
   function mesurerApercu(){
     var s = S.pp, cvp = ppEl.querySelector('.vc-pp-cv'), r = ppEl.querySelector('.vc-pp-zone').getBoundingClientRect(), d = S.dpr;
     var w = Math.max(1, r.width), h = Math.max(1, r.height), pw = Math.max(1, Math.round(w * d)), ph = Math.max(1, Math.round(h * d));
-    if (cvp.width !== pw || cvp.height !== ph){ cvp.width = pw; cvp.height = ph; }
-    cvp.style.width = pw / d + 'px'; cvp.style.height = ph / d + 'px';
+    /* m170 (A23) : .vc-pp-saisie, le canevas de la marque saisie, à la même taille */
+    [cvp, ppEl.querySelector('.vc-pp-saisie')].forEach(function(cv){
+      if (!cv) return;
+      if (cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+      cv.style.width = pw / d + 'px'; cv.style.height = ph / d + 'px';
+    });
     if (ppZone && ppZone.w === w && ppZone.h === h) return;
     var c = ppZone && s.k > 0 ? {x: (ppZone.w / 2 - s.ox) / s.k, y: (ppZone.h / 2 - s.oy) / s.k} : {x: PP_W / 2, y: PP_H / 2};
     ppZone = {w: w, h: h, kP: Math.max(1e-6, Math.min((w - 24) / PP_W, (h - 24) / PP_H))};
@@ -7817,10 +8234,14 @@ function editeur(racine, opts){
     if (!s.rel) return;
     var j = s.jeton, r;
     c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip();
-    try { r = rejouerPage(c, s.rel.pages[0], {k: s.k * d, x: x0, y: y0}); } finally { c.restore(); }
+    /* m170 (A23) : pendant un déplacement, la page sans la marque saisie (sauf), peinte à part sur .vc-pp-saisie */
+    var vue = {k: s.k * d, x: x0, y: y0}; if (s.saisie >= 0) vue.sauf = s.saisie;
+    try { r = rejouerPage(c, s.rel.pages[0], vue); } finally { c.restore(); }
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (s.reperes) reperesApercu(c, d);
     surlignerApercu(c, d);
+    /* m170 (A23) : hors d'un déplacement, et au rendu qui suit le calcul d'après un lâcher, .vc-pp-saisie caché */
+    if (s.saisie < 0) cacherSaisie();
     Promise.resolve(r).then(function(ok){ if (ok === false && S.pp === s && s.jeton === j && ppRefait !== j){ ppRefait = j; rendreApercu(); } }, function(){});
   }
   /* repères (A6) : le cadre utile en tirets, les zones réservées (rose du nord, échelle graphique) en aplat léger ; pour chaque étiquette,
@@ -7834,8 +8255,9 @@ function editeur(racine, opts){
     c.strokeStyle = '#0C8599'; c.lineWidth = 2 * d; c.setLineDash([8 * d, 5 * d]);
     c.strokeRect(X(q[0]), Y(q[1]), (q[2] - q[0]) * k, (q[3] - q[1]) * k);
     c.setLineDash([]); c.lineWidth = Math.max(1, d); c.fillStyle = '#0C8599';
-    s.rel.marques.forEach(function(mq){
-      if (mq.page !== 1 || !(mq.k === 'etiq' || mq.k === 'tx' || mq.k === 'bulle') || !mq.A || mq.cx == null) return;
+    /* m170 (A23) : sans le repère de la marque saisie */
+    s.rel.marques.forEach(function(mq, i){
+      if (i === s.saisie || mq.page !== 1 || !(mq.k === 'etiq' || mq.k === 'tx' || mq.k === 'bulle') || !mq.A || mq.cx == null) return;
       c.beginPath(); c.moveTo(X(mq.A.x), Y(mq.A.y)); c.lineTo(X(mq.cx), Y(mq.cy)); c.stroke();
       c.beginPath(); c.arc(X(mq.A.x), Y(mq.A.y), 2.5 * d, 0, 2 * Math.PI); c.fill();
     });
@@ -7846,7 +8268,8 @@ function editeur(racine, opts){
      liseré blanc de 5 px ; l'autre marque de l'entrée parcourue garde le contour de base */
   function surlignerApercu(c, d){
     var s = S.pp, ch = s.chev; if (!ch) return;
-    var ids = s.choix >= 0 ? [s.choix] : [], X = function(x){ return (s.ox + x * s.k) * d; }, Y = function(y){ return (s.oy + y * s.k) * d; };
+    /* m170 (A23) : la marque saisie n'a pas de contour */
+    var ids = s.choix >= 0 && s.choix !== s.saisie ? [s.choix] : [], X = function(x){ return (s.ox + x * s.k) * d; }, Y = function(y){ return (s.oy + y * s.k) * d; };
     var coupe = {}, vu = {}, tous = [];
     ch.coupes.forEach(function(q){ coupe[q.i] = true; });
     ch.paires.forEach(function(p){ [p.a, p.b].forEach(function(i){ if (!vu[i]){ vu[i] = true; tous.push(i); } }); });
@@ -7861,11 +8284,13 @@ function editeur(racine, opts){
       });
     }
     c.save();
-    c.strokeStyle = '#F76707'; tous.forEach(function(i){ contour(i, 2); });
+    c.strokeStyle = '#F76707'; tous.forEach(function(i){ if (i !== s.saisie) contour(i, 2); });
     if (ids.length){
       c.strokeStyle = '#fff'; ids.forEach(function(i){ contour(i, 5, true); });
       c.strokeStyle = '#F76707'; ids.forEach(function(i){ contour(i, 2.5); });
     }
+    /* m170 (A16) : les marques qui ont bougé au dernier lâcher (s.flash) entourées de bleu, 2 px CSS, de la même forme, en plus de l'orange */
+    if (s.flash){ c.strokeStyle = '#1971C2'; s.flash.forEach(function(i){ if (i !== s.saisie) contour(i, 2); }); }
     c.restore();
   }
   /* pendant un geste (A8) : le canevas suit la vue par une transformation CSS (translation et échelle), sans être redessiné */
@@ -7874,8 +8299,15 @@ function editeur(racine, opts){
     var e = s.k / v.k;
     cvp.style.transform = 'translate(' + (s.ox - v.ox * e) + 'px,' + (s.oy - v.oy * e) + 'px) scale(' + e + ')';
   }
-  /* redim() pendant l'aperçu (A8) : zone remesurée et redessinée, z et le point de la page au centre gardés ; un geste en cours est abandonné */
-  function redimApercu(){ if (!S.pp || !ppEl) return; ppGeste = null; ppPtr = {}; clearTimeout(ppTMolette); ppTMolette = null; rendreApercu(); }
+  /* redim() pendant l'aperçu (A8) : zone remesurée et redessinée, z et le point de la page au centre gardés ; un geste en cours est abandonné
+     (m170 : un déplacement aussi, sans rien écrire ; abandonnerDeplacer redessine). m173 : une feuille ouverte est replacée dans la zone
+     remesurée (placerFeuille, qui la remesure), la vue pouvant glisser, puis notée pour sa garde (suivreFeuille) */
+  function redimApercu(){
+    if (!S.pp || !ppEl) return;
+    var dep = !!ppGeste && ppGeste.type === 'deplacer'; ppGeste = null; ppPtr = {}; clearTimeout(ppTMolette); ppTMolette = null;
+    if (S.pp.feuille){ placerFeuille(true); suivreFeuille(); }
+    if (dep) abandonnerDeplacer(); else rendreApercu();
+  }
   /* liste parcourue (A6, A17) : paires et coupes mêlées, dans l'ordre de lecture : le centre de la boîte englobante de leurs formes
      (bornesApercu), arrondi à 0,1 mm, de haut en bas, puis de gauche à droite ; à égalité, les paires dans l'ordre de chev.paires, puis les
      coupes (départage explicite : le tri des moteurs anciens n'est pas stable) ; une entrée sans boîte va à la fin (simple garde : paires et
@@ -7900,13 +8332,15 @@ function editeur(racine, opts){
     }); });
     return b;
   }
+  /* texte coupé pour l'aperçu (m172 ; A7 : titres et lignes de la feuille, A6 et A17 : ligne d'info) : les blancs réduits à une espace,
+     40 caractères au plus, puis « … » */
+  function coupeApercu(t){ t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return t.length > 40 ? t.slice(0, 40).replace(/\s+$/, '') + '…' : t; }
   /* texte d'une marque (A6, A17) : ses lignes écrites en plein (le halo, écrit en trait, ne compte pas), jointes par une espace,
-     40 caractères au plus */
+     40 caractères au plus (m172 : coupé par coupeApercu, sans rien changer à son rendu) */
   function texteApercu(i){
     var s = S.pp, m = s.rel.marques[i], O = s.rel.pages[m.page - 1].ordres, L = [];
     m.ordres.forEach(function(j){ var o = O[j]; if (o && o.m === 'text' && o.mode !== 'trait') o.lignes.forEach(function(l){ if (l.t) L.push(l.t); }); });
-    var t = L.join(' ').replace(/\s+/g, ' ').trim();
-    return t.length > 40 ? t.slice(0, 40).replace(/\s+$/, '') + '…' : t;
+    return coupeApercu(L.join(' '));
   }
   /* nom d'une marque dans la ligne d'info (A6, A17) ; maj : avec une majuscule. Le libellé d'un symbole est celui du type de l'objet, lu sans
      rien écrire */
@@ -7923,7 +8357,9 @@ function editeur(racine, opts){
     return maj ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
   /* textes et états (A6, A17, A21) : puces, compteur, « ‹ » et « › », ligne d'info (pendant le parcours, son entrée, le déplaçable choisi
-     nommé d'abord ; sinon l'élément choisi ; sinon l'invite), échelle, bandeau du cadre */
+     nommé d'abord ; sinon l'élément choisi ; sinon l'invite), échelle, bandeau du cadre. m174 (A21) : l'échelle est la puce « Échelle »,
+     qui ouvre sa feuille et dit celle du plan affiché (« Auto (1/E) » ou « 1/E » ; sur l'avant-projet qui suit l'échelle du dossier, « comme
+     l'état des lieux ») ; le bandeau dit « pour ce plan », dont l'échelle se règle ici */
   function majApercu(){
     var s = S.pp; if (!s || !ppEl) return;
     var q = function(sel){ return ppEl.querySelector(sel); }, ch = s.chev, L = listeApercu(), P = s.P, E0 = s.mode === 'avp' ? P.avp : P.edl, info = '';
@@ -7931,6 +8367,7 @@ function editeur(racine, opts){
     ppEl.querySelectorAll('[data-pp="zoom"]').forEach(function(b){ b.setAttribute('aria-pressed', String(Math.abs(s.z - Number(b.dataset.v)) < 1e-9)); });
     q('[data-pp="reperes"]').setAttribute('aria-pressed', String(!!s.reperes));
     q('[data-pp="prec"]').disabled = !L.length; q('[data-pp="suiv"]').disabled = !L.length;
+    majPasApercu();
     var n = ch ? ch.paires.length : 0, nc = ch ? ch.coupes.length : 0;
     q('.vc-pp-compte').textContent = !ch ? '' : (n >= 2 ? n + ' chevauchements' : n === 1 ? '1 chevauchement' : 'Aucun chevauchement')
       + (nc ? ' · ' + (nc === 1 ? '1 coupé' : nc + ' coupés') + ' par le cadre' : '');
@@ -7947,15 +8384,271 @@ function editeur(racine, opts){
     }
     else if (ch) info = 'Touchez une étiquette, une bulle ou un texte pour voir ses chevauchements.';
     q('.vc-pp-info').textContent = info;
-    q('.vc-pp-echelle').textContent = E0 ? 'Échelle : ' + (P.auto ? 'Auto (1/' + E0 + ')' : '1/' + E0) : '';
+    var be = q('[data-pp="echelle"]'), aE = s.mode === 'avp', auto = aE ? P.autoAvp : P.autoEdl, herite = aE && !P.avpPropre;
+    var te = !E0 ? '' : 'Échelle : ' + (herite ? (auto ? 'Auto (1/' + E0 + '), comme l\'état des lieux' : '1/' + E0 + ' (comme l\'état des lieux)') : auto ? 'Auto (1/' + E0 + ')' : '1/' + E0);
+    be.hidden = !E0; if (be.textContent !== te) be.textContent = te;
     var coupe = s.mode === 'avp' ? P.coupeAvp : P.coupeEdl, bd = q('.vc-pp-bandeau');
     bd.hidden = !coupe;
-    bd.textContent = coupe ? avisCadre({auto: P.auto, edl: P.edl, avp: P.avp, coupeEdl: s.mode === 'edl' && !!P.coupeEdl, coupeAvp: s.mode === 'avp' && !!P.coupeAvp}) : '';
+    bd.textContent = coupe ? avisCadre(Object.assign({}, P, {coupeEdl: s.mode === 'edl' && !!P.coupeEdl, coupeAvp: s.mode === 'avp' && !!P.coupeAvp}), 'apercu') : '';
+    /* m172 (A7) : la feuille, « Masquées (n) » et « ⋯ » ; m173 : sa place, si un toucher, « ‹ › » ou la fin d'un calcul la demande */
+    majFeuille();
+    if (s.placer){ var g = s.placer === 'glisser'; s.placer = null; placerFeuille(g); }
+    /* m173 : la feuille a pu bouger (placée, ou poussée par le compteur ou le bandeau écrits plus haut) : notée pour sa garde */
+    suivreFeuille();
+  }
+  /* --- feuille de l'aperçu (m172 ; A7) ---
+     Voisine de la zone, elle montre un seul contenu à la fois [p] : l'élément touché (étiquette, bulle ou texte : comment il est placé,
+     « Replacer », « Affichée » ou « Masquée », sur l'avant-projet « Comme l'état des lieux »), la liste de « Masquées (n) » ou les actions
+     de « ⋯ ». Chaque action qui écrit est un pas de l'aperçu (pasApercu), que « Annuler » et « Rétablir » de l'aperçu défont et refont */
+  var ETATS_FEUILLE = {main: 'Placée à la main', office: 'Posée d\'office', collecteur: 'Posée d\'office', ecart: 'Placée par « Espacer »'};
+  /* focus sur la surcouche, sans défilement (m172 ; A7) */
+  function focusApercu(){ if (!ppEl) return; try { ppEl.focus({preventScroll: true}); } catch(e){ ppEl.focus(); } }
+  /* élément de la feuille (m172 ; A7), d'après le relevé courant : sa marque de la page 1 d'identité s.feuille.id, sinon (étiquette) sa
+     place dans rel.masquees. Rend {sorte : 'etiq', 'tx' ou 'bulle' (ce qui précède le premier « : »), id : l'id de l'élément (pour une
+     bulle : la clé de son anomalie), i : le rang de sa marque (-1 sans), mq : sa marque (null sans), masquee : son entrée de rel.masquees
+     (null sans), e : l'élément (null pour une bulle)} ; null sans l'une ni l'autre, ou sans feuille d'élément */
+  function cibleFeuille(){
+    var s = S.pp, f = s && s.feuille; if (!f || f.quoi !== 'elem' || !s.rel) return null;
+    var k = f.id.indexOf(':'), sorte = f.id.slice(0, k), cle = f.id.slice(k + 1), i = -1, ms = null, e = null;
+    s.rel.marques.forEach(function(mq, j){ if (i < 0 && mq.page === 1 && idApercu(mq) === f.id) i = j; });
+    if (i < 0 && sorte === 'etiq') (s.rel.masquees || []).forEach(function(x){ if (!ms && String(x.id) === cle) ms = x; });
+    if (i < 0 && !ms) return null;
+    var mq = i >= 0 ? s.rel.marques[i] : null, id = mq ? (sorte === 'bulle' ? mq.cle : mq.id) : ms.id;
+    if (sorte !== 'bulle') S.doc.el.forEach(function(x){ if (!e && x && x.id === id) e = x; });
+    return {sorte: sorte, id: id, i: i, mq: mq, masquee: ms, e: e};
+  }
+  /* contenu de la feuille (m172 ; A7) d'après s.feuille et le relevé courant, textes par esc : {titre, html} ({'', ''} fermée) ; null pour
+     une feuille d'élément qui a perdu son élément. En-tête : le titre, puis « × » ; boutons d'action : des puces .vc-chip. Élément : son
+     état (sur l'avant-projet, « · comme l'état des lieux » s'il suit l'état des lieux, heriteAvp) ; « Replacer » (grisé s'il est déjà
+     d'office ou à sa place du croquis [p] ; pas pour une étiquette masquée) ; la puce « Affichée » ou « Masquée » (étiquettes) ; sur
+     l'avant-projet, « Comme l'état des lieux » (grisé s'il le suit déjà [p] ; jamais pour un « Projet »). Liste : une ligne par entrée
+     de vus encore affichée ou masquée [p]. « ⋯ » : « Replacer toutes les étiquettes de ce plan » (grisé sans étiquette imprimée),
+     sur l'avant-projet « Reprendre les positions de l'état des lieux » (grisé sans rien à reprendre, aReprendreEdl). m174 (A21) :
+     l'échelle du plan affiché (S.pp.P, du dernier calcul) : titre du plan (« Échelle du plan » sans avant-projet), son état
+     (« Automatique : 1/E » ou « Choisie : 1/E », « · comme l'état des lieux » pour l'avant-projet qui suit l'échelle du dossier), les
+     puces « Auto (1/E) » (E : son échelle automatique) et 1/100 à 1/500, la réglée pressée (reglageEchelle ; « Auto » sans échelle
+     choisie), puis sur l'avant-projet « Comme l'état des lieux » (grisé s'il la suit déjà) */
+  function htmlFeuille(){
+    var s = S.pp, f = s.feuille, avp = s.mode === 'avp', titre = '', corps = '';
+    if (!f || !s.rel) return {titre: '', html: ''};
+    var puce = function(a, t, dis, v, presse){ return '<button type="button" class="vc-chip" data-pp="' + a + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '')
+      + (presse != null ? ' aria-pressed="' + presse + '"' : '') + (dis ? ' disabled' : '') + '>' + esc(t) + '</button>'; };
+    var vuEtiq = function(id){ return s.rel.marques.some(function(m){ return m.page === 1 && m.k === 'etiq' && m.id === id; }); };
+    if (f.quoi === 'elem'){
+      var c = cibleFeuille(), etat, bts = [];
+      if (!c) return null;
+      if (c.sorte === 'etiq'){ titre = 'Étiquette : ' + (c.mq ? texteApercu(c.i) : coupeApercu(c.masquee.txt)); etat = c.mq ? ETATS_FEUILLE[c.mq.statut] || ETATS_FEUILLE.office : 'Masquée : le PDF ne l\'imprime pas'; }
+      else if (c.sorte === 'bulle'){ var ob = coupeApercu(c.mq.obs); titre = 'Bulle' + (c.mq.num != null ? ' ' + c.mq.num : '') + (ob ? ' : ' + ob : ''); etat = ETATS_FEUILLE[c.mq.statut] || ETATS_FEUILLE.office; }
+      else { var dp = c.e ? decalPlan(S.doc, c.e, s.mode) : null; titre = 'Texte : ' + texteApercu(c.i); etat = !dp ? 'À sa place du croquis' : dp.ecart ? 'Placé par « Espacer »' : 'Déplacé dans l\'aperçu'; }
+      var herite = avp && heriteAvp(S.doc, c.sorte === 'bulle' ? 'bulle' : 'lab', c.id);
+      if (herite) etat += ' · comme l\'état des lieux';
+      if (!c.masquee) bts.push(puce('replacer', 'Replacer', c.sorte === 'etiq' ? !c.e || !labPlan(S.doc, c.e, s.mode) : c.sorte === 'bulle' ? c.mq.statut === 'office' : !c.e || !decalPlan(S.doc, c.e, s.mode)));
+      if (c.sorte === 'etiq') bts.push(puce('onoff', c.mq ? 'Affichée' : 'Masquée', false, c.id, !!c.mq));
+      if (avp && !(c.e && seulProjet(c.e))) bts.push(puce('commeEdl', 'Comme l\'état des lieux', herite));
+      corps = '<div class="vc-pp-fetat">' + esc(etat) + '</div><div class="vc-chips">' + bts.join('') + '</div>';
+    }
+    else if (f.quoi === 'masquees'){
+      var L = [];
+      titre = 'Étiquettes masquées';
+      f.vus.forEach(function(x){
+        var vu = vuEtiq(x.id), cache = (s.rel.masquees || []).some(function(m){ return m.id === x.id; });
+        if (vu || cache) L.push('<div class="vc-pp-fligne"><span>' + esc(coupeApercu(x.txt)) + '</span>' + puce('onoff', vu ? 'Affichée' : 'Masquée', false, x.id, vu) + '</div>');
+      });
+      corps = L.length ? L.join('') : '<div class="vc-pp-fetat">Aucune étiquette masquée sur ce plan.</div>';
+    }
+    else if (f.quoi === 'echelle'){
+      var P = s.P, auto = avp ? P.autoAvp : P.autoEdl, E0 = avp ? P.avp : P.edl, eAuto = avp ? P.eAutoAvp : P.eAutoEdl, suit = avp && !P.avpPropre, v0 = auto ? 0 : E0;
+      titre = !P.avp ? 'Échelle du plan' : avp ? 'Échelle du plan d\'avant-projet' : 'Échelle du plan de l\'état des lieux';
+      corps = '<div class="vc-pp-fetat">' + esc((auto ? 'Automatique : 1/' : 'Choisie : 1/') + E0 + (suit ? ' · comme l\'état des lieux' : '')) + '</div><div class="vc-chips">'
+        + [0, 100, 150, 200, 250, 500].map(function(v){ return puce('echelleV', v ? '1/' + v : 'Auto (1/' + eAuto + ')', false, v, v === v0); }).join('')
+        + (avp ? puce('echelleEdl', 'Comme l\'état des lieux', suit) : '') + '</div>';
+    }
+    else {
+      titre = 'Plus d\'actions';
+      corps = '<div class="vc-chips">' + puce('replacerTout', 'Replacer toutes les étiquettes de ce plan', !s.rel.marques.some(function(m){ return m.page === 1 && m.k === 'etiq'; }))
+        + (avp ? puce('reprendreEdl', 'Reprendre les positions de l\'état des lieux', !aReprendreEdl(S.doc)) : '') + '</div>';
+    }
+    return {titre: titre, html: '<div class="vc-pp-fhaut"><strong class="vc-pp-ftitre">' + esc(titre) + '</strong>'
+      + '<button type="button" class="vc-b vc-bt" data-pp="ffermer" aria-label="Fermer la feuille" title="Fermer la feuille">' + ico('fermer') + '</button></div>' + corps};
+  }
+  /* feuille écrite d'après s.feuille (m172 ; A7 ; appelée à la fin de majApercu), seulement si son HTML change (s.fHtml) ; le focus qui
+     était dans la feuille réécrite revient au bouton de mêmes data-pp et data-v, sinon au « × ». Fermée : cachée, vide, sans nom ; une
+     feuille d'élément qui a perdu son élément se ferme. Puis « Masquées (n) » (n : les masquées du relevé ; grisé sans masquée, la liste
+     fermée [p]), « ⋯ » (jamais grisé [p]) et la puce « Échelle » (m174), avec leur aria-expanded */
+  function majFeuille(){
+    var s = S.pp; if (!s || !ppEl) return;
+    var fe = ppEl.querySelector('.vc-pp-feuille'), r = htmlFeuille();
+    if (!r){ fermerFeuille(); return; }
+    if (fe && r.html !== s.fHtml){
+      var a = document.activeElement, dedans = !!a && a !== fe && fe.contains(a), pp0 = dedans ? a.getAttribute('data-pp') : null, v0 = dedans ? a.getAttribute('data-v') : null;
+      s.fHtml = r.html; fe.innerHTML = r.html; fe.hidden = !r.html;
+      if (r.html) fe.setAttribute('aria-label', r.titre); else fe.removeAttribute('aria-label');
+      if (dedans && r.html){
+        var b0 = null;
+        Array.prototype.forEach.call(fe.querySelectorAll('button'), function(b){ if (!b0 && !b.disabled && b.getAttribute('data-pp') === pp0 && b.getAttribute('data-v') === v0) b0 = b; });
+        (b0 || fe.querySelector('[data-pp="ffermer"]')).focus();
+      }
+    }
+    var f = s.feuille, n = s.rel && s.rel.masquees ? s.rel.masquees.length : 0, bm = ppEl.querySelector('[data-pp="masquees"]'), bp = ppEl.querySelector('[data-pp="plus"]');
+    if (bm){
+      var liste = !!f && f.quoi === 'masquees', t = 'Masquées (' + n + ')';
+      if (bm.textContent !== t) bm.textContent = t;
+      bm.setAttribute('aria-expanded', String(liste));
+      bm.disabled = !n && !liste;
+      if (bm.disabled && document.activeElement === bm) focusApercu();
+    }
+    if (bp) bp.setAttribute('aria-expanded', String(!!f && f.quoi === 'plus'));
+    var be = ppEl.querySelector('[data-pp="echelle"]'); if (be) be.setAttribute('aria-expanded', String(!!f && f.quoi === 'echelle'));
+    suivreFeuille();
+  }
+  /* ferme la feuille (m172 ; A7 : « × », second toucher de « Masquées (n) », de « ⋯ » ou de la puce « Échelle » (m174), toucher dans le
+     vide, changement de plan, Échap par fermerNiveau, « ⋯ » avant son dialogue) ; si le focus y était, il va au bouton qui l'a ouverte
+     (« Masquées (n) », « ⋯ » ou « Échelle », s'il est actif et visible), sinon à la surcouche [p] */
+  function fermerFeuille(){
+    var s = S.pp; if (!s || !ppEl) return;
+    var fe = ppEl.querySelector('.vc-pp-feuille'), a = document.activeElement, dedans = !!fe && !!a && fe.contains(a), q = s.feuille && s.feuille.quoi;
+    s.feuille = null; majFeuille();
+    if (!dedans) return;
+    var b = q === 'masquees' || q === 'plus' || q === 'echelle' ? ppEl.querySelector('[data-pp="' + q + '"]') : null;
+    if (b && !b.disabled && b.offsetParent !== null) b.focus(); else focusApercu();
+  }
+  /* place de la feuille (m173 ; A7, A8 ; M5 de la relecture de m172) [p] : celle d'un élément dont la marque est en page 1 prend un coin de
+     la zone qui laisse voir l'élément (sa boîte : celle de l'entrée parcourue qui le contient, sinon la sienne), le premier libre dans
+     l'ordre de placeFeuille : en haut du côté opposé à l'élément (le côté de m172 : à gauche, classe gauche, quand la marque est dans la
+     moitié droite de la zone), en haut de l'autre côté, puis en bas (classe bas). Si aucun ne l'est et que glisser le permet, hors de
+     « Page » (z = 1) et de tout geste (doigts posés, molette), la vue glisse juste assez pour écarter l'élément d'un coin, le centre de la
+     zone restant sur la page ; sinon, la feuille prend le coin qui le couvre le moins. Sans zone mesurée ou sans relevé, rien ne change ;
+     sans marque (étiquette masquée), seule la zone est remesurée ; sans boîte, la feuille est en haut, du côté de m172 ; la liste, « ⋯ »
+     et l'échelle (m174) sont en haut à droite. Appelée par majApercu quand S.pp.placer le demande (toucher : sans glisser, pour qu'un
+     double toucher reste sur place ; « ‹ › » et fin d'un calcul : en glissant), à l'ouverture de la liste, de « ⋯ » ou de l'échelle, et
+     par redimApercu ; jamais pendant un geste ni au zoom */
+  function placerFeuille(glisser){
+    var s = S.pp, f = s && s.feuille, fe = ppEl && ppEl.querySelector('.vc-pp-feuille'); if (!f || !fe) return;
+    if (f.quoi !== 'elem'){ fe.classList.remove('gauche'); fe.classList.remove('bas'); return; }
+    if (!ppZone || !s.rel || !s.chev) return;
+    /* M1 de la relecture de m173 : le compteur que majApercu vient d'écrire (barres à plusieurs lignes) ou le bandeau qu'il montre ou cache
+       peut changer la hauteur de la zone sans passer par redimApercu : la zone est remesurée avant le choix du coin (mesurerApercu peut
+       vider les canevas : l'appelant rend ensuite) */
+    mesurerApercu();
+    var mq = null, i = -1; s.rel.marques.forEach(function(m, j){ if (!mq && m.page === 1 && idApercu(m) === f.id){ mq = m; i = j; } });
+    if (!mq || mq.cx == null) return;
+    var g0 = s.ox + mq.cx * s.k > ppZone.w / 2, e = s.iListe >= 0 ? listeApercu()[s.iListe] : null, X = bornesApercu(e && e.indexOf(i) >= 0 ? e : [i]);
+    if (!X){ fe.classList[g0 ? 'add' : 'remove']('gauche'); fe.classList.remove('bas'); return; }
+    var b = {x0: s.ox + X[0] * s.k, y0: s.oy + X[1] * s.k, x1: s.ox + X[2] * s.k, y1: s.oy + X[3] * s.k}, rf = fe.getBoundingClientRect();
+    var lim = glisser && s.z > 1 && !ppGeste && !ppTMolette && !Object.keys(ppPtr).length
+      ? {dx0: ppZone.w / 2 - s.ox - PP_W * s.k, dx1: ppZone.w / 2 - s.ox, dy0: ppZone.h / 2 - s.oy - PP_H * s.k, dy1: ppZone.h / 2 - s.oy} : null;
+    var r = placeFeuille(b, ppZone.w, ppZone.h, rf.width, rf.height, g0, lim);
+    fe.classList[r.gauche ? 'add' : 'remove']('gauche'); fe.classList[r.bas ? 'add' : 'remove']('bas');
+    /* la vue glissée : le toucher suivant est un premier toucher (la vue n'est plus celle du précédent) */
+    if (r.dx || r.dy){ s.ox += r.dx; s.oy += r.dy; bornerApercu(); ppTap = null; }
+  }
+  /* « Masquées (n) » et « ⋯ » (m172 ; A7), la puce « Échelle » (m174 ; A21) : un toucher ouvre la liste des étiquettes masquées (vus : une
+     copie de rel.masquees), les actions de « ⋯ » ou l'échelle du plan affiché, à la place de ce que montrait la feuille, le focus sur son
+     « × » [p] ; un second toucher la ferme */
+  function basculerFeuille(q){
+    var s = S.pp;
+    if (s.feuille && s.feuille.quoi === q){ fermerFeuille(); return; }
+    s.feuille = q === 'plus' ? {quoi: 'plus'} : q === 'echelle' ? {quoi: 'echelle'} : {quoi: 'masquees', vus: (s.rel.masquees || []).map(function(x){ return {id: x.id, txt: x.txt}; })};
+    /* m173 : la liste et « ⋯ » en haut à droite (classes gauche et bas ôtées) ; m174 : l'échelle aussi */
+    majFeuille(); placerFeuille(false); suivreFeuille();
+    var x = ppEl.querySelector('.vc-pp-feuille [data-pp="ffermer"]'); if (x) x.focus();
+  }
+  /* un pas de l'aperçu (m172 ; A7, A19) pour une action de la feuille ou de « ⋯ », comme un lâcher : etat, l'état du croquis d'avant
+     l'action (etatCourant). Sans changement : false, aucun pas. Sinon : un pas d'annulation du croquis (l'état d'avant, instantane),
+     noté sur la pile de l'aperçu (la plus ancienne ôtée si S.undo l'a perdue ; plus rien à rétablir) ; le croquis prend le changement
+     (sa fiche gardée), puis le plan est recalculé, la marque suivie (suivre : son identité, idApercu ; undefined : aucune) ; true */
+  function pasApercu(etat, suivre){
+    var s = S.pp;
+    if (etatCourant() === etat) return false;
+    instantane(etat);
+    s.pileU.push(etat); if (s.pileU.length > S.undo.length) s.pileU.shift();
+    s.pileR = []; s.pas = s.pileU.length; s.redo = s.pileR.length;
+    changement({garderPanneau: true});
+    calculerApercu({suivre: suivre});
+    return true;
+  }
+  /* toast du gel (m172 ; A7, A13) : sur l'état des lieux d'un dossier à projet, la première action de la feuille qui écrit le dit, si le
+     lâcher ne l'a pas déjà dit à cette ouverture (avisGel) ; fait : « Masquée », « Affichée », « Replacée », « Replacé » ou « Échelle
+     changée » (m174) ; sien : « la sienne » ou « le sien » */
+  function avisFeuille(fait, sien){
+    var s = S.pp; if (!s || s.mode !== 'edl' || s.avisGel || !aProjet(S.doc)) return;
+    s.avisGel = true;
+    toast(fait + ' sur le plan de l\'état des lieux ; le plan d\'avant-projet garde ' + sien + '.');
+  }
+  /* actions de la feuille (m172 ; A7) sur l'élément de la feuille, ou sur celui de data-v pour la puce d'une ligne de la liste, d'après le
+     relevé courant ; chacune est un seul pas de l'aperçu (pasApercu). « Replacer » : l'étiquette reposée d'office (replacerEtiquettes),
+     la bulle posée d'office, le texte remis à son point du croquis ; sans effet, un toast [p]. La puce : « Affichée » masque
+     l'étiquette ; « Masquée » l'affiche, posée d'office puis placée (replacerEtiquettes) ; rien pour un élément absent, un texte ou un
+     membre d'une étiquette commune (comme dans la fiche). « Comme l'état des lieux » (avant-projet, jamais pour un « Projet ») ôte la
+     valeur propre. La puce et « Comme l'état des lieux » sans effet : rien */
+  function agirFeuille(a, b){
+    var s = S.pp, etat = etatCourant(), c, e = null;
+    if (a === 'onoff'){
+      var v = b.getAttribute('data-v');
+      S.doc.el.forEach(function(x){ if (!e && x && String(x.id) === v) e = x; });
+      if (!e || e.k === 'tx' || porteurEtiq(e, analyser(S.doc, s.mode))) return;
+      var vu = s.rel.marques.some(function(m){ return m.page === 1 && m.k === 'etiq' && m.id === e.id; });
+      if (vu) ecrirePos(S.doc, s.mode, 'lab', e.id, {off: true});
+      else if (ecrirePos(S.doc, s.mode, 'lab', e.id, {auto: true})) replacerEtiquettes(S.doc, s.mode, [e.id]);
+      if (pasApercu(etat, s.feuille && s.feuille.quoi === 'elem' ? s.feuille.id : 'etiq:' + e.id)) avisFeuille(vu ? 'Masquée' : 'Affichée', 'la sienne');
+      return;
+    }
+    c = cibleFeuille(); if (!c) return;
+    if (a === 'replacer'){
+      if (c.masquee) return;
+      if (c.sorte === 'etiq') replacerEtiquettes(S.doc, s.mode, [c.id]);
+      else ecrirePos(S.doc, s.mode, c.sorte === 'bulle' ? 'bulle' : 'lab', c.id, {auto: true});
+      if (pasApercu(etat, s.feuille.id)) avisFeuille(c.sorte === 'tx' ? 'Replacé' : 'Replacée', c.sorte === 'tx' ? 'le sien' : 'la sienne');
+      else toast(c.sorte === 'etiq' ? 'L\'étiquette est déjà à sa place d\'office.' : c.sorte === 'bulle' ? 'La bulle est déjà posée d\'office.' : 'Le texte est déjà à sa place du croquis.');
+      return;
+    }
+    if (a === 'commeEdl' && s.mode === 'avp' && !(c.e && seulProjet(c.e))){
+      ecrirePos(S.doc, 'avp', c.sorte === 'bulle' ? 'bulle' : 'lab', c.id, null);
+      pasApercu(etat, s.feuille.id);
+    }
+  }
+  /* actions de la feuille de l'échelle (m174 ; A21, A12, A19), chacune un seul pas de l'aperçu (pasApercu). Une puce (data-v : 0 pour
+     « Auto », sinon l'échelle) règle celle du plan affiché, rien si c'est déjà la réglée (reglageEchelle ; un avant-projet qui suit
+     l'échelle du dossier ne prend donc pas d'échelle propre égale [p]) : sur l'état des lieux, l'échelle du dossier (celle des Réglages du
+     croquis) ; dans un dossier à projet, l'avant-projet gelé garde la sienne (gelerAvp par ecrirePos ; le toast du gel une fois par
+     ouverture, avisFeuille) ; sur l'avant-projet, son échelle propre (doc.plans.avp.echelle). « Comme l'état des lieux » (avant-projet)
+     ôte l'échelle propre ; rien sans elle. Toutes les marques bougent : aucune n'est suivie, la feuille reste ouverte */
+  function agirEchelle(a, b){
+    var s = S.pp, avp = s.mode === 'avp', etat = etatCourant();
+    if (a === 'echelleEdl'){ if (avp && ecrirePos(S.doc, 'avp', 'echelle', null, null)) pasApercu(etat, undefined); return; }
+    var v = parseInt(b.getAttribute('data-v'), 10) || 0;
+    if (reglageEchelle(S.doc, s.mode) === v) return;
+    if (ecrirePos(S.doc, s.mode, 'echelle', null, v) && pasApercu(etat, undefined)) avisFeuille('Échelle changée', 'la sienne');
+  }
+  /* actions de « ⋯ » (m172 ; A7), chacune après sa confirmation : la feuille se ferme, puis le dialogue ; sa réponse ou son abandon rend
+     le focus à « ⋯ » si l'aperçu est le même ; rien n'est fait si l'aperçu a changé, pendant un calcul ou un déplacement. Un seul pas de
+     l'aperçu (pasApercu, sans marque suivie). « Replacer toutes les étiquettes de ce plan » : celles imprimées sur la page 1 (marques
+     'etiq') reposées d'office (replacerEtiquettes), un toast à chaque fois (sur l'état des lieux d'un dossier à projet, il dit le gel :
+     avisGel posé) ; sans effet, un autre toast [p]. « Reprendre les positions de l'état des lieux » (avant-projet) : reprendreEdl */
+  function demanderPlus(a){
+    var s = S.pp, tout = a === 'replacerTout';
+    if (!tout && s.mode !== 'avp') return;
+    fermerFeuille();
+    var rendre = function(){ if (S.pp === s && ppEl){ var bp = ppEl.querySelector('[data-pp="plus"]'); if (bp) bp.focus(); } };
+    demander(tout ? 'Replacer toutes les étiquettes de ce plan ?' : 'Reprendre les positions de l\'état des lieux ?', '', function(){
+      rendre();
+      if (S.pp !== s || s.calcul || !s.rel || (ppGeste && ppGeste.type === 'deplacer')) return;
+      var etat = etatCourant();
+      if (!tout){ reprendreEdl(S.doc); if (pasApercu(etat, undefined)) toast('Positions de l\'état des lieux reprises sur le plan d\'avant-projet.'); return; }
+      replacerEtiquettes(S.doc, s.mode, s.rel.marques.filter(function(m){ return m.page === 1 && m.k === 'etiq'; }).map(function(m){ return m.id; }));
+      if (!pasApercu(etat, undefined)){ toast('Les étiquettes de ce plan sont déjà à leur place d\'office.'); return; }
+      if (s.mode === 'avp') toast('Étiquettes replacées sur le plan d\'avant-projet.');
+      else if (aProjet(S.doc)){ s.avisGel = true; toast('Étiquettes replacées sur le plan de l\'état des lieux ; le plan d\'avant-projet garde les siennes.'); }
+      else toast('Étiquettes replacées sur ce plan.');
+    }, {confirmer: true, ok: tout ? 'Replacer' : 'Reprendre', annulerFn: rendre,
+      texte: tout ? 'Les étiquettes imprimées sur ce plan sont reposées d\'office, celles placées à la main comprises ; les masquées, les textes et les bulles ne bougent pas. « Annuler » de l\'aperçu le défait.'
+        : 'Les étiquettes, les textes et les bulles du plan d\'avant-projet reprennent leur place de l\'état des lieux (les éléments au statut « Projet » gardent la leur) ; l\'échelle ne change pas. « Annuler » de l\'aperçu le défait.'});
   }
   /* « › » et « ‹ » (A6, A17) : entrée suivante ou précédente de la liste (ordre de lecture), en boucle (depuis aucune : la première ou la
      dernière). Quel que soit le zoom d'avant, la vue passe à « × 2 », centrée sur le point qui range l'entrée (le centre de la boîte de ses
      formes), aux bornes d'A8 près : la vue ne quitte pas la page, si bien qu'un élément qui en sort est montré au bord de la page, pas au
-     centre de la zone ; son déplaçable est choisi ; le toucher suivant est un premier toucher (ppTap effacé) */
+     centre de la zone ; son déplaçable est choisi ; le toucher suivant est un premier toucher (ppTap effacé). m172 (A7) : une feuille
+     d'élément suit le choix */
   function parcourirApercu(dir){
     var s = S.pp, L = listeApercu(); if (!L.length) return;
     s.iListe = s.iListe < 0 ? (dir > 0 ? 0 : L.length - 1) : (s.iListe + dir + L.length) % L.length;
@@ -7963,6 +8656,13 @@ function editeur(racine, opts){
     s.choix = e[0]; ppTap = null;
     if (!ppZone || !b){ if (ppZone) zoomerApercu(2, ppZone.w / 2, ppZone.h / 2); else s.z = 2; }
     else { s.z = 2; s.k = ppZone.kP * 2; s.ox = ppZone.w / 2 - (b[0] + b[2]) / 2 * s.k; s.oy = ppZone.h / 2 - (b[1] + b[3]) / 2 * s.k; bornerApercu(); }
+    /* m172 (A7) [p] : une feuille d'élément suit le choix (étiquette, texte ou bulle), sinon elle se ferme ; la liste et « ⋯ » restent
+       ouvertes, comme l'échelle (m174) ; le parcours n'ouvre jamais la feuille */
+    if (s.feuille && s.feuille.quoi === 'elem'){
+      var mq = s.rel.marques[s.choix];
+      /* m173 : placée par majApercu, la vue pouvant glisser si la feuille couvre l'entrée dans tous les coins */
+      if (mq && (mq.k === 'etiq' || mq.k === 'tx' || mq.k === 'bulle')){ s.feuille.id = idApercu(mq); s.placer = 'glisser'; } else fermerFeuille();
+    }
     majApercu(); rendreApercu();
   }
   /* Tab et Maj+Tab dans l'aperçu (A6) : le focus fait le tour des boutons actifs de la surcouche, sans passer sur l'éditeur caché dessous
@@ -7973,13 +8673,69 @@ function editeur(racine, opts){
     ev.preventDefault();
     if (n) bs[i < 0 ? (ev.shiftKey ? n - 1 : 0) : (i + (ev.shiftKey ? n - 1 : 1)) % n].focus();
   }
-  /* boutons (A6) ; pendant le calcul, seul « Fermer » agit */
+  /* garde de la feuille (m173 : C1 de sa relecture, puis un appui commencé pendant un calcul, relevé par sa contre-vérification) : la
+     feuille s'ouvre, change ou bouge sous un doigt ou un pointeur qui ne la visait pas. Le toucher qui choisit un élément l'ouvre avant que
+     le navigateur n'envoie son clic, au point du doigt ; la fin d'un calcul la déplace sous un appui commencé pendant lui, ou fait pendant
+     un écran figé et traité ensuite. Un appui (appuiFeuille, au pointerdown) ne peut presser un bouton de la feuille que s'il commence sur
+     elle, après qu'elle s'est placée (ppPlace ; ev.timeStamp, l'heure de l'appui, est dans la base de performance.now() [p]), et s'il n'est
+     pas le second appui d'un double toucher ou d'un double clic : moins de 600 ms après la fin du traitement du relâcher d'un toucher ou
+     d'un clic de la zone (rendu compris, qui peut être long sur une tablette ; les 380 ms du double toucher d'A8 et la durée du second
+     appui, comme S.gardeFiche dans l'éditeur), à moins de 24 px de lui (le rayon du double toucher d'A8 : plus loin, c'est un autre
+     toucher). Le clic d'un appui refusé, ou commencé avant que la feuille ne se place, est écarté (refusFeuille), et son mousedown n'a pas
+     d'effet par défaut (ni focus ni sélection) ; un message le dit quand l'appui était sur la feuille (sinon, c'est le clic du toucher qui
+     l'a ouverte, ou celui d'un appui commencé dans la zone). Le clavier et les évènements programmés ne sont jamais filtrés. Limite [p] :
+     un appui fait sur un écran qui n'a pas encore été repeint compte comme fait après le changement */
+  function tempsApercu(){ return global.performance && global.performance.now ? global.performance.now() : Date.now(); }
+  /* la feuille vient de se placer : ppPlace, maintenant, puis à la fin du traitement en cours (rendu compris : une microtâche) */
+  function marquerFeuille(){
+    ppPlace = tempsApercu(); var el = ppEl;
+    Promise.resolve().then(function(){ if (ppEl === el) ppPlace = tempsApercu(); });
+  }
+  /* place de la feuille dans la fenêtre (son rectangle, au demi-pixel près) et son HTML, notés : un changement la marque (marquerFeuille).
+     Appelée après chaque écriture ou placement de la feuille, et après ce qui peut la déplacer (compteur, bandeau, taille de la fenêtre) */
+  function suivreFeuille(){
+    var s = S.pp, fe = ppEl && ppEl.querySelector('.vc-pp-feuille'); if (!s || !fe) return;
+    var r = fe.hidden ? null : fe.getBoundingClientRect();
+    var v = r ? [r.left, r.top, r.right, r.bottom].map(function(x){ return Math.round(x * 2); }).join(',') + '|' + s.fHtml : '';
+    if (v !== ppVueFeuille){ ppVueFeuille = v; marquerFeuille(); }
+  }
+  function appuiFeuille(ev){
+    var fe = ppEl && ppEl.querySelector('.vc-pp-feuille'), r = ppRelache, sur = !!fe && fe.contains(ev.target);
+    var second = !!r && ev.timeStamp - r.t < 600 && Math.hypot(ev.clientX - r.x, ev.clientY - r.y) < 24;
+    ppAppui = {t: ev.timeStamp, sur: sur, ok: sur && ev.timeStamp >= ppPlace && !second, souris: ev.pointerType === 'mouse'};
+    if (ev.isTrusted && sur && !ppAppui.ok) ev.preventDefault();
+  }
+  /* mousedown ou clic de l'utilisateur sur la feuille, après l'appui a : refusé si l'appui l'est, ou s'il a commencé avant que la feuille ne
+     se place */
+  function refusFeuille(ev, a){
+    var fe = ppEl && ppEl.querySelector('.vc-pp-feuille');
+    return !!ev.isTrusted && !!fe && fe.contains(ev.target) && !!a && (!a.ok || a.t < ppPlace);
+  }
+  /* boutons (A6) ; pendant le calcul, ou pendant un déplacement (m170), seul « Fermer » agit ; m172 (A7) : aussi ceux de la feuille,
+     « Masquées (n) » et « ⋯ » ; m174 (A21) : la puce « Échelle » */
   function clicApercu(ev){
+    /* m173 : le clic d'un appui refusé est écarté (garde de la feuille) ; tout clic de l'utilisateur oublie l'appui */
+    var ap = ev.isTrusted ? ppAppui : null; if (ev.isTrusted) ppAppui = null;
+    if (refusFeuille(ev, ap)){
+      ev.preventDefault();
+      if (ap.sur) toast(ap.souris ? 'La feuille vient de se placer sous le pointeur : cliquez de nouveau pour vous en servir.' : 'La feuille vient de se placer sous le doigt : touchez-la de nouveau pour vous en servir.', 3500);
+      return;
+    }
     var b = ev.target.closest ? ev.target.closest('[data-pp]') : null, s = S.pp; if (!b || !s || !ppEl || !ppEl.contains(b)) return;
     var a = b.dataset.pp;
     if (a === 'fermer'){ garderFermer(b); fermerApercu(); return; }
-    if (s.calcul || !s.rel) return;
-    if (a === 'plan'){ if (b.dataset.v !== s.mode){ s.mode = b.dataset.v === 'avp' ? 'avp' : 'edl'; s.z = 1; s.choix = -1; s.iListe = -1; bornerApercu(); calculerApercu(); } return; }
+    if (s.calcul || !s.rel || (ppGeste && ppGeste.type === 'deplacer')) return;
+    /* m170 (A19) : « Annuler » et « Rétablir » des déplacements de l'aperçu */
+    if (a === 'annuler'){ annulerApercu(); return; }
+    if (a === 'refaire'){ retablirApercu(); return; }
+    /* m172 (A7) : changer de plan ferme la feuille [p] */
+    if (a === 'plan'){ if (b.dataset.v !== s.mode){ s.mode = b.dataset.v === 'avp' ? 'avp' : 'edl'; s.z = 1; s.choix = -1; s.iListe = -1; fermerFeuille(); bornerApercu(); calculerApercu(); } return; }
+    /* m172 (A7) : la feuille, « Masquées (n) » et « ⋯ » ; m174 (A21) : la puce « Échelle » et les puces de sa feuille */
+    if (a === 'masquees' || a === 'plus' || a === 'echelle'){ basculerFeuille(a); return; }
+    if (a === 'ffermer'){ fermerFeuille(); return; }
+    if (a === 'replacer' || a === 'onoff' || a === 'commeEdl'){ agirFeuille(a, b); return; }
+    if (a === 'echelleV' || a === 'echelleEdl'){ agirEchelle(a, b); return; }
+    if (a === 'replacerTout' || a === 'reprendreEdl'){ demanderPlus(a); return; }
     if (a === 'prec' || a === 'suiv'){ parcourirApercu(a === 'suiv' ? 1 : -1); return; }
     if (a === 'pdf'){ sortie(s.mode === 'avp' ? 'pdfAvp' : 'pdfEdl'); return; }
     if (a === 'zoom'){ var z = Number(b.dataset.v); if (z === 1){ s.z = 1; bornerApercu(); } else zoomerApercu(z, ppZone.w / 2, ppZone.h / 2); majApercu(); rendreApercu(); return; }
@@ -8005,7 +8761,8 @@ function editeur(racine, opts){
     if (g.avale && t < g.avale){ ev.stopPropagation(); ev.preventDefault(); if (ev.type === 'click') ppGarde = null; }
     else if (t - g.t > 1500) ppGarde = null;
   }
-  /* gestes de la zone (A8) : un doigt, un stylet ou la souris (bouton gauche) déplace la page au-delà du seuil (9 px, 4 px à la souris) ;
+  /* gestes de la zone (A8) : un doigt, un stylet ou la souris (bouton gauche) déplace la page au-delà du seuil (9 px, 4 px à la souris),
+     ou, s'il a pris une étiquette, une bulle ou un texte, cette marque (m170 : commencerDeplacer, bougerDeplacer, lacherApercu) ;
      deux doigts pincent (z de 1 à 8, autour de leur milieu, qui déplace aussi la page) ; un second doigt change le déplacement en pince ;
      lever un doigt de la pince la finit, même s'il en reste deux, et les doigts qui restent ne font rien ; un toucher choisit (un glissé
      ou une pince n'en est pas un : le double toucher repart de zéro). Pendant le geste, transformation CSS ; à la fin, un rendu */
@@ -8019,8 +8776,12 @@ function editeur(racine, opts){
     var p = posApercu(ev);
     ppPtr[ev.pointerId] = {x: p.x, y: p.y};
     var ids = Object.keys(ppPtr), g = ppGeste;
-    if (ids.length === 1){ ppGeste = {type: 'attente', id: ev.pointerId, x0: p.x, y0: p.y, t0: Date.now(), ox0: s.ox, oy0: s.oy, seuil: ev.pointerType === 'mouse' ? 4 : 9}; return; }
+    /* m170 (A8) : prise, le rang de la marque que le geste déplacera s'il passe le seuil : l'élément choisi s'il est sous le point, sinon le
+       premier candidat d'un toucher (candidatsApercu) ; -1 sans candidat (le geste déplace alors la page) ; rel, le relevé de la prise */
+    if (ids.length === 1){ var C = candidatsApercu(p.x, p.y); ppGeste = {type: 'attente', id: ev.pointerId, x0: p.x, y0: p.y, t0: Date.now(), ox0: s.ox, oy0: s.oy, seuil: ev.pointerType === 'mouse' ? 4 : 9, prise: C.indexOf(s.choix) >= 0 ? s.choix : C.length ? C[0] : -1, rel: s.rel}; return; }
     if (ids.length === 2 && (!g || g.type !== 'pince')){
+      /* m170 : un second doigt pendant un déplacement l'abandonne (rien d'écrit), puis la pince commence comme en m168 */
+      if (g && g.type === 'deplacer') abandonnerDeplacer();
       var a = ppPtr[ids[0]], b = ppPtr[ids[1]];
       ppGeste = {type: 'pince', ids: ids, d0: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)), m0: {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}, z0: s.z, k0: s.k, ox0: s.ox, oy0: s.oy};
       ppTap = null;
@@ -8029,7 +8790,15 @@ function editeur(racine, opts){
   function bougerApercu(ev){
     var s = S.pp, q = ppPtr[ev.pointerId], g = ppGeste; if (!s || !q || !g || !ppZone) return;
     var p = posApercu(ev); q.x = p.x; q.y = p.y;
-    if (g.type === 'attente' && g.id === ev.pointerId){ if (Math.hypot(p.x - g.x0, p.y - g.y0) < g.seuil) return; g.type = 'glisser'; ppTap = null; }
+    /* m170 (A8, A15) : au-delà du seuil, la marque prise se déplace ; sans prise, pendant un calcul ou si le relevé a changé depuis l'appui,
+       la page, comme en m168 */
+    if (g.type === 'attente' && g.id === ev.pointerId){
+      if (Math.hypot(p.x - g.x0, p.y - g.y0) < g.seuil) return;
+      ppTap = null;
+      if (g.prise >= 0 && !s.calcul && s.rel && g.rel === s.rel){ commencerDeplacer(g); bougerDeplacer(g, p); return; }
+      g.type = 'glisser';
+    }
+    if (g.type === 'deplacer' && g.id === ev.pointerId){ bougerDeplacer(g, p); return; }
     if (g.type === 'glisser' && g.id === ev.pointerId){ s.ox = g.ox0 + p.x - g.x0; s.oy = g.oy0 + p.y - g.y0; bornerApercu(); suivreApercu(); return; }
     if (g.type === 'pince'){
       var a = ppPtr[g.ids[0]], b = ppPtr[g.ids[1]]; if (!a || !b) return;
@@ -8042,8 +8811,11 @@ function editeur(racine, opts){
     delete ppPtr[ev.pointerId];
     var reste = Object.keys(ppPtr).length;
     if (!g) return;
-    if (g.type === 'attente' && g.id === ev.pointerId){ ppGeste = null; toucherApercu(g.x0, g.y0, g.t0); return; }
+    /* m173 : le relâcher noté après son traitement (rendu compris), pour la garde de la feuille (appuiFeuille) */
+    if (g.type === 'attente' && g.id === ev.pointerId){ ppGeste = null; toucherApercu(g.x0, g.y0, g.t0); ppRelache = {t: tempsApercu(), x: ev.clientX, y: ev.clientY}; return; }
     if (g.type === 'glisser' && g.id === ev.pointerId){ ppGeste = null; majApercu(); rendreApercu(); return; }
+    /* m170 (A15) : fin d'un déplacement, la place lâchée écrite (lacherApercu) */
+    if (g.type === 'deplacer' && g.id === ev.pointerId){ ppGeste = null; lacherApercu(g); return; }
     /* un doigt de la pince levé la finit, même s'il en reste deux (un troisième doigt levé ne la finit pas) */
     if (g.type === 'pince'){ if (reste < 2 || g.ids.indexOf(String(ev.pointerId)) >= 0){ ppGeste = reste ? {type: 'fini'} : null; majApercu(); rendreApercu(); } return; }
     if (!reste) ppGeste = null;
@@ -8055,10 +8827,14 @@ function editeur(racine, opts){
     var g = ppGeste, reste = Object.keys(ppPtr).length;
     ppGeste = reste ? {type: 'fini'} : null;
     if (g && (g.type === 'glisser' || g.type === 'pince')){ majApercu(); rendreApercu(); }
+    /* m170 : un déplacement est abandonné, sans rien écrire */
+    if (g && g.type === 'deplacer') abandonnerDeplacer();
   }
   /* molette (A8) : z × 1,0018^(-deltaY), autour du pointeur, borné à 1 et 8 ; rendu 150 ms après le dernier cran */
   function moletteApercu(ev){
     ev.preventDefault();
+    /* m170 (A8) : pendant un déplacement, la molette est sans effet */
+    if (ppGeste && ppGeste.type === 'deplacer') return;
     var s = S.pp; if (!s || s.calcul || !s.rel || !ppZone) return;
     var dy = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? ppZone.h : 1), p = posApercu(ev);
     zoomerApercu(s.z * Math.pow(1.0018, -dy), p.x, p.y); suivreApercu(); majApercu();
@@ -8081,8 +8857,11 @@ function editeur(racine, opts){
       ppTap.v = cleVueApercu();
       majApercu(); rendreApercu(); return;
     }
-    if (!C.length){ s.choix = -1; s.iListe = -1; }
-    else { var j = pres && s.choix >= 0 ? C.indexOf(s.choix) : -2; s.choix = j === -2 || j < 0 ? C[0] : C[(j + 1) % C.length]; s.iListe = -1; }
+    /* m172 (A7) : un toucher dans le vide ferme la feuille [p] ; celui qui choisit un élément ouvre sa feuille, à la place de la liste ou
+       de « ⋯ », sans y porter le focus */
+    if (!C.length){ s.choix = -1; s.iListe = -1; if (s.feuille) fermerFeuille(); }
+    else { var j = pres && s.choix >= 0 ? C.indexOf(s.choix) : -2; s.choix = j === -2 || j < 0 ? C[0] : C[(j + 1) % C.length]; s.iListe = -1; s.feuille = {quoi: 'elem', id: idApercu(s.rel.marques[s.choix])}; s.placer = 'coin'; }
+    /* m173 : la feuille placée par majApercu, sans glisser la vue (le second toucher d'un double toucher tombe sur la même vue) */
     majApercu(); rendreApercu();
   }
   /* candidats d'un toucher (A8) : étiquettes, textes libres et bulles de la page 1 dont la boîte d'encre, élargie autour de son centre à
@@ -8101,6 +8880,89 @@ function editeur(racine, opts){
     L.sort(function(a, b){ return a.d - b.d || b.i - a.i; });
     return L.map(function(c){ return c.i; });
   }
+  /* identité d'une marque, d'un relevé à l'autre (m170 ; A16, A19) : sa sorte, puis la clé de l'anomalie pour une bulle, l'id de
+     l'élément sinon */
+  function idApercu(mq){ return mq.k + ':' + (mq.k === 'bulle' ? mq.cle : mq.id); }
+  /* .vc-pp-saisie caché, sa translation ôtée (m170, A23) */
+  function cacherSaisie(){ var cv = ppEl && ppEl.querySelector('.vc-pp-saisie'); if (!cv) return; cv.hidden = true; cv.style.transform = ''; }
+  /* début d'un déplacement (m170 ; A8, A15, A23) : le geste g, un appui qui a passé son seuil sur la marque prise (g.prise), devient
+     'deplacer' ; la marque est saisie (s.saisie) : la page est redessinée une fois sans elle, sans son repère ni son contour, puis elle
+     seule est peinte sur .vc-pp-saisie, vidé avant et découpé à la page comme dans rendreApercu, qui est montré. Le dernier toucher et le
+     clignotement sont oubliés. g.mq : la marque ; g.X, g.Y : sa place en mm de page, que bougerDeplacer suit */
+  function commencerDeplacer(g){
+    var s = S.pp, mq = s.rel.marques[g.prise];
+    g.type = 'deplacer'; g.mq = mq; g.X = mq.cx; g.Y = mq.cy;
+    ppTap = null; clearTimeout(ppTFlash); ppTFlash = null; s.flash = null; s.saisie = g.prise;
+    rendreApercu();
+    var cv = ppEl.querySelector('.vc-pp-saisie'), c = cv.getContext('2d'), d = S.dpr, x0 = s.ox * d, y0 = s.oy * d, W = PP_W * s.k * d, H = PP_H * s.k * d;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height);
+    c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip();
+    try { rejouerPage(c, s.rel.pages[0], {k: s.k * d, x: x0, y: y0, seul: s.saisie}); } finally { c.restore(); }
+    cv.style.transform = ''; cv.hidden = false;
+  }
+  /* pendant un déplacement (m170 ; A8, A15) : .vc-pp-saisie suit le pointeur par une translation CSS (l'écart depuis l'appui, en px CSS)
+     et le geste note la place de la marque, en mm de page ; ni la page ni la vue ne bougent (pas de défilement) */
+  function bougerDeplacer(g, p){
+    var s = S.pp, dx = p.x - g.x0, dy = p.y - g.y0, cv = ppEl.querySelector('.vc-pp-saisie');
+    if (cv) cv.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    g.X = g.mq.cx + dx / s.k; g.Y = g.mq.cy + dy / s.k;
+  }
+  /* lâcher (m170 ; A15, A16, A19) : la place lâchée, ramenée dans le cadre hors des places réservées à l'échelle du plan calculé
+     (placeLachee), est écrite sur le plan montré (ecrirePos : 'lab' et l'id pour une étiquette ou un texte, 'bulle' et la clé pour une
+     bulle). Refusée, ou sans effet (déjà à la main à cette place) : le déplacement est abandonné, sans aucun pas. Sinon : un pas
+     d'annulation du croquis (l'état d'avant, instantane), noté sur la pile de l'aperçu (la plus ancienne ôtée si S.undo l'a perdue ;
+     plus rien à rétablir) ; au premier lâcher de l'ouverture sur l'état des lieux d'un dossier à projet, le toast du gel (A13) ; le
+     croquis prend le changement (sa fiche gardée), puis le plan est recalculé, la marque suivie et comparée au point lâché.
+     .vc-pp-saisie reste translaté jusqu'au rendu qui suit ce calcul */
+  function lacherApercu(g){
+    var s = S.pp, mq = g.mq, bulle = mq.k === 'bulle', r = placeLachee(mq, g.X, g.Y, s.E), etat = etatCourant();
+    if (!ecrirePos(S.doc, s.mode, bulle ? 'bulle' : 'lab', bulle ? mq.cle : mq.id, r.v) || etatCourant() === etat){ abandonnerDeplacer(); return; }
+    instantane(etat);
+    s.pileU.push(etat); if (s.pileU.length > S.undo.length) s.pileU.shift();
+    s.pileR = []; s.pas = s.pileU.length; s.redo = s.pileR.length;
+    if (s.mode === 'edl' && aProjet(S.doc) && !s.avisGel){
+      s.avisGel = true;
+      toast(mq.k === 'tx' ? 'Déplacé sur le plan de l\'état des lieux ; le plan d\'avant-projet garde le sien.' : 'Déplacée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.');
+    }
+    changement({garderPanneau: true});
+    calculerApercu({suivre: idApercu(mq), lache: {X: g.X, Y: g.Y}});
+  }
+  /* abandon d'un déplacement (m170 ; A8) : rien d'écrit, aucun pas ; la marque reparaît à sa place sur la page, .vc-pp-saisie caché.
+     L'appelant clôt le geste */
+  function abandonnerDeplacer(){ var s = S.pp; if (!s) return; s.saisie = -1; cacherSaisie(); rendreApercu(); }
+  /* « Annuler » et « Rétablir » de l'aperçu (m170 ; A6, A19) : actifs s'il y a un déplacement à défaire ou à refaire, hors d'un calcul */
+  function majPasApercu(){
+    var s = S.pp; if (!s || !ppEl) return;
+    var a = ppEl.querySelector('[data-pp="annuler"]'), b = ppEl.querySelector('[data-pp="refaire"]');
+    if (a) a.disabled = !s.pas || s.calcul;
+    if (b) b.disabled = !s.redo || s.calcul;
+  }
+  /* « Annuler » de l'aperçu (m170 ; A6, A19) : défait le dernier déplacement de l'aperçu par « Annuler » du croquis, si le haut de S.undo
+     est l'état que l'aperçu y a laissé ; sinon (garde d'identité), la pile de l'aperçu est oubliée et rien n'est défait. L'objet choisi et
+     les saisies en cours du croquis sont gardés (garder ; relecture de m170). Le plan est recalculé, l'élément choisi suivi. Rien pendant
+     un calcul ou un déplacement */
+  function annulerApercu(){
+    var s = S.pp; if (!s || s.calcul || (ppGeste && ppGeste.type === 'deplacer')) return;
+    if (!s.pas){ toast('Rien à annuler dans l\'aperçu'); return; }
+    if (S.undo[S.undo.length - 1] !== s.pileU[s.pileU.length - 1]){ s.pileU = []; s.pileR = []; s.pas = 0; s.redo = 0; toast('Rien à annuler dans l\'aperçu'); majApercu(); return; }
+    var mq = s.choix >= 0 && s.rel ? s.rel.marques[s.choix] : null, suite = {suivre: mq ? idApercu(mq) : undefined};
+    annuler(true);
+    s.pileU.pop(); s.pileR.push(S.redo[S.redo.length - 1]); s.pas = s.pileU.length; s.redo = s.pileR.length;
+    calculerApercu(suite);
+  }
+  /* « Rétablir » de l'aperçu (m170 ; A6, A19) : refait le dernier déplacement défait dans l'aperçu par « Rétablir » du croquis, si le haut
+     de S.redo est l'état que l'aperçu y a laissé ; sinon (garde d'identité), la pile de l'aperçu est oubliée et rien n'est refait. L'objet
+     choisi et les saisies en cours du croquis sont gardés, comme par « Annuler ». Le plan est recalculé, l'élément choisi suivi. Rien
+     pendant un calcul ou un déplacement */
+  function retablirApercu(){
+    var s = S.pp; if (!s || s.calcul || (ppGeste && ppGeste.type === 'deplacer')) return;
+    if (!s.redo){ toast('Rien à rétablir dans l\'aperçu'); return; }
+    if (S.redo[S.redo.length - 1] !== s.pileR[s.pileR.length - 1]){ s.pileU = []; s.pileR = []; s.pas = 0; s.redo = 0; toast('Rien à rétablir dans l\'aperçu'); majApercu(); return; }
+    var mq = s.choix >= 0 && s.rel ? s.rel.marques[s.choix] : null, suite = {suivre: mq ? idApercu(mq) : undefined};
+    refaire(true);
+    s.pileR.pop(); s.pileU.push(S.undo[S.undo.length - 1]); s.pas = s.pileU.length; s.redo = s.pileR.length;
+    calculerApercu(suite);
+  }
 
   /* ferme le niveau le plus haut : le menu de poignée d'abord (m109 : l'élément reste choisi), ce qui est affiché par-dessus (dialogue,
      palette, panneau), puis les modes, et le tracé en cours en dernier (l'abandonner perd des points) ; faux s'il n'y avait rien : l'hôte
@@ -8110,9 +8972,13 @@ function editeur(racine, opts){
      le reste du glissé et le lever n'ont plus d'effet ; l'attente d'un autre geste n'est pas close */
   function fermerNiveau(){
     if (S.geste && (S.geste.type === 'glisser' || S.geste.type === 'attente') && S.geste.cible && S.geste.cible.k === 'tourner'){ finirGeste(true); return true; }
+    /* m170 : un déplacement dans l'aperçu est abandonné, sans rien écrire ; l'aperçu reste ouvert (un second Échap le ferme) */
+    if (S.pp && ppGeste && ppGeste.type === 'deplacer'){ abandonnerDeplacer(); ppGeste = null; return true; }
     if (fermerMenu()) return true;
     /* m144 : le dialogue du dessus (la question d'un nom proche passe avant la fiche courte qu'elle couvre), fermé comme par Échap */
     var ms = R.querySelectorAll('.vc-modal'), m = ms.length ? ms[ms.length - 1] : null; if (m){ if (m.vcFermer) m.vcFermer(); else m.remove(); return true; }
+    /* m172 (A7) : la feuille de l'aperçu se ferme avant l'aperçu (un second Échap le ferme) */
+    if (S.pp && S.pp.feuille){ fermerFeuille(); return true; }
     if (S.pp){ fermerApercu(); return true; }
     if (S.palette){ fermerPalette(); return true; }
     if (S.accroches){ fermerAccroches(); return true; }
@@ -8139,6 +9005,8 @@ function editeur(racine, opts){
     doc.el = doc.el || []; doc.decisions = doc.decisions || {}; doc.ordre = doc.ordre || []; doc.anomManu = doc.anomManu || []; doc.gest = doc.gest || {EU: 'D', EP: 'D', UN: 'D'};
     /* croquis d'avant la v1.6.1 : une zone suspecte ne tient aucun tuyau (raccord à sa place si elle en reliait plusieurs) */
     libererZones(doc);
+    /* positions propres d'éléments absents ou conteneurs invalides (m169) */
+    menagePlans(doc);
     S.vue.rot = doc.rot || 0;
     /* fond trop loin du croquis (sauvegarde altérée) : non affiché, plutôt que des calculs démesurés */
     var loin = [S.fond, S.reseau].filter(function(f){ return f && !decalageFond(f, doc); });
@@ -8148,7 +9016,7 @@ function editeur(racine, opts){
     choisirOutil({k: 'main'}); majBarre(); majPanneau(); majAides(true); redessiner();
   }
   return {ouvrir: ouvrir, etat: S, redessiner: redessiner, redim: redim, doc: function(){ return S.doc; }, choisirOutil: choisirOutil, toast: toast, enregistrer: enregistrer,
-    tap: tap, terminerTrace: function(m){ terminerTrace(m === 'discret' ? m : undefined); }, selectionner: selectionner, ouvrirPanneau: ouvrirPanneau, annuler: annuler, refaire: refaire, ajusterVue: ajusterVue, sortie: sortie,
+    tap: tap, terminerTrace: function(m){ terminerTrace(m === 'discret' ? m : undefined); }, selectionner: selectionner, ouvrirPanneau: ouvrirPanneau, annuler: function(){ annuler(); }, refaire: function(){ refaire(); }, ajusterVue: ajusterVue, sortie: sortie,
     fermerNiveau: fermerNiveau, optsPlan: optsPlan, ouvrirApercu: ouvrirApercu, fermerApercu: fermerApercu, placerAnomalie: function(id){ if (!INTEG || !recDe(id)) return; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = id; majAide(); }, synchroniser: function(){ if (S.doc){ analyse(); synchroniser(); majBarre(); majPanneau(); redessiner(); } }, liste: function(){ return S.liste; }};
 }
 VC.editeur = editeur;
@@ -8291,7 +9159,8 @@ var CSS = [
 '.vc-avecpanneau .vc-aide{right:482px}',
 '.vc-avecpanneau .vc-accroches{right:474px;width:min(300px,calc(100% - 560px))}',
 /* aperçu du plan (m168) : surcouche opaque sur tout l'éditeur, au-dessus des barres, du panneau et du menu, sous les dialogues et le
-   toast ; une colonne ; les barres passent à la ligne ; « Calcul… » ne paraît qu'après 300 ms de calcul */
+   toast ; une colonne ; les barres passent à la ligne ; « Calcul… » ne paraît qu'après 300 ms de calcul. m172 (A7) : la feuille, posée
+   sur un coin de .vc-pp-milieu, à côté de la zone et jamais dedans (la zone garde sa taille) ; elle défile seule */
 '.vc-pp{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;background:var(--surface,#fff);outline:none}',
 '.vc-pp-haut,.vc-pp-bas{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;background:var(--surface,#fff)}',
 '.vc-pp-haut{min-height:58px;border-bottom:1px solid var(--line,#C7D1D8)}',
@@ -8299,8 +9168,11 @@ var CSS = [
 '.vc-pp-titre{flex:1;min-width:120px;font-size:17px}',
 '.vc-pp-parcours{display:inline-flex;align-items:center;gap:6px}',
 '.vc-pp-compte{min-width:10em;text-align:center;font-weight:600;font-size:14.5px}',
-'.vc-pp-zone{flex:1;min-height:0;position:relative;overflow:hidden;background:#C9D0D5;touch-action:none;-webkit-user-select:none;user-select:none}',
+'.vc-pp-zone{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden;background:#C9D0D5;touch-action:none;-webkit-user-select:none;user-select:none}',
 '.vc-pp-cv{position:absolute;left:0;top:0;display:block;transform-origin:0 0}',
+/* m170 (A23) : la marque saisie pendant un déplacement, par-dessus la page ; les pointeurs passent au travers, vers la zone */
+'.vc-pp-saisie{position:absolute;left:0;top:0;display:block;transform-origin:0 0;pointer-events:none}',
+'.vc-pp-saisie[hidden]{display:none}',
 '.vc-pp-calcul{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:12px;background:#1f2a31;color:#fff;font-weight:600;opacity:0;pointer-events:none}',
 '.vc-pp[aria-busy="true"] .vc-pp-calcul{animation:vc-pp-calcul .01s linear .3s both}',
 '@keyframes vc-pp-calcul{from{opacity:0}to{opacity:1}}',
@@ -8309,8 +9181,22 @@ var CSS = [
 /* la ligne d'info garde la hauteur de deux lignes (2 × 1,35 em, plus 12 px de marge intérieure et 1 px de bordure) : la page ne change pas
    d'échelle quand le texte s'allonge ; un texte plus long défile dans la case */
 '.vc-pp-info{flex:none;padding:6px 12px;height:calc(2.7em + 13px);overflow-y:auto;font-size:14.5px;line-height:1.35;border-top:1px solid var(--line,#C7D1D8)}',
-'.vc-pp-echelle{margin-left:auto;color:var(--muted,#5C6C78);font-size:14px}',
+/* m174 (A21) : la puce « Échelle », au bout de la barre du bas */
+'.vc-pp-echelle{margin-left:auto}', '.vc-pp-echelle[hidden]{display:none}',
 '.vc-pp .vc-chip{min-height:44px}',
+/* m172 (A7) : la zone et la feuille. m173 : la feuille d'un élément dans le coin que choisit placeFeuille (classe gauche pour un coin de
+   gauche, classe bas pour un coin du bas) ; sans boîte, en haut, à gauche quand l'élément est dans la moitié droite de la zone (m172) ;
+   la liste, « ⋯ » et l'échelle (m174) en haut à droite */
+'.vc-pp-milieu{flex:1;min-height:0;position:relative;display:flex}',
+'.vc-pp-feuille{position:absolute;top:8px;right:8px;z-index:1;width:min(340px,calc(100% - 16px));max-height:calc(100% - 16px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--surface,#fff);border:1px solid var(--line,#C7D1D8);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)}',
+'.vc-pp-feuille.gauche{right:auto;left:8px}',
+'.vc-pp-feuille.bas{top:auto;bottom:8px}',
+'.vc-pp-feuille[hidden]{display:none}',
+'.vc-pp-fhaut{display:flex;align-items:center;gap:8px}',
+'.vc-pp-ftitre{flex:1;min-width:0;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}',
+'.vc-pp-fetat{color:var(--muted,#5C6C78);font-size:14px}',
+'.vc-pp-fligne{display:flex;align-items:center;gap:8px}',
+'.vc-pp-fligne>span{flex:1;min-width:0;overflow-wrap:anywhere}',
 '@media (max-width:760px),(orientation:portrait){',
 '  .vc-outils{top:auto;left:0;right:0;bottom:0;width:auto;height:70px;flex-direction:row;border-right:0;border-top:1px solid var(--line,#C7D1D8);overflow-x:auto;overflow-y:hidden}',
 '  .vc-o{min-width:64px;min-height:56px}',
@@ -8386,19 +9272,51 @@ function escalierPdf(pdf, G, papier, m){
   if (G.pas / m >= 1) G.marches.forEach(function(s){ var a = pp(s[0]), b = pp(s[1]); pdf.line(a.x, a.y, b.x, b.y); });
   pdf.line(F[0].x, F[0].y, F[1].x, F[1].y); polyPdf(pdf, [P[0], F[1], P[1]], 'S', false);
 }
+/* boîte w × h centrée en (cx, cy), ramenée dans le cadre F du plan PDF (1 mm de marge) et hors des zones réservées (rose du nord, échelle
+   graphique) : sortie de pdfPlan pour l'aperçu du plan, qui l'appellera au lâcher (A15 ; m169), corps tel quel */
+function dansCadrePage(F, reserve, cx, cy, w, h){
+  var x0 = F.x + 1 + w / 2, x1 = F.x + F.w - 1 - w / 2, y0 = F.y + 1 + h / 2, y1 = F.y + F.h - 1 - h / 2;
+  if (x0 <= x1) cx = Math.min(Math.max(cx, x0), x1); if (y0 <= y1) cy = Math.min(Math.max(cy, y0), y1);
+  reserve.forEach(function(z){
+    if (cx + w / 2 <= z[0] || cx - w / 2 >= z[2] || cy + h / 2 <= z[1] || cy - h / 2 >= z[3]) return;
+    var c = [{x: z[0] - .5 - w / 2, y: cy}, {x: z[2] + .5 + w / 2, y: cy}, {x: cx, y: z[1] - .5 - h / 2}, {x: cx, y: z[3] + .5 + h / 2}]
+      .filter(function(q){ return q.x >= x0 - 1e-6 && q.x <= x1 + 1e-6 && q.y >= y0 - 1e-6 && q.y <= y1 + 1e-6; })
+      .sort(function(p, q){ return Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy); })[0];
+    if (c){ cx = c.x; cy = c.y; }
+  });
+  return {x: cx, y: cy};
+}
+VC.dansCadrePage = dansCadrePage;
+/* cadre du plan sur la page du PDF (mm) : celui de pdfPlan, que l'aperçu du plan reprend au lâcher (A15 ; m170) */
+function cadrePlan(){ return {x: 7, y: 7, w: CADRE.w, h: CADRE.h}; }
+/* lâcher d'une marque de l'aperçu du plan (A15 ; m170), sans rien écrire : le point lâché (X, Y, mm de page) ramené dans le cadre et hors
+   des zones réservées, comme pdfPlan le fait (boîte de la marque : celle de son texte, ou 2 r + 0,6 pour une bulle), et la position à
+   écrire, à la main, à l'échelle Ech du plan (sorte 'lab' et mq.id pour une étiquette ou un texte, 'bulle' et mq.cle pour une bulle) */
+function placeLachee(mq, X, Y, Ech){
+  var m = Ech / 1000, F = cadrePlan(), reserve = zonesReservees(F, barreEchelle(m) / m);
+  var w = mq.k === 'bulle' ? 2 * mq.r + .6 : mq.w, h = mq.k === 'bulle' ? 2 * mq.r + .6 : mq.h, q = dansCadrePage(F, reserve, X, Y, w, h);
+  return {x: q.x, y: q.y, v: {dx: (q.x - mq.A.x) * m, dy: (mq.A.y - q.y) * m, E: Ech, main: true}};
+}
+VC.cadrePlan = cadrePlan; VC.placeLachee = placeLachee;
 function pdfPlan(doc, fond, o){
   o = o || {};
   /* o.cible : objet qui reçoit les ordres à la place de jsPDF (releveur de l'aperçu du plan, releveurPdf) ; pdfPlan rend alors ce que rend son
      output('blob') : le releveur lui-même. o.marque : fonction appelée avant les ordres d'un élément (symbole, étiquette, texte libre, bulle,
-     nord, échelle, mention) avec sa description, puis avec null ; une fois avec {k: 'segs', liste}. Sorties et index.html n'en passent pas. */
+     nord, échelle, mention) avec sa description, puis avec null ; une fois avec {k: 'segs', liste}. m172 (A7) : une fois, sans null après,
+     avec {k: 'masquee', id, txt} pour l'étiquette masquée d'un élément que ce plan montre (aucun ordre ne la suit) ; la description d'une
+     bulle porte aussi obs, l'observation de son anomalie. Sorties et index.html n'en passent pas. m176 (A23) : o.cacheFond, aperçu
+     seulement, lu avec o.cible : le cache des ordres du fond, {cle, fond, reseau, releve, calculs, reprises}, que pdfPlan tient à jour ;
+     Sorties et index.html n'en passent pas. */
   var mode = o.mode || 'edl', J = global.jspdf.jsPDF, pdf = o.cible || new J({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
   /* o.anomalies : anomalies du dossier (mode intégré), pour des numéros et des textes identiques à ceux du dossier */
   var ext = o.anomalies || null, oL = {telQuel: !!o.telQuel}, an = analyser(doc, mode), liste = anomaliesDoc(doc, an, ext, oL), idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
-  var Ech = doc.echelle > 0 ? doc.echelle : echelleAuto(doc, mode), m = Ech / 1000;
+  /* échelle du plan : celle de l'avant-projet quand elle lui est propre (positions propres de l'avant-projet, m169) */
+  var Ech = echellePlan(doc, mode), m = Ech / 1000;
   /* raccords non imprimés (raccordsCaches) : montrer() s'en sert dès le placement des étiquettes */
   var porteA = {}; liste.forEach(function(a){ if (a.objId) porteA[a.objId] = true; });
   var cachesJ = raccordsCaches(doc, mode, porteA);
-  var F = {x: 7, y: 7, w: CADRE.w, h: CADRE.h}, RC = [F.x, F.y, F.x + F.w, F.y + F.h];
+  /* cadre du plan : cadrePlan (m170 ; mêmes valeurs) */
+  var F = cadrePlan(), RC = [F.x, F.y, F.x + F.w, F.y + F.h];
   var b = emprisePlan(doc, idx, mode) || [-10, -10, 10, 10], cP = {x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2};
   function papier(x, y){ var p = versPlan(x, y, rot); return {x: F.x + F.w / 2 + (p.x - cP.x) / m, y: F.y + F.h / 2 - (p.y - cP.y) / m}; }
   /* étiquettes, textes et bulles (boîte w × h centrée en cx, cy) : ramenés dans le cadre, hors de la rose du nord et de l'échelle graphique */
@@ -8432,18 +9350,8 @@ function pdfPlan(doc, fond, o){
     doc.el.forEach(function(o){ if (o.k !== 'pt' || o.t === 'zone' || !montrer(o)) return; var c = papier(o.x, o.y), r = rayonSymbole(o.t); symbP.push([c.x - r, c.y - r, c.x + r, c.y + r]); });
     return symbP;
   }
-  function dansCadre(cx, cy, w, h){
-    var x0 = F.x + 1 + w / 2, x1 = F.x + F.w - 1 - w / 2, y0 = F.y + 1 + h / 2, y1 = F.y + F.h - 1 - h / 2;
-    if (x0 <= x1) cx = Math.min(Math.max(cx, x0), x1); if (y0 <= y1) cy = Math.min(Math.max(cy, y0), y1);
-    reserve.forEach(function(z){
-      if (cx + w / 2 <= z[0] || cx - w / 2 >= z[2] || cy + h / 2 <= z[1] || cy - h / 2 >= z[3]) return;
-      var c = [{x: z[0] - .5 - w / 2, y: cy}, {x: z[2] + .5 + w / 2, y: cy}, {x: cx, y: z[1] - .5 - h / 2}, {x: cx, y: z[3] + .5 + h / 2}]
-        .filter(function(q){ return q.x >= x0 - 1e-6 && q.x <= x1 + 1e-6 && q.y >= y0 - 1e-6 && q.y <= y1 + 1e-6; })
-        .sort(function(p, q){ return Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy); })[0];
-      if (c){ cx = c.x; cy = c.y; }
-    });
-    return {x: cx, y: cy};
-  }
+  /* ramener une boîte dans le cadre : dansCadrePage, sortie de pdfPlan pour l'aperçu (A15 ; m169) ; mêmes ordres */
+  function dansCadre(cx, cy, w, h){ return dansCadrePage(F, reserve, cx, cy, w, h); }
   var titre = mode === 'avp' ? 'Plan d\'avant-projet' : 'Plan de l\'état des lieux';
   pdf.setProperties({title: pdfTxt(titre + (doc.numero ? ' ' + doc.numero : '')), creator: pdfTxt(VC.signature || 'Croquis de terrain')});
   pdf.setLineCap('round'); pdf.setLineJoin('round');
@@ -8451,8 +9359,35 @@ function pdfPlan(doc, fond, o){
   pdf.saveGraphicsState(); pdf.rect(F.x, F.y, F.w, F.h, null); pdf.clip(); pdf.discardPath();
   function dedans(P){ var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; P.forEach(function(p){ if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }); return x1 >= RC[0] && x0 <= RC[2] && y1 >= RC[1] && y0 <= RC[3]; }
   var offF = fond && decalageFond(fond, doc), offR = o.reseau && decalageFond(o.reseau, doc);
-  if (fond && o.fond !== false && offF) fondPdf(fond, offF, false);
-  if (o.reseau && offR) fondPdf(o.reseau, offR, true);
+  /* m176 (A23) : o.cacheFond (aperçu seulement, avec o.cible) garde les ordres du fond et du réseau ; au calcul suivant de même clé, le
+     releveur les reprend tels quels, avec l'état qu'ils laissent (pdf.reprise.reprendre). Clé : échelle, rotation, centre, cadre,
+     origines (offF, offR), fond imprimé ou non, et pour le fond et le réseau, l'objet lui-même (cF.fond, cF.reseau) et ce qui peut
+     changer sans lui (nombres de traits, de sommets, de textes et de calques ; vis et style de chaque calque). Compteurs : calculs,
+     reprises */
+  var rpF = o.cacheFond && typeof o.cacheFond === 'object' && o.cible ? pdf.reprise : null;
+  var cF = rpF && typeof rpF.reprendre === 'function' && typeof rpF.repere === 'function' && typeof rpF.depuis === 'function' ? o.cacheFond : null;
+  var reprisF = false, repF = null, cleF = null;
+  if (cF){
+    if (typeof cF.calculs !== 'number') cF.calculs = 0;
+    if (typeof cF.reprises !== 'number') cF.reprises = 0;
+    /* JSON.stringify écrit null pour NaN et l'infini : ils sont écrits en texte */
+    cleF = JSON.stringify([Ech, rot, cP.x, cP.y, F.x, F.y, F.w, F.h, offF ? [offF.x, offF.y] : null, offR ? [offR.x, offR.y] : null, o.fond !== false, !!fond, !!o.reseau,
+      revisionFond(fond), revisionFond(o.reseau)], function(k, v){ return typeof v === 'number' && !isFinite(v) ? String(v) : v; });
+    reprisF = cF.cle === cleF && cF.fond === fond && cF.reseau === (o.reseau || null) && rpF.reprendre(cF.releve) === true;
+    if (reprisF) cF.reprises++; else repF = rpF.repere();
+  }
+  if (!reprisF){
+    if (fond && o.fond !== false && offF) fondPdf(fond, offF, false);
+    if (o.reseau && offR) fondPdf(o.reseau, offR, true);
+  }
+  if (cF && !reprisF){ var rvF = rpF.depuis(repF); cF.cle = rvF ? cleF : null; cF.fond = fond; cF.reseau = o.reseau || null; cF.releve = rvF; cF.calculs++; }
+  /* m176 (A23) : ce qui change dans un fond sans changer son identité (null sans fond) ; ne lève jamais */
+  function revisionFond(f){
+    if (!f) return null;
+    var C = Array.isArray(f.calques) ? f.calques : [];
+    return [f.L ? f.L.length : null, f.xy ? f.xy.length : null, f.T ? f.T.length : null, Array.isArray(f.calques) ? C.length : null,
+      C.map(function(c){ return c ? [!!c.vis, typeof c.style === 'string' ? c.style : null] : null; })];
+  }
   function fondPdf(f, off, reseau){
     for (var i = 0; i < f.L.length; i++){
       var l = f.L[i], cal = f.calques[l.c]; if (!cal.vis) continue;
@@ -8525,13 +9460,19 @@ function pdfPlan(doc, fond, o){
   doc.el.forEach(function(e){
     if (!montrer(e) && e.k !== 'tx') return;
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
-    if (!txt || (!libre && e.lab && e.lab.off)) return;
-    var a = ancre(e, idx), A = papier(a.x, a.y), lab = libre ? {dx: 0, dy: 0} : (e.lab || placerEtiquette(doc, an, e, Ech, idx) || {dx: 0, dy: 0});
+    /* positions propres de l'avant-projet (m169) : étiquette du plan (labPlan), écart d'un texte libre (decalPlan) */
+    var L = libre ? decalPlan(doc, e, mode) : labPlan(doc, e, mode);
+    if (!txt) return;
+    /* m172 (A7) : l'étiquette masquée d'un élément montré est notée pour « Masquées (n) » de l'aperçu (une marque 'masquee', sans null
+       après), puis sautée ; jamais pour un texte libre ; un membre d'une étiquette commune (texte vide) est sauté plus haut */
+    if (!libre && L && L.off){ if (o.marque) o.marque({k: 'masquee', id: e.id, txt: txt}); return; }
+    var a = ancre(e, idx), A = papier(a.x, a.y), lab = L || (libre ? {dx: 0, dy: 0} : placerEtiquette(doc, an, e, Ech, idx, null, mode) || {dx: 0, dy: 0});
     var dl = decalLab(lab, Ech), cx = A.x + dl.dx / m, cy = A.y - dl.dy / m, em = libre ? (num(e.taille) || 2.5) : TAILLE_ETIQ, col = libre ? [25, 25, 25] : hexRgb(TXT_RES[couleurTexte(e, an)] || TXT_RES.INC);
     var bq = boiteTexte(txt, em), labDedans = cx >= RC[0] && cx <= RC[2] && cy >= RC[1] && cy <= RC[3];
     /* ancre hors du cadre : seule une étiquette placée à la main garde sa position (ramenée dans le cadre) ; posée d'office, elle se place
        le long de la partie visible de son trait */
-    if (dansRC(A) || (labDedans && e.lab && e.lab.main)){ var q0 = dansCadre(cx, cy, bq.w, bq.h); cx = q0.x; cy = q0.y; }
+    if (dansRC(A) || (labDedans && L && L.main)){ var q0 = dansCadre(cx, cy, bq.w, bq.h); cx = q0.x; cy = q0.y; }
+    else if (labDedans && L && L.ecart){ /* place posée par « Espacer » : imprimée telle quelle (positions propres, m169) */ }
     else if (!libre && e.k === 'ln'){
       /* ancre et étiquette hors du cadre (collecteur de la rue) : le long du plus long morceau visible, d'un côté du trait, là où elle
          ne touche ni un autre trait, ni un symbole, ni une étiquette déjà posée ; à égalité, au milieu et du côté du centre du plan */
@@ -8549,7 +9490,7 @@ function pdfPlan(doc, fond, o){
         cx = meil.x; cy = meil.y;
       }
     }
-    if (o.marque){ var stM = libre || (e.lab && e.lab.main) ? 'main' : e.lab && e.lab.ecart ? 'ecart' : mv ? 'collecteur' : 'office';
+    if (o.marque){ var stM = libre || (L && L.main) ? 'main' : L && L.ecart ? 'ecart' : mv ? 'collecteur' : 'office';
       o.marque({k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null}); }
     imprimees.push([cx - bq.w / 2, cy - bq.h / 2, cx + bq.w / 2, cy + bq.h / 2]);
     if (!libre && e.k === 'pt'){
@@ -8560,13 +9501,16 @@ function pdfPlan(doc, fond, o){
     if (o.marque) o.marque(null);
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
-  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx);
+  /* bulles du plan (positions propres de l'avant-projet, m169) */
+  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode);
   listeB.forEach(function(an2){
     if (!an2.num || !an2.objId || !idx[an2.objId]) return;
     var ob = idx[an2.objId]; if (!montrer(ob)) return;
     var P0 = ancreBulle(ob, idx), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
     if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; } var dd = Math.hypot(cx - A.x, cy - A.y);
-    if (o.marque) o.marque({k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: an2.bulle ? (an2.bulle.ecart ? 'ecart' : 'main') : 'office'});
+    if (o.marque){ var bP = bullePlan(doc, an2, mode); o.marque({k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
+      /* m172 (A7) : l'observation de l'anomalie, titre de la feuille de la bulle */
+      obs: String(an2.obs || '')}); }
     pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25);
     if (dd > R + r + .3) pdf.line(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R, cx - (cx - A.x) / dd * r, cy - (cy - A.y) / dd * r);
     pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, r, 'FD');
@@ -8812,7 +9756,10 @@ var mesurePdf = null;
    police {nom, style, pt}, coul (couleur du texte), mode ('plein' ou 'trait') et ep (épaisseur du trait en mode trait, sinon null).
    etat : épaisseur, couleur, bouts et jonctions du trait que jsPDF reporte sur une page ajoutée (null pour la page 1).
    rel.marques : les marques de pdfPlan (o.marque = rel.marque), chacune avec sa page et ses ordres (indices dans la page) ;
-   rel.segs : les segments des traits sur le papier, [x0, y0, x1, y1, id] (null sans marques).
+   rel.segs : les segments des traits sur le papier, [x0, y0, x1, y1, id] (null sans marques) ; rel.masquees (m172, A7) : les étiquettes
+   masquées des éléments que le plan montre, [{id, txt}], dans l'ordre de doc.el (marques 'masquee' de pdfPlan, jamais dans rel.marques).
+   rel.reprise (m176, A23 : pas une méthode de jsPDF) : {repere, depuis, reprendre}, la reprise des ordres du fond par pdfPlan
+   (o.cacheFond) ; aucune de ses fonctions n'est notée.
    J : la classe jsPDF (celle du module par défaut). opt.strict : une méthode absente, une option de text() autre qu'angle, renderingMode
    ou align, ou un cas non pris en charge lèvent une erreur ; sans lui, une méthode absente est notée telle quelle. Avec ou sans strict,
    ce que jsPDF refuse pour un texte (coordonnée, type, alignement), un tracé, un pointillé, un bout, une jonction ou une image lève la
@@ -8825,7 +9772,9 @@ function releveurPdf(J, opt){
   /* et : état que le PDF suit (police, taille, couleur du texte, épaisseur), repris par restoreGraphicsState ; jv : valeurs internes de
      jsPDF, jamais reprises, qu'il reporte sur une page ajoutée */
   var et = {police: 'helvetica', style: 'normal', pt: 16, coul: null, ep: .200025}, jv = {ep: .200025, trait: null, cap: 0, join: 0}, pile = [];
-  var rel = {pages: [{n: 1, ordres: [], etat: null, format: null, epFin: null}], marques: [], segs: null}, cur = rel.pages[0], ouverte = -1, P = rel;
+  var rel = {pages: [{n: 1, ordres: [], etat: null, format: null, epFin: null}], marques: [], segs: null, masquees: []}, cur = rel.pages[0], ouverte = -1, P = rel;
+  /* m176 (A23) : tours, le nombre de changements de page (addPage, setPage), que rel.reprise compare */
+  var tours = 0;
   function erreur(s){ throw new Error('releveurPdf : ' + s); }
   /* l'instance de mesure, mise à la police et à la taille du moment */
   function mesure(){ mes.setFont(et.police, et.style); mes.setFontSize(et.pt); return mes; }
@@ -8860,14 +9809,14 @@ function releveurPdf(J, opt){
   rel.addPage = function(){
     cur.epFin = et.ep;
     cur = {n: rel.pages.length + 1, ordres: [], etat: {ep: jv.ep, trait: copiePdf(jv.trait), cap: jv.cap, join: jv.join}, format: copiePdf(tranche.call(arguments)), epFin: null};
-    rel.pages.push(cur); et.ep = jv.ep;
+    rel.pages.push(cur); et.ep = jv.ep; tours++;
     return P;
   };
   /* page absente : ignorée, comme jsPDF (erreur en strict) ; la page reprise garde l'épaisseur qu'elle avait */
   rel.setPage = function(n){
     var pg = n > 0 && n <= rel.pages.length ? rel.pages[n - 1] : null;
     if (!pg){ if (strict) erreur('page ' + n + ' absente'); return P; }
-    cur.epFin = et.ep; cur = pg; et.ep = pg.epFin;
+    cur.epFin = et.ep; cur = pg; et.ep = pg.epFin; tours++;
     return P;
   };
   rel.getNumberOfPages = function(){ return rel.pages.length; };
@@ -8947,15 +9896,69 @@ function releveurPdf(J, opt){
     o.lignes = lignes; o.police = {nom: et.police, style: et.style, pt: et.pt}; o.coul = copiePdf(et.coul); o.mode = mode; o.ep = mode === 'trait' ? et.ep : null;
     return P;
   };
-  /* marque de pdfPlan : {k: 'segs', liste} garde les segments à part ; une autre marque s'ouvre, null la ferme */
+  /* marque de pdfPlan : {k: 'segs', liste} garde les segments à part ; m172 (A7) : {k: 'masquee', id, txt} va dans rel.masquees, sans
+     s'ouvrir ni se fermer (jamais une erreur stricte) ; une autre marque s'ouvre, null la ferme */
   rel.marque = function(mq){
     if (mq && mq.k === 'segs'){ rel.segs = copiePdf(mq.liste || []); return; }
+    if (mq && mq.k === 'masquee'){ rel.masquees.push({id: mq.id, txt: String(mq.txt)}); return; }
     if (mq){
       if (strict && ouverte >= 0) erreur('marque ouverte dans une autre');
       var c = copiePdf(mq); c.page = cur.n; c.ordres = []; rel.marques.push(c); ouverte = rel.marques.length - 1;
     } else {
       if (strict && ouverte < 0) erreur('marque fermée sans être ouverte');
       ouverte = -1;
+    }
+  };
+  /* m176 (A23) : rel.reprise, la reprise des ordres du fond par pdfPlan (o.cacheFond, aperçu seulement). Un objet, pas une méthode de
+     jsPDF : aucune de ses trois fonctions n'est notée. repere() note où en est le relevé ; depuis(r) rend les ordres notés depuis le
+     repère (les objets mêmes, dans un tableau neuf), avec l'état d'avant et d'après, ou null si autre chose a changé (pages, page,
+     marques, segs, pile) ; reprendre(x) ajoute ces ordres et remet l'état d'après, seulement si la page, la pile et l'état sont ceux
+     d'avant (sinon false, sans rien changer) ; x n'est jamais modifié. Gardes en plus (prudence) : depuis rend aussi null après un
+     changement de page (tours) ou quand une entrée de la pile a été remplacée */
+  function etatPdf(){ return {et: copiePdf(et), jv: copiePdf(jv)}; }
+  function objetPdf(v){ return !!v && typeof v === 'object'; }
+  function etatPdfOk(e){ return objetPdf(e) && objetPdf(e.et) && objetPdf(e.jv); }
+  /* mêmes clés, valeurs égales (===), tableaux comparés élément par élément */
+  function memesPdf(a, b){
+    var ka = Object.keys(a), kb = Object.keys(b), i, j, x, y;
+    if (ka.length !== kb.length) return false;
+    for (i = 0; i < ka.length; i++){
+      if (!Object.prototype.hasOwnProperty.call(b, ka[i])) return false;
+      x = a[ka[i]]; y = b[ka[i]];
+      if (Array.isArray(x) || Array.isArray(y)){
+        if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length) return false;
+        for (j = 0; j < x.length; j++) if (x[j] !== y[j]) return false;
+      } else if (x !== y) return false;
+    }
+    return true;
+  }
+  function memesClesPdf(a, b){ return objetPdf(b) && Object.keys(a).sort().join() === Object.keys(b).sort().join(); }
+  rel.reprise = {
+    repere: function(){
+      return {pages: rel.pages.length, page: cur.n, n: cur.ordres.length, marques: rel.marques.length, masquees: rel.masquees.length, segs: rel.segs,
+        ouverte: ouverte, prof: pile.length, avant: etatPdf(), tours: tours, etats: pile.slice()};
+    },
+    depuis: function(r){
+      var i;
+      if (!objetPdf(r) || !etatPdfOk(r.avant) || !Array.isArray(r.etats) || typeof r.n !== 'number' || !(r.n >= 0) || Math.floor(r.n) !== r.n) return null;
+      if (r.pages !== rel.pages.length || r.page !== cur.n || r.tours !== tours || r.ouverte !== -1 || ouverte !== -1) return null;
+      if (r.marques !== rel.marques.length || r.masquees !== rel.masquees.length || r.segs !== rel.segs) return null;
+      if (r.prof !== pile.length || r.etats.length !== pile.length || cur.ordres.length < r.n) return null;
+      for (i = 0; i < pile.length; i++) if (r.etats[i] !== pile[i]) return null;
+      return {pages: r.pages, page: r.page, prof: r.prof, avant: copiePdf(r.avant), ordres: cur.ordres.slice(r.n), apres: etatPdf()};
+    },
+    reprendre: function(x){
+      var ap, i;
+      if (!objetPdf(x) || !Array.isArray(x.ordres) || !etatPdfOk(x.avant) || !etatPdfOk(x.apres)) return false;
+      if (ouverte !== -1 || x.pages !== rel.pages.length || x.page !== cur.n || x.prof !== pile.length) return false;
+      if (!memesPdf(et, x.avant.et) || !memesPdf(jv, x.avant.jv)) return false;
+      ap = copiePdf(x.apres);
+      if (!memesClesPdf(et, ap.et) || !memesClesPdf(jv, ap.jv)) return false;
+      /* un par un : jamais push.apply (pile d'appel bornée) */
+      for (i = 0; i < x.ordres.length; i++) cur.ordres.push(x.ordres[i]);
+      Object.keys(et).forEach(function(k){ et[k] = ap.et[k]; });
+      Object.keys(jv).forEach(function(k){ jv[k] = ap.jv[k]; });
+      return true;
     }
   };
   if (typeof Proxy === 'function') P = new Proxy(rel, {get: function(cible, k){
@@ -8981,11 +9984,14 @@ function couleurPdf(a){
   return 'rgb(' + v(255 * (1 - c1) * (1 - c4)) + ',' + v(255 * (1 - c2) * (1 - c4)) + ',' + v(255 * (1 - c3) * (1 - c4)) + ')';
 }
 /* Rejoue une page relevée (rel.pages[i] de releveurPdf) sur un contexte 2D de canevas, pour l'aperçu du plan (A3). vue = {k, x, y} : pixels
-   par mm, décalage en pixels. Chaque ligne de texte est étirée à sa largeur imprimée. Rend une promesse : true quand tout est dessiné,
-   false quand une image se chargeait encore (l'appelant rejoue alors la page). Le contexte retrouve son état d'avant. */
+   par mm, décalage en pixels ; vue.sauf et vue.seul (A23 ; m170), facultatifs, un nombre ≥ 0 : rang d'une marque (rel.marques) dont les
+   ordres de peinture sont sautés (la page sans la marque saisie), ou les seuls peints (la marque saisie seule). Chaque ligne de texte est
+   étirée à sa largeur imprimée. Rend une promesse : true quand tout est dessiné, false quand une image se chargeait encore (l'appelant
+   rejoue alors la page). Le contexte retrouve son état d'avant. */
 function rejouerPage(ctx, page, vue){
   vue = vue || {};
   var k = vue.k || 1, ox = vue.x || 0, oy = vue.y || 0, prof = 0, ouvert = false, attentes = [], ordres = (page && page.ordres) || [];
+  var sauf = typeof vue.sauf === 'number' && vue.sauf >= 0 ? vue.sauf : -1, seul = typeof vue.seul === 'number' && vue.seul >= 0 ? vue.seul : -1;
   var BOUTS = ['butt', 'round', 'square'], JONCTIONS = ['miter', 'round', 'bevel'];
   function X(x){ return x * k + ox; }
   function Y(y){ return y * k + oy; }
@@ -9004,6 +10010,17 @@ function rejouerPage(ctx, page, vue){
   /* épaisseur nulle : le trait le plus fin, comme dans le PDF */
   function epaisseur(w){ return w > 0 ? w * k : 1; }
   function nom(v, noms){ return typeof CAPJOIN_PDF[v] === 'number' ? noms[CAPJOIN_PDF[v]] : null; }
+  /* ordre de peinture (A23 ; m170) : rect, line, circle, triangle ou lines dont le style n'est pas null, text ou addImage */
+  function peinture(o){
+    var a = o.a || [], m = o.m;
+    if (m === 'rect' || m === 'lines') return a[4] !== null;
+    if (m === 'circle') return a[3] !== null;
+    if (m === 'triangle') return a[6] !== null;
+    return m === 'line' || m === 'text' || m === 'addImage';
+  }
+  /* police d'un ordre text, comme jsPDF l'imprime (A23 ; m170) */
+  function police(o){ var pol = o.police || {}, sty = pol.style || 'normal';
+    return (/italic|oblique/.test(sty) ? 'italic ' : '') + (/bold/.test(sty) ? 'bold ' : '') + (pol.pt || 16) * 25.4 / 72 * k + 'px ' + POLICE_APERCU; }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000000'; ctx.strokeStyle = '#000000'; ctx.lineWidth = .200025 * k; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.miterLimit = 10;
   ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -9016,6 +10033,20 @@ function rejouerPage(ctx, page, vue){
   }
   ordres.forEach(function(o){
     var a = o.a || [], m = o.m;
+    /* ordre de peinture sauté (vue.sauf, vue.seul ; A23, m170) : il ne dessine rien et clôt le chemin comme s'il l'avait peint ; un texte
+       garde ses effets d'état (couleur, police, épaisseur du trait), pour que les ordres suivants soient peints comme dans le rendu complet ;
+       une image n'est pas chargée */
+    if ((sauf >= 0 && o.mq === sauf) || (seul >= 0 && o.mq !== seul)){
+      if (peinture(o)){
+        var Ls = m === 'text' ? o.lignes || [] : [];
+        if (Ls.length){
+          ctx.fillStyle = couleurPdf(o.coul); ctx.font = police(o);
+          if (o.mode === 'trait' && Ls.some(function(l){ return !!l.t; })) ctx.lineWidth = epaisseur(o.ep);
+        }
+        ctx.beginPath(); ouvert = false;
+        return;
+      }
+    }
     if (m === 'rect'){ chemin(); ctx.rect(X(a[0]), Y(a[1]), a[2] * k, a[3] * k); peindre(a[4]); }
     else if (m === 'line'){ chemin(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(a[2]), Y(a[3])); peindre(a[4] || 'S'); }
     else if (m === 'circle'){ chemin(); ctx.moveTo(X(a[0]) + a[2] * k, Y(a[1])); ctx.arc(X(a[0]), Y(a[1]), a[2] * k, 0, 2 * Math.PI, true); peindre(a[3]); }
@@ -9046,10 +10077,10 @@ function rejouerPage(ctx, page, vue){
     else if (m === 'setLineDashPattern'){ ctx.setLineDash((Array.isArray(a[0]) ? a[0] : []).map(function(v){ return v * k; })); ctx.lineDashOffset = (a[1] || 0) * k; }
     else if (m === 'text'){
       /* la couleur du texte devient celle du remplissage, comme dans le PDF ; un texte vide n'écrit rien */
-      var L = o.lignes || [], pol = o.police || {}, sty = pol.style || 'normal';
+      var L = o.lignes || [];
       if (!L.length) return;
       ctx.fillStyle = couleurPdf(o.coul);
-      ctx.font = (/italic|oblique/.test(sty) ? 'italic ' : '') + (/bold/.test(sty) ? 'bold ' : '') + (pol.pt || 16) * 25.4 / 72 * k + 'px ' + POLICE_APERCU;
+      ctx.font = police(o);
       L.forEach(function(l){
         if (!l.t) return;
         var mw = ctx.measureText(l.t).width, sx = mw > 0 ? l.w * k / mw : 1, r = (l.ang || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
@@ -9150,7 +10181,42 @@ function chevauchementsPlan(rel){
   });
   return {paires: paires, coupes: coupes, cadre: RC, formes: Fm};
 }
-VC.releveurPdf = releveurPdf; VC.rejouerPage = rejouerPage; VC.chevauchementsPlan = chevauchementsPlan;
+/* Coin de la feuille de l'aperçu (m173 ; A7, A8 ; M5 de la relecture de m172), sans DOM : placerFeuille s'en sert. b : la boîte de
+   l'élément {x0, y0, x1, y1} (px, dans le repère de la zone) ; w, h : la taille de la zone ; fw, fh : celle de la feuille ; gauche0 : le
+   côté que lui donne m172 (vrai : à gauche) ; lim : null, ou les glissements de la vue permis {dx0, dx1, dy0, dy1} (px). Les quatre coins,
+   à 8 px des bords, dans l'ordre : en haut du côté gauche0, en haut de l'autre côté, en bas du côté gauche0, en bas de l'autre côté.
+   1) Le premier coin dont le rectangle ne couvre rien de la boîte (aire nulle). 2) Sinon, avec lim : pour chaque coin, dans l'ordre, le
+   glissement horizontal, puis le vertical, qui met la boîte à 8 px du rectangle, du côté opposé au bord du coin, si la boîte reste alors
+   à 8 px au moins du bord opposé de la zone et que le glissement tient dans lim (à 1e-6 près) ; le plus petit |dx| + |dy| l'emporte (à
+   1e-6 près, le premier). 3) Sinon, le coin qui couvre le moins la boîte (à 1e-6 près, le premier). Rend un objet neuf {gauche, bas, dx,
+   dy} : le coin, et le glissement de la vue (0 et 0 hors du cas 2) */
+function placeFeuille(b, w, h, fw, fh, gauche0, lim){
+  var E = 1e-6, i, c, dx, dy, m = null, k = 0;
+  var C = [[gauche0, false], [!gauche0, false], [gauche0, true], [!gauche0, true]].map(function(q){
+    var x0 = q[0] ? 8 : w - 8 - fw, y0 = q[1] ? h - 8 - fh : 8, x1 = x0 + fw, y1 = y0 + fh;
+    return {gauche: q[0], bas: q[1], x0: x0, y0: y0, x1: x1, y1: y1,
+      a: Math.max(0, Math.min(x1, b.x1) - Math.max(x0, b.x0)) * Math.max(0, Math.min(y1, b.y1) - Math.max(y0, b.y0))};
+  });
+  for (i = 0; i < 4; i++) if (C[i].a === 0) return {gauche: C[i].gauche, bas: C[i].bas, dx: 0, dy: 0};
+  if (lim){
+    var essai = function(c, dx, dy){
+      var n = Math.abs(dx) + Math.abs(dy);
+      if (dx >= lim.dx0 - E && dx <= lim.dx1 + E && dy >= lim.dy0 - E && dy <= lim.dy1 + E && (!m || n < m.n - E)) m = {gauche: c.gauche, bas: c.bas, dx: dx, dy: dy, n: n};
+    };
+    for (i = 0; i < 4; i++){
+      c = C[i];
+      /* à droite, la boîte passe à gauche du coin ; à gauche, à droite ; en haut, dessous ; en bas, dessus */
+      dx = c.gauche ? c.x1 + 8 - b.x0 : c.x0 - 8 - b.x1;
+      if (c.gauche ? b.x1 + dx <= w - 8 : b.x0 + dx >= 8) essai(c, dx, 0);
+      dy = c.bas ? c.y0 - 8 - b.y1 : c.y1 + 8 - b.y0;
+      if (c.bas ? b.y0 + dy >= 8 : b.y1 + dy <= h - 8) essai(c, 0, dy);
+    }
+    if (m) return {gauche: m.gauche, bas: m.bas, dx: m.dx, dy: m.dy};
+  }
+  for (i = 1; i < 4; i++) if (C[i].a < C[k].a - E) k = i;
+  return {gauche: C[k].gauche, bas: C[k].bas, dx: 0, dy: 0};
+}
+VC.releveurPdf = releveurPdf; VC.rejouerPage = rejouerPage; VC.chevauchementsPlan = chevauchementsPlan; VC.placeFeuille = placeFeuille;
 
 /* ---------- DXF R12 pour la DAO : coordonnées du fond, calques VEDE-*, symboles en blocs à l'échelle du plan ---------- */
 var CP1252 = {0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E,
@@ -9318,7 +10384,8 @@ function ecrireDxf(doc, an, liste){
   doc.el.forEach(function(e){
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
     if (!txt || (!libre && e.lab && e.lab.off)) return;
-    var a = ancre(e, idx), lab = libre ? {dx: 0, dy: 0} : decalLab(e.lab || placerEtiquette(doc, an, e, Ech, idx) || {dx: 0, dy: 0}, Ech), d = depuisPlan(lab.dx, lab.dy, rot);
+    /* écart d'un texte libre depuis son point (e.decal : le DXF est l'état des lieux ; positions propres de l'avant-projet, m169) */
+    var a = ancre(e, idx), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), Ech) : decalLab(e.lab || placerEtiquette(doc, an, e, Ech, idx) || {dx: 0, dy: 0}, Ech), d = depuisPlan(lab.dx, lab.dy, rot);
     var r = couleurTexte(e, an), col = libre ? 7 : (RES[r] || RES.INC).aci;
     texte(txt, a.x + d.x, a.y + d.y, (libre ? (num(e.taille) || 2.5) : TAILLE_ETIQ) * .72 * m, libre ? 'VEDE-ANNOTATIONS' : 'VEDE-ETIQUETTES', col, rotDeg);
   });

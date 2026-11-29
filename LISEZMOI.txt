@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.3)
+VÉDÉ Terrain, version installable hors connexion (v1.7.4)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -495,8 +495,36 @@ CROQUIS DE TERRAIN (facultatif)
   propose. « Aperçu du plan », premier bouton de Sorties, montre la
   page 1 du PDF à l'échelle du livrable, compte et entoure d'orange les
   étiquettes, textes et bulles qui se chevauchent ou que le cadre coupe,
-  et passe de l'un à l'autre, de haut en bas ; il ne change rien au
-  dossier.
+  et passe de l'un à l'autre, de haut en bas. On y glisse, au doigt ou à
+  la souris, une étiquette, une bulle ou un texte : le PDF de ce plan
+  l'imprime là où on l'a lâché (ramené dans le cadre). « Annuler » et
+  « Rétablir » de l'aperçu défont et refont ces déplacements, et
+  « Annuler » du croquis les défait aussi après « Fermer ». Dans un
+  dossier à projet, un déplacement sur l'état des lieux ne change pas le
+  plan d'avant-projet, qui garde ses places, et un déplacement sur
+  l'avant-projet ne change que lui. Un toucher sur une étiquette, une
+  bulle ou un texte ouvre sa feuille, qui dit comment il est placé et
+  propose « Replacer », pour une étiquette « Affichée » ou « Masquée »,
+  et, sur l'avant-projet, « Comme l'état des lieux » ; « Masquées (n) »
+  liste les étiquettes masquées, et « ⋯ » replace toutes les étiquettes
+  du plan ou, sur l'avant-projet, reprend les positions de l'état des
+  lieux. Tout se défait par « Annuler » de l'aperçu. La feuille se met
+  dans un coin qui laisse voir l'élément : en haut, du côté opposé,
+  sinon dans un autre coin, en bas s'il le faut ; quand aucun ne
+  convient, la vue glisse juste assez pour le montrer, sauf en « Page »
+  et juste après un toucher, où la feuille prend le coin qui le cache le
+  moins. Un toucher qui tombe sur la feuille au moment où elle se place
+  sous le doigt n'en presse aucun bouton : un message invite à la
+  toucher de nouveau. La puce « Échelle », au bout de la barre du bas,
+  dit l'échelle du plan affiché et ouvre sa feuille, qui la règle :
+  « Auto » ou du 1/100 au 1/500 et, sur l'avant-projet, « Comme l'état
+  des lieux ». Sur l'état des lieux, c'est l'échelle des Réglages du
+  croquis. Dans un dossier à projet, la changer ici sur l'état des lieux
+  ne change pas celle de l'avant-projet, qui garde la sienne ; Sorties
+  et les Réglages du croquis disent alors l'échelle de chaque plan.
+  À la fin de l'export de l'étude, « Plan coupé pour … » renvoie aux
+  Réglages du croquis, ou à l'aperçu du plan pour un avant-projet qui a
+  sa propre échelle.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface

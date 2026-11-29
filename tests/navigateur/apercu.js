@@ -1,6 +1,6 @@
-// Aperçu du plan en lecture seule (m168 ; A5 à A8, A21 et A23 de la conception de l'aperçu), dans Chromium : données fictives, fond fictif
-// de VCroquis.demoDxf(), croquis de démonstration ou dessins construits ici. L'aperçu s'ouvre par le vrai chemin (panneau Sorties, toucher
-// « Aperçu du plan », fin du calcul attendue sur aria-busy). Contrôles :
+// Aperçu du plan (lecture seule : m168 ; déplacer : m170 ; feuille : m172 et m173 ; échelle : m174 ; A5 à A8, A21 et A23 de la conception
+// de l'aperçu), dans Chromium : données fictives, fond fictif de VCroquis.demoDxf(), croquis de démonstration ou dessins construits ici.
+// L'aperçu s'ouvre par le vrai chemin (panneau Sorties, toucher « Aperçu du plan », fin du calcul attendue sur aria-busy). Contrôles :
 // a : surcouche (pas une .vc-modal), rôle et nom, titre, focus sur « Fermer », S.pp, bouton en tête de Sorties, calcul signalé par aria-busy ;
 // b : rendu lu par getImageData (pixels sombres dans la boîte d'une étiquette, aucun dans un coin de la zone, hors de la page) ;
 // c : livrable : ordres de la page 1 relevés = ordres que sortie('pdfEdl') ou sortie('pdfAvp') donne au vrai jsPDF (espion du constructeur,
@@ -20,10 +20,61 @@
 // h : repères (tirets du cadre utile, aplat des zones réservées), échelle, bandeau du cadre (plan affiché seulement) ;
 // i : clavier (Tab et Maj+Tab restent dans l'aperçu, aria-modal, reste de l'éditeur inerte ; Échap de l'hôte, Suppr, Entrée, Ctrl+Z), garde
 //     de « Fermer » au-dessus de « Retour », ouvrir(), rien d'écrit à la fermeture ;
-// j : gardes : croquis désactivé (pas d'éditeur, nulle part « Aperçu du plan ») ; jsPDF absent (message, pas de surcouche).
+// j : gardes : croquis désactivé (pas d'éditeur, nulle part « Aperçu du plan ») ; jsPDF absent (message, pas de surcouche) ;
+// k : positions propres à chaque plan (m169 ; P2, 1re partie), dans l'éditeur, sur des dessins construits : objet supprimé (Suppr), plan
+//     tourné, statut « Projet », type changé, avec Ctrl+Z et Ctrl+Maj+Z ; ménage à la réouverture du croquis ; texte libre décalé à l'écran
+//     (zone et toucher) ; garde : fermer puis rouvrir le croquis garde doc.plans et e.decal ;
+// l : déplacer (m170 ; P2, 2e partie) : étiquette, bulle ou texte glissé au doigt ou à la souris, imprimé par le PDF là où on l'a lâché
+//     (ramené dans le cadre ; positions relevées, et textes du vrai jsPDF espionné) ; pendant le glissé, la page sans lui et lui seul sur
+//     le canevas de saisie ; les marques que le lâcher fait bouger entourées de bleu un instant ; dossier à projet (toast du gel une fois,
+//     avant-projet inchangé, lâcher sur l'avant-projet seul) ; « Annuler » et « Rétablir » de l'aperçu (boutons, Ctrl+Z, Ctrl+Maj+Z,
+//     garde d'identité, tracé du croquis jamais défait ; l'objet choisi et la saisie en cours du croquis gardés), « Annuler » du croquis
+//     après « Fermer » ; abandons (second doigt, pointercancel, Échap, fenêtre redimensionnée) ; toast de la première ouverture
+//     (navigateur à part) ; toast de « Replacer toutes les étiquettes » ; constat signé inchangé ; gardes de m168 : glissé de la page hors
+//     de portée des marques, toucher de 3 px à la souris.
+// m : feuille (m172 ; P2, 3e partie ; A7) : voisine de la zone, jamais dedans (la zone garde sa taille) ; un toucher sur une étiquette, une
+//     bulle ou un texte ouvre sa feuille (titre, comment il est placé, du côté opposé à l'élément) ; « Replacer », « Affichée » et « Masquée »,
+//     un pas chacun, que « Annuler » et « Rétablir » de l'aperçu défont et refont ; « Masquées (n) » et sa liste ; « ⋯ » : « Replacer toutes
+//     les étiquettes de ce plan » et « Reprendre les positions de l'état des lieux », après leur dialogue ; dossier à projet (toast du gel
+//     une fois par ouverture, « Comme l'état des lieux ») ; bulle et texte ; fermetures (vide, « × », Échap, changement de plan) et « ‹ › » ;
+//     rien pendant un calcul ou un déplacement ; Tab et focus. i : la puce « Échelle » (m174), après « ⋯ », est le dernier bouton du tour.
+// n : place de la feuille (m173 ; M5 de la relecture de m172), fenêtre de 600 × 500 : après un toucher et à chaque « ‹ › », la feuille
+//     ne recouvre pas son élément (premier coin libre : en haut du côté opposé, en haut de l'autre côté, puis en bas) ; à × 2, la vue
+//     glisse de ce que rend VCroquis.placeFeuille ; à × 1, et après un toucher, le coin qui le recouvre le moins, sans glisser (fin d'un
+//     calcul comprise) ; rien pendant un geste (glissé, pince, molette) ni après une puce de zoom ; « Replacer » ; liste et « ⋯ » en haut
+//     à droite ; fenêtre ramenée de 1280 × 800 à 600 × 500 ; double toucher sur un élément ; n11 (C1 de la relecture de m173) : le clic
+//     qui suit le toucher qui ouvre la feuille sous le doigt ne presse aucun de ses boutons (toucher, double toucher et double clic de
+//     souris, ces deux-là avec le message de la garde de la feuille, texte long à × 2, point de la boîte de toucher au-dessus de
+//     l'élément, toucher suivi d'un rendu de 700 ms), le focus hors de la feuille, mais un second toucher 800 ms après le premier, ou à
+//     30 px, et la touche Entrée agissent ; n12 (M1 de la même relecture) : à la fin d'un calcul, la feuille placée dans la zone
+//     remesurée quand le nouveau texte du compteur en change la hauteur ; n13 (contre-vérification de la même relecture) : un appui
+//     commencé pendant le calcul qui suit « Replacer » (écran figé, appui tenu dans la zone, appui sur la feuille d'avant) ne presse
+//     aucun bouton de la feuille que la fin du calcul déplace, le focus hors de la feuille.
+// o : échelle de chaque plan réglée dans l'aperçu (m174 ; P2, suite de m173 ; A21) : la puce « Échelle », dernière de la barre du bas, dit
+//     celle du plan affiché (« Auto (1/E) », « 1/E », « (comme l'état des lieux) ») et ouvre sa feuille en haut à droite (titre du plan,
+//     état, six puces « Auto » et 1/100 à 1/500, « Comme l'état des lieux » sur l'avant-projet ; une seule feuille à la fois ;
+//     fermetures) ; chaque choix est un pas que « Annuler » et « Rétablir » de l'aperçu défont et refont ; la puce déjà pressée ne fait
+//     rien (o4, M1 et M3 de la relecture de m174 : ni gel, ni échelle propre égale) ; sur l'état des lieux d'un dossier à projet,
+//     l'avant-projet gelé garde la sienne (toast du gel une fois) ; sur l'avant-projet, une échelle propre que Sorties et les Réglages du
+//     croquis disent ; avis du cadre (Sorties, Réglages, bandeau) qui disent où se règle l'échelle de chaque plan ; clavier ; rien pendant
+//     un calcul ; o9 (C1 de la même relecture) : Sorties, resté ouvert sous l'aperçu, redessiné à sa fermeture (« Fermer », Échap, échec du
+//     calcul). h : le bandeau dit « … pour ce plan. » ; i : la puce « Échelle » est le dernier bouton du tour (voir m).
+// p : cache du fond de l'aperçu (m176 ; A23) : S.pp.cacheFond, un cache par plan ({edl, avp}), compte les calculs et les reprises des
+//     ordres du fond ; à l'ouverture, un calcul ; une étiquette glissée, « Annuler », le retour à un plan déjà vu : une reprise ; une autre
+//     échelle : un calcul ; fermé puis rouvert : un cache neuf ; à chaque pas, le relevé reste celui du livrable (Sorties, sans cache).
 // Sur e1ce71f (avant m168) : 7/59, les six « aucune erreur dans la console » et la garde « croquis désactivé » ; « jsPDF absent » échoue
 // faute de bouton « Aperçu du plan ». Avant la reprise du parcours (ordre de lecture, vue « × 2 », déplaçable choisi) : 47/59, les douze
-// contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Ni capture d'écran ni image : les pixels se lisent dans la page.
+// contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Sur 0e3a9e8 (avant m169) : 61/67 ; des huit contrôles de k, seuls
+// la garde et « aucune erreur dans la console » passent ; après : 67/67. Sur fb184ea (avant m170) : 68/81 ; des quatorze contrôles de
+// l, seuls les deux « aucune erreur dans la console » passent, et (a) échoue sur le sous-titre ; après : 81/81. Sur a73eea3 (avant m172) :
+// 81/93 ; des douze contrôles de m, seul « aucune erreur dans la console » passe, et i échoue (« ⋯ » est le dernier bouton du tour) ;
+// après : 93/93. Sur ae1286c (avant m173) : 97/106 ; des treize contrôles de n, seuls n5, n7, n9 et n10 passent ; après : 106/106.
+// Sur 1d10df9 (avant m174) : 106/117 ; des onze contrôles de o, seuls o5 c et o8 (aucune erreur dans la console) passent, et h (bandeau) et
+// i échouent ; après : 117/117. Sans la ligne « if (S.panneau) majPanneau(); » de fermerApercu (le redessin de Sorties) : 116/117, seul o9
+// échoue ; sans la garde de la puce déjà pressée (agirEchelle) : 116/117, seul o4 échoue (poserO ferme l'aperçu qu'un contrôle en échec
+// laisse ouvert). Sur 4c44867 (avant m176) : 118/124 ; des sept contrôles de p, seul p7 (aucune erreur dans la console) passe ;
+// après : 124/124.
+// Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -61,33 +112,39 @@ function outilsPage(){
         reperesBtn: q('[data-pp="reperes"]') ? q('[data-pp="reperes"]').getAttribute('aria-pressed') : null,
         nPaires: s.pp && s.pp.chev ? s.pp.chev.paires.length : -1, nCoupes: s.pp && s.pp.chev ? s.pp.chev.coupes.length : -1};
     },
-    /* marques de la page 1 : indice, genre, id, centre et taille (mm), boîte englobante de la forme (mm) */
+    /* marques de la page 1 : indice, genre, id, clé d'une bulle (m170), centre et taille (mm), boîte englobante de la forme (mm) */
     marques(){
       const s = S().pp; if (!s || !s.rel) return [];
       return s.rel.marques.map((m, i) => {
         const F = s.chev && s.chev.formes ? s.chev.formes[i] : null;
         const b = F ? F.reduce((a, f) => { const r = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b;
           return [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]) : null;
-        return {i, k: m.k, id: m.id || m.cle, num: m.num, page: m.page, cx: m.cx, cy: m.cy, w: m.w, h: m.h, b};
+        return {i, k: m.k, id: m.id || m.cle, cle: m.cle, num: m.num, page: m.page, cx: m.cx, cy: m.cy, w: m.w, h: m.h, b};
       });
     },
     /* point de la page (mm) vers la fenêtre (pixels CSS) */
     versEcran(x, y){ const s = S().pp, z = pp().querySelector('.vc-pp-zone').getBoundingClientRect(); return {x: z.left + s.ox + x * s.k, y: z.top + s.oy + y * s.k}; },
     /* boîte de la page (mm) vers les pixels de l'appareil du canevas */
     boiteCv(b){ const s = S().pp, d = S().dpr; return [(s.ox + b[0] * s.k) * d, (s.oy + b[1] * s.k) * d, (s.ox + b[2] * s.k) * d, (s.oy + b[3] * s.k) * d]; },
-    /* pixels d'une boîte du canevas (pixels de l'appareil) : sombres (luminance < 100), orange (#F76707), cyan (repères) */
-    pixels(bx){
-      const cv = pp().querySelector('.vc-pp-cv'), c = cv.getContext('2d');
+    /* pixels d'une boîte du canevas (pixels de l'appareil) : sombres (luminance < 100), orange (#F76707), cyan (repères), bleu (#1971C2 : les
+       marques qu'un lâcher a fait bouger, m170), encre (luminance < 200, m170 : le trait fin d'une étiquette vue à z = 1 n'est jamais
+       sombre) ; chaque pixel est lu sur fond blanc (m170 : le canevas de la saisie est transparent hors de la marque) ; sel : un autre
+       canevas de l'aperçu (m170 : celui de la saisie), sinon celui de la page */
+    pixels(bx, sel){
+      const cv = pp().querySelector(sel || '.vc-pp-cv'), c = cv.getContext('2d');
       const x0 = Math.max(0, Math.floor(bx[0])), y0 = Math.max(0, Math.floor(bx[1])), x1 = Math.min(cv.width, Math.ceil(bx[2])), y1 = Math.min(cv.height, Math.ceil(bx[3]));
-      if (x1 <= x0 || y1 <= y0) return {n: 0, sombre: 0, orange: 0, cyan: 0, gris: 0, blanc: 0};
-      const d = c.getImageData(x0, y0, x1 - x0, y1 - y0).data, r = {n: 0, sombre: 0, orange: 0, cyan: 0, gris: 0, blanc: 0};
+      if (x1 <= x0 || y1 <= y0) return {n: 0, sombre: 0, orange: 0, cyan: 0, gris: 0, blanc: 0, bleu: 0, encre: 0};
+      const d = c.getImageData(x0, y0, x1 - x0, y1 - y0).data, r = {n: 0, sombre: 0, orange: 0, cyan: 0, gris: 0, blanc: 0, bleu: 0, encre: 0};
       for (let i = 0; i < d.length; i += 4){
-        const R0 = d[i], G = d[i + 1], B = d[i + 2]; r.n++;
-        if (.2126 * R0 + .7152 * G + .0722 * B < 100) r.sombre++;
+        const al = d[i + 3] / 255, R0 = d[i] * al + 255 * (1 - al), G = d[i + 1] * al + 255 * (1 - al), B = d[i + 2] * al + 255 * (1 - al);
+        const lum = .2126 * R0 + .7152 * G + .0722 * B; r.n++;
+        if (lum < 100) r.sombre++;
+        if (lum < 200) r.encre++;
         if (Math.abs(R0 - 247) <= 14 && Math.abs(G - 103) <= 14 && Math.abs(B - 7) <= 14) r.orange++;
         if (R0 < 70 && G > 100 && B > 120 && G - R0 > 50 && B - R0 > 60) r.cyan++;
         if (Math.abs(R0 - 0xC9) <= 3 && Math.abs(G - 0xD0) <= 3 && Math.abs(B - 0xD5) <= 3) r.gris++;
         if (R0 > 250 && G > 250 && B > 250) r.blanc++;
+        if (Math.abs(R0 - 0x19) <= 14 && Math.abs(G - 0x71) <= 14 && Math.abs(B - 0xC2) <= 14) r.bleu++;
       }
       return r;
     },
@@ -133,14 +190,16 @@ function outilsPage(){
         undo: s.undo.length + ':' + JSON.stringify(s.undo).length, redo: s.redo.length, doc: JSON.stringify(s.doc)};
     },
     toast(){ const t = document.querySelector('.vc .vc-toast'); return t && t.classList.contains('on') ? t.textContent.trim() : ''; },
-    /* pixels orange autour de la forme de la marque i (sa boîte englobante élargie de 8 px CSS) */
-    orangeAutour(i){
-      const s = S().pp, d = S().dpr, F = s.chev.formes[i]; if (!F || !F.length) return -1;
+    /* pixels autour de la forme de la marque i (sa boîte englobante élargie de 8 px CSS), null sans forme ; orange et bleu (m170) */
+    autour(i){
+      const s = S().pp, d = S().dpr, F = s.chev.formes[i]; if (!F || !F.length) return null;
       const b = F.reduce((a, f) => { const r = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b;
         return [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]);
       const c = T.boiteCv(b);
-      return T.pixels([c[0] - 8 * d, c[1] - 8 * d, c[2] + 8 * d, c[3] + 8 * d]).orange;
+      return T.pixels([c[0] - 8 * d, c[1] - 8 * d, c[2] + 8 * d, c[3] + 8 * d]);
     },
+    orangeAutour(i){ const r = T.autour(i); return r ? r.orange : -1; },
+    bleuAutour(i){ const r = T.autour(i); return r ? r.bleu : -1; },
     /* bord haut de la (première) boîte de la marque i : part des pixels orange de sa rangée et nombre de traits d'un seul tenant (plein : 1 ;
        pointillé : plusieurs) */
     bordHaut(i){
@@ -291,13 +350,22 @@ const dansZone = (e, x, y) => ({x: e.zone.l + x, y: e.zone.t + y});
 async function toucher(p, q, ms){ await p.touchscreen.tap(q.x, q.y); await C.pause(p, ms == null ? 450 : ms); }
 /* point de la zone hors de la page (marge grise à gauche, à mi-hauteur) */
 const vide = e => dansZone(e, Math.max(4, e.pp.ox / 2), e.zone.h / 2);
-/* glissé au doigt dans la fenêtre, de a à b en huit pas (événements tactiles de Chromium) */
+/* m170 : un doigt qui glisse reste immobile LEVER ms avant de se lever (glisserDoigt, pincer, glisserEtapes ; le contrôle f « toucher,
+   glisser, toucher » reste vif à dessein). Levé en mouvement, il lancerait dans Chromium une glissade inertielle (fling), invisible
+   sous touch-action: none ; le toucher qui la suit tant qu'elle dure ne ferait que l'arrêter : pointerdown et pointerup arrivent
+   (gestes de la zone), mais ni mousedown ni click (boutons, « Aperçu du plan »). Immobile 80 ms environ, le doigt est tenu pour
+   arrêté et sa vitesse retombe à zéro [p] ; 150 ms gardent une marge (mesuré : aucun toucher perdu). C'était l'échec rare de l2. Un
+   vrai doigt y était exposé de même [p] : m171 empêche cette glissade dans l'application (zone de l'aperçu et canevas du croquis ;
+   navigateur/glissade.js) ; la pause reste, pour que les contrôles n'en dépendent pas (tests/LISEZMOI.md) */
+const LEVER = 150;
+/* glissé au doigt dans la fenêtre, de a à b en huit pas (événements tactiles de Chromium), puis LEVER ms immobile avant de lever */
 async function glisserDoigt(p, a, b){
   const s = await p.context().newCDPSession(p), t = (type, q) => s.send('Input.dispatchTouchEvent', {type, touchPoints: q ? [{x: q.x, y: q.y, id: 1}] : []});
-  try { await t('touchStart', a); for (let k = 1; k <= 8; k++) await t('touchMove', {x: a.x + (b.x - a.x) * k / 8, y: a.y + (b.y - a.y) * k / 8}); await t('touchEnd', null); }
+  try { await t('touchStart', a); for (let k = 1; k <= 8; k++) await t('touchMove', {x: a.x + (b.x - a.x) * k / 8, y: a.y + (b.y - a.y) * k / 8});
+    await C.pause(p, LEVER); await t('touchEnd', null); }
   finally { await s.detach(); }
 }
-/* pince à deux doigts autour de c, de l'écart d0 à d1 (pixels, de chaque côté) */
+/* pince à deux doigts autour de c, de l'écart d0 à d1 (pixels, de chaque côté), puis LEVER ms immobiles avant de lever */
 async function pincer(p, c, d0, d1){
   const s = await p.context().newCDPSession(p), t = (type, pts) => s.send('Input.dispatchTouchEvent', {type, touchPoints: pts});
   const pt = (dx, id) => ({x: c.x + dx, y: c.y, id});
@@ -305,7 +373,7 @@ async function pincer(p, c, d0, d1){
     await t('touchStart', [pt(-d0, 1)]); await C.pause(p, 30);
     await t('touchStart', [pt(-d0, 1), pt(d0, 2)]);
     for (let k = 1; k <= 8; k++){ const d = d0 + (d1 - d0) * k / 8; await t('touchMove', [pt(-d, 1), pt(d, 2)]); }
-    await t('touchEnd', []);
+    await C.pause(p, LEVER); await t('touchEnd', []);
   } finally { await s.detach(); }
 }
 /* point de la page au centre de la zone (mm) */
@@ -342,7 +410,8 @@ async function demonstration(){
           z: cs.zIndex, couvre: Math.abs(ro.left - rr.left) < 1 && Math.abs(ro.top - rr.top) < 1 && Math.abs(ro.width - rr.width) < 1 && Math.abs(ro.height - rr.height) < 1,
           pp: S.pp ? [S.pp.mode, S.pp.z, S.pp.choix, S.pp.iListe, S.pp.reperes, S.pp.calcul].join(',') : 'absent', panneau: S.panneau, calcul: getComputedStyle(o.querySelector('.vc-pp-calcul')).opacity};
       });
-      const bon = r.premier === 'apercu | Aperçu du planLa page 1 du PDF, à l\'échelle du livrable' && r.role === 'dialog' && r.nom === 'Aperçu du plan' && !r.modal && /Aperçu du plan/.test(r.titre)
+      /* m170 : le sous-titre dit qu'on y déplace étiquettes, bulles et textes */
+      const bon = r.premier === 'apercu | Aperçu du planLa page 1 du PDF, à l\'échelle du livrable : déplacez étiquettes, bulles et textes' && r.role === 'dialog' && r.nom === 'Aperçu du plan' && !r.modal && /Aperçu du plan/.test(r.titre)
         && r.focus && r.fermer === 'Fermer l\'aperçu | Fermer' && r.z === '9' && r.couvre && r.pp === 'edl,1,-1,-1,false,false' && r.panneau === 'sorties' && r.calcul === '0'
         && busy.indexOf('true') >= 0 && busy[busy.length - 1] !== 'true';
       return [bon, JSON.stringify(r).slice(0, 400) + ' ; aria-busy ' + JSON.stringify(busy)];
@@ -483,6 +552,8 @@ async function zoom(){
       for (let r = 0; r < 3; r++){ await glisserDoigt(p, dansZone(e0, e0.zone.w - 20, e0.zone.h / 2), dansZone(e0, 20, e0.zone.h / 2)); await attendre(p); await C.pause(p, 450); }
       const e1 = await etat(p), q = dansZone(e1, e1.zone.w * 0.8, e1.zone.h / 2), xq = (e1.zone.w * 0.8 - e1.pp.ox) / e1.pp.k;
       const s = await p.context().newCDPSession(p), t = (type, pts) => s.send('Input.dispatchTouchEvent', {type, touchPoints: pts});
+      /* glissé vif à dessein, sans LEVER : la suite reste brève (moins de 330 ms), et le troisième toucher n'a besoin que de pointerdown
+         et de pointerup, que la glissade laisse passer (il l'arrête) ; depuis m171, la zone n'en lance plus aucune */
       let dt = 0;
       try {
         const t0 = Date.now();
@@ -812,7 +883,8 @@ async function bandeau(){
       await dessin(p, D.aucun()); await ouvrirApercu(p); const e0 = await etat(p);
       await fermerApercu(p); await dessin(p, D.projetLoin()); await ouvrirApercu(p); const e1 = await etat(p);
       await bouton(p, 'plan', 'avp'); await attendreQue(p, () => { const S = window.__vcEd.etat; return S.pp && S.pp.mode === 'avp' && !S.pp.calcul; }); await attendre(p); const e2 = await etat(p);
-      const att = 'À 1/200, le dessin ne tient pas dans le cadre du plan d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite (Réglages du croquis).';
+      /* m174 : dans l'aperçu, l'avis renvoie à l'échelle du plan affiché (« pour ce plan. »), qui s'y règle */
+      const att = 'À 1/200, le dessin ne tient pas dans le cadre du plan d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite pour ce plan.';
       return [e0.bandeau === '' && e0.plans.length === 0 && e1.bandeau === '' && e2.bandeau === att, JSON.stringify([e0.bandeau, e1.bandeau, e2.bandeau]).slice(0, 300)];
     });
     await controle('h : bandeau : ouvrage posé loin, état des lieux coupé : présent', async () => {
@@ -859,14 +931,19 @@ async function clavier(){
       for (let k = 0; k < 14; k++){ await p.keyboard.press('Shift+Tab'); vus.push(await p.evaluate(() => window.__ppT.foyer())); }
       const retour = await p.evaluate(() => window.__ppT.foyer());
       await p.keyboard.press('Shift+Tab'); const dernier = await p.evaluate(() => window.__ppT.foyer());
+      /* m174 : la puce « Échelle » (data-pp="echelle"), après « ⋯ », est le dernier bouton du tour (m172 : « ⋯ » ; « Masquées (0) »,
+         grisé, est sauté) ; Maj+Tab, quatre fois au plus (« ⋯ », puis « Repères »), ramène à « Repères », où Entrée bascule l'état comme
+         avant */
+      let versReperes = 0;
+      while (versReperes < 4 && await p.evaluate(() => window.__ppT.foyer()) !== 'reperes'){ await p.keyboard.press('Shift+Tab'); versReperes++; }
       await p.keyboard.press('Enter'); await C.pause(p, 300);
       const ap = await p.evaluate(() => ({ed: window.__ppT.editeur(), fichiers: window.__fichiers.length, reperes: window.__vcEd.etat.pp && window.__vcEd.etat.pp.reperes}));
       if (ap.reperes) { await p.keyboard.press('Enter'); await C.pause(p, 200); }
       await p.evaluate(() => document.querySelector('.vc').focus());
       const hors = vus.filter(v => /^HORS/.test(v)), dif = Object.keys(av.ed).filter(k => av.ed[k] !== ap.ed[k]);
-      return [m.modal === 'true' && (!m.inert || m.inertes === m.n) && !m.toast && !hors.length && retour === 'fermer' && dernier === 'reperes' && ap.reperes === true && !dif.length && ap.fichiers === av.fichiers,
+      return [m.modal === 'true' && (!m.inert || m.inertes === m.n) && !m.toast && !hors.length && retour === 'fermer' && dernier === 'echelle' && ap.reperes === true && !dif.length && ap.fichiers === av.fichiers,
         'aria-modal ' + m.modal + ', inertes ' + m.inertes + '/' + m.n + (m.inert ? '' : ' (inert inconnu)') + ', message inerte ' + m.toast + ' ; ' + (hors.length ? hors.length + ' fois hors de l\'aperçu (' + hors.slice(0, 3).join(', ') + ')' : 'jamais hors de l\'aperçu')
-          + ' ; tour : ' + vus.slice(0, 9).join(' ') + ' ; Maj+Tab depuis « Fermer » : ' + dernier + ' ; Entrée : Repères ' + ap.reperes + ', ' + (dif.length ? 'changé : ' + dif.join(', ') : 'éditeur inchangé') + ', fichiers ' + av.fichiers + ' → ' + ap.fichiers];
+          + ' ; tour : ' + vus.slice(0, 9).join(' ') + ' ; Maj+Tab depuis « Fermer » : ' + dernier + ' (puis ' + versReperes + ' Maj+Tab jusqu\'à « Repères »)' + ' ; Entrée : Repères ' + ap.reperes + ', ' + (dif.length ? 'changé : ' + dif.join(', ') : 'éditeur inchangé') + ', fichiers ' + av.fichiers + ' → ' + ap.fichiers];
     });
     await controle('i : Échap (fenêtre de l\'hôte, echapHote) ferme l\'aperçu, pas l\'éditeur ; le focus revient au bouton « Aperçu du plan » ; plus rien d\'inerte', async () => {
       await p.keyboard.press('Escape');
@@ -954,8 +1031,2032 @@ async function gardes(){
   } finally { await A.fermer(); }
 }
 
+/* ---------- k : positions propres à chaque plan (m169 ; P2, 1re partie) ---------- */
+/* égalité profonde, nombres à 1e-9 (positions relues de la page par JSON) */
+function egalK(x, y){
+  if (typeof x === 'number' && typeof y === 'number') return Math.abs(x - y) <= 1e-9;
+  if (Array.isArray(x) || Array.isArray(y)) return Array.isArray(x) && Array.isArray(y) && x.length === y.length && x.every((v, i) => egalK(v, y[i]));
+  if (x && y && typeof x === 'object' && typeof y === 'object'){
+    const kx = Object.keys(x).sort(), ky = Object.keys(y).sort();
+    return kx.join() === ky.join() && kx.every(k => egalK(x[k], y[k]));
+  }
+  return x === y;
+}
+/* axes du plan tourné de r (comme versPlan et depuisPlan du croquis) : un décalage noté dans les axes du plan d'avant (r0) et suivi par la
+   rotation garde sa direction dans le repère du croquis */
+const versK = (x, y, r) => ({x: x * Math.cos(r) + y * Math.sin(r), y: -x * Math.sin(r) + y * Math.cos(r)});
+const depuisK = (x, y, r) => ({x: x * Math.cos(r) - y * Math.sin(r), y: x * Math.sin(r) + y * Math.cos(r)});
+const suiviK = (v, r0, r1) => { const w = depuisK(v.dx, v.dy, r0), q = versK(w.x, w.y, r1); return Object.assign({}, v, {dx: q.x, dy: q.y}); };
+/* dessin injecté à 1/200, plan non tourné ; plans : positions propres de l'avant-projet (doc.plans), null : aucune */
+async function poserK(p, el, plans){
+  await C.injecter(p, {el, echelle: 200, mode: 'edl'});
+  await p.evaluate(plans => {
+    const ed = window.__vcEd, S = ed.etat; S.doc.rot = 0; S.vue.rot = 0;
+    if (plans === null) delete S.doc.plans; else S.doc.plans = plans;
+    ed.synchroniser(); ed.redessiner();
+  }, plans);
+}
+/* état relu : éléments, positions propres ('(absent)' sans doc.plans), orientation, longueur de l'historique, élément choisi */
+const etatK = p => p.evaluate(() => { const S = window.__vcEd.etat;
+  return JSON.parse(JSON.stringify({el: S.doc.el, plans: 'plans' in S.doc ? S.doc.plans : '(absent)', rot: S.doc.rot || 0, undo: S.undo.length, sel: S.sel ? S.sel.id : null})); });
+const elK = (e, id) => e.el.filter(x => x.id === id)[0] || null;
+const jsK = v => JSON.stringify(v, (k, x) => typeof x === 'number' ? +x.toFixed(4) : x);
+/* croquis enregistré (comme après un geste), fermé par « Retour », puis rouvert depuis le dossier : attend le dossier relu (un autre objet) */
+async function rouvrirK(p){
+  await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); window.__kAncien = S.doc; });
+  await C.fermerCroquis(p);
+  await p.click('[data-act="vc-ouvrir"]');
+  const ok = await attendreQue(p, () => { const ed = window.__vcEd; return !!ed && !!ed.doc() && ed.doc() !== window.__kAncien && !!document.querySelector('#modal-root .vc .vc-nav'); }, null, 10000);
+  if (!ok) throw new Error('croquis non rouvert');
+}
+/* touches envoyées au plan : focus sur l'éditeur (Suppr n'agit que là) */
+async function toucheK(p, k){ await p.evaluate(() => document.querySelector('.vc').focus()); await p.keyboard.press(k); }
+async function positionsPropres(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await controle('k1 : objet supprimé (Suppr) : sa position propre de l\'avant-projet part avec lui, celle d\'un autre reste ; Ctrl+Z les rend, Ctrl+Maj+Z les ôte de nouveau', async () => {
+      const avec = {avp: {lab: {A: {dx: 0, dy: 2, main: true}, B: {auto: true}}}}, sans = {avp: {lab: {B: {auto: true}}}}, ko = [];
+      await poserK(p, [Rg('A', -5, 0, 'Regard fictif A', null), Rg('B', 5, 0, 'Regard fictif B', null)], avec);
+      await p.evaluate(() => window.__vcEd.selectionner('A'));
+      const pas = [['Delete', false, sans, 'Suppr'], ['Control+z', true, avec, 'Ctrl+Z'], ['Control+Shift+z', false, sans, 'Ctrl+Maj+Z']];
+      for (const [k, la, att, nom] of pas){
+        await toucheK(p, k);
+        const ok = await attendreQue(p, la => window.__vcEd.etat.doc.el.some(e => e.id === 'A') === la, la);
+        const e = await etatK(p);
+        if (!ok || !elK(e, 'B') || !egalK(e.plans, att)) ko.push('après ' + nom + ' : ' + (ok ? '' : 'A ' + (la ? 'absent' : 'encore là') + ', ') + 'positions propres ' + jsK(e.plans));
+      }
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('k2 : plan tourné (« Tourner le plan à gauche ») : les positions propres placées à la main et celles des textes, ainsi que l\'écart d\'un texte, suivent le dessin ; une position d\'office d\'un objet reste, celle d\'un tracé est reposée d\'office ; Ctrl+Z rend tout', async () => {
+      const a = Rg('A', -5, 0, 'Regard fictif A', null), b = Rg('B', 5, 0, 'Regard fictif B', null), l1 = C.L('L1', 'tr', ['A', 'B'], C.index([a, b]), {res: 'EU'});
+      const x = {id: 'X', k: 'tx', x: 2, y: 4, txt: 'Texte fictif', taille: 2.5, decal: {dx: 1, dy: 2}};
+      const plans = {avp: {lab: {A: {dx: 0, dy: 2, main: true}, B: {dx: 0.5, dy: 0.5}, L1: {dx: 0, dy: 1, E: 200}, X: {dx: -1, dy: 1}}}}, ko = [];
+      await poserK(p, [a, b, l1, x], plans);
+      const e0 = await etatK(p);
+      await p.evaluate(() => document.querySelector('.vc .vc-nav [data-a="rotg"]').click());
+      if (!(await attendreQue(p, () => Math.abs(window.__vcEd.etat.doc.rot || 0) > 1e-9))) return [false, 'plan non tourné'];
+      const e1 = await etatK(p), r0 = e0.rot, r1 = e1.rot, L = plans.avp.lab;
+      const att = {avp: {lab: {A: suiviK(L.A, r0, r1), B: L.B, L1: {auto: true}, X: suiviK(L.X, r0, r1)}}}, dx = suiviK(x.decal, r0, r1);
+      if (!egalK(e1.plans, att)) ko.push('positions propres ' + jsK(e1.plans) + ' au lieu de ' + jsK(att));
+      if (!elK(e1, 'X') || !egalK(elK(e1, 'X').decal, dx)) ko.push('écart du texte ' + jsK(elK(e1, 'X') && elK(e1, 'X').decal) + ' au lieu de ' + jsK(dx));
+      await toucheK(p, 'Control+z');
+      if (!(await attendreQue(p, r0 => Math.abs((window.__vcEd.etat.doc.rot || 0) - r0) < 1e-12, r0))) ko.push('Ctrl+Z : plan non ramené');
+      const e2 = await etatK(p);
+      if (!egalK(e2.plans, plans) || !elK(e2, 'X') || !egalK(elK(e2, 'X').decal, x.decal)) ko.push('après Ctrl+Z : ' + jsK(e2.plans) + ', écart ' + jsK(elK(e2, 'X') && elK(e2, 'X').decal));
+      return [!ko.length, (ko.join(' ; ') || 'rotation de ' + ((r1 - r0) * 180 / Math.PI).toFixed(1) + '°')];
+    });
+    await controle('k3 : statut « Projet » (puce de la fiche) : la position propre de l\'avant-projet devient l\'étiquette de l\'objet et son entrée est ôtée, en un seul pas d\'annulation ; Ctrl+Z rend tout', async () => {
+      const plans = {avp: {lab: {A: {dx: 1, dy: 1, main: true}, B: {auto: true}}}}, ko = [];
+      await poserK(p, [Rg('A', -5, 0, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', 5, 0, 'Regard fictif B', null)], plans);
+      await p.evaluate(() => window.__vcEd.selectionner('A'));
+      const puce = await p.waitForSelector('.vc .vc-pcorps [data-a="prop"][data-k="st"][data-v="projet"]', {timeout: 3000}).catch(() => null);
+      if (!puce) return [false, 'pas de puce « Projet » dans la fiche de A'];
+      const e0 = await etatK(p);
+      await puce.click();
+      if (!(await attendreQue(p, () => { const a = window.__vcEd.etat.doc.el.filter(e => e.id === 'A')[0]; return !!a && a.p.st === 'projet'; }))) return [false, 'statut non changé'];
+      const e1 = await etatK(p), a1 = elK(e1, 'A');
+      if (!egalK(a1.lab, {dx: 1, dy: 1, main: true})) ko.push('étiquette ' + jsK(a1.lab) + ' au lieu de la position propre');
+      if (!egalK(e1.plans, {avp: {lab: {B: {auto: true}}}})) ko.push('positions propres ' + jsK(e1.plans));
+      if (e1.undo !== e0.undo + 1) ko.push(e1.undo - e0.undo + ' pas d\'annulation');
+      await toucheK(p, 'Control+z');
+      if (!(await attendreQue(p, () => { const a = window.__vcEd.etat.doc.el.filter(e => e.id === 'A')[0]; return !!a && a.p.st === 'existant'; }))) ko.push('Ctrl+Z : statut non rendu');
+      const e2 = await etatK(p);
+      if (!egalK(elK(e2, 'A').lab, {dx: 0, dy: 1.5, main: true}) || !egalK(e2.plans, plans)) ko.push('après Ctrl+Z : étiquette ' + jsK(elK(e2, 'A').lab) + ', ' + jsK(e2.plans));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('k4 : type changé (fiche) : la position propre placée de l\'objet est reposée d\'office, une étiquette masquée sur l\'avant-projet le reste', async () => {
+      await poserK(p, [Rg('A', -5, 0, 'Regard fictif A', null), Rg('B', 5, 0, 'Regard fictif B', null)], {avp: {lab: {A: {dx: 1, dy: 1, main: true}, B: {off: true}}}});
+      for (const id of ['A', 'B']){
+        await p.evaluate(id => window.__vcEd.selectionner(id), id);
+        const s = await p.waitForSelector('.vc .vc-pcorps select[data-a="type"]', {timeout: 3000}).catch(() => null);
+        if (!s) return [false, 'pas de choix du type dans la fiche de ' + id];
+        await s.selectOption('boite');
+        if (!(await attendreQue(p, id => { const e = window.__vcEd.etat.doc.el.filter(x => x.id === id)[0]; return !!e && e.t === 'boite'; }, id))) return [false, id + ' : type non changé'];
+      }
+      const e = await etatK(p), att = {avp: {lab: {A: {auto: true}, B: {off: true}}}};
+      return [egalK(e.plans, att), jsK(e.plans)];
+    });
+    await controle('k5 : croquis rouvert : la position propre d\'un élément absent est ôtée, celle d\'un élément présent gardée ; des positions propres illisibles sont ôtées', async () => {
+      await poserK(p, [Rg('A', -5, 0, 'Regard fictif A', null), Rg('B', 5, 0, 'Regard fictif B', null)], {avp: {lab: {ZZ: {auto: true}, A: {auto: true}}}});
+      await rouvrirK(p);
+      const e1 = await etatK(p);
+      await p.evaluate(() => { window.__vcEd.etat.doc.plans = 'x'; });
+      await rouvrirK(p);
+      const e2 = await etatK(p), ko = [];
+      if (!egalK(e1.plans, {avp: {lab: {A: {auto: true}}}})) ko.push('élément absent : ' + jsK(e1.plans));
+      if (e2.plans !== '(absent)') ko.push('illisibles : ' + jsK(e2.plans));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('k6 : texte libre décalé (e.decal) : à l\'écran, sa zone est centrée sur son point plus l\'écart (0,5 px près) ; un toucher à cet endroit le choisit', async () => {
+      await poserK(p, [{id: 'X1', k: 'tx', x: 0, y: 0, txt: 'Texte fictif', taille: 2.5, decal: {dx: 0, dy: 4}}], null);
+      await C.outil(p, {k: 'main'});
+      await C.regler(p, 0, 0, 30);
+      /* dessin fait à la nouvelle vue (il est demandé pour l'image suivante) */
+      if (!(await attendreQue(p, () => { const S = window.__vcEd.etat; return !S.dessinDemande && Math.abs(S.vue.s - 30) < 1e-9 && (S.zones || []).some(z => z.type === 'tx' && z.id === 'X1'); }))) return [false, 'pas de zone pour le texte'];
+      const r = await p.evaluate(() => { const S = window.__vcEd.etat, z = S.zones.filter(z => z.type === 'tx' && z.id === 'X1')[0]; return {b: z.b, A: S.vue.ecran(0, 0), s: S.vue.s}; });
+      const c = {x: (r.b[0] + r.b[2]) / 2, y: (r.b[1] + r.b[3]) / 2}, att = {x: r.A.x, y: r.A.y - 4 * r.s}, ko = [];
+      if (Math.abs(c.x - att.x) > 0.5 || Math.abs(c.y - att.y) > 0.5) ko.push('zone centrée en ' + c.x.toFixed(1) + ', ' + c.y.toFixed(1) + ' au lieu de ' + att.x.toFixed(1) + ', ' + att.y.toFixed(1));
+      await C.toucherCv(p, att);
+      if (!(await attendreQue(p, () => !!window.__vcEd.etat.sel && window.__vcEd.etat.sel.id === 'X1'))) ko.push('toucher : choix ' + (await etatK(p)).sel);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('k7 : garde : croquis fermé puis rouvert : positions propres de l\'avant-projet et écart d\'un texte gardés (passe aussi avant m169)', async () => {
+      const plans = {avp: {lab: {A: {dx: 1, dy: 2, main: true}, X1: {dx: -1, dy: 1}}, bulle: {m1: {dx: 1, dy: 1}}, echelle: 500}};
+      await poserK(p, [Rg('A', -5, 0, 'Regard fictif A', null), {id: 'X1', k: 'tx', x: 2, y: 4, txt: 'Texte fictif', taille: 2.5, decal: {dx: 0.5, dy: -1}}], plans);
+      await rouvrirK(p);
+      const e = await etatK(p), x1 = elK(e, 'X1');
+      return [egalK(e.plans, plans) && !!x1 && egalK(x1.decal, {dx: 0.5, dy: -1}), jsK(e.plans) + ', écart ' + jsK(x1 && x1.decal)];
+    });
+    erreurs(A, 'k : positions propres (passe aussi avant m169)');
+  } finally { await A.fermer(); }
+}
+
+/* ---------- l : déplacer (m170 ; P2, 2e partie) ---------- */
+/* glissé au doigt de a à b en o.pas pas (10 par défaut), par les événements tactiles de Chromium ; après le pas k, o.entre(k, t), où
+   t(type, points) envoie un événement tactile de plus ; fin : o.fin = 'lever' (LEVER ms immobile, puis touchEnd ; par défaut),
+   'annuler' (touchCancel, sans pause : une annulation ne lance pas de glissade [p]) ou une fonction(t) qui la fait (à elle de rester
+   LEVER ms immobile avant un touchEnd, comme « second doigt » de l6) */
+async function glisserEtapes(p, a, b, o){
+  o = o || {}; const n = o.pas || 10;
+  const s = await p.context().newCDPSession(p), t = (type, pts) => s.send('Input.dispatchTouchEvent', {type, touchPoints: pts});
+  try {
+    await t('touchStart', [{x: a.x, y: a.y, id: 1}]);
+    for (let k = 1; k <= n; k++){
+      await t('touchMove', [{x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n, id: 1}]);
+      if (o.entre) await o.entre(k, t);
+    }
+    if (typeof o.fin === 'function') await o.fin(t);
+    else if (o.fin === 'annuler') await t('touchCancel', []);
+    else { await C.pause(p, LEVER); await t('touchEnd', []); }
+  } finally { await s.detach(); }
+}
+/* glissé à la souris (bouton gauche) de a à b, en pas mouvements (10 par défaut) */
+async function glisserSouris(p, a, b, pas){ await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, {steps: pas || 10}); await p.mouse.up(); }
+/* messages de l'éditeur (toasts) notés dans l'ordre, un par appel (le texte posé) ; à reposer après chaque ouverture du croquis */
+const noterToasts = p => p.evaluate(() => {
+  const t = document.querySelector('.vc .vc-toast'); window.__lToasts = [];
+  if (window.__lToastsMo) window.__lToastsMo.disconnect();
+  window.__lToastsMo = new MutationObserver(L => L.forEach(r => { if (r.addedNodes.length) window.__lToasts.push(Array.from(r.addedNodes).map(n => n.textContent).join('').trim()); }));
+  window.__lToastsMo.observe(t, {childList: true});
+});
+const toastsNotes = p => p.evaluate(() => (window.__lToasts || []).slice());
+const combien = (L, t) => L.filter(x => x === t).length;
+/* JSON du dossier, clés de premier niveau rangées, sans ce qui change sans geste de dessin (modifie, rev, vue) */
+const docJ = p => p.evaluate(() => { const d = window.__vcEd.etat.doc, o = {};
+  Object.keys(d).sort().forEach(k => { if (k !== 'modifie' && k !== 'rev' && k !== 'vue') o[k] = d[k]; }); return JSON.stringify(o); });
+/* historique du croquis (S.undo en JSON, longueurs) */
+const pileJ = p => p.evaluate(() => { const S = window.__vcEd.etat; return {undo: JSON.stringify(S.undo), nU: S.undo.length, nR: S.redo.length}; });
+/* état propre au déplacement : compteurs, saisie, clignotement, choix, boutons « Annuler » et « Rétablir » (disabled, ou 'absent'), canevas
+   de saisie (caché, transformation, taille) et taille du canevas de la page */
+const etatL = p => p.evaluate(() => {
+  const s = window.__vcEd.etat.pp, o = document.querySelector('.vc .vc-pp'), q = sel => o && o.querySelector(sel), cs = q('.vc-pp-saisie'), cv = q('.vc-pp-cv');
+  const dis = sel => q(sel) ? q(sel).disabled : 'absent';
+  return {ouvert: !!o, pas: s ? s.pas : null, redo: s ? s.redo : null, saisie: s ? s.saisie : null, flash: s && s.flash ? s.flash.slice() : null, choix: s ? s.choix : null,
+    calcul: s ? s.calcul : null, busy: o ? o.getAttribute('aria-busy') : null, annuler: dis('[data-pp="annuler"]'), refaire: dis('[data-pp="refaire"]'),
+    cs: cs ? {hidden: cs.hidden, transform: cs.style.transform, w: cs.width, h: cs.height} : null, cv: cv ? {w: cv.width, h: cv.height} : null};
+});
+/* marque de la page 1 d'un genre (k) et d'un id (pour une bulle : la clé de son anomalie ; un objet peut en porter plusieurs), ou null
+   (M : marques(p)) ; cleDe : ce qui la désigne */
+const marqueDe = (M, k, id) => M.filter(m => m.k === k && (k === 'bulle' ? m.cle : m.id) === id && m.page === 1)[0] || null;
+const cleDe = m => m.k === 'bulle' ? m.cle : m.id;
+/* point (mm) dans une boîte élargie de e (mm) */
+const dansB = (b, x, y, e) => x >= b[0] - e && x <= b[2] + e && y >= b[1] - e && y <= b[3] + e;
+/* boîte (mm) d'une marque : celle de ses formes, sinon celle de son texte */
+const boiteM = m => m.b || [m.cx - m.w / 2, m.cy - m.h / 2, m.cx + m.w / 2, m.cy + m.h / 2];
+/* pixels de la boîte d'une marque, dans le canevas de la page (sel absent) ou dans celui de la saisie ; {absent: true, sombre: 0, encre: 0} sans ce
+   canevas */
+const pixelsMarque = (p, m, sel) => p.evaluate(([b, sel]) => document.querySelector('.vc .vc-pp ' + (sel || '.vc-pp-cv')) ? window.__ppT.pixels(window.__ppT.boiteCv(b), sel)
+  : {absent: true, sombre: 0, encre: 0}, [boiteM(m), sel || null]);
+/* centre d'une marque à l'écran, arrondi au pixel (le glissé part d'un point entier : l'écart au lâcher est alors exact) */
+const pointDe = (p, m) => p.evaluate(([x, y]) => window.__ppT.versEcran(x, y), [m.cx, m.cy]).then(q => ({x: Math.round(q.x), y: Math.round(q.y)}));
+/* fin du calcul qui suit un lâcher accepté : le compteur attendu, puis le calcul et le rendu finis */
+async function apresLacher(p, pas){
+  const ok = await attendreQue(p, pas => { const s = window.__vcEd.etat.pp; return !!s && s.pas === pas; }, pas, 4000);
+  await attendre(p);
+  return ok;
+}
+/* glissé abandonné ou refusé : saisie close (S.pp.saisie = -1, canevas de saisie caché) */
+const saisieClose = p => attendreQue(p, () => { const s = window.__vcEd.etat.pp, c = document.querySelector('.vc .vc-pp-saisie');
+  return !!s && s.saisie === -1 && !!c && c.hidden; }, null, 3000);
+/* ordres text de la marque i (page 1 du relevé) et ceux de même rang du dernier livrable espionné : le plus grand écart des points (mm), ou
+   -1 (aucun texte, ou un autre ordre au même rang) */
+const ecartTextes = (p, i) => p.evaluate(i => { const s = window.__vcEd.etat.pp, O = s.rel.pages[0].ordres, L = window.__ppT.dernierLivrable || [], mk = s.rel.marques[i]; let e = 0, n = 0;
+  for (const j of mk.ordres){ const o = O[j]; if (o.m !== 'text') continue; const l = L[j]; if (!l || l.m !== 'text' || JSON.stringify(l.a[0]) !== JSON.stringify(o.a[0])) return -1; n++; e = Math.max(e, Math.abs(l.a[1] - o.a[1]), Math.abs(l.a[2] - o.a[2])); }
+  return n ? e : -1; }, i);
+/* fin du prochain calcul de l'aperçu (aria-busy ôté) : clignotement, saisie, compteur, choix et pixels bleus autour des marques qui
+   clignotent, notés dans la tâche du rendu ; puis le clignotement 200 ms plus tard */
+const guetterFin = p => p.evaluate(() => {
+  window.__lFin = null; const o = document.querySelector('.vc .vc-pp');
+  if (window.__lFinMo) window.__lFinMo.disconnect();
+  const mo = window.__lFinMo = new MutationObserver(() => {
+    const s = window.__vcEd.etat.pp; if (o.getAttribute('aria-busy') === 'true' || !s || s.calcul) return;
+    mo.disconnect();
+    const f = window.__lFin = {flash: s.flash ? s.flash.slice() : null, saisie: s.saisie, pas: s.pas, choix: s.choix, bleu: (s.flash || []).map(i => window.__ppT.bleuAutour(i)), flash200: 'non lu'};
+    setTimeout(() => { const s2 = window.__vcEd.etat.pp; f.flash200 = s2 && s2.flash ? s2.flash.slice() : null; }, 200);
+  });
+  mo.observe(o, {attributes: true, attributeFilter: ['aria-busy']});
+});
+const ecartMm = (m, X, Y) => Math.max(Math.abs(m.cx - X), Math.abs(m.cy - Y));
+const labDe = (p, id) => p.evaluate(id => { const e = window.__vcEd.etat.doc.el.filter(x => x.id === id)[0]; return e ? JSON.parse(JSON.stringify(e.k === 'tx' ? e.decal || null : e.lab)) : 'absent'; }, id);
+const plansDe = p => p.evaluate(() => { const d = window.__vcEd.etat.doc; return 'plans' in d ? JSON.parse(JSON.stringify(d.plans)) : '(absent)'; });
+/* cible d'un lâcher (mm de page) : le centre de la marque plus le premier des écarts (mm) qui garde sa boîte dans le milieu du cadre (loin de
+   ses bords, de la rose du nord et de l'échelle graphique) */
+function cibleDans(m, ecarts){
+  const w = m.b ? m.b[2] - m.b[0] : m.w, h = m.b ? m.b[3] - m.b[1] : m.h;
+  for (const [dx, dy] of ecarts){ const x = m.cx + dx, y = m.cy + dy; if (x - w / 2 > 40 && x + w / 2 < 180 && y - h / 2 > 30 && y + h / 2 < 175) return {x, y}; }
+  return null;
+}
+/* glissé d'une marque (doigt ou souris) vers la cible (mm de page) : rend le point lâché attendu (mm), d'après l'écart entier en pixels */
+async function glisserVers(p, m, cible, souris){
+  const e = await etat(p), a = await pointDe(p, m), d = {x: Math.round((cible.x - m.cx) * e.pp.k), y: Math.round((cible.y - m.cy) * e.pp.k)}, b = {x: a.x + d.x, y: a.y + d.y};
+  if (souris) await glisserSouris(p, a, b); else await glisserEtapes(p, a, b);
+  return {X: m.cx + d.x / e.pp.k, Y: m.cy + d.y / e.pp.k};
+}
+const ASTUCE = 'Glissez une étiquette, une bulle ou un texte : le PDF l\'imprimera là.';
+const GEL_LAB = 'Déplacée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.', GEL_TX = 'Déplacé sur le plan de l\'état des lieux ; le plan d\'avant-projet garde le sien.';
+const RIEN_A = 'Rien à annuler dans l\'aperçu', RIEN_R = 'Rien à rétablir dans l\'aperçu';
+const SIG_FICTIVE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+/* deux regards : l'étiquette de A placée à la main au-dessus de lui, celle de B posée d'office */
+const deuxL = () => [Rg('A', -5, 0, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', 5, 0, 'Regard fictif B', null)];
+async function deplacer(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await noterToasts(p);
+    await controle('l1 : étiquette d\'un symbole glissée au doigt (état des lieux) : pendant le glissé, la page sans elle, elle seule sur le canevas de saisie (taille de la page), qui suit le doigt ; au lâcher, sa marque au point lâché (0,05 mm), choisie, S.pp.pas = 1, « Annuler » actif, aria-busy retombé, saisie close ; le PDF (jsPDF espionné) l\'imprime là ; lâchée au-delà du bord gauche, ramenée dans le cadre', async () => {
+      await dessin(p, deuxL());
+      await ouvrirApercu(p);
+      const e0 = await etat(p), m0 = marqueDe(await marques(p), 'etiq', 'A'); if (!m0) return [false, 'pas d\'étiquette de A'];
+      const a = await pointDe(p, m0), b = {x: a.x + 90, y: a.y + 60}, X = m0.cx + 90 / e0.pp.k, Y = m0.cy + 60 / e0.pp.k, ko = [];
+      const px0 = await pixelsMarque(p, m0);
+      let pendant = null;
+      await glisserEtapes(p, a, b, {entre: async k => {
+        if (k !== 5) return;
+        const vu = await attendreQue(p, () => { const s = window.__vcEd.etat.pp, c = document.querySelector('.vc .vc-pp-saisie'), r = c && /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(c.style.transform);
+          return !!s && s.saisie >= 0 && !c.hidden && !!r && Math.abs(r[1] - 45) < 0.5 && Math.abs(r[2] - 30) < 0.5; }, null, 2000);
+        pendant = {vu, l: await etatL(p), page: await pixelsMarque(p, m0), saisie: await pixelsMarque(p, m0, '.vc-pp-saisie')};
+      }});
+      if (!pendant || !pendant.vu) ko.push('pendant le glissé : saisie ' + JSON.stringify(pendant && pendant.l));
+      else {
+        if (pendant.l.saisie !== m0.i || !pendant.l.cs || pendant.l.cs.w !== pendant.l.cv.w || pendant.l.cs.h !== pendant.l.cv.h) ko.push('saisie ' + JSON.stringify(pendant.l));
+        if (!(px0.encre > 0 && pendant.page.encre <= Math.max(3, px0.encre / 10))) ko.push('page pendant le glissé : ' + pendant.page.encre + ' pixels d\'encre dans la boîte (avant : ' + px0.encre + ')');
+        if (!(pendant.saisie.encre > 0)) ko.push('canevas de saisie sans l\'étiquette');
+      }
+      const ok = await apresLacher(p, 1), l1 = await etatL(p), M1 = await marques(p), m1 = marqueDe(M1, 'etiq', 'A');
+      if (!ok || !m1) return [false, ko.concat(['lâcher non suivi : ' + JSON.stringify(l1)]).join(' ; ')];
+      if (ecartMm(m1, X, Y) > 0.05) ko.push('marque en ' + f3(m1.cx) + ', ' + f3(m1.cy) + ' au lieu de ' + f3(X) + ', ' + f3(Y));
+      if (l1.annuler !== false || l1.busy === 'true' || !l1.cs || !l1.cs.hidden || l1.saisie !== -1 || l1.choix !== m1.i) ko.push('après le lâcher : ' + JSON.stringify(l1));
+      const lab = await labDe(p, 'A');
+      if (!lab || lab.main !== true || lab.E !== 200) ko.push('étiquette écrite ' + JSON.stringify(lab));
+      await p.evaluate(() => window.__ppT.sortieEspionnee('pdfEdl'));
+      const et = await ecartTextes(p, m1.i);
+      if (et < 0 || et > 0.05) ko.push('PDF : textes de l\'étiquette ' + (et < 0 ? 'absents ou à un autre rang' : 'à ' + f3(et) + ' mm'));
+      /* lâchée à 2 mm du bord gauche de la page, au-delà du cadre (7 mm) : ramenée à 1 mm du cadre */
+      const e1 = await etat(p), a2 = await pointDe(p, m1), xg = Math.round((2 - m1.cx) * e1.pp.k);
+      await glisserEtapes(p, a2, {x: a2.x + xg, y: a2.y});
+      const ok2 = await apresLacher(p, 2), m2 = marqueDe(await marques(p), 'etiq', 'A');
+      if (!ok2 || !m2 || Math.abs(m2.cx - (8 + m2.w / 2)) > 0.05 || Math.abs(m2.cy - m1.cy) > 0.05) ko.push('au-delà du bord gauche : ' + (m2 ? f3(m2.cx) + ', ' + f3(m2.cy) + ' au lieu de ' + f3(8 + m2.w / 2) + ', ' + f3(m1.cy) : 'pas de marque') + ', pas ' + (await etatL(p)).pas);
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('l2 : démonstration, à la souris : le texte libre et une bulle de la page 1 lâchés à la place voulue (0,05 mm) ; 3 px puis lever sur une étiquette : un toucher (choisie, rien d\'écrit) ; à × 2, un appui hors des étiquettes qui glisse déplace la page (m168)', async () => {
+      await fermerApercu(p);
+      await demo(p);
+      await ouvrirApercu(p);
+      const ko = [], M = await marques(p), tx = M.filter(m => m.k === 'tx' && m.page === 1)[0], bu = M.filter(m => m.k === 'bulle' && m.page === 1 && m.b)[0];
+      if (!tx || !bu) return [false, 'texte ' + !!tx + ', bulle ' + !!bu];
+      const E = [[15, 10], [-15, 10], [15, -10], [-15, -10], [25, 0], [-25, 0]];
+      let pas = 0;
+      for (const [m, nom] of [[tx, 'texte'], [bu, 'bulle']]){
+        const c = cibleDans(m, E); if (!c){ ko.push(nom + ' : pas de cible dans le milieu du cadre'); continue; }
+        const v = await glisserVers(p, m, c, true);
+        if (!(await apresLacher(p, ++pas))){ ko.push(nom + ' : lâcher non suivi'); pas = (await etatL(p)).pas || 0; continue; }
+        const n = marqueDe(await marques(p), m.k, cleDe(m));
+        if (!n || ecartMm(n, v.X, v.Y) > 0.05) ko.push(nom + ' en ' + (n ? f3(n.cx) + ', ' + f3(n.cy) : 'aucune marque') + ' au lieu de ' + f3(v.X) + ', ' + f3(v.Y));
+      }
+      /* 3 px à la souris puis lever, sur une étiquette dont le centre n'est dans la boîte d'aucune autre marque (elle est alors la plus proche
+         du point), après un toucher dans le vide : un toucher */
+      const e0 = await etat(p); await toucher(p, vide(e0));
+      const M2 = await marques(p), libre = m => M2.every(o => o === m || o.page !== 1 || !dansB(boiteM(o), m.cx, m.cy, 1));
+      const et = M2.filter(m => m.k === 'etiq' && m.page === 1 && m.b && m.cx > 40 && m.cx < 180 && libre(m)).sort((a, b) => (b.w * b.h) - (a.w * a.h))[0];
+      if (!et) ko.push('pas d\'étiquette');
+      else {
+        const j0 = await docJ(p), q = await pointDe(p, et);
+        await glisserSouris(p, q, {x: q.x + 3, y: q.y}, 1); await C.pause(p, 300);
+        const l = await etatL(p), j1 = await docJ(p);
+        if (l.choix !== et.i || j1 !== j0 || l.pas !== pas || l.saisie !== -1) ko.push('3 px : choix ' + l.choix + ' (attendu ' + et.i + '), pas ' + l.pas + ', dossier ' + (j1 === j0 ? 'inchangé' : 'changé'));
+      }
+      /* à × 2, appui dans le cartouche, à droite du cadre (212 mm) et à plus de 44 px de lui (aucune étiquette, aucun texte, aucune bulle à
+         portée), à 60 px du bord droit de la zone au moins, à mi-hauteur de la page, qui glisse : la page suit (m168) */
+      await bouton(p, 'zoom', 2); await attendreQue(p, () => window.__vcEd.etat.pp.z === 2); await attendre(p);
+      const z0 = await etat(p), kz = z0.pp.k, xs = Math.min(250, (z0.zone.w - z0.pp.ox) / kz - 60 / kz);
+      if (!(xs > 212 + 44 / kz)) ko.push('cartouche hors de la zone à × 2 (' + f3(xs) + ' mm)');
+      else {
+        const j2 = await docJ(p), q0 = await p.evaluate(x => window.__ppT.versEcran(x, 105), xs), a = {x: Math.round(q0.x), y: Math.round(q0.y)};
+        await glisserSouris(p, a, {x: a.x - 40, y: a.y - 25}); await attendre(p);
+        const z1 = await etat(p), j3 = await docJ(p), l = await etatL(p);
+        if (Math.abs(z1.pp.ox - z0.pp.ox + 40) > 0.5 || Math.abs(z1.pp.oy - z0.pp.oy + 25) > 0.5 || j3 !== j2 || l.pas !== pas)
+          ko.push('page : Δox ' + f3(z1.pp.ox - z0.pp.ox) + ', Δoy ' + f3(z1.pp.oy - z0.pp.oy) + ', dossier ' + (j3 === j2 ? 'inchangé' : 'changé') + ', pas ' + l.pas);
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('l3 : dossier à projet : un lâcher sur l\'état des lieux montre le toast du gel une fois par ouverture ; doc.plans.avp porte la valeur gelée ; sur « Avant-projet », l\'étiquette à son ancienne place ; un lâcher sur l\'avant-projet ne change pas e.lab ; un texte : « Déplacé… le sien »', async () => {
+      await fermerApercu(p);
+      /* sans positions propres (poserK, null) : l2 en a laissé sur la démonstration (une bulle gelée), que dessin ne remet pas à zéro */
+      await poserK(p, deuxL().concat([Rg('Z', 8, 4, null, undefined, 'projet'), {id: 'X1', k: 'tx', x: 0, y: -4, txt: 'Texte fictif', taille: 2.5}]), null);
+      await noterToasts(p);
+      await ouvrirApercu(p);
+      const ko = [];
+      await bouton(p, 'plan', 'avp'); await attendreQue(p, () => window.__vcEd.etat.pp.mode === 'avp' && !window.__vcEd.etat.pp.calcul); await attendre(p);
+      const av0 = marqueDe(await marques(p), 'etiq', 'A'); if (!av0) return [false, 'pas d\'étiquette de A sur l\'avant-projet'];
+      await bouton(p, 'plan', 'edl'); await attendreQue(p, () => window.__vcEd.etat.pp.mode === 'edl' && !window.__vcEd.etat.pp.calcul); await attendre(p);
+      const m0 = marqueDe(await marques(p), 'etiq', 'A');
+      await glisserVers(p, m0, {x: m0.cx + 16, y: m0.cy + 12});
+      if (!(await apresLacher(p, 1))) return [false, 'premier lâcher non suivi'];
+      const t1 = await toastsNotes(p), pl1 = await plansDe(p);
+      if (combien(t1, GEL_LAB) !== 1) ko.push('premier lâcher : toasts ' + JSON.stringify(t1));
+      if (!egalK(pl1, {avp: {lab: {A: {dx: 0, dy: 1.5, main: true}}}})) ko.push('gel : ' + jsK(pl1));
+      const m1 = marqueDe(await marques(p), 'etiq', 'A');
+      await glisserVers(p, m1, {x: m1.cx + 6, y: m1.cy});
+      if (!(await apresLacher(p, 2))) ko.push('second lâcher non suivi');
+      const t2 = await toastsNotes(p), lab2 = await labDe(p, 'A');
+      if (combien(t2, GEL_LAB) !== 1) ko.push('second lâcher : ' + combien(t2, GEL_LAB) + ' toasts du gel');
+      await bouton(p, 'plan', 'avp'); await attendreQue(p, () => window.__vcEd.etat.pp.mode === 'avp' && !window.__vcEd.etat.pp.calcul); await attendre(p);
+      const av1 = marqueDe(await marques(p), 'etiq', 'A');
+      if (!av1 || ecartMm(av1, av0.cx, av0.cy) > 1e-6) ko.push('avant-projet : A en ' + (av1 ? f3(av1.cx) + ', ' + f3(av1.cy) : 'aucune') + ' au lieu de ' + f3(av0.cx) + ', ' + f3(av0.cy));
+      else {
+        const v = await glisserVers(p, av1, {x: av1.cx - 10, y: av1.cy + 10});
+        if (!(await apresLacher(p, 3))) ko.push('lâcher sur l\'avant-projet non suivi');
+        const lab3 = await labDe(p, 'A'), pl3 = await plansDe(p), av2 = marqueDe(await marques(p), 'etiq', 'A'), t3 = await toastsNotes(p), P = pl3 && pl3.avp && pl3.avp.lab ? pl3.avp.lab.A : null;
+        if (!egalK(lab3, lab2)) ko.push('e.lab changé par l\'avant-projet : ' + jsK(lab3));
+        if (!P || P.main !== true || P.E !== 200 || egalK(P, {dx: 0, dy: 1.5, main: true})) ko.push('avant-projet : position propre ' + jsK(P));
+        if (!av2 || ecartMm(av2, v.X, v.Y) > 0.05) ko.push('avant-projet : A en ' + (av2 ? f3(av2.cx) + ', ' + f3(av2.cy) : 'aucune') + ' au lieu de ' + f3(v.X) + ', ' + f3(v.Y));
+        if (combien(t3, GEL_LAB) !== 1) ko.push('lâcher sur l\'avant-projet : ' + combien(t3, GEL_LAB) + ' toasts du gel');
+      }
+      /* nouvelle ouverture (sur l'état des lieux, le plan que l'éditeur montre) : le texte lâché, toast « Déplacé… le sien » */
+      await fermerApercu(p); await ouvrirApercu(p);
+      const e4 = await etat(p), x0 = marqueDe(await marques(p), 'tx', 'X1');
+      if (e4.pp.mode !== 'edl' || !x0) ko.push('réouverture : plan ' + e4.pp.mode + ', texte ' + !!x0);
+      else {
+        await glisserVers(p, x0, {x: x0.cx + 12, y: x0.cy + 8});
+        if (!(await apresLacher(p, 1))) ko.push('lâcher du texte non suivi');
+        const t4 = await toastsNotes(p), pl4 = await plansDe(p);
+        if (combien(t4, GEL_TX) !== 1) ko.push('texte : ' + combien(t4, GEL_TX) + ' toasts « Déplacé… le sien »');
+        if (!pl4 || !pl4.avp || !pl4.avp.lab || !egalK(pl4.avp.lab.X1, {auto: true})) ko.push('gel du texte : ' + jsK(pl4));
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('l4 : « Annuler » puis « Rétablir » de l\'aperçu (boutons, puis Ctrl+Z et Ctrl+Maj+Z) : dossier d\'avant le lâcher, puis d\'après ; compteurs ; garde d\'identité (chaîne étrangère en haut de S.undo : rien de défait, compteurs à 0) ; à 0, boutons grisés, Ctrl+Z et Ctrl+Maj+Z : « Rien à annuler / rétablir dans l\'aperçu »', async () => {
+      await fermerApercu(p);
+      await dessin(p, deuxL());
+      await noterToasts(p);
+      await ouvrirApercu(p);
+      const ko = [], j0 = await docJ(p), m0 = marqueDe(await marques(p), 'etiq', 'A');
+      await glisserVers(p, m0, {x: m0.cx + 14, y: m0.cy + 9});
+      if (!(await apresLacher(p, 1))) return [false, 'lâcher non suivi'];
+      const j1 = await docJ(p);
+      if (j1 === j0) return [false, 'lâcher sans effet sur le dossier'];
+      const pasA = async (nom, faire, j, pas, redo) => {
+        await faire();
+        const ok = await attendreQue(p, ([pas, redo]) => { const s = window.__vcEd.etat.pp; return !!s && s.pas === pas && s.redo === redo; }, [pas, redo], 4000);
+        await attendre(p);
+        const l = await etatL(p), jj = await docJ(p);
+        if (!ok || jj !== j || l.annuler !== !pas || l.refaire !== !redo) ko.push(nom + ' : pas ' + l.pas + ', redo ' + l.redo + ', boutons ' + l.annuler + '/' + l.refaire + ', dossier ' + (jj === j ? 'attendu' : jj === j0 ? 'd\'avant' : jj === j1 ? 'd\'après' : 'autre'));
+      };
+      await pasA('« Annuler »', () => bouton(p, 'annuler'), j0, 0, 1);
+      await pasA('« Rétablir »', () => bouton(p, 'refaire'), j1, 1, 0);
+      await pasA('Ctrl+Z', () => p.keyboard.press('Control+z'), j0, 0, 1);
+      await pasA('Ctrl+Maj+Z', () => p.keyboard.press('Control+Shift+z'), j1, 1, 0);
+      /* garde d'identité : une chaîne étrangère en haut de S.undo */
+      const u0 = await p.evaluate(() => { const S = window.__vcEd.etat; S.undo.push('{"etranger":true}'); return S.undo.length; });
+      await noterToasts(p);
+      await bouton(p, 'annuler'); await C.pause(p, 300);
+      const g = await etatL(p), jg = await docJ(p), tg = await toastsNotes(p), u1 = await p.evaluate(() => { const S = window.__vcEd.etat; return {n: S.undo.length, haut: S.undo[S.undo.length - 1]}; });
+      if (g.pas !== 0 || g.redo !== 0 || jg !== j1 || u1.n !== u0 || u1.haut !== '{"etranger":true}' || combien(tg, RIEN_A) !== 1 || g.annuler !== true)
+        ko.push('garde d\'identité : pas ' + g.pas + ', redo ' + g.redo + ', dossier ' + (jg === j1 ? 'intact' : 'changé') + ', S.undo ' + u0 + ' → ' + u1.n + ', toasts ' + JSON.stringify(tg));
+      await p.evaluate(() => { const S = window.__vcEd.etat; if (S.undo[S.undo.length - 1] === '{"etranger":true}') S.undo.pop(); });
+      /* compteurs à 0 (nouvelle ouverture) */
+      await fermerApercu(p); await ouvrirApercu(p); await noterToasts(p);
+      const l0 = await etatL(p), jz = await docJ(p);
+      await p.evaluate(() => document.querySelector('.vc').focus());
+      await p.keyboard.press('Control+z'); await C.pause(p, 150); await p.keyboard.press('Control+Shift+z'); await C.pause(p, 300);
+      const tz = await toastsNotes(p), jz2 = await docJ(p);
+      if (l0.annuler !== true || l0.refaire !== true || l0.pas !== 0 || l0.redo !== 0) ko.push('à 0 : ' + JSON.stringify({pas: l0.pas, redo: l0.redo, annuler: l0.annuler, refaire: l0.refaire}));
+      if (combien(tz, RIEN_A) !== 1 || combien(tz, RIEN_R) !== 1 || jz2 !== jz) ko.push('à 0, clavier : toasts ' + JSON.stringify(tz) + ', dossier ' + (jz2 === jz ? 'inchangé' : 'changé'));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('l5 : un tracé dessiné sur le croquis, puis l\'aperçu : « Annuler » grisé, Ctrl+Z ne défait pas le tracé (« Rien à annuler dans l\'aperçu »)', async () => {
+      await fermerApercu(p);
+      await dessin(p, D.aucun());
+      /* tracé de deux points, terminé (comme le contrôle « i : Entrée pendant un tracé en cours ») */
+      await p.evaluate(() => window.__vcEd.fermerNiveau()); await C.pause(p, 200);
+      const v = await C.vue(p);
+      await C.outil(p, {k: 'ln', id: 'tr', pal: 'tr'});
+      await C.toucherCv(p, await C.ecranCv(p, v.cx - 2, v.cy - 3)); await C.toucherCv(p, await C.ecranCv(p, v.cx + 2, v.cy - 3));
+      await p.evaluate(() => window.__vcEd.terminerTrace()); await C.pause(p, 300);
+      const n0 = await p.evaluate(() => ({el: window.__vcEd.etat.doc.el.filter(e => e.k === 'ln').length, undo: window.__vcEd.etat.undo.length}));
+      await noterToasts(p);
+      await ouvrirApercu(p);
+      const l = await etatL(p);
+      await p.evaluate(() => document.querySelector('.vc').focus());
+      await p.keyboard.press('Control+z'); await C.pause(p, 300);
+      const n1 = await p.evaluate(() => ({el: window.__vcEd.etat.doc.el.filter(e => e.k === 'ln').length, undo: window.__vcEd.etat.undo.length})), t = await toastsNotes(p);
+      await fermerApercu(p);
+      return [n0.el === 1 && n0.undo >= 1 && l.annuler === true && n1.el === 1 && n1.undo === n0.undo && combien(t, RIEN_A) === 1,
+        'tracés ' + n0.el + ' → ' + n1.el + ', S.undo ' + n0.undo + ' → ' + n1.undo + ', « Annuler » grisé ' + l.annuler + ', toasts ' + JSON.stringify(t)];
+    });
+    await controle('l6 : abandons (second doigt, pointercancel, Échap, fenêtre redimensionnée) pendant le glissé : dossier et S.undo inchangés, saisie close, l\'étiquette redessinée à sa place ; après le premier Échap l\'aperçu reste ouvert, le second le ferme', async () => {
+      await fermerApercu(p);
+      await dessin(p, deuxL());
+      await ouvrirApercu(p);
+      const ko = [], j0 = await docJ(p), u0 = await pileJ(p);
+      /* glissé de a à b en dix pas (cinq pour le second doigt, posé alors à 160 px à droite du premier, resté en b) */
+      const cas = [
+        ['second doigt', (a, b) => ({pas: 5, fin: async t => { await t('touchStart', [{x: b.x, y: b.y, id: 1}, {x: b.x + 160, y: b.y + 20, id: 2}]); await C.pause(p, LEVER); await t('touchEnd', []); }})],
+        ['pointercancel', () => ({fin: 'annuler'})],
+        ['Échap', () => ({entre: async k => { if (k === 5){ await p.keyboard.press('Escape'); await saisieClose(p); } }})],
+        ['fenêtre redimensionnée', () => ({entre: async k => { if (k === 5){ await p.setViewportSize({width: 1100, height: 760}); await saisieClose(p); } }})]
+      ];
+      for (const [nom, opt] of cas){
+        if (!(await etat(p)).ouvert) await ouvrirApercu(p);
+        const m0 = marqueDe(await marques(p), 'etiq', 'A'), a = await pointDe(p, m0), b = {x: a.x + 100, y: a.y + 60};
+        await glisserEtapes(p, a, b, opt(a, b));
+        const clos = await saisieClose(p);
+        if (nom === 'fenêtre redimensionnée'){ await p.setViewportSize({width: 1280, height: 800}); await C.pause(p, 400); }
+        if ((await etat(p)).ouvert) await attendre(p);
+        const l = await etatL(p), j = await docJ(p), u = await pileJ(p), m = marqueDe(await marques(p), 'etiq', 'A'), px = m ? await pixelsMarque(p, m) : {encre: 0};
+        if (!clos || !l.ouvert || j !== j0 || u.undo !== u0.undo || !m || ecartMm(m, m0.cx, m0.cy) > 1e-9 || !(px.encre > 0) || l.pas !== 0)
+          ko.push(nom + ' : ' + JSON.stringify({clos, ouvert: l.ouvert, dossier: j === j0 ? 'inchangé' : 'changé', undo: u.undo === u0.undo ? 'inchangé' : 'changé', pas: l.pas, encre: px.encre, place: m ? f3(m.cx) + ',' + f3(m.cy) : null}));
+        /* second Échap, l'aperçu resté ouvert : il le ferme, pas l'éditeur */
+        if (nom === 'Échap' && l.ouvert){
+          await p.keyboard.press('Escape');
+          if (!(await attendreQue(p, () => !document.querySelector('.vc .vc-pp') && !window.__vcEd.etat.pp, null, 3000))) ko.push('second Échap : aperçu encore ouvert');
+          await C.pause(p, 300);
+          if (!(await p.evaluate(() => !!document.querySelector('#modal-root .vc')))) ko.push('second Échap : éditeur fermé');
+        }
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('l7 : après « Fermer », « Annuler » du croquis remet l\'étiquette d\'avant le déplacement', async () => {
+      await fermerApercu(p);
+      await dessin(p, deuxL());
+      const lab0 = await labDe(p, 'A');
+      await ouvrirApercu(p);
+      const m0 = marqueDe(await marques(p), 'etiq', 'A');
+      await glisserVers(p, m0, {x: m0.cx + 12, y: m0.cy + 12});
+      if (!(await apresLacher(p, 1))) return [false, 'lâcher non suivi'];
+      const lab1 = await labDe(p, 'A');
+      await fermerApercu(p);
+      await p.click('.vc .vc-barre [data-a="annuler"]'); await C.pause(p, 300);
+      const lab2 = await labDe(p, 'A');
+      return [!egalK(lab1, lab0) && egalK(lab2, lab0), 'avant ' + jsK(lab0) + ', après le lâcher ' + jsK(lab1) + ', après « Annuler » ' + jsK(lab2)];
+    });
+    await controle('l9 : clignotement : un lâcher qui fait bouger de plus de 0,3 mm une étiquette posée d\'office la met dans S.pp.flash (entourée de bleu), pas l\'étiquette lâchée à sa place ; encore là 200 ms après, vidé ensuite (2 s au plus)', async () => {
+      await fermerApercu(p);
+      await dessin(p, deuxL());
+      await ouvrirApercu(p);
+      const M0 = await marques(p), a0 = marqueDe(M0, 'etiq', 'A'), b0 = marqueDe(M0, 'etiq', 'B');
+      if (!a0 || !b0) return [false, 'étiquettes absentes'];
+      await guetterFin(p);
+      await glisserVers(p, a0, {x: b0.cx, y: b0.cy});
+      const vu = await attendreQue(p, () => !!window.__lFin && window.__lFin.flash200 !== 'non lu', null, 6000);
+      const f = await p.evaluate(() => window.__lFin), M1 = await marques(p), a1 = marqueDe(M1, 'etiq', 'A'), b1 = marqueDe(M1, 'etiq', 'B');
+      const vide = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.flash === null; }, null, 2000);
+      await C.pause(p, 100);
+      const bleuApres = b1 ? await p.evaluate(i => window.__ppT.bleuAutour(i), b1.i) : -1;
+      const bouge = b1 ? ecartMm(b1, b0.cx, b0.cy) : 0, jB = f && f.flash ? f.flash.indexOf(b1.i) : -1;
+      const bon = vu && !!f && !!a1 && !!b1 && bouge > 0.3 && jB >= 0 && f.flash.indexOf(a1.i) < 0 && f.bleu[jB] > 0 && Array.isArray(f.flash200) && f.flash200.indexOf(b1.i) >= 0 && vide && bleuApres === 0;
+      return [bon, 'B déplacée de ' + f3(bouge) + ' mm ; fin du calcul : ' + JSON.stringify(f) + ' ; vidé ' + vide + ', pixels bleus ensuite ' + bleuApres];
+    });
+    await controle('l10 : sous-titre de Sorties ; toast de « Replacer toutes les étiquettes » (Réglages) : simple sans position propre placée sur l\'avant-projet (aucune, d\'office, masquée, texte, élément « Projet »), long avec une', async () => {
+      await fermerApercu(p);
+      await dessin(p, deuxL());
+      await p.click('.vc .vc-barre [data-p="sorties"]'); await C.pause(p, 400);
+      const st = await p.evaluate(() => { const b = document.querySelector('.vc .vc-pcorps [data-a="apercu"] small'); return b ? b.textContent : null; });
+      const replacer = async () => {
+        await noterToasts(p);
+        await p.evaluate(() => window.__vcEd.ouvrirPanneau('reglages'));
+        const b = await p.waitForSelector('.vc .vc-pcorps [data-a="replacerTout"]', {timeout: 3000}).catch(() => null); if (!b) return null;
+        await b.click(); await C.pause(p, 200);
+        const t = await toastsNotes(p); return t[t.length - 1] || '';
+      };
+      const els = () => deuxL().concat([Rg('Z', 8, 4, 'Regard projeté Z', null, 'projet'), {id: 'X1', k: 'tx', x: 0, y: -4, txt: 'Texte fictif', taille: 2.5}]);
+      const r = [];
+      await poserK(p, els(), null); r.push(await replacer());
+      await poserK(p, els(), {avp: {lab: {A: {dx: 1, dy: 1, main: true}}}}); r.push(await replacer());
+      await poserK(p, els(), {avp: {lab: {X1: {dx: 1, dy: 1}, A: {auto: true}, B: {off: true}, Z: {dx: 1, dy: 1, main: true}}}}); r.push(await replacer());
+      const LONG = 'Étiquettes replacées ; celles réglées dans l\'aperçu de l\'avant-projet gardent leur place sur ce plan.';
+      return [st === 'La page 1 du PDF, à l\'échelle du livrable : déplacez étiquettes, bulles et textes' && r[0] === 'Étiquettes replacées' && r[1] === LONG && r[2] === 'Étiquettes replacées',
+        'sous-titre « ' + st + ' » ; toasts ' + JSON.stringify(r)];
+    });
+    await controle('l11 : constat signé dans l\'application (geste « c-lock ») : une étiquette déplacée ensuite dans l\'aperçu de son croquis ne change ni le constat signé ni ce que son PDF dessine', async () => {
+      await fermerApercu(p);
+      await dessin(p, deuxL());
+      await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400);
+      await C.fermerCroquis(p);
+      await p.evaluate(() => { const v = window.__VT.S.visites[0]; v.statut = 'visitee'; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; });
+      await p.waitForSelector('[data-act="c-concl"]'); await C.pause(p, 600);
+      /* constat repris du croquis (ce qui le crée), puis signé (signature du technicien fictive : une image vide d'un pixel ; comme
+         tests/navigateur/dossier.js) */
+      const sig = await p.evaluate(async s => { const T = window.__VT, v = T.S.visites[0], res = await T.vcResume(v); if (res) T.constatDepuisCroquis(v, res, false);
+        const c = v.constat; if (!c) return {signe: false, constat: 'absent'};
+        c.sigTech = s; await T.ACTIONS['c-lock'](); return {signe: !!c.signeLe, fige: !!c.fige}; }, SIG_FICTIVE);
+      if (!sig.signe || !sig.fige) return [false, 'constat non signé : ' + JSON.stringify(sig)];
+      const lire = () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0]; return {c: JSON.stringify(v.constat), d: JSON.stringify(T.constatPourDessin(v, T.anomsOf(v.id)))}; });
+      const av = await lire();
+      await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await p.waitForSelector('[data-act="vc-ouvrir"]');
+      await C.ouvrirCroquis(p, {dejaCommence: true}); await p.waitForSelector('#modal-root .vc'); await C.pause(p, 400);
+      const lab0 = await labDe(p, 'A');
+      await ouvrirApercu(p);
+      const m0 = marqueDe(await marques(p), 'etiq', 'A'); if (!m0) return [false, 'pas d\'étiquette de A'];
+      await glisserVers(p, m0, {x: m0.cx + 15, y: m0.cy + 10});
+      const ok = await apresLacher(p, 1), lab1 = await labDe(p, 'A');
+      await fermerApercu(p);
+      await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 600);
+      await C.fermerCroquis(p);
+      const ap = await lire();
+      return [ok && !egalK(lab0, lab1) && ap.c === av.c && ap.d === av.d, 'lâcher ' + (ok ? 'suivi' : 'non suivi') + ', étiquette ' + jsK(lab0) + ' → ' + jsK(lab1) + ', constat ' + (ap.c === av.c ? 'intact' : 'changé') + ', dessin du constat ' + (ap.d === av.d ? 'intact' : 'changé')];
+    });
+    await controle('l13 : « Annuler » et « Rétablir » de l\'aperçu ne défont et ne refont que le déplacement : l\'objet choisi et la saisie en cours du croquis (un tracé de deux points) restent tels quels, comme après « Fermer » (relecture de m170)', async () => {
+      /* l11 ferme le croquis : il est rouvert depuis la fiche de la visite */
+      if (await p.evaluate(() => !!document.querySelector('#modal-root .vc'))) await fermerApercu(p);
+      else {
+        await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await p.waitForSelector('[data-act="vc-ouvrir"]');
+        await C.ouvrirCroquis(p, {dejaCommence: true}); await p.waitForSelector('#modal-root .vc'); await C.pause(p, 400);
+      }
+      const ed = () => p.evaluate(() => { const S = window.__vcEd.etat; return {sel: JSON.stringify(S.sel), br: JSON.stringify(S.brouillon), n: S.brouillon ? S.brouillon.pts.length : 0}; });
+      /* aperçu ouvert : l'étiquette de A glissée, puis « Annuler » et « Rétablir » de l'aperçu, puis « Fermer » ; à chaque pas, le dossier
+         et ce que le croquis saisissait */
+      const allerRetour = async () => {
+        await ouvrirApercu(p);
+        const r = {s0: await ed()}, avant = await docJ(p), m0 = marqueDe(await marques(p), 'etiq', 'A');
+        if (!m0){ await fermerApercu(p); return null; }
+        await glisserVers(p, m0, {x: m0.cx + 14, y: m0.cy + 9});
+        const ok = await apresLacher(p, 1), apres = await docJ(p); r.lacher = ok && apres !== avant; r.s1 = await ed();
+        await bouton(p, 'annuler'); r.annule = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 0 && s.redo === 1; }); await attendre(p);
+        r.docA = await docJ(p) === avant; r.s2 = await ed();
+        await bouton(p, 'refaire'); r.refait = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 1 && s.redo === 0; }); await attendre(p);
+        r.docR = await docJ(p) === apres; r.s3 = await ed();
+        await fermerApercu(p); r.s4 = await ed();
+        return r;
+      };
+      const garde = (r, k, v0) => !!r && r.lacher && r.annule && r.docA && r.refait && r.docR && ['s0', 's1', 's2', 's3', 's4'].every(s => r[s][k] === v0);
+      const dit = (r, k) => r ? 'lâcher ' + r.lacher + ', annulé ' + r.annule + '/' + r.docA + ', rétabli ' + r.refait + '/' + r.docR + ', ' + ['s0', 's1', 's2', 's3', 's4'].map(s => r[s][k]).join(' → ') : 'pas d\'étiquette de A';
+      /* objet choisi (B, fiche ouverte), outil Main */
+      await dessin(p, deuxL());
+      await p.evaluate(() => { window.__vcEd.choisirOutil({k: 'main'}); window.__vcEd.selectionner('B'); }); await C.pause(p, 300);
+      const sel0 = (await ed()).sel, r1 = await allerRetour();
+      /* tracé en cours de deux points (outil Tracé), rien de choisi */
+      await dessin(p, deuxL());
+      await p.evaluate(() => window.__vcEd.fermerNiveau()); await C.pause(p, 200);
+      const v = await C.vue(p);
+      await C.outil(p, {k: 'ln', id: 'tr', pal: 'tr'});
+      await C.toucherCv(p, await C.ecranCv(p, v.cx - 2, v.cy - 3)); await C.toucherCv(p, await C.ecranCv(p, v.cx + 2, v.cy - 3)); await C.pause(p, 300);
+      const t0 = await ed(), r2 = await allerRetour();
+      return [sel0 === JSON.stringify({id: 'B', sommet: null}) && garde(r1, 'sel', sel0) && t0.n === 2 && garde(r2, 'br', t0.br) && garde(r2, 'n', 2),
+        'objet choisi : ' + dit(r1, 'sel') + ' ; tracé en cours : ' + dit(r2, 'n')];
+    });
+    erreurs(A, 'l12 : déplacer');
+  } finally { await A.fermer(); }
+}
+/* ---------- m : feuille (m172 ; A7) ---------- */
+/* dessin de m, à 1/200, plan non tourné : A (étiquette placée à la main, à gauche de la page), B (posée d'office, à droite), le texte libre
+   X1 ; anomalies manuelles : m1 sur B (observation fictive, bulle posée d'office), m2 sur A (sans observation, bulle placée à la main).
+   o.masque : le regard M, étiquette masquée ; o.projet : le regard projeté Z, étiquette posée d'office (dossier à projet) ; o.paire : P et
+   Q, étiquettes qui se recouvrent (une entrée du parcours) ; o.decal : X1 décalé, et un second texte décalé, X2 ; o.sansAnom : sans
+   anomalie */
+const elM = o => [Rg('A', -5, 0, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', 25, 0, 'Regard fictif B', null),
+  Object.assign({id: 'X1', k: 'tx', x: 10, y: -5, txt: 'Texte fictif', taille: 2.5}, o.decal ? {decal: {dx: 1, dy: 1}} : {})]
+  .concat(o.decal ? [{id: 'X2', k: 'tx', x: 0, y: 5, txt: 'Second texte fictif', taille: 2.5, decal: {dx: 1, dy: 1}}] : [],
+    o.masque ? [Rg('M', 10, 5, 'Regard fictif M')] : [], o.projet ? [Rg('Z', 15, 3, 'Regard projeté fictif', null, 'projet')] : [],
+    o.paire ? [Rg('P', 3, -3, 'Regard fictif P', {dx: 0, dy: 1.5}), Rg('Q', 3.4, -3, 'Regard fictif Q', {dx: 0, dy: 1.5})] : []);
+const anomM = () => [{id: 'm1', objId: 'B', reseau: 'EU', obs: 'Anomalie fictive', preco: '', nc: true, st: 'retenue'},
+  {id: 'm2', objId: 'A', reseau: 'EU', obs: '', preco: '', nc: true, st: 'retenue', bulle: {dx: 1.2, dy: -1.6}}];
+async function poserM(p, o){
+  o = o || {};
+  await C.injecter(p, {el: elM(o), anomManu: o.sansAnom ? [] : anomM(), echelle: 200, mode: 'edl'});
+  await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rot = 0; S.vue.rot = 0; delete S.doc.plans; ed.synchroniser(); ed.redessiner(); });
+  await C.pause(p, 300);
+}
+/* état de la feuille : présente, visible, nom, titre, état, boutons (data-pp, data-v, grisé, aria-pressed, texte), lignes de la liste
+   (texte | puce | aria-pressed), à gauche ; « Masquées (n) » et « ⋯ » (texte, grisé, aria-expanded) ; S.pp.feuille, S.pp.pas ; le focus
+   (foyer), dans la feuille ou sur la surcouche */
+const etatM = p => p.evaluate(() => {
+  const o = document.querySelector('.vc .vc-pp'), f = o && o.querySelector('.vc-pp-feuille'), s = window.__vcEd.etat.pp, a = document.activeElement;
+  const tx = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null;
+  const bt = b => ({pp: b.dataset.pp, v: b.dataset.v === undefined ? null : b.dataset.v, dis: b.disabled, pr: b.getAttribute('aria-pressed'), t: tx(b)});
+  const bm = o && o.querySelector('[data-pp="masquees"]'), bp = o && o.querySelector('[data-pp="plus"]');
+  return {existe: !!f, vu: !!f && !f.hidden, nom: f ? f.getAttribute('aria-label') : null, titre: f ? tx(f.querySelector('.vc-pp-ftitre')) : null,
+    etat: f ? tx(f.querySelector('.vc-pp-fetat')) : null, boutons: f ? Array.from(f.querySelectorAll('button')).map(bt) : [],
+    lignes: f ? Array.from(f.querySelectorAll('.vc-pp-fligne')).map(l => { const b = l.querySelector('button'); return tx(l.querySelector('span')) + '|' + (b ? tx(b) + '|' + b.getAttribute('aria-pressed') : '-'); }) : [],
+    gauche: !!f && f.classList.contains('gauche'), bas: !!f && f.classList.contains('bas'), masquees: bm ? {t: tx(bm), dis: bm.disabled, exp: bm.getAttribute('aria-expanded')} : null,
+    plus: bp ? {t: tx(bp), dis: bp.disabled, exp: bp.getAttribute('aria-expanded'), nom: bp.getAttribute('aria-label'), titre: bp.getAttribute('title')} : null,
+    feuille: s && s.feuille ? JSON.parse(JSON.stringify(s.feuille)) : null, pas: s ? s.pas : null, foyer: window.__ppT.foyer(),
+    dansF: !!f && !!a && f.contains(a), surPP: !!o && a === o};
+});
+/* boutons de la feuille, résumés : data-pp/data-v, (grisé), [aria-pressed], texte */
+const resumeM = f => f.boutons.map(b => b.pp + (b.v != null ? '/' + b.v : '') + (b.dis ? '(grisé)' : '') + (b.pr != null ? '[' + b.pr + ']' : '') + (b.t ? ' ' + b.t : '')).join(', ');
+const idM = f => f.feuille && f.feuille.quoi === 'elem' ? f.feuille.id : f.feuille ? f.feuille.quoi : null;
+/* bouton de l'aperçu cliqué s'il existe (sans attendre 30 s qu'il paraisse) */
+async function boutonM(p, pp, v){
+  const sel = '.vc .vc-pp [data-pp="' + pp + '"]' + (v != null ? '[data-v="' + v + '"]' : '');
+  if (!(await p.$(sel))) throw new Error('pas de bouton ' + pp + (v != null ? '/' + v : ''));
+  await p.click(sel, {timeout: 3000});
+}
+/* toucher au centre de la marque (k, id) de la page 1 ; si un autre candidat passe d'abord, un toucher plus tardif au même point prend le
+   suivant (deux fois au plus) ; rend la marque, ou null sans elle. Un point que la feuille ouverte couvre ne se toucherait pas (le doigt
+   tomberait sur la feuille) : la feuille est d'abord fermée par son « × » */
+async function toucherMarque(p, k, id){
+  const m = marqueDe(await marques(p), k, id); if (!m) return null;
+  const q = await pointDe(p, m), cle = k + ':' + id;
+  if (await p.evaluate(([x, y]) => { const f = document.querySelector('.vc .vc-pp-feuille'), e = document.elementFromPoint(x, y); return !!f && !f.hidden && !!e && f.contains(e); }, [q.x, q.y])){
+    await boutonM(p, 'ffermer'); await C.pause(p, 150);
+  }
+  for (let n = 0; n < 3; n++){
+    await toucher(p, q);
+    const c = await p.evaluate(() => { const s = window.__vcEd.etat.pp, mq = s.choix >= 0 ? s.rel.marques[s.choix] : null; return mq ? mq.k + ':' + (mq.k === 'bulle' ? mq.cle : mq.id) : ''; });
+    if (c === cle) break;
+  }
+  return m;
+}
+/* dialogue ouvert par « ⋯ » : titre, texte, boutons ; null sans dialogue (attendu 3 s) */
+async function dialogueM(p){
+  const d = await p.waitForSelector('.vc .vc-modal', {timeout: 3000}).catch(() => null); if (!d) return null;
+  await C.pause(p, 120);
+  return p.evaluate(() => { const m = document.querySelector('.vc .vc-modal'); return m && {titre: m.querySelector('h3').textContent, texte: m.querySelector('p') ? m.querySelector('p').textContent : '',
+    boutons: Array.from(m.querySelectorAll('button')).map(b => b.textContent.trim()), foyer: document.activeElement && m.contains(document.activeElement) ? document.activeElement.textContent.trim() : 'hors du dialogue'}; });
+}
+/* objet trié par clés (comparaison des positions, quel que soit l'ordre des champs) */
+const jsTri = v => v && typeof v === 'object' && !Array.isArray(v) ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + jsTri(v[k])).join(',') + '}' : JSON.stringify(v);
+const T_TOUT = 'Replacer toutes les étiquettes de ce plan ?', T_TOUT_TXT = 'Les étiquettes imprimées sur ce plan sont reposées d\'office, celles placées à la main comprises ; les masquées, les textes et les bulles ne bougent pas. « Annuler » de l\'aperçu le défait.';
+const T_REP = 'Reprendre les positions de l\'état des lieux ?', T_REP_TXT = 'Les étiquettes, les textes et les bulles du plan d\'avant-projet reprennent leur place de l\'état des lieux (les éléments au statut « Projet » gardent la leur) ; l\'échelle ne change pas. « Annuler » de l\'aperçu le défait.';
+const G_REPLACEE = 'Replacée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.', G_REPLACE = 'Replacé sur le plan de l\'état des lieux ; le plan d\'avant-projet garde le sien.';
+const G_MASQUEE = 'Masquée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.', G_AFFICHEE = 'Affichée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.';
+const G_TOUT = 'Étiquettes replacées sur le plan de l\'état des lieux ; le plan d\'avant-projet garde les siennes.';
+const GELS = [G_REPLACEE, G_REPLACE, G_MASQUEE, G_AFFICHEE];
+const gels = L => L.filter(t => GELS.includes(t));
+/* « ⋯ » puis l'action a, confirmée (ok) ou non ; rend le dialogue lu */
+async function plusM(p, a, ok){
+  await boutonM(p, 'plus'); await C.pause(p, 150);
+  await boutonM(p, a);
+  const d = await dialogueM(p); if (!d) return null;
+  await p.click('.vc .vc-modal [data-r="' + (ok ? '1' : '0') + '"]'); await C.pause(p, 250);
+  return d;
+}
+/* plan montré par la puce de plan, calcul fini */
+async function planM(p, mode){
+  await boutonM(p, 'plan', mode);
+  await attendreQue(p, m => window.__vcEd.etat.pp.mode === m && !window.__vcEd.etat.pp.calcul, mode); await attendre(p);
+}
+async function feuille(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await noterToasts(p);
+    await controle('m1 : la feuille (.vc-pp-feuille, role region, cachée) est voisine de la zone dans .vc-pp-milieu, jamais dedans ; le rectangle de la zone est celui de .vc-pp-milieu, inchangé quand la feuille s\'ouvre et se ferme (canevas aussi) ; elle défile, sans touch-action', async () => {
+      await poserM(p); await ouvrirApercu(p);
+      const lire = () => p.evaluate(() => {
+        const o = document.querySelector('.vc .vc-pp'), z = o.querySelector('.vc-pp-zone'), m = o.querySelector('.vc-pp-milieu'), f = o.querySelector('.vc-pp-feuille'), cv = o.querySelector('.vc-pp-cv');
+        const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(v => Math.round(v * 10) / 10); };
+        const cs = f && getComputedStyle(f);
+        return {zone: r(z), milieu: r(m), cv: cv ? [cv.width, cv.height] : null, f: !!f, dansZone: !!f && !!z && z.contains(f), parent: f && f.parentNode ? f.parentNode.className : null,
+          role: f ? f.getAttribute('role') : null, cache: !!f && f.hidden, touch: cs ? cs.touchAction : null, defile: cs ? cs.overflowY : null};
+      });
+      const a = await lire(); if (!a.f) return [false, 'pas de .vc-pp-feuille'];
+      await toucherMarque(p, 'etiq', 'A');
+      const b = await lire();
+      await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const c = await lire(), meme = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+      return [!a.dansZone && a.parent === 'vc-pp-milieu' && a.role === 'region' && a.cache && meme(a.zone, a.milieu) && !b.cache && meme(b.zone, a.zone) && meme(b.cv, a.cv)
+        && c.cache && meme(c.zone, a.zone) && meme(c.cv, a.cv) && b.touch === 'auto' && b.defile === 'auto',
+        JSON.stringify({a, b: {zone: b.zone, cv: b.cv, cache: b.cache, touch: b.touch, defile: b.defile}, c: {zone: c.zone, cv: c.cv, cache: c.cache}})];
+    });
+    await controle('m2 : un toucher sur une étiquette ouvre sa feuille, nommée par son titre : « Étiquette : Regard fictif A », « Placée à la main », « Replacer », « Affichée » ; du côté opposé à l\'élément (à droite pour A ; à gauche pour B, « Posée d\'office », « Replacer » grisé) ; le focus n\'y va pas ; rien d\'écrit', async () => {
+      await fermerApercu(p); await poserM(p); await ouvrirApercu(p);
+      const ko = [], j0 = await docJ(p), e = await etat(p);
+      const cote = async (k, id) => {
+        const m = await toucherMarque(p, k, id); if (!m) return null;
+        const f = await etatM(p), q = await pointDe(p, m), r = await p.evaluate(() => { const f = document.querySelector('.vc .vc-pp-feuille'); if (!f) return null; const b = f.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; });
+        return {f, droite: q.x - e.zone.l > e.zone.w / 2, dessous: !!r && q.x >= r[0] && q.x <= r[1] && q.y >= r[2] && q.y <= r[3]};
+      };
+      const a = await cote('etiq', 'A'); if (!a) return [false, 'pas d\'étiquette de A'];
+      if (!a.f.vu || a.f.titre !== 'Étiquette : Regard fictif A' || a.f.nom !== a.f.titre || a.f.etat !== 'Placée à la main') ko.push('A : ' + JSON.stringify([a.f.vu, a.f.titre, a.f.nom, a.f.etat]));
+      if (resumeM(a.f) !== 'ffermer, replacer Replacer, onoff/A[true] Affichée') ko.push('boutons de A : ' + resumeM(a.f));
+      if (a.droite || a.f.gauche || a.dessous || a.f.dansF || idM(a.f) !== 'etiq:A') ko.push('A : à droite ' + a.droite + ', feuille à gauche ' + a.f.gauche + ', A dessous ' + a.dessous + ', focus dans la feuille ' + a.f.dansF + ', ' + idM(a.f));
+      const b = await cote('etiq', 'B'); if (!b) return [false, ko.concat(['pas d\'étiquette de B']).join(' ; ')];
+      if (b.f.titre !== 'Étiquette : Regard fictif B' || b.f.nom !== b.f.titre || b.f.etat !== 'Posée d\'office' || resumeM(b.f) !== 'ffermer, replacer(grisé) Replacer, onoff/B[true] Affichée') ko.push('B : ' + JSON.stringify([b.f.titre, b.f.etat, resumeM(b.f)]));
+      if (!b.droite || !b.f.gauche || b.dessous || b.f.dansF || idM(b.f) !== 'etiq:B') ko.push('B : à droite ' + b.droite + ', feuille à gauche ' + b.f.gauche + ', B dessous ' + b.dessous + ', focus dans la feuille ' + b.f.dansF + ', ' + idM(b.f));
+      if (await docJ(p) !== j0) ko.push('dossier changé');
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m3 : « Replacer » d\'une étiquette placée à la main : « Posée d\'office » en un pas (e.lab sans main, à l\'échelle du plan), la feuille toujours sur elle ; « Annuler » de l\'aperçu le défait, « Rétablir » le refait ; un second « Replacer » : « L\'étiquette est déjà à sa place d\'office. », aucun pas', async () => {
+      await fermerApercu(p); await poserM(p); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [], l0 = await labDe(p, 'A');
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      await boutonM(p, 'replacer');
+      if (!(await apresLacher(p, 1))) return [false, 'pas non compté (pas ' + (await etatM(p)).pas + ')'];
+      const f1 = await etatM(p), l1 = await labDe(p, 'A');
+      if (f1.titre !== 'Étiquette : Regard fictif A' || f1.etat !== 'Posée d\'office' || idM(f1) !== 'etiq:A') ko.push('après « Replacer » : ' + JSON.stringify([f1.titre, f1.etat, idM(f1)]));
+      if (!l1 || l1.main || l1.off || l1.E !== 200 || typeof l1.dx !== 'number' || typeof l1.dy !== 'number') ko.push('e.lab ' + JSON.stringify(l1));
+      await boutonM(p, 'annuler');
+      if (!(await apresLacher(p, 0))) ko.push('« Annuler » sans effet');
+      const f2 = await etatM(p), l2 = await labDe(p, 'A');
+      if (f2.etat !== 'Placée à la main' || idM(f2) !== 'etiq:A' || jsTri(l2) !== jsTri(l0)) ko.push('après « Annuler » : ' + JSON.stringify([f2.etat, idM(f2), l2]));
+      await boutonM(p, 'refaire');
+      if (!(await apresLacher(p, 1))) ko.push('« Rétablir » sans effet');
+      const f3 = await etatM(p), l3 = await labDe(p, 'A');
+      if (f3.etat !== 'Posée d\'office' || idM(f3) !== 'etiq:A' || jsTri(l3) !== jsTri(l1)) ko.push('après « Rétablir » : ' + JSON.stringify([f3.etat, idM(f3), l3]));
+      const j0 = await docJ(p);
+      await boutonM(p, 'replacer'); await C.pause(p, 400); await attendre(p);
+      const t = await toastsNotes(p), f4 = await etatM(p);
+      if (combien(t, 'L\'étiquette est déjà à sa place d\'office.') !== 1 || f4.pas !== 1 || await docJ(p) !== j0) ko.push('second « Replacer » : toasts ' + JSON.stringify(t) + ', pas ' + f4.pas);
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m4 : la puce « Affichée » masque l\'étiquette, « Masquée » la rend (posée d\'office), un pas chacune ; « Masquées (n) » passe de 0 (grisé) à 1 puis à 0 ; l\'étiquette quitte la page 1 et revient ; la feuille reste sur elle (« Masquée : le PDF ne l\'imprime pas », sans « Replacer »)', async () => {
+      await fermerApercu(p); await poserM(p, {sansAnom: true}); await ouvrirApercu(p);
+      const ko = [], f0 = await etatM(p);
+      if (!f0.masquees || f0.masquees.t !== 'Masquées (0)' || !f0.masquees.dis || f0.masquees.exp !== 'false') return [false, 'au départ : ' + JSON.stringify(f0.masquees)];
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      await boutonM(p, 'onoff', 'A');
+      if (!(await apresLacher(p, 1))) return [false, 'masquer : pas non compté'];
+      const f1 = await etatM(p), M1 = await marques(p), l1 = await labDe(p, 'A');
+      if (marqueDe(M1, 'etiq', 'A')) ko.push('étiquette encore sur la page');
+      if (f1.titre !== 'Étiquette : Regard fictif A' || f1.etat !== 'Masquée : le PDF ne l\'imprime pas' || resumeM(f1) !== 'ffermer, onoff/A[false] Masquée' || idM(f1) !== 'etiq:A') ko.push('masquée : ' + JSON.stringify([f1.titre, f1.etat, resumeM(f1), idM(f1)]));
+      if (f1.masquees.t !== 'Masquées (1)' || f1.masquees.dis) ko.push('« Masquées » : ' + JSON.stringify(f1.masquees));
+      if (jsTri(l1) !== '{"off":true}') ko.push('e.lab ' + JSON.stringify(l1));
+      await boutonM(p, 'onoff', 'A');
+      if (!(await apresLacher(p, 2))) return [false, ko.concat(['afficher : pas non compté']).join(' ; ')];
+      const f2 = await etatM(p), M2 = await marques(p), l2 = await labDe(p, 'A');
+      if (!marqueDe(M2, 'etiq', 'A')) ko.push('étiquette pas revenue');
+      if (f2.etat !== 'Posée d\'office' || resumeM(f2) !== 'ffermer, replacer Replacer, onoff/A[true] Affichée' || idM(f2) !== 'etiq:A') ko.push('affichée : ' + JSON.stringify([f2.etat, resumeM(f2), idM(f2)]));
+      if (f2.masquees.t !== 'Masquées (0)' || !f2.masquees.dis) ko.push('« Masquées » ensuite : ' + JSON.stringify(f2.masquees));
+      if (!l2 || l2.off || l2.main || l2.E !== 200 || typeof l2.dx !== 'number') ko.push('e.lab ensuite ' + JSON.stringify(l2));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m5 : « Masquées (n) » ouvre la liste « Étiquettes masquées » (une ligne par étiquette, puce « Masquée »), focus sur son « × » ; sa puce affiche l\'étiquette en un pas : la ligne reste (« Affichée »), « Masquées (0) » reste actif tant que la liste est ouverte ; un second toucher la ferme ; liste vide (garde) : « Aucune étiquette masquée sur ce plan. »', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true, sansAnom: true}); await ouvrirApercu(p);
+      const ko = [], f0 = await etatM(p);
+      if (!f0.masquees || f0.masquees.t !== 'Masquées (1)' || f0.masquees.dis || f0.masquees.exp !== 'false') return [false, 'au départ : ' + JSON.stringify(f0.masquees)];
+      await boutonM(p, 'masquees'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (!f1.vu || f1.titre !== 'Étiquettes masquées' || f1.nom !== f1.titre || JSON.stringify(f1.lignes) !== '["Regard fictif M|Masquée|false"]' || f1.masquees.exp !== 'true' || f1.foyer !== 'ffermer' || idM(f1) !== 'masquees')
+        ko.push('liste : ' + JSON.stringify([f1.vu, f1.titre, f1.lignes, f1.masquees, f1.foyer, idM(f1)]));
+      await boutonM(p, 'onoff', 'M');
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['puce : pas non compté']).join(' ; ')];
+      const f2 = await etatM(p);
+      if (!marqueDe(await marques(p), 'etiq', 'M')) ko.push('étiquette de M pas affichée');
+      if (JSON.stringify(f2.lignes) !== '["Regard fictif M|Affichée|true"]' || f2.masquees.t !== 'Masquées (0)' || f2.masquees.dis || f2.masquees.exp !== 'true' || idM(f2) !== 'masquees' || f2.foyer !== 'onoff/M')
+        ko.push('après la puce : ' + JSON.stringify([f2.lignes, f2.masquees, idM(f2), f2.foyer]));
+      await boutonM(p, 'masquees'); await C.pause(p, 200);
+      const f3 = await etatM(p);
+      if (f3.vu || f3.feuille || f3.masquees.t !== 'Masquées (0)' || !f3.masquees.dis || f3.masquees.exp !== 'false') ko.push('second toucher : ' + JSON.stringify([f3.vu, f3.feuille, f3.masquees]));
+      await p.evaluate(() => { const b = document.querySelector('.vc .vc-pp [data-pp="masquees"]'); b.disabled = false; b.click(); }); await C.pause(p, 200);
+      const f4 = await etatM(p);
+      if (!f4.vu || f4.etat !== 'Aucune étiquette masquée sur ce plan.' || f4.lignes.length) ko.push('liste vide : ' + JSON.stringify([f4.vu, f4.etat, f4.lignes]));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m6 : « ⋯ » ouvre « Plus d\'actions » (focus sur son « × » ; sur l\'état des lieux, pas de « Reprendre… ») ; « Replacer toutes les étiquettes de ce plan » ferme la feuille et demande (titre, texte, « Annuler », « Replacer ») ; « Annuler » : rien, focus sur « ⋯ » ; « Replacer » : un pas, « Étiquettes replacées sur ce plan. », les étiquettes imprimées reposées d\'office, la masquée, les textes et les bulles inchangés, focus sur « ⋯ » ; une seconde fois : « Les étiquettes de ce plan sont déjà à leur place d\'office. », aucun pas ; « Annuler » de l\'aperçu le défait', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true}); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [], j0 = await docJ(p), avant = await p.evaluate(() => JSON.parse(JSON.stringify(window.__vcEd.etat.doc)));
+      await boutonM(p, 'plus'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (!f1.vu || f1.titre !== 'Plus d\'actions' || f1.nom !== f1.titre || resumeM(f1) !== 'ffermer, replacerTout Replacer toutes les étiquettes de ce plan' || f1.plus.exp !== 'true' || f1.foyer !== 'ffermer'
+        || f1.plus.t !== '⋯' || f1.plus.nom !== 'Plus d\'actions' || f1.plus.titre !== 'Plus d\'actions' || f1.plus.dis) ko.push('« ⋯ » : ' + JSON.stringify([f1.vu, f1.titre, resumeM(f1), f1.plus, f1.foyer]));
+      await boutonM(p, 'replacerTout');
+      const d1 = await dialogueM(p), f2 = await etatM(p);
+      if (!d1 || d1.titre !== T_TOUT || d1.texte !== T_TOUT_TXT || JSON.stringify(d1.boutons) !== '["Annuler","Replacer"]') ko.push('dialogue : ' + JSON.stringify(d1));
+      if (f2.vu || f2.feuille || f2.plus.exp !== 'false') ko.push('feuille pendant le dialogue : ' + JSON.stringify([f2.vu, f2.feuille, f2.plus]));
+      if (d1){ await p.click('.vc .vc-modal [data-r="0"]'); await C.pause(p, 300); }
+      const f3 = await etatM(p);
+      if (await p.$('.vc .vc-modal') || await docJ(p) !== j0 || f3.pas !== 0 || f3.foyer !== 'plus') ko.push('annulé : dossier ' + (await docJ(p) === j0 ? 'inchangé' : 'changé') + ', pas ' + f3.pas + ', focus ' + f3.foyer);
+      const d2 = await plusM(p, 'replacerTout', true);
+      if (!d2 || !(await apresLacher(p, 1))) return [false, ko.concat(['confirmé : pas non compté']).join(' ; ')];
+      const f4 = await etatM(p), t4 = await toastsNotes(p), apres = await p.evaluate(() => JSON.parse(JSON.stringify(window.__vcEd.etat.doc)));
+      const el = (d, id) => d.el.filter(x => x.id === id)[0], lA = el(apres, 'A').lab, lB = el(apres, 'B').lab;
+      if (combien(t4, 'Étiquettes replacées sur ce plan.') !== 1 || f4.foyer !== 'plus') ko.push('confirmé : toasts ' + JSON.stringify(t4) + ', focus ' + f4.foyer);
+      if (!lA || lA.main || lA.E !== 200 || !lB || lB.E !== 200 || jsTri(el(apres, 'M').lab) !== '{"off":true}' || jsTri(el(apres, 'X1')) !== jsTri(el(avant, 'X1')) || jsTri(apres.anomManu) !== jsTri(avant.anomManu))
+        ko.push('confirmé : A ' + JSON.stringify(lA) + ', B ' + JSON.stringify(lB) + ', M ' + JSON.stringify(el(apres, 'M').lab) + ', texte ' + (jsTri(el(apres, 'X1')) === jsTri(el(avant, 'X1')) ? 'inchangé' : 'changé') + ', bulles ' + (jsTri(apres.anomManu) === jsTri(avant.anomManu) ? 'inchangées' : 'changées'));
+      await noterToasts(p);
+      const j1 = await docJ(p), d3 = await plusM(p, 'replacerTout', true); await C.pause(p, 300); await attendre(p);
+      const f5 = await etatM(p), t5 = await toastsNotes(p);
+      if (!d3 || combien(t5, 'Les étiquettes de ce plan sont déjà à leur place d\'office.') !== 1 || f5.pas !== 1 || await docJ(p) !== j1) ko.push('seconde fois : toasts ' + JSON.stringify(t5) + ', pas ' + f5.pas);
+      await boutonM(p, 'annuler');
+      if (!(await apresLacher(p, 0)) || await docJ(p) !== j0) ko.push('« Annuler » de l\'aperçu : dossier ' + (await docJ(p) === j0 ? 'rendu' : 'pas rendu'));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m7 : dossier à projet. État des lieux : ni « Comme l\'état des lieux » ni « Reprendre… » ; la première action de la feuille qui écrit dit le gel, une fois par ouverture (« Replacée… la sienne », « Affichée… », « Masquée… », « Replacé… le sien ») ; l\'avant-projet garde la place gelée ; « Replacer toutes » le dit (« …garde les siennes. ») et l\'a dit pour la suite de l\'ouverture. Avant-projet : rien pour un « Projet » ; « Comme l\'état des lieux » ôte la valeur propre, puis « · comme l\'état des lieux » et grisé ; « Étiquettes replacées sur le plan d\'avant-projet. » ; « Reprendre les positions de l\'état des lieux » (dialogue, un pas, toast ; grisé ensuite)', async () => {
+      await fermerApercu(p); await poserM(p, {projet: true, decal: true, masque: true, paire: true});
+      const ko = [], l0 = await labDe(p, 'A'), b0 = await p.evaluate(() => JSON.parse(JSON.stringify(window.__vcEd.etat.doc.anomManu.filter(a => a.id === 'm2')[0].bulle)));
+      const rouvrir = async () => { await fermerApercu(p); await ouvrirApercu(p); await noterToasts(p); };
+      /* 1re ouverture : « Replacer » de A, puis de la bulle de A */
+      await ouvrirApercu(p); await noterToasts(p);
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      const f1 = await etatM(p);
+      if (f1.boutons.some(b => b.pp === 'commeEdl')) ko.push('« Comme l\'état des lieux » sur l\'état des lieux');
+      await boutonM(p, 'replacer'); if (!(await apresLacher(p, 1))) return [false, ko.concat(['« Replacer » de A : pas non compté']).join(' ; ')];
+      if (!(await toucherMarque(p, 'bulle', 'm2'))) ko.push('pas de bulle m2');
+      else { await boutonM(p, 'replacer'); if (!(await apresLacher(p, 2))) ko.push('« Replacer » de la bulle : pas non compté'); }
+      const t1 = gels(await toastsNotes(p)), P1 = await plansDe(p), av = P1 && P1.avp || {};
+      if (JSON.stringify(t1) !== JSON.stringify([G_REPLACEE])) ko.push('1re ouverture : ' + JSON.stringify(t1));
+      if (jsTri((av.lab || {}).A) !== jsTri(l0) || jsTri((av.bulle || {}).m2) !== jsTri(b0)) ko.push('gel : ' + JSON.stringify(P1));
+      /* 2e : la puce de la liste affiche M, puis celle de A le masque */
+      await rouvrir();
+      await boutonM(p, 'masquees'); await C.pause(p, 200); await boutonM(p, 'onoff', 'M'); if (!(await apresLacher(p, 1))) ko.push('afficher M : pas non compté');
+      if (await toucherMarque(p, 'etiq', 'A')){ await boutonM(p, 'onoff', 'A'); if (!(await apresLacher(p, 2))) ko.push('masquer A : pas non compté'); } else ko.push('pas d\'étiquette de A (2e)');
+      const t2 = gels(await toastsNotes(p));
+      if (JSON.stringify(t2) !== JSON.stringify([G_AFFICHEE])) ko.push('2e ouverture : ' + JSON.stringify(t2));
+      /* 3e : la puce de B le masque */
+      await rouvrir();
+      if (await toucherMarque(p, 'etiq', 'B')){ await boutonM(p, 'onoff', 'B'); if (!(await apresLacher(p, 1))) ko.push('masquer B : pas non compté'); } else ko.push('pas d\'étiquette de B');
+      const t3 = gels(await toastsNotes(p));
+      if (JSON.stringify(t3) !== JSON.stringify([G_MASQUEE])) ko.push('3e ouverture : ' + JSON.stringify(t3));
+      /* 4e : « Replacer toutes » (P et Q, placées à la main), puis « Replacer » du texte X2 */
+      await rouvrir();
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      const f4 = await etatM(p);
+      if (f4.boutons.some(b => b.pp === 'reprendreEdl')) ko.push('« Reprendre… » sur l\'état des lieux');
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      if (!(await plusM(p, 'replacerTout', true)) || !(await apresLacher(p, 1))) ko.push('« Replacer toutes » : pas non compté');
+      if (await toucherMarque(p, 'tx', 'X2')){ await boutonM(p, 'replacer'); if (!(await apresLacher(p, 2))) ko.push('« Replacer » de X2 : pas non compté'); } else ko.push('pas de texte X2');
+      const t4 = await toastsNotes(p);
+      if (combien(t4, G_TOUT) !== 1 || gels(t4).length) ko.push('4e ouverture : ' + JSON.stringify(t4));
+      /* 5e : « Replacer » du texte X1, puis l'avant-projet */
+      await rouvrir();
+      if (await toucherMarque(p, 'tx', 'X1')){ await boutonM(p, 'replacer'); if (!(await apresLacher(p, 1))) ko.push('« Replacer » de X1 : pas non compté'); } else ko.push('pas de texte X1');
+      const t5 = gels(await toastsNotes(p));
+      if (JSON.stringify(t5) !== JSON.stringify([G_REPLACE])) ko.push('5e ouverture : ' + JSON.stringify(t5));
+      await planM(p, 'avp');
+      const f6 = await etatM(p);
+      if (f6.vu || f6.feuille) ko.push('feuille ouverte après le changement de plan');
+      if (await toucherMarque(p, 'etiq', 'Z')){
+        const fz = await etatM(p);
+        if (fz.etat !== 'Posée d\'office' || fz.boutons.some(b => b.pp === 'commeEdl')) ko.push('« Projet » : ' + JSON.stringify([fz.etat, resumeM(fz)]));
+      } else ko.push('pas d\'étiquette de Z sur l\'avant-projet');
+      if (await toucherMarque(p, 'etiq', 'B')){
+        const fb = await etatM(p);
+        if (fb.etat !== 'Posée d\'office' || !fb.boutons.some(b => b.pp === 'commeEdl' && !b.dis)) ko.push('B gelée sur l\'avant-projet : ' + JSON.stringify([fb.etat, resumeM(fb)]));
+        else {
+          await boutonM(p, 'commeEdl');
+          if (!(await apresLacher(p, 2))) ko.push('« Comme l\'état des lieux » : pas non compté');
+          const fc = await etatM(p), Pc = await plansDe(p);
+          if (fc.etat !== 'Masquée : le PDF ne l\'imprime pas · comme l\'état des lieux' || !fc.boutons.some(b => b.pp === 'commeEdl' && b.dis) || idM(fc) !== 'etiq:B' || ((Pc.avp || {}).lab || {}).B !== undefined)
+            ko.push('« Comme l\'état des lieux » : ' + JSON.stringify([fc.etat, resumeM(fc), idM(fc), Pc]));
+        }
+      } else ko.push('pas d\'étiquette de B sur l\'avant-projet');
+      await noterToasts(p);
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      const f7 = await etatM(p), rep = f7.boutons.filter(b => b.pp === 'reprendreEdl')[0];
+      if (!rep || rep.dis || rep.t !== 'Reprendre les positions de l\'état des lieux') ko.push('« ⋯ » de l\'avant-projet : ' + resumeM(f7));
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      if (!(await plusM(p, 'replacerTout', true)) || !(await apresLacher(p, 3))) ko.push('« Replacer toutes » sur l\'avant-projet : pas non compté');
+      const d8 = await plusM(p, 'reprendreEdl', true);
+      if (!d8 || d8.titre !== T_REP || d8.texte !== T_REP_TXT || JSON.stringify(d8.boutons) !== '["Annuler","Reprendre"]') ko.push('dialogue de « Reprendre » : ' + JSON.stringify(d8));
+      if (!(await apresLacher(p, 4))) ko.push('« Reprendre » : pas non compté');
+      const t8 = await toastsNotes(p), P8 = await plansDe(p), f8 = await etatM(p);
+      if (combien(t8, 'Étiquettes replacées sur le plan d\'avant-projet.') !== 1 || combien(t8, 'Positions de l\'état des lieux reprises sur le plan d\'avant-projet.') !== 1 || gels(t8).length) ko.push('toasts de l\'avant-projet : ' + JSON.stringify(t8));
+      if (P8 !== '(absent)' && P8.avp && (P8.avp.lab || P8.avp.bulle)) ko.push('après « Reprendre » : ' + JSON.stringify(P8));
+      if (f8.foyer !== 'plus') ko.push('focus après « Reprendre » : ' + f8.foyer);
+      await boutonM(p, 'plus'); await C.pause(p, 150);
+      const f9 = await etatM(p), rep9 = f9.boutons.filter(b => b.pp === 'reprendreEdl')[0];
+      if (!rep9 || !rep9.dis) ko.push('« Reprendre… » pas grisé ensuite : ' + resumeM(f9));
+      if (await toucherMarque(p, 'tx', 'X1')){
+        const fx = await etatM(p);
+        if (fx.etat !== 'À sa place du croquis · comme l\'état des lieux' || !fx.boutons.some(b => b.pp === 'commeEdl' && b.dis)) ko.push('X1 sur l\'avant-projet : ' + JSON.stringify([fx.etat, resumeM(fx)]));
+      } else ko.push('pas de texte X1 sur l\'avant-projet');
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m8 : bulle : « Bulle n : » et son observation (sans observation : « Bulle n »), son état ; « Replacer » grisé si elle est posée d\'office, sinon il la pose d\'office en un pas (grisé ensuite) ; ni puce ni « Comme l\'état des lieux » ; texte : « Texte : Texte fictif », « À sa place du croquis », « Replacer » grisé ; glissé au doigt, la feuille le suit : « Déplacé dans l\'aperçu » ; « Replacer » le remet à son point (e.decal ôté)', async () => {
+      await fermerApercu(p); await poserM(p); await ouvrirApercu(p);
+      const ko = [], M = await marques(p), b1 = marqueDe(M, 'bulle', 'm1'), b2 = marqueDe(M, 'bulle', 'm2');
+      if (!b1 || !b2) return [false, 'bulles ' + !!b1 + ', ' + !!b2];
+      await toucherMarque(p, 'bulle', 'm1');
+      const f1 = await etatM(p);
+      if (f1.titre !== 'Bulle ' + b1.num + ' : Anomalie fictive' || f1.nom !== f1.titre || f1.etat !== 'Posée d\'office' || resumeM(f1) !== 'ffermer, replacer(grisé) Replacer' || idM(f1) !== 'bulle:m1')
+        ko.push('bulle m1 : ' + JSON.stringify([f1.titre, f1.etat, resumeM(f1), idM(f1)]));
+      await toucherMarque(p, 'bulle', 'm2');
+      const f2 = await etatM(p);
+      if (f2.titre !== 'Bulle ' + b2.num || f2.etat !== 'Placée à la main' || resumeM(f2) !== 'ffermer, replacer Replacer' || idM(f2) !== 'bulle:m2') ko.push('bulle m2 : ' + JSON.stringify([f2.titre, f2.etat, resumeM(f2), idM(f2)]));
+      else {
+        await boutonM(p, 'replacer');
+        if (!(await apresLacher(p, 1))) ko.push('« Replacer » de la bulle : pas non compté');
+        const f3 = await etatM(p);
+        if (f3.etat !== 'Posée d\'office' || resumeM(f3) !== 'ffermer, replacer(grisé) Replacer' || idM(f3) !== 'bulle:m2') ko.push('bulle replacée : ' + JSON.stringify([f3.etat, resumeM(f3), idM(f3)]));
+      }
+      const tx = await toucherMarque(p, 'tx', 'X1'); if (!tx) return [false, ko.concat(['pas de texte']).join(' ; ')];
+      const f4 = await etatM(p);
+      if (f4.titre !== 'Texte : Texte fictif' || f4.etat !== 'À sa place du croquis' || resumeM(f4) !== 'ffermer, replacer(grisé) Replacer' || idM(f4) !== 'tx:X1') ko.push('texte : ' + JSON.stringify([f4.titre, f4.etat, resumeM(f4), idM(f4)]));
+      const pas0 = (await etatM(p)).pas, c = cibleDans(marqueDe(await marques(p), 'tx', 'X1'), [[15, 10], [-15, 10], [15, -10], [-15, -10], [25, 0], [-25, 0]]);
+      if (!c) return [false, ko.concat(['pas de cible pour le texte']).join(' ; ')];
+      await glisserVers(p, marqueDe(await marques(p), 'tx', 'X1'), c);
+      if (!(await apresLacher(p, pas0 + 1))) return [false, ko.concat(['glissé du texte non suivi']).join(' ; ')];
+      const f5 = await etatM(p);
+      if (f5.etat !== 'Déplacé dans l\'aperçu' || resumeM(f5) !== 'ffermer, replacer Replacer' || idM(f5) !== 'tx:X1') ko.push('texte déplacé : ' + JSON.stringify([f5.etat, resumeM(f5), idM(f5)]));
+      await boutonM(p, 'replacer');
+      if (!(await apresLacher(p, pas0 + 2))) ko.push('« Replacer » du texte : pas non compté');
+      const f6 = await etatM(p), dx = await labDe(p, 'X1');
+      if (f6.etat !== 'À sa place du croquis' || dx !== null || idM(f6) !== 'tx:X1') ko.push('texte replacé : ' + JSON.stringify([f6.etat, dx, idM(f6)]));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m9 : la feuille se ferme par un toucher dans le vide, par son « × » (focus sur la surcouche), par Échap (le dialogue de « ⋯ » d\'abord, focus sur « ⋯ » ; puis la feuille ; puis l\'aperçu), au changement de plan ; « ‹ › » : la feuille d\'un élément suit l\'entrée choisie, la liste et « ⋯ » restent ouvertes, le parcours n\'ouvre jamais la feuille', async () => {
+      await fermerApercu(p); await poserM(p, {projet: true, masque: true, paire: true}); await ouvrirApercu(p);
+      const ko = [], e0 = await etat(p), ouverte = f => f.vu && !!f.feuille, fermee = f => !f.vu && !f.feuille;
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      if (!ouverte(await etatM(p))) return [false, 'feuille pas ouverte'];
+      await toucher(p, vide(e0));
+      if (!fermee(await etatM(p))) ko.push('toucher dans le vide : feuille ouverte');
+      await toucherMarque(p, 'etiq', 'A'); await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const f2 = await etatM(p);
+      if (!fermee(f2) || !f2.surPP) ko.push('« × » : ' + JSON.stringify([f2.vu, f2.feuille, f2.foyer]));
+      await boutonM(p, 'plus'); await C.pause(p, 150); await boutonM(p, 'replacerTout');
+      if (!(await dialogueM(p))) ko.push('pas de dialogue');
+      await p.keyboard.press('Escape'); await C.pause(p, 300);
+      const f3 = await etatM(p), e3 = await etat(p);
+      if (await p.$('.vc .vc-modal') || !e3.ouvert || f3.foyer !== 'plus' || f3.pas !== 0) ko.push('Échap sur le dialogue : ' + JSON.stringify({ouvert: e3.ouvert, foyer: f3.foyer, pas: f3.pas}));
+      await toucherMarque(p, 'etiq', 'A');
+      await p.keyboard.press('Escape'); await C.pause(p, 300);
+      const f4 = await etatM(p), e4 = await etat(p);
+      if (!fermee(f4) || !e4.ouvert) ko.push('Échap sur la feuille : ' + JSON.stringify({vu: f4.vu, ouvert: e4.ouvert}));
+      await p.keyboard.press('Escape');
+      if (!(await attendreQue(p, () => !document.querySelector('.vc .vc-pp') && !window.__vcEd.etat.pp, null, 3000))) ko.push('second Échap : aperçu ouvert');
+      await C.pause(p, 300);
+      await ouvrirApercu(p);
+      for (const [quoi, ouvrir] of [['elem', () => toucherMarque(p, 'etiq', 'A')], ['plus', () => boutonM(p, 'plus')], ['masquees', () => boutonM(p, 'masquees')]]){
+        await ouvrir(); await C.pause(p, 150);
+        const fa = await etatM(p); if (!ouverte(fa) || fa.feuille.quoi !== quoi){ ko.push(quoi + ' : pas ouverte'); continue; }
+        await planM(p, (await etat(p)).pp.mode === 'edl' ? 'avp' : 'edl');
+        if (!fermee(await etatM(p))) ko.push(quoi + ' : ouverte après le changement de plan');
+      }
+      await planM(p, 'edl');
+      await boutonM(p, 'suiv'); await C.pause(p, 200);
+      const g1 = await etatM(p), c1 = await etat(p);
+      if (c1.pp.choix < 0 || !fermee(g1)) ko.push('« › » sans feuille : choix ' + c1.pp.choix + ', feuille ' + JSON.stringify(g1.feuille));
+      /* la feuille de A ouverte, « › » jusqu'à une entrée qui choisit un autre élément (six fois au plus) : à chaque pas, la feuille est
+         celle de l'élément choisi, son titre de sa sorte */
+      await toucherMarque(p, 'etiq', 'A');
+      const suivis = [];
+      for (let n = 0; n < 6; n++){
+        await boutonM(p, 'suiv'); await C.pause(p, 200);
+        const g = await etatM(p), ch = await p.evaluate(() => { const s = window.__vcEd.etat.pp, mq = s.choix >= 0 ? s.rel.marques[s.choix] : null; return mq ? mq.k + ':' + (mq.k === 'bulle' ? mq.cle : mq.id) : ''; });
+        const sorte = ch.split(':')[0], titre = {etiq: /^Étiquette : /, tx: /^Texte : /, bulle: /^Bulle/}[sorte];
+        suivis.push(ch);
+        if (!ouverte(g) || idM(g) !== ch || !titre || !titre.test(g.titre || '')){ ko.push('« › » suivi : ' + JSON.stringify([idM(g), ch, g.titre])); break; }
+        if (ch !== 'etiq:A') break;
+      }
+      if (!suivis.some(c => c !== 'etiq:A')) ko.push('« › » : toujours A (' + suivis.join(', ') + ')');
+      for (const quoi of ['plus', 'masquees']){
+        await boutonM(p, quoi); await C.pause(p, 150);
+        await boutonM(p, 'prec'); await C.pause(p, 200);
+        const g = await etatM(p);
+        if (!ouverte(g) || g.feuille.quoi !== quoi) ko.push('« ‹ » : ' + quoi + ' ' + JSON.stringify(g.feuille));
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m10 : pendant un calcul, ni la feuille (la puce, « × »), ni « Masquées (n) », ni « ⋯ » n\'agissent ; pendant un déplacement non plus (« Replacer », la puce, « × », « Masquées (n) », « ⋯ ») ; la réponse du dialogue de « ⋯ » n\'agit pas pendant un calcul, ni l\'aperçu fermé', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true, paire: true}); await ouvrirApercu(p);
+      const ko = [], clics = sels => p.evaluate(sels => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp, r = {calcul: s.calcul, geste: null};
+        sels.forEach(q => { const b = o.querySelector(q); if (b) b.click(); else r.manque = (r.manque || []).concat(q); });
+        r.feuille = s.feuille ? JSON.stringify(s.feuille) : null; return r; }, sels);
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      /* même tâche : « Replacer » (le calcul commence), puis la puce, « × », « Masquées (1) », « ⋯ » */
+      const r1 = await p.evaluate(() => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp, q = sel => o.querySelector(sel); if (!q('.vc-pp-feuille [data-pp="replacer"]')) return null;
+        q('.vc-pp-feuille [data-pp="replacer"]').click(); const calc = s.calcul;
+        ['.vc-pp-feuille [data-pp="onoff"]', '.vc-pp-feuille [data-pp="ffermer"]', '[data-pp="masquees"]', '[data-pp="plus"]'].forEach(sel => { const b = q(sel); if (b) b.click(); });
+        return {calc, feuille: JSON.stringify(s.feuille)}; });
+      if (!r1) return [false, 'pas de « Replacer »'];
+      const ok1 = await apresLacher(p, 1), f1 = await etatM(p), l1 = await labDe(p, 'A');
+      if (!r1.calc || r1.feuille !== '{"quoi":"elem","id":"etiq:A"}' || !ok1 || idM(f1) !== 'etiq:A' || !l1 || l1.off || l1.main || f1.pas !== 1) ko.push('pendant le calcul : ' + JSON.stringify({r1, pas: f1.pas, feuille: idM(f1), lab: l1}));
+      /* la feuille de P (placée à la main : « Replacer » et la puce actifs), pendant le glissé de l'étiquette de A : « Replacer », la puce,
+         « × », « Masquées (1) », « ⋯ » ; au lâcher, la feuille suit A (l'élément déplacé), P n'a pas bougé */
+      if (!(await toucherMarque(p, 'etiq', 'P'))) return [false, ko.concat(['pas d\'étiquette de P']).join(' ; ')];
+      const lP = await labDe(p, 'P'), mA = marqueDe(await marques(p), 'etiq', 'A'); if (!mA) return [false, ko.concat(['pas d\'étiquette de A (glissé)']).join(' ; ')];
+      const a = await pointDe(p, mA); let r2 = null;
+      await glisserEtapes(p, a, {x: a.x - 60, y: a.y + 40}, {entre: async k => { if (k === 6) r2 = await clics(['.vc-pp-feuille [data-pp="replacer"]', '.vc-pp-feuille [data-pp="onoff"]', '.vc-pp-feuille [data-pp="ffermer"]', '[data-pp="masquees"]', '[data-pp="plus"]']); }});
+      const ok2 = await apresLacher(p, 2), f2 = await etatM(p), l2 = await labDe(p, 'P');
+      if (!r2 || r2.manque || r2.feuille !== '{"quoi":"elem","id":"etiq:P"}' || !ok2 || f2.pas !== 2 || idM(f2) !== 'etiq:A' || f2.masquees.exp !== 'false' || f2.plus.exp !== 'false'
+        || jsTri(l2) !== jsTri(lP) || !marqueDe(await marques(p), 'etiq', 'P')) ko.push('pendant le glissé : ' + JSON.stringify({r2, pas: f2.pas, feuille: f2.feuille, labP: l2}));
+      /* dialogue de « Replacer toutes » : « Annuler » de l'aperçu (un calcul), puis « Replacer » du dialogue, dans la même tâche */
+      await boutonM(p, 'plus'); await C.pause(p, 150); await boutonM(p, 'replacerTout');
+      if (!(await dialogueM(p))) ko.push('pas de dialogue (1)');
+      else {
+        await p.evaluate(() => { document.querySelector('.vc .vc-pp [data-pp="annuler"]').click(); document.querySelector('.vc .vc-modal [data-r="1"]').click(); });
+        const ok3 = await apresLacher(p, 1); await C.pause(p, 300); await attendre(p);
+        const f3 = await etatM(p), lB = await labDe(p, 'B');
+        if (!ok3 || f3.pas !== 1 || lB !== null) ko.push('réponse pendant un calcul : ' + JSON.stringify({pas: f3.pas, labB: lB}));
+      }
+      /* dialogue de « Replacer toutes » : l'aperçu fermé, puis « Replacer » du dialogue */
+      await boutonM(p, 'plus'); await C.pause(p, 150); await boutonM(p, 'replacerTout');
+      if (!(await dialogueM(p))) ko.push('pas de dialogue (2)');
+      else {
+        const j0 = await docJ(p);
+        await p.evaluate(() => { document.querySelector('.vc .vc-pp [data-pp="fermer"]').click(); document.querySelector('.vc .vc-modal [data-r="1"]').click(); });
+        await C.pause(p, 500);
+        const r4 = await p.evaluate(() => ({pp: !!window.__vcEd.etat.pp, modal: !!document.querySelector('.vc .vc-modal')}));
+        if (r4.pp || r4.modal || await docJ(p) !== j0) ko.push('réponse l\'aperçu fermé : ' + JSON.stringify(r4) + ', dossier ' + (await docJ(p) === j0 ? 'inchangé' : 'changé'));
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('m11 : Tab : barre du haut, puis la feuille (« × », ses boutons), puis la barre du bas, et Maj+Tab à l\'envers ; Entrée sur la puce : le focus y reste après le calcul (deux fois) ; sur « Replacer » d\'une bulle, qui devient grisé : il va au « × » ; Échap dans la liste ou dans « ⋯ » : la feuille se ferme, le focus revient à « Masquées (n) » ou à « ⋯ »', async () => {
+      await fermerApercu(p); await poserM(p, {masque: true}); await ouvrirApercu(p);
+      const ko = [], foyer = () => p.evaluate(() => window.__ppT.foyer());
+      if (!(await toucherMarque(p, 'etiq', 'A'))) return [false, 'pas d\'étiquette de A'];
+      await p.evaluate(() => document.querySelector('.vc .vc-pp [data-pp="pdf"]').focus());
+      const vus = [];
+      for (let k = 0; k < 4; k++){ await p.keyboard.press('Tab'); vus.push(await foyer()); }
+      for (let k = 0; k < 4; k++){ await p.keyboard.press('Shift+Tab'); vus.push(await foyer()); }
+      if (vus.join(' ') !== 'ffermer replacer onoff/A zoom/1 onoff/A replacer ffermer pdf') ko.push('Tab : ' + vus.join(' '));
+      await p.evaluate(() => document.querySelector('.vc .vc-pp-feuille [data-pp="onoff"]').focus());
+      await p.keyboard.press('Enter'); const ok1 = await apresLacher(p, 1), v1 = await foyer();
+      await p.keyboard.press('Enter'); const ok2 = await apresLacher(p, 2), v2 = await foyer();
+      if (!ok1 || !ok2 || v1 !== 'onoff/A' || v2 !== 'onoff/A') ko.push('Entrée sur la puce : ' + [ok1, ok2, v1, v2].join(', '));
+      if (await toucherMarque(p, 'bulle', 'm2')){
+        await p.evaluate(() => { const b = document.querySelector('.vc .vc-pp-feuille [data-pp="replacer"]'); if (b) b.focus(); });
+        await p.keyboard.press('Enter'); const ok3 = await apresLacher(p, 3), v3 = await foyer();
+        if (!ok3 || v3 !== 'ffermer') ko.push('« Replacer » grisé : ' + [ok3, v3].join(', '));
+      } else ko.push('pas de bulle m2');
+      for (const quoi of ['masquees', 'plus']){
+        await p.evaluate(q => document.querySelector('.vc .vc-pp [data-pp="' + q + '"]').focus(), quoi);
+        await p.keyboard.press('Enter'); await C.pause(p, 200);
+        const a = await etatM(p);
+        await p.keyboard.press('Escape'); await C.pause(p, 200);
+        const b = await etatM(p), e = await etat(p);
+        if (!a.vu || a.foyer !== 'ffermer' || b.vu || b.feuille || b.foyer !== quoi || !e.ouvert) ko.push(quoi + ' : ouvert ' + a.vu + ' (focus ' + a.foyer + '), Échap : ' + JSON.stringify({vu: b.vu, focus: b.foyer, apercu: e.ouvert}));
+      }
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    erreurs(A, 'm12 : feuille');
+  } finally { await A.fermer(); }
+}
+/* ---------- n : place de la feuille (m173 ; A7, A8 ; M5 de la relecture de m172) ---------- */
+/* dessins de n, à 1/200, plan non tourné : N1 et N2, deux regards sans étiquette aux coins, fixent l'étendue du dessin, donc la place du plan
+   sur la page (x : 109,5 mm + 5 mm par mètre ; y : 103 mm - 5 mm par mètre). o.t : T, étiquette placée à la main en haut, près du milieu
+   (M5) ; o.paires : P et Q au centre de la page, R et U plus bas à droite, deux paires d'étiquettes qui se recouvrent (les deux entrées
+   de « ‹ › ») ; o.l : L, étiquette placée à la main loin à gauche de son regard, dont la place d'office tombe en haut, près du milieu ;
+   o.x : X, étiquette un peu au-dessus du centre de la page, à gauche ; o.e : E, étiquette au centre, son regard à o.e mètres (o.et : son
+   texte) ; o.m : M, étiquette masquée ; o.el : ces éléments à la place des précédents (n12) */
+const elN = o => [Rg('N1', -20, -12), Rg('N2', 20, 12)].concat(
+  o.t ? [Rg('T', 7, 5.5, 'Regard fictif T', {dx: 0, dy: 1.5})] : [],
+  o.paires ? [Rg('P', 7.6, -1.5, 'Regard fictif P', {dx: 0, dy: 1.5}), Rg('Q', 8, -1.5, 'Regard fictif Q', {dx: 0, dy: 1.5}),
+    Rg('R', 18, -9, 'Regard fictif R', {dx: 0, dy: 1.5}), Rg('U', 18.4, -9, 'Regard fictif U', {dx: 0, dy: 1.5})] : [],
+  o.l ? [Rg('L', 12, 8, 'Regard fictif L', {dx: -16, dy: 0})] : [],
+  o.x ? [Rg('X', 4.16, -0.3, 'Regard fictif X', {dx: 0, dy: 1.5})] : [],
+  o.e != null ? [Rg('E', 7.8, o.e, o.et || 'Regard fictif E', {dx: 0, dy: 1.5})] : [],
+  o.m ? [Rg('M', -10, 5, 'Regard fictif M')] : []);
+async function poserN(p, o){
+  await C.injecter(p, {el: o.el || elN(o), anomManu: [], echelle: 200, mode: 'edl'});
+  await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rot = 0; S.vue.rot = 0; delete S.doc.plans; ed.synchroniser(); ed.redessiner(); });
+  await C.pause(p, 300);
+}
+/* mesure de n, dans le repère de la zone (px CSS) : taille de la zone (w, h), vue (z, k, ox, oy), parcours (iListe), feuille (id : celui
+   de l'élément, sinon 'masquees' ou 'plus' ; classes gauche et bas ; rectangle F ; vu), l'élément de la feuille (côté de m172, g0 ; boîte B :
+   celle de l'entrée parcourue qui contient sa marque, sinon celle de sa marque), son recouvrement par la feuille (aire, px²) et, pour
+   chacun des quatre coins, dans l'ordre de placeFeuille (en haut du côté g0, en haut de l'autre côté, en bas du côté g0, en bas de l'autre),
+   son rectangle r et l'aire a qu'il couvrirait */
+const mesureN = p => p.evaluate(() => {
+  const s = window.__vcEd.etat.pp, o = document.querySelector('.vc .vc-pp'), zr = o.querySelector('.vc-pp-zone').getBoundingClientRect(), fe = o.querySelector('.vc-pp-feuille');
+  const w = zr.width, h = zr.height, r = fe.getBoundingClientRect(), f = s.feuille, M = s.rel.marques, Fm = s.chev.formes;
+  const F = {x0: r.left - zr.left, y0: r.top - zr.top, x1: r.right - zr.left, y1: r.bottom - zr.top};
+  let i = -1; if (f && f.quoi === 'elem') M.forEach((m, j) => { if (i < 0 && m.page === 1 && m.k + ':' + (m.k === 'bulle' ? m.cle : m.id) === f.id) i = j; });
+  const bornes = ids => { let b = null; ids.forEach(j => (Fm[j] || []).forEach(g => { const q = g.c ? [g.c[0] - g.c[2], g.c[1] - g.c[2], g.c[0] + g.c[2], g.c[1] + g.c[2]] : g.b;
+    b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q.slice(); })); return b; };
+  const paire = i < 0 || s.iListe < 0 ? null : s.chev.paires.filter(q => q.a === i || q.b === i)[0], bm = i < 0 ? null : bornes(paire ? [paire.a, paire.b] : [i]);
+  const B = bm ? {x0: s.ox + bm[0] * s.k, y0: s.oy + bm[1] * s.k, x1: s.ox + bm[2] * s.k, y1: s.oy + bm[3] * s.k} : null;
+  const aire = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  const g0 = i >= 0 && M[i].cx != null ? s.ox + M[i].cx * s.k > w / 2 : null;
+  const coin = (g, bas) => { const x0 = g ? 8 : w - 8 - r.width, y0 = bas ? h - 8 - r.height : 8; return {x0, y0, x1: x0 + r.width, y1: y0 + r.height}; };
+  const Cn = B && g0 != null ? [[g0, false], [!g0, false], [g0, true], [!g0, true]].map(([g, b]) => ({g, b, r: coin(g, b), a: aire(coin(g, b), B)})) : null;
+  return {w, h, z: s.z, k: s.k, ox: s.ox, oy: s.oy, iListe: s.iListe, id: f ? (f.quoi === 'elem' ? f.id : f.quoi) : null,
+    gauche: fe.classList.contains('gauche'), bas: fe.classList.contains('bas'), vu: !fe.hidden, F, g0, B, recouvre: B && !fe.hidden ? aire(F, B) : null, C: Cn};
+});
+/* n3 : la vue que « ‹ › » pose avant le glissement de m173 (× 2, centrée sur la boîte de l'entrée parcourue, aux bornes d'A8 près), la
+   boîte de l'entrée vue ainsi (px), le côté de m172, les glissements que la vue permet (lim) et ce que VCroquis.placeFeuille rend pour eux ;
+   les aires que les quatre coins couvriraient dans cette vue */
+const attenduN = p => p.evaluate(() => {
+  const s = window.__vcEd.etat.pp, o = document.querySelector('.vc .vc-pp'), zr = o.querySelector('.vc-pp-zone').getBoundingClientRect(), fr = o.querySelector('.vc-pp-feuille').getBoundingClientRect();
+  const w = zr.width, h = zr.height, M = s.rel.marques, Fm = s.chev.formes, i = s.choix, k = s.k;
+  if (i < 0 || s.iListe < 0) return null;
+  const q = s.chev.paires.filter(x => x.a === i || x.b === i)[0];
+  let b = null; (q ? [q.a, q.b] : [i]).forEach(j => (Fm[j] || []).forEach(g => { const r = g.c ? [g.c[0] - g.c[2], g.c[1] - g.c[2], g.c[0] + g.c[2], g.c[1] + g.c[2]] : g.b;
+    b = b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : r.slice(); }));
+  const cl = (v, a, z) => Math.max(a, Math.min(z, v)), cx = cl((b[0] + b[2]) / 2, 0, 297), cy = cl((b[1] + b[3]) / 2, 0, 210), ox0 = w / 2 - cx * k, oy0 = h / 2 - cy * k;
+  const B = {x0: ox0 + b[0] * k, y0: oy0 + b[1] * k, x1: ox0 + b[2] * k, y1: oy0 + b[3] * k}, g0 = ox0 + M[i].cx * k > w / 2, fw = fr.width, fh = fr.height;
+  const lim = {dx0: w / 2 - ox0 - 297 * k, dx1: w / 2 - ox0, dy0: h / 2 - oy0 - 210 * k, dy1: h / 2 - oy0};
+  const aires = [[g0, false], [!g0, false], [g0, true], [!g0, true]].map(([g, bas]) => { const x0 = g ? 8 : w - 8 - fw, y0 = bas ? h - 8 - fh : 8;
+    return Math.max(0, Math.min(x0 + fw, B.x1) - Math.max(x0, B.x0)) * Math.max(0, Math.min(y0 + fh, B.y1) - Math.max(y0, B.y0)); });
+  if (typeof window.VCroquis.placeFeuille !== 'function') return {erreur: 'VCroquis.placeFeuille absente', aires};
+  return {ox0, oy0, r: window.VCroquis.placeFeuille(B, w, h, fw, fh, g0, lim), aires};
+});
+const fN = v => typeof v === 'number' ? v.toFixed(1) : String(v);
+const boiteN = b => b ? '[' + [b.x0, b.y0, b.x1, b.y1].map(fN).join(',') + ']' : 'aucune';
+const resumeN = m => m.id + ', z ' + fN(m.z) + ', feuille ' + (m.vu ? (m.bas ? 'en bas' : 'en haut') + (m.gauche ? ' à gauche ' : ' à droite ') + boiteN(m.F) : 'cachée')
+  + ', élément ' + boiteN(m.B) + ', recouvrement ' + fN(m.recouvre);
+const vueN = m => [m.z, m.ox, m.oy].map(fN).join(',');
+const airesN = m => m.C ? m.C.map(c => fN(c.a)).join('/') : 'aucune';
+/* pas de l'aperçu (S.pp.pas : actions écrites depuis l'ouverture, moins celles annulées) */
+const nbPasN = p => p.evaluate(() => window.__vcEd.etat.pp.pas);
+/* toucher de n au centre de la marque (k, id), repris comme toucherMarque jusqu'à ce que la marque soit choisie, mais sans fermer d'abord
+   la feuille : celle que le toucher ouvre peut couvrir le point, et le clic que le navigateur envoie après le toucher tombe alors sur elle
+   (m173, C1 de sa relecture : la garde de la feuille l'écarte ; n11). souris : un clic de souris à la place du toucher (son clic va à la
+   zone, sous le bouton pressé, jamais à la feuille ouverte entre-temps) */
+async function toucherDe(p, k, id, souris){
+  const m = marqueDe(await marques(p), k, id); if (!m) return null;
+  const q = await pointDe(p, m), cle = k + ':' + id;
+  for (let n = 0; n < 3; n++){
+    if (souris){ await p.mouse.click(q.x, q.y); await C.pause(p, 450); } else await toucher(p, q);
+    const c = await p.evaluate(() => { const s = window.__vcEd.etat.pp, mq = s.choix >= 0 ? s.rel.marques[s.choix] : null; return mq ? mq.k + ':' + (mq.k === 'bulle' ? mq.cle : mq.id) : ''; });
+    if (c === cle) break;
+  }
+  return m;
+}
+/* l'élément visible : la feuille montrée ne le recouvre pas, et il est dans la zone */
+const libreN = m => !!m.B && m.vu && m.recouvre === 0 && m.B.x0 >= -1e-6 && m.B.y0 >= -1e-6 && m.B.x1 <= m.w + 1e-6 && m.B.y1 <= m.h + 1e-6;
+/* m173 : les messages de la garde de la feuille (un appui refusé sur la feuille qui vient de s'ouvrir ou de bouger sous le doigt ou sous
+   le pointeur), et ceux d'une liste de messages */
+const MSG_DOIGT_N = 'La feuille vient de se placer sous le doigt : touchez-la de nouveau pour vous en servir.';
+const MSG_POINTEUR_N = 'La feuille vient de se placer sous le pointeur : cliquez de nouveau pour vous en servir.';
+const gardeN = L => L.filter(t => t === MSG_DOIGT_N || t === MSG_POINTEUR_N);
+async function coinsFeuille(){
+  const A = await croquisNeuf(), p = A.p;
+  const taille = async (w, h) => { await p.setViewportSize({width: w, height: h}); await C.pause(p, 450); };
+  /* dessin posé, aperçu ouvert dans une fenêtre w × h ; 600 × 500 par défaut : zone de 600 × 284 px, page à 1,24 px/mm à × 1, feuille
+     d'étiquette de 340 × 146 px ; les coins de gauche et de droite se recouvrent de 252 à 348 px, ceux du haut et du bas de 130 à 154 px */
+  const ouvrirN = async (o, w, h) => { await fermerApercu(p); await taille(w || 600, h || 500); await poserN(p, o); await ouvrirApercu(p); };
+  const zoomN = async z => { await boutonM(p, 'zoom', z); await attendreQue(p, z => window.__vcEd.etat.pp.z === z, z); await attendre(p); await C.pause(p, 450); };
+  const pasN = async b => { await boutonM(p, b); await attendre(p); await C.pause(p, 150); };
+  try {
+    await controle('n1 : M5 de la relecture de m172 (fenêtre de 600 × 500) : après un toucher sur l\'étiquette T, en haut près du milieu, puis à chaque « › » ou « ‹ » (deux entrées, en boucle), la feuille ne recouvre jamais son élément (l\'entrée parcourue entière), qui reste dans la zone', async () => {
+      await ouvrirN({t: true, paires: true});
+      if (!(await toucherMarque(p, 'etiq', 'T'))) return [false, 'pas d\'étiquette de T'];
+      const ko = [], vus = [];
+      const lire = async quoi => { const m = await mesureN(p); if (!libreN(m)) ko.push(quoi + ' : ' + resumeN(m)); else vus.push(quoi + ' ' + m.id); };
+      await lire('toucher');
+      for (const [b, quoi] of [['suiv', '›'], ['suiv', '› ›'], ['suiv', '› › ›'], ['prec', '‹']]){ await pasN(b); await lire(quoi); }
+      return [!ko.length, ko.length ? ko.join(' ; ') : vus.join(', ')];
+    });
+    await controle('n2 : toucher sur T (en haut, près du milieu ; les deux coins du haut le recouvrent) : la feuille en bas (classe bas), du côté de la règle de m172, hors de T, sans glissement (z, ox et oy inchangés), et le toucher n\'écrit rien ; de même à × 2', async () => {
+      await ouvrirN({t: true});
+      const ko = [];
+      for (const z of [1, 2]){
+        if (z === 2) await zoomN(2);
+        const e0 = await etat(p);
+        if (!(await toucherMarque(p, 'etiq', 'T'))) return [false, ko.concat(['pas d\'étiquette de T à × ' + z]).join(' ; ')];
+        const m = await mesureN(p);
+        if (!m.C || !(m.C[0].a > 0) || !(m.C[1].a > 0) || m.C[2].a !== 0) ko.push('× ' + z + ' : cas mal construit, aires ' + airesN(m));
+        else if (m.id !== 'etiq:T' || !m.bas || m.gauche !== m.g0 || !libreN(m) || m.z !== e0.pp.z || m.ox !== e0.pp.ox || m.oy !== e0.pp.oy)
+          ko.push('× ' + z + ' : ' + resumeN(m) + ', côté de m172 ' + (m.g0 ? 'gauche' : 'droite') + ', vue ' + vueN(m) + ' (avant ' + vueN(e0.pp) + ')');
+        /* le clic qui suit le toucher tombe hors de la feuille : il ne presse aucun de ses boutons (avant m173, « Replacer », sous T) */
+        const n = await nbPasN(p); if (n !== 0) ko.push('× ' + z + ' : ' + n + ' pas écrit par le toucher');
+      }
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('n3 : « › » puis « ‹ » (× 2, l\'entrée centrée dans la zone, sous les quatre coins) : la vue glisse de ce que rend VCroquis.placeFeuille pour la vue centrée sur l\'entrée, la feuille au coin rendu ; l\'entrée visible ; le centre de la zone reste sur la page', async () => {
+      await ouvrirN({t: true, paires: true});
+      if (!(await toucherMarque(p, 'etiq', 'T'))) return [false, 'pas d\'étiquette de T'];
+      const ko = [], vus = [];
+      for (const [b, quoi] of [['suiv', '›'], ['prec', '‹']]){
+        await pasN(b);
+        const m = await mesureN(p), x = await attenduN(p);
+        if (!x){ ko.push(quoi + ' : pas d\'entrée parcourue'); continue; }
+        if (!x.aires.every(a => a > 0)){ ko.push(quoi + ' : cas mal construit, aires ' + x.aires.map(fN).join('/')); continue; }
+        if (x.erreur){ ko.push(quoi + ' : ' + x.erreur + ' ; ' + resumeN(m)); continue; }
+        const c = {x: (m.w / 2 - m.ox) / m.k, y: (m.h / 2 - m.oy) / m.k}, r = x.r;
+        if (!r || !(r.dx || r.dy) || Math.abs(m.ox - (x.ox0 + r.dx)) > 1e-6 || Math.abs(m.oy - (x.oy0 + r.dy)) > 1e-6 || m.gauche !== r.gauche || m.bas !== r.bas
+          || !libreN(m) || m.z !== 2 || c.x < -1e-6 || c.x > 297 + 1e-6 || c.y < -1e-6 || c.y > 210 + 1e-6)
+          ko.push(quoi + ' : ' + resumeN(m) + ' ; rendu ' + JSON.stringify(r) + ' depuis la vue ' + fN(x.ox0) + ',' + fN(x.oy0) + ' ; vue ' + vueN(m));
+        else vus.push(quoi + ' : glissement ' + fN(r.dx) + ', ' + fN(r.dy) + (r.bas ? ', en bas' : ', en haut') + (r.gauche ? ' à gauche' : ' à droite'));
+      }
+      return [!ko.length, ko.length ? ko.join(' ; ') : vus.join(' ; ')];
+    });
+    await controle('n4 : à × 1, l\'étiquette E au centre, plus haute que basse sur la limite des coins du bas (aucun coin libre) : un toucher en son centre ouvre la feuille au coin qui la recouvre le moins (en bas), sans glissement, et n\'écrit rien ; de même à la fin des calculs de « Masquée » puis de « Annuler » (E reprend sa place ; la vue à × 1 ne glisse pas)', async () => {
+      /* E posée d'abord à 0,2 m, puis placée d'après la mesure : le quart de sa hauteur sous le haut des coins du bas (h - 8 - fh). La
+         mesure ouvre sa feuille d'un clic de souris, dont le clic va à la zone : elle ne dépend pas de la garde de la feuille (C1 de
+         la relecture de m173) */
+      await ouvrirN({e: 0.2});
+      if (!(await toucherDe(p, 'etiq', 'E', true))) return [false, 'pas d\'étiquette de E'];
+      const m0 = await mesureN(p); if (!m0.B) return [false, 'pas de boîte pour E : ' + resumeN(m0)];
+      const lim = m0.h - 8 - (m0.F.y1 - m0.F.y0), ey = 0.2 - (lim + (m0.B.y1 - m0.B.y0) / 4 - m0.B.y1) / m0.k / 5;
+      await ouvrirN({e: ey});
+      const e0 = await etat(p), ko = [];
+      /* toucher au centre de E, à 0,8 px au-dessus de la feuille qui s'ouvre en bas (n11 éprouve le clic qui tombe sur la feuille) */
+      if (!(await toucherDe(p, 'etiq', 'E'))) return [false, 'pas d\'étiquette de E (' + fN(ey) + ' m)'];
+      const verifier = (m, quoi) => {
+        if (!m.C || !m.C.every(c => c.a > 0) || !(m.C[2].a < m.C[0].a - 1e-6)){ ko.push(quoi + ' : cas mal construit, aires ' + airesN(m)); return; }
+        let j = 0; m.C.forEach((c, n) => { if (c.a < m.C[j].a - 1e-6) j = n; });
+        const c = m.C[j], ici = Math.abs(m.F.x0 - c.r.x0) < 0.5 && Math.abs(m.F.y0 - c.r.y0) < 0.5;
+        if (m.id !== 'etiq:E' || m.bas !== c.b || m.gauche !== c.g || !ici || m.z !== 1 || m.ox !== e0.pp.ox || m.oy !== e0.pp.oy)
+          ko.push(quoi + ' : ' + resumeN(m) + ' ; attendu ' + (c.b ? 'en bas' : 'en haut') + (c.g ? ' à gauche' : ' à droite') + ' (aires ' + airesN(m) + ') ; vue ' + vueN(m) + ' (avant ' + vueN(e0.pp) + ')');
+      };
+      verifier(await mesureN(p), 'toucher');
+      const n0 = await nbPasN(p); if (n0 !== 0) ko.push(n0 + ' pas écrit par le toucher');
+      /* « Masquée » : la feuille reste ouverte, sans marque à placer ; « Annuler » rend E à sa place (« Affichée » la replacerait d'office) */
+      for (const [b, v, n] of [['onoff', 'E', 1], ['annuler', undefined, 0]]){
+        await boutonM(p, b, v);
+        if (!(await apresLacher(p, n))) return [false, ko.concat(['pas ' + n + ' non atteint après « ' + b + ' »']).join(' ; ')];
+        await C.pause(p, 150);
+      }
+      verifier(await mesureN(p), '« Masquée » puis « Annuler »');
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('n5 : rien pendant un geste ni après une puce de zoom : la feuille de X, ouverte à × 4 en haut à droite, X à sa gauche, y reste quand X passe dessous (glissé au doigt, pince, molette, « × 2 ») et la vue est celle du seul geste ; double toucher dans le vide : la feuille fermée au premier toucher (m172), la page à × 1 ; passe aussi avant m173', async () => {
+      await ouvrirN({x: true});
+      const ko = [];
+      /* départ : × 4 depuis « Page », X touché : la feuille en haut à droite, X libre */
+      const depart = async () => {
+        await zoomN(1); await zoomN(4);
+        if (!(await toucherMarque(p, 'etiq', 'X'))) return null;
+        const m = await mesureN(p); if (m.id === 'etiq:X' && !m.bas && !m.gauche && m.recouvre === 0) return m;
+        ko.push('départ : ' + resumeN(m)); return null;
+      };
+      /* point de la page (mm) sous le point (x, y) de la zone ; sous les doigts ou la souris, il est gardé à 0,15 mm près (les coordonnées
+         des évènements peuvent être arrondies au pixel) */
+      const sous = (m, x, y) => ({x: (x - m.ox) / m.k, y: (y - m.oy) / m.k});
+      const fixe = (m0, m1, x, y) => { const a = sous(m0, x, y), b = sous(m1, x, y); return Math.hypot(a.x - b.x, a.y - b.y); };
+      const gestes = [
+        ['glissé au doigt de 60 px vers la droite', async (m, e) => glisserDoigt(p, dansZone(e, 430, 230), dansZone(e, 490, 230)),
+          (m0, m1) => Math.abs(m1.ox - m0.ox - 60) < 1.5 && Math.abs(m1.oy - m0.oy) < 1.5 && m1.z === 4],
+        ['pince (× 4 vers × 2 autour de 360, 170)', async (m, e) => pincer(p, dansZone(e, 360, 170), 120, 60), (m0, m1) => fixe(m0, m1, 360, 170) < 0.15 && m1.z < 3],
+        ['molette (vers × 2 en 360, 170)', async (m, e) => { const c = dansZone(e, 360, 170); await p.mouse.move(c.x, c.y); await p.mouse.wheel(0, 385); await C.pause(p, 300); },
+          (m0, m1) => fixe(m0, m1, 360, 170) < 0.15 && m1.z < 3],
+        ['« × 2 »', async () => { await boutonM(p, 'zoom', 2); await attendreQue(p, () => window.__vcEd.etat.pp.z === 2); },
+          (m0, m1) => fixe(m0, m1, m0.w / 2, m0.h / 2) < 1e-6 && m1.z === 2]];
+      for (const [quoi, faire, vue] of gestes){
+        const m0 = await depart(); if (!m0){ ko.push(quoi + ' : départ manqué'); continue; }
+        await faire(m0, await etat(p)); await attendre(p); await C.pause(p, 200);
+        const m1 = await mesureN(p);
+        if (m1.id !== 'etiq:X' || m1.bas || m1.gauche || !(m1.recouvre > 0) || !vue(m0, m1)) ko.push(quoi + ' : ' + resumeN(m1) + ', vue ' + vueN(m1) + ' (avant ' + vueN(m0) + ')');
+      }
+      const m0 = await depart();
+      if (!m0) ko.push('double toucher : départ manqué');
+      else {
+        const e = await etat(p), q = dansZone(e, 430, 230);
+        await toucher(p, q, 80); await toucher(p, q); await attendre(p);
+        const m1 = await mesureN(p), e1 = await etat(p);
+        if (m1.id !== null || m1.vu || m1.z !== 1 || !centree(e1)) ko.push('double toucher dans le vide : ' + resumeN(m1) + ', vue ' + vueN(m1));
+      }
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('n6 : « Replacer » de l\'étiquette L, placée à la main loin à gauche de son regard : sa place d\'office tombe sous la feuille ouverte (en haut à droite) ; à la fin du calcul, la feuille change de coin (ou la vue glisse) et L reste visible', async () => {
+      await ouvrirN({l: true});
+      if (!(await toucherMarque(p, 'etiq', 'L'))) return [false, 'pas d\'étiquette de L'];
+      const m0 = await mesureN(p); if (!libreN(m0)) return [false, 'départ : ' + resumeN(m0)];
+      await boutonM(p, 'replacer');
+      if (!(await apresLacher(p, 1))) return [false, 'pas non compté'];
+      await C.pause(p, 150);
+      const m1 = await mesureN(p);
+      const sous = m1.B ? Math.max(0, Math.min(m0.F.x1, m1.B.x1) - Math.max(m0.F.x0, m1.B.x0)) * Math.max(0, Math.min(m0.F.y1, m1.B.y1) - Math.max(m0.F.y0, m1.B.y0)) : 0;
+      const bouge = m1.gauche !== m0.gauche || m1.bas !== m0.bas || m1.ox !== m0.ox || m1.oy !== m0.oy;
+      return [m1.id === 'etiq:L' && sous > 0 && bouge && libreN(m1), 'avant : ' + resumeN(m0) + ' ; après : ' + resumeN(m1) + ', vue ' + vueN(m1) + ' ; place d\'office sous la feuille d\'avant : ' + fN(sous) + ' px²'];
+    });
+    await controle('n7 : la liste de « Masquées (n) » et les actions de « ⋯ » restent en haut à droite (ni gauche ni bas), ouvertes après une feuille d\'élément ; passe aussi avant m173', async () => {
+      await ouvrirN({t: true, m: true});
+      if (!(await toucherMarque(p, 'etiq', 'T'))) return [false, 'pas d\'étiquette de T'];
+      const m0 = await mesureN(p), ko = [], vus = ['T ' + (m0.bas ? 'en bas' : 'en haut') + (m0.gauche ? ' à gauche' : ' à droite')];
+      for (const q of ['plus', 'masquees']){
+        await boutonM(p, q); await C.pause(p, 200);
+        const m = await mesureN(p);
+        if (m.id !== q || !m.vu || m.gauche || m.bas || Math.abs(m.F.x1 - (m.w - 8)) > 0.5 || Math.abs(m.F.y0 - 8) > 0.5) ko.push(q + ' : ' + resumeN(m) + ', zone ' + fN(m.w));
+        else vus.push(q + ' en haut à droite');
+      }
+      return [!ko.length, ko.length ? ko.join(' ; ') : vus.join(', ')];
+    });
+    await controle('n8 : fenêtre de 1280 × 800 ramenée à 600 × 500, la feuille ouverte : celle de T (× 1, après un toucher), puis celle de l\'entrée P-Q (× 2, après « › ») dégagent leur élément, z gardé', async () => {
+      await ouvrirN({t: true, paires: true}, 1280, 800);
+      const ko = [], vus = [];
+      for (const quoi of ['T', '›']){
+        if (quoi === 'T'){ if (!(await toucherMarque(p, 'etiq', 'T'))) return [false, 'pas d\'étiquette de T']; }
+        else { await taille(1280, 800); await attendre(p); await pasN('suiv'); }
+        const m0 = await mesureN(p);
+        if (m0.w < 1000 || !libreN(m0)){ ko.push(quoi + ' à 1280 × 800 : ' + resumeN(m0) + ', zone ' + fN(m0.w)); continue; }
+        await taille(600, 500); await attendre(p); await C.pause(p, 200);
+        const m1 = await mesureN(p);
+        if (m1.w > 620 || !libreN(m1) || m1.z !== m0.z) ko.push(quoi + ' à 600 × 500 : ' + resumeN(m1) + ', zone ' + fN(m1.w));
+        else vus.push(quoi + ' : ' + resumeN(m1));
+      }
+      await taille(600, 500);
+      return [!ko.length, ko.length ? ko.join(' ; ') : vus.join(' ; ')];
+    });
+    await controle('n9 : double toucher à × 2 au centre de Q, Q au centre de la zone (aucun coin libre) : le premier toucher ouvre sa feuille au coin qui le recouvre le moins (sous le doigt), sans glissement ; le second, sur la feuille, garde le choix et la feuille, la vue inchangée, rien d\'écrit ; passe aussi avant m173 (le point n\'est sur aucun bouton de la feuille)', async () => {
+      await ouvrirN({paires: true});
+      await zoomN(2);
+      const e0 = await etat(p), q = marqueDe(await marques(p), 'etiq', 'Q'); if (!q) return [false, 'pas d\'étiquette de Q'];
+      /* au centre de Q (P, qu'elle recouvre, a un indice plus petit) : la feuille, qui s'ouvre en haut, le couvre, hors de ses boutons ; le
+         clic du premier toucher et le second toucher tombent sur elle (n11 : sur un bouton) */
+      const pt = await pointDe(p, q);
+      await toucher(p, pt, 80); await toucher(p, pt); await attendre(p);
+      const m = await mesureN(p), e1 = await etat(p), n = await nbPasN(p);
+      let j = 0; if (m.C) m.C.forEach((c, i) => { if (c.a < m.C[j].a - 1e-6) j = i; });
+      const bon = !!m.C && m.C.every(c => c.a > 0) && m.id === 'etiq:Q' && e1.pp.choix === q.i && m.vu && m.bas === m.C[j].b && m.gauche === m.C[j].g
+        && m.z === 2 && m.ox === e0.pp.ox && m.oy === e0.pp.oy && n === 0;
+      /* le cas n'éprouve la garde que si la feuille couvre le point touché */
+      const sous = m.vu && m.F.x0 <= pt.x - e1.zone.l && pt.x - e1.zone.l <= m.F.x1 && m.F.y0 <= pt.y - e1.zone.t && pt.y - e1.zone.t <= m.F.y1;
+      return [bon && sous, (sous ? '' : 'cas mal construit (point touché hors de la feuille) ; ') + resumeN(m) + ', ' + n + ' pas, choix ' + e1.pp.choix + ' (Q : ' + q.i + '), aires ' + airesN(m) + ', vue ' + vueN(m) + ' (avant ' + vueN(e0.pp) + ')'];
+    });
+    /* n11 : C1 de la relecture de m173. Le toucher qui choisit E ouvre sa feuille avant que le navigateur n'envoie son clic, au point du doigt.
+       Cas : [nom, texte de E, z, place de E, région du point, geste, attendu]. E est calée à × 1 (n4) : le centre de sa boîte au milieu de
+       la zone, où les quatre coins la recouvrent ; ou (« marge ») le haut de sa boîte 2,5 px sous le bas des coins du haut, le premier coin
+       libre étant en haut. Une sonde au clic de souris sur le centre de E (son clic va à la zone) ouvre la feuille que le geste ouvrira
+       (même vue, même choix) : le point du geste est pris sur l'un de ses boutons actifs, dans la région (le centre de E ; sa boîte d'encre ;
+       sa boîte de toucher, au-dessus de sa boîte d'encre), et elementFromPoint dit le bouton qu'un clic y presserait (aucun : le cas est mal
+       construit ; de même du second point de « loin », sur un bouton actif à 30 px du premier). Un toucher à 4 px du coin de la zone (la
+       feuille en reste à 8 px) la ferme et efface le choix ; puis le geste. « rien » : la feuille de E ouverte, E choisie, rien d'écrit
+       (pas 0, e.lab inchangé), la vue gardée, le focus hors de la feuille ; le message de la garde au second appui d'un double toucher
+       (doigt) ou d'un double clic (pointeur), et à lui seul : le clic du toucher est écarté sans message. « agit » (bornes de la garde :
+       un second toucher au même point 800 ms après le premier, ou à 30 px 80 ms après, ou la touche Entrée sur le bouton du point 80 ms
+       après le toucher) : le bouton pressé (un pas, e.lab changé, ou la feuille de E fermée ou changée), sans message de la garde */
+    await controle('n11 : C1 de la relecture de m173 : le clic qui suit le toucher qui ouvre la feuille de E sous le doigt ne presse aucun de ses boutons (toucher au centre de E ; double toucher ; double clic de souris ; texte long à × 2, le point sur E ; E juste sous la feuille du haut, le point au-dessus d\'elle, dans sa boîte de toucher ; toucher suivi d\'un rendu de 700 ms) : la feuille de E ouverte, E choisie, rien d\'écrit (pas 0, e.lab inchangé), la vue gardée, le focus hors de la feuille, le message de la garde au seul second appui ; bornes de la garde : un second toucher au même point 800 ms après, un second toucher à 30 px, Entrée sur le bouton, le pressent', async () => {
+      const ko = [], vus = [], LONG = 'Regard fictif E, étiquette longue de démonstration', cales = {};
+      /* le bouton actif de la feuille qu'un clic au point (x, y) de la fenêtre presserait, ou null */
+      const boutonSous = q => p.evaluate(([x, y]) => { const f = document.querySelector('.vc .vc-pp-feuille'), e = document.elementFromPoint(x, y), b = e && e.closest('[data-pp]');
+        return !!f && !f.hidden && !!b && f.contains(b) && !b.disabled ? b.dataset.pp : null; }, [q.x, q.y]);
+      const boutonsF = () => p.evaluate(() => Array.from(document.querySelectorAll('.vc .vc-pp-feuille [data-pp]')).filter(b => !b.disabled && b.offsetParent !== null)
+        .map(b => { const r = b.getBoundingClientRect(); return {x0: r.left, y0: r.top, x1: r.right, y1: r.bottom}; }));
+      const focusDedans = () => p.evaluate(() => { const f = document.querySelector('.vc .vc-pp-feuille'), a = document.activeElement; return !!f && !!a && f.contains(a); });
+      /* E calée : son regard à ey m, d'après la mesure à 0,2 m (5 mm de page par mètre, comme n4) ; cible(m) : la place voulue (px) du
+         centre de sa boîte */
+      const caler = async (t, cible) => {
+        await ouvrirN({e: 0.2, et: t});
+        if (!(await toucherDe(p, 'etiq', 'E', true))) return null;
+        const m = await mesureN(p); if (!m.B) return null;
+        return 0.2 + ((m.B.y0 + m.B.y1) / 2 - cible(m)) / m.k / 5;
+      };
+      const milieu = m => m.h / 2, sousHaut = m => 8 + (m.F.y1 - m.F.y0) + 2.5 + (m.B.y1 - m.B.y0) / 2;
+      const gestes = {
+        toucher: q => toucher(p, q),
+        double: async q => { await toucher(p, q, 80); await toucher(p, q); },
+        dblclic: async q => { await p.mouse.dblclick(q.x, q.y); await C.pause(p, 450); },
+        /* « lent » : le premier remplissage du canevas de l'aperçu qui suit (le rendu du toucher) dure 700 ms, comme celui d'un grand fond
+           de plan sur une tablette ; la garde se compte depuis la fin du traitement du toucher (window.__vcLentFait : ce rendu a eu lieu) */
+        lent: async q => {
+          await p.evaluate(() => {
+            const P = CanvasRenderingContext2D.prototype, f = P.fillRect; window.__vcFill = f; window.__vcLentFait = false;
+            P.fillRect = function(){
+              if (this.canvas && this.canvas.classList.contains('vc-pp-cv')){
+                P.fillRect = f; window.__vcFill = null; window.__vcLentFait = true; const t = performance.now() + 700; while (performance.now() < t);
+              }
+              return f.apply(this, arguments);
+            };
+          });
+          await toucher(p, q);
+          await p.evaluate(() => { if (window.__vcFill){ CanvasRenderingContext2D.prototype.fillRect = window.__vcFill; window.__vcFill = null; } });
+        },
+        /* bornes : le second toucher au même point 800 ms après le premier, ou à 30 px (q2) 80 ms après ; la touche Entrée sur le bouton du
+           point, 80 ms après le toucher (le clavier n'est jamais filtré) */
+        tard: async q => { await toucher(p, q, 800); await toucher(p, q); },
+        loin: async (q, q2) => { await toucher(p, q, 80); await toucher(p, q2); },
+        entree: async q => {
+          await toucher(p, q, 80);
+          await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), b = e && e.closest('[data-pp]'); if (b) b.focus(); }, [q.x, q.y]);
+          await p.keyboard.press('Enter'); await C.pause(p, 450);
+        }};
+      const cas = [
+        ['toucher au centre de E', null, 1, milieu, 'centre', 'toucher', 'rien'],
+        ['double toucher au centre de E', null, 1, milieu, 'centre', 'double', 'rien'],
+        ['double clic de souris au centre de E', null, 1, milieu, 'centre', 'dblclic', 'rien'],
+        ['texte long à × 2, toucher sur E', LONG, 2, milieu, 'encre', 'toucher', 'rien'],
+        ['E juste sous la feuille du haut, toucher au-dessus d\'elle', null, 1, sousHaut, 'marge', 'toucher', 'rien'],
+        ['toucher au centre de E suivi d\'un rendu de 700 ms', null, 1, milieu, 'centre', 'lent', 'rien'],
+        ['second toucher au centre de E, 800 ms après le premier', null, 1, milieu, 'centre', 'tard', 'agit'],
+        ['second toucher à 30 px du centre de E, 80 ms après le premier', null, 1, milieu, 'centre', 'loin', 'agit'],
+        ['Entrée sur le bouton du centre de E, 80 ms après le toucher', null, 1, milieu, 'centre', 'entree', 'agit']];
+      /* le message de la garde attendu : au second appui d'un double toucher (doigt) ou d'un double clic (pointeur) */
+      const msgs = {double: [MSG_DOIGT_N], dblclic: [MSG_POINTEUR_N]};
+      for (const [quoi, t, z, cible, region, geste, attendu] of cas){
+        const cle = (t || '') + '|' + (cible === milieu ? 'milieu' : 'sousHaut');
+        if (!(cle in cales)) cales[cle] = await caler(t, cible);
+        const ey = cales[cle]; if (ey == null){ ko.push(quoi + ' : pas d\'étiquette de E à caler'); continue; }
+        await ouvrirN({e: ey, et: t}); if (z !== 1) await zoomN(z);
+        const mE = marqueDe(await marques(p), 'etiq', 'E'); if (!mE){ ko.push(quoi + ' : pas d\'étiquette de E (' + fN(ey) + ' m)'); continue; }
+        /* sonde : la feuille de E, ouverte par un clic de souris sur son centre */
+        const c = await pointDe(p, mE);
+        await p.mouse.click(c.x, c.y); await C.pause(p, 450);
+        const s0 = await mesureN(p), e = await etat(p), B = s0.B;
+        if (s0.id !== 'etiq:E' || !B || !s0.vu){ ko.push(quoi + ' : sonde : ' + resumeN(s0)); continue; }
+        const zx = e.zone.l, zy = e.zone.t, cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, dx = Math.max((B.x1 - B.x0) / 2, 22), dy = Math.max((B.y1 - B.y0) / 2, 22);
+        let q = null;
+        if (region === 'centre') q = c;
+        else {
+          /* région (fenêtre, 1 px en dedans) : la boîte d'encre de E, ou sa boîte de toucher au-dessus de sa boîte d'encre */
+          const R = region === 'encre' ? {x0: zx + B.x0 + 1, y0: zy + B.y0 + 1, x1: zx + B.x1 - 1, y1: zy + B.y1 - 1}
+            : {x0: zx + cx - dx + 1, y0: zy + cy - dy + 1, x1: zx + cx + dx - 1, y1: zy + B.y0 - 1};
+          for (const b of await boutonsF()){
+            const I = {x0: Math.max(R.x0, b.x0 + 1), y0: Math.max(R.y0, b.y0 + 1), x1: Math.min(R.x1, b.x1 - 1), y1: Math.min(R.y1, b.y1 - 1)};
+            if (!q && I.x0 <= I.x1 && I.y0 <= I.y1) q = {x: Math.round((I.x0 + I.x1) / 2), y: Math.round((I.y0 + I.y1) / 2)};
+          }
+        }
+        const bt = q ? await boutonSous(q) : null;
+        if (!bt){ ko.push(quoi + ' : cas mal construit (aucun bouton actif de la feuille sous le point' + (q ? ' ' + fN(q.x - zx) + ', ' + fN(q.y - zy) : '') + ') ; ' + resumeN(s0)); continue; }
+        /* « loin » : le second point, sur un bouton actif à 30 px du premier (douze directions) */
+        let q2 = null, bt2 = null;
+        if (geste === 'loin') for (let i = 0; i < 12 && !q2; i++){
+          const r = {x: Math.round(q.x + 30 * Math.cos(i * Math.PI / 6)), y: Math.round(q.y + 30 * Math.sin(i * Math.PI / 6))};
+          if (Math.hypot(r.x - q.x, r.y - q.y) >= 29 && (bt2 = await boutonSous(r))) q2 = r;
+        }
+        if (geste === 'loin' && !q2){ ko.push(quoi + ' : cas mal construit (aucun bouton actif de la feuille à 30 px du point) ; ' + resumeN(s0)); continue; }
+        /* la feuille fermée par un toucher dans le vide, puis le geste */
+        await toucher(p, dansZone(e, 4, 4));
+        const v = await mesureN(p); if (v.vu){ ko.push(quoi + ' : la feuille reste ouverte après le toucher dans le vide : ' + resumeN(v)); continue; }
+        const e0 = await etat(p), l0 = JSON.stringify(await labDe(p, 'E'));
+        await noterToasts(p);
+        await gestes[geste](q, q2); await attendre(p); await C.pause(p, 150);
+        const m = await mesureN(p), e1 = await etat(p), n = await nbPasN(p), l1 = JSON.stringify(await labDe(p, 'E')), fd = await focusDedans(), g = gardeN(await toastsNotes(p));
+        if (geste === 'lent' && !(await p.evaluate(() => window.__vcLentFait))){ ko.push(quoi + ' : cas mal construit (pas de rendu lent pendant le toucher)'); continue; }
+        const dit = '« ' + bt + ' » sous le point (' + fN(q.x - zx) + ', ' + fN(q.y - zy) + ')' + (q2 ? ', « ' + bt2 + ' » sous le second (' + fN(q2.x - zx) + ', ' + fN(q2.y - zy) + ')' : '')
+          + ' ; ' + resumeN(m) + ', ' + n + ' pas, e.lab ' + l0 + (l1 !== l0 ? ' → ' + l1 : '') + ', choix ' + e1.pp.choix + ' (E : ' + mE.i + '), vue ' + vueN(m)
+          + ' (avant ' + vueN(e0.pp) + ')' + (fd ? ', le focus dans la feuille' : '') + ', messages de la garde ' + JSON.stringify(g);
+        if (attendu === 'agit'){
+          const agi = n !== 0 || l1 !== l0 || m.id !== 'etiq:E' || !m.vu;
+          if (!agi || g.length) ko.push(quoi + ' : ' + (agi ? '' : 'rien pressé ; ') + dit); else vus.push(quoi + ' : « ' + (bt2 || bt) + ' » pressé');
+        }
+        else if (m.id !== 'etiq:E' || !m.vu || e1.pp.choix !== mE.i || n !== 0 || l1 !== l0 || m.z !== e0.pp.z || m.ox !== e0.pp.ox || m.oy !== e0.pp.oy || fd
+          || JSON.stringify(g) !== JSON.stringify(msgs[geste] || [])) ko.push(quoi + ' : ' + dit);
+        else vus.push(quoi + ' : « ' + bt + ' » sous le point, rien pressé' + (g.length ? ', le message de la garde' : ''));
+      }
+      return [!ko.length, ko.length ? ko.join(' ; ') : vus.join(' ; ')];
+    });
+    /* n12 : M1 de la relecture de m173. Dans le dessin « parcours », à 600 px de large, le compteur tient sur plusieurs lignes de la barre
+       du haut : le lâcher qui écarte l'une de l'autre les étiquettes de A et B en change le texte, donc la hauteur de la barre et celle de
+       la zone, sans redimApercu. La feuille de l'étiquette lâchée, placée à la fin du calcul, doit la dégager dans la zone remesurée */
+    await controle('n12 : M1 de la relecture de m173 (dessin « parcours », 600 × 500, × 2) : glissé à la souris de l\'étiquette choisie (A ou B, qui se recouvrent) vers (320, 162) px de la zone : à la fin du calcul, le nouveau texte du compteur change la hauteur de la zone, et la feuille, placée dans la zone remesurée, ne recouvre pas l\'étiquette, qui reste dans la zone', async () => {
+      await ouvrirN({el: D.parcours()});
+      await zoomN(2);
+      const mA = marqueDe(await marques(p), 'etiq', 'A'); if (!mA) return [false, 'pas d\'étiquette de A'];
+      /* un clic de souris sur A choisit A ou B (celle du dessus d'abord) : l'une ou l'autre convient */
+      const c = await pointDe(p, mA); await p.mouse.click(c.x, c.y); await C.pause(p, 450);
+      const m0 = await mesureN(p), e = await etat(p);
+      if (!/^etiq:[AB]$/.test(m0.id) || !m0.B || !m0.vu) return [false, 'départ : ' + resumeN(m0)];
+      const a = dansZone(e, Math.round((m0.B.x0 + m0.B.x1) / 2), Math.round((m0.B.y0 + m0.B.y1) / 2)), b = dansZone(e, 320, 162);
+      const libre = await p.evaluate(([x, y]) => { const f = document.querySelector('.vc .vc-pp-feuille'), el = document.elementFromPoint(x, y); return !!el && !(f && f.contains(el)); }, [a.x, a.y]);
+      if (!libre) return [false, 'cas mal construit : le départ du glissé est sous la feuille ; ' + resumeN(m0)];
+      const compte = () => p.evaluate(() => document.querySelector('.vc .vc-pp-compte').textContent), t0 = await compte();
+      await glisserSouris(p, a, b, 12);
+      if (!(await apresLacher(p, 1))) return [false, 'pas non compté après le lâcher ; ' + resumeN(await mesureN(p))];
+      await C.pause(p, 150);
+      const m1 = await mesureN(p), t1 = await compte();
+      const dit = '« ' + t0 + ' » → « ' + t1 + ' », zone de ' + fN(m0.h) + ' → ' + fN(m1.h) + ' px de haut ; ' + resumeN(m1) + ', vue ' + vueN(m1);
+      if (Math.abs(m1.h - m0.h) < 1) return [false, 'cas mal construit : ' + dit];
+      return [m1.id === m0.id && libreN(m1), dit];
+    });
+    /* n13 : un appui commencé pendant le calcul qui suit « Replacer » (contre-vérification de m173) ne presse aucun bouton de la feuille que
+       la fin du calcul déplace. E calée au milieu de la zone (comme n11) : sa feuille passe du coin du haut à droite à celui du haut à
+       gauche (à blanc : les places, les boutons et les messages de la feuille d'avant et d'après). « Replacer » est pressé d'un clic
+       programmé, qui laisse le focus sur la surcouche, où l'a mis le clic sur E : un focus dans la feuille ne peut venir que de l'appui.
+       « fige » : l'écran figé 900 ms à la fin du calcul, comme sur une tablette lente ; l'appui, créé pendant, n'est traité qu'après, sur la
+       feuille déplacée (refusé, avec le message de la garde). « tenu » : le calcul retardé de 300 ms ; l'appui, traité pendant lui dans la
+       zone, est relâché après sa fin, et le clic du toucher tombe sur la feuille déplacée (refusé, sans message). « dessus » : de même,
+       l'appui sur la feuille d'avant, le clic sur un bouton de celle d'après (refusé, avec le message). Le point : sur un bouton de la
+       feuille d'après (« Affichée » d'abord), hors de la feuille d'avant (fige, tenu) ou dedans (dessus : sur l'un de ses boutons s'il y
+       en a un là).
+       Le cas est mal construit sans ce point, avec le focus déjà dans la feuille, ou si l'appui n'est pas traité comme dit, ou si aucun clic
+       ne tombe sur la feuille. Attendus :
+       comme à blanc (le seul pas de « Replacer », la feuille de E au même coin, e.lab, les masquées), aucun focus dans la feuille, le
+       message selon le cas */
+    await controle('n13 : appui commencé pendant le calcul qui suit « Replacer » (l\'écran figé, l\'appui traité après lui ; l\'appui dans la zone ; l\'appui sur la feuille d\'avant), relâché après sa fin : aucun bouton de la feuille déplacée n\'est pressé, le focus reste hors d\'elle, le message de la garde quand l\'appui était sur la feuille', async () => {
+      const dit = [];
+      const boutonsF = () => p.evaluate(() => Array.from(document.querySelectorAll('.vc .vc-pp-feuille [data-pp]')).filter(b => !b.disabled && b.offsetParent !== null)
+        .map(b => { const r = b.getBoundingClientRect(); return {pp: b.dataset.pp, v: b.dataset.v || null, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom}; }));
+      const focusDedans = () => p.evaluate(() => { const f = document.querySelector('.vc .vc-pp-feuille'), a = document.activeElement; return !!f && !!a && f.contains(a); });
+      const masquees = () => p.evaluate(() => (window.__vcEd.etat.pp.rel.masquees || []).map(m => m.id));
+      /* le bouton actif de la feuille sous le point (x, y) de la fenêtre, ou null */
+      const boutonSous = q => p.evaluate(([x, y]) => { const f = document.querySelector('.vc .vc-pp-feuille'), e = document.elementFromPoint(x, y), b = e && e.closest('[data-pp]');
+        return !!f && !f.hidden && !!b && f.contains(b) && !b.disabled ? b.dataset.pp : null; }, [q.x, q.y]);
+      /* le point (x, y) de la fenêtre est sur la feuille montrée */
+      const surF = q => p.evaluate(([x, y]) => { const f = document.querySelector('.vc .vc-pp-feuille'), e = document.elementFromPoint(x, y); return !!f && !f.hidden && !!e && f.contains(e); }, [q.x, q.y]);
+      /* « Replacer » de la feuille pressé d'un clic programmé : le focus ne bouge pas */
+      const replacerProg = () => p.evaluate(() => { const b = document.querySelector('.vc .vc-pp-feuille [data-pp="replacer"]'); if (!b) throw new Error('pas de bouton replacer'); b.click(); });
+      /* E calée : son regard à ey m, d'après la mesure à 0,2 m (5 mm de page par mètre) ; ouvrirE : la feuille de E ouverte d'un clic de
+         souris sur son centre, 700 ms avant la suite (hors de la garde du second appui), les messages notés depuis */
+      await ouvrirN({e: 0.2});
+      if (!(await toucherDe(p, 'etiq', 'E', true))) return [false, 'pas d\'étiquette de E à caler'];
+      const mc = await mesureN(p); if (!mc.B) return [false, 'pas de boîte de E'];
+      const ey = 0.2 + ((mc.B.y0 + mc.B.y1) / 2 - mc.h / 2) / mc.k / 5;
+      const ouvrirE = async () => {
+        await ouvrirN({e: ey});
+        const mE = marqueDe(await marques(p), 'etiq', 'E'); if (!mE) return null;
+        const c = await pointDe(p, mE); await p.mouse.click(c.x, c.y); await C.pause(p, 700);
+        await noterToasts(p); return c;
+      };
+      /* à blanc */
+      if (!(await ouvrirE())) return [false, 'à blanc : pas d\'étiquette de E'];
+      const f0 = await mesureN(p), b0 = await boutonsF(), zr = await etat(p);
+      if (f0.id !== 'etiq:E' || !f0.vu || f0.gauche || f0.bas || !b0.some(b => b.pp === 'replacer')) return [false, 'cas mal construit : à blanc, ' + resumeN(f0) + ', boutons ' + b0.map(b => b.pp).join(',')];
+      await replacerProg(); await attendre(p); await C.pause(p, 300);
+      const f1 = await mesureN(p), b1 = await boutonsF(), n1 = await nbPasN(p), lA = JSON.stringify(await labDe(p, 'E')), mA = JSON.stringify(await masquees()), tA = await toastsNotes(p);
+      dit.push('à blanc : ' + resumeN(f0) + ' → ' + resumeN(f1) + ', ' + n1 + ' pas, e.lab ' + lA + ', masquées ' + mA + ', messages ' + JSON.stringify(tA));
+      if (f1.id !== 'etiq:E' || !f1.vu || !f1.gauche || f1.bas || n1 !== 1 || gardeN(tA).length) return [false, 'cas mal construit : ' + dit.join(' ; ')];
+      /* les points (fenêtre) : qz sur un bouton de la feuille d'après, hors de celle d'avant ; qd sur un bouton de la feuille d'après, dans
+         celle d'avant, sur l'un de ses boutons s'il y en a un là (2 px au moins en dedans de chacun) */
+      const zx = zr.zone.l, zy = zr.zone.t, Fa = {x0: zx + f0.F.x0, y0: zy + f0.F.y0, x1: zx + f0.F.x1, y1: zy + f0.F.y1};
+      const hors = (x, y) => x < Fa.x0 - 2 || x > Fa.x1 + 2 || y < Fa.y0 - 2 || y > Fa.y1 + 2, nom = b => b.pp + (b.v ? '/' + b.v : '');
+      let qz = null, cz = null, qd = null, cd = null, qf = null, cf = null;
+      const dans = (R, b) => { const I = {x0: Math.max(R.x0, b.x0) + 2, y0: Math.max(R.y0, b.y0) + 2, x1: Math.min(R.x1, b.x1) - 2, y1: Math.min(R.y1, b.y1) - 2};
+        return I.x1 - I.x0 >= 1 && I.y1 - I.y0 >= 1 ? {x: Math.round((I.x0 + I.x1) / 2), y: Math.round((I.y0 + I.y1) / 2)} : null; };
+      for (const b of b1.filter(b => b.pp === 'onoff').concat(b1.filter(b => b.pp !== 'onoff'))){
+        const y = Math.round((b.y0 + b.y1) / 2), x = [Math.round((b.x0 + b.x1) / 2), Math.round(b.x0 + 3), Math.round(b.x1 - 3)].find(x => hors(x, y));
+        if (!qz && x != null){ qz = {x, y}; cz = nom(b); }
+        for (const a of b0){ const r = dans(a, b); if (!qd && r){ qd = r; cd = nom(a) + ' de la feuille d\'avant, ' + nom(b) + ' de celle d\'après'; } }
+        const r = dans(Fa, b); if (!qf && r){ qf = r; cf = 'la feuille d\'avant, ' + nom(b) + ' de celle d\'après'; }
+      }
+      if (!qd){ qd = qf; cd = cf; }
+      const bts = B => B.map(b => nom(b) + ' [' + [b.x0, b.y0, b.x1, b.y1].map(v => fN(v)).join(',') + ']').join(', ');
+      if (!qz || !qd) return [false, 'cas mal construit : ' + (qz ? '' : 'aucun bouton de la feuille d\'après hors de celle d\'avant ; ') + (qd ? '' : 'aucun bouton de la feuille d\'après dans celle d\'avant ; ')
+        + 'boutons d\'avant ' + bts(b0) + ' ; d\'après ' + bts(b1) + ' ; ' + dit.join(' ; ')];
+      let bon = true;
+      for (const mode of ['fige', 'tenu', 'dessus']){
+        const q = mode === 'dessus' ? qd : qz, cible = mode === 'dessus' ? cd : cz + ' de la feuille d\'après';
+        if (!(await ouvrirE())) return [false, mode + ' : pas d\'étiquette de E'];
+        const g0 = await mesureN(p), n0 = await nbPasN(p), sous0 = await boutonSous(q), surF0 = await surF(q), fd0 = await focusDedans();
+        if (g0.id !== 'etiq:E' || !g0.vu || g0.gauche !== f0.gauche || g0.bas !== f0.bas || (mode === 'dessus') !== surF0 || fd0){
+          dit.push(mode + ' : cas mal construit : ' + resumeN(g0) + ', le point ' + (surF0 ? 'sur la feuille' + (sous0 ? ' (« ' + sous0 + ' »)' : '') : 'hors de la feuille')
+            + (fd0 ? ', le focus déjà dans la feuille' : '')); bon = false; continue;
+        }
+        /* journal des appuis et des clics (document, capture) ; « fige » : la seconde image du calcul suivie de 900 ms d'attente active
+           (window.__busy : début et fin) ; « tenu », « dessus » : sa première image retardée de 300 ms */
+        await p.evaluate(mode => {
+          window.__j = []; window.__busy = []; window.__mode = mode;
+          const fe = () => document.querySelector('.vc .vc-pp-feuille');
+          if (!window.__journalN13){ window.__journalN13 = true;
+            ['pointerdown', 'mousedown', 'click'].forEach(t => document.addEventListener(t, e => {
+              const s = window.__vcEd.etat.pp, b = e.target && e.target.closest ? e.target.closest('[data-pp]') : null;
+              window.__j.push({t, typ: e.pointerType || '', ts: e.timeStamp, now: performance.now(), calcul: !!(s && s.calcul), feuille: !!(fe() && fe().contains(e.target)), pp: b ? b.dataset.pp : '-'});
+            }, true)); }
+          if (!window.__raf0) window.__raf0 = window.requestAnimationFrame.bind(window);
+          const raf0 = window.__raf0;
+          /* le calcul de l'aperçu : deux images imbriquées (la première appelle image(), toutes deux citent releveurPdf) */
+          window.requestAnimationFrame = function(f){
+            const src = String(f), calc = src.indexOf('releveurPdf') >= 0, premier = src.indexOf('image(') >= 0;
+            if (!calc || !window.__mode) return raf0(f);
+            if (window.__mode !== 'fige' && premier){ window.__mode = ''; return raf0(t => setTimeout(() => f(t), 300)); }
+            if (window.__mode === 'fige' && !premier){ window.__mode = ''; return raf0(t => { const b = [performance.now()]; f(t); const fin = performance.now() + 900; while (performance.now() < fin); b.push(performance.now()); window.__busy.push(b); }); }
+            return raf0(f);
+          };
+        }, mode);
+        const cdp = await p.context().newCDPSession(p);
+        await replacerProg();
+        let enCalcul = null;
+        if (mode === 'fige'){
+          await new Promise(r => setTimeout(r, 450));
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: q.x, y: q.y}]});
+          await new Promise(r => setTimeout(r, 60));
+        } else {
+          await new Promise(r => setTimeout(r, 100));
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: q.x, y: q.y}]});
+          enCalcul = await p.evaluate(() => window.__vcEd.etat.pp.calcul);
+          await p.waitForFunction(() => !window.__vcEd.etat.pp.calcul, null, {timeout: 4000});
+          await new Promise(r => setTimeout(r, 20));
+        }
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        await C.pause(p, 500); await attendre(p); await C.pause(p, 300);
+        await p.evaluate(() => { window.__mode = ''; window.requestAnimationFrame = window.__raf0; });
+        const g1 = await mesureN(p), n2 = await nbPasN(p), l1 = JSON.stringify(await labDe(p, 'E')), m1 = JSON.stringify(await masquees()), fd = await focusDedans(), T = await toastsNotes(p);
+        const j = await p.evaluate(() => ({j: window.__j, busy: window.__busy}));
+        await cdp.detach();
+        const pd = j.j.filter(x => x.t === 'pointerdown' && x.typ === 'touch')[0], k = pd ? j.j.indexOf(pd) : -1;
+        const ck = k < 0 ? null : j.j.slice(k).filter(x => x.t === 'click' && x.feuille).slice(-1)[0], md = k < 0 ? null : j.j.slice(k).filter(x => x.t === 'mousedown')[0];
+        const b = j.busy[0], t0 = v => v == null ? '-' : v.toFixed(0);
+        const construit = !!pd && !!ck && (mode === 'fige' ? !!b && pd.feuille && !pd.calcul && pd.ts >= b[0] && pd.ts < b[1] && pd.now >= b[1] : pd.calcul && pd.feuille === (mode === 'dessus'));
+        const g = gardeN(T), autres = T.filter(t => !gardeN([t]).length);
+        const ok = construit && g1.id === 'etiq:E' && g1.vu && g1.gauche === f1.gauche && g1.bas === f1.bas && n2 === n0 + 1 && l1 === lA && m1 === mA && !fd
+          && JSON.stringify(g) === JSON.stringify(mode === 'tenu' ? [] : [MSG_DOIGT_N]) && JSON.stringify(autres) === JSON.stringify(tA);
+        dit.push(mode + (construit ? '' : ' (cas mal construit)') + ' : point ' + fN(q.x - zx) + ', ' + fN(q.y - zy) + ' (« ' + cible + ' »)'
+          + (b ? ', écran figé ' + t0(b[0]) + '-' + t0(b[1]) + ' ms' : '') + (enCalcul != null ? ', calcul en cours au toucher : ' + enCalcul : '')
+          + ' ; appui ' + (pd ? 'créé à ' + t0(pd.ts) + ', traité à ' + t0(pd.now) + ', sur la feuille : ' + pd.feuille + ', calcul en cours : ' + pd.calcul + ', « ' + pd.pp + ' »' : 'absent')
+          + ' ; mousedown ' + (md ? 'sur « ' + md.pp + ' »' : 'aucun') + ' ; clic sur la feuille : ' + (ck ? '« ' + ck.pp + ' »' : 'aucun')
+          + ' ; après : ' + resumeN(g1) + ', ' + n0 + ' → ' + n2 + ' pas, e.lab ' + l1 + ', masquées ' + m1 + (fd ? ', le focus dans la feuille' : '') + ', messages ' + JSON.stringify(T)
+          + (ok ? '' : ' : KO'));
+        if (!ok) bon = false;
+      }
+      return [bon, dit.join(' ; ')];
+    });
+    erreurs(A, 'n10 : place de la feuille');
+  } finally { await A.fermer(); }
+}
+/* ---------- o : l'échelle de chaque plan réglée dans l'aperçu (m174 ; P2, suite de m173 ; A21) ---------- */
+/* puce « Échelle » de la barre du bas : texte, aria-expanded, cachée, grisée, dans la barre du bas, puce (.vc-chip), le bouton qui la
+   précède (data-pp) ; null sans elle */
+const puceO = p => p.evaluate(() => {
+  const o = document.querySelector('.vc .vc-pp'), b = o && o.querySelector('[data-pp="echelle"]'); if (!b) return null;
+  const av = b.previousElementSibling;
+  return {t: b.textContent.replace(/\s+/g, ' ').trim(), exp: b.getAttribute('aria-expanded'), cache: b.hidden || b.offsetParent === null, dis: b.disabled,
+    bas: !!b.closest('.vc-pp-bas'), puce: b.tagName === 'BUTTON' && b.classList.contains('vc-chip'), avant: av ? av.getAttribute('data-pp') : null};
+});
+/* boutons attendus de la feuille de l'échelle (resumeM) : « × », les six puces (E : l'échelle automatique du plan ; v0 : la puce pressée),
+   puis, sur l'avant-projet, « Comme l'état des lieux » (edl : 'actif' ou 'grisé') */
+const boutonsO = (E, v0, edl) => ['ffermer'].concat([0, 100, 150, 200, 250, 500].map(v => 'echelleV/' + v + '[' + (v === v0) + '] ' + (v ? '1/' + v : 'Auto (1/' + E + ')')),
+  edl ? ['echelleEdl' + (edl === 'grisé' ? '(grisé)' : '') + ' Comme l\'état des lieux'] : []).join(', ');
+/* dossier de m (elM(o) et ses anomalies ; o.el : ces éléments, sans anomalie), à 1/o.ech (200 par défaut ; 0 : Auto), doc.plans = o.plans
+   (ôté sans o.plans), plan non tourné */
+async function poserO(p, o){
+  o = o || {};
+  /* un aperçu laissé ouvert par un contrôle en échec (sortie avant sa fermeture) est d'abord fermé : l'échec ne gagne pas les suivants */
+  await fermerApercu(p);
+  await C.injecter(p,{el: o.el || elM(o), anomManu: o.el ? [] : anomM(), echelle: o.ech == null ? 200 : o.ech, mode: 'edl'});
+  await p.evaluate(plans => { const ed = window.__vcEd, S = ed.etat; S.doc.rot = 0; S.vue.rot = 0; if (plans) S.doc.plans = plans; else delete S.doc.plans; ed.synchroniser(); ed.redessiner(); }, o.plans || null);
+  await C.pause(p, 300);
+}
+/* dossier relu : doc.echelle, doc.plans ('(absent)' sans lui), S.pp.E (l'échelle du plan calculé), S.pp.pas */
+const dossierO = p => p.evaluate(() => { const S = window.__vcEd.etat, d = S.doc;
+  return {e: d.echelle, plans: 'plans' in d ? JSON.parse(JSON.stringify(d.plans)) : '(absent)', E: S.pp ? S.pp.E : null, pas: S.pp ? S.pp.pas : null}; });
+/* échelles automatiques du dossier (VCroquis.echelleAuto) : {edl, avp} */
+const autoO = p => p.evaluate(() => { const V = window.VCroquis, d = window.__vcEd.etat.doc; return {edl: V.echelleAuto(d, 'edl'), avp: V.echelleAuto(d, 'avp')}; });
+/* textes des p.vc-muet de Sorties ; puis le panneau fermé */
+async function sortiesO(p){
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau('sorties')); await C.pause(p, 250);
+  const r = await p.evaluate(() => Array.from(document.querySelectorAll('.vc .vc-pcorps p.vc-muet')).map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau(null)); await C.pause(p, 150);
+  return r;
+}
+/* champ de l'échelle des Réglages : libellé, puce pressée, texte de la puce « Auto », textes de ses p.vc-muet (null sans lui) ; puis le
+   panneau fermé */
+async function reglagesO(p){
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau('reglages')); await C.pause(p, 250);
+  const r = await p.evaluate(() => {
+    const b = document.querySelector('.vc .vc-pcorps [data-a="docEchelle"]'), c = b && b.closest('.vc-champ'); if (!c) return null;
+    const tx = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, bs = Array.from(c.querySelectorAll('[data-a="docEchelle"]'));
+    return {lib: tx(c.querySelector('.vc-lab')), presse: bs.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.v).join(','),
+      auto: tx(bs.filter(x => x.dataset.v === '0')[0]), muets: Array.from(c.querySelectorAll('p.vc-muet')).map(tx)};
+  });
+  await p.evaluate(() => window.__vcEd.ouvrirPanneau(null)); await C.pause(p, 150);
+  return r;
+}
+/* la ligne d'échelle de Sorties, sans le compte des points à compléter qui peut la suivre */
+const ligneO = (t, att) => t === att || (typeof t === 'string' && t.indexOf(att + ' ') === 0);
+const G_ECHELLE = 'Échelle changée sur le plan de l\'état des lieux ; le plan d\'avant-projet garde la sienne.';
+const AV_EDL = 'À 1/200, le dessin ne tient pas dans le cadre du plan de l\'état des lieux : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite';
+const AV_AVP = 'À 1/200, le dessin ne tient pas dans le cadre du plan d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite';
+const AV_DEUX = 'À 1/200, le dessin ne tient pas dans le cadre des plans de l\'état des lieux et d\'avant-projet : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite';
+/* le bandeau du cadre de chaque plan de l'aperçu (ouvert puis fermé) */
+async function bandeauxO(p){
+  await ouvrirApercu(p); const e = (await etat(p)).bandeau;
+  let a = null; if ((await etat(p)).plans.length){ await planM(p, 'avp'); a = (await etat(p)).bandeau; }
+  await fermerApercu(p);
+  return {edl: e, avp: a};
+}
+async function echelleApercu(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await controle('o1 : la puce « Échelle » (dernière de la barre du bas, après « ⋯ ») dit « Échelle : 1/200 », aria-expanded faux ; elle ouvre la feuille « Échelle du plan » (sans projet) en haut à droite : « Choisie : 1/200 », six puces (« Auto (1/E) », de 1/100 à 1/500), 1/200 seule pressée, sans « Comme l\'état des lieux », le focus sur « × », aria-expanded vrai ; elle remplace la liste et « ⋯ », et inversement ; « › » la laisse, un toucher sur une étiquette la remplace ; un second toucher de la puce la ferme, comme un toucher dans le vide, Échap et « × » (le focus rendu à la puce)', async () => {
+      await poserO(p, {masque: true, paire: true}); await ouvrirApercu(p);
+      const ko = [], E = (await autoO(p)).edl, b0 = await puceO(p);
+      if (!b0) return [false, 'pas de puce « Échelle » (data-pp="echelle")'];
+      if (b0.t !== 'Échelle : 1/200' || b0.exp !== 'false' || b0.cache || b0.dis || !b0.bas || !b0.puce || b0.avant !== 'plus') ko.push('puce : ' + JSON.stringify(b0));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f1 = await etatM(p), b1 = await puceO(p);
+      if (!f1.vu || f1.titre !== 'Échelle du plan' || f1.nom !== f1.titre || f1.etat !== 'Choisie : 1/200' || resumeM(f1) !== boutonsO(E, 200) || idM(f1) !== 'echelle'
+        || f1.foyer !== 'ffermer' || f1.gauche || f1.bas || b1.exp !== 'true' || f1.masquees.exp !== 'false' || f1.plus.exp !== 'false')
+        ko.push('feuille : ' + JSON.stringify([f1.vu, f1.titre, f1.nom, f1.etat, idM(f1), f1.foyer, f1.gauche, f1.bas, b1.exp]) + ' ; ' + resumeM(f1));
+      /* une seule feuille : la liste, puis la feuille de l'échelle, puis « ⋯ », puis de nouveau l'échelle */
+      const suite = [];
+      for (const q of ['masquees', 'echelle', 'plus', 'echelle']){
+        await boutonM(p, q); await C.pause(p, 200);
+        const f = await etatM(p), b = await puceO(p); suite.push(idM(f) + ':' + [b.exp, f.masquees.exp, f.plus.exp].join('/'));
+      }
+      if (suite.join(' ') !== 'masquees:false/true/false echelle:true/false/false plus:false/false/true echelle:true/false/false') ko.push('une seule feuille : ' + suite.join(' '));
+      await boutonM(p, 'suiv'); await C.pause(p, 250);
+      const f2 = await etatM(p); if (idM(f2) !== 'echelle' || !f2.vu) ko.push('« › » : ' + idM(f2));
+      /* « Page » (la vue « × 2 » du parcours pourrait laisser A hors de la zone), puis un toucher sur l'étiquette de A */
+      await boutonM(p, 'zoom', 1); await C.pause(p, 250);
+      await toucherMarque(p, 'etiq', 'A');
+      const f3 = await etatM(p), b3 = await puceO(p); if (idM(f3) !== 'etiq:A' || b3.exp !== 'false') ko.push('toucher sur A : ' + idM(f3) + ', aria-expanded ' + b3.exp);
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f4 = await etatM(p), b4 = await puceO(p);
+      if (f4.vu || f4.feuille || b4.exp !== 'false') ko.push('second toucher : ' + JSON.stringify([f4.vu, f4.feuille, b4.exp]));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await toucher(p, vide(await etat(p)));
+      const f5 = await etatM(p); if (f5.vu || f5.feuille) ko.push('toucher dans le vide : ' + JSON.stringify(f5.feuille));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f6a = await etatM(p);
+      await p.keyboard.press('Escape'); await C.pause(p, 250);
+      const f6 = await etatM(p), e6 = await etat(p);
+      if (f6a.foyer !== 'ffermer' || f6.vu || f6.feuille || f6.foyer !== 'echelle' || !e6.ouvert) ko.push('Échap : ' + JSON.stringify({avant: f6a.foyer, vu: f6.vu, focus: f6.foyer, apercu: e6.ouvert}));
+      await boutonM(p, 'echelle'); await C.pause(p, 200); await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const f7 = await etatM(p), b7 = await puceO(p);
+      if (f7.vu || f7.feuille || f7.foyer !== 'echelle' || b7.exp !== 'false') ko.push('« × » : ' + JSON.stringify({vu: f7.vu, focus: f7.foyer, exp: b7.exp}));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o2 : sans projet, « 1/500 » : un pas (pas 1), doc.echelle 500, pas de doc.plans, aucun toast ; la puce « Échelle : 1/500 », la feuille « Choisie : 1/500 », 1/500 seule pressée, le focus sur elle ; S.pp.E 500 ; « 1/500 » de nouveau : aucun pas ; « Auto (1/E) » : doc.echelle 0, « Échelle : Auto (1/E) », « Automatique : 1/E » ; « Annuler » et « Rétablir » de l\'aperçu les défont et refont, la feuille ouverte', async () => {
+      await poserO(p); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await boutonM(p, 'echelleV', 500);
+      if (!(await apresLacher(p, 1))) return [false, 'pas non compté (pas ' + (await dossierO(p)).pas + ')'];
+      const d1 = await dossierO(p), f1 = await etatM(p), b1 = await puceO(p), E = (await autoO(p)).edl;
+      if (d1.e !== 500 || d1.plans !== '(absent)' || d1.E !== 500 || b1.t !== 'Échelle : 1/500' || f1.etat !== 'Choisie : 1/500' || resumeM(f1) !== boutonsO(E, 500) || f1.foyer !== 'echelleV/500' || idM(f1) !== 'echelle')
+        ko.push('1/500 : ' + JSON.stringify([d1, b1.t, f1.etat, f1.foyer]) + ' ; ' + resumeM(f1));
+      /* au même point plus de 600 ms après : un second toucher, pas un double toucher (garde de la feuille) */
+      const j1 = await docJ(p); await C.pause(p, 700);
+      await boutonM(p, 'echelleV', 500); await C.pause(p, 400);
+      const d2 = await dossierO(p);
+      if (d2.pas !== 1 || await docJ(p) !== j1 || (await etat(p)).pp.calcul) ko.push('1/500 de nouveau : pas ' + d2.pas + ', dossier ' + (await docJ(p) === j1 ? 'inchangé' : 'changé'));
+      await boutonM(p, 'echelleV', 0);
+      if (!(await apresLacher(p, 2))) return [false, ko.concat(['Auto : pas non compté']).join(' ; ')];
+      const d3 = await dossierO(p), f3 = await etatM(p), b3 = await puceO(p);
+      if (d3.e !== 0 || d3.E !== E || b3.t !== 'Échelle : Auto (1/' + E + ')' || f3.etat !== 'Automatique : 1/' + E || resumeM(f3) !== boutonsO(E, 0) || f3.foyer !== 'echelleV/0')
+        ko.push('Auto : ' + JSON.stringify([d3.e, d3.E, b3.t, f3.etat, f3.foyer]) + ' ; ' + resumeM(f3));
+      await boutonM(p, 'annuler');
+      if (!(await apresLacher(p, 1))) ko.push('« Annuler » sans effet');
+      const d4 = await dossierO(p), f4 = await etatM(p), b4 = await puceO(p);
+      if (d4.e !== 500 || d4.E !== 500 || b4.t !== 'Échelle : 1/500' || f4.etat !== 'Choisie : 1/500' || idM(f4) !== 'echelle') ko.push('« Annuler » : ' + JSON.stringify([d4.e, d4.E, b4.t, f4.etat, idM(f4)]));
+      await boutonM(p, 'refaire');
+      if (!(await apresLacher(p, 2))) ko.push('« Rétablir » sans effet');
+      const d5 = await dossierO(p), f5 = await etatM(p), b5 = await puceO(p);
+      if (d5.e !== 0 || b5.t !== 'Échelle : Auto (1/' + E + ')' || f5.etat !== 'Automatique : 1/' + E || idM(f5) !== 'echelle') ko.push('« Rétablir » : ' + JSON.stringify([d5.e, b5.t, f5.etat, idM(f5)]));
+      const t = await toastsNotes(p); if (t.length) ko.push('toasts ' + JSON.stringify(t));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o3 : dossier à projet en Auto. État des lieux : feuille « Échelle du plan de l\'état des lieux » ; « 1/200 » : doc.echelle 200, l\'avant-projet gelé en Auto (doc.plans.avp.echelle 0), le toast « Échelle changée… la sienne. » une fois ; « 1/250 » : pas d\'autre toast. Le passage à l\'avant-projet ferme la feuille, la puce dit « Échelle : Auto (1/EA) » ; sa feuille : « Échelle du plan d\'avant-projet », « Automatique : 1/EA », Auto pressée, « Comme l\'état des lieux » actif ; celui-ci : « Échelle : 1/250 (comme l\'état des lieux) », « Choisie : 1/250 · comme l\'état des lieux », le bouton grisé, le focus sur « × », plus d\'échelle propre', async () => {
+      await poserO(p, {projet: true, ech: 0}); await ouvrirApercu(p); await noterToasts(p);
+      const ko = [], a0 = await autoO(p), b0 = await puceO(p);
+      if (!b0) return [false, 'pas de puce « Échelle »'];
+      if (b0.t !== 'Échelle : Auto (1/' + a0.edl + ')') ko.push('puce : ' + b0.t);
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f0 = await etatM(p);
+      if (f0.titre !== 'Échelle du plan de l\'état des lieux' || f0.etat !== 'Automatique : 1/' + a0.edl || resumeM(f0) !== boutonsO(a0.edl, 0)) ko.push('feuille : ' + JSON.stringify([f0.titre, f0.etat]) + ' ; ' + resumeM(f0));
+      await boutonM(p, 'echelleV', 200);
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['1/200 : pas non compté']).join(' ; ')];
+      const d1 = await dossierO(p), t1 = await toastsNotes(p), b1 = await puceO(p);
+      if (d1.e !== 200 || !d1.plans.avp || d1.plans.avp.echelle !== 0 || combien(t1, G_ECHELLE) !== 1 || b1.t !== 'Échelle : 1/200') ko.push('1/200 : ' + JSON.stringify({e: d1.e, avp: d1.plans.avp ? d1.plans.avp.echelle : '(absent)', toasts: t1, puce: b1.t}));
+      await boutonM(p, 'echelleV', 250);
+      if (!(await apresLacher(p, 2))) return [false, ko.concat(['1/250 : pas non compté']).join(' ; ')];
+      const d2 = await dossierO(p), t2 = await toastsNotes(p);
+      if (d2.e !== 250 || d2.plans.avp.echelle !== 0 || t2.length !== 1) ko.push('1/250 : ' + JSON.stringify({e: d2.e, avp: d2.plans.avp.echelle, toasts: t2}));
+      await planM(p, 'avp');
+      const f3 = await etatM(p), b3 = await puceO(p), a3 = await autoO(p);
+      if (f3.vu || f3.feuille || b3.t !== 'Échelle : Auto (1/' + a3.avp + ')' || b3.exp !== 'false') ko.push('avant-projet : ' + JSON.stringify([f3.vu, f3.feuille, b3.t, b3.exp]));
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f4 = await etatM(p);
+      if (f4.titre !== 'Échelle du plan d\'avant-projet' || f4.nom !== f4.titre || f4.etat !== 'Automatique : 1/' + a3.avp || resumeM(f4) !== boutonsO(a3.avp, 0, 'actif'))
+        ko.push('feuille de l\'avant-projet : ' + JSON.stringify([f4.titre, f4.etat]) + ' ; ' + resumeM(f4));
+      await boutonM(p, 'echelleEdl');
+      if (!(await apresLacher(p, 3))) return [false, ko.concat(['« Comme l\'état des lieux » : pas non compté']).join(' ; ')];
+      const d5 = await dossierO(p), f5 = await etatM(p), b5 = await puceO(p), t5 = await toastsNotes(p);
+      if (b5.t !== 'Échelle : 1/250 (comme l\'état des lieux)' || f5.etat !== 'Choisie : 1/250 · comme l\'état des lieux' || resumeM(f5) !== boutonsO(a3.avp, 250, 'grisé') || f5.foyer !== 'ffermer'
+        || d5.e !== 250 || (d5.plans.avp && 'echelle' in d5.plans.avp) || d5.E !== 250 || t5.length !== 1)
+        ko.push('« Comme l\'état des lieux » : ' + JSON.stringify({puce: b5.t, etat: f5.etat, focus: f5.foyer, e: d5.e, avp: d5.plans.avp, E: d5.E, toasts: t5}) + ' ; ' + resumeM(f5));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o4 : l\'avant-projet suit le dossier à 1/200 : les Réglages disent « Échelle du plan », Sorties « Échelle du plan : 1/200 · A4 paysage. » ; la puce déjà pressée ne fait rien : sur l\'état des lieux, « 1/200 » : ni pas, ni gel (pas de doc.plans), ni toast ; sur l\'avant-projet, « Échelle : 1/200 (comme l\'état des lieux) », sa feuille « Choisie : 1/200 · comme l\'état des lieux » (« Comme l\'état des lieux » grisé), puis « 1/200 » : ni pas, ni échelle propre, la puce et la feuille inchangées ; « 1/500 » : doc.echelle reste 200, doc.plans.avp.echelle 500, aucun toast, « Échelle : 1/500 » ; l\'aperçu fermé, les Réglages : « Échelle du plan de l\'état des lieux », 1/200 pressée, « Auto (1/E) », « Avant-projet : 1/500, réglée dans l\'aperçu du plan. » ; Sorties : « Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage. »', async () => {
+      await poserO(p, {projet: true});
+      const ko = [], a0 = await autoO(p), r0 = await reglagesO(p), s0 = await sortiesO(p);
+      if (!r0 || r0.lib !== 'Échelle du plan' || r0.presse !== '200' || r0.muets.length || !ligneO(s0[0], 'Échelle du plan : 1/200 · A4 paysage.')) ko.push('au départ : ' + JSON.stringify({reglages: r0, sorties: s0}));
+      await ouvrirApercu(p); await noterToasts(p);
+      /* la puce déjà pressée ne fait rien (M1 et M3 de la relecture de m174) : sans la garde d'agirEchelle, « 1/200 » gèlerait ici
+         l'avant-projet (doc.plans.avp.echelle 200 : un pas, le toast du gel), puis lui donnerait une échelle propre égale à celle du
+         dossier */
+      const j0 = await docJ(p);
+      if (!(await puceO(p))) return [false, ko.concat(['pas de puce « Échelle »']).join(' ; ')];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const g0 = await etatM(p);
+      await boutonM(p, 'echelleV', 200); await C.pause(p, 500);
+      const g1 = await etatM(p), dg = await dossierO(p), tg = await toastsNotes(p);
+      if (g0.titre !== 'Échelle du plan de l\'état des lieux' || resumeM(g0) !== boutonsO(a0.edl, 200) || dg.pas !== 0 || dg.plans !== '(absent)' || await docJ(p) !== j0 || tg.length
+        || (await etat(p)).pp.calcul || idM(g1) !== 'echelle' || g1.etat !== 'Choisie : 1/200' || resumeM(g1) !== resumeM(g0))
+        ko.push('état des lieux, « 1/200 » déjà pressée : ' + JSON.stringify({pas: dg.pas, plans: dg.plans, toasts: tg, feuille: idM(g1), etat: g1.etat}) + ' ; ' + resumeM(g1));
+      await planM(p, 'avp');
+      const b1 = await puceO(p);
+      if (!b1) return [false, ko.concat(['pas de puce « Échelle »']).join(' ; ')];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (b1.t !== 'Échelle : 1/200 (comme l\'état des lieux)' || f1.titre !== 'Échelle du plan d\'avant-projet' || f1.etat !== 'Choisie : 1/200 · comme l\'état des lieux' || resumeM(f1) !== boutonsO(a0.avp, 200, 'grisé'))
+        ko.push('avant-projet : ' + JSON.stringify([b1.t, f1.titre, f1.etat]) + ' ; ' + resumeM(f1));
+      await boutonM(p, 'echelleV', 200); await C.pause(p, 500);
+      const h1 = await etatM(p), dh = await dossierO(p), bh = await puceO(p);
+      if (dh.pas !== 0 || dh.plans !== '(absent)' || await docJ(p) !== j0 || (await etat(p)).pp.calcul || bh.t !== b1.t || idM(h1) !== 'echelle' || h1.etat !== f1.etat || resumeM(h1) !== resumeM(f1))
+        ko.push('avant-projet, « 1/200 » déjà pressée : ' + JSON.stringify({pas: dh.pas, plans: dh.plans, puce: bh.t, feuille: idM(h1), etat: h1.etat}) + ' ; ' + resumeM(h1));
+      await boutonM(p, 'echelleV', 500);
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['1/500 : pas non compté']).join(' ; ')];
+      const d2 = await dossierO(p), f2 = await etatM(p), b2 = await puceO(p), t2 = await toastsNotes(p);
+      if (d2.e !== 200 || !d2.plans.avp || d2.plans.avp.echelle !== 500 || d2.E !== 500 || t2.length || b2.t !== 'Échelle : 1/500' || f2.etat !== 'Choisie : 1/500' || resumeM(f2) !== boutonsO(a0.avp, 500, 'actif'))
+        ko.push('1/500 : ' + JSON.stringify({e: d2.e, avp: d2.plans.avp, E: d2.E, toasts: t2, puce: b2.t, etat: f2.etat}) + ' ; ' + resumeM(f2));
+      await fermerApercu(p);
+      const r3 = await reglagesO(p), s3 = await sortiesO(p);
+      if (!r3 || r3.lib !== 'Échelle du plan de l\'état des lieux' || r3.presse !== '200' || r3.auto !== 'Auto (1/' + a0.edl + ')' || JSON.stringify(r3.muets) !== JSON.stringify(['Avant-projet : 1/500, réglée dans l\'aperçu du plan.']))
+        ko.push('Réglages : ' + JSON.stringify(r3));
+      if (!ligneO(s3[0], 'Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage.')) ko.push('Sorties : ' + JSON.stringify(s3));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o5 a : ouvrage projeté posé loin, l\'avant-projet à son échelle propre 1/200 : Sorties et Réglages disent « … une échelle plus petite (aperçu du plan). », le bandeau de l\'avant-projet « … pour ce plan. » ; la ligne de Sorties dit l\'échelle de chaque plan', async () => {
+      await poserO(p, {el: D.projetLoin(), plans: {avp: {echelle: 200}}});
+      const ko = [], s = await sortiesO(p), r = await reglagesO(p), b = await bandeauxO(p);
+      if (!ligneO(s[0], 'Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/200, réglée dans l\'aperçu du plan · A4 paysage.') || s[1] !== AV_AVP + ' (aperçu du plan).') ko.push('Sorties : ' + JSON.stringify(s));
+      if (!r || JSON.stringify(r.muets) !== JSON.stringify(['Avant-projet : 1/200, réglée dans l\'aperçu du plan.', AV_AVP + ' (aperçu du plan).'])) ko.push('Réglages : ' + JSON.stringify(r && r.muets));
+      if (b.edl !== '' || b.avp !== AV_AVP + ' pour ce plan.') ko.push('bandeaux : ' + JSON.stringify(b));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o5 b : les deux plans coupés, l\'état des lieux à 1/200 choisi aux Réglages, l\'avant-projet à son échelle propre 1/200 : une phrase par plan, chacune dit où se règle son échelle (Sorties : « (Réglages du croquis). » puis « (aperçu du plan). » ; Réglages : « plus petite. » puis « (aperçu du plan). » ; bandeaux : « pour ce plan. »)', async () => {
+      await poserO(p, {el: D.loin().concat([Rg('Zp', 1, 1, null, undefined, 'projet')]), plans: {avp: {echelle: 200}}});
+      const ko = [], s = await sortiesO(p), r = await reglagesO(p), b = await bandeauxO(p);
+      if (s[1] !== AV_EDL + ' (Réglages du croquis). ' + AV_AVP + ' (aperçu du plan).') ko.push('Sorties : ' + JSON.stringify(s[1]));
+      if (!r || JSON.stringify(r.muets) !== JSON.stringify(['Avant-projet : 1/200, réglée dans l\'aperçu du plan.', AV_EDL + '. ' + AV_AVP + ' (aperçu du plan).'])) ko.push('Réglages : ' + JSON.stringify(r && r.muets));
+      if (b.edl !== AV_EDL + ' pour ce plan.' || b.avp !== AV_AVP + ' pour ce plan.') ko.push('bandeaux : ' + JSON.stringify(b));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o5 c : garde : les deux plans coupés sans échelle propre : une seule phrase commune (Sorties : « …des plans de l\'état des lieux et d\'avant-projet… (Réglages du croquis). » ; Réglages : « … plus petite. ») ; Sorties dit « Échelle du plan : 1/200 · A4 paysage. » ; passe aussi avant m174', async () => {
+      await poserO(p, {el: D.loin().concat([Rg('Zp', 1, 1, null, undefined, 'projet')])});
+      const ko = [], s = await sortiesO(p), r = await reglagesO(p);
+      if (!ligneO(s[0], 'Échelle du plan : 1/200 · A4 paysage.') || s[1] !== AV_DEUX + ' (Réglages du croquis).') ko.push('Sorties : ' + JSON.stringify(s));
+      if (!r || r.lib !== 'Échelle du plan' || JSON.stringify(r.muets) !== JSON.stringify([AV_DEUX + '.'])) ko.push('Réglages : ' + JSON.stringify(r));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o6 : clavier : Entrée sur la puce « Échelle » ouvre la feuille, le focus sur « × » ; Tab jusqu\'à « 1/500 », Entrée : un pas, le focus y reste après le calcul ; Maj+Tab sur « 1/250 », Entrée : de même ; Échap ferme la feuille, le focus rendu à la puce, l\'aperçu ouvert', async () => {
+      await poserO(p); await ouvrirApercu(p);
+      const ko = [], foyer = () => p.evaluate(() => window.__ppT.foyer());
+      if (!(await puceO(p))) return [false, 'pas de puce « Échelle »'];
+      await p.evaluate(() => document.querySelector('.vc .vc-pp [data-pp="echelle"]').focus());
+      await p.keyboard.press('Enter'); await C.pause(p, 200);
+      const f1 = await etatM(p);
+      if (!f1.vu || idM(f1) !== 'echelle' || f1.foyer !== 'ffermer') ko.push('Entrée sur la puce : ' + JSON.stringify([f1.vu, idM(f1), f1.foyer]));
+      let n = 0; while (n < 8 && await foyer() !== 'echelleV/500'){ await p.keyboard.press('Tab'); n++; }
+      await p.keyboard.press('Enter'); const ok1 = await apresLacher(p, 1), v1 = await foyer(), d1 = await dossierO(p);
+      await p.keyboard.press('Shift+Tab'); const v2a = await foyer();
+      await p.keyboard.press('Enter'); const ok2 = await apresLacher(p, 2), v2 = await foyer(), d2 = await dossierO(p);
+      if (n !== 6 || !ok1 || v1 !== 'echelleV/500' || d1.e !== 500 || v2a !== 'echelleV/250' || !ok2 || v2 !== 'echelleV/250' || d2.e !== 250)
+        ko.push('Tab et Entrée : ' + JSON.stringify({tabs: n, ok1, v1, e1: d1.e, v2a, ok2, v2, e2: d2.e}));
+      await p.keyboard.press('Escape'); await C.pause(p, 250);
+      const f3 = await etatM(p), e3 = await etat(p);
+      if (f3.vu || f3.feuille || f3.foyer !== 'echelle' || !e3.ouvert) ko.push('Échap : ' + JSON.stringify({vu: f3.vu, focus: f3.foyer, apercu: e3.ouvert}));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o7 : pendant un calcul, rien : « 1/500 » commence le calcul ; dans la même tâche, « 1/250 », « Auto », « × » et la puce « Échelle » n\'agissent pas (un seul pas, la feuille ouverte) ; « Annuler » de l\'aperçu puis la puce : la feuille ne s\'ouvre pas', async () => {
+      await poserO(p); await ouvrirApercu(p);
+      const ko = [];
+      if (!(await puceO(p))) return [false, 'pas de puce « Échelle »'];
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      const r1 = await p.evaluate(() => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp, q = sel => o.querySelector(sel);
+        q('.vc-pp-feuille [data-pp="echelleV"][data-v="500"]').click(); const calc = s.calcul;
+        ['.vc-pp-feuille [data-pp="echelleV"][data-v="250"]', '.vc-pp-feuille [data-pp="echelleV"][data-v="0"]', '.vc-pp-feuille [data-pp="ffermer"]', '[data-pp="echelle"]'].forEach(sel => { const b = q(sel); if (b) b.click(); });
+        return {calc, feuille: JSON.stringify(s.feuille)}; });
+      const ok1 = await apresLacher(p, 1); await C.pause(p, 300);
+      const d1 = await dossierO(p), f1 = await etatM(p);
+      if (!r1.calc || r1.feuille !== '{"quoi":"echelle"}' || !ok1 || d1.e !== 500 || d1.pas !== 1 || idM(f1) !== 'echelle' || !f1.vu) ko.push('pendant le calcul : ' + JSON.stringify({r1, ok1, e: d1.e, pas: d1.pas, feuille: idM(f1)}));
+      await boutonM(p, 'ffermer'); await C.pause(p, 200);
+      const r2 = await p.evaluate(() => { const o = document.querySelector('.vc .vc-pp'), s = window.__vcEd.etat.pp;
+        o.querySelector('[data-pp="annuler"]').click(); const calc = s.calcul; o.querySelector('[data-pp="echelle"]').click(); return {calc, feuille: JSON.stringify(s.feuille)}; });
+      const ok2 = await apresLacher(p, 0); await C.pause(p, 300);
+      const d2 = await dossierO(p), f2 = await etatM(p), b2 = await puceO(p);
+      if (!r2.calc || r2.feuille !== 'null' || !ok2 || d2.e !== 200 || f2.vu || f2.feuille || b2.exp !== 'false') ko.push('« Annuler » puis la puce : ' + JSON.stringify({r2, ok2, e: d2.e, feuille: f2.feuille, exp: b2.exp}));
+      await fermerApercu(p);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('o9 : Sorties, resté ouvert sous l\'aperçu, est redessiné à sa fermeture (C1 de la relecture de m174) : sans le rouvrir, il dit l\'échelle choisie dans l\'aperçu, le focus sur son bouton « Aperçu du plan » : « 1/500 », puis « Fermer » : « Échelle du plan : 1/500 · A4 paysage. » ; « 1/100 » (plan coupé), puis Échap : « Échelle du plan : 1/100 · A4 paysage. » et l\'avis « À 1/100, … plus petite (Réglages du croquis). » ; dossier à projet, l\'avant-projet à 1/500, puis « Fermer » : « Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage. » ; échec du calcul (jspdf illisible au calcul qui suit « 1/500 ») : toast « Aperçu impossible : … », aperçu fermé, « Échelle du plan : 1/500 · A4 paysage. », aucune erreur dans la console', async () => {
+      /* Sorties tel qu'il est, sans le rouvrir : panneau ouvert, textes de ses p.vc-muet, bouton de Sorties qui a le focus (data-a) */
+      const telO = () => p.evaluate(() => { const a = document.activeElement, c = document.querySelector('.vc .vc-pcorps');
+        return {panneau: window.__vcEd.etat.panneau, muets: Array.from(c.querySelectorAll('p.vc-muet')).map(x => x.textContent.replace(/\s+/g, ' ').trim()),
+          foyer: a && c.contains(a) ? a.getAttribute('data-a') : null}; });
+      const juste = (t, l0, avis) => t.panneau === 'sorties' && ligneO(t.muets[0], l0) && t.muets[1] === avis && t.foyer === 'apercu';
+      /* l'échelle v choisie dans la feuille de l'échelle, un pas (le n-ième de l'ouverture) */
+      const choisir = async (v, n) => { await boutonM(p, 'echelle'); await C.pause(p, 200); await boutonM(p, 'echelleV', v); return apresLacher(p, n); };
+      const ko = [];
+      await poserO(p); await ouvrirApercu(p);
+      if (!(await puceO(p))) return [false, 'pas de puce « Échelle »'];
+      if (!(await choisir(500, 1))) return [false, '1/500 : pas non compté'];
+      await fermerApercu(p);
+      const t1 = await telO();
+      if (!juste(t1, 'Échelle du plan : 1/500 · A4 paysage.', undefined)) ko.push('« Fermer » : ' + JSON.stringify(t1));
+      await ouvrirApercu(p);
+      if (!(await choisir(100, 1))) return [false, ko.concat(['1/100 : pas non compté']).join(' ; ')];
+      const coupe = await p.evaluate(() => window.VCroquis.depasseCadre(window.__vcEd.etat.doc, 'edl'));
+      for (let i = 0; i < 3 && (await etat(p)).ouvert; i++){ await p.keyboard.press('Escape'); await C.pause(p, 250); }
+      await p.waitForFunction(() => !document.querySelector('.vc .vc-pp') && !window.__vcEd.etat.pp, null, {timeout: 3000}).catch(() => null); await C.pause(p, 450);
+      const t2 = await telO();
+      if (!coupe || !juste(t2, 'Échelle du plan : 1/100 · A4 paysage.', 'À 1/100, le dessin ne tient pas dans le cadre du plan de l\'état des lieux : une partie manquera au PDF. Choisissez « Auto » ou une échelle plus petite (Réglages du croquis).'))
+        ko.push('Échap' + (coupe ? '' : ' (cas mal construit : plan non coupé à 1/100)') + ' : ' + JSON.stringify(t2));
+      await poserO(p, {projet: true}); await ouvrirApercu(p); await planM(p, 'avp');
+      if (!(await choisir(500, 1))) return [false, ko.concat(['avant-projet, 1/500 : pas non compté']).join(' ; ')];
+      await fermerApercu(p);
+      const t3 = await telO();
+      if (!juste(t3, 'Échelle du plan de l\'état des lieux : 1/200 ; avant-projet : 1/500, réglée dans l\'aperçu du plan · A4 paysage.', undefined)) ko.push('avant-projet : ' + JSON.stringify(t3));
+      /* échec du calcul : jspdf illisible au calcul qui suit « 1/500 » ; le catch du calcul appelle fermerApercu, qui redessine Sorties.
+         jspdf est rendu même si un pas échoue */
+      await poserO(p); await ouvrirApercu(p); await noterToasts(p);
+      if (!(await puceO(p))) return [false, ko.concat(['échec du calcul : pas de puce « Échelle »']).join(' ; ')];
+      const e0 = A.erreurs.length;
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await p.evaluate(() => { window.__jspdfO9 = window.jspdf; Object.defineProperty(window, 'jspdf', {configurable: true, get(){ throw new Error('jspdf illisible (o9)'); }}); });
+      try {
+        await boutonM(p, 'echelleV', 500);
+        await p.waitForFunction(() => !window.__vcEd.etat.pp, null, {timeout: 5000}).catch(() => null); await C.pause(p, 400);
+      } finally {
+        await p.evaluate(() => { Object.defineProperty(window, 'jspdf', {configurable: true, writable: true, value: window.__jspdfO9}); delete window.__jspdfO9; });
+      }
+      const t4 = await telO(), T4 = await toastsNotes(p), e4 = A.erreurs.slice(e0);
+      const reste = await p.evaluate(() => !!window.__vcEd.etat.pp || !!document.querySelector('.vc .vc-pp'));
+      if (reste || !juste(t4, 'Échelle du plan : 1/500 · A4 paysage.', undefined) || !T4.some(x => /^Aperçu impossible : jspdf illisible \(o9\)/.test(x)) || e4.length)
+        ko.push('échec du calcul : ' + JSON.stringify({reste, t4, toasts: T4, erreurs: e4.slice(0, 2)}));
+      return [!ko.length, ko.join(' ; ')];
+    });
+    erreurs(A, 'o8 : échelle dans l\'aperçu');
+  } finally { await A.fermer(); }
+}
+/* ---------- p : cache du fond de l'aperçu (m176 ; A23) ---------- */
+/* le cache du fond de chaque plan (S.pp.cacheFond, lu par window.__vcEd.etat) : ses clés, et pour chaque plan les compteurs et le nombre
+   d'ordres gardés (-1 sans relevé gardé) ; null hors de l'aperçu ou sans cache */
+const cacheP = p => p.evaluate(() => {
+  const s = window.__vcEd.etat.pp; if (!s || !s.cacheFond || typeof s.cacheFond !== 'object') return null;
+  const c = m => { const x = s.cacheFond[m]; return x && typeof x === 'object' ? {calculs: x.calculs, reprises: x.reprises, n: x.releve && x.releve.ordres ? x.releve.ordres.length : -1} : null; };
+  return {cles: Object.keys(s.cacheFond).sort().join(), edl: c('edl'), avp: c('avp')};
+});
+const comptesP = (c, m) => c && c[m] ? c[m].calculs + '/' + c[m].reprises : 'absent';
+/* le relevé de la page 1 égal à celui du livrable du plan (a : 'pdfEdl' ou 'pdfAvp') : '' ou l'écart */
+async function livreP(p, a){
+  const n = await p.evaluate(a => window.__ppT.sortieEspionnee(a), a), ec = await p.evaluate(() => window.__ppT.ecartApercuLivrable());
+  return n !== 1 ? n + ' documents' : ec;
+}
+async function cacheDuFond(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await demo(p);
+    const ouvert = await ouvrirOuNoter(p);
+    await controle('p1 : démonstration avec son fond, aperçu ouvert : un cache par plan (edl, avp) ; celui de l\'état des lieux compte 1 calcul et 0 reprise et garde des ordres ; le relevé est celui du livrable', async () => {
+      if (ouvert) return [false, ouvert];
+      const c = await cacheP(p), e = await livreP(p, 'pdfEdl');
+      return [!!c && c.cles === 'avp,edl' && comptesP(c, 'edl') === '1/0' && c.edl.n > 0 && !e, 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '')];
+    });
+    await controle('p2 : une étiquette glissée et lâchée (la clé ne change pas : une étiquette ne compte ni dans l\'emprise ni dans l\'échelle automatique) : 1 reprise de plus, aucun calcul de plus ; le relevé est celui du livrable', async () => {
+      const M = await marques(p), libre = m => M.every(o => o === m || o.page !== 1 || !dansB(boiteM(o), m.cx, m.cy, 1));
+      const et = M.filter(m => m.k === 'etiq' && m.page === 1 && m.b && m.cx > 40 && m.cx < 180 && libre(m)).sort((a, b) => (b.w * b.h) - (a.w * a.h))[0];
+      if (!et) return [false, 'pas d\'étiquette libre au milieu du cadre'];
+      const cib = cibleDans(et, [[15, 10], [-15, 10], [15, -10], [-15, -10], [25, 0], [-25, 0]]);
+      if (!cib) return [false, 'pas de cible dans le milieu du cadre'];
+      const v = await glisserVers(p, et, cib, true);
+      if (!(await apresLacher(p, 1))) return [false, 'lâcher non suivi'];
+      const c = await cacheP(p), e = await livreP(p, 'pdfEdl'), m1 = marqueDe(await marques(p), 'etiq', et.id);
+      const place = !!m1 && ecartMm(m1, v.X, v.Y) <= 0.05;
+      return [comptesP(c, 'edl') === '1/1' && !e && place, 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '') + (place ? '' : ' ; étiquette pas au point lâché')];
+    });
+    await controle('p3 : « Annuler » : encore 1 reprise, aucun calcul ; le relevé est celui du livrable', async () => {
+      await bouton(p, 'annuler');
+      const ok = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 0 && s.redo === 1; }, null, 4000);
+      await attendre(p);
+      const c = await cacheP(p), e = await livreP(p, 'pdfEdl');
+      return [ok && comptesP(c, 'edl') === '1/2' && !e, (ok ? '' : 'annulation non suivie ; ') + 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '')];
+    });
+    await controle('p4 : la puce « Avant-projet » : le cache de l\'avant-projet compte 1 calcul et 0 reprise, celui de l\'état des lieux ne bouge pas ; le relevé est celui du livrable de l\'avant-projet', async () => {
+      await planM(p, 'avp');
+      const c = await cacheP(p), e = await livreP(p, 'pdfAvp');
+      return [comptesP(c, 'avp') === '1/0' && c.avp.n > 0 && comptesP(c, 'edl') === '1/2' && !e, 'cache ' + JSON.stringify(c) + (e ? ' ; livrable : ' + e : '')];
+    });
+    await controle('p5 : retour à l\'état des lieux : son cache reprend le fond (1 reprise de plus) ; puis la puce « Échelle », 1/500 (l\'état des lieux est en automatique) : 1 calcul de plus ; le relevé est celui du livrable', async () => {
+      await planM(p, 'edl');
+      const c1 = await cacheP(p), ko = [];
+      if (comptesP(c1, 'edl') !== '1/3' || comptesP(c1, 'avp') !== '1/0') ko.push('retour : cache ' + JSON.stringify(c1));
+      const E0 = await p.evaluate(() => window.__vcEd.etat.pp.E);
+      if (E0 === 500) ko.push('échelle du moment déjà 1/500');
+      await boutonM(p, 'echelle'); await C.pause(p, 200);
+      await boutonM(p, 'echelleV', 500);
+      if (!(await apresLacher(p, 1))) return [false, ko.concat(['choix de l\'échelle non suivi']).join(' ; ')];
+      const c2 = await cacheP(p), e = await livreP(p, 'pdfEdl'), E1 = await p.evaluate(() => window.__vcEd.etat.pp.E);
+      if (comptesP(c2, 'edl') !== '2/3' || comptesP(c2, 'avp') !== '1/0' || E1 !== 500) ko.push('1/500 : cache ' + JSON.stringify(c2) + ', échelle ' + E1);
+      if (e) ko.push('livrable : ' + e);
+      return [!ko.length, ko.join(' ; ')];
+    });
+    await controle('p6 : « Fermer » puis rouvrir : un cache neuf (un autre objet ; état des lieux : 1 calcul et 0 reprise ; avant-projet vide)', async () => {
+      await p.evaluate(() => { window.__cacheP6 = window.__vcEd.etat.pp.cacheFond; });
+      await fermerApercu(p);
+      await ouvrirApercu(p);
+      const c = await cacheP(p), autre = await p.evaluate(() => { const s = window.__vcEd.etat.pp, r = !!s && !!s.cacheFond && s.cacheFond !== window.__cacheP6; delete window.__cacheP6; return r; });
+      await fermerApercu(p);
+      return [autre && comptesP(c, 'edl') === '1/0' && !!c.avp && c.avp.calculs === undefined && c.avp.reprises === undefined, (autre ? '' : 'le même cache ; ') + 'cache ' + JSON.stringify(c)];
+    });
+    erreurs(A, 'p7 : cache du fond');
+  } finally { await A.fermer(); }
+}
+/* l8 : toast de la première ouverture, dans un navigateur à part (chargement neuf de la page) */
+async function astuce(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await noterToasts(p);
+    await dessin(p, D.aucun());
+    await controle('l8 : toast « Glissez une étiquette… » à la première ouverture de l\'aperçu depuis le chargement, pas à la deuxième, ni après le croquis fermé et rouvert', async () => {
+      await ouvrirApercu(p); const t1 = await toastsNotes(p);
+      await fermerApercu(p); await ouvrirApercu(p); const t2 = await toastsNotes(p);
+      await fermerApercu(p);
+      await rouvrirK(p); await noterToasts(p);
+      await ouvrirApercu(p); const t3 = await toastsNotes(p);
+      await fermerApercu(p);
+      return [combien(t1, ASTUCE) === 1 && combien(t2, ASTUCE) === 1 && combien(t3, ASTUCE) === 0, JSON.stringify({premiere: t1, deuxieme: t2, rouvert: t3})];
+    });
+    erreurs(A, 'l8 : toast de la première ouverture');
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes]){
+  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();
