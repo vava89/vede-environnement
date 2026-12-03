@@ -8274,14 +8274,32 @@ function editeur(racine, opts){
     ch.coupes.forEach(function(q){ coupe[q.i] = true; });
     ch.paires.forEach(function(p){ [p.a, p.b].forEach(function(i){ if (!vu[i]){ vu[i] = true; tous.push(i); } }); });
     ch.coupes.forEach(function(q){ if (!vu[q.i]){ vu[q.i] = true; tous.push(q.i); } });
-    /* le contour des formes de la marque i, w px CSS de large ; en pointillé si elle est coupée, sauf pour le liseré (plein) */
+    /* le contour des formes de la marque i, w px CSS de large ; en pointillé si elle est coupée, sauf pour le liseré (plein). m180
+       (question 11.4, option a) : un morceau {p, r} d'un symbole se dessine comme sa forme (cheminP), avec la même épaisseur et le même
+       pointillé que les autres morceaux */
     function contour(i, w, plein){
       c.lineWidth = w * d; c.setLineDash(!plein && coupe[i] ? [4 * d, 3 * d] : []);
       (ch.formes[i] || []).forEach(function(f){
         c.beginPath();
-        if (f.c) c.arc(X(f.c[0]), Y(f.c[1]), f.c[2] * s.k * d, 0, 2 * Math.PI); else c.rect(X(f.b[0]), Y(f.b[1]), (f.b[2] - f.b[0]) * s.k * d, (f.b[3] - f.b[1]) * s.k * d);
+        if (f.c) c.arc(X(f.c[0]), Y(f.c[1]), f.c[2] * s.k * d, 0, 2 * Math.PI);
+        else if (f.p) cheminP(f);
+        else c.rect(X(f.b[0]), Y(f.b[1]), (f.b[2] - f.b[0]) * s.k * d, (f.b[3] - f.b[1]) * s.k * d);
         c.stroke();
       });
+    }
+    /* m180 : chemin d'un morceau {p, r} : un sommet, le cercle de rayon r ; plusieurs et r > 0, leurs côtés écartés de r vers
+       l'extérieur, reliés par des arcs de rayon r autour des sommets (une gélule pour deux sommets) ; r nul, le polygone (le segment pour
+       deux sommets). Les sommets vont dans le sens horaire à l'écran : l'arc autour d'un sommet va, dans ce sens, de la normale
+       extérieure du côté qui arrive, (dy, −dx), à celle du côté qui part ; le canevas relie chaque arc au suivant par le côté écarté */
+    function cheminP(f){
+      var K = f.p, n = K.length, r = f.r * s.k * d, q, pa, pb, pc;
+      if (n === 1){ c.arc(X(K[0][0]), Y(K[0][1]), r, 0, 2 * Math.PI); return; }
+      if (!(f.r > 0)){ c.moveTo(X(K[0][0]), Y(K[0][1])); for (q = 1; q < n; q++) c.lineTo(X(K[q][0]), Y(K[q][1])); if (n > 2) c.closePath(); return; }
+      for (q = 0; q < n; q++){
+        pa = K[(q + n - 1) % n]; pb = K[q]; pc = K[(q + 1) % n];
+        c.arc(X(pb[0]), Y(pb[1]), r, Math.atan2(pa[0] - pb[0], pb[1] - pa[1]), Math.atan2(pb[0] - pc[0], pc[1] - pb[1]));
+      }
+      c.closePath();
     }
     c.save();
     c.strokeStyle = '#F76707'; tous.forEach(function(i){ if (i !== s.saisie) contour(i, 2); });
@@ -8327,7 +8345,8 @@ function editeur(racine, opts){
   function bornesApercu(ids){
     var F = S.pp.chev.formes, b = null;
     ids.forEach(function(i){ (F[i] || []).forEach(function(f){
-      var q = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b;
+      /* m180 : la boîte d'un morceau {p, r} d'un symbole comprise (boiteMorceau) */
+      var q = boiteMorceau(f);
       b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q.slice();
     }); });
     return b;
@@ -9760,7 +9779,8 @@ VC.pdfPlan = pdfPlan;
 /* Symboles comptés comme un carré par l'aperçu du plan (A17) ; les autres comptent comme un disque. Formes approchées, en attente d'une
    décision : le carré ne tourne pas avec le symbole (regard, boîte, grille, fosse ou clapet tourné en sort) ; caniveau, fosse et gargouille
    sont plus étroits que leur carré ; l'hexagone d'une destination tient dans son disque ; le drapeau du point de test monte à 3,4 mm
-   (R = 2) ; la croix « à supprimer » de l'avant-projet va jusqu'aux coins du carré ± R */
+   (R = 2) ; la croix « à supprimer » de l'avant-projet va jusqu'aux coins du carré ± R. Depuis m180 (question 11.4, option a), l'aperçu
+   lit la forme que le plan PDF dessine (chevauchementsPlan) ; ce carré ou ce disque ne sert plus qu'à une marque de symbole sans morceau */
 var FORMES_CARREES = {grille: 1, caniveau: 1, regard: 1, boite: 1, clapet: 1, fosse: 1, exutoire: 1, gargouille: 1, test: 1, zone: 1};
 /* Rend la forme d'un symbole pour l'aperçu du plan : 'carre' (côté 2 R) ou 'disque' (rayon R), R étant celui de rayonSymbole */
 function formeSymbole(t){ var f = (T[t] || {forme: 'app'}).forme; return FORMES_CARREES[f] === 1 ? 'carre' : 'disque'; }
@@ -10141,19 +10161,33 @@ function rejouerPage(ctx, page, vue){
   ctx.restore();
   return attentes.length ? Promise.all(attentes).then(function(){ return false; }) : Promise.resolve(true);
 }
+/* Boîte englobante [x0, y0, x1, y1] (mm) d'un morceau de forme de l'aperçu du plan : disque {c: [x, y, r]}, boîte {b} (rendue telle
+   quelle, à ne pas modifier) ou, depuis m180, cœur convexe élargi {p: [[x, y], …], r} (ses sommets ± r). chevauchementsPlan et
+   l'interface de l'aperçu s'en servent */
+function boiteMorceau(f){
+  if (f.c) return [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]];
+  if (!f.p) return f.b;
+  var b = [Infinity, Infinity, -Infinity, -Infinity];
+  f.p.forEach(function(v){ b = [Math.min(b[0], v[0]), Math.min(b[1], v[1]), Math.max(b[2], v[0]), Math.max(b[3], v[1])]; });
+  return [b[0] - f.r, b[1] - f.r, b[2] + f.r, b[3] + f.r];
+}
 /* Rend les chevauchements du plan pour l'aperçu du plan (A17), d'après les marques et les ordres de la page 1 d'un relevé (releveurPdf) :
    {paires: [{a, b, p}], coupes: [{i, d}], cadre, formes}. a < b et i sont des indices de rel.marques. Une paire : une étiquette, un texte
    libre ou une bulle qui pénètre de plus de 0,3 mm (p, en mm) un autre de ceux-là, un symbole (centre dans le cadre) ou un élément fixe
    (nord, échelle, mention) ; symbole contre symbole ne compte pas. Une coupe : une étiquette, un texte libre ou une bulle qui sort du cadre
    de dessin de plus de 0,3 mm (d, en mm), sauf l'étiquette ou la bulle qui n'a pas été placée à la main (statut 'office', 'collecteur' ou
    'ecart') et que le cadre masque en entier près d'un objet hors du cadre (sa forme est null, voir formes). cadre : ce cadre de dessin
-   [x0, y0, x1, y1] (mm). formes : pour chaque marque, sa forme (morceaux {c: [x, y, r]} ou {b: [x0, y0, x1, y1]}), ou null (page 2 et
+   [x0, y0, x1, y1] (mm). formes : pour chaque marque, sa forme (morceaux {c: [x, y, r]}, {b: [x0, y0, x1, y1]} ou, pour un symbole
+   depuis m180, {p: [[x, y], …], r}), ou null (page 2 et
    suivantes, symbole dont le centre est hors du cadre, marque sans forme ; question 11.5, option a ; m178 : étiquette ou bulle au statut
    'office', 'collecteur' ou 'ecart', donc pas placée à la main, dont l'objet est hors du cadre (m179, question 13, option a : champ
    objHors posé par pdfPlan, vrai pour un point dont le centre est au-delà du bord, même si son dessin entre en partie dans le cadre, et
    pour un tracé dont aucun segment dessiné n'a un morceau de plus de 0,3 mm dans le cadre, traceVu) et dont aucun morceau n'entre dans
    le cadre de plus de 0,3 mm : le PDF n'en montre rien ; elle n'a alors ni coupe ni paire). L'interface de l'aperçu (m168) s'en sert
-   pour ses repères, le choix au toucher et le surlignage. */
+   pour ses repères, le choix au toucher et le surlignage. m180 (question 11.4, option a) : un symbole compte par sa forme réelle, telle
+   que le plan PDF la dessine, lue dans les ordres de sa marque : avec son angle, son trait et, sur l'avant-projet, sa croix
+   « à supprimer » ; un morceau {p, r} est un cœur convexe (un sommet, deux ou plus) élargi de r. Une marque de symbole sans morceau
+   garde l'ancienne forme (disque de rayon R, ou carré ± R si sa forme est 'carre'). */
 function chevauchementsPlan(rel){
   var O = (rel.pages[0] || {ordres: []}).ordres, RC = null, MMPT = 25.4 / 72, ACC = /[ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŠŽŸ]/;
   /* cadre de dessin : le rectangle sans peinture qui précède la découpe */
@@ -10171,16 +10205,28 @@ function chevauchementsPlan(rel){
     [[s0, t0], [s1, t0], [s0, t1], [s1, t1]].forEach(function(q){ xs.push(l.x + ux * q[0] + vx * q[1]); ys.push(l.y + uy * q[0] + vy * q[1]); });
     return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
   }
-  /* forme d'une marque : morceaux {c: [x, y, r]} (disque) ou {b: [x0, y0, x1, y1]} (boîte) */
+  /* m180 (question 11.4, option a) : épaisseur du trait au moment de chaque ordre de la page 1 (EP[j]), en un seul passage : 0,200025 mm
+     au départ (celle de jsPDF), changée par setLineWidth, empilée par saveGraphicsState et dépilée par restoreGraphicsState (sans effet
+     sur une pile vide) */
+  var EP = [], ep = .200025, pileEp = [];
+  O.forEach(function(o, j){
+    EP[j] = ep;
+    if (o.m === 'setLineWidth') ep = o.a[0];
+    else if (o.m === 'saveGraphicsState') pileEp.push(ep);
+    else if (o.m === 'restoreGraphicsState' && pileEp.length) ep = pileEp.pop();
+  });
+  /* forme d'une marque : morceaux {c: [x, y, r]} (disque) ou {b: [x0, y0, x1, y1]} (boîte) ; m180 : un symbole, ses morceaux lus dans
+     ses ordres (morceauxSymbole), dont des cœurs convexes élargis {p: [[x, y], …], r} */
   function formes(m){
-    if (m.k === 'symb') return m.forme === 'carre' ? [{b: [m.A.x - m.R, m.A.y - m.R, m.A.x + m.R, m.A.y + m.R]}] : [{c: [m.A.x, m.A.y, m.R]}];
     if (m.k === 'bulle') return [{c: [m.cx, m.cy, m.r + .125]}];
-    var F = [], Om = m.ordres.map(function(j){ return O[j]; }), L = [];
+    var F = [], Om = (m.ordres || []).map(function(j){ return O[j]; }), L = [];
     Om.forEach(function(o){ if (o.m === 'text') o.lignes.forEach(function(l){ if (l.t) L.push({l: l, o: o}); }); });
-    L.forEach(function(q){
+    function boite(q){
       var halo = q.o.mode === 'trait' || L.some(function(r){ return r !== q && r.o.mode === 'trait' && r.l.t === q.l.t && r.l.x === q.l.x && r.l.y === q.l.y; });
-      F.push({b: boiteLigne(q.l, q.o.police.pt * MMPT, halo)});
-    });
+      return {b: boiteLigne(q.l, q.o.police.pt * MMPT, halo)};
+    }
+    if (m.k === 'symb') return morceauxSymbole(m, L, boite);
+    L.forEach(function(q){ F.push(boite(q)); });
     if (m.k === 'fixe') Om.forEach(function(o){
       var a = o.a;
       if (o.m === 'circle') F.push({c: [a[0], a[1], a[2]]});
@@ -10189,17 +10235,150 @@ function chevauchementsPlan(rel){
     });
     return F;
   }
+  /* m180 : peinture d'un tracé d'après son style, comme jsPDF : null ne peint rien ; 'F', 'f' ou 'f*' le fond seul ; 'FD', 'DF', 'B' ou
+     'B*' le fond et le trait ; toute autre valeur (sans style, 'S', 'D', 'n') le trait seul */
+  function peintureStyle(st){
+    if (st === null) return {};
+    if (st === 'F' || st === 'f' || st === 'f*') return {fond: true};
+    if (st === 'FD' || st === 'DF' || st === 'B' || st === 'B*') return {fond: true, trait: true};
+    return {trait: true};
+  }
+  /* m180 (question 11.4, option a) : morceaux d'un symbole, lus dans les ordres de sa marque, tels que le plan PDF les dessine ; e est la
+     demi-épaisseur du trait au moment de l'ordre (EP). circle : {c: [x, y, r + e]} avec trait, {c: [x, y, r]} avec le fond seul. rect,
+     triangle, line et lines sont des chemins : fermé, {p: son enveloppe, r: e avec trait, sinon 0} ; ouvert, avec trait, un morceau par
+     jambe (une droite : ses deux bouts ; une courbe : ses quatre points), r: e, et avec fond, en plus, l'enveloppe de tous ses points,
+     r: 0. L'enveloppe est le dessin exact d'un chemin convexe, parcouru une fois et sans courbe : c'est ce que pdfPlan trace pour chaque
+     symbole (garde de (q) f dans tests/vm/apercu.js) ; un chemin concave ou une courbe compterait un peu plus large que son dessin (M6
+     de la relecture de m180). line(…) est toujours tracée : jsPDF lui donne 'S' sans style ou avec null. text : la boîte de chaque ligne
+     non vide, comme pour une étiquette (boite). Les autres ordres ne donnent rien. Puis un morceau contenu dans un autre de la même marque
+     est ôté ; de deux qui se contiennent l'un l'autre, le premier est gardé. Sans aucun morceau : l'ancienne forme, disque de rayon R ou
+     carré ± R */
+  function morceauxSymbole(m, L, boite){
+    var F = [];
+    (m.ordres || []).forEach(function(j){
+      var o = O[j], a = o.a, e = EP[j] / 2, st, ferme = false, pts, jambes = [], P;
+      if (o.m === 'text'){ L.forEach(function(q){ if (q.o === o) F.push(boite(q)); }); return; }
+      if (o.m === 'circle'){ P = peintureStyle(a[3]); if (P.trait || P.fond) F.push({c: [a[0], a[1], a[2] + (P.trait ? e : 0)]}); return; }
+      if (o.m === 'rect'){ st = a[4]; ferme = true; pts = [[a[0], a[1]], [a[0] + a[2], a[1]], [a[0] + a[2], a[1] + a[3]], [a[0], a[1] + a[3]]]; }
+      else if (o.m === 'triangle'){ st = a[6]; ferme = true; pts = [[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]]; }
+      else if (o.m === 'line'){ st = a[4] || 'S'; pts = [[a[0], a[1]], [a[2], a[3]]]; jambes = [pts]; }
+      else if (o.m === 'lines'){
+        /* jambes de 2 nombres (droite) ou de 6 (courbe de Bézier), relatives au point atteint et multipliées par l'échelle ([1, 1] par
+           défaut) ; ancien ordre (x, y, jambes) admis, comme dans rejouerPage */
+        var G = a[0], x = a[1], y = a[2], k = a[3] || [1, 1];
+        if (typeof G === 'number'){ G = a[2]; x = a[0]; y = a[1]; }
+        if (!Array.isArray(G)) return;
+        st = a[4]; ferme = !!a[5]; pts = [[x, y]];
+        G.forEach(function(g){
+          var d0 = [x, y], c1, c2;
+          if (g.length === 2){ x += g[0] * k[0]; y += g[1] * k[1]; jambes.push([d0, [x, y]]); pts.push([x, y]); return; }
+          c1 = [x + g[0] * k[0], y + g[1] * k[1]]; c2 = [x + g[2] * k[0], y + g[3] * k[1]];
+          x += g[4] * k[0]; y += g[5] * k[1]; jambes.push([d0, c1, c2, [x, y]]); pts.push(c1, c2, [x, y]);
+        });
+      }
+      else return;
+      P = peintureStyle(st);
+      if (ferme){ if (P.trait || P.fond) F.push({p: enveloppe(pts), r: P.trait ? e : 0}); return; }
+      if (P.trait) jambes.forEach(function(J){ F.push({p: enveloppe(J), r: e}); });
+      if (P.fond) F.push({p: enveloppe(pts), r: 0});
+    });
+    var C = F.map(coeur);
+    F = F.filter(function(f, i){ return !C.some(function(g, n){ return n !== i && contenu(C[i], g) && (n < i || !contenu(g, C[i])); }); });
+    if (F.length) return F;
+    return m.forme === 'carre' ? [{b: [m.A.x - m.R, m.A.y - m.R, m.A.x + m.R, m.A.y + m.R]}] : [{c: [m.A.x, m.A.y, m.R]}];
+  }
+  /* m180 : géométrie des cœurs convexes. Un morceau est un cœur élargi d'un rayon : un disque, son centre et r ; une boîte, ses quatre
+     coins et 0 ; un {p, r}, tel quel. vect : produit vectoriel de (a − o) et (b − o) */
+  function vect(o, a, b){ return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+  /* enveloppe convexe de points [x, y] (chaîne monotone d'Andrew) : sans doublon (à 1e-9 près) ni sommet aligné, rangée pour que
+     Σ(x_i·y_{i+1} − x_{i+1}·y_i) soit positive (y vers le bas) ; la normale extérieure du côté (dx, dy) est alors (dy, −dx). Un sommet,
+     deux ou plus */
+  function enveloppe(P){
+    var Q = [], bas = [], haut = [], n;
+    P.forEach(function(p){ if (!Q.some(function(q){ return Math.abs(q[0] - p[0]) <= 1e-9 && Math.abs(q[1] - p[1]) <= 1e-9; })) Q.push([p[0], p[1]]); });
+    if (Q.length < 3) return Q;
+    Q.sort(function(p, q){ return p[0] - q[0] || p[1] - q[1]; });
+    for (n = 0; n < Q.length; n++){ while (bas.length > 1 && vect(bas[bas.length - 2], bas[bas.length - 1], Q[n]) <= 1e-12) bas.pop(); bas.push(Q[n]); }
+    for (n = Q.length - 1; n >= 0; n--){ while (haut.length > 1 && vect(haut[haut.length - 2], haut[haut.length - 1], Q[n]) <= 1e-12) haut.pop(); haut.push(Q[n]); }
+    bas.pop(); haut.pop();
+    return bas.concat(haut);
+  }
+  function coeur(f){
+    if (f.p) return {K: f.p, r: f.r};
+    if (f.c) return {K: [[f.c[0], f.c[1]]], r: f.c[2]};
+    return {K: enveloppe([[f.b[0], f.b[1]], [f.b[2], f.b[1]], [f.b[2], f.b[3]], [f.b[0], f.b[3]]]), r: 0};
+  }
+  /* distance du point p au segment [a, b] */
+  function distSeg(p, a, b){
+    var dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  }
+  /* côtés d'un cœur : un sommet, un côté de longueur nulle ; deux, un côté ; plus, le tour fermé */
+  function cotes(K){ return K.length < 3 ? [[K[0], K[K.length - 1]]] : K.map(function(v, i){ return [v, K[(i + 1) % K.length]]; }); }
+  /* point dans un cœur d'au moins trois sommets, bords compris */
+  function dansCoeur(p, K){
+    if (K.length < 3) return false;
+    for (var i = 0; i < K.length; i++) if (vect(K[i], K[(i + 1) % K.length], p) < -1e-12) return false;
+    return true;
+  }
+  /* distance signée d'un point à un cœur : négative dedans (cœur d'au moins trois sommets) */
+  function distSignee(p, K){ var d = Infinity; cotes(K).forEach(function(c){ d = Math.min(d, distSeg(p, c[0], c[1])); }); return dansCoeur(p, K) ? -d : d; }
+  /* le morceau A (cœur et rayon) est contenu dans le morceau B : chaque sommet de A, élargi de rA, est dans B (exact pour des cœurs
+     convexes : la distance signée à B est convexe) */
+  function contenu(A, B){ return A.K.every(function(v){ return distSignee(v, B.K) + A.r <= B.r + 1e-9; }); }
+  /* deux côtés qui se coupent en croix ; ceux qui se touchent ont un bout à distance nulle de l'autre */
+  function croisent(s, t){
+    var o1 = vect(s[0], s[1], t[0]), o2 = vect(s[0], s[1], t[1]), o3 = vect(t[0], t[1], s[0]), o4 = vect(t[0], t[1], s[1]);
+    return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+  }
+  function distCotes(s, t){ return croisent(s, t) ? 0 : Math.min(distSeg(s[0], t[0], t[1]), distSeg(s[1], t[0], t[1]), distSeg(t[0], s[0], s[1]), distSeg(t[1], s[0], s[1])); }
+  /* distance de deux cœurs : nulle s'ils se recouvrent ou se touchent (un sommet de l'un dans l'autre, ou deux côtés qui se coupent ou
+     se touchent), sinon la plus petite distance d'un côté de l'un à un côté de l'autre */
+  function distCoeurs(KA, KB){
+    if (KA.some(function(v){ return dansCoeur(v, KB); }) || KB.some(function(v){ return dansCoeur(v, KA); })) return 0;
+    var d = Infinity;
+    cotes(KA).forEach(function(s){ cotes(KB).forEach(function(t){ d = Math.min(d, distCotes(s, t)); }); });
+    return d;
+  }
+  /* projection d'un cœur sur la direction (nx, ny) : [min, max] */
+  function projection(K, nx, ny){ var a = Infinity, b = -Infinity; K.forEach(function(v){ var t = v[0] * nx + v[1] * ny; a = Math.min(a, t); b = Math.max(b, t); }); return [a, b]; }
   function horsBoite(c, b){ return Math.hypot(Math.max(b[0] - c[0], 0, c[0] - b[2]), Math.max(b[1] - c[1], 0, c[1] - b[3])); }
-  /* pénétration de deux morceaux : r1 + r2 − D ; r moins la distance du centre à la boîte ; le moindre recouvrement de deux boîtes */
-  function penetre(f, g){
+  /* deux boîtes [x0, y0, x1, y1] disjointes (qui ne se touchent pas) */
+  function disjointes(a, b){ return a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1]; }
+  /* pénétration de deux morceaux : r1 + r2 − D ; r moins la distance du centre à la boîte ; le moindre recouvrement de deux boîtes.
+     m180 (question 11.4, option a) : dès qu'un des deux est un {p, r}, voie générale, chacun vu comme un cœur convexe élargi d'un rayon
+     (disque : son centre et r ; boîte : ses quatre coins et 0). Des cœurs à la distance d > 0, ou deux points : r1 + r2 − d. Des cœurs
+     qui se touchent ou se recouvrent : r1 + r2 plus leur moindre recouvrement, min(a1 − b0, b1 − a0), sur les normales des côtés des
+     deux cœurs (un segment en a une, un point aucune) : la profondeur exacte, comme r1 + r2 − D pour deux disques. bf et bg
+     (facultatifs) : les boîtes de f et de g (boiteMorceau), déjà calculées (BF ; M2 de la relecture de m180) */
+  function penetre(f, g, bf, bg){
+    if (f.p || g.p){
+      var A, B, d, m = Infinity;
+      bf = bf || boiteMorceau(f); bg = bg || boiteMorceau(g);
+      /* préfiltre : deux boîtes disjointes, deux morceaux disjoints (p < 0) ; −Infinity au lieu de la valeur ne change aucune paire, qui
+         demande p > 0,3 */
+      if (disjointes(bf, bg)) return -Infinity;
+      A = coeur(f); B = coeur(g); d = distCoeurs(A.K, B.K);
+      if (d > 0 || (A.K.length === 1 && B.K.length === 1)) return A.r + B.r - d;
+      [A.K, B.K].forEach(function(K){
+        if (K.length > 1) cotes(K).forEach(function(c){
+          var nx = c[1][1] - c[0][1], ny = c[0][0] - c[1][0], n = Math.hypot(nx, ny), pa, pb;
+          if (!n) return;
+          pa = projection(A.K, nx / n, ny / n); pb = projection(B.K, nx / n, ny / n);
+          m = Math.min(m, pa[1] - pb[0], pb[1] - pa[0]);
+        });
+      });
+      return A.r + B.r + (m < Infinity ? m : 0);
+    }
     if (f.c && g.c) return f.c[2] + g.c[2] - Math.hypot(f.c[0] - g.c[0], f.c[1] - g.c[1]);
     if (f.c) return f.c[2] - horsBoite(f.c, g.b);
     if (g.c) return g.c[2] - horsBoite(g.c, f.b);
     return Math.min(Math.min(f.b[2], g.b[2]) - Math.max(f.b[0], g.b[0]), Math.min(f.b[3], g.b[3]) - Math.max(f.b[1], g.b[1]));
   }
+  /* sortie du cadre de dessin : la plus grande avancée de la boîte d'un morceau au-delà d'un bord (m180 : boîte d'un {p, r} comprise) */
   function sortie(F){
     var d = -Infinity;
-    F.forEach(function(f){ var b = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b; d = Math.max(d, RC[0] - b[0], b[2] - RC[2], RC[1] - b[1], b[3] - RC[3]); });
+    F.forEach(function(f){ var b = boiteMorceau(f); d = Math.max(d, RC[0] - b[0], b[2] - RC[2], RC[1] - b[1], b[3] - RC[3]); });
     return d;
   }
   function mobile(m){ return m.k === 'etiq' || m.k === 'tx' || m.k === 'bulle'; }
@@ -10218,12 +10397,19 @@ function chevauchementsPlan(rel){
       && F.every(function(f){ return penetre(f, {b: RC}) <= .3; })) return null;
     return F;
   }), paires = [], coupes = [];
+  /* m180 (M2 de sa relecture) : la boîte de chaque morceau (BF), calculée une fois, et celle de chaque marque (BM), qui réunit celles de
+     ses morceaux. Deux marques aux boîtes disjointes ne se pénètrent pas : chaque paire de leurs morceaux a des boîtes disjointes, donc
+     p < 0 (deux disques : D > r1 + r2 ; un disque et une boîte : le centre à plus de r de la boîte ; deux boîtes : un recouvrement
+     négatif ; un {p, r} : le préfiltre de penetre). Sauter la paire ne change rien, une paire demandant p > 0,3 */
+  var BF = Fm.map(function(F){ return F && F.map(boiteMorceau); }), BM = BF.map(function(B){
+    return B && B.reduce(function(b, q){ return [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]);
+  });
   M.forEach(function(m, i){
     if (!Fm[i]) return;
     if (mobile(m)){ var d = sortie(Fm[i]); if (d > .3) coupes.push({i: i, d: d}); }
     for (var j = i + 1; j < M.length; j++){
-      if (!Fm[j] || (!mobile(m) && !mobile(M[j]))) continue;
-      var p = -Infinity; Fm[i].forEach(function(f){ Fm[j].forEach(function(g){ p = Math.max(p, penetre(f, g)); }); });
+      if (!Fm[j] || (!mobile(m) && !mobile(M[j])) || disjointes(BM[i], BM[j])) continue;
+      var p = -Infinity; Fm[i].forEach(function(f, u){ Fm[j].forEach(function(g, v){ p = Math.max(p, penetre(f, g, BF[i][u], BF[j][v])); }); });
       if (p > .3) paires.push({a: i, b: j, p: p});
     }
   });

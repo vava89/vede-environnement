@@ -8,7 +8,10 @@
 //     bouton « PDF » ; fraîcheur après un changement du croquis ;
 // d : compteur (aucun, 1, plusieurs chevauchements ; coupés par le cadre ; m178 : une étiquette posée d'office près d'un objet hors du
 //     cadre, que le cadre masque en entier, n'est pas comptée, dessin horsPage ; m179 : la bulle posée d'office d'un tronçon qui se voit
-//     en partie, son ancre hors du cadre, est comptée coupée et « › » la choisit, dessin troncon) ; « ‹ » et « › » désactivés sans entrée ;
+//     en partie, son ancre hors du cadre, est comptée coupée et « › » la choisit, dessin troncon ; m180 : un regard tourné de 45°, son
+//     étiquette placée à la main face à un coin, à 2,0 mm de son centre, est compté par sa forme réelle, tournée (« 1 chevauchement ») ;
+//     « › » choisit l'étiquette, le contour de la forme se dessine, sa boîte va à 2,413 mm du centre, dessin regard45) ; « ‹ » et « › »
+//     désactivés sans entrée ;
 // e : parcours « ‹ › » dans l'ordre de lecture (de haut en bas, puis de gauche à droite, à 0,1 mm ; dessin « lecture », où il diffère de
 //     celui du moteur, de l'ordre sans l'arrondi et de celui du centre du seul déplaçable), en boucle ; à chaque pas, la vue « × 2 » centrée
 //     sur l'entrée (depuis « Page », × 4 ou la molette ; au bord de la page pour une étiquette qui en sort), son déplaçable choisi (entre deux
@@ -79,7 +82,12 @@
 // laisse ouvert). Sur 4c44867 (avant m176) : 118/124 ; des sept contrôles de p, seul p7 (aucune erreur dans la console) passe ;
 // après : 124/124. Sur 484fcbe (avant m178) : 124/126 ; le cas horsPage du compteur (d) et le contrôle de « Replacer » (e, 11.5 a)
 // échouent ; après : 126/126. Sur 9cd7187 (avant m179) : 126/127 ; seul le cas troncon du compteur (d) échoue (M1 de la relecture de
-// m178 ; question 13, option a) ; après : 127/127. Le test de 9cd7187 sur ce code : 126/126.
+// m178 ; question 13, option a) ; après : 127/127. Le test de 9cd7187 sur ce code : 126/126. Sur 1a30c94 (avant m180) : 127/128 ; seul
+// le cas regard45 du compteur (d) échoue (« Aucun chevauchement » : le carré ± R droit ; question 11.4, option a) ; après : 128/128.
+// Le test de 1a30c94 sur ce code : 65/108 ; ses aides marques(), autour(i) et les bornes de mesureN et attenduN lisent la boîte b de
+// chaque morceau, qu'un morceau {p, r} n'a pas (« TypeError » dans la page) : b, le cas troncon de d, trois contrôles de e, neuf de l,
+// dix de m, douze de n, o1 et p2 échouent, p3 à p5 à la suite de p2, et les groupes compteur et choix s'arrêtent (108 contrôles sur
+// 127) ; avec ces aides à jour (boiteMorceau), ses 127 contrôles passent.
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -105,6 +113,11 @@ function outilsPage(){
   const S = () => window.__vcEd.etat;
   const pp = () => document.querySelector('.vc .vc-pp');
   const T = {
+    /* boîte englobante (mm) d'un morceau de forme : disque {c}, boîte {b} et, depuis m180, cœur convexe {p} élargi de r */
+    boiteMorceau(f){
+      return f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.p ? f.p.reduce((a, v) => [Math.min(a[0], v[0] - f.r),
+        Math.min(a[1], v[1] - f.r), Math.max(a[2], v[0] + f.r), Math.max(a[3], v[1] + f.r)], [Infinity, Infinity, -Infinity, -Infinity]) : f.b;
+    },
     /* état de l'aperçu, sans les données du relevé */
     etat(){
       const s = S(), o = pp(), q = sel => o && o.querySelector(sel), txt = sel => { const e = q(sel); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; };
@@ -123,7 +136,7 @@ function outilsPage(){
       const s = S().pp; if (!s || !s.rel) return [];
       return s.rel.marques.map((m, i) => {
         const F = s.chev && s.chev.formes ? s.chev.formes[i] : null;
-        const b = F ? F.reduce((a, f) => { const r = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b;
+        const b = F ? F.reduce((a, f) => { const r = T.boiteMorceau(f);
           return [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]) : null;
         return {i, k: m.k, id: m.id || m.cle, cle: m.cle, num: m.num, page: m.page, cx: m.cx, cy: m.cy, w: m.w, h: m.h, b};
       });
@@ -199,7 +212,7 @@ function outilsPage(){
     /* pixels autour de la forme de la marque i (sa boîte englobante élargie de 8 px CSS), null sans forme ; orange et bleu (m170) */
     autour(i){
       const s = S().pp, d = S().dpr, F = s.chev.formes[i]; if (!F || !F.length) return null;
-      const b = F.reduce((a, f) => { const r = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b;
+      const b = F.reduce((a, f) => { const r = T.boiteMorceau(f);
         return [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]);
       const c = T.boiteCv(b);
       return T.pixels([c[0] - 8 * d, c[1] - 8 * d, c[2] + 8 * d, c[3] + 8 * d]);
@@ -313,6 +326,11 @@ const D = {
   /* m178 : horsPage, ses trois étiquettes placées à la main au-dessus de leur regard : toutes trois sortent du cadre et restent comptées
      (ce qui est placé à la main et sort du cadre est toujours compté coupé) */
   horsPageMain: () => [Rg('A', -5, 0, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', 5, 0, 'Regard fictif B', {dx: 0, dy: 1.5}), Rg('Z', 60, 0, 'Regard fictif Z', {dx: 0, dy: 1.5})],
+  /* m180 (question 11.4, option a) : regard R tourné de 45° (p.a), son étiquette placée à la main à sa droite, bord gauche à 2,0 mm de
+     son centre sur la page (comme le cas « regard à 45° » de (q) c dans tests/vm/apercu.js), face au coin droit du carré tracé : la
+     forme réelle, tournée et élargie de son demi-trait, va à 1,6 √2 + 0,15 = 2,413 mm du centre (« 1 chevauchement ») ; le carré ± R
+     droit d'avant m180 (1,7 mm) n'y touchait pas (« Aucun chevauchement ») */
+  regard45: () => { const r = Rg('R', 0, 0, 'Regard fictif', {dx: 1.678819444, dy: 0.044}); r.p.a = 45; return [r]; },
   /* l'étiquette de A posée sur le symbole de B */
   symbole: () => [Rg('A', 0, 0, 'Regard fictif A', {dx: 3, dy: 0}), Rg('B', 3.6, 0)],
   /* l'étiquette de Hn sur le « N » de la rose du nord (comme dans tests/vm/apercu.js) : ancre hors du cadre, position donnée sans « main »,
@@ -620,10 +638,14 @@ async function compteur(){
   try {
     const cas = [['aucun', 'Aucun chevauchement'], ['un', '1 chevauchement'], ['trois', /^[2-9] chevauchements$/], ['coupe1', 'Aucun chevauchement · 1 coupé par le cadre'],
       ['coupe2', 'Aucun chevauchement · 2 coupés par le cadre'], ['horsPage', 'Aucun chevauchement · 1 coupé par le cadre'],
-      ['troncon', 'Aucun chevauchement · 1 coupé par le cadre']];
+      ['troncon', 'Aucun chevauchement · 1 coupé par le cadre'], ['regard45', '1 chevauchement']];
+    /* m180 : distance du centre du regard de regard45 au bord de sa forme, en x comme en y : coin du carré de 3,2 mm tourné de 45°, plus
+       le demi-trait de 0,3 mm */
+    const D45 = 1.6 * Math.SQRT2 + .15;
     for (const [k, att] of cas){
       await controle('d : compteur, dessin « ' + k + ' » : ' + att + (k === 'aucun' ? ' ; « ‹ » et « › » désactivés' : '')
-        + (k === 'troncon' ? ' ; « › » choisit la bulle, « 1/1 · La bulle 1 sort du cadre. » (m179 : la bulle d\'un tronçon visible, ancre hors du cadre)' : ''), async () => {
+        + (k === 'troncon' ? ' ; « › » choisit la bulle, « 1/1 · La bulle 1 sort du cadre. » (m179 : la bulle d\'un tronçon visible, ancre hors du cadre)' : '')
+        + (k === 'regard45' ? ' ; « › » choisit l\'étiquette ; le contour du regard se dessine (orange à son coin gauche) ; la boîte de sa forme va à 1,6 √2 + 0,15 = 2,413 mm de son centre de chaque côté, à 1e-6 (m180 : forme réelle, tournée ; avant : « Aucun chevauchement »)' : ''), async () => {
         await fermerApercu(p); await dessin(p, D[k](), null, ANOM[k] && ANOM[k]()); await ouvrirApercu(p);
         const e = await etat(p), bon = typeof att === 'string' ? e.compte === att : att.test(e.compte);
         let suite = true, dit = '';
@@ -635,6 +657,24 @@ async function compteur(){
           suite = !!e2 && ib >= 0 && e2.pp.iListe === 0 && e2.pp.choix === ib && e2.info === '1/1 · La bulle 1 sort du cadre.'
             && e2.info.includes('sort du cadre') && !e2.info.includes('hors du cadre, comme son objet');
           dit = ' ; ' + b.length + ' bulle(s), indice ' + ib + (e2 ? ' ; après « › » : rang ' + e2.pp.iListe + ', choix ' + e2.pp.choix + ', « ' + e2.info + ' »' : ' ; « › » désactivé');
+        }
+        /* m180 : « › » choisit l'étiquette, le déplaçable de la paire ; le contour de la forme du regard se dessine : pixels orange (getImageData)
+           à ± 4 px CSS du coin gauche de sa forme, loin de l'étiquette ; la boîte de sa forme (marques()) va à D45 de son centre */
+        if (k === 'regard45'){
+          const M = await marques(p), s = M.find(m => m.k === 'symb' && m.id === 'R'), et = M.find(m => m.k === 'etiq' && m.id === 'R');
+          let e2 = null, px = null;
+          if (s && et && e.suiv === false){
+            await bouton(p, 'suiv'); await attendreQue(p, () => window.__vcEd.etat.pp.iListe === 0); await attendre(p); e2 = await etat(p);
+            px = await p.evaluate(([i, D45]) => {
+              const S = window.__vcEd.etat, T = window.__ppT, A = S.pp.rel.marques[i].A, d = S.dpr, c = T.boiteCv([A.x - D45, A.y, A.x - D45, A.y]);
+              return {A: [A.x, A.y], orange: T.pixels([c[0] - 4 * d, c[1] - 4 * d, c[2] + 4 * d, c[3] + 4 * d]).orange};
+            }, [s.i, D45]);
+          }
+          const ecart = s && s.b && px ? Math.max(Math.abs(s.b[0] - px.A[0] + D45), Math.abs(s.b[1] - px.A[1] + D45), Math.abs(s.b[2] - px.A[0] - D45), Math.abs(s.b[3] - px.A[1] - D45)) : Infinity;
+          suite = !!e2 && e2.pp.iListe === 0 && e2.pp.choix === et.i && px.orange > 5 && ecart < 1e-6;
+          dit = ' ; regard ' + (s ? s.i : 'absent') + ', étiquette ' + (et ? et.i : 'absente') + (e2 ? ' ; après « › » : rang ' + e2.pp.iListe + ', choix ' + e2.pp.choix
+            + ' ; orange au coin gauche : ' + px.orange + ' px' : ' ; « › » non pressé') + ' ; boîte de la forme du regard ' + (s && s.b ? s.b.map(f3).join(', ') : 'absente')
+            + (px ? ' (centre ' + px.A.map(f3).join(', ') + ' ; écart ' + ecart.toExponential(2) + ')' : '');
         }
         return [bon && suite && (k !== 'aucun' || (e.prec === true && e.suiv === true)) && (k === 'aucun' || e.prec === false), '« ' + e.compte + ' » ; ‹ ' + e.prec + ', › ' + e.suiv + ' ; ' + e.nPaires + ' paires, ' + e.nCoupes + ' coupes' + dit];
       });
@@ -2197,7 +2237,7 @@ const mesureN = p => p.evaluate(() => {
   const w = zr.width, h = zr.height, r = fe.getBoundingClientRect(), f = s.feuille, M = s.rel.marques, Fm = s.chev.formes;
   const F = {x0: r.left - zr.left, y0: r.top - zr.top, x1: r.right - zr.left, y1: r.bottom - zr.top};
   let i = -1; if (f && f.quoi === 'elem') M.forEach((m, j) => { if (i < 0 && m.page === 1 && m.k + ':' + (m.k === 'bulle' ? m.cle : m.id) === f.id) i = j; });
-  const bornes = ids => { let b = null; ids.forEach(j => (Fm[j] || []).forEach(g => { const q = g.c ? [g.c[0] - g.c[2], g.c[1] - g.c[2], g.c[0] + g.c[2], g.c[1] + g.c[2]] : g.b;
+  const bornes = ids => { let b = null; ids.forEach(j => (Fm[j] || []).forEach(g => { const q = window.__ppT.boiteMorceau(g);
     b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q.slice(); })); return b; };
   const paire = i < 0 || s.iListe < 0 ? null : s.chev.paires.filter(q => q.a === i || q.b === i)[0], bm = i < 0 ? null : bornes(paire ? [paire.a, paire.b] : [i]);
   const B = bm ? {x0: s.ox + bm[0] * s.k, y0: s.oy + bm[1] * s.k, x1: s.ox + bm[2] * s.k, y1: s.oy + bm[3] * s.k} : null;
@@ -2216,7 +2256,7 @@ const attenduN = p => p.evaluate(() => {
   const w = zr.width, h = zr.height, M = s.rel.marques, Fm = s.chev.formes, i = s.choix, k = s.k;
   if (i < 0 || s.iListe < 0) return null;
   const q = s.chev.paires.filter(x => x.a === i || x.b === i)[0];
-  let b = null; (q ? [q.a, q.b] : [i]).forEach(j => (Fm[j] || []).forEach(g => { const r = g.c ? [g.c[0] - g.c[2], g.c[1] - g.c[2], g.c[0] + g.c[2], g.c[1] + g.c[2]] : g.b;
+  let b = null; (q ? [q.a, q.b] : [i]).forEach(j => (Fm[j] || []).forEach(g => { const r = window.__ppT.boiteMorceau(g);
     b = b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : r.slice(); }));
   const cl = (v, a, z) => Math.max(a, Math.min(z, v)), cx = cl((b[0] + b[2]) / 2, 0, 297), cy = cl((b[1] + b[3]) / 2, 0, 210), ox0 = w / 2 - cx * k, oy0 = h / 2 - cy * k;
   const B = {x0: ox0 + b[0] * k, y0: oy0 + b[1] * k, x1: ox0 + b[2] * k, y1: oy0 + b[3] * k}, g0 = ox0 + M[i].cx * k > w / 2, fw = fr.width, fh = fr.height;

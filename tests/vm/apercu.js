@@ -57,6 +57,19 @@
 // main ; comptes des plans construits. Sur 9cd7187 (avant m179) : 112/121 ; les deux contrôles de (p) a, (p) b, les trois de (p) c,
 // (p) d à 0,35 mm, (p) e avec objHors faux ou absent et (p) g des comptes qui changent échouent ; après : 121/121. Le test de 9cd7187
 // sur ce code : 103/107 ; (o) a, (o) d, (o) e à 0,25 mm et (o) f sans paire échouent (relevés écrits à la main sans objHors).
+// (q) forme réelle des symboles (m180 ; question 11.4, option a) : chevauchementsPlan lit la forme d'une marque de symbole dans ses
+// ordres de la page 1, telle que le plan PDF la dessine (avec son angle, son trait et, sur l'avant-projet, sa croix « à supprimer ») ;
+// disques, cœurs convexes élargis et segments ; un morceau contenu dans un autre de la même marque est ôté ; une marque sans
+// morceau garde l'ancienne forme. (a) chaque forme égale à celle qu'un oracle indépendant tire de V.primitives (36 types, cinq angles
+// par e.p.a puis par la rotation du plan, état des lieux et avant-projet « supprimer » ; les cinq témoins) ; (b) nombre de morceaux ;
+// (c) les cas de la question (caniveau, fosse, gargouille, exutoire, pied et drapeau du point de test, regard tourné de 45°, croix,
+// appareil) ; (d) relevés écrits à la main (segment, carré plein, texte, épaisseur de départ, pile de l'état graphique ; lines à
+// l'ordre ancien, mis à l'échelle ou en courbe ; triangle sans style ; texte d'un symbole ; simplification) ; (e) repli ; (f) gardes
+// par rejeu (bouts ronds, trait plein, style non nul ; chemins fermés ou peints convexes, parcourus une fois, sans courbe) ; (g) comptes.
+// (o) g suit les nouveaux comptes des témoins (TEMOINS[0] et TEMOINS[2] : 3 paires, TEMOINS[3] : 2, TEMOINS[4] : 6). Sur 1a30c94
+// (avant m180) : 123/149 ; les deux contrôles de (q) a, (q) b, les sept de (q) c, les onze de (q) d, les trois de (q) g et les deux de
+// (o) g échouent ; (q) e et (q) f passent ; après : 149/149.
+// Le test de 1a30c94 sur ce code : 119/121 ; ses deux contrôles de (o) g échouent (comptes des témoins, voir (q) g).
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -534,11 +547,13 @@ ctrl('(d) segments des traits gardés à part (rel.segs), sans ouvrir de marque'
 });
 
 /* (e) chevauchements de plans construits (1/200, sans rotation, état des lieux) ; m179 : l (facultatif), les tracés, comme doc({o, l}) ;
-   d, le croquis dessiné */
-function plan(o, prep, l){
-  const d = doc({o, l}); prep && prep(d); Object.assign(d, {echelle: 200, rot: 0});
+   d, le croquis dessiné. m180 : q (facultatif), {mode, rot}, le plan dessiné ('edl' par défaut) et sa rotation (0 par défaut, en
+   radians), posés après prep */
+function plan(o, prep, l, q){
+  q = q || {};
+  const d = doc({o, l}); prep && prep(d); Object.assign(d, {echelle: 200, rot: q.rot || 0});
   const rel = V.releveurPdf(J0, {strict: true});
-  fige(() => V.pdfPlan(d, null, {mode: 'edl', cible: rel, marque: rel.marque}));
+  fige(() => V.pdfPlan(d, null, {mode: q.mode || 'edl', cible: rel, marque: rel.marque}));
   return {rel, c: V.chevauchementsPlan(rel), i: (k, id) => rel.marques.findIndex(m => m.k === k && (m.id === id || m.cle === id)), d};
 }
 const manu = (objId, bulle) => ({id: 'm1', objId, reseau: 'EU', obs: 'Anomalie fictive', preco: '', nc: true, st: 'retenue', bulle});
@@ -1947,13 +1962,14 @@ ctrl('(n) notice du croquis : croquis/LISEZMOI.txt ne nomme « Espacer » que si
    par text()) et plans construits de (e). Depuis m179 (question 13, option a), la règle lit le champ objHors que pdfPlan pose sur chaque
    étiquette et chaque bulle : aLaMain donne à toute étiquette ou bulle écrite à la main qui a une ancre celui que pdfPlan donnerait à la
    marque d'un point, !dansCadre(A) (bords compris) ; une marque sans ancre n'en reçoit pas, et une marque qui donne déjà la clé objHors
-   (même indéfinie, pour (p) e) la garde telle quelle. Les attentes de (o) ne changent pas. */
+   (même indéfinie, pour (p) e) la garde telle quelle. Les attentes de (o) ne changent pas. m180 : q.o (facultatif), une liste d'ordres
+   [nom, [arguments]] appelés sur le releveur dans la marque, avant les lignes de texte (le dessin d'un symbole, pour (q)). */
 const dansCadre = P => P.x >= 7 && P.x <= 212 && P.y >= 7 && P.y <= 199;
 function aLaMain(Q){
   const r = V.releveurPdf(J0, {strict: true});
   Q.forEach(q => {
     const m = (q.m.k === 'etiq' || q.m.k === 'bulle') && q.m.A && !('objHors' in q.m) ? Object.assign({}, q.m, {objHors: !dansCadre(q.m.A)}) : q.m;
-    r.marque(m); if (q.l){ r.setFontSize(8); q.l.forEach(([t, x, y]) => r.text(t, x, y)); } r.marque(null);
+    r.marque(m); if (q.o) q.o.forEach(([nom, a]) => r[nom](...a)); if (q.l){ r.setFontSize(8); q.l.forEach(([t, x, y]) => r.text(t, x, y)); } r.marque(null);
   });
   return {rel: r, c: V.chevauchementsPlan(r), i: id => r.marques.findIndex(m => m.id === id || m.cle === id)};
 }
@@ -2085,17 +2101,23 @@ ctrl('(o) f : les mêmes placées à la main : une paire et deux coupes ; la pai
   return [bon, dit(p.c) + ' / ' + dit(s.c)];
 });
 /* comptes (paires, coupes) qui changent avec m178 : l'étiquette de « Lo » de TEMOINS[3], celles de A et de Z de horsPage, celle de A de
-   loin et celles de coupe2 posé d'office ne sont plus coupées */
-ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 1 paire, 0 coupe ; horsPage 0, 1 (l\'étiquette de B) ; loin 0, 1 (B) ; coupe2 posé d\'office 0, 0', () => {
+   loin et celles de coupe2 posé d'office ne sont plus coupées. m180 (question 11.4, option a) : TEMOINS[3] passe de 1 à 2 paires,
+   l'étiquette de R1 touchant le carré tracé du regard, tourné avec le plan (rot 0,5) et élargi de son demi-trait (p = 0,497 ; contre
+   l'ancien carré ± R, droit : −0,124) ; voir (q) g */
+ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 2 paires (1 avant m180, voir (q) g), 0 coupe ; horsPage 0, 1 (l\'étiquette de B) ; loin 0, 1 (B) ; coupe2 posé d\'office 0, 0', () => {
   const t = chevDe(TEMOINS[3]), h = horsPage(), l = loin(), q = coupe2(false);
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
-  const vus = [n(t), n(h), n(l), n(q)], bon = vus.join(' ') === '1/0 0/1 0/1 0/0' && h.c.coupes[0].i === h.i('etiq', 'B') && l.c.coupes[0].i === l.i('etiq', 'B');
+  const vus = [n(t), n(h), n(l), n(q)], bon = vus.join(' ') === '2/0 0/1 0/1 0/0' && h.c.coupes[0].i === h.i('etiq', 'B') && l.c.coupes[0].i === l.i('etiq', 'B');
   return [bon, vus.join(' ') + ' ; horsPage : ' + dit(h.c) + ' ; loin : ' + dit(l.c)];
 });
-ctrl('(o) g : comptes inchangés : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 1, 0 ; TEMOINS[1] 3, 0 ; TEMOINS[2] 1, 0 ; TEMOINS[4] 5, 0', () => {
+/* comptes que m178 ne change pas. m180 (question 11.4, option a) en change trois : TEMOINS[0] et TEMOINS[2] passent de 1 à 3 paires (la
+   bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait : p = 0,375, contre 0,240 ; la bulle du
+   point de test contre son drapeau, qui monte à 3,4 mm : 0,766, contre −0,575), TEMOINS[4] de 5 à 6 (l'étiquette de R1 contre le carré
+   du regard, tourné avec le plan : 0,497, contre −0,124) ; voir (q) g */
+ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 3, 0 (1 avant m180) ; TEMOINS[1] 3, 0 ; TEMOINS[2] 3, 0 (1 avant m180) ; TEMOINS[4] 6, 0 (5 avant m180)', () => {
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
   const vus = [n(coupe2(true)), n(nord()), n(chevDe(TEMOINS[0])), n(chevDe(TEMOINS[1])), n(chevDe(TEMOINS[2])), n(chevDe(TEMOINS[4]))];
-  return [vus.join(' ') === '0/2 1/0 1/0 3/0 1/0 5/0', vus.join(' ')];
+  return [vus.join(' ') === '0/2 1/0 3/0 3/0 3/0 6/0', vus.join(' ')];
 });
 
 /* (p) objet hors du cadre, lu pour un tracé (m179 ; M1 de la relecture de m178 ; question 13, option a) : pdfPlan pose sur chaque marque
@@ -2290,6 +2312,443 @@ ctrl('(p) g : comptes qui changent avec m179 (paires/coupes ; tous 0/0 avant) : 
 ctrl('(p) g : comptes inchangés (paires/coupes) : U à 0,25 mm 0/0 ; V 0/0 ; V à la main 0/1', () => {
   const vus = comptesP(['U à 0,25 mm', 'V', 'V à la main']);
   return [vus === 'U à 0,25 mm 0/0 ; V 0/0 ; V à la main 0/1', vus];
+});
+
+/* (q) forme réelle des symboles (m180 ; question 11.4, option a). chevauchementsPlan lit la forme d'une marque de symbole dans ses ordres
+   de la page 1, telle que le plan PDF la dessine : avec son angle, son trait et, sur l'avant-projet, sa croix « à supprimer ».
+   Morceaux : {c} (disque), {b} (boîte d'une ligne de texte) et {p: cœur convexe, r} (le cœur élargi de r). Les étiquettes, les textes
+   libres, les bulles et les éléments fixes gardent leurs formes ; le seuil reste de 0,3 mm ; symbole contre symbole ne compte toujours
+   pas. */
+
+/* (q) a : oracle indépendant. La forme attendue d'un symbole vient de V.primitives, jamais des ordres relevés, sauf la boîte de ses lignes
+   de texte, prise dans les lignes notées (règle d'A17). Disque : rayon r + max(0,08, ep || 0,25) / 2 avec trait, r avec le fond seul.
+   Chemin fermé : son enveloppe convexe (marche de Jarvis, autre méthode que celle du moteur), élargie du demi-trait. Chemin ouvert :
+   chaque segment élargi du demi-trait, plus l'enveloppe s'il a un fond. Avant-projet, statut « supprimer » : les deux segments c ± R de
+   la croix, élargis de 0,15. Morceaux de l'oracle : {K: cœur, r, bb: boîte élargie de r} */
+const ACC_Q = /[ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŠŽŸ]/;
+const dSegQ = (x, y, a, b) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 0;
+  return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
+};
+/* enveloppe convexe par la marche de Jarvis : doublons ôtés à 1e-9 près ; un point, deux (points alignés), ou un polygone */
+function jarvis(P){
+  const Q = [];
+  P.forEach(p => { if (!Q.some(q => Math.abs(q[0] - p[0]) <= 1e-9 && Math.abs(q[1] - p[1]) <= 1e-9)) Q.push(p); });
+  if (Q.length < 3) return Q;
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2, H = [];
+  let i0 = 0, i;
+  Q.forEach((p, k) => { if (p[0] < Q[i0][0] || (p[0] === Q[i0][0] && p[1] < Q[i0][1])) i0 = k; });
+  i = i0;
+  do {
+    H.push(Q[i]);
+    let j = i === 0 ? 1 : 0;
+    Q.forEach((r, k) => {
+      if (k === i || k === j) return;
+      const c = (Q[j][0] - Q[i][0]) * (r[1] - Q[i][1]) - (Q[j][1] - Q[i][1]) * (r[0] - Q[i][0]);
+      if (c < -1e-12 || (Math.abs(c) <= 1e-12 && d2(Q[i], r) > d2(Q[i], Q[j]))) j = k;
+    });
+    i = j;
+  } while (i !== i0 && H.length <= Q.length);
+  return H;
+}
+/* distance d'un point à un cœur convexe (nulle dedans, bords compris) : un point, un segment ou un polygone (dans un sens ou l'autre) */
+function dK(K, x, y){
+  if (K.length === 1) return Math.hypot(x - K[0][0], y - K[0][1]);
+  if (K.length === 2) return dSegQ(x, y, K[0], K[1]);
+  let d = Infinity, pos = false, neg = false;
+  for (let i = 0; i < K.length; i++){
+    const a = K[i], b = K[(i + 1) % K.length], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (c > 1e-12) pos = true; else if (c < -1e-12) neg = true;
+    d = Math.min(d, dSegQ(x, y, a, b));
+  }
+  return pos && neg ? d : 0;
+}
+const morceauQ = (K, r) => ({K, r, bb: [Math.min(...K.map(v => v[0])) - r, Math.min(...K.map(v => v[1])) - r, Math.max(...K.map(v => v[0])) + r, Math.max(...K.map(v => v[1])) + r]});
+const coinsQ = b => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+/* la forme rendue par le moteur, en morceaux de l'oracle */
+const moteurQ = F => F.map(f => f.c ? morceauQ([[f.c[0], f.c[1]]], f.c[2]) : f.b ? morceauQ(coinsQ(f.b), 0) : morceauQ(f.p, f.r));
+const dedansQ = (F, x, y) => F.some(f => x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && dK(f.K, x, y) <= f.r);
+const distQ = (F, x, y) => Math.min(...F.map(f => Math.max(0, dK(f.K, x, y) - f.r)));
+/* boîte d'une ligne de texte (A17) : de la ligne de base − 0,72 em (− 0,93 em avec une capitale accentuée) à + 0,21 em, halo de 0,14 em */
+const boiteA17 = (l, em, halo) => { const e = halo ? .14 * em : 0; return [l.x - e, l.y - (ACC_Q.test(l.t) ? .93 : .72) * em - e, l.x + l.w + e, l.y + .21 * em + e]; };
+/* forme attendue du symbole e, de marque m, sur un plan de rotation rot (radians) et de mode mode ; O : les ordres de la page 1 (pour
+   les seules lignes de texte). nus : primitives sans trait ni fond ; nT : primitives de texte non vides ; nO : ordres text de la marque */
+function attendueQ(e, m, rot, mode, O){
+  const ty = V.TYPES[e.t] || {}, ang = ty.droit ? 0 : ((e.p && e.p.a) || 0) * Math.PI / 180 - (rot || 0);
+  const P = V.primitives(e, [0, 0, 0], ang), F = [], X = x => m.A.x + x, Y = y => m.A.y - y;
+  let nus = 0, tournees = 0;
+  P.forEach(q => {
+    if (q.k === 't') return;
+    if (!q.trait && !q.fond){ nus++; return; }
+    const h = q.trait ? Math.max(.08, q.ep || .25) / 2 : 0;
+    if (q.k === 'c'){ F.push(morceauQ([[X(q.x), Y(q.y)]], q.r + h)); return; }
+    const pts = [];
+    for (let i = 0; i < q.pts.length; i += 2) pts.push([X(q.pts[i]), Y(q.pts[i + 1])]);
+    if (q.f){ F.push(morceauQ(jarvis(pts), h)); return; }
+    if (q.trait) for (let i = 1; i < pts.length; i++) F.push(morceauQ(jarvis([pts[i - 1], pts[i]]), h));
+    if (q.fond) F.push(morceauQ(jarvis(pts), 0));
+  });
+  const T = m.ordres.map(j => O[j]).filter(o => o.m === 'text'), L = [];
+  T.forEach(o => o.lignes.forEach(l => { if (l.t) L.push({l, o}); }));
+  L.forEach(q => {
+    if (q.l.ang) tournees++;
+    const halo = q.o.mode === 'trait' || L.some(r => r !== q && r.o.mode === 'trait' && r.l.t === q.l.t && r.l.x === q.l.x && r.l.y === q.l.y);
+    F.push(morceauQ(coinsQ(boiteA17(q.l, q.o.police.pt * MM, halo)), 0));
+  });
+  if (mode === 'avp' && e.p && e.p.st === 'supprimer'){
+    const R = V.rayonSymbole(e.t), A = m.A;
+    F.push(morceauQ([[A.x - R, A.y - R], [A.x + R, A.y + R]], .15), morceauQ([[A.x - R, A.y + R], [A.x + R, A.y - R]], .15));
+  }
+  return {F, nus, tournees, nT: P.filter(q => q.k === 't' && q.s).length, nO: T.length};
+}
+/* grille de 0,05 mm sur les boîtes des deux formes, plus 0,5 mm : là où un point est dans une forme et pas dans l'autre, sa distance à
+   l'autre doit être au plus 0,01 mm (la distance complète n'est calculée que là) ; rend le nombre de points et le pire écart */
+function comparerQ(FM, FA){
+  const tout = FM.concat(FA), x0 = Math.min(...tout.map(f => f.bb[0])) - .5, y0 = Math.min(...tout.map(f => f.bb[1])) - .5;
+  const nx = Math.ceil((Math.max(...tout.map(f => f.bb[2])) + .5 - x0) / .05), ny = Math.ceil((Math.max(...tout.map(f => f.bb[3])) + .5 - y0) / .05);
+  let n = 0, pire = null;
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++){
+    const x = x0 + i * .05, y = y0 + j * .05, dm = dedansQ(FM, x, y), da = dedansQ(FA, x, y);
+    n++;
+    if (dm === da) continue;
+    const d = distQ(dm ? FA : FM, x, y);
+    if (d > .01 && (!pire || d > pire.d)) pire = {x: +x.toFixed(3), y: +y.toFixed(3), d: +d.toFixed(4), dans: dm ? 'moteur seul' : 'attendue seule'};
+  }
+  return {n, pire};
+}
+/* oracle sur un relevé : chaque marque de symbole de la page 1 qui a une forme (centre dans le cadre) */
+function oracleQ(rel, c, d, mode){
+  const O = rel.pages[0].ordres, ko = [];
+  let ns = 0, np = 0;
+  rel.marques.forEach((m, i) => {
+    if (m.k !== 'symb' || m.page !== 1 || !c.formes[i]) return;
+    const e = d.el.find(x => x.id === m.id);
+    if (!e){ ko.push(m.id + ' : objet introuvable'); return; }
+    const A = attendueQ(e, m, d.rot, mode, O), nom = e.t + ' (a ' + ((e.p && e.p.a) || 0) + ', rot ' + (d.rot || 0).toFixed(4) + ')';
+    ns++;
+    if (A.nus) ko.push(nom + ' : ' + A.nus + ' primitive(s) sans trait ni fond');
+    if (A.tournees) ko.push(nom + ' : ligne de texte tournée');
+    if (A.nT !== A.nO) ko.push(nom + ' : ' + A.nT + ' primitive(s) de texte pour ' + A.nO + ' ordre(s) text');
+    const r = comparerQ(moteurQ(c.formes[i]), A.F);
+    np += r.n;
+    if (r.pire) ko.push(nom + ' : ' + court(r.pire));
+  });
+  return {ns, np, ko};
+}
+/* plans de (q) a : les 36 types (zone exclue), un de chaque, en grille de 6 × 6 espacée de 3 m (15 mm à 1/200), étiquettes masquées
+   (doc()) ; angles 0, 30, 45, 90 et 137° par e.p.a (rot nul), puis par la rotation du plan (e.p.a nul) ; état des lieux, puis
+   avant-projet, tous au statut « supprimer ». Une jonction posée d'office (étiquette masquée, comme celles de doc()) qui ne relie pas
+   deux tracés n'est pas dessinée (raccordsCaches) : celle de (q) est posée à la main (auto: false), et donc toujours dessinée */
+const TYPES_Q = Object.keys(V.TYPES).filter(t => t !== 'zone');
+const jonctionMainQ = d => d.el.forEach(e => { if (e.t === 'jonction') e.auto = false; });
+const PLANS_QA = [];
+[['edl', null, 'état des lieux'], ['avp', 'supprimer', 'avant-projet « supprimer »']].forEach(([mode, st, quoi]) =>
+  ['e.p.a', 'plan'].forEach(par => [0, 30, 45, 90, 137].forEach(g => PLANS_QA.push({nom: quoi + ', ' + par + ' ' + g + '°', mode, st,
+    a: par === 'e.p.a' ? g : 0, rot: par === 'plan' ? g * Math.PI / 180 : 0}))));
+const planQA = q => une('qa|' + q.nom, () => plan(TYPES_Q.map((t, n) => ['S' + n, t, (n % 6) * 3 - 7.5, Math.floor(n / 6) * 3 - 7.5,
+  Object.assign({a: q.a}, q.st ? {st: q.st} : {})]), jonctionMainQ, null, {mode: q.mode, rot: q.rot}));
+ctrl('(q) a : forme de chaque symbole égale à celle tirée de V.primitives (oracle indépendant ; grille de 0,05 mm sur les deux formes, plus 0,5 mm : là où la distance au moteur est nulle, celle à l\'attendue est au plus 0,01 mm, et réciproquement) ; 36 types, angles 0, 30, 45, 90 et 137° par e.p.a puis par la rotation du plan, état des lieux puis avant-projet « supprimer »', () => {
+  let ns = 0, np = 0;
+  const ko = [];
+  PLANS_QA.forEach(q => {
+    const p = planQA(q), r = oracleQ(p.rel, p.c, p.d, q.mode);
+    ns += r.ns; np += r.np;
+    if (r.ns !== TYPES_Q.length) ko.push(q.nom + ' : ' + r.ns + ' symboles comparés');
+    r.ko.forEach(k => ko.push(q.nom + ', ' + k));
+  });
+  return [!ko.length && TYPES_Q.length === 36 && ns === 720, ns + ' symboles, ' + np + ' points' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 3).join(' ; ') : '')];
+});
+ctrl('(q) a : le même oracle sur chaque marque de symbole de la page 1 des cinq témoins (démonstration tournée, avec et sans fond, avant-projet ; croquis construit tourné, avant-projet avec la fosse « supprimer »)', () => {
+  let ns = 0, np = 0;
+  const ko = [];
+  TEMOINS.forEach(t => {
+    const {rel, c} = chevDe(t), r = oracleQ(rel, c, t.d, t.o.mode);
+    ns += r.ns; np += r.np;
+    if (!r.ns) ko.push(t.nom + ' : aucun symbole');
+    r.ko.forEach(k => ko.push(t.nom + ', ' + k));
+  });
+  return [!ko.length, ns + ' symboles, ' + np + ' points' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 3).join(' ; ') : '')];
+});
+
+/* (q) b : nombre de morceaux de la forme, après qu'un morceau contenu dans un autre de la même marque est ôté (état des lieux, angles 0 et
+   137°, abréviation courte : un représentant par forme de symbole). Un : le dessin tient dans son contour (lignes intérieures, texte,
+   disque intérieur). Deux : clapet (triangle et barre), infiltration (disque blanc et tige, qui en sort de 0,05 mm ; les barres sont
+   dedans), test (mât et drapeau). Quatre : puits (cercle et les trois jambes de sa barre à manivelles). Sur l'avant-projet, au statut
+   « supprimer », deux de plus, à la fin : les deux traits de la croix (r 0,15), qui sortent toujours du dessin. La jonction est posée
+   à la main, comme en (q) a */
+const MORCEAUX_Q = [['wc', 1], ['pr', 1], ['descente', 1], ['grille', 1], ['caniveau', 1], ['siphon_sol', 1], ['regard', 1], ['boite', 1], ['te', 1],
+  ['clapet', 2], ['fosse', 1], ['jonction', 1], ['puisard', 1], ['puits', 4], ['infiltration', 2], ['exutoire', 1], ['gargouille', 1], ['regard_pub', 1], ['test', 2]];
+ctrl('(q) b : nombre de morceaux : un pour boite, siphon, grille, caniveau, te, fosse, puisard, exutoire, gargouille, regard public, descente, appareil, PR, jonction et regard ; deux pour clapet, infiltration et test ; quatre pour puits ; deux de plus (r 0,15) sur l\'avant-projet au statut « supprimer » (angles 0 et 137°)', () => {
+  const ko = [];
+  for (const [t, n] of MORCEAUX_Q) for (const a of [0, 137]){
+    const p = plan([['S', t, 0, 0, {a}]], jonctionMainQ), F = p.c.formes[p.i('symb', 'S')] || [];
+    if (F.length !== n) ko.push(t + ' à ' + a + '° : ' + F.length + ' morceaux');
+    const q = plan([['S', t, 0, 0, {a, st: 'supprimer'}]], jonctionMainQ, null, {mode: 'avp'}), G = q.c.formes[q.i('symb', 'S')] || [];
+    if (G.length !== n + 2 || !G.slice(n).every(f => f.p && f.p.length === 2 && Math.abs(f.r - .15) < TOL)) ko.push(t + ' à ' + a + '°, avant-projet : ' + G.length + ' morceaux');
+  }
+  return [!ko.length, ko.length ? ko.slice(0, 4).join(' ; ') : MORCEAUX_Q.length + ' types'];
+});
+
+/* (q) c : les cas de la question 11.4, sur des plans construits (1/200, sans rotation, état des lieux sauf la croix), étiquettes placées
+   à la main à dx, dy (m) du centre (5 mm par m), calculés pour mettre un bord de l'étiquette à la place voulue. L'issue d'avant m180 est
+   calculée par les anciennes formules : forme ancienne du symbole (disque de rayon R, ou carré ± R), contre la forme de l'étiquette ou de
+   la bulle, que m180 ne change pas */
+const PLANS_Q = [
+  ['caniveau', () => plan([['Ca', 'caniveau', 0, 0, {etiq: 'Caniveau fictif'}]], d => lab(d, 'Ca', {dx: 0, dy: .7, main: true}))],
+  ['fosse', () => plan([['Fo', 'fosse', 0, 0, {etiq: 'Fosse fictive'}]], d => lab(d, 'Fo', {dx: 0, dy: .7, main: true}))],
+  ['gargouille', () => plan([['Ga', 'gargouille', 0, 0, {etiq: 'Gargouille fictive'}]], d => lab(d, 'Ga', {dx: 0, dy: .58, main: true}))],
+  ['exutoire', () => plan([['Ex', 'exutoire', 0, 0, {etiq: 'Exutoire fictif'}]], d => lab(d, 'Ex', {dx: 1.714312169, dy: .6181907407, main: true}))],
+  ['test au pied', () => plan([['Te', 'test', 0, 0, {etiq: 'Test fictif'}]], d => lab(d, 'Te', {dx: -1.286937831, dy: .044, main: true}))],
+  ['test au drapeau', () => plan([['Te', 'test', 0, 0, {etiq: 'Test fictif'}]], d => lab(d, 'Te', {dx: 0, dy: .9, main: true}))],
+  ['regard à 45°', () => plan([['Rg', 'regard', 0, 0, {etiq: 'Regard fictif', a: 45}]], d => lab(d, 'Rg', {dx: 1.678819444, dy: .044, main: true}))],
+  ['croix', () => plan([['Wc', 'wc', 0, 0, {st: 'supprimer'}]], d => { d.anomManu = [manu('Wc', {dx: .608, dy: -.608})]; }, null, {mode: 'avp'})],
+  ['WC à 1,65 mm', () => plan([['Wc', 'wc', 0, 0, {etiq: 'WC fictif'}]], d => lab(d, 'Wc', {dx: 0, dy: -.5399772486772474, main: true}))]];
+const planQ = nom => une('q|' + nom, PLANS_Q.find(x => x[0] === nom)[1]);
+const ancienneQ = m => m.forme === 'carre' ? [{b: [m.A.x - m.R, m.A.y - m.R, m.A.x + m.R, m.A.y + m.R]}] : [{c: [m.A.x, m.A.y, m.R]}];
+const horsQ = (c, b) => Math.hypot(Math.max(b[0] - c[0], 0, c[0] - b[2]), Math.max(b[1] - c[1], 0, c[1] - b[3]));
+const penAncienQ = (f, g) => f.c && g.c ? f.c[2] + g.c[2] - Math.hypot(f.c[0] - g.c[0], f.c[1] - g.c[1]) : f.c ? f.c[2] - horsQ(f.c, g.b)
+  : g.c ? g.c[2] - horsQ(g.c, f.b) : Math.min(Math.min(f.b[2], g.b[2]) - Math.max(f.b[0], g.b[0]), Math.min(f.b[3], g.b[3]) - Math.max(f.b[1], g.b[1]));
+/* un cas : le symbole id, son étiquette (ou la bulle m1) ; pa : p d'avant m180 ; pr : la paire d'après, s'il y en a une */
+function casQ(nom, id, k){
+  const P = planQ(nom), s = P.i('symb', id), o = k === 'bulle' ? P.i('bulle', 'm1') : P.i('etiq', id), S = P.rel.marques[s] || {};
+  const pa = s >= 0 && o >= 0 && P.c.formes[o] ? Math.max(...ancienneQ(S).flatMap(f => P.c.formes[o].map(g => penAncienQ(f, g)))) : NaN;
+  const pr = P.c.paires.find(x => x.a === Math.min(s, o) && x.b === Math.max(s, o));
+  return {P, s, o, S, pa, pr, vu: nom + ' : p avant ' + pa.toFixed(4) + ', après ' + (pr ? pr.p.toFixed(4) : 'aucune paire') + ' ; ' + dit(P.c)};
+}
+ctrl('(q) c : étiquette au-dessus d\'un caniveau, d\'une fosse, d\'une gargouille (bas à 2,009, 2,009 et 1,409 mm du centre) : une paire avant m180 (carré ± R : p = 0,691, 0,591 et 0,491), plus aucune après (rectangle de ± 0,9, ± 1,5 et pentagone de ± 0,8, tracés)', () => {
+  const r = [['caniveau', 'Ca', .691], ['fosse', 'Fo', .591], ['gargouille', 'Ga', .491]].map(([n, id, q]) => Object.assign(casQ(n, id), {q}));
+  return [r.every(x => x.s >= 0 && x.o >= 0 && Math.abs(x.pa - x.q) < 1e-3 && x.pa > .3 && !x.pr && !x.P.c.paires.length), r.map(x => x.vu).join(' / ')];
+});
+ctrl('(q) c : étiquette contre le coin du carré ± R d\'un exutoire (coin bas gauche à + 1,6, − 1,6 mm du centre), hors de l\'hexagone : une paire avant (p = 0,5), plus aucune après', () => {
+  const x = casQ('exutoire', 'Ex'), b = x.o >= 0 && x.P.c.formes[x.o] ? x.P.c.formes[x.o][0].b : [];
+  const coin = Math.abs(b[0] - x.S.A.x - 1.6) < 1e-6 && Math.abs(b[3] - x.S.A.y + 1.6) < 1e-6;
+  return [coin && Math.abs(x.pa - .5) < 1e-6 && !x.pr && !x.P.c.paires.length, x.vu + ' ; coin ' + court(b.length ? [b[0] - x.S.A.x, b[3] - x.S.A.y] : null)];
+});
+ctrl('(q) c : étiquette à gauche du pied d\'un point de test (bord droit à 1,5 mm du centre) : une paire avant (carré ± 2 : p = 0,5), plus aucune après (mât vertical, drapeau à droite)', () => {
+  const x = casQ('test au pied', 'Te'), b = x.o >= 0 && x.P.c.formes[x.o] ? x.P.c.formes[x.o][0].b : [];
+  return [Math.abs(b[2] - x.S.A.x + 1.5) < 1e-6 && Math.abs(x.pa - .5) < 1e-6 && !x.pr && !x.P.c.paires.length, x.vu];
+});
+ctrl('(q) c : étiquette au-dessus de son drapeau (bas à 3,009 mm du centre) : rien avant (p = −1,009), une paire après, contre le bout rond du mât (3,4 + 0,125 mm) : p = bas + 3,525, soit 0,516', () => {
+  const x = casQ('test au drapeau', 'Te'), b = x.o >= 0 && x.P.c.formes[x.o] ? x.P.c.formes[x.o][0].b : [];
+  const att = b[3] - x.S.A.y + 3.525;
+  return [x.pa < .3 && !!x.pr && Math.abs(x.pr.p - att) < 1e-9 && Math.abs(att - .516) < 1e-3 && x.P.c.paires.length === 1, x.vu];
+});
+ctrl('(q) c : regard tourné de 45°, étiquette à 2,0 mm de son centre, face à un coin : rien avant (carré ± 1,7 droit : p = −0,3), une paire après (le coin va à 1,6 √2 + 0,15 = 2,413 mm : p = 0,413)', () => {
+  const x = casQ('regard à 45°', 'Rg'), b = x.o >= 0 && x.P.c.formes[x.o] ? x.P.c.formes[x.o][0].b : [];
+  return [Math.abs(b[0] - x.S.A.x - 2) < 1e-6 && Math.abs(x.pa + .3) < 1e-6 && !!x.pr && Math.abs(x.pr.p - (1.6 * Math.SQRT2 + .15 - (b[0] - x.S.A.x))) < 1e-9
+    && x.P.c.paires.length === 1, x.vu];
+});
+ctrl('(q) c : bulle contre la croix d\'un appareil « supprimer » sur l\'avant-projet (en diagonale, à 4,30 mm du centre) : rien avant (p = −0,174), une paire après, contre le bout de la croix (c + R, R) : p = 0,15 + 2,225 − 1,612 = 0,763', () => {
+  const x = casQ('croix', 'Wc', 'bulle'), m = x.P.rel.marques[x.o] || {}, R = x.S.R;
+  const att = .15 + 2.225 - Math.hypot(m.cx - x.S.A.x - R, m.cy - x.S.A.y - R);
+  return [x.pa < .3 && Math.abs(x.pa + .174) < 1e-3 && !!x.pr && Math.abs(x.pr.p - att) < 1e-9 && Math.abs(att - .763) < 1e-3 && x.P.c.paires.length === 1, x.vu];
+});
+ctrl('(q) c : bord d\'une étiquette à 1,65 mm du centre d\'un appareil : p = 0,25 avant (disque de 1,9 : pas de paire), 0,375 après (cercle de 1,9 et son demi-trait de 0,125 : une paire), à 1e-9', () => {
+  const x = casQ('WC à 1,65 mm', 'Wc'), b = x.o >= 0 && x.P.c.formes[x.o] ? x.P.c.formes[x.o][0].b : [];
+  return [Math.abs(b[1] - x.S.A.y - 1.65) < 1e-9 && Math.abs(x.pa - .25) < 1e-9 && !!x.pr && Math.abs(x.pr.p - .375) < 1e-9 && x.P.c.paires.length === 1,
+    x.vu + ' ; bord à ' + (b[1] - x.S.A.y)];
+});
+
+/* (q) d : valeurs exactes, sur des relevés écrits à la main (aLaMain, avec les ordres q.o dans la marque du symbole) */
+const bulleQ = (cx, cy, A) => ({m: {k: 'bulle', cle: 'b1', id: 'b1', num: 1, A, cx, cy, r: 2.1, R: 1, statut: 'main'}});
+ctrl('(q) d : symbole d\'un segment (setLineWidth(0,3), line(100, 100, 110, 100)) contre une bulle (105, 102) de rayon 2,1 placée à la main : forme {p: les deux bouts, r: 0,15} ; p = 0,15 + 2,225 − 2 = 0,375', () => {
+  const p = aLaMain([{m: {k: 'symb', id: 'S', A: {x: 105, y: 100}, R: 2}, o: [['setLineWidth', [.3]], ['line', [100, 100, 110, 100]]]}, bulleQ(105, 102, {x: 105, y: 100})]);
+  const s = p.i('S'), b = p.i('b1'), pr = p.c.paires.find(x => x.a === s && x.b === b);
+  return [egal(p.c.formes[s], [{p: [[100, 100], [110, 100]], r: .15}]) && !!pr && Math.abs(pr.p - .375) < 1e-9 && p.c.paires.length === 1, court(p.c.formes[s]) + ' ; ' + dit(p.c)];
+});
+ctrl('(q) d : symbole d\'un carré plein sans trait (rect(100, 100, 10, 10, \'F\')) contre une bulle (101, 105) : forme {p: les quatre coins, r: 0} ; p = 2,225 + 1 = 3,225 (le moindre recouvrement des cœurs, 1 mm vers la gauche)', () => {
+  const p = aLaMain([{m: {k: 'symb', id: 'S', A: {x: 105, y: 105}, R: 2}, o: [['rect', [100, 100, 10, 10, 'F']]]}, bulleQ(101, 105, {x: 105, y: 105})]);
+  const s = p.i('S'), b = p.i('b1'), pr = p.c.paires.find(x => x.a === s && x.b === b), F = p.c.formes[s];
+  const coins = !!F && F.length === 1 && !!F[0].p && F[0].p.length === 4 && F[0].r === 0 && [[100, 100], [110, 100], [110, 110], [100, 110]].every(c => F[0].p.some(v => egal(v, c)));
+  return [coins && !!pr && Math.abs(pr.p - 3.225) < 1e-9 && p.c.paires.length === 1, court(F) + ' ; ' + dit(p.c)];
+});
+ctrl('(q) d : texte libre en 8 pt (em 2,822 ; ligne de base y = 105, départ x = 100, largeur w) contre un symbole d\'un segment vertical (setLineWidth(0,3), line(100 + w/2, 95, 100 + w/2, 115)) : p = 0,15 + min(w/2, 10 + 0,21 em)', () => {
+  const t0 = aLaMain([{m: {k: 'tx', id: 'X'}, l: [['Texte fictif', 100, 105]]}]), w = lignesDe(t0, t0.i('X'))[0].w, em = 8 * MM, xm = 100 + w / 2;
+  const p = aLaMain([{m: {k: 'symb', id: 'S', A: {x: xm, y: 105}, R: 2}, o: [['setLineWidth', [.3]], ['line', [xm, 95, xm, 115]]]},
+    {m: {k: 'tx', id: 'X'}, l: [['Texte fictif', 100, 105]]}]);
+  const s = p.i('S'), x = p.i('X'), pr = p.c.paires.find(q => q.a === s && q.b === x), att = .15 + Math.min(w / 2, 10 + .21 * em);
+  return [w > 1 && !!pr && Math.abs(pr.p - att) < 1e-9 && p.c.paires.length === 1, 'w ' + w + ' ; attendu ' + att + ' ; ' + dit(p.c)];
+});
+ctrl('(q) d : circle(105, 100, 2) sans style est tracé à l\'épaisseur de départ de jsPDF : disque de rayon 2 + 0,200025/2', () => {
+  const p = aLaMain([{m: {k: 'symb', id: 'S', A: {x: 105, y: 100}, R: 2}, o: [['circle', [105, 100, 2]]]}]);
+  return [egal(p.c.formes[p.i('S')], [{c: [105, 100, 2 + .200025 / 2]}]), court(p.c.formes[p.i('S')])];
+});
+ctrl('(q) d : le même cercle après saveGraphicsState, setLineWidth(1), restoreGraphicsState : l\'épaisseur est dépilée, le même rayon', () => {
+  const p = aLaMain([{m: {k: 'symb', id: 'S', A: {x: 105, y: 100}, R: 2},
+    o: [['saveGraphicsState', []], ['setLineWidth', [1]], ['restoreGraphicsState', []], ['circle', [105, 100, 2]]]}]);
+  return [egal(p.c.formes[p.i('S')], [{c: [105, 100, 2 + .200025 / 2]}]), court(p.c.formes[p.i('S')])];
+});
+/* M1 de la relecture de m180 : les chemins que le moteur lit et que pdfPlan n'emprunte pas aujourd'hui pour un symbole (lines à l'ordre
+   ancien, mis à l'échelle, en courbe ; triangle ; texte qui sort du dessin), puis la simplification (morceaux contenus ôtés). Bulles
+   placées à la main ; formes attendues écrites en dur. coeurQ : un morceau {p, r} dont le cœur a les sommets K (dans un ordre
+   quelconque), rangés dans le sens positif dès trois sommets (Σ(x_i·y_{i+1} − x_{i+1}·y_i) > 0, y vers le bas) */
+const coeurQ = (f, K, r) => !!f && !!f.p && f.p.length === K.length && Math.abs(f.r - r) <= TOL && K.every(c => f.p.some(v => egal(v, c)))
+  && (K.length < 3 || f.p.reduce((s, v, i) => { const w = f.p[(i + 1) % f.p.length]; return s + v[0] * w[1] - w[0] * v[1]; }, 0) > 0);
+/* un symbole S d'ordres o, d'ancre A, contre la bulle b1 de centre (cx, cy) : la forme du symbole, la paire et le compte */
+function contreBulleQ(o, A, cx, cy, l){
+  const p = aLaMain([Object.assign({m: {k: 'symb', id: 'S', A, R: 2}, o}, l ? {l} : {}), bulleQ(cx, cy, A)]), s = p.i('S'), b = p.i('b1');
+  return {p, F: p.c.formes[s], pr: p.c.paires.find(x => x.a === s && x.b === b), vu: court(p.c.formes[s]) + ' ; ' + dit(p.c)};
+}
+ctrl('(q) d : lines à l\'ordre ancien (x, y, jambes : lines(100, 102, [[10, 0]], [1, 1], \'S\')), après setLineWidth(0,3) : forme {p: [[100, 102], [110, 102]], r: 0,15}, la même qu\'à l\'ordre nouveau ; contre une bulle (105, 104) : p = 0,15 + 2,225 − 2 = 0,375', () => {
+  const o = a => [['setLineWidth', [.3]], ['lines', a]], x = contreBulleQ(o([100, 102, [[10, 0]], [1, 1], 'S']), {x: 105, y: 102}, 105, 104);
+  const q = aLaMain([{m: {k: 'symb', id: 'S', A: {x: 105, y: 102}, R: 2}, o: o([[[10, 0]], 100, 102, [1, 1], 'S'])}]);
+  return [egal(x.F, [{p: [[100, 102], [110, 102]], r: .15}]) && egal(x.F, q.c.formes[q.i('S')]) && !!x.pr && Math.abs(x.pr.p - .375) < 1e-9 && x.p.c.paires.length === 1, x.vu];
+});
+ctrl('(q) d : lines mis à l\'échelle [2, 3] (lines([[1, 0], [0, 1]], 100, 100, [2, 3], \'S\'), après setLineWidth(0,3)) : deux jambes, (100, 100)–(102, 100) et (102, 100)–(102, 103), r 0,15 ; contre une bulle (104, 101,5) : p = 0,15 + 2,225 − 2 = 0,375 (la jambe verticale)', () => {
+  const x = contreBulleQ([['setLineWidth', [.3]], ['lines', [[[1, 0], [0, 1]], 100, 100, [2, 3], 'S']]], {x: 101, y: 101.5}, 104, 101.5);
+  return [egal(x.F, [{p: [[100, 100], [102, 100]], r: .15}, {p: [[102, 100], [102, 103]], r: .15}]) && !!x.pr && Math.abs(x.pr.p - .375) < 1e-9 && x.p.c.paires.length === 1, x.vu];
+});
+ctrl('(q) d : une jambe en courbe de Bézier (lines([[3, 0, 6, 4, 6, 6]], 100, 100, [1, 1], \'S\'), après setLineWidth(0,3)) : un morceau, l\'enveloppe de ses quatre points (100, 100), (103, 100), (106, 104) et (106, 106), r 0,15 ; contre une bulle (101,5, 98) : p = 0,375 (le côté qui va au premier point de contrôle)', () => {
+  const x = contreBulleQ([['setLineWidth', [.3]], ['lines', [[[3, 0, 6, 4, 6, 6]], 100, 100, [1, 1], 'S']]], {x: 103, y: 103}, 101.5, 98);
+  return [!!x.F && x.F.length === 1 && coeurQ(x.F[0], [[100, 100], [103, 100], [106, 104], [106, 106]], .15) && !!x.pr && Math.abs(x.pr.p - .375) < 1e-9 && x.p.c.paires.length === 1, x.vu];
+});
+ctrl('(q) d : triangle(100, 100, 110, 100, 105, 108) sans style, après setLineWidth(0,3) : tracé, comme dans jsPDF ; un morceau, ses trois sommets, r 0,15 ; contre une bulle (105, 98) : p = 0,15 + 2,225 − 2 = 0,375 (0,225 s\'il n\'était que plein : pas de paire)', () => {
+  const x = contreBulleQ([['setLineWidth', [.3]], ['triangle', [100, 100, 110, 100, 105, 108]]], {x: 105, y: 103}, 105, 98);
+  return [!!x.F && x.F.length === 1 && coeurQ(x.F[0], [[100, 100], [110, 100], [105, 108]], .15) && !!x.pr && Math.abs(x.pr.p - .375) < 1e-9 && x.p.c.paires.length === 1, x.vu];
+});
+/* il garde aussi le saut des paires de marques aux boîtes disjointes (M2 de la relecture de m180) : la bulle ne touche que le second
+   morceau, hors de la boîte du premier ; une boîte de marque réduite à celle du premier morceau ôterait la paire */
+ctrl('(q) d : texte d\'un symbole qui sort de son dessin (circle(105, 100, 1, \'S\') après setLineWidth(0,3), puis « Texte fictif » en 8 pt, ligne de base y = 105, départ x = 100, largeur w) : deux morceaux, le disque de 1,15 et la boîte de la ligne (A17) ; contre une bulle 1,5 mm sous la boîte : p = 2,225 − 1,5 = 0,725', () => {
+  const t0 = aLaMain([{m: {k: 'tx', id: 'X'}, l: [['Texte fictif', 100, 105]]}]), w = lignesDe(t0, t0.i('X'))[0].w, em = 8 * MM, bas = 105 + .21 * em;
+  const x = contreBulleQ([['setLineWidth', [.3]], ['circle', [105, 100, 1, 'S']]], {x: 105, y: 100}, 100 + w / 2, bas + 1.5, [['Texte fictif', 100, 105]]);
+  return [w > 4 && egal(x.F, [{c: [105, 100, 1.15]}, {b: [100, 105 - .72 * em, 100 + w, bas]}]) && !!x.pr && Math.abs(x.pr.p - .725) < 1e-9 && x.p.c.paires.length === 1,
+    'w ' + w + ' ; ' + x.vu];
+});
+ctrl('(q) d : simplification : un disque plein (103, 103) de 0,5, puis, après setLineWidth(0,2), un carré tracé et plein (rect(100, 100, 10, 10, \'FD\')), un segment et un cercle dedans, enfin le segment (108, 105)–(112, 105) qui en sort, puis le même à l\'envers : restent le carré {p: ses coins, r: 0,1} et le premier de ces deux segments, tel quel', () => {
+  const p = aLaMain([{m: {k: 'symb', id: 'S', A: {x: 105, y: 105}, R: 2}, o: [['circle', [103, 103, .5, 'F']], ['setLineWidth', [.2]], ['rect', [100, 100, 10, 10, 'FD']],
+    ['line', [101, 101, 109, 109]], ['circle', [105, 105, 1, 'S']], ['line', [108, 105, 112, 105]], ['line', [112, 105, 108, 105]]]}]);
+  const F = p.c.formes[p.i('S')];
+  return [!!F && F.length === 2 && coeurQ(F[0], [[100, 100], [110, 100], [110, 110], [100, 110]], .1) && egal(F[1], {p: [[108, 105], [112, 105]], r: .1}), court(F)];
+});
+
+/* (q) e : repli sur l'ancienne forme, pour une marque de symbole sans morceau */
+ctrl('(q) e : repli : le symbole S de (o) f, sans ordre, garde son disque de rayon R ; p = 0,6 avec l\'étiquette placée à la main', () => {
+  const s = aLaMain([
+    {m: {k: 'symb', id: 'S', A: {x: 211, y: 150}, R: 2}},
+    {m: {k: 'etiq', id: 'T', A: {x: 216, y: 150}, statut: 'main'}, l: [['Regard fictif T', 212.4, 150.5]]}]);
+  const si = s.i('S'), ti = s.i('T'), pr = s.c.paires.find(x => x.a === si && x.b === ti);
+  return [egal(s.c.formes[si], [{c: [211, 150, 2]}]) && !!pr && Math.abs(pr.p - .6) < 1e-9 && s.c.paires.length === 1, court(s.c.formes[si]) + ' ; ' + dit(s.c)];
+});
+ctrl('(q) e : repli : une marque dont le seul ordre de dessin a le style null (rien de peint) garde l\'ancienne forme, carré ± R (forme carre) ou disque de rayon R ; p = 0,725 avec une bulle, par l\'ancienne formule', () => {
+  const p = aLaMain([
+    {m: {k: 'symb', id: 'S', A: {x: 105, y: 100}, R: 2, forme: 'carre'}, o: [['setLineWidth', [.3]], ['circle', [105, 100, 1.5, null]]]},
+    {m: {k: 'symb', id: 'U', A: {x: 150, y: 100}, R: 1.5, forme: 'disque'}, o: [['lines', [[[2, 0], [0, 2]], 149, 99, [1, 1], null, true]]]},
+    bulleQ(105, 103.5, {x: 105, y: 100})]);
+  const s = p.i('S'), u = p.i('U'), b = p.i('b1'), pr = p.c.paires.find(x => x.a === s && x.b === b);
+  return [egal(p.c.formes[s], [{b: [103, 98, 107, 102]}]) && egal(p.c.formes[u], [{c: [150, 100, 1.5]}]) && !!pr && Math.abs(pr.p - .725) < 1e-9 && p.c.paires.length === 1,
+    court([p.c.formes[s], p.c.formes[u]]) + ' ; ' + dit(p.c)];
+});
+
+/* (q) f : garde par rejeu. Le moteur suppose ce que pdfPlan fait de chaque symbole : bouts et jonctions ronds (un segment élargi de son
+   demi-trait de tous côtés), aucun pointillé (le trait est plein), jamais le style null (le dessin se voit). La page 1 est rejouée avec
+   une pile (saveGraphicsState, restoreGraphicsState, sans effet sur une pile vide) qui garde le bout, la jonction et le pointillé ; au
+   départ, ceux de jsPDF (bout et jonction 0, aucun pointillé) */
+const ROND_Q = new Set([1, '1', 'round', 'rounded', 'circle']);
+const STYLE_Q = {circle: 3, ellipse: 4, rect: 4, roundedRect: 6, triangle: 6, line: 4, lines: 4};
+function gardeQ(rel){
+  const O = rel.pages[0].ordres, E = [], pile = [], ko = [];
+  let s = {bout: 0, jonction: 0, tirets: []}, n = 0;
+  O.forEach((o, j) => {
+    E[j] = s;
+    if (o.m === 'setLineCap') s = Object.assign({}, s, {bout: o.a[0]});
+    else if (o.m === 'setLineJoin') s = Object.assign({}, s, {jonction: o.a[0]});
+    else if (o.m === 'setLineDashPattern' || o.m === 'setLineDash') s = Object.assign({}, s, {tirets: o.a[0]});
+    else if (o.m === 'saveGraphicsState') pile.push(s);
+    else if (o.m === 'restoreGraphicsState' && pile.length) s = pile.pop();
+  });
+  rel.marques.forEach(m => {
+    if (m.k !== 'symb' || m.page !== 1) return;
+    m.ordres.forEach(j => {
+      const o = O[j];
+      if (!(o.m in STYLE_Q)) return;
+      n++;
+      const e = E[j], tirets = Array.isArray(e.tirets) ? e.tirets.length > 0 : !!e.tirets;
+      if (!ROND_Q.has(e.bout) || !ROND_Q.has(e.jonction) || tirets || o.a[STYLE_Q[o.m]] === null) ko.push(m.id + ' ' + o.m + ' : ' + court(e) + ' style ' + o.a[STYLE_Q[o.m]]);
+    });
+  });
+  return {n, ko};
+}
+ctrl('(q) f : garde par rejeu : chaque ordre de dessin d\'une marque de symbole a des bouts et des jonctions ronds, aucun pointillé et un style autre que null (plans de (q) a et cinq témoins)', () => {
+  let n = 0;
+  const ko = [];
+  PLANS_QA.forEach(q => { const r = gardeQ(planQA(q).rel); n += r.n; r.ko.forEach(k => ko.push(q.nom + ', ' + k)); });
+  TEMOINS.forEach(t => { const r = gardeQ(chevDe(t).rel); n += r.n; if (!r.n) ko.push(t.nom + ' : aucun ordre'); r.ko.forEach(k => ko.push(t.nom + ', ' + k)); });
+  return [!ko.length && n > 720, n + ' ordres de dessin' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 3).join(' ; ') : '')];
+});
+/* (q) f, M6 de la relecture de m180 : le moteur compte un chemin fermé, ou peint avec un fond, par l'enveloppe de ses points, et une
+   jambe en courbe par celle de ses quatre points ; l'oracle de (q) a prend lui aussi l'enveloppe. C'est le dessin exact d'un polygone
+   convexe parcouru une fois et sans courbe : chaque point sur le bord de son enveloppe (marche de Jarvis) et la même aire, à 1e-9 près.
+   Les points se lisent dans les ordres rect, triangle et lines (ordre ancien admis, échelle comprise). La garde est d'abord essayée sur
+   un relevé écrit à la main : un L plein (concave), un nœud papillon fermé (croisé) et une courbe */
+const FOND_Q = new Set(['F', 'f', 'f*', 'FD', 'DF', 'B', 'B*']);
+const aireQ = P => Math.abs(P.reduce((s, v, i) => { const w = P[(i + 1) % P.length]; return s + (v[0] - P[0][0]) * (w[1] - P[0][1]) - (w[0] - P[0][0]) * (v[1] - P[0][1]); }, 0)) / 2;
+function convexesQ(rel){
+  const O = rel.pages[0].ordres, ko = [];
+  let n = 0;
+  rel.marques.forEach(m => {
+    if (m.k !== 'symb' || m.page !== 1) return;
+    m.ordres.forEach(j => {
+      const o = O[j], a = o.a;
+      let pts, ferme, st, courbe = false;
+      if (o.m === 'rect'){ pts = [[a[0], a[1]], [a[0] + a[2], a[1]], [a[0] + a[2], a[1] + a[3]], [a[0], a[1] + a[3]]]; ferme = true; st = a[4]; }
+      else if (o.m === 'triangle'){ pts = [[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]]; ferme = true; st = a[6]; }
+      else if (o.m === 'lines'){
+        let G = a[0], x = a[1], y = a[2];
+        if (typeof G === 'number'){ G = a[2]; x = a[0]; y = a[1]; }
+        const k = a[3] || [1, 1];
+        pts = [[x, y]]; ferme = !!a[5]; st = a[4];
+        G.forEach(g => { if (g.length !== 2) courbe = true; x += g[g.length - 2] * k[0]; y += g[g.length - 1] * k[1]; pts.push([x, y]); });
+      }
+      else return;
+      n++;
+      const nom = m.id + ' ' + o.m;
+      if (courbe) ko.push(nom + ' : jambe en courbe');
+      if (!ferme && !FOND_Q.has(st)) return;
+      const H = jarvis(pts), bord = p => H.length < 3 ? dK(H, p[0], p[1]) : Math.min(...H.map((v, i) => dSegQ(p[0], p[1], v, H[(i + 1) % H.length])));
+      const loin = Math.max(...pts.map(bord)), aP = aireQ(pts), aH = H.length < 3 ? 0 : aireQ(H);
+      if (loin > 1e-9) ko.push(nom + ' : un point à ' + loin.toFixed(4) + ' mm du bord de l\'enveloppe (concave)');
+      if (Math.abs(aP - aH) > 1e-9) ko.push(nom + ' : aire ' + aP.toFixed(4) + ' pour ' + aH.toFixed(4) + ' à l\'enveloppe (concave, croisé ou parcouru plus d\'une fois)');
+    });
+  });
+  return {n, ko};
+}
+ctrl('(q) f : chaque chemin fermé ou peint d\'une marque de symbole (rect, triangle, lines) est un polygone convexe parcouru une fois (chaque point sur le bord de l\'enveloppe, la même aire, à 1e-9 près) et aucune jambe n\'est une courbe : l\'enveloppe du moteur et de l\'oracle est le dessin exact (M6 de la relecture de m180 ; plans de (q) a et cinq témoins ; la garde voit un L concave, un nœud papillon et une courbe écrits à la main)', () => {
+  const e = convexesQ(aLaMain([{m: {k: 'symb', id: 'S', A: {x: 105, y: 105}, R: 2}, o: [
+    ['lines', [[[10, 0], [0, 4], [-6, 0], [0, 6], [-4, 0]], 100, 100, [1, 1], 'F', true]],
+    ['lines', [[[10, 10], [0, -10], [-10, 10]], 100, 100, [1, 1], 'S', true]],
+    ['lines', [[[3, 0, 6, 4, 6, 6]], 100, 100, [1, 1], 'S']]]}]).rel);
+  const voit = e.n === 3 && e.ko.length === 4 && /concave\)$/.test(e.ko[0]) && /^S lines : aire 64\.0000 pour 82\.0000/.test(e.ko[1])
+    && /^S lines : aire 0\.0000 pour 100\.0000/.test(e.ko[2]) && /courbe$/.test(e.ko[3]);
+  let n = 0;
+  const ko = [];
+  PLANS_QA.forEach(q => { const r = convexesQ(planQA(q).rel); n += r.n; r.ko.forEach(k => ko.push(q.nom + ', ' + k)); });
+  TEMOINS.forEach(t => { const r = convexesQ(chevDe(t).rel); n += r.n; if (!r.n) ko.push(t.nom + ' : aucun chemin'); r.ko.forEach(k => ko.push(t.nom + ', ' + k)); });
+  return [voit && !ko.length && n > 600, n + ' chemins' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 3).join(' ; ') : '') + ' ; essai : ' + e.ko.join(' ; ')];
+});
+
+/* (q) g : comptes (paires/coupes), écrits en dur */
+ctrl('(q) g : comptes des plans construits de (q) c : caniveau 0/0 ; fosse 0/0 ; gargouille 0/0 ; exutoire 0/0 ; test au pied 0/0 ; test au drapeau 1/0 ; regard à 45° 1/0 ; croix 1/0 ; WC à 1,65 mm 1/0 (avant m180 : 1/0 pour les cinq premiers, 0/0 pour les quatre autres)', () => {
+  const vus = PLANS_Q.map(([nom]) => { const p = planQ(nom); return nom + ' ' + p.c.paires.length + '/' + p.c.coupes.length; }).join(' ; ');
+  return [vus === 'caniveau 0/0 ; fosse 0/0 ; gargouille 0/0 ; exutoire 0/0 ; test au pied 0/0 ; test au drapeau 1/0 ; regard à 45° 1/0 ; croix 1/0 ; WC à 1,65 mm 1/0', vus];
+});
+/* les paires d'un témoin, décrites par leurs marques (un symbole par son type : les identifiants de la démonstration sont tirés au
+   hasard), dans l'ordre */
+const sortesQ = t => { const {rel, c} = chevDe(t), sorte = i => { const m = rel.marques[i]; return m.k === 'symb' ? 'symb ' + (t.d.el.find(e => e.id === m.id) || {}).t : m.k; };
+  return c.paires.map(p => sorte(p.a) + ' / ' + sorte(p.b)).sort().join(', ') + ' ; coupes ' + c.coupes.length; };
+ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0', () => {
+  const vus = [0, 1, 2, 3, 4].map(k => 'T' + k + ' : ' + sortesQ(TEMOINS[k])), att = [
+    'T0 : symb boite / bulle, symb boite / etiq, symb test / bulle ; coupes 0',
+    'T1 : etiq / bulle, etiq / etiq, symb boite / etiq ; coupes 0',
+    'T2 : symb boite / bulle, symb boite / etiq, symb test / bulle ; coupes 0',
+    'T3 : etiq / tx, symb regard / etiq ; coupes 0',
+    'T4 : etiq / bulle, etiq / etiq, etiq / tx, symb descente / tx, symb regard / etiq, tx / bulle ; coupes 0'];
+  return [vus.join(' | ') === att.join(' | '), vus.join(' | ')];
+});
+ctrl('(q) g : la bulle en diagonale d\'un appareil de (e) reste sans paire : disque de 1,9 + 0,125 contre la bulle de 2,225, p = 4,25 − D ≈ −0,05', () => {
+  const p = plan([['Wc', 'wc', 0, 0]], d => { d.anomManu = [manu('Wc', {dx: .608, dy: -.608})]; });
+  const s = p.i('symb', 'Wc'), b = p.i('bulle', 'm1'), F = p.c.formes[s] || [], S = p.rel.marques[s] || {A: {}}, m = p.rel.marques[b] || {};
+  const pq = 2.025 + 2.225 - Math.hypot(m.cx - S.A.x, m.cy - S.A.y);
+  return [egal(F, [{c: [S.A.x, S.A.y, 2.025]}]) && pq < -.04 && pq > -.06 && !p.c.paires.length, 'p ' + pq + ' ; ' + court(F) + ' ; ' + dit(p.c)];
 });
 
 (async () => {
