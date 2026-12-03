@@ -9307,7 +9307,11 @@ function pdfPlan(doc, fond, o){
      output('blob') : le releveur lui-même. o.marque : fonction appelée avant les ordres d'un élément (symbole, étiquette, texte libre, bulle,
      nord, échelle, mention) avec sa description, puis avec null ; une fois avec {k: 'segs', liste}. m172 (A7) : une fois, sans null après,
      avec {k: 'masquee', id, txt} pour l'étiquette masquée d'un élément que ce plan montre (aucun ordre ne la suit) ; la description d'une
-     bulle porte aussi obs, l'observation de son anomalie. Sorties et index.html n'en passent pas. m176 (A23) : o.cacheFond, aperçu
+     bulle porte aussi obs, l'observation de son anomalie. m179 (question 13, option a) : celle d'une étiquette (pas d'un texte libre) ou
+     d'une bulle porte aussi objHors, vrai quand son objet est hors du cadre de dessin : un point (tout objet qui n'est pas un tracé) dont
+     le centre est au-delà du bord (bords compris dedans), même si son dessin y entre en partie (le bord de son symbole, le cercle d'une
+     zone suspecte) ; un tracé dont aucun segment dessiné n'a un morceau de plus de 0,3 mm dans le cadre (traceVu). Sorties et index.html
+     n'en passent pas. m176 (A23) : o.cacheFond, aperçu
      seulement, lu avec o.cible : le cache des ordres du fond, {cle, fond, reseau, releve, calculs, reprises}, que pdfPlan tient à jour ;
      Sorties et index.html n'en passent pas. */
   var mode = o.mode || 'edl', J = global.jspdf.jsPDF, pdf = o.cible || new J({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
@@ -9340,6 +9344,21 @@ function pdfPlan(doc, fond, o){
       if (!best || L > best.L){ var Ld = Math.hypot(dx, dy); best = {L: L, x: A0.x + dx * (t0 + t1) / 2, y: A0.y + dy * (t0 + t1) / 2, ux: dx / Ld, uy: dy / Ld, x0: A0.x + dx * t0, y0: A0.y + dy * t0, x1: A0.x + dx * t1, y1: A0.y + dy * t1}; }
     }
     return best;
+  }
+  /* m179 (question 13, option a) : vrai quand le tracé se voit sur le plan, c'est-à-dire quand l'un de ses segments dessinés (segsPapier) a
+     un morceau de plus de 0,3 mm de long dans le cadre de dessin, bords compris (même découpe que morceauVisible, sans son seuil de 2 cm) ;
+     sinon le tracé est hors du cadre (champ objHors de ses marques, lu par chevauchementsPlan) */
+  function traceVu(e){
+    return segsPapier().some(function(sg){
+      if (sg[4] !== e.id) return false;
+      var dx = sg[2] - sg[0], dy = sg[3] - sg[1], t0 = 0, t1 = 1, ok = true;
+      [[-dx, sg[0] - RC[0]], [dx, RC[2] - sg[0]], [-dy, sg[1] - RC[1]], [dy, RC[3] - sg[1]]].forEach(function(c){
+        if (!ok) return; var pp = c[0], qq = c[1];
+        if (pp === 0){ if (qq < 0) ok = false; return; }
+        var r = qq / pp; if (pp < 0){ if (r > t1) ok = false; else if (r > t0) t0 = r; } else { if (r < t0) ok = false; else if (r < t1) t1 = r; }
+      });
+      var L = Math.hypot(dx, dy) * (t1 - t0); return ok && L > .3 && isFinite(L);
+    });
   }
   /* encombrement du papier pour ces étiquettes : segments des traits (avec leur tracé), symboles, étiquettes déjà imprimées */
   var segsP = null, symbP = null, imprimees = [];
@@ -9494,7 +9513,13 @@ function pdfPlan(doc, fond, o){
       }
     }
     if (o.marque){ var stM = libre || (L && L.main) ? 'main' : L && L.ecart ? 'ecart' : mv ? 'collecteur' : 'office';
-      o.marque({k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null}); }
+      var mqE = {k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null};
+      /* m179 (question 13, option a) : objHors, vrai quand l'objet de l'étiquette est hors du cadre : un point dont le centre (A) est
+         au-delà du bord du cadre, même si son dessin y entre en partie (le cercle d'une zone suspecte) ; un tracé dont aucun segment
+         dessiné n'a un morceau de plus de 0,3 mm dans le cadre (traceVu ; son ancre A peut être dehors alors qu'il se voit en partie). Un
+         texte libre n'en a pas */
+      if (!libre) mqE.objHors = e.k === 'ln' ? !traceVu(e) : !dansRC(A);
+      o.marque(mqE); }
     imprimees.push([cx - bq.w / 2, cy - bq.h / 2, cx + bq.w / 2, cy + bq.h / 2]);
     if (!libre && e.k === 'pt'){
       var bt = boiteTexte(txt, em), bx = [cx - bt.w / 2, cy - bt.h / 2, cx + bt.w / 2, cy + bt.h / 2], R = departTrait(e.t), dd = Math.hypot(cx - A.x, cy - A.y), bord = boiteBord(bx, A.x, A.y, cx, cy);
@@ -9513,7 +9538,10 @@ function pdfPlan(doc, fond, o){
     if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; } var dd = Math.hypot(cx - A.x, cy - A.y);
     if (o.marque){ var bP = bullePlan(doc, an2, mode); o.marque({k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
       /* m172 (A7) : l'observation de l'anomalie, titre de la feuille de la bulle */
-      obs: String(an2.obs || '')}); }
+      obs: String(an2.obs || ''),
+      /* m179 (question 13, option a) : objHors, comme pour une étiquette : le centre du point (A) au-delà du bord du cadre, ou aucun
+         segment dessiné du tracé avec un morceau de plus de 0,3 mm dans le cadre (traceVu) */
+      objHors: ob.k === 'ln' ? !traceVu(ob) : !dansRC(A)}); }
     pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25);
     if (dd > R + r + .3) pdf.line(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R, cx - (cx - A.x) / dd * r, cy - (cy - A.y) / dd * r);
     pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, r, 'FD');
@@ -10121,9 +10149,11 @@ function rejouerPage(ctx, page, vue){
    'ecart') et que le cadre masque en entier près d'un objet hors du cadre (sa forme est null, voir formes). cadre : ce cadre de dessin
    [x0, y0, x1, y1] (mm). formes : pour chaque marque, sa forme (morceaux {c: [x, y, r]} ou {b: [x0, y0, x1, y1]}), ou null (page 2 et
    suivantes, symbole dont le centre est hors du cadre, marque sans forme ; question 11.5, option a ; m178 : étiquette ou bulle au statut
-   'office', 'collecteur' ou 'ecart', donc pas placée à la main, dont l'ancre est hors du cadre et dont aucun morceau n'entre dans le cadre
-   de plus de 0,3 mm : le PDF n'en montre rien, comme de son objet ; elle n'a alors ni coupe ni paire). L'interface de l'aperçu (m168)
-   s'en sert pour ses repères, le choix au toucher et le surlignage. */
+   'office', 'collecteur' ou 'ecart', donc pas placée à la main, dont l'objet est hors du cadre (m179, question 13, option a : champ
+   objHors posé par pdfPlan, vrai pour un point dont le centre est au-delà du bord, même si son dessin entre en partie dans le cadre, et
+   pour un tracé dont aucun segment dessiné n'a un morceau de plus de 0,3 mm dans le cadre, traceVu) et dont aucun morceau n'entre dans
+   le cadre de plus de 0,3 mm : le PDF n'en montre rien ; elle n'a alors ni coupe ni paire). L'interface de l'aperçu (m168) s'en sert
+   pour ses repères, le choix au toucher et le surlignage. */
 function chevauchementsPlan(rel){
   var O = (rel.pages[0] || {ordres: []}).ordres, RC = null, MMPT = 25.4 / 72, ACC = /[ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŠŽŸ]/;
   /* cadre de dessin : le rectangle sans peinture qui précède la découpe */
@@ -10179,9 +10209,12 @@ function chevauchementsPlan(rel){
     if (m.page !== 1 || (m.k === 'symb' && !dansRC(m.A))) return null;
     var F = formes(m); if (!F.length) return null;
     /* m178 (question 11.5, option a) : une étiquette ou une bulle posée d'office, le long d'un collecteur ou par « Espacer », près d'un
-       objet hors du cadre (son ancre au-delà du bord), que le cadre masque en entier (aucun morceau n'y entre de plus de 0,3 mm), est
-       ignorée comme son objet. Une marque placée à la main ('main') ou sans statut reste comptée */
-    if ((m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur' || m.statut === 'ecart') && m.A && !dansRC(m.A)
+       objet hors du cadre, que le cadre masque en entier (aucun morceau n'y entre de plus de 0,3 mm), est ignorée comme son objet. Une
+       marque placée à la main ('main') ou sans statut reste comptée. m179 (question 13, option a) : l'objet est hors du cadre quand
+       pdfPlan le dit (objHors vrai), et non plus quand l'ancre est au-delà du bord : l'ancre d'un tracé, le milieu de son plus long
+       segment, peut être dehors alors qu'il se voit en partie ; sa bulle ou son étiquette masquée par le cadre est alors comptée coupée,
+       comme avant m178. Une marque sans objHors (relevé d'avant m179) ou avec objHors faux reste comptée */
+    if ((m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur' || m.statut === 'ecart') && m.objHors === true
       && F.every(function(f){ return penetre(f, {b: RC}) <= .3; })) return null;
     return F;
   }), paires = [], coupes = [];
