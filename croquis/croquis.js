@@ -960,10 +960,55 @@ function messageRepere(r){
   if (r.raison === 'sansNumeros') return {msg: (plus ? 'Parcelles ' : 'Parcelle ') + listeRefCad(items) + ' : aucun n° de parcelle reconnu sur ce plan ; cherchez-' + (plus ? 'les' : 'la') + ' : ' + PL, ms: 6000};
   return {msg: '', ms: 0};
 }
+/* Style de chaque calque d'un fond, lu comme reperer le lit ([] sans fond) */
+function stylesFond(fond){
+  var calques = fond && Array.isArray(fond.calques) ? fond.calques : [];
+  return calques.map(function(cq){ return cq ? cq.style || styleCalque(cq.nom) : ''; });
+}
+/* Textes reconnus d'un fond (m183) : {parcelles, numeros, voies}, nombre de textes des calques de n° de parcelle, de n° de voirie et de
+   noms de voie, visibles ou masqués ; {0, 0, 0} sans fond ou sans textes. Rien n'est modifié. */
+function textesReconnus(fond){
+  var n = {parcelles: 0, numeros: 0, voies: 0}, T = fond && Array.isArray(fond.T) ? fond.T : [], st = stylesFond(fond);
+  T.forEach(function(t){
+    var s = t ? st[t.c] : '';
+    if (s === 'parcelletex') n.parcelles++; else if (s === 'numvoie') n.numeros++; else if (s === 'voie') n.voies++;
+  });
+  return n;
+}
+/* « Chercher sur le plan » (m183) : au plus 12 textes du fond (les objets de fond.T), dans l'ordre du fond. Une frappe faite de chiffres
+   trouve les textes dont un mot vaut ce nombre ; une autre, les textes qui la contiennent (sans accents ni majuscules). Si rien n'est
+   trouvé et que la frappe est une référence cadastrale (« AB 0104 », « 99001000AB0104 », « parcelle 104 » ; aucun autre mot de trois
+   lettres ou plus), les textes des calques de n° de parcelle dont un numéro vaut l'un des siens, lus comme reperer les lit (une suite
+   de chiffres sans ses zéros de tête : « 0104 » et « AB104 » valent 104), parcelle par parcelle dans l'ordre de lecture, sans doublon.
+   Rien n'est modifié. */
+function chercherFond(fond, q){
+  var T = fond && Array.isArray(fond.T) ? fond.T : [], qn = norm(q).trim();
+  if (!qn) return [];
+  var chiffres = /^\d+$/.test(qn), mots = function(t){ return norm(t.t).replace(/\s+/g, ' ').split(/[^a-z0-9]+/); };
+  var res = T.filter(function(t){
+    if (!t) return false;
+    return chiffres ? mots(t).indexOf(qn) >= 0 : norm(t.t).replace(/\s+/g, ' ').indexOf(qn) >= 0;
+  }).slice(0, 12);
+  if (res.length) return res;
+  var items = lireRefCad(q), autres = (norm(q).toUpperCase().match(/[A-Z]+/g) || []).filter(function(m){ return m.length >= 3 && !Object.prototype.hasOwnProperty.call(MOTS_REF, m); });
+  if (!items.length || autres.length) return [];
+  /* numéros d'un texte, comme reperer les lit : chaque suite de chiffres, sans ses zéros de tête (ce que « Aller au dossier » cadre,
+     la même référence le trouve ici) */
+  var st = stylesFond(fond), out = [], nums = function(t){ return (String(t.t).match(/\d+/g) || []).map(function(d){ return d.replace(/^0+/, ''); }); };
+  items.forEach(function(i){
+    T.forEach(function(t){
+      if (out.length >= 12 || !t || st[t.c] !== 'parcelletex' || out.indexOf(t) >= 0) return;
+      if (nums(t).indexOf(i.num) >= 0) out.push(t);
+    });
+  });
+  return out;
+}
 VC.lireRefCad = lireRefCad;
 VC.reperer = reperer;
 VC.vueRepere = vueRepere;
 VC.messageRepere = messageRepere;
+VC.textesReconnus = textesReconnus;
+VC.chercherFond = chercherFond;
 
 /* ---------- Catalogue : réseaux, méthodes, objets ---------- */
 var RES = {
@@ -4368,8 +4413,9 @@ function editeur(racine, opts){
     pp: null,
     /* parcelle du dossier (m182) : cible {refCad} donnée par l'hôte ; reperage : {etat, raison, msg, ms} du dernier repérage ; repere :
        {marques} entourées pendant 3 s ; ouEst : barre « Où est … ? » ({r, choisi}) ; chercheInit : numéro qui préremplit « Chercher sur
-       le plan ». Rien de cela n'entre dans le croquis. */
-    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null};
+       le plan » ; vueDossier (m183) : vue {cx, cy, s, rot} du dernier cadrage sur la parcelle trouvée (Ajuster). Rien de cela n'entre
+       dans le croquis. */
+    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null, vueDossier: null};
   racine.innerHTML = '<div class="vc" tabindex="-1">'
     + '<canvas class="vc-cv" aria-label="Plan du croquis"></canvas>'
     + '<header class="vc-barre">'
@@ -7142,11 +7188,12 @@ function editeur(racine, opts){
       + '<button type="button" class="vc-b vc-bt" data-a="ouEstTout">' + ico('ajuster', 18) + 'Tout le plan</button>' + fermer;
   }
   aide.addEventListener('click', function(ev){ var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a; if (a === 'terminerTrace') terminerTrace(); else if (a === 'annulerTrace') abandonnerTrace(); else if (a === 'retirerPoint') retirerPoint(); else if (a === 'alignerStop'){ S.aligner = null; majAide(); redessiner(); } else if (a === 'placerStop'){ S.placer = null; majAide(); } else if (a === 'relierStop'){ S.relier = null; majAide(); redessiner(); } else if (a === 'reunirFin') terminerReunir(); else if (a === 'reunirStop') quitterReunir(); else if (a === 'cotes') boutonCotes(); else if (a === 'cotesAutre') autreCoteCotes(); else if (a === 'cotesDeux') deuxPointsCotes(); else if (a === 'cotesStop') abandonnerCotes(); else if (a === 'ouEst' || a === 'ouEstTout' || a === 'ouEstFermer') clicOuEst(a, b); });
-  /* barre « Où est la parcelle … ? » (m182) : une pastille cadre le plan sur son endroit ; « Tout le plan » : la vue d'Ajuster, barre gardée */
+  /* barre « Où est la parcelle … ? » (m182) : une pastille cadre le plan sur son endroit ; « Tout le plan » : tout le fond (m183 : même
+     sur un croquis commencé ; sur un croquis vide, c'est la vue d'Ajuster), barre gardée */
   function clicOuEst(a, b){
     if (!S.ouEst) return;
     if (a === 'ouEst'){ var i = +b.dataset.i, c = S.ouEst.r.candidats[i]; if (!c) return; cadrerSur({cadre: c.cadre, marques: [{x: c.x, y: c.y}]}); S.ouEst.choisi = i; }
-    else if (a === 'ouEstTout'){ ajusterVue(); S.ouEst.choisi = -1; }
+    else if (a === 'ouEstTout'){ vueFond(); S.ouEst.choisi = -1; }
     else S.ouEst = null;
     majAide();
   }
@@ -7158,7 +7205,7 @@ function editeur(racine, opts){
   R.querySelector('.vc-nav').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
     if (a === 'zoomp' || a === 'zoomm'){ S.vue.s = clamp(S.vue.s * (a === 'zoomp' ? 1.5 : 1 / 1.5), .02, 2000); redessiner(); enregistrerVue(); }
-    else if (a === 'ajuster') ajusterVue();
+    else if (a === 'ajuster') boutonAjuster();
     else if (a === 'rotg' || a === 'rotd' || a === 'nord'){ if (a === 'nord' && Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0, r1 = a === 'nord' ? 0 : r0 + (a === 'rotg' ? 1 : -1) * Math.PI / 12; S.doc.rot = Math.abs(r1) < 1e-9 ? 0 : r1; S.vue.rot = S.doc.rot; replacerTraces(r0); changement({garderPanneau: S.panneau !== 'reglages'}); }
     else if (a === 'accroches'){ if (S.accroches) fermerAccroches(); else ouvrirAccroches(); }
     else if (a === 'aides'){ S.aides.actives = S.aides.actives === false; majAides(); toast(S.aides.actives ? 'Aides au dessin activées' : 'Aides au dessin désactivées : tracé libre'); }
@@ -7197,14 +7244,17 @@ function editeur(racine, opts){
     else { S.vue.cx = 0; S.vue.cy = 0; S.vue.s = 20; }
     redessiner(); enregistrerVue();
   }
-  /* Parcelle du dossier (m182), sur un croquis vide : plan cadré sur elle si elle est trouvée sur le fond, sinon la vue d'Ajuster ; à
-     plusieurs endroits, la barre « Où est … ? » ; introuvable, « Chercher sur le plan » prérempli de son numéro. Message sauf sansToast.
-     Rend S.reperage ({etat, raison, msg, ms}) ; n'appelle pas majAide. */
+  /* Parcelle du dossier (m182) : plan cadré sur elle si elle est trouvée sur le fond (vue notée dans S.vueDossier, m183) ; sinon, sur un
+     croquis vide, la vue d'Ajuster ; sur un croquis commencé (« Aller au dossier », m183), tout le fond pour un doute, vue inchangée
+     quand rien n'est trouvé. À plusieurs endroits, la barre « Où est … ? » ; introuvable, « Chercher sur le plan » prérempli de son
+     numéro. Message sauf sansToast. Rend S.reperage ({etat, raison, msg, ms}) ; n'appelle pas majAide. */
   function reperage(sansToast){
     S.ouEst = null; S.chercheInit = null; S.repere = null; clearTimeout(tRepere);
     var r = reperer(S.fond, S.cible, offFond(S.fond)), m = messageRepere(r);
     S.reperage = {etat: r.etat, raison: r.raison || '', msg: m.msg, ms: m.ms};
-    if (r.etat === 'trouve') cadrerSur(r); else ajusterVue();
+    if (r.etat === 'trouve'){ cadrerSur(r); S.vueDossier = {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s, rot: S.vue.rot || 0}; }
+    else if (!S.doc.el.length) ajusterVue();
+    else if (r.etat === 'doute') vueFond();
     if (r.etat === 'doute'){
       S.ouEst = {r: r, choisi: -1};
       if (r.candidats.length > 4){
@@ -7224,6 +7274,33 @@ function editeur(racine, opts){
     tRepere = setTimeout(function(){ S.repere = null; redessiner(); }, 3000);
     redessiner(); enregistrerVue();
   }
+  /* tout le fond (m183) : la vue d'Ajuster sur un croquis vide, quel que soit le croquis */
+  function vueFond(){
+    if (!S.fond){ ajusterVue(); return; }
+    var o = offFond(S.fond), d = S.fond.bboxDense;
+    S.vue.ajuster([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], 40);
+    redessiner(); enregistrerVue();
+  }
+  /* la vue est-elle celle du dernier cadrage sur la parcelle du dossier ? (à 1e-9 près, en relatif pour l'échelle) */
+  function vueSurDossier(){
+    var d = S.vueDossier, v = S.vue;
+    return !!d && Math.abs(v.cx - d.cx) <= 1e-9 && Math.abs(v.cy - d.cy) <= 1e-9 && Math.abs(v.s - d.s) <= 1e-9 * Math.abs(d.s) && Math.abs((v.rot || 0) - d.rot) <= 1e-9;
+  }
+  /* bouton Ajuster (m183) : sur un croquis vide où la parcelle du dossier est trouvée, le plan va au dossier (vue cadrée, cercle de 3 s,
+     message), sauf si la vue est celle de ce cadrage : alors tout le plan, sans message. Partout ailleurs, la vue d'Ajuster. */
+  function boutonAjuster(){
+    if (!S.doc.el.length && S.fond && reperer(S.fond, S.cible, offFond(S.fond)).etat === 'trouve' && !vueSurDossier()){ reperage(); majAide(); return; }
+    ajusterVue();
+  }
+  /* « Aller au dossier » du panneau Fond (m183) : repérage de la parcelle du dossier, croquis vide ou non, message compris ; seule la
+     vue change ; le panneau Fond reste ouvert, reconstruit (« Chercher sur le plan » prérempli ou vidé) */
+  function allerAuDossier(){
+    if (!S.fond || !S.cible || !lireRefCad(S.cible.refCad).length) return;
+    reperage(); majAide(); majPanneau();
+  }
+  /* parcelle du dossier oubliée (m183 ; fond chargé dans un croquis commencé, fond retiré) : ni « Chercher » prérempli, ni barre
+     « Où est … ? », ni cercle, ni cadrage noté. L'appelant appelle majAide. */
+  function oublierDossier(){ S.chercheInit = null; S.ouEst = null; S.repere = null; S.vueDossier = null; clearTimeout(tRepere); }
 
   /* --- barre, panneaux, fenêtres --- */
   function majBarre(){
@@ -7720,6 +7797,16 @@ function editeur(racine, opts){
     var f = S.fond, h = '<h4>Fond de plan</h4>';
     if (f){
       h += '<p><strong>' + esc(f.nom) + '</strong><br><span class="vc-muet">' + esc(f.stats.lignes) + ' traits, ' + esc(f.stats.textes) + ' textes · DXF ' + esc(f.version || '') + (f.u !== 1 ? ' · unités converties en mètres' : '') + '</span></p>';
+      /* parcelle du dossier (m183) : adresse et référence cadastrale, puce « Aller au dossier » quand la référence se lit ; puis le
+         nombre de textes reconnus du fond */
+      var rc = S.cible ? String(S.cible.refCad == null ? '' : S.cible.refCad).trim() : '';
+      if (rc){
+        var its = lireRefCad(rc), adr = String(S.doc.adresse == null ? '' : S.doc.adresse).trim();
+        h += '<p data-k="dossier">Dossier : ' + esc((adr ? adr + ' · ' : '') + (its.length ? listeRefCad(its) : coupe(rc, 40) + ' (référence non reconnue)')) + '</p>';
+        if (its.length) h += '<div class="vc-chips"><button type="button" class="vc-chip" data-a="dossier">Aller au dossier</button></div>';
+      }
+      var tr = textesReconnus(f);
+      h += '<p class="vc-muet" data-k="reconnus">Textes reconnus : ' + esc(tr.parcelles) + ' n° de parcelle, ' + esc(tr.numeros) + ' n° de voirie, ' + esc(tr.voies) + (tr.voies > 1 ? ' noms de voie' : ' nom de voie') + '</p>';
       h += '<div class="vc-chips"><button type="button" class="vc-chip" data-a="aff" data-k="fond" aria-pressed="' + S.aff.fond + '">Afficher</button><button type="button" class="vc-chip" data-a="aff" data-k="attenuer" aria-pressed="' + S.aff.attenuer + '">Atténuer</button><button type="button" class="vc-chip" data-a="fondRetirer">Retirer</button></div>';
       h += '<div class="vc-champ"><div class="vc-lab">Chercher sur le plan <small>n° de parcelle, n° de voirie, nom de voie</small></div><input class="vc-in" data-a="chercher" placeholder="ex. 112" aria-label="Chercher sur le plan"><div class="vc-res"></div></div>';
       var cal = f.calques.filter(function(c){ return c.nL || c.nT; });
@@ -8032,7 +8119,8 @@ function editeur(racine, opts){
     if (a === 'voir'){ centrerSur(b.dataset.id); return; }
     if (a === 'mode'){ S.mode = b.dataset.v === 'avp' ? 'avp' : 'edl'; analyse(); majBarre(); majPanneau(); redessiner(); return; }
     if (a === 'aff'){ S.aff[b.dataset.k] = !S.aff[b.dataset.k]; majPanneau(); redessiner(); return; }
-    if (a === 'fondRetirer'){ demander('Retirer le fond de plan ?', '', function(){ S.fond = null; S.doc.fondId = null; if (opts.fondRetire) opts.fondRetire(S.doc); changement(); }, {confirmer: true, ok: 'Retirer', texte: 'Le croquis reste en place ; le fond peut être rechargé.'}); return; }
+    /* fond retiré : la parcelle du dossier est oubliée (m183) */
+    if (a === 'fondRetirer'){ demander('Retirer le fond de plan ?', '', function(){ S.fond = null; S.doc.fondId = null; oublierDossier(); if (opts.fondRetire) opts.fondRetire(S.doc); changement(); majAide(); }, {confirmer: true, ok: 'Retirer', texte: 'Le croquis reste en place ; le fond peut être rechargé.'}); return; }
     if (a === 'reseauRetirer'){ S.reseau = null; S.doc.reseauId = null; changement(); return; }
     if (a === 'aligner'){ S.aligner = []; fermerPanneau(); choisirOutil({k: 'main'}); S.aligner = []; majAide(); return; }
     if (a === 'nordHaut'){ if (Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0; S.doc.rot = 0; S.vue.rot = 0; replacerTraces(r0); changement(); return; }
@@ -8053,6 +8141,7 @@ function editeur(racine, opts){
     if (a === 'apercu'){ ouvrirApercu(); return; }
     if (a === 'pdfEdl' || a === 'pdfAvp' || a === 'dxf' || a === 'json'){ sortie(a); return; }
     if (a === 'resultat'){ var w = {x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y)}; S.vue.cx = w.x; S.vue.cy = w.y; if (S.vue.s < 30) S.vue.s = 45; redessiner(); enregistrerVue(); return; }
+    if (a === 'dossier'){ allerAuDossier(); return; }
   });
   /* fiche de l'escalier : bornes de ses champs, et toast d'une valeur refusée (hors bornes, négative ou non numérique) */
   var BORNES_ESC = {larg: [0.3, 10, 'Nombre attendu, de 0,30 à 10,00 m'], n: [1, 60, 'Nombre entier attendu, de 1 à 60'], long: [0.1, 50, 'Nombre attendu, de 0,10 à 50,00 m']};
@@ -8243,9 +8332,10 @@ function editeur(racine, opts){
   /* « Chercher sur le plan » (panneau Fond) : jusqu'à 12 textes du fond ; un nombre se cherche comme un mot entier. Sorti du gestionnaire
      de frappe par m182, pour le préremplissage. */
   function chercherSurPlan(b){
-    var q = norm(b.value).trim(), out = pcorps.querySelector('.vc-res'), off = offFond(S.fond); if (!out) return;
-    if (!q){ out.innerHTML = ''; return; }
-    var res = S.fond.T.filter(function(t){ var n = norm(t.t).replace(/\s+/g, ' '); return /^\d+$/.test(q) ? n.split(/[^a-z0-9]+/).indexOf(q) >= 0 : n.indexOf(q) >= 0; }).slice(0, 12);
+    var out = pcorps.querySelector('.vc-res'), off = offFond(S.fond); if (!out) return;
+    if (!norm(b.value).trim()){ out.innerHTML = ''; return; }
+    /* textes trouvés par chercherFond : le filtre d'avant, puis une référence cadastrale (« AB 0104 ») quand il ne trouve rien (m183) */
+    var res = chercherFond(S.fond, b.value);
     out.innerHTML = res.length ? res.map(function(t){ var st = S.fond.calques[t.c].style; return '<button type="button" class="vc-chip" data-a="resultat" data-x="' + (t.x + off.x) + '" data-y="' + (t.y + off.y) + '">' + esc(t.t) + ' <small>' + (st === 'parcelletex' ? 'parcelle' : st === 'numvoie' ? 'n° de voirie' : st === 'voie' ? 'voie' : 'texte') + '</small></button>'; }).join('') : '<p class="vc-muet">Aucun texte trouvé.</p>';
   }
   function chargerFichier(f, type){
@@ -8269,8 +8359,12 @@ function editeur(racine, opts){
       if (type === 'reseau'){ S.reseau = fo; S.doc.reseauId = fo.id; }
       else { S.fond = fo; S.doc.fondId = fo.id; }
       caler(fo);
+      /* fond chargé dans un croquis commencé : le repérage du fond d'avant est oublié (bulle, préremplissage, vue du dossier), avant que
+         changement() ne reconstruise le panneau (m183) */
+      var commence = type !== 'reseau' && S.doc.el.length > 0; if (commence) oublierDossier();
       /* croquis vide : plan cadré sur la parcelle du dossier (m182), sinon la vue d'Ajuster */
       changement(); var rep = null; if (type !== 'reseau' && !S.doc.el.length){ if (S.cible) rep = reperage(true); else ajusterVue(); majAide(); }
+      else if (commence) majAide();
       /* panneau Fond ouvert (le fond s'y charge) : reconstruit après le repérage, que changement() précède ; « Chercher sur le plan » y est
          prérempli (introuvable, aucun n° reconnu, plus de 4 endroits) ou vidé (S.chercheInit) */
       if (rep && S.panneau === 'calques') majPanneau();
@@ -9362,8 +9456,9 @@ function editeur(racine, opts){
     S.placer = null; S.cotes = null; S.reunir = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
     S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
-    /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés */
-    S.cible = o.cible ? {refCad: String(o.cible.refCad == null ? '' : o.cible.refCad)} : null; S.reperage = null; S.repere = null; S.ouEst = null; S.chercheInit = null; clearTimeout(tRepere);
+    /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés ;
+       vue du dossier oubliée (m183) */
+    S.cible = o.cible ? {refCad: String(o.cible.refCad == null ? '' : o.cible.refCad)} : null; S.reperage = null; S.repere = null; S.ouEst = null; S.chercheInit = null; S.vueDossier = null; clearTimeout(tRepere);
     /* aperçu du plan fermé (m168) */
     fermerApercu();
     /* palette d'accrochage fermée, appuis avalés oubliés (m111) */

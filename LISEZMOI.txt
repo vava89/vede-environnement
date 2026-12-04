@@ -62,7 +62,13 @@ CROQUIS DE TERRAIN (facultatif)
   tablette et sert à tous les dossiers de l'étude. À la première
   ouverture, le plan se centre sur la parcelle du dossier (référence
   cadastrale du constat, sinon du tableau), quand son numéro figure sur
-  le fond.
+  le fond. Quand le dossier a une référence cadastrale, le panneau Fond
+  la rappelle avec l'adresse ; si elle se lit, sa puce « Aller au dossier »
+  cadre le plan sur la parcelle, même dans un croquis commencé. Le panneau
+  compte aussi les textes reconnus du fond. Sur un croquis vide où la
+  parcelle est trouvée à un seul endroit, Ajuster va à la parcelle, puis
+  à tout le plan. « Chercher sur le plan » lit aussi une référence
+  cadastrale (« AB 0104 »).
 - On pose les équipements (WC, évier, descentes…), les regards, la boîte
   de branchement et les collecteurs, puis on les relie par des tronçons.
   L'application en déduit où chaque eau se rejette. Un rejet dans un

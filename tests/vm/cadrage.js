@@ -11,8 +11,17 @@
 // d : VCroquis.vueRepere (plafond de 60 px/m, plancher de 8 px/m, sans cadre 30 px/m, vue tournée) ;
 // e : VCroquis.messageRepere (textes et durées exacts) ;
 // f : temps : 3 000 parcelles fermées et 6 000 textes, médiane de 5 appels sous 50 ms, résultat juste ;
-// g : pureté : ni le fond (xy compris) ni la cible ne changent.
-// Sur a3b9c90 (avant m182) : 0/105, chaque contrôle échoue (fonctions absentes), sans plantage ; après : 105/105.
+// g : pureté : ni le fond (xy compris) ni la cible ne changent ;
+// h (m183) : VCroquis.textesReconnus, textes des calques de n° de parcelle, de n° de voirie et de noms de voie, visibles ou masqués
+//     (démonstration : nombres calculés ici ; calques masqués ; fond absent, vide ou sans textes ; style déduit du nom du calque ; pureté) ;
+// i (m183) : VCroquis.chercherFond (« Chercher sur le plan ») : 43 frappes comparées au filtre d'avant m183, réécrit ici (mêmes textes,
+//     même ordre) ; repli sur une référence cadastrale quand ce filtre ne trouve rien (« AB 0104 », « 99001000AB0104 », « AB 105, 104 »,
+//     « parcelle 104 », deux sections ; refusé avec un autre mot, une adresse ou un n° absent) ; au plus 12 ; repli limité aux calques
+//     de n° de parcelle, masqués compris ; n° écrits « 0104 » ou « AB105 » : lus comme reperer les lit (ce qu'il cadre, la même
+//     référence le trouve), « 1040 » ne vaut pas 104 ; valeur ou fond absents ; pureté.
+// Sur a3b9c90 (avant m182) : 0/105, chaque contrôle échoue (fonctions absentes), sans plantage ; après m182 : 105/105.
+// Sur 52dfdf1 (avant m183) : 105/187, h et i échouent (fonctions absentes), sans plantage ; après : 187/187 (avec le repli qui
+// compare des mots entiers, première version de m183 : 178/187, neuf contrôles des n° « 0104 » et « AB105 » échouent).
 // usage : node tests/vm/cadrage.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, rapport} = require('./charger.js');
@@ -314,6 +323,133 @@ function purete(fDoute){
   }
 }
 
+/* ---------- h : textes reconnus (m183) ---------- */
+const instantFond = f => JSON.stringify(Object.assign({}, f, {xy: Array.from(f.xy)}));
+/* comptes attendus, faits ici d'après le style de chaque calque (posé par preparerFond) */
+function comptes(f){
+  const n = {parcelles: 0, numeros: 0, voies: 0};
+  f.T.forEach(t => { const s = f.calques[t.c].style; if (s === 'parcelletex') n.parcelles++; else if (s === 'numvoie') n.numeros++; else if (s === 'voie') n.voies++; });
+  return n;
+}
+function reconnus(){
+  const att = comptes(demo);
+  R.info('h : démonstration : ' + att.parcelles + ' n° de parcelle, ' + att.numeros + ' n° de voirie, ' + att.voies + ' noms de voie (comptés ici)');
+  controle('h1 : textesReconnus(démonstration) rend les comptes faits ici d\'après le style des calques : ' + J(att), () => {
+    if (!att.parcelles || !att.numeros || !att.voies) return 'comptes de la démonstration incomplets : ' + J(att);
+    return attendu(V.textesReconnus(demo), att);
+  });
+  /* calques des n° de parcelle et des n° de voirie masqués : comptés quand même ; un calque « TEXTES » (style autre) ne compte pas */
+  const fMasque = fondFictif([parc(0, 0, 20, 30), num('106', 8, 15), num('107', 28, 15), texteDxf('NUMVOIE', '12', 5, -5, 2),
+    texteDxf('VOIETEX', 'RUE FICTIVE', 10, -10, 2), texteDxf('VOIETEX', 'ALLEE DES ESSAIS', 10, 40, 2), texteDxf('TEXTES', 'BAT 3', 3, 5, 1)], ['PARCELLETEX', 'NUMVOIE']);
+  controle('h2 : calques des n° de parcelle et des n° de voirie masqués : comptés ; calque « TEXTES » : non compté ({2, 1, 2})', () => {
+    const vis = ['PARCELLETEX', 'NUMVOIE'].map(n => (fMasque.calques.filter(c => c.nom === n)[0] || {}).vis);
+    if (vis[0] !== false || vis[1] !== false) return 'calques non masqués à la lecture : ' + J(vis);
+    return attendu(V.textesReconnus(fMasque), {parcelles: 2, numeros: 1, voies: 2});
+  });
+  controle('h3 : fond absent, vide ou sans textes : {0, 0, 0}', () => {
+    const zero = {parcelles: 0, numeros: 0, voies: 0}, fTraits = fondFictif([parc(0, 0, 20, 30)]);
+    for (const [nom, f] of [['null', null], ['undefined', undefined], ['{}', {}], ['{T: [], calques: []}', {T: [], calques: []}], ['traits seuls', fTraits]]){
+      const r = V.textesReconnus(f); if (!egal(r, zero)) return nom + ' : obtenu ' + J(r);
+    }
+    return true;
+  });
+  controle('h4 : calques sans style : style déduit du nom du calque, comme reperer', () =>
+    attendu(V.textesReconnus(Object.assign({}, demo, {calques: demo.calques.map(c => ({nom: c.nom, vis: c.vis}))})), att));
+  controle('h5 : pureté : ni la démonstration ni le fond aux calques masqués ne changent (xy compris)', () => {
+    const a = instantFond(demo), b = instantFond(fMasque), r = V.textesReconnus(demo);
+    V.textesReconnus(fMasque);
+    if (!r || typeof r !== 'object') return 'résultat ' + J(r);
+    return instantFond(demo) === a && instantFond(fMasque) === b || 'fond modifié';
+  });
+}
+
+/* ---------- i : Chercher sur le plan (m183) ---------- */
+/* filtre de chercherSurPlan avant m183 (52dfdf1), réécrit à l'identique */
+const normBase = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function filtreBase(fond, valeur){
+  const q = normBase(valeur).trim();
+  if (!q) return [];
+  return fond.T.filter(t => { const n = normBase(t.t).replace(/\s+/g, ' '); return /^\d+$/.test(q) ? n.split(/[^a-z0-9]+/).indexOf(q) >= 0 : n.indexOf(q) >= 0; }).slice(0, 12);
+}
+/* frappes que la base trouve, ou ne trouve pas sans qu'une parcelle du plan soit lue : le même rendu, les mêmes textes, dans le même ordre */
+const FRAPPES = ['104', '106', '201', '209', '12', ' 12 ', '1', '2', '3', '10', '17', '18', 'rue', 'Rue Fictive', 'FICTIVE', 'rue fictive ', 'allee', 'Allée des',
+  'des essais', 'ESSAIS', 'ess', 'es', 'e', 'É', 'r', '', '   ', '999', '0', '01', '20', 'ZZZ', 'rue inconnue', 'rue  fictive', '10 4', '1,5', 'RUE 12', 'n° 12', 'AB',
+  '12 rue Fictive', '40 rue Fictive', '7 allée des Essais', 'lieu-dit Fictif'];
+/* frappes d'une référence cadastrale : textes attendus, par leur valeur, sur le calque des n° de parcelle de la démonstration */
+const REFS = [['AB 0104', ['104']], ['ab104', ['104']], ['000 AB 0104', ['104']], ['99001000AB0104', ['104']], ['Section AB n°104', ['104']],
+  ['parcelle 104', ['104']], ['0104', ['104']], ['AB 104, 105', ['104', '105']], ['AB 105, 104', ['105', '104']], ['Réf. cad. : AB 106', ['106']],
+  ['AB 106 et 107', ['106', '107']], ['AB 106 AC 106', ['106']], ['AB 12', []], ['AB 999', []], ['AB 106 lieu-dit Fictif', []],
+  ['12 rue Fictive', []], ['40 rue Fictive', []]];
+const valeurs = r => Array.isArray(r) ? r.map(t => t && t.t) : r;
+/* mêmes objets du fond, dans le même ordre */
+const memes = (r, att) => Array.isArray(r) && r.length === att.length && r.every((t, k) => t === att[k]) || 'obtenu ' + J(valeurs(r)) + ' au lieu de ' + J(valeurs(att));
+const nDemo = s => demo.T.filter(t => t.t === s && demo.calques[t.c].style === 'parcelletex');
+function chercher(){
+  if (FRAPPES.length < 25) throw new Error('table des frappes trop courte');
+  const a0 = instantFond(demo);
+  FRAPPES.forEach(q => controle('i : chercherFond(démonstration, ' + J(q) + ') = filtre de la base, ' + J(valeurs(filtreBase(demo, q))), () => memes(V.chercherFond(demo, q), filtreBase(demo, q))));
+  REFS.forEach(([q, att]) => controle('i : « ' + q + ' » : ' + (att.length ? J(att) + ', textes du calque des n° de parcelle, dans l\'ordre de lecture' : 'aucun texte'), () => {
+    const exp = []; att.forEach(s => nDemo(s).forEach(t => { if (exp.indexOf(t) < 0) exp.push(t); }));
+    if (exp.length !== att.length) return 'démonstration : ' + J(att) + ' introuvables';
+    if (filtreBase(demo, q).length) return 'la base trouve déjà « ' + q + ' »';
+    return memes(V.chercherFond(demo, q), exp);
+  }));
+  /* quinze parcelles « 106 » et quinze « RUE FICTIVE » : au plus 12, les premiers dans l'ordre du fond */
+  const ents = [];
+  for (let k = 0; k < 15; k++) ents.push(parc(k * 20, 0, k * 20 + 20, 30), num('106', k * 20 + 8, 15), texteDxf('VOIETEX', 'RUE FICTIVE', k * 20 + 10, -10, 2));
+  const f15 = fondFictif(ents), n15 = f15.T.filter(t => t.t === '106');
+  controle('i : au plus 12 : « 106 » et « fictive » comme la base (12 textes) ; « AB 106 » : les 12 premiers n° du fond', () => {
+    if (n15.length !== 15) return 'fond : ' + n15.length + ' n°';
+    for (const q of ['106', 'fictive']){ const b = filtreBase(f15, q), v = memes(V.chercherFond(f15, q), b); if (b.length !== 12) return 'base : ' + b.length; if (v !== true) return q + ' : ' + v; }
+    return memes(V.chercherFond(f15, 'AB 106'), n15.slice(0, 12));
+  });
+  /* « 106 » sur un calque « TEXTES », sur les n° de voirie et sur le calque des n° de parcelle, masqué (deux fois) */
+  const fSt = fondFictif([parc(0, 0, 20, 30), texteDxf('TEXTES', '106', 3, 5, 1), texteDxf('NUMVOIE', '106', 5, -5, 2), num('106', 8, 15), parc(20, 0, 40, 30), num('106', 28, 15)], ['PARCELLETEX']);
+  controle('i : référence : seuls les n° du calque des n° de parcelle comptent, masqué compris, dans l\'ordre du fond ; « 106 » : les quatre textes, comme la base', () => {
+    const p = fSt.T.filter(t => fSt.calques[t.c].nom === 'PARCELLETEX');
+    if (p.length !== 2 || fSt.T.length !== 4) return 'fond : ' + J(valeurs(fSt.T));
+    const v = memes(V.chercherFond(fSt, 'AB 106'), p);
+    return v === true ? memes(V.chercherFond(fSt, '106'), filtreBase(fSt, '106')) : 'AB 106 : ' + v;
+  });
+  /* n° écrits avec des zéros de tête ou collés à la section : le repli les lit comme reperer (une suite de chiffres sans ses zéros de
+     tête) ; « 1040 » ne vaut pas 104 ; les « 0104 » des n° de voirie et d'un calque « TEXTES » ne comptent pas pour le repli */
+  const fZ = fondFictif([parc(0, 0, 20, 30), num('0104', 8, 15), parc(20, 0, 40, 30), num('AB105', 28, 15), parc(40, 0, 60, 30), num('1040', 48, 15),
+    texteDxf('NUMVOIE', '0104', 5, -5, 2), texteDxf('TEXTES', '0104', 3, 5, 1)]);
+  const nZ = s => fZ.T.filter(t => t.t === s && fZ.calques[t.c].style === 'parcelletex'), z0 = instantFond(fZ);
+  [['AB 0104', ['0104']], ['AB 104', ['0104']], ['104', ['0104']], ['99001000AB0104', ['0104']], ['AB 105', ['AB105']], ['Section AB n°105', ['AB105']],
+    ['AB 104, 105', ['0104', 'AB105']], ['AB 105, 104', ['AB105', '0104']], ['AB 1040', ['1040']], ['AB 10', []], ['AB 4', []]].forEach(([q, att]) =>
+    controle('i : n° écrits « 0104 », « AB105 » et « 1040 » : « ' + q + ' » : ' + (att.length ? J(att) + ', du calque des n° de parcelle, comme reperer les lit' : 'aucun texte'), () => {
+      const exp = []; att.forEach(s => nZ(s).forEach(t => exp.push(t)));
+      if (exp.length !== att.length) return 'fond : ' + J(att) + ' introuvables';
+      if (filtreBase(fZ, q).length) return 'la base trouve déjà « ' + q + ' »';
+      return memes(V.chercherFond(fZ, q), exp);
+    }));
+  controle('i : « 0104 » tapé : les trois « 0104 » du filtre de la base (n° de parcelle, n° de voirie, calque « TEXTES »), dans l\'ordre du fond', () => {
+    const b = filtreBase(fZ, '0104');
+    return b.length === 3 ? memes(V.chercherFond(fZ, '0104'), b) : 'base : ' + J(valeurs(b));
+  });
+  controle('i : ce que reperer cadre, la même référence le trouve : « AB 0104 » et « AB 105 », marque de reperer au centre du seul texte trouvé', () => {
+    for (const [q, s, x] of [['AB 0104', '0104', 8], ['AB 105', 'AB105', 28]]){
+      const r = V.reperer(fZ, {refCad: q}, O0), c = centreAttendu(fZ, s, x, 15, 2), t = V.chercherFond(fZ, q);
+      if (r.etat !== 'trouve') return q + ' : reperer ' + r.etat;
+      if (!pres(r.marques[0], c, 1e-4)) return q + ' : marque ' + J(r.marques[0]) + ' au lieu de ' + J(c);
+      if (!Array.isArray(t) || t.length !== 1 || t[0].t !== s) return q + ' : chercherFond ' + J(valeurs(t));
+    }
+    return true;
+  });
+  controle('i : valeur ou fond absents : []', () => {
+    for (const [f, q] of [[demo, null], [demo, undefined], [demo, ''], [null, '104'], [null, 'AB 104'], [undefined, 'AB 104'], [{}, 'AB 104'], [{T: [], calques: []}, 'AB 104']]){
+      const r = V.chercherFond(f, q); if (!Array.isArray(r) || r.length) return J([f && 'fond', q]) + ' : obtenu ' + J(valeurs(r));
+    }
+    return true;
+  });
+  controle('i : pureté : ni la démonstration ni les fonds écrits ici ne changent (xy compris)', () => {
+    const a = instantFond(f15), b = instantFond(fSt);
+    V.chercherFond(f15, 'AB 106'); V.chercherFond(fSt, 'AB 106'); V.chercherFond(demo, 'AB 104, 105'); V.chercherFond(fZ, 'AB 104, 105');
+    return instantFond(demo) === a0 && instantFond(f15) === a && instantFond(fSt) === b && instantFond(fZ) === z0 || 'fond modifié';
+  });
+}
+
 (async () => {
   lecture();
   demonstration();
@@ -322,5 +458,7 @@ function purete(fDoute){
   messages();
   temps();
   purete(fDoute);
+  reconnus();
+  chercher();
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });
