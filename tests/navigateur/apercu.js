@@ -1,5 +1,6 @@
-// Aperçu du plan (lecture seule : m168 ; déplacer : m170 ; feuille : m172 et m173 ; échelle : m174 ; A5 à A8, A21 et A23 de la conception
-// de l'aperçu), dans Chromium : données fictives, fond fictif de VCroquis.demoDxf(), croquis de démonstration ou dessins construits ici.
+// Aperçu du plan (lecture seule : m168 ; déplacer : m170 ; feuille : m172 et m173 ; échelle : m174 ; « Espacer » : m181 ; A5 à A8,
+// A18, A21 et A23 de la conception de l'aperçu), dans Chromium : données fictives, fond fictif de VCroquis.demoDxf(), croquis de
+// démonstration ou dessins construits ici.
 // L'aperçu s'ouvre par le vrai chemin (panneau Sorties, toucher « Aperçu du plan », fin du calcul attendue sur aria-busy). Contrôles :
 // a : surcouche (pas une .vc-modal), rôle et nom, titre, focus sur « Fermer », S.pp, bouton en tête de Sorties, calcul signalé par aria-busy ;
 // b : rendu lu par getImageData (pixels sombres dans la boîte d'une étiquette, aucun dans un coin de la zone, hors de la page) ;
@@ -69,6 +70,21 @@
 // p : cache du fond de l'aperçu (m176 ; A23) : S.pp.cacheFond, un cache par plan ({edl, avp}), compte les calculs et les reprises des
 //     ordres du fond ; à l'ouverture, un calcul ; une étiquette glissée, « Annuler », le retour à un plan déjà vu : une reprise ; une autre
 //     échelle : un calcul ; fermé puis rouvert : un cache neuf ; à chaque pas, le relevé reste celui du livrable (Sorties, sans cache).
+// q : « Espacer » (m181 ; P3 ; A18), sur des dessins construits à 1/200 tirés de la section (r) de tests/vm/apercu.js : le bouton entre
+//     « Rétablir » et « PDF » (ordre du document et de Tab), son nom, grisé pendant un calcul et sans chevauchement à espacer ; à
+//     1280 × 800 comme à 600 × 500, avec ou sans les puces de plan, aucun bouton des deux barres coupé, caché ni superposé ; un toucher :
+//     un seul toast (VCroquis.messageEspacer, 4 s), un seul pas, un compteur qui ne monte pas, les places que VCroquis.espacerPlan
+//     calcule sur le relevé de l'aperçu (à 1e-3 mm), le clignotement des seuls éléments déplacés ; « Annuler » rend les places et le
+//     compteur d'avant, « Rétablir » celles du modèle ; des chevauchements entre éléments placés à la main : le message seul, rien
+//     d'écrit, aucun pas ; à l'état des lieux d'un dossier à projet, la phrase du plan d'avant-projet au premier « Espacer » de
+//     l'ouverture (5 s), et ce plan garde ses places ({auto: true}) et son PDF ; le PDF de l'état des lieux imprime le modèle, éléments
+//     figés compris ; un constat signé reste intact. a, i et n passent tels quels : i rencontre « Espacer » dans son tour de Tab sans
+//     le toucher ; la zone de n (fenêtre de 600 × 500, sans puces de plan) garde ses 600 × 284. q10 (C1 de la relecture de m181), dans un
+//     navigateur à part, à 1/100 : sur l'avant-projet d'un dossier à projet, la place que pose « Espacer » pour l'étiquette d'un tracé
+//     « Projet » (doc.plans.avp.lab) ; à l'écran du croquis, le glissé de cette étiquette (au doigt, outil « main »), « Affichée » et
+//     « Replacer » de sa fiche l'ôtent ; « Replacer toutes les étiquettes » la garde, comme la place posée de l'étiquette d'un regard
+//     existant (A13), avec son toast long ; « Annuler » rend chaque fois l'état d'après « Espacer ». l10 suit aussi M5 de la seconde
+//     relecture de m181 : la place posée par « Espacer » d'un élément « Projet », seule valeur propre, rend ce toast long et reste.
 // Sur e1ce71f (avant m168) : 7/59, les six « aucune erreur dans la console » et la garde « croquis désactivé » ; « jsPDF absent » échoue
 // faute de bouton « Aperçu du plan ». Avant la reprise du parcours (ordre de lecture, vue « × 2 », déplaçable choisi) : 47/59, les douze
 // contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Sur 0e3a9e8 (avant m169) : 61/67 ; des huit contrôles de k, seuls
@@ -87,7 +103,12 @@
 // Le test de 1a30c94 sur ce code : 65/108 ; ses aides marques(), autour(i) et les bornes de mesureN et attenduN lisent la boîte b de
 // chaque morceau, qu'un morceau {p, r} n'a pas (« TypeError » dans la page) : b, le cas troncon de d, trois contrôles de e, neuf de l,
 // dix de m, douze de n, o1 et p2 échouent, p3 à p5 à la suite de p2, et les groupes compteur et choix s'arrêtent (108 contrôles sur
-// 127) ; avec ces aides à jour (boiteMorceau), ses 127 contrôles passent.
+// 127) ; avec ces aides à jour (boiteMorceau), ses 127 contrôles passent. Sur 39634d3 (avant m181) : 129/139 ; des onze
+// contrôles de q, seuls q9 et q11 (aucune erreur dans la console) passent, et l10 échoue (toast court) ; après : 139/139. q10 (C1 de
+// la relecture de m181 : place posée par « Espacer » de l'étiquette d'un élément « Projet » sur l'avant-projet, puis gestes de l'écran
+// du croquis) échoue avant la correction de C1 ; avant celle de M5 (seconde relecture : « Replacer toutes les étiquettes » ôtait cette
+// place, toast court quand elle était seule), q10 et l10 échouent ; sans oterEspacerProjet dans le glissé, q10 échoue. Le test de
+// 39634d3 sur ce code : 128/128.
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -1640,7 +1661,7 @@ async function deplacer(){
       const bon = vu && !!f && !!a1 && !!b1 && bouge > 0.3 && jB >= 0 && f.flash.indexOf(a1.i) < 0 && f.bleu[jB] > 0 && Array.isArray(f.flash200) && f.flash200.indexOf(b1.i) >= 0 && vide && bleuApres === 0;
       return [bon, 'B déplacée de ' + f3(bouge) + ' mm ; fin du calcul : ' + JSON.stringify(f) + ' ; vidé ' + vide + ', pixels bleus ensuite ' + bleuApres];
     });
-    await controle('l10 : sous-titre de Sorties ; toast de « Replacer toutes les étiquettes » (Réglages) : simple sans position propre placée sur l\'avant-projet (aucune, d\'office, masquée, texte, élément « Projet »), long avec une', async () => {
+    await controle('l10 : sous-titre de Sorties ; toast de « Replacer toutes les étiquettes » (Réglages) : simple sans position propre placée sur l\'avant-projet (aucune, d\'office, masquée, texte, élément « Projet » placé à la main), long avec une, ou avec la seule place posée par « Espacer » de l\'étiquette d\'un élément « Projet », que le geste garde (m181)', async () => {
       await fermerApercu(p);
       await dessin(p, deuxL());
       await p.click('.vc .vc-barre [data-p="sorties"]'); await C.pause(p, 400);
@@ -1657,9 +1678,14 @@ async function deplacer(){
       await poserK(p, els(), null); r.push(await replacer());
       await poserK(p, els(), {avp: {lab: {A: {dx: 1, dy: 1, main: true}}}}); r.push(await replacer());
       await poserK(p, els(), {avp: {lab: {X1: {dx: 1, dy: 1}, A: {auto: true}, B: {off: true}, Z: {dx: 1, dy: 1, main: true}}}}); r.push(await replacer());
+      /* m181 (M5 de sa seconde relecture) : la place posée par « Espacer » de l'étiquette d'un élément « Projet » (placeEspacer) est une
+         valeur propre, que le geste garde (A13) ; seule, elle rend le toast long */
+      const G = {dx: 1, dy: 1, E: 200, ecart: true};
+      await poserK(p, els(), {avp: {lab: {Z: G}}}); r.push(await replacer());
+      const pG = await plansDe(p), zG = pG && pG.avp && pG.avp.lab ? pG.avp.lab.Z : null;
       const LONG = 'Étiquettes replacées ; celles réglées dans l\'aperçu de l\'avant-projet gardent leur place sur ce plan.';
-      return [st === 'La page 1 du PDF, à l\'échelle du livrable : déplacez étiquettes, bulles et textes' && r[0] === 'Étiquettes replacées' && r[1] === LONG && r[2] === 'Étiquettes replacées',
-        'sous-titre « ' + st + ' » ; toasts ' + JSON.stringify(r)];
+      return [st === 'La page 1 du PDF, à l\'échelle du livrable : déplacez étiquettes, bulles et textes' && r[0] === 'Étiquettes replacées' && r[1] === LONG && r[2] === 'Étiquettes replacées'
+        && r[3] === LONG && egalK(zG, G), 'sous-titre « ' + st + ' » ; toasts ' + JSON.stringify(r) + ' ; place « Espacer » de Z ensuite : ' + jsK(zG)];
     });
     await controle('l11 : constat signé dans l\'application (geste « c-lock ») : une étiquette déplacée ensuite dans l\'aperçu de son croquis ne change ni le constat signé ni ce que son PDF dessine', async () => {
       await fermerApercu(p);
@@ -3164,8 +3190,393 @@ async function astuce(){
   } finally { await A.fermer(); }
 }
 
+/* ---------- q : « Espacer » (m181 ; P3 ; A18) ---------- */
+const LIB_ESP = 'Espacer les étiquettes et les bulles qui se chevauchent', LIB_ESP0 = 'Aucun chevauchement à espacer';
+const GEL_ESP = ' Le plan d\'avant-projet garde ses places.';
+const MAIN_ESP = 'Ces chevauchements ne touchent que des éléments placés à la main ou des textes : glissez-les du doigt.';
+/* dessins de q, à 1/200, plan non tourné, étiquettes posées d'office (lab null), tirés des cas de la section (r) de tests/vm/apercu.js :
+   « type x y texte » (r : regard, b : boîte, d : descente ; texte : rang dans TXT_Q ou LONG_Q). passes : les 24 points de PASSES_R, textes
+   longs, une anomalie saisie à la main sur P0 et sur P1 (bulles posées d'office), plus deux regards M1 et M2 à 2 mm, loin à droite, leurs
+   étiquettes placées à la main l'une sur l'autre : un chevauchement qu'« Espacer » laisse. gel : les six points et les deux tronçons de
+   GEL_R. paires : les quatre regards de pairesR (une paire, l'étiquette de P1 espacée) */
+const TXT_Q = ['Regard fictif', 'Boîte fictive', 'R2', 'Tampon fonte fictif', 'B', 'Regard de visite fictif'];
+const LONG_Q = ['Regard de visite fictif numéro un', 'Boîte de branchement fictive\nsur deux lignes', 'Tampon fonte fictif à desceller', 'Regard fictif'];
+const TYPE_Q = {r: 'regard', b: 'boite', d: 'descente'};
+const PASSES_Q = ['b 2.6 1.7 0', 'r 3.9 1.4 1', 'r 3.8 1.3 3', 'd 0.8 0.6 1', 'd 1.2 0 1', 'd 2.4 0.3 1', 'd 0.4 2 1', 'b 3.7 0 3', 'r 2.2 0.9 2', 'r 3.5 2 0',
+  'r 3 0.3 2', 'r 1.9 1.4 3', 'r 2.5 2.4 1', 'r 0.5 1.4 0', 'd 3.9 2.7 2', 'r 3.5 1 1', 'r 0.6 0.2 1', 'r 1.9 2.4 3', 'r 3.9 2.5 2', 'r 1 0.3 3',
+  'r 1.8 1.3 1', 'd 1.2 1.8 0', 'r 1.5 2.5 2', 'r 0.7 2.4 1'];
+const GEL_Q = ['b 1.4 2.2 3', 'b 1.8 3 2', 'd 1.5 2.1 1', 'b 2.3 1.4 0', 'd 1.9 0.2 5', 'b 2.1 0.6 2'];
+const tireQ = (lignes, txt) => lignes.map((s, i) => { const [t, x, y, k] = s.split(' ');
+  return Object.assign(C.P('P' + i, TYPE_Q[t], Number(x), Number(y), {etiq: txt[Number(k)]}), {lab: null}); });
+const manuQ = ids => ids.map((ob, i) => ({id: 'a' + i, objId: ob, reseau: 'EU', obs: 'Anomalie fictive', preco: '', nc: true, st: 'retenue'}));
+const DQ = {
+  passes: () => ({el: tireQ(PASSES_Q, LONG_Q).concat([Rg('M1', 8, 1, 'Regard fictif M1', {dx: 0, dy: 1.5}), Rg('M2', 8.4, 1, 'Regard fictif M2', {dx: 0, dy: 1.5})]),
+    anom: manuQ(['P0', 'P1'])}),
+  gel: () => { const el = tireQ(GEL_Q, TXT_Q), o = C.index(el);
+    return {el: el.concat([C.L('L0', 'tr', ['P5', 'P2'], o, {res: 'EU'}), C.L('L1', 'tr', ['P5', 'P3'], o, {res: 'EU'})].map(e => Object.assign(e, {lab: null})))}; },
+  paires: () => ({el: [['P0', 0.1, 0.4, 'Regard fictif'], ['P1', 0.8, 1.1, 'R2'], ['P2', 1.8, 1.4, 'Regard fictif'], ['P3', 0.2, 1.9, 'Regard de visite fictif']]
+    .map(([id, x, y, t]) => Rg(id, x, y, t, null))}),
+  /* cas 1 de C1 (relecture de m181 ; projetR de vm/apercu.js) : regard P2 (2,5 ; 4,7) et grille P19 (4,5 ; 4,7), tracé L3 « Projet » de
+     P19 à P2, étiquettes posées d'office ; à poser à 1/100 */
+  projet: () => { const pt = (id, t, x, y) => Object.assign(C.P(id, t, x, y, {meth: ['eau'], visitable: 'oui', cote: 'avant', tampon: 'fonte'}), {lab: null});
+    const el = [pt('P2', 'regard', 2.5, 4.7), pt('P19', 'grille', 4.5, 4.7)];
+    return {el: el.concat([Object.assign(C.L('L3', 'tr', ['P19', 'P2'], C.index(el), {res: 'EU', st: 'projet'}), {lab: null})])}; }
+};
+/* dessin injecté (anomalies saisies à la main : anom), 1/200, plan non tourné, sans positions propres (doc.plans ôté) */
+async function poserQ(p, el, anom){
+  await C.injecter(p, {el, echelle: 200, mode: 'edl', anomManu: anom});
+  await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rot = 0; S.vue.rot = 0; delete S.doc.plans; ed.synchroniser(); ed.redessiner(); });
+  await C.pause(p, 300);
+}
+/* le bouton « Espacer » : présent, grisé, aria-label, title, texte ; null sans lui */
+const espQ = p => p.evaluate(() => { const b = document.querySelector('.vc .vc-pp [data-pp="espacer"]');
+  return b ? {dis: b.disabled, lab: b.getAttribute('aria-label'), title: b.getAttribute('title'), txt: b.textContent.trim()} : null; });
+/* toucher (doigt) au centre du bouton pp de l'aperçu ; faux sans lui (rien n'est attendu : la copie d'avant m181 n'a pas « Espacer ») */
+async function toucherQ(p, pp){
+  const q = await centreDe(p, '.vc .vc-pp [data-pp="' + pp + '"]'); if (!q) return false;
+  await p.touchscreen.tap(q.x, q.y); return true;
+}
+/* avant un « Espacer » : le résultat de VCroquis.espacerPlan sur le relevé de l'aperçu (S.pp.rel, à l'échelle S.pp.E) et son message,
+   gardés dans la page avec ce relevé (window.__qM) ; rend le message, T0, les déplacés (clés) et le nombre de passes. Le clignotement noté
+   par un guetterFin d'avant est oublié (ses rangs sont ceux d'un autre relevé) */
+const modeleQ = p => p.evaluate(() => {
+  if (window.__lFinMo) window.__lFinMo.disconnect(); window.__lFin = null;
+  const s = window.__vcEd.etat.pp, V = window.VCroquis, res = V.espacerPlan(s.rel, s.E), cle = m => m.k + ':' + (m.k === 'bulle' ? m.cle : m.id);
+  window.__qM = {res, rel0: s.rel, msg: V.messageEspacer(res)};
+  return {msg: window.__qM.msg, T0: res.T0, N: res.N, K: res.K, dep: res.deplaces.map(d => cle(s.rel.marques[d.i])), passes: res.passes};
+});
+/* après « Espacer » : chaque étiquette, texte ou bulle de la page 1 du relevé de l'aperçu comparé à sa place du modèle (window.__qM : les
+   déplacés à leur place nouvelle, les autres à celle du relevé d'avant) : le plus grand écart (mm ; NaN s'il en manque une coordonnée),
+   les manquantes, celles en trop, celles qui ont bougé de plus de 0,3 mm depuis le relevé d'avant, et les figées (posées d'office, écrites
+   par appliquerEspacer sans être déplacées : lab ou bulle avec ecart, hors des déplacés) avec leur rang dans le relevé */
+const placesQ = p => p.evaluate(() => {
+  const S = window.__vcEd.etat, s = S.pp, M = window.__qM, cle = m => m.k + ':' + (m.k === 'bulle' ? m.cle : m.id);
+  const vue = m => m.page === 1 && (m.k === 'etiq' || m.k === 'tx' || m.k === 'bulle'), mod = {}, av = {}, vus = {}, trop = [], bouge = [], rang = {};
+  M.rel0.marques.forEach(m => { if (vue(m)){ mod[cle(m)] = [m.cx, m.cy]; av[cle(m)] = [m.cx, m.cy]; } });
+  const dep = M.res.deplaces.map(d => { const c = cle(M.rel0.marques[d.i]); mod[c] = [d.cx, d.cy]; return c; });
+  let e = 0;
+  s.rel.marques.forEach((m, i) => {
+    if (!vue(m)) return; const c = cle(m), x = mod[c]; if (!x){ trop.push(c); return; }
+    vus[c] = true; rang[c] = i; e = Math.max(e, Math.hypot(m.cx - x[0], m.cy - x[1]));
+    if (Math.hypot(m.cx - av[c][0], m.cy - av[c][1]) > 0.3) bouge.push(c);
+  });
+  const ecarts = [];
+  S.doc.el.forEach(x => { if (x.lab && x.lab.ecart) ecarts.push('etiq:' + x.id); });
+  (S.doc.anomManu || []).forEach(a => { if (a.bulle && a.bulle.ecart) ecarts.push('bulle:' + a.id); });
+  return {e, n: Object.keys(vus).length, manque: Object.keys(mod).filter(c => !vus[c]), trop, dep, bouge, figes: ecarts.filter(c => dep.indexOf(c) < 0), rang,
+    flash: window.__lFin && window.__lFin.flash ? window.__lFin.flash.map(i => cle(s.rel.marques[i])) : null};
+});
+/* durée du prochain toast : du texte posé à la classe « on » ôtée (performance.now) ; dureeQ l'attend (8 s au plus) et la rend, -1 sinon */
+const guetterToastQ = p => p.evaluate(() => {
+  const t = document.querySelector('.vc .vc-toast'), q = window.__qToast = {txt: null, t0: 0, t1: 0};
+  if (window.__qToastMo) window.__qToastMo.disconnect();
+  const mo = window.__qToastMo = new MutationObserver(L => L.forEach(r => {
+    if (r.type === 'childList' && r.addedNodes.length){ q.txt = t.textContent.trim(); q.t0 = performance.now(); q.t1 = 0; }
+    else if (r.type === 'attributes' && q.t0 && !q.t1 && !t.classList.contains('on')) q.t1 = performance.now();
+  }));
+  mo.observe(t, {childList: true, attributes: true, attributeFilter: ['class']});
+});
+async function dureeQ(p){
+  const ok = await attendreQue(p, () => !!window.__qToast && window.__qToast.t1 > 0, null, 8000);
+  return ok ? p.evaluate(() => { window.__qToastMo.disconnect(); return Math.round(window.__qToast.t1 - window.__qToast.t0); }) : -1;
+}
+const memesQ = (a, b) => a.length === b.length && a.slice().sort().join() === b.slice().sort().join();
+/* barre de l'aperçu à la taille de la fenêtre : chaque bouton visible des barres du haut et du bas dans la surcouche et dans la fenêtre,
+   son centre à lui (elementFromPoint : rien ne le cache), son texte entier (scrollWidth, scrollHeight ; son libellé dans sa boîte), aucun
+   recouvrement de plus de 0,5 px avec un autre bouton, le titre ou le compteur ; rend les défauts, les boutons et le nombre de lignes de
+   la barre du haut */
+const barreQ = p => p.evaluate(() => {
+  const o = document.querySelector('.vc .vc-pp'), ro = o.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, h = o.querySelector('.vc-pp-haut');
+  const B = Array.from(o.querySelectorAll('.vc-pp-haut button, .vc-pp-bas button')).filter(b => b.offsetParent !== null)
+    .map(b => ({n: b.dataset.pp + (b.dataset.v ? '/' + b.dataset.v : ''), b, r: b.getBoundingClientRect()}));
+  const autres = ['.vc-pp-titre', '.vc-pp-compte'].map(s => o.querySelector(s)).filter(e => e && e.offsetParent !== null).map(e => ({n: e.className, r: e.getBoundingClientRect()}));
+  const sur = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 0.5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0.5;
+  const ko = [];
+  B.forEach((a, i) => {
+    const r = a.r;
+    if (r.width < 1 || r.height < 1) ko.push(a.n + ' sans taille');
+    if (r.left < Math.max(ro.left, 0) - 0.5 || r.right > Math.min(ro.right, W) + 0.5 || r.top < Math.max(ro.top, 0) - 0.5 || r.bottom > Math.min(ro.bottom, H) + 0.5) ko.push(a.n + ' hors de la surcouche');
+    const e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    if (!e || e.closest('button') !== a.b) ko.push(a.n + ' caché par ' + (e ? e.tagName.toLowerCase() + (e.closest('[data-pp]') ? '[' + e.closest('[data-pp]').dataset.pp + ']' : '') : 'rien'));
+    if (a.b.scrollWidth > a.b.clientWidth + 1 || a.b.scrollHeight > a.b.clientHeight + 1) ko.push(a.n + ' coupé (' + a.b.scrollWidth + ' > ' + a.b.clientWidth + ')');
+    const sp = a.b.querySelector('span');
+    if (sp){ const q = sp.getBoundingClientRect(); if (q.left < r.left - 0.5 || q.right > r.right + 0.5 || q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5) ko.push(a.n + ' : libellé coupé'); }
+    B.slice(i + 1).forEach(c => { if (sur(r, c.r)) ko.push(a.n + ' sur ' + c.n); });
+    autres.forEach(c => { if (sur(r, c.r)) ko.push(a.n + ' sur ' + c.n); });
+  });
+  return {ko, n: B.length, noms: B.map(a => a.n), lignes: new Set(B.filter(a => h.contains(a.b)).map(a => Math.round(a.r.top))).size};
+});
+async function espacer(){
+  const A = await croquisNeuf(), p = A.p;
+  let q2 = null;
+  try {
+    await controle('q1 : « Espacer » (A18) dans la barre du haut, entre « Rétablir » et « PDF » (ordre du DOM), aria-label et title « ' + LIB_ESP + ' », texte « Espacer », une icône ; Tab de lui va à « PDF », Maj+Tab y revient ; à 1280 × 800 et à 600 × 500, sans et avec les puces de plan d\'un dossier à projet : visible, ni caché, ni coupé, ni superposé à un autre bouton, au titre ou au compteur', async () => {
+      const ko = [], vus = [];
+      for (const projet of [false, true]){
+        await fermerApercu(p); await p.setViewportSize({width: 1280, height: 800}); await C.pause(p, 300);
+        await poserQ(p, DQ.paires().el.concat(projet ? [Rg('Z', 8, 4, null, undefined, 'projet')] : []));
+        await ouvrirApercu(p);
+        const b = await p.evaluate(() => { const o = document.querySelector('.vc .vc-pp'), e = o.querySelector('[data-pp="espacer"]'), h = o.querySelector('.vc-pp-haut');
+          if (!e) return null;
+          const sib = x => x && x.dataset ? x.dataset.pp || null : null;
+          return {dans: h.contains(e), avant: sib(e.previousElementSibling), apres: sib(e.nextElementSibling), lab: e.getAttribute('aria-label'), title: e.getAttribute('title'),
+            txt: e.textContent.trim(), type: e.type, svg: !!e.querySelector('svg'), dis: e.disabled, plan: !!o.querySelector('[data-pp="plan"]')}; });
+        if (!b){ ko.push('pas de bouton « Espacer »'); break; }
+        if (!b.dans || b.avant !== 'refaire' || b.apres !== 'pdf' || b.lab !== LIB_ESP || b.title !== LIB_ESP || b.txt !== 'Espacer' || b.type !== 'button' || !b.svg || b.dis || b.plan !== projet)
+          ko.push((projet ? 'avec' : 'sans') + ' puces de plan : ' + JSON.stringify(b));
+        await p.evaluate(() => document.querySelector('.vc .vc-pp [data-pp="espacer"]').focus());
+        await p.keyboard.press('Tab'); const t1 = await p.evaluate(() => window.__ppT.foyer());
+        await p.keyboard.press('Shift+Tab'); const t2 = await p.evaluate(() => window.__ppT.foyer());
+        await p.evaluate(() => document.querySelector('.vc').focus());
+        if (t1 !== 'pdf' || t2 !== 'espacer') ko.push('Tab : ' + t1 + ', Maj+Tab : ' + t2);
+        for (const [w, h] of [[1280, 800], [600, 500]]){
+          await p.setViewportSize({width: w, height: h}); await C.pause(p, 450);
+          const r = await barreQ(p);
+          if (r.ko.length || r.noms.indexOf('espacer') < 0) ko.push((projet ? 'avec' : 'sans') + ' puces, ' + w + ' × ' + h + ' : ' + (r.ko.length ? r.ko.join(', ') : 'pas de bouton « Espacer » visible'));
+          vus.push((projet ? 'avec' : 'sans') + ' puces, ' + w + ' × ' + h + ' : ' + r.n + ' boutons, ' + r.lignes + ' ligne(s) en haut');
+        }
+      }
+      await fermerApercu(p); await p.setViewportSize({width: 1280, height: 800}); await C.pause(p, 400);
+      return [!ko.length, ko.length ? ko.join(' ; ') : vus.join(' ; ')];
+    });
+    await controle('q2 : un toucher sur « Espacer » (dessin passes : 24 regards, boîtes et descentes aux étiquettes posées d\'office, deux bulles posées d\'office, deux étiquettes placées à la main l\'une sur l\'autre) : un seul toast, messageEspacer du résultat de VCroquis.espacerPlan sur le relevé d\'avant, 4 s ; un pas ; le compteur jamais plus haut, les paires N et les coupes K du résultat ; chaque étiquette, bulle ou texte de la page 1 à sa place du modèle (1e-3 mm : les déplacés à la leur, les autres, figés compris, à celle d\'avant) ; S.pp.flash : les déplacés qui ont bougé de plus de 0,3 mm, entourés de bleu, puis plus rien', async () => {
+      await fermerApercu(p);
+      const d = DQ.passes(); await poserQ(p, d.el, d.anom);
+      await ouvrirApercu(p); await noterToasts(p);
+      if (!(await espQ(p))) return [false, 'pas de bouton « Espacer »'];
+      const e0 = await etat(p), j0 = await docJ(p), m = await modeleQ(p);
+      await guetterFin(p); await guetterToastQ(p);
+      if (!(await toucherQ(p, 'espacer'))) return [false, 'pas de bouton « Espacer »'];
+      const ok = await apresLacher(p, 1), e1 = await etat(p), l1 = await etatL(p), j1 = await docJ(p), t = await toastsNotes(p), P = await placesQ(p), f = await p.evaluate(() => window.__lFin);
+      const vide = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.flash === null; }, null, 2000), duree = await dureeQ(p);
+      q2 = {j0, j1, e0, e1, m};
+      const ko = [], T0 = e0.nPaires + e0.nCoupes, T1 = e1.nPaires + e1.nCoupes;
+      if (!ok || l1.pas !== 1 || l1.redo !== 0 || l1.annuler !== false || j1 === j0) ko.push('pas : ' + ok + ', ' + l1.pas + '/' + l1.redo + ', « Annuler » grisé ' + l1.annuler + ', dossier ' + (j1 === j0 ? 'inchangé' : 'changé'));
+      if (t.length !== 1 || t[0] !== m.msg) ko.push('toasts ' + JSON.stringify(t) + ' au lieu de « ' + m.msg + ' »');
+      if (!(duree >= 3850 && duree <= 4600)) ko.push('toast affiché ' + duree + ' ms');
+      if (m.T0 !== T0 || !(T1 <= T0) || e1.nPaires !== m.N || e1.nCoupes !== m.K || !m.dep.length || !(T1 > 0)) ko.push('compteur ' + T0 + ' → ' + T1 + ' (' + e1.compte + ') ; résultat T0 ' + m.T0 + ', N ' + m.N + ', K ' + m.K + ', ' + m.dep.length + ' déplacés');
+      if (!(P.e <= 1e-3) || P.manque.length || P.trop.length) ko.push('modèle : écart ' + P.e + ' mm, manquantes ' + P.manque.join(' ') + ', en trop ' + P.trop.join(' '));
+      if (!P.bouge.length || P.bouge.some(c => P.dep.indexOf(c) < 0) || !f || !f.flash || !memesQ(P.flash || [], P.bouge) || f.bleu.some(n => !(n > 0)) || !vide)
+        ko.push('clignotement ' + JSON.stringify(P.flash) + ', bougé ' + P.bouge.join(' ') + ', bleu ' + (f ? JSON.stringify(f.bleu) : '-') + ', vidé ' + vide);
+      return [!ko.length, ko.length ? ko.join(' ; ') : m.dep.length + ' déplacés en ' + m.passes + ' passes, figés ' + (P.figes.join(' ') || 'aucun') + ' ; compteur « ' + e0.compte + ' » → « ' + e1.compte + ' » ; toast « ' + t[0] + ' », ' + duree + ' ms ; ' + P.n + ' marques au modèle (écart ' + P.e.toExponential(1) + ' mm), ' + P.bouge.length + ' clignotent'];
+    });
+    await controle('q3 : un seul « Annuler » défait « Espacer » : le dossier d\'avant (positions et figés), le compteur de départ, chaque marque à sa place d\'avant, « Annuler » grisé ; « Rétablir » le refait : le dossier d\'après et son compteur', async () => {
+      if (!q2) return [false, 'q2 n\'a pas abouti'];
+      const ko = [];
+      await bouton(p, 'annuler');
+      const ok0 = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 0 && s.redo === 1; }, null, 4000); await attendre(p);
+      /* chaque étiquette, texte ou bulle de la page 1 à sa place du relevé d'avant « Espacer » (NaN pour une marque inconnue) */
+      const ja = await docJ(p), ea = await etat(p), la = await etatL(p), ma = await p.evaluate(() => { const s = window.__vcEd.etat.pp, M = window.__qM, cle = m => m.k + ':' + (m.k === 'bulle' ? m.cle : m.id);
+        const vue = m => m.page === 1 && (m.k === 'etiq' || m.k === 'tx' || m.k === 'bulle'), av = {}; M.rel0.marques.forEach(m => { if (vue(m)) av[cle(m)] = [m.cx, m.cy]; });
+        let e = 0, n = 0; s.rel.marques.forEach(m => { if (!vue(m)) return; const x = av[cle(m)]; n++; e = x ? Math.max(e, Math.hypot(m.cx - x[0], m.cy - x[1])) : NaN; });
+        return {e: n === Object.keys(av).length ? e : NaN, n}; });
+      if (!ok0 || ja !== q2.j0 || ea.nPaires !== q2.e0.nPaires || ea.nCoupes !== q2.e0.nCoupes || la.annuler !== true || la.refaire !== false || !(ma.e <= 1e-9))
+        ko.push('« Annuler » : ' + ok0 + ', dossier ' + (ja === q2.j0 ? 'd\'avant' : ja === q2.j1 ? 'd\'après' : 'autre') + ', compteur « ' + ea.compte + ' » (départ « ' + q2.e0.compte + ' »), boutons ' + la.annuler + '/' + la.refaire + ', places ' + ma.e);
+      await bouton(p, 'refaire');
+      const ok1 = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 1 && s.redo === 0; }, null, 4000); await attendre(p);
+      const jr = await docJ(p), er = await etat(p), P = await placesQ(p);
+      if (!ok1 || jr !== q2.j1 || er.nPaires !== q2.e1.nPaires || er.nCoupes !== q2.e1.nCoupes || !(P.e <= 1e-3)) ko.push('« Rétablir » : ' + ok1 + ', dossier ' + (jr === q2.j1 ? 'd\'après' : 'autre') + ', compteur « ' + er.compte + ' », modèle ' + P.e);
+      return [!ko.length, ko.length ? ko.join(' ; ') : 'compteur « ' + ea.compte + ' » puis « ' + er.compte + ' », ' + ma.n + ' marques à leur place d\'avant'];
+    });
+    await controle('q4 : « Espacer » grisé quand T = 0 (dès l\'ouverture d\'un dessin sans chevauchement ; après un « Espacer » qui les ôte tous, dessin gel), son aria-label et son title « ' + LIB_ESP0 + ' », son texte « Espacer » ; grisé pendant un calcul (aria-busy, après « Annuler »), où un clic forcé n\'écrit rien ; le libellé normal dès que T > 0', async () => {
+      const ko = [], ok = b => !!b && b.txt === 'Espacer', dit = b => b ? (b.dis ? 'grisé' : 'actif') + ', « ' + b.lab + ' » / « ' + b.title + ' »' : 'absent';
+      await fermerApercu(p); await poserQ(p, D.aucun()); await ouvrirApercu(p);
+      const e0 = await etat(p), b0 = await espQ(p);
+      if (!ok(b0) || !b0.dis || b0.lab !== LIB_ESP0 || b0.title !== LIB_ESP0 || e0.nPaires + e0.nCoupes !== 0) ko.push('sans chevauchement : ' + dit(b0) + ', compteur « ' + e0.compte + ' »');
+      await fermerApercu(p); const g = DQ.gel(); await poserQ(p, g.el); await ouvrirApercu(p);
+      const e1 = await etat(p), b1 = await espQ(p);
+      if (!ok(b1) || b1.dis || b1.lab !== LIB_ESP || b1.title !== LIB_ESP || !(e1.nPaires + e1.nCoupes > 0)) ko.push('gel à l\'ouverture : ' + dit(b1) + ', compteur « ' + e1.compte + ' »');
+      if (!b1) return [false, ko.join(' ; ')];
+      await toucherQ(p, 'espacer'); const pas1 = await apresLacher(p, 1);
+      const e2 = await etat(p), b2 = await espQ(p);
+      if (!pas1 || !ok(b2) || !b2.dis || b2.lab !== LIB_ESP0 || b2.title !== LIB_ESP0 || e2.nPaires + e2.nCoupes !== 0) ko.push('gel espacé : pas ' + pas1 + ', ' + dit(b2) + ', compteur « ' + e2.compte + ' »');
+      /* « Annuler » : le calcul qui suit ; pendant qu'aria-busy vaut true, le bouton est grisé, et un clic forcé (disabled ôté un instant)
+         n'écrit rien et ne fait aucun pas */
+      await p.evaluate(() => {
+        const o = document.querySelector('.vc .vc-pp'), b = o.querySelector('[data-pp="espacer"]'), S = window.__vcEd.etat, r = window.__qBusy = {vus: [], force: null};
+        const mo = window.__qBusyMo = new MutationObserver(() => {
+          if (o.getAttribute('aria-busy') !== 'true') return;
+          r.vus.push(b.disabled);
+          if (!r.force){ const d0 = JSON.stringify(S.doc), p0 = S.pp.pas, u0 = S.undo.length; b.disabled = false; b.click(); b.disabled = true;
+            r.force = {doc: JSON.stringify(S.doc) === d0, pas: S.pp.pas === p0, undo: S.undo.length === u0}; }
+        });
+        mo.observe(o, {attributes: true, attributeFilter: ['aria-busy']});
+      });
+      await bouton(p, 'annuler');
+      const pas0 = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 0 && s.redo === 1; }, null, 4000); await attendre(p);
+      const r = await p.evaluate(() => { window.__qBusyMo.disconnect(); return window.__qBusy; }), e3 = await etat(p), b3 = await espQ(p), l3 = await etatL(p);
+      if (!pas0 || !r.vus.length || r.vus.some(v => v !== true) || !r.force || !r.force.doc || !r.force.pas || !r.force.undo || l3.pas !== 0 || l3.redo !== 1)
+        ko.push('pendant le calcul : grisé ' + JSON.stringify(r.vus) + ', clic forcé ' + JSON.stringify(r.force) + ', pas ' + l3.pas + '/' + l3.redo);
+      if (!ok(b3) || b3.dis || b3.lab !== LIB_ESP || b3.title !== LIB_ESP || e3.nPaires + e3.nCoupes !== e1.nPaires + e1.nCoupes) ko.push('après « Annuler » : ' + dit(b3) + ', compteur « ' + e3.compte + ' »');
+      return [!ko.length, ko.length ? ko.join(' ; ') : 'sans chevauchement : ' + dit(b0) + ' ; gel : « ' + e1.compte + ' », ' + dit(b1) + ', puis « ' + e2.compte + ' », ' + dit(b2) + ' ; pendant le calcul : grisé ' + r.vus.length + ' fois, clic forcé sans effet ; après « Annuler » : ' + dit(b3)];
+    });
+    await controle('q5 : rien à déplacer (deux étiquettes placées à la main l\'une sur l\'autre) : « Espacer » actif, un toucher : le toast « ' + MAIN_ESP + ' » seul, rien d\'écrit, aucun pas, aucun calcul, « Annuler » toujours grisé', async () => {
+      await fermerApercu(p); await poserQ(p, D.un()); await ouvrirApercu(p); await noterToasts(p);
+      const b = await espQ(p); if (!b) return [false, 'pas de bouton « Espacer »'];
+      const j0 = await docJ(p), e0 = await etat(p), u0 = await p.evaluate(() => { window.__qRel = window.__vcEd.etat.pp.rel; return window.__vcEd.etat.undo.length; });
+      await toucherQ(p, 'espacer'); await C.pause(p, 600);
+      const t = await toastsNotes(p), j1 = await docJ(p), l = await etatL(p), r = await p.evaluate(() => ({meme: window.__vcEd.etat.pp.rel === window.__qRel, undo: window.__vcEd.etat.undo.length}));
+      return [!b.dis && t.length === 1 && t[0] === MAIN_ESP && j1 === j0 && l.pas === 0 && l.redo === 0 && l.annuler === true && r.meme && !l.calcul && l.busy !== 'true' && r.undo === u0,
+        'bouton ' + (b.dis ? 'grisé' : 'actif') + ', compteur « ' + e0.compte + ' », toasts ' + JSON.stringify(t) + ', dossier ' + (j1 === j0 ? 'inchangé' : 'changé') + ', pas ' + l.pas + '/' + l.redo + ', « Annuler » grisé ' + l.annuler + ', relevé ' + (r.meme ? 'gardé' : 'recalculé')];
+    });
+    await controle('q6 : état des lieux d\'un dossier à projet : au premier « Espacer » de l\'ouverture, le toast finit par « Le plan d\'avant-projet garde ses places. », 5 s ; doc.plans.avp garde la place d\'office de chaque élément écrit ({auto: true}) ; le PDF de l\'avant-projet (sortie(\'pdfAvp\') espionnée) reste le même, ordre pour ordre ; après « Annuler », un nouvel « Espacer » de la même ouverture : son message seul, l\'avant-projet toujours le même', async () => {
+      await fermerApercu(p);
+      await poserQ(p, DQ.paires().el.concat([Rg('Z', 8, 4, null, undefined, 'projet')]));
+      await ouvrirApercu(p); await noterToasts(p);
+      if (!(await espQ(p))) return [false, 'pas de bouton « Espacer »'];
+      const ko = [], avp = () => p.evaluate(() => { const T = window.__ppT; T.sortieEspionnee('pdfAvp'); return T.ecart(T.avp0, T.dernierLivrable); });
+      const n0 = await p.evaluate(() => { const T = window.__ppT; T.sortieEspionnee('pdfAvp'); T.avp0 = T.dernierLivrable; return T.avp0.length; });
+      const m1 = await modeleQ(p); await guetterToastQ(p);
+      await toucherQ(p, 'espacer'); const ok1 = await apresLacher(p, 1);
+      const t1 = await toastsNotes(p), pl = await plansDe(p), P = await placesQ(p), ec1 = await avp(), d1 = await dureeQ(p);
+      const ecrits = P.dep.concat(P.figes), gel = ecrits.filter(c => { const [k, id] = c.split(':'), q = pl && pl.avp ? (k === 'bulle' ? pl.avp.bulle : pl.avp.lab) : null; return !q || !egalK(q[id], {auto: true}); });
+      if (!ok1 || t1.length !== 1 || t1[0] !== m1.msg + GEL_ESP) ko.push('premier « Espacer » : pas ' + ok1 + ', toasts ' + JSON.stringify(t1) + ' (message « ' + m1.msg + ' »)');
+      if (!(d1 >= 4850 && d1 <= 5600)) ko.push('toast du gel affiché ' + d1 + ' ms');
+      if (!m1.dep.length || gel.length) ko.push('gel : ' + jsK(pl) + ' pour ' + ecrits.join(' '));
+      if (ec1) ko.push('avant-projet changé : ' + ec1);
+      await bouton(p, 'annuler');
+      const ok2 = await attendreQue(p, () => { const s = window.__vcEd.etat.pp; return !!s && s.pas === 0 && s.redo === 1; }, null, 4000); await attendre(p);
+      await noterToasts(p); const m2 = await modeleQ(p);
+      await toucherQ(p, 'espacer'); const ok3 = await apresLacher(p, 1);
+      const t2 = await toastsNotes(p), ec2 = await avp();
+      if (!ok2 || !ok3 || t2.length !== 1 || t2[0] !== m2.msg) ko.push('second « Espacer » : annulé ' + ok2 + ', pas ' + ok3 + ', toasts ' + JSON.stringify(t2));
+      if (ec2) ko.push('avant-projet changé au second : ' + ec2);
+      return [!ko.length, ko.length ? ko.join(' ; ') : 'toasts « ' + t1[0] + ' » (' + d1 + ' ms) puis « ' + t2[0] + ' » ; gel ' + jsK(pl) + ' ; avant-projet : ' + n0 + ' ordres identiques'];
+    });
+    await controle('q7 : le PDF imprime le modèle (dessin passes) : après « Espacer », sortie(\'pdfEdl\') espionnée donne les ordres de la page 1 relevés par l\'aperçu (nombres à 1e-9), et les textes de chaque élément déplacé ou figé (au moins un figé) à moins de 0,05 mm de ceux de l\'aperçu', async () => {
+      await fermerApercu(p);
+      const d = DQ.passes(); await poserQ(p, d.el, d.anom); await ouvrirApercu(p);
+      if (!(await espQ(p))) return [false, 'pas de bouton « Espacer »'];
+      await modeleQ(p);
+      await toucherQ(p, 'espacer'); const ok = await apresLacher(p, 1);
+      const P = await placesQ(p), n = await p.evaluate(() => window.__ppT.sortieEspionnee('pdfEdl')), ec = await p.evaluate(() => window.__ppT.ecartApercuLivrable());
+      const ko = [], vus = [];
+      for (const c of P.dep.concat(P.figes)){ const e = P.rang[c] === undefined ? -1 : await ecartTextes(p, P.rang[c]); vus.push(e); if (!(e >= 0 && e <= 0.05)) ko.push(c + ' : ' + e); }
+      return [ok && n === 1 && !ec && P.figes.length >= 1 && !ko.length && P.e <= 1e-3,
+        'pas ' + ok + ', ' + n + ' document(s)' + (ec ? ', écart ' + ec : ', ordres identiques') + ' ; ' + P.dep.length + ' déplacés, figés ' + (P.figes.join(' ') || 'aucun') + ' ; textes à ' + Math.max(...vus.concat([0])).toFixed(4) + ' mm au plus' + (ko.length ? ' ; ' + ko.join(', ') : '')];
+    });
+    await controle('q8 : constat signé dans l\'application (geste « c-lock ») : « Espacer » dans l\'aperçu de son croquis ne change ni le constat signé ni ce que son PDF dessine', async () => {
+      await fermerApercu(p);
+      await poserQ(p, DQ.paires().el);
+      await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400);
+      await C.fermerCroquis(p);
+      await p.evaluate(() => { const v = window.__VT.S.visites[0]; v.statut = 'visitee'; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; });
+      await p.waitForSelector('[data-act="c-concl"]'); await C.pause(p, 600);
+      const sig = await p.evaluate(async s => { const T = window.__VT, v = T.S.visites[0], res = await T.vcResume(v); if (res) T.constatDepuisCroquis(v, res, false);
+        const c = v.constat; if (!c) return {signe: false, constat: 'absent'};
+        c.sigTech = s; await T.ACTIONS['c-lock'](); return {signe: !!c.signeLe, fige: !!c.fige}; }, SIG_FICTIVE);
+      if (!sig.signe || !sig.fige) return [false, 'constat non signé : ' + JSON.stringify(sig)];
+      const lire = () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0]; return {c: JSON.stringify(v.constat), d: JSON.stringify(T.constatPourDessin(v, T.anomsOf(v.id)))}; });
+      const av = await lire();
+      await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await p.waitForSelector('[data-act="vc-ouvrir"]');
+      await C.ouvrirCroquis(p, {dejaCommence: true}); await p.waitForSelector('#modal-root .vc'); await C.pause(p, 400);
+      const lab0 = await labDe(p, 'P1');
+      await ouvrirApercu(p);
+      if (!(await espQ(p))){ await fermerApercu(p); return [false, 'pas de bouton « Espacer »']; }
+      await toucherQ(p, 'espacer');
+      const ok = await apresLacher(p, 1), lab1 = await labDe(p, 'P1');
+      await fermerApercu(p);
+      await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 600);
+      await C.fermerCroquis(p);
+      const ap = await lire();
+      return [ok && !egalK(lab0, lab1) && !!lab1 && lab1.ecart === true && ap.c === av.c && ap.d === av.d,
+        '« Espacer » ' + (ok ? 'suivi' : 'non suivi') + ', étiquette de P1 ' + jsK(lab0) + ' → ' + jsK(lab1) + ', constat ' + (ap.c === av.c ? 'intact' : 'changé') + ', dessin du constat ' + (ap.d === av.d ? 'intact' : 'changé')];
+    });
+    erreurs(A, 'q9 : « Espacer »');
+  } finally { await A.fermer(); }
+}
+/* q10 et q11 (C1 de la relecture de m181), dans un navigateur à part : sur l'avant-projet, la place posée par « Espacer » de l'étiquette d'un
+   élément « Projet » est une valeur propre (doc.plans.avp.lab). Les gestes de l'écran du croquis qui écrivent cette seule étiquette l'ôtent
+   (oterEspacerProjet) : le glissé (outil « main »), « Affichée » et « Replacer » de sa fiche. « Replacer toutes les étiquettes » des
+   Réglages la garde, comme les places posées des étiquettes des éléments existants (A13 ; M5 de la seconde relecture de m181), et son
+   toast le dit */
+async function espacerProjet(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    await controle('q10 : avant-projet d\'un dossier à projet (cas 1 de C1, 1/100) : « Espacer » écrit la place de l\'étiquette du tracé « Projet » L3 dans doc.plans.avp.lab (ecart), et celle d\'au moins une étiquette d\'un élément existant, e.lab ne change pas ; à l\'écran du croquis, « Affichée » (masquer) et « Replacer » de la fiche de L3 et le glissé de son étiquette (outil « main ») l\'ôtent, l\'avant-projet imprime e.lab ; « Replacer toutes les étiquettes » des Réglages la garde, comme les places des éléments existants (A13), avec le toast long ; chaque fois, « Annuler » rend l\'état d\'après « Espacer »', async () => {
+      await poserQ(p, DQ.projet().el);
+      await p.evaluate(() => { const ed = window.__vcEd; ed.etat.doc.echelle = 100; ed.synchroniser(); ed.redessiner(); }); await C.pause(p, 200);
+      await ouvrirApercu(p);
+      await bouton(p, 'plan', 'avp'); await attendreQue(p, () => { const S = window.__vcEd.etat; return S.pp && S.pp.mode === 'avp' && !S.pp.calcul; }); await attendre(p);
+      const b = await espQ(p);
+      if (!b || b.dis){ await fermerApercu(p); return [false, 'bouton « Espacer » ' + (b ? 'grisé' : 'absent')]; }
+      await toucherQ(p, 'espacer'); const ok = await apresLacher(p, 1);
+      const pl = await plansDe(p), lab0 = await labDe(p, 'L3'), t0 = pl && pl.avp && pl.avp.lab ? pl.avp.lab : {}, v = t0.L3 || null;
+      /* places posées par « Espacer » des étiquettes des éléments existants (P2, P19) : des valeurs propres, qu'aucun de ces gestes ne change */
+      const autres = {}; Object.keys(t0).filter(k => k !== 'L3').sort().forEach(k => { autres[k] = t0[k]; });
+      await fermerApercu(p);
+      const ko = [];
+      if (!ok || !v || v.ecart !== true || v.main || lab0 !== null) ko.push('« Espacer » : pas ' + ok + ', place ' + jsK(v) + ', e.lab ' + jsK(lab0));
+      if (!Object.keys(autres).length) ko.push('« Espacer » n\'a posé l\'étiquette d\'aucun élément existant (' + jsK(t0) + ')');
+      const etatL3 = () => p.evaluate(() => { const d = window.__vcEd.etat.doc, e = d.el.filter(x => x.id === 'L3')[0], t = d.plans && d.plans.avp && d.plans.avp.lab, o = {};
+        Object.keys(t || {}).filter(k => k !== 'L3').sort().forEach(k => { o[k] = t[k]; });
+        return JSON.parse(JSON.stringify({place: t && t.L3 ? t.L3 : null, lab: e.lab, avp: window.VCroquis.labPlan(d, e, 'avp'), autres: o})); });
+      const clic = q => p.evaluate(q => { const x = document.querySelector(q); if (!x || x.disabled) return false; x.click(); return true; }, q);
+      /* nom : le geste ; fn : le fait (faux : bouton ou étiquette introuvable) ; garde : la place reste (repose d'office, A13), e.lab est
+         posée d'office ; sinon elle est ôtée et l'avant-projet imprime e.lab (masquée pour « masquer », à la main pour « glisser ») ; puis
+         « Annuler » */
+      const geste = async (nom, fn, garde) => {
+        if (!(await fn())) ko.push(nom + ' : geste impossible (bouton ou étiquette introuvable)');
+        await C.pause(p, 250);
+        const a = await etatL3();
+        await p.evaluate(() => window.__vcEd.annuler()); await C.pause(p, 250);
+        const r = await etatL3();
+        if (!egalK(a.autres, autres)) ko.push(nom + ' : places des éléments existants ' + jsK(a.autres));
+        if (garde ? !egalK(a.place, v) || !egalK(a.avp, v) || !a.lab || typeof a.lab.dx !== 'number' || !!a.lab.main
+          : a.place || !egalK(a.avp, a.lab) || !a.lab || (nom === 'masquer' ? !a.lab.off : typeof a.lab.dx !== 'number' || (nom === 'glisser') !== (a.lab.main === true))) ko.push(nom + ' : ' + jsK(a));
+        if (!egalK(r.place, v) || r.lab !== null || !egalK(r.avp, v) || !egalK(r.autres, autres)) ko.push(nom + ', « Annuler » : ' + jsK(r));
+        return a;
+      };
+      const fiche = async a => { await p.evaluate(() => window.__vcEd.selectionner('L3')); await C.pause(p, 300); return clic('.vc .vc-pcorps button[data-a="' + a + '"]'); };
+      const a1 = await geste('masquer', () => fiche('etiqOnOff'));
+      const a2 = await geste('replacer', () => fiche('etiqReplacer'));
+      const LONG = 'Étiquettes replacées ; celles réglées dans l\'aperçu de l\'avant-projet gardent leur place sur ce plan.';
+      let toast = null;
+      const a3 = await geste('replacer toutes', async () => {
+        await p.evaluate(() => { window.__vcEd.selectionner(null); window.__vcEd.ouvrirPanneau('reglages'); });
+        await p.waitForSelector('.vc .vc-pcorps [data-a="replacerTout"]', {timeout: 3000}).catch(() => null);
+        await noterToasts(p);
+        const fait = await clic('.vc .vc-pcorps [data-a="replacerTout"]'); await C.pause(p, 200);
+        const t = await toastsNotes(p); toast = t[t.length - 1] || '';
+        return fait;
+      }, true);
+      if (toast !== LONG) ko.push('replacer toutes : toast « ' + toast + ' »');
+      /* glissé au doigt de l'étiquette de L3 (M2 de la seconde relecture), outil « main », L3 choisi, la vue ajustée au dessin puis
+         agrandie (« Zoom avant ») jusqu'à une étiquette de L3 d'au moins 90 px de large (à la vue de poserQ, l'écran ne dessine pas les
+         étiquettes : moins de 6,5 px de haut) : d'un point de sa boîte (S.zones) à plus de 20 px de ses sommets et à plus de 16 px du
+         milieu de son segment (poignées de cibleGlisser : 18 et 14 px), le plus loin d'elles, jusqu'à 30 px à droite et 40 px plus haut,
+         les deux points sur le canevas (pas sous la fiche) */
+      let q = null;
+      const a4 = await geste('glisser', async () => {
+        await p.evaluate(() => { const ed = window.__vcEd; ed.choisirOutil({k: 'main'}); ed.selectionner(null); ed.ajusterVue(); }); await C.pause(p, 200);
+        await C.zoomerJusqua(p, () => p.evaluate(() => { const z = window.__vcEd.etat.zones.filter(z => z.type === 'etiq' && z.id === 'L3')[0]; return !!z && z.b[2] - z.b[0] >= 90; }));
+        await p.evaluate(() => window.__vcEd.selectionner('L3')); await C.pause(p, 650);
+        q = await p.evaluate(() => {
+          const S = window.__vcEd.etat, z = S.zones.filter(z => z.type === 'etiq' && z.id === 'L3')[0], e = S.doc.el.filter(x => x.id === 'L3')[0];
+          if (!z || !e) return null;
+          const P = e.v.map(w => S.vue.ecran(w.x, w.y)), M = P.slice(1).map((c, k) => ({x: (c.x + P[k].x) / 2, y: (c.y + P[k].y) / 2}));
+          const r = document.querySelector('.vc .vc-cv').getBoundingClientRect();
+          const surCv = (x, y) => { const h = document.elementFromPoint(r.left + x, r.top + y); return !!h && h.classList.contains('vc-cv'); };
+          let best = null, bd = 0;
+          for (let x = Math.ceil(z.b[0]) + 2; x <= z.b[2] - 2; x += 2) for (let y = Math.ceil(z.b[1]) + 2; y <= z.b[3] - 2; y += 2){
+            const d = Math.min(...P.map(c => Math.hypot(c.x - x, c.y - y) - 20), ...M.map(c => Math.hypot(c.x - x, c.y - y) - 16));
+            if (d > bd && surCv(x, y) && surCv(x + 30, y - 40)){ bd = d; best = {x, y}; }
+          }
+          return best;
+        });
+        if (!q) return false;
+        await C.glisserDoigtCv(p, q, {x: q.x + 30, y: q.y - 40});
+        return true;
+      });
+      return [!ko.length, ko.join(' ; ') || ('place ' + jsK(v) + ', éléments existants ' + jsK(autres) + ' ; masquer : ' + jsK(a1.lab) + ', replacer : ' + jsK(a2.lab)
+        + ', glisser (depuis ' + jsK(q) + ') : ' + jsK(a4.lab) + ' : place ôtée ; replacer toutes : place gardée, e.lab ' + jsK(a3.lab) + ', toast long ; « Annuler » rend l\'état d\'après « Espacer »')];
+    });
+    erreurs(A, 'q11 : « Espacer » et gestes de l\'écran du croquis');
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce]){
+  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce, espacer, espacerProjet]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();
