@@ -59,7 +59,10 @@ CROQUIS DE TERRAIN (facultatif)
 - Dans un dossier : « Commencer le croquis ». Choisissez le fond de plan :
   un plan cadastral DXF déjà chargé dans l'étude, un DXF de la tablette
   (cadastre.gouv.fr), ou aucun pour l'instant. Le fond reste sur la
-  tablette et sert à tous les dossiers de l'étude.
+  tablette et sert à tous les dossiers de l'étude. À la première
+  ouverture, le plan se centre sur la parcelle du dossier (référence
+  cadastrale du constat, sinon du tableau), quand son numéro figure sur
+  le fond.
 - On pose les équipements (WC, évier, descentes…), les regards, la boîte
   de branchement et les collecteurs, puis on les relie par des tronçons.
   L'application en déduit où chaque eau se rejette. Un rejet dans un

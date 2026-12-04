@@ -4204,7 +4204,7 @@ async function vcOuvrir(v, o){
     onMount: function(w, close){
       ctx.close = close;
       w.querySelector('.m-body').appendChild(VC.hote);
-      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || []}); }
+      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || [], cible: {refCad: (v.constat && v.constat.refCad) || vRefCad(v) || ''}}); }
       catch(e){ reportError(e, 'Croquis illisible'); ctx.erreur = true; setTimeout(function(){ close('erreur'); }, 0); return; }
       if (o.objet){ if ((doc.el || []).some(function(e){ return e.id === o.objet; })) ed.selectionner(o.objet); else if (o.anomalie) ed.placerAnomalie(o.anomalie); }
       if (o.placer) ed.placerAnomalie(o.placer);
@@ -4212,7 +4212,7 @@ async function vcOuvrir(v, o){
       var avis = [];
       if (doc.fondId && !fond) avis.push('Fond de plan absent de cet appareil : rechargez le DXF depuis « Fond ».');
       if (v.constat && v.constat.signeLe) avis.push('Constat signé : les anomalies modifiées ici n\'y figureront pas sans nouvelle signature.');
-      avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, i * 5800); });
+      var rep = ed.etat && ed.etat.reperage, d0 = rep && rep.msg ? rep.ms + 300 : 0; avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, d0 + i * 5800); });
     },
     onClose: function(){ if (!ctx.erreur) try { ed.enregistrer(); } catch(e){} }
   });

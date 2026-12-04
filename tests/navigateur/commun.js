@@ -62,14 +62,20 @@ async function ouvrir(o){
 
 const pause = (p, ms) => p.waitForTimeout(ms);
 
-/* Étude « Étude fictive » et dossier n° 1, « 12 rue Fictive », « 99000 Ville-Exemple » ; rend la page sur le dossier. */
-async function etudeEtDossier(p){
+/* Étude « Étude fictive » et dossier n° 1, « 12 rue Fictive », « 99000 Ville-Exemple » ; rend la page sur le dossier. o.refCad
+   (m182) : référence cadastrale du dossier, posée comme l'import la pose (v.refCad, que le formulaire d'un dossier créé à la main n'a
+   pas), puis le dossier enregistré comme à sa création (DB.put) ; sans o, rien ne change. */
+async function etudeEtDossier(p, o){
   await p.click('[data-act="etude-new"]');
   await p.fill('#m-nom', 'Étude fictive'); await p.click('#modal-root button.primary');
   await p.waitForSelector('#m-adr');
   await p.fill('#m-adr', '12 rue Fictive'); await p.fill('#m-com', '99000 Ville-Exemple');
   await p.click('#modal-root button.primary');
   await p.waitForSelector('[data-act="vc-ouvrir"]');
+  if (o && o.refCad != null) await p.evaluate(async rc => {
+    const T = window.__VT, v = T.S.visites.find(x => x.id === T.S.route.vid);
+    v.refCad = rc; v.updatedAt = new Date().toISOString(); await T.DB.put('visites', v); await T.flushSaves();
+  }, o.refCad);
 }
 
 /* Croquis du dossier ouvert, sur le fond fictif (o.fond !== false) ou sans fond. */

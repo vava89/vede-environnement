@@ -779,6 +779,192 @@ function preparerFond(brut, nom, type){
 VC.preparerFond = preparerFond;
 VC.lireFondDxf = function(buf, nom, type){ return preparerFond(lireDxf(buf), nom, type); };
 
+/* ---------- Parcelle du dossier (m182, souhait 14 de la v1.7.0) : fonctions pures, sans DOM ----------
+   À la première ouverture d'un croquis vide, le plan se cadre sur la parcelle de la référence cadastrale du dossier, si son numéro
+   figure sur le fond. Rien de cela n'entre dans le croquis. */
+/* Mots qui ne comptent pas dans une référence cadastrale (ils ne font ni une section ni une fin de lecture) */
+var MOTS_REF = {SECTION: 1, SECT: 1, PARCELLE: 1, PARCELLES: 1, CADASTRE: 1, CADASTRAL: 1, CADASTRALE: 1, CADASTRALES: 1, CADASTRAUX: 1,
+  REF: 1, REFS: 1, REFERENCE: 1, REFERENCES: 1, NO: 1, NUM: 1, NUMERO: 1, NUMEROS: 1, CAD: 1, ET: 1, OU: 1};
+/* Lecture d'une référence cadastrale (tableau importé ou constat) : liste de {section, num}, dans l'ordre de lecture, sans doublon, au
+   plus 8 ; section en majuscules sans accents ('' si absente) ; num sans zéros de tête, jamais '0'. [] pour une valeur vide ou illisible,
+   ou qui n'est ni une chaîne ni un nombre. Exemples : « AB 106 », « 000 AB 0106 », « Section AB n°106 », « 99001000AB0106 »,
+   « AB 104, 105 », « AB 104 et 105 », « 106 ». Un nombre lu sans section ne compte que si aucun couple n'est lu. */
+function lireRefCad(s){
+  if (typeof s === 'number') s = String(s);
+  if (typeof s !== 'string') return [];
+  /* « à » (« AB 104 à 106 ») : une virgule, seul ou collé à un nombre (« 104 à106 », « 104à106 ») ; aussi sous sa forme décomposée (a
+     suivi de l'accent grave) ; « a » sans accent, en minuscule, seul entre deux nombres (« AB 104 a 106 ») : de même */
+  s = s.replace(/(^|[^A-Za-zÀ-ɏ̀-ͯ])(?:[aA]̀|[àÀ])(?![A-Za-zÀ-ɏ̀-ͯ])/g, '$1,').replace(/(\d\s+)a(?=\s+\d)/g, '$1,');
+  /* « N° » et « Nº » retirés partout, même collés (« ABn°106 », « ABN°106 »), avec ou sans espace entre la lettre et le signe ; après
+     une seule lettre de même casse (« ZN°12 », « zn°12 »), le N reste à la section, de deux lettres (« Zn°12 » : section Z) */
+  s = s.replace(/([A-Za-z]{0,2})([Nn])\s*[°º]/g, function(t, av, n){ return av + (av.length === 1 && (av < 'a') === (n === 'N') ? n : '') + ' '; });
+  s = norm(s).toUpperCase();
+  var jetons = s.match(/[A-Z0-9]+/g) || [], couples = [], seuls = [], vus = {}, enCours = '', enAttente = '';
+  function garder(L, section, n){
+    n = n.replace(/^0+/, '');
+    var cle = (L === couples ? 'c' : 's') + section + ' ' + n;
+    if (n && !vus[cle]){ vus[cle] = 1; L.push({section: section, num: n}); }
+  }
+  /* nombre de 1 à 4 chiffres : avec la section en attente, puis avec la section en cours ; sans section, un nombre seul. Un numéro nul
+     est ignoré, et la section en attente le reste. */
+  function nombre(n){
+    if (/^0+$/.test(n)) return;
+    if (enAttente){ garder(couples, enAttente, n); enCours = enAttente; enAttente = ''; }
+    else if (enCours) garder(couples, enCours, n);
+    else garder(seuls, '', n);
+  }
+  jetons.forEach(function(j){
+    var m, sec;
+    if ((m = /^(\d[0-9AB]\d{3})(\d{3})([0-9A-Z]{2})(\d{4})$/.exec(j))){
+      /* identifiant de parcelle : département et commune, préfixe, section, numéro */
+      sec = m[3].replace(/^0+/, ''); if (!/[A-Z]/.test(sec)) sec = '';
+      garder(couples, sec, m[4]); enCours = sec; enAttente = '';
+    } else if ((m = /^(?:\d{3})?0?([A-Z]{1,2})(\d{1,4})$/.exec(j))){ garder(couples, m[1], m[2]); enCours = m[1]; enAttente = ''; }
+    else if ((m = /^0([A-Z])$/.exec(j))) enAttente = m[1];
+    else if ((m = /^(\d{1,4})[A-Z]{1,2}$/.exec(j))) nombre(m[1]);
+    else if (/^\d{1,4}$/.test(j)) nombre(j);
+    else if (/^[A-Z]+$/.test(j) && Object.prototype.hasOwnProperty.call(MOTS_REF, j)) return;
+    else if (/^[A-Z]{1,2}$/.test(j)) enAttente = j;
+    /* mot plus long, jeton mêlé de lettres et de chiffres, nombre de plus de 4 chiffres : fin de la suite */
+    else { enCours = ''; enAttente = ''; }
+  });
+  return (couples.length ? couples : seuls).slice(0, 8);
+}
+/* « AB 104 », « AB 104 et AB 105 », « AB 104, AB 105 et AB 106 » (num seul sans section) */
+function listeRefCad(items){
+  var L = items.map(function(i){ return i.section ? i.section + ' ' + i.num : i.num; });
+  return L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : L.join('');
+}
+/* Centre d'un texte du fond, en mètres (décalage off compris) : largeur de 0,6 h par caractère de sa plus longue ligne, interligne de
+   1,25 h, hauteur d'une ligne de 0,72 h, selon son alignement et sa rotation ; null s'il n'est pas fini */
+function centreTexteFond(t, off){
+  var lignes = String(t.t).split('\n'), n = lignes.length, lmax = 0, h = t.h, r = t.r || 0;
+  lignes.forEach(function(l){ if (l.length > lmax) lmax = l.length; });
+  var w = .6 * h * lmax * (t.wf || 1), lh = 1.25 * h, hT = lh * (n - 1) + .72 * h;
+  var cx = t.ha === 1 ? 0 : t.ha === 2 ? -w / 2 : w / 2, cy = t.va === 3 ? -hT / 2 : t.va === 2 ? 0 : t.va === 1 ? hT / 2 : .36 * h - lh * (n - 1) / 2;
+  var x = t.x + cx * Math.cos(r) - cy * Math.sin(r) + off.x, y = t.y + cx * Math.sin(r) + cy * Math.cos(r) + off.y;
+  return isFinite(x) && isFinite(y) ? {x: x, y: y} : null;
+}
+/* Repérage de la parcelle de la cible {refCad} sur un fond préparé, décalé de off (offFond ; {0, 0} s'il manque). Rien n'est modifié.
+   Rend {etat: 'rien', raison: 'vide' | 'illisible' | 'sansNumeros' | 'absente', items, libelle ou ref}, {etat: 'trouve', items, libelle,
+   cadre, marques, manquants} quand chaque numéro a au plus un endroit, ou {etat: 'doute', items, libelle, candidats} sinon. Les numéros
+   se lisent dans les textes des calques de numéros de parcelle (style 'parcelletex', visibles ou non) ; le contour d'un numéro est la plus
+   petite limite de parcelle fermée qui contient le centre du texte, sinon son point d'insertion. */
+function reperer(fond, cible, off){
+  if (!estPt(off)) off = {x: 0, y: 0};
+  var brut = cible && typeof cible === 'object' ? cible.refCad : null, ref = coupe(brut, 40);
+  if (!ref) return {etat: 'rien', raison: 'vide', items: []};
+  var items = lireRefCad(brut);
+  if (!items.length) return {etat: 'rien', raison: 'illisible', items: [], ref: ref};
+  var libelle = (items.length > 1 ? 'parcelles ' : 'parcelle ') + listeRefCad(items);
+  var T = fond && Array.isArray(fond.T) ? fond.T : [], calques = fond && Array.isArray(fond.calques) ? fond.calques : [];
+  var styles = calques.map(function(cq){ return cq ? cq.style || styleCalque(cq.nom) : ''; });
+  var numeros = T.filter(function(t){ return !!t && styles[t.c] === 'parcelletex'; });
+  if (!numeros.length) return {etat: 'rien', raison: 'sansNumeros', items: items, libelle: libelle};
+  /* occurrences : textes dont une suite de chiffres, sans ses zéros de tête, vaut le numéro (chaque numéro cherché une fois) */
+  var nums = [], sectionDe = {}, occ = {}, a = Object.prototype.hasOwnProperty;
+  items.forEach(function(i){ if (!a.call(occ, i.num)){ occ[i.num] = []; nums.push(i.num); sectionDe[i.num] = i.section; } });
+  numeros.forEach(function(t){
+    var vu = {};
+    (String(t.t).match(/\d+/g) || []).forEach(function(d){ d = d.replace(/^0+/, ''); if (d && a.call(occ, d) && !vu[d]){ vu[d] = 1; occ[d].push(t); } });
+  });
+  /* limites de parcelle fermées, d'aire non nulle, avec leur boîte ; lues une fois, au premier besoin */
+  var C = null;
+  function contourDe(p){
+    if (!C){
+      C = [];
+      (lignesRef(null, fond, off, ['limite']) || []).forEach(function(l){
+        if (!l.ferme || !l.aire) return;
+        var b = [Infinity, Infinity, -Infinity, -Infinity];
+        l.P.forEach(function(q){ if (q.x < b[0]) b[0] = q.x; if (q.y < b[1]) b[1] = q.y; if (q.x > b[2]) b[2] = q.x; if (q.y > b[3]) b[3] = q.y; });
+        C.push({P: l.P, a: Math.abs(l.aire), b: b});
+      });
+    }
+    var best = null;
+    for (var i = 0; i < C.length; i++){
+      var c = C[i];
+      if (p.x < c.b[0] || p.x > c.b[2] || p.y < c.b[1] || p.y > c.b[3] || (best && c.a >= best.a)) continue;
+      if (dansPolygone(p, c.P) === true) best = c;
+    }
+    return best;
+  }
+  /* endroits d'un numéro : un par contour, puis les occurrences sans contour, chacune avec le premier endroit dont la marque est à moins
+     de 10 m, sinon un endroit nouveau ; la marque d'un endroit est le centre de sa première occurrence */
+  var tous = [], parNum = {};
+  nums.forEach(function(n){
+    var avec = [], sans = [], E = [];
+    occ[n].forEach(function(t){
+      var c = centreTexteFond(t, off); if (!c) return;
+      var k = contourDe(c) || contourDe({x: t.x + off.x, y: t.y + off.y});
+      (k ? avec : sans).push({c: c, k: k});
+    });
+    avec.forEach(function(o){
+      for (var i = 0; i < E.length; i++) if (E[i].k === o.k) return;
+      E.push({num: n, k: o.k, cadre: o.k.b.slice(), marque: o.c});
+    });
+    sans.forEach(function(o){
+      for (var i = 0; i < E.length; i++) if (Math.hypot(E[i].marque.x - o.c.x, E[i].marque.y - o.c.y) < 10) return;
+      E.push({num: n, k: null, cadre: null, marque: o.c});
+    });
+    parNum[n] = E; tous = tous.concat(E);
+  });
+  if (!tous.length) return {etat: 'rien', raison: 'absente', items: items, libelle: libelle};
+  if (nums.some(function(n){ return parNum[n].length > 1; })){
+    /* doute : tous les endroits, du nord au sud, puis d'ouest en est ; voie : le texte de voie le plus proche, à 150 m au plus */
+    var voies = [];
+    T.forEach(function(t){ var c = t && styles[t.c] === 'voie' ? centreTexteFond(t, off) : null; if (c) voies.push({c: c, t: t.t}); });
+    var voieDe = function(m){
+      var best = null, dmin = Infinity;
+      voies.forEach(function(v){ var d = Math.hypot(v.c.x - m.x, v.c.y - m.y); if (d <= 150 && d < dmin){ dmin = d; best = v; } });
+      return best ? coupe(best.t, 30) : '';
+    };
+    tous.forEach(function(e, i){ e.rang = i; });
+    tous.sort(function(p, q){ return Math.round(-p.marque.y) - Math.round(-q.marque.y) || Math.round(p.marque.x) - Math.round(q.marque.x) || p.rang - q.rang; });
+    return {etat: 'doute', items: items, libelle: libelle, candidats: tous.map(function(e){
+      return {num: e.num, section: sectionDe[e.num], cadre: e.cadre, x: e.marque.x, y: e.marque.y, voie: voieDe(e.marque)};
+    })};
+  }
+  var marques = [], b = null, manquants = [];
+  nums.forEach(function(n){
+    var e = parNum[n][0]; if (!e) return;
+    var q = e.cadre || [e.marque.x, e.marque.y, e.marque.x, e.marque.y];
+    marques.push({x: e.marque.x, y: e.marque.y});
+    b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q.slice();
+  });
+  items.forEach(function(i){ if (!parNum[i.num].length) manquants.push({section: i.section, num: i.num}); });
+  return {etat: 'trouve', items: items, libelle: libelle, cadre: tous.length === 1 && !tous[0].cadre ? null : b, marques: marques, manquants: manquants};
+}
+/* Vue cadrée sur un repérage trouvé, ou sur un candidat ({cadre, marques: [{x, y}]}), pour un écran de w × h px tourné de rot : le cadre
+   élargi de 8 m, comme Ajuster (marge de 40 px), entre 8 et 60 px/m (au-dessous de 8, centrée sur la marque) ; sans cadre, 30 px/m sur
+   la marque. {cx, cy, s}, dans le repère du monde comme S.vue. */
+function vueRepere(z, w, h, rot){
+  var m = z.marques[0], c = z.cadre;
+  if (!c) return {cx: m.x, cy: m.y, s: 30};
+  var v = new Vue(w, h);
+  v.rot = rot || 0;
+  v.ajuster([c[0] - 8, c[1] - 8, c[2] + 8, c[3] + 8], 40);
+  return v.s < 8 ? {cx: m.x, cy: m.y, s: 8} : {cx: v.cx, cy: v.cy, s: Math.min(v.s, 60)};
+}
+/* Message d'un repérage : {msg, ms} ; rien pour une référence vide ou un doute (la barre « Où est … ? » parle) */
+function messageRepere(r){
+  var PL = 'Fond > Chercher sur le plan', items = r && Array.isArray(r.items) ? r.items : [], plus = items.length > 1;
+  if (!r || r.etat === 'doute') return {msg: '', ms: 0};
+  if (r.etat === 'trouve'){
+    var manq = Array.isArray(r.manquants) ? r.manquants : [];
+    var trouves = items.filter(function(i){ return !manq.some(function(q){ return q.section === i.section && q.num === i.num; }); });
+    var msg = 'Plan centré sur ' + (trouves.length > 1 ? 'les parcelles ' : 'la parcelle ') + listeRefCad(trouves);
+    return manq.length ? {msg: msg + ' ; ' + listeRefCad(manq) + (manq.length > 1 ? ' introuvables' : ' introuvable') + ' sur ce plan', ms: 6000} : {msg: msg, ms: 4000};
+  }
+  if (r.raison === 'illisible') return {msg: 'Référence cadastrale « ' + r.ref + ' » non reconnue : le plan n\'est pas centré sur la parcelle', ms: 5000};
+  if (r.raison === 'absente') return {msg: (plus ? 'Parcelles ' : 'Parcelle ') + listeRefCad(items) + (plus ? ' introuvables' : ' introuvable') + ' sur ce plan : ' + PL, ms: 6000};
+  if (r.raison === 'sansNumeros') return {msg: (plus ? 'Parcelles ' : 'Parcelle ') + listeRefCad(items) + ' : aucun n° de parcelle reconnu sur ce plan ; cherchez-' + (plus ? 'les' : 'la') + ' : ' + PL, ms: 6000};
+  return {msg: '', ms: 0};
+}
+VC.lireRefCad = lireRefCad;
+VC.reperer = reperer;
+VC.vueRepere = vueRepere;
+VC.messageRepere = messageRepere;
+
 /* ---------- Catalogue : réseaux, méthodes, objets ---------- */
 var RES = {
   EU: {lib: 'EU', nom: 'eaux usées', rgb: [224, 0, 0], aci: 1},
@@ -4179,7 +4365,11 @@ function editeur(racine, opts){
     /* palette d'accrochage ouverte (m111) */
     accroches: false,
     /* aperçu du plan ouvert (m168) : null, ou son état (voir ouvrirApercu) ; S.apercu, lui, est le tracé fantôme du geste en cours */
-    pp: null};
+    pp: null,
+    /* parcelle du dossier (m182) : cible {refCad} donnée par l'hôte ; reperage : {etat, raison, msg, ms} du dernier repérage ; repere :
+       {marques} entourées pendant 3 s ; ouEst : barre « Où est … ? » ({r, choisi}) ; chercheInit : numéro qui préremplit « Chercher sur
+       le plan ». Rien de cela n'entre dans le croquis. */
+    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null};
   racine.innerHTML = '<div class="vc" tabindex="-1">'
     + '<canvas class="vc-cv" aria-label="Plan du croquis"></canvas>'
     + '<header class="vc-barre">'
@@ -4435,6 +4625,11 @@ function editeur(racine, opts){
           ctx.beginPath(); ctx.moveTo(a.x + vx, a.y + vy); ctx.lineTo(a.x + vx + ux, a.y + vy + uy); ctx.lineTo(a.x + ux, a.y + uy); ctx.stroke(); }
       }
       if (LIB_ACCROCHE.hasOwnProperty(av.type)){ var lb = LIB_ACCROCHE[av.type]; ctx.font = '700 12px Barlow, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(lb, a.x + 16, a.y + 8); ctx.fillStyle = '#a14d06'; ctx.fillText(lb, a.x + 16, a.y + 8); }
+    }
+    /* parcelle du dossier repérée (m182) : un cercle orange autour de chaque numéro, pendant 3 s */
+    if (S.repere){
+      ctx.setLineDash([]);
+      S.repere.marques.forEach(function(m){ var e = S.vue.ecran(m.x, m.y); ctx.beginPath(); ctx.arc(e.x, e.y, 22, 0, 2 * Math.PI); ctx.strokeStyle = '#d4650a'; ctx.lineWidth = 2.5; ctx.stroke(); });
     }
     if (S.relier){ var rd = S.vue.ecran(S.relier.x, S.relier.y); ctx.beginPath(); ctx.arc(rd.x, rd.y, 16, 0, 2 * Math.PI); ctx.strokeStyle = ac; ctx.lineWidth = 3; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); }
     if (S.aligner){ S.aligner.forEach(function(p){ var q = S.vue.ecran(p.x, p.y); ctx.beginPath(); ctx.arc(q.x, q.y, 9, 0, 2 * Math.PI); ctx.fillStyle = '#d4650a'; ctx.fill(); }); }
@@ -4726,7 +4921,7 @@ function editeur(racine, opts){
     return {x: m.x, y: m.y};
   }
   function attache(a){ return !!a && (a.type === 'obj' || a.type === 'som' || a.type === 'seg'); }
-  var tAide = null;
+  var tAide = null, tRepere = null;
   function montrerAide(a){ S.accrocheVue = a; clearTimeout(tAide); tAide = setTimeout(function(){ if (S.accrocheVue === a){ S.accrocheVue = null; redessiner(); } }, 900); }
   /* Accroche d'un point de tracé : objet, sommet, segment ; sinon point libre redressé par les aides. L'objet le plus proche (zone d'accroche :
      symbole + 12 px) passe avant les tracés, sauf si le doigt est nettement plus près d'un tracé (6 px de marge) que du bord de son symbole :
@@ -6692,6 +6887,8 @@ function editeur(racine, opts){
     /* un autre outil met fin à la pose par cotes (m101), panneau « Cotes » compris */
     if (S.cotes){ S.cotes = null; if (S.panneau === 'cotes'){ S.panneau = null; majPanneau(); } }
     R.querySelectorAll('.vc-o').forEach(function(b){ var on = o.k === 'main' ? b.dataset.outil === 'main' : b.dataset.pal === o.pal; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    /* barre « Où est la parcelle … ? » (m182) : effacée au premier outil choisi ; le retour à la main ne la rend pas */
+    if (o.k !== 'main') S.ouEst = null;
     fermerPalette(); fermerAccroches(); majAide(); redessiner();
   }
   function ouvrirPalette(k){
@@ -6926,9 +7123,33 @@ function editeur(racine, opts){
     else if (o.k === 'pt') h = '<span>Touchez le plan pour poser : <strong>' + esc(nomPose(o.t, o.modele).lib) + '</strong>' + (T[o.t].role === 'passage' ? ' (posé sur un tracé, il s\'y insère)' : '') + '.' + (T[o.t].rappel ? ' ' + esc(T[o.t].rappel) : '') + '</span>'
       + '<button type="button" class="vc-b vc-bt" data-a="cotes" title="Poser à une distance mesurée d\'une façade ou d\'une limite">' + ico('cotes', 18) + 'Cotes</button>';
     else if (o.k === 'tx') h = '<span>Touchez le plan à l\'endroit du texte.</span>';
+    else if (S.ouEst && o.k === 'main') h = aideOuEst();
     aide.innerHTML = h; aide.hidden = !h; placerBarres();
   }
-  aide.addEventListener('click', function(ev){ var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a; if (a === 'terminerTrace') terminerTrace(); else if (a === 'annulerTrace') abandonnerTrace(); else if (a === 'retirerPoint') retirerPoint(); else if (a === 'alignerStop'){ S.aligner = null; majAide(); redessiner(); } else if (a === 'placerStop'){ S.placer = null; majAide(); } else if (a === 'relierStop'){ S.relier = null; majAide(); redessiner(); } else if (a === 'reunirFin') terminerReunir(); else if (a === 'reunirStop') quitterReunir(); else if (a === 'cotes') boutonCotes(); else if (a === 'cotesAutre') autreCoteCotes(); else if (a === 'cotesDeux') deuxPointsCotes(); else if (a === 'cotesStop') abandonnerCotes(); });
+  /* Barre « Où est la parcelle … ? » (m182) : la parcelle du dossier figure à plusieurs endroits du fond. Jusqu'à 4 endroits, une pastille
+     par endroit (du nord au sud), qui y cadre le plan, puis « Tout le plan » et « Fermer » ; au-delà, « Fond > Chercher sur le plan ». */
+  function aideOuEst(){
+    var r = S.ouEst.r, C = r.candidats, nums = [];
+    r.items.forEach(function(i){ if (nums.indexOf(i.num) < 0) nums.push(i.num); });
+    var plusieurs = nums.length > 1, lib = listeRefCad(plusieurs ? r.items : [r.items[0]]);
+    var fermer = '<button type="button" class="vc-b vc-bt" data-a="ouEstFermer">' + ico('fermer', 18) + 'Fermer</button>';
+    if (C.length > 4) return '<span>' + esc((plusieurs ? 'Les parcelles ' + lib + ' figurent' : 'La parcelle ' + lib + ' figure') + ' à ' + C.length + ' endroits du plan : Fond > Chercher sur le plan') + '</span>' + fermer;
+    return '<span><strong>' + esc(plusieurs ? 'Où sont les parcelles ' + lib + ' ?' : 'Où est la parcelle ' + lib + ' ?') + '</strong></span>'
+      + C.map(function(c, i){
+        return '<button type="button" class="vc-b vc-bt" data-a="ouEst" data-i="' + i + '" aria-pressed="' + (S.ouEst.choisi === i ? 'true' : 'false') + '">'
+          + esc((i + 1) + (plusieurs ? ' · ' + listeRefCad([c]) : '') + (c.voie ? ' · près de ' + c.voie : '')) + '</button>';
+      }).join('')
+      + '<button type="button" class="vc-b vc-bt" data-a="ouEstTout">' + ico('ajuster', 18) + 'Tout le plan</button>' + fermer;
+  }
+  aide.addEventListener('click', function(ev){ var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a; if (a === 'terminerTrace') terminerTrace(); else if (a === 'annulerTrace') abandonnerTrace(); else if (a === 'retirerPoint') retirerPoint(); else if (a === 'alignerStop'){ S.aligner = null; majAide(); redessiner(); } else if (a === 'placerStop'){ S.placer = null; majAide(); } else if (a === 'relierStop'){ S.relier = null; majAide(); redessiner(); } else if (a === 'reunirFin') terminerReunir(); else if (a === 'reunirStop') quitterReunir(); else if (a === 'cotes') boutonCotes(); else if (a === 'cotesAutre') autreCoteCotes(); else if (a === 'cotesDeux') deuxPointsCotes(); else if (a === 'cotesStop') abandonnerCotes(); else if (a === 'ouEst' || a === 'ouEstTout' || a === 'ouEstFermer') clicOuEst(a, b); });
+  /* barre « Où est la parcelle … ? » (m182) : une pastille cadre le plan sur son endroit ; « Tout le plan » : la vue d'Ajuster, barre gardée */
+  function clicOuEst(a, b){
+    if (!S.ouEst) return;
+    if (a === 'ouEst'){ var i = +b.dataset.i, c = S.ouEst.r.candidats[i]; if (!c) return; cadrerSur({cadre: c.cadre, marques: [{x: c.x, y: c.y}]}); S.ouEst.choisi = i; }
+    else if (a === 'ouEstTout'){ ajusterVue(); S.ouEst.choisi = -1; }
+    else S.ouEst = null;
+    majAide();
+  }
   R.querySelector('.vc-outils').addEventListener('click', function(ev){
     var b = ev.target.closest('.vc-o'); if (!b) return;
     if (b.dataset.outil === 'main'){ choisirOutil({k: 'main'}); return; }
@@ -6974,6 +7195,33 @@ function editeur(racine, opts){
       S.vue.rot = S.doc.rot || 0; S.vue.cx = c.x; S.vue.cy = c.y; S.vue.s = clamp(Math.min((S.vue.w - 160) / (2 * hw), (S.vue.h - 160) / (2 * hh)), .02, 2000); }
     else if (S.fond){ var o = offFond(S.fond), d = S.fond.bboxDense; S.vue.ajuster([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], 40); }
     else { S.vue.cx = 0; S.vue.cy = 0; S.vue.s = 20; }
+    redessiner(); enregistrerVue();
+  }
+  /* Parcelle du dossier (m182), sur un croquis vide : plan cadré sur elle si elle est trouvée sur le fond, sinon la vue d'Ajuster ; à
+     plusieurs endroits, la barre « Où est … ? » ; introuvable, « Chercher sur le plan » prérempli de son numéro. Message sauf sansToast.
+     Rend S.reperage ({etat, raison, msg, ms}) ; n'appelle pas majAide. */
+  function reperage(sansToast){
+    S.ouEst = null; S.chercheInit = null; S.repere = null; clearTimeout(tRepere);
+    var r = reperer(S.fond, S.cible, offFond(S.fond)), m = messageRepere(r);
+    S.reperage = {etat: r.etat, raison: r.raison || '', msg: m.msg, ms: m.ms};
+    if (r.etat === 'trouve') cadrerSur(r); else ajusterVue();
+    if (r.etat === 'doute'){
+      S.ouEst = {r: r, choisi: -1};
+      if (r.candidats.length > 4){
+        var n = {}; r.candidats.forEach(function(c){ n[c.num] = (n[c.num] || 0) + 1; });
+        S.chercheInit = (r.candidats.filter(function(c){ return n[c.num] > 1; })[0] || r.candidats[0]).num;
+      }
+    }
+    else if (r.raison === 'absente' || r.raison === 'sansNumeros') S.chercheInit = r.items[0].num;
+    if (m.msg && !sansToast) toast(m.msg, m.ms);
+    return S.reperage;
+  }
+  /* vue cadrée sur un repérage trouvé ou un endroit ({cadre, marques}) ; ses numéros entourés pendant 3 s */
+  function cadrerSur(z){
+    var v = vueRepere(z, S.vue.w, S.vue.h, S.vue.rot);
+    S.vue.cx = v.cx; S.vue.cy = v.cy; S.vue.s = v.s;
+    S.repere = {marques: z.marques}; clearTimeout(tRepere);
+    tRepere = setTimeout(function(){ S.repere = null; redessiner(); }, 3000);
     redessiner(); enregistrerVue();
   }
 
@@ -7612,6 +7860,8 @@ function editeur(racine, opts){
     var enCours = {}; if (pan.dataset.n === n + (S.sel ? S.sel.id : '')) pcorps.querySelectorAll('input[id], textarea[id]').forEach(function(i){ if (!i.dataset.a && i.value) enCours[i.id] = i.value; });
     pcorps.innerHTML = n === 'fiche' ? ficheHtml(e) : n === 'controles' ? controlesHtml() : n === 'constat' ? constatHtml() : n === 'calques' ? calquesHtml() : n === 'sorties' ? sortiesHtml() : n === 'cotes' ? cotesHtml() : reglagesHtml();
     Object.keys(enCours).forEach(function(id){ var i = document.getElementById(id); if (i && pcorps.contains(i) && !i.value) i.value = enCours[id]; });
+    /* parcelle du dossier introuvable ou à plusieurs endroits (m182) : « Chercher sur le plan » prérempli de son numéro, avec sa liste */
+    if (n === 'calques' && S.chercheInit && S.fond){ var ch = pcorps.querySelector('[data-a="chercher"]'); if (ch){ ch.value = S.chercheInit; chercherSurPlan(ch); } }
     pan.hidden = false; pan.dataset.n = n + (S.sel ? S.sel.id : ''); pan.dataset.id = e ? e.id : ''; pcorps.scrollTop = top; R.classList.add('vc-avecpanneau'); placerBarres();
   }
   function centrerSur(id){
@@ -7987,11 +8237,17 @@ function editeur(racine, opts){
     /* distance à la limite en cours de frappe : « Placer sur le plan » la suit (etatPlacer) */
     var li = ev.target.closest('input[data-k="limDist"]'); if (li){ var eL = pan.dataset.id ? el(pan.dataset.id) : null; if (eL) etatPlacer(eL, li.value); return; }
     var b = ev.target.closest('[data-a="chercher"]'); if (!b || !S.fond) return;
+    /* une frappe oublie le préremplissage (m182) */
+    S.chercheInit = null; chercherSurPlan(b);
+  });
+  /* « Chercher sur le plan » (panneau Fond) : jusqu'à 12 textes du fond ; un nombre se cherche comme un mot entier. Sorti du gestionnaire
+     de frappe par m182, pour le préremplissage. */
+  function chercherSurPlan(b){
     var q = norm(b.value).trim(), out = pcorps.querySelector('.vc-res'), off = offFond(S.fond); if (!out) return;
     if (!q){ out.innerHTML = ''; return; }
     var res = S.fond.T.filter(function(t){ var n = norm(t.t).replace(/\s+/g, ' '); return /^\d+$/.test(q) ? n.split(/[^a-z0-9]+/).indexOf(q) >= 0 : n.indexOf(q) >= 0; }).slice(0, 12);
     out.innerHTML = res.length ? res.map(function(t){ var st = S.fond.calques[t.c].style; return '<button type="button" class="vc-chip" data-a="resultat" data-x="' + (t.x + off.x) + '" data-y="' + (t.y + off.y) + '">' + esc(t.t) + ' <small>' + (st === 'parcelletex' ? 'parcelle' : st === 'numvoie' ? 'n° de voirie' : st === 'voie' ? 'voie' : 'texte') + '</small></button>'; }).join('') : '<p class="vc-muet">Aucun texte trouvé.</p>';
-  });
+  }
   function chargerFichier(f, type){
     if (!opts.chargerFond){ toast('Chargement indisponible'); return; }
     toast('Lecture de « ' + f.name + ' »…', 8000);
@@ -8013,10 +8269,17 @@ function editeur(racine, opts){
       if (type === 'reseau'){ S.reseau = fo; S.doc.reseauId = fo.id; }
       else { S.fond = fo; S.doc.fondId = fo.id; }
       caler(fo);
-      changement(); if (type !== 'reseau' && !S.doc.el.length) ajusterVue();
+      /* croquis vide : plan cadré sur la parcelle du dossier (m182), sinon la vue d'Ajuster */
+      changement(); var rep = null; if (type !== 'reseau' && !S.doc.el.length){ if (S.cible) rep = reperage(true); else ajusterVue(); majAide(); }
+      /* panneau Fond ouvert (le fond s'y charge) : reconstruit après le repérage, que changement() précède ; « Chercher sur le plan » y est
+         prérempli (introuvable, aucun n° reconnu, plus de 4 endroits) ou vidé (S.chercheInit) */
+      if (rep && S.panneau === 'calques') majPanneau();
       var ign = Object.keys(fo.stats.ignores || {}).filter(function(k){ return !/^(POINT|VIEWPORT|ATTDEF|SEQEND)$/.test(k); });
-      toast((type === 'reseau' ? 'Réseaux chargés : ' : 'Fond chargé : ') + fo.stats.lignes + ' traits, ' + fo.stats.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + (recale ? ' ; croquis recalé (' + recale + ')' : '')
-        + (horsPlan ? '. Attention : ce plan ne couvre pas le croquis (aucun système de coordonnées ne l\'y ramène) ; vérifiez qu\'il s\'agit du bon plan.' : ''), recale || horsPlan ? 9000 : 5000);
+      var msgFond = (type === 'reseau' ? 'Réseaux chargés : ' : 'Fond chargé : ') + fo.stats.lignes + ' traits, ' + fo.stats.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + (recale ? ' ; croquis recalé (' + recale + ')' : '')
+        + (horsPlan ? '. Attention : ce plan ne couvre pas le croquis (aucun système de coordonnées ne l\'y ramène) ; vérifiez qu\'il s\'agit du bon plan.' : '');
+      /* message du repérage à la suite (m182) */
+      if (rep && rep.msg) toast(msgFond + (/\.$/.test(msgFond) ? ' ' : '. ') + rep.msg, 9000);
+      else toast(msgFond, recale || horsPlan ? 9000 : 5000);
     }).catch(function(err){ toast('Chargement impossible : ' + (err && err.message ? err.message : err), 7000); });
   }
   /* Calage : un croquis sans origine prend celle du fond ; s'il contient déjà des objets, il est posé au centre du fond */
@@ -9099,6 +9362,8 @@ function editeur(racine, opts){
     S.placer = null; S.cotes = null; S.reunir = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
     S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
+    /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés */
+    S.cible = o.cible ? {refCad: String(o.cible.refCad == null ? '' : o.cible.refCad)} : null; S.reperage = null; S.repere = null; S.ouEst = null; S.chercheInit = null; clearTimeout(tRepere);
     /* aperçu du plan fermé (m168) */
     fermerApercu();
     /* palette d'accrochage fermée, appuis avalés oubliés (m111) */
@@ -9114,7 +9379,8 @@ function editeur(racine, opts){
     var loin = [S.fond, S.reseau].filter(function(f){ return f && !decalageFond(f, doc); });
     if (loin.length){ if (loin.indexOf(S.fond) >= 0) S.fond = null; if (loin.indexOf(S.reseau) >= 0) S.reseau = null; setTimeout(function(){ toast('Fond de plan incohérent avec le croquis (trop éloigné) : il n\'est pas affiché.', 6000); }, 0); }
     analyse(); synchroniser(); redim();
-    if (doc.vue && isFinite(doc.vue.s)){ S.vue.cx = doc.vue.cx; S.vue.cy = doc.vue.cy; S.vue.s = doc.vue.s; } else ajusterVue();
+    /* vue enregistrée gardée ; croquis vide sur un fond, avec une référence cadastrale : plan cadré sur la parcelle (m182) */
+    if (doc.vue && isFinite(doc.vue.s)){ S.vue.cx = doc.vue.cx; S.vue.cy = doc.vue.cy; S.vue.s = doc.vue.s; } else if (S.fond && S.cible && !doc.el.length) reperage(); else ajusterVue();
     choisirOutil({k: 'main'}); majBarre(); majPanneau(); majAides(true); redessiner();
   }
   return {ouvrir: ouvrir, etat: S, redessiner: redessiner, redim: redim, doc: function(){ return S.doc; }, choisirOutil: choisirOutil, toast: toast, enregistrer: enregistrer,
