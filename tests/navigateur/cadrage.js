@@ -38,17 +38,42 @@
 //      sur lui ; « AB 104, 105 » : « 104 » puis « 105 » ; « 12 rue Fictive » : « Aucun texte trouvé. » ; « 106 », « rue », « e » : les
 //      pastilles du filtre d'avant m183, calculé dans la page ;
 // n15 (m183) : fond rechargé par le panneau Fond dans un croquis commencé : « Chercher » prérempli « 999 » vidé, barre « Où est la
-//      parcelle AB 106 ? » effacée, aucun message de repérage ;
+//      parcelle AB 106 ? » effacée, aucun message de repérage (m184 : le plan, déjà dans l'étude, joint l'avis « Ce plan est déjà dans
+//      l'étude : il est réutilisé. » au message du fond chargé ; il venait seul, 5,2 s plus tard) ;
 // n16 (m183) : cinq « 106 », aucune voie : « Textes reconnus : 5 n° de parcelle, 0 n° de voirie, 0 nom de voie », en gris ; barre de
 //      renvoi : « Retirer » puis « Annuler » : fond et barre gardés ; « Retirer » confirmé : fond retiré, barre effacée, « Chercher »
 //      plus prérempli ; puis un fond à une parcelle, un n° de voirie et une voie, chargé par le panneau Fond : « Textes reconnus : 1 n°
 //      de parcelle, 1 n° de voirie, 1 nom de voie », ligne « Dossier » gardée.
-// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n16 passent avant n10).
+// n17 (m184) : choix du fond d'un croquis neuf : dossier sans référence, fonds de l'étude par date, sans mention ; « AB 106 » : le fond
+//      qui la contient (le plus ancien) en tête, « · contient la parcelle AB 106 » en vert (couleur calculée de var(--ok)) et en gras ;
+//      un fond où la 106 est à deux endroits, en deuxième, « · parcelle AB 106 à plusieurs endroits » en gris ; le fond en tête choisi
+//      ouvre le croquis sur lui ;
+// n18 (m184) : croquis commencé « Sans fond » (deux regards), calé par le fond chargé dans le panneau Fond : « AB 106 », croquis
+//      tourné : centre du cadre de la parcelle + décalage du fond = centre du dessin (à 1e-6 m), message « … Le croquis n'était pas
+//      calé : il est posé sur la parcelle AB 106. » ; « AB 999 », deux « 106 » : centre du plan, « … posé au centre du plan. » ;
+//      « AB 106, AB 999 » : la 106 seule, « … posé sur la parcelle AB 106. » ; « AB 104, AB 105 » : centre de la boîte des deux
+//      cadres, « … posé sur les parcelles AB 104 et AB 105. » ; une 106 sans contour fermé : sa marque ; la démonstration chargée en
+//      réseaux : centre du plan, jamais la parcelle ; le message encore affiché après 5,4 s (il était remplacé aussitôt par « Fond
+//      chargé… » ou « Réseaux chargés… ») ; croquis déjà calé : origine gardée, le message du fond seul, éteint à 5,4 s (5 s : rien
+//      de joint) ;
+// n19 (m184) : avis de l'hôte joints au message du fond chargé, encore affiché après 5,4 s : dossier n° 2 (un seul fond dans l'étude,
+//      avec sa mention), la démonstration déjà dans l'étude chargée dans son croquis vide : « … Ce plan est déjà dans l'étude : il est
+//      réutilisé. Plan centré sur la parcelle AB 106 », aucun autre message ; réseaux en degrés : « Réseaux chargés : … Réseaux
+//      convertis : WGS84 vers CC49 » ; plan à plus de 10 000 km, déjà dans l'étude : le refus reste, jamais « déjà dans l'étude » ;
+//      croquis commencé « Sans fond », la démonstration déjà dans l'étude : l'avis, puis le message du calage, « … Ce plan est déjà
+//      dans l'étude : il est réutilisé. Le croquis n'était pas calé : il est posé sur la parcelle AB 106. », posé sur la parcelle
+//      (à 1e-6 m).
+// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n19 passent avant n10).
 // Sur a3b9c90 (avant m182) : 6/27 (seules les gardes passent : l'« aucune erreur » de n1, n3, le champ vide de n4, n5, l'« aucun
 // message » de n6 et n10) ; après m182 : 27/27.
 // Sur 52dfdf1 (avant m183) : 32/52 ; échouent n11 (4 sur 4), n12 (5 sur 5), n13 (3 sur 5 : Ajuster de nouveau ; le geste depuis le
 // dossier ; après un zoom), n14 (3 sur 5 : « AB 0104 », son clic, « AB 104, 105 »), n15 (2 sur 2), n16 (3 sur 4 : « Textes reconnus »
 // de cinq « 106 » ; « Retirer » confirmé ; « Textes reconnus » du fond à une voie) ; les gardes passent ; après : 52/52.
+// Sur 65962a6 (avant m184) : 56/78 ; échouent n15 (2 sur 2 : l'avis n'est pas joint), n17 (3 sur 4 : ordre et mentions, fond ouvert ;
+// l'ordre par date sans référence passe), n18 (11 sur 16 : les sept messages, remplacés par « Fond chargé… » ou « Réseaux chargés… »
+// puis éteints à 5 s ; les quatre positions sur une parcelle ; passent les deux « centre du plan », celui des réseaux et les deux
+// contrôles du croquis déjà calé), n19 (6 sur 6 : mention ; avis venus seuls 5,2 s plus tard, après le refus compris ; croquis commencé
+// sans fond : l'avis seul à la fin, croquis posé au centre du plan) ; après : 78/78.
 // Ni capture ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/cadrage.js [-v] [--app=<dossier>]
 'use strict';
@@ -300,6 +325,8 @@ const msgFond = (p, suite) => p.evaluate(suite => {
   return 'Fond chargé : ' + st.lignes + ' traits, ' + st.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + suite;
 }, suite);
 const dernier = m => m.length ? m[m.length - 1].msg : '';
+/* avis de l'hôte joint au message du fond chargé quand le plan est déjà dans l'étude (m184 : il venait seul, 5,2 s plus tard) */
+const DEJA = '. Ce plan est déjà dans l\'étude : il est réutilisé.';
 const nbResultats = html => (String(html).match(/data-a="resultat"/g) || []).length;
 async function fondCharge(){
   const A = await C.ouvrir(), p = A.p;
@@ -559,9 +586,9 @@ async function rechargerFond(){
     await clic(p, '.vc [data-p="calques"]', 400);
     const ch0 = await champ(p);
     await chargerParPanneau(p, await demoDxf(p));
-    const ch1 = await champ(p), m = await msgs(p), att = await msgFond(p, '');
+    const ch1 = await champ(p), m = await msgs(p), att = await msgFond(p, DEJA);
     R.ok(ch0.val === '999' && ch1.val === '' && ch1.html === '' && dernier(m) === att,
-      'n15 : « AB 999 », croquis commencé, « Chercher sur le plan » prérempli « 999 » ; le fond rechargé par le panneau Fond : champ vide, aucun message de repérage (' + J({avant: ch0.val, apres: ch1, msg: dernier(m)}) + ')');
+      'n15 : « AB 999 », croquis commencé, « Chercher sur le plan » prérempli « 999 » ; le fond rechargé par le panneau Fond : champ vide, aucun message de repérage (message du fond, puis l\'avis « déjà dans l\'étude », m184) (' + J({avant: ch0.val, apres: ch1, msg: dernier(m)}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
   A = await C.ouvrir(); p = A.p;
   try {
@@ -572,9 +599,9 @@ async function rechargerFond(){
     const b0 = await barre(p);
     await clic(p, '.vc [data-p="calques"]', 400);
     await chargerParPanneau(p, DOUTE);
-    const b1 = await barre(p), m = await msgs(p), att = await msgFond(p, ''), e = await etat(p, null);
+    const b1 = await barre(p), m = await msgs(p), att = await msgFond(p, DEJA), e = await etat(p, null);
     R.ok(b0.visible && b0.titre === 'Où est la parcelle AB 106 ?' && !b1.visible && !e.ouEst && dernier(m) === att,
-      'n15 : deux « 106 », croquis commencé, barre « Où est la parcelle AB 106 ? » ; le fond rechargé : barre effacée, aucun message de repérage (' + J({avant: b0.titre, apres: b1.visible, msg: dernier(m)}) + ')');
+      'n15 : deux « 106 », croquis commencé, barre « Où est la parcelle AB 106 ? » ; le fond rechargé : barre effacée, aucun message de repérage (message du fond, puis l\'avis « déjà dans l\'étude », m184) (' + J({avant: b0.titre, apres: b1.visible, msg: dernier(m)}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
 }
 
@@ -606,9 +633,268 @@ async function retirerFond(){
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
 }
 
+/* ---------- m184 ---------- */
+/* deux parcelles « 201 » et « 202 », sans la 106 */
+const SANS106 = dxf([parc(0, 0, 20, 30), texte('PARCELLETEX', '201', 8, 15, 2), parc(20, 0, 40, 30), texte('PARCELLETEX', '202', 28, 15, 2)]);
+/* une parcelle à 20 000 km à l'est de la démonstration : le croquis la refuse (plus de 10 000 km) */
+const LOIN = dxf([parc(2e7, 0, 2e7 + 20, 30), texte('PARCELLETEX', '106', 2e7 + 8, 15, 2)]);
+const REFUS = 'Ce plan est à plus de 10 000 km du croquis : il n\'est pas chargé.';
+/* message attendu après le chargement de réseaux : celui de la base (traits, textes, entités non affichées), puis la suite donnée */
+const msgReseaux = (p, suite) => p.evaluate(suite => {
+  const f = window.__vcEd.etat.reseau; if (!f) return '(aucun réseau chargé)';
+  const st = f.stats, ign = Object.keys(st.ignores || {}).filter(k => !/^(POINT|VIEWPORT|ATTDEF|SEQEND)$/.test(k));
+  return 'Réseaux chargés : ' + st.lignes + ' traits, ' + st.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + suite;
+}, suite);
+/* fichier chargé par une entrée de l'éditeur (sel), puis attente d'un message (motif) */
+async function chargerPar(p, sel, nom, contenu, motif){
+  await viderMsgs(p);
+  await p.setInputFiles(sel, {name: nom, mimeType: 'application/octet-stream', buffer: Buffer.from(contenu, 'utf8')});
+  await p.waitForFunction(m => (window.__msgs || []).some(x => new RegExp(m).test(x.msg)), motif, {timeout: 10000}).catch(() => {});
+  await C.pause(p, 400);
+}
+/* message affiché 5,4 s après l'entrée au journal du dernier message qui suit motif (un message de 5 s est alors éteint) */
+async function encoreAffiche(p, motif){
+  const e = (await msgs(p)).filter(x => new RegExp(motif).test(x.msg)).pop();
+  if (!e) return {on: false, texte: null};
+  await p.waitForFunction(t => performance.now() >= t + 5400, e.t, {timeout: 15000, polling: 100});
+  return p.evaluate(() => { const t = document.querySelector('.vc .vc-toast'); return {on: !!t && t.classList.contains('on'), texte: t ? t.textContent : null}; });
+}
+/* croquis neuf sur un fond chargé par l'entrée DXF du choix du fond, puis fermé : vide, il n'est pas enregistré ; le fond reste dans l'étude */
+async function fondAuChoix(p, nom, texteDxf){
+  await p.click('[data-act="vc-ouvrir"]');
+  await p.waitForSelector('#modal-root input[data-m="dxf"]', {state: 'attached', timeout: 8000});
+  await p.setInputFiles('#modal-root input[data-m="dxf"]', {name: nom, mimeType: 'application/octet-stream', buffer: Buffer.from(texteDxf, 'utf8')});
+  await p.waitForSelector('#modal-root .vc', {timeout: 10000});
+  await C.pause(p, 400);
+  await C.fermerCroquis(p);
+}
+/* choix du fond ouvert par « Commencer le croquis » : ses lignes (nom, mention : texte, classes, couleur et graisse calculées, nombre de
+   « small ») ; vert : couleur calculée d'un témoin en var(--ok) */
+async function choix(p){
+  await p.click('[data-act="vc-ouvrir"]');
+  await p.waitForSelector('#modal-root input[data-m="dxf"]', {state: 'attached', timeout: 8000});
+  await C.pause(p, 200);
+  return p.evaluate(() => {
+    const t = document.createElement('span'); t.style.color = 'var(--ok)'; document.body.appendChild(t); const vert = getComputedStyle(t).color; t.remove();
+    return {vert, L: Array.from(document.querySelectorAll('#modal-root .vc-fl')).map(l => {
+      const b = l.querySelector('button[data-m="f"]'), s = b && b.querySelector('span'), m = l.querySelector('small.vc-mention'), cs = m && getComputedStyle(m);
+      return {nom: s && s.firstChild ? s.firstChild.textContent : null, mention: m ? m.textContent : null, classe: m ? m.className : null, couleur: cs ? cs.color : null,
+        graisse: cs ? String(cs.fontWeight) : null, smalls: s ? s.querySelectorAll('small').length : 0};
+    })};
+  });
+}
+async function annulerChoix(p){
+  await p.click('#modal-root .m-foot button[data-mi="0"]');
+  await p.waitForFunction(() => !document.querySelector('#modal-root input[data-m="dxf"]'), null, {timeout: 5000});
+  await C.pause(p, 300);
+}
+const noms = c => J(c.L.map(l => l.nom));
+
+/* n17 : choix du fond d'un croquis neuf : le fond qui contient la parcelle du dossier en tête, avec sa mention */
+async function choixDuFond(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await journal(p);
+    await fondAuChoix(p, 'plan-ancien.dxf', UNE);
+    await fondAuChoix(p, 'plan-recent.dxf', SANS106);
+    const c0 = await choix(p); await annulerChoix(p);
+    R.ok(noms(c0) === J(['plan-recent', 'plan-ancien']) && c0.L.every(l => l.mention === null && l.smalls === 1),
+      'n17 : dossier sans référence : fonds de l\'étude par date (le plus récent d\'abord), aucune mention (' + J(c0.L) + ')');
+    await refDossier(p, 'AB 106');
+    const c1 = await choix(p); await annulerChoix(p);
+    const a = c1.L[0] || {}, b = c1.L[1] || {};
+    R.ok(noms(c1) === J(['plan-ancien', 'plan-recent']) && a.mention === ' · contient la parcelle AB 106' && a.classe === 'vc-mention' && a.couleur === c1.vert && a.graisse === '700'
+      && a.smalls === 2 && b.mention === null && b.smalls === 1,
+      'n17 : dossier « AB 106 » : le fond qui la contient (le plus ancien) en tête, « · contient la parcelle AB 106 » en vert et en gras ; l\'autre sans mention (' + J(c1) + ')');
+    await fondAuChoix(p, 'plan-doute.dxf', DOUTE);
+    const c2 = await choix(p), d = c2.L[1] || {};
+    R.ok(noms(c2) === J(['plan-ancien', 'plan-doute', 'plan-recent']) && d.mention === ' · parcelle AB 106 à plusieurs endroits' && /(^| )muted( |$)/.test(d.classe || '')
+      && /(^| )vc-mention( |$)/.test(d.classe || '') && (c2.L[2] || {}).mention === null,
+      'n17 : un troisième fond, la 106 à deux endroits : en deuxième, « · parcelle AB 106 à plusieurs endroits » en gris ; le fond sans la 106 en dernier (' + J(c2.L) + ')');
+    await p.click('#modal-root button[data-m="f"]');
+    await p.waitForSelector('#modal-root .vc', {timeout: 10000}); await C.pause(p, 500);
+    const o = await p.evaluate(() => { const S = window.__vcEd.etat; return {fond: S.fond ? S.fond.nom : null, rep: S.reperage ? S.reperage.etat : null}; });
+    R.ok(o.fond === 'plan-ancien' && o.rep === 'trouve', 'n17 : le fond en tête choisi : le croquis s\'ouvre sur lui, centré sur la parcelle (' + J(o) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+
+/* n18 : croquis commencé sans fond, calé par le fond chargé dans le panneau Fond : posé sur la parcelle du dossier, sinon au centre du
+   plan ; le message se voit (il était aussitôt remplacé par « Fond chargé… »). Cas ajoutés à la relecture de m184 : une parcelle sur
+   deux trouvée (seule nommée et visée), deux parcelles (pluriel ; boîte de leurs cadres, lus un à un), la 106 sans contour fermé (sa
+   marque), réseaux chargés d'abord (centre de leur plan, bien qu'il porte la 106) ; croquis déjà calé : origine gardée, message seul */
+/* la 106 sans contour fermé (repérage trouvé, cadre null : la marque) ; une parcelle « 201 » fermée, à 200 m */
+const SANSCONTOUR = dxf([texte('PARCELLETEX', '106', 8, 15, 2), parc(200, 0, 220, 30), texte('PARCELLETEX', '201', 208, 15, 2)]);
+const NOMS18 = {demo: 'démonstration', doute: 'la 106 à deux endroits', sansContour: 'la 106 sans contour fermé'};
+/* centre du dessin, comme le calcule le calage */
+const centreDessin = p => p.evaluate(() => { const S = window.__vcEd.etat, VC = window.VCroquis, b = VC.emprisePlan(S.doc); return VC.depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, S.doc.rot || 0); });
+/* plan chargé (le fond, ou les réseaux) : écarts au centre c du dessin, décalage du plan compris, du centre du plan (centre), du point de
+   la parcelle repérée avec ref (parcelle : centre de son cadre, sinon sa marque) et du point lu parcelle par parcelle sur la liste vise
+   (vise : centre de la boîte de leurs cadres, ou de leurs marques) ; distances de ces points au centre du plan (distance, viseLoin) ;
+   repérage de chaque parcelle de vise (etats : 'cadre', 'marque', ou son état) */
+const ecarts = (p, c, ref, vise, reseau) => p.evaluate(([c, ref, vise, reseau]) => {
+  const S = window.__vcEd.etat, VC = window.VCroquis, fo = reseau ? S.reseau : S.fond, off = fo && VC.decalageFond(fo, S.doc);
+  if (!fo || !off) return {err: (reseau ? 'réseaux' : 'fond') + ' ou décalage absent'};
+  const r = VC.reperer(fo, {refCad: ref}, {x: 0, y: 0}), dd = fo.bboxDense, centre = {x: (dd[0] + dd[2]) / 2, y: (dd[1] + dd[3]) / 2};
+  const q = r.etat === 'trouve' ? (r.cadre ? {x: (r.cadre[0] + r.cadre[2]) / 2, y: (r.cadre[1] + r.cadre[3]) / 2} : r.marques[0]) : null;
+  const etats = []; let b = null;
+  vise.forEach(v => {
+    const s = VC.reperer(fo, {refCad: v}, {x: 0, y: 0});
+    etats.push(s.etat === 'trouve' ? (s.cadre ? 'cadre' : 'marque') : s.etat);
+    if (s.etat !== 'trouve') return;
+    const k = s.cadre || [s.marques[0].x, s.marques[0].y, s.marques[0].x, s.marques[0].y];
+    b = b ? [Math.min(b[0], k[0]), Math.min(b[1], k[1]), Math.max(b[2], k[2]), Math.max(b[3], k[3])] : k.slice();
+  });
+  const w = b ? {x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2} : null;
+  const ecart = a => a ? Math.hypot(a.x + off.x - c.x, a.y + off.y - c.y) : null, loin = a => a ? Math.hypot(a.x - centre.x, a.y - centre.y) : null;
+  return {etat: r.etat, parcelle: ecart(q), centre: ecart(centre), distance: loin(q), etats, vise: ecart(w), viseLoin: loin(w)};
+}, [c, ref, vise || [], !!reseau]);
+const auMicron = x => x != null && x <= 1e-6;
+/* point attendu d'un cas de n18, pour le texte du contrôle */
+const vise18 = k => k.reseau ? 'le centre du plan des réseaux (la 106, qu\'ils portent, à plus de 1 m de lui)'
+  : !k.vise ? 'le centre du plan'
+  : k.marque ? 'la marque de la 106, sans cadre (à plus de 1 m du centre du plan)'
+  : k.vise.length > 1 ? 'le centre de la boîte des cadres des parcelles ' + k.vise.join(' et ') + ', lus un à un (à plus de 1 m du centre du plan)'
+  : k.vise[0] !== k.ref ? 'le centre de la parcelle ' + k.vise[0] + ' seule (à plus de 1 m du centre du plan)'
+  : 'le centre de la parcelle (à plus de 1 m du centre du plan)';
+async function calageSurParcelle(){
+  for (const k of [
+    {ref: 'AB 106', plan: 'demo', rot: 0.5, ou: 'sur la parcelle AB 106', vise: ['AB 106']},
+    {ref: 'AB 999', plan: 'demo', ou: 'au centre du plan'},
+    {ref: 'AB 106', plan: 'doute', ou: 'au centre du plan'},
+    {ref: 'AB 106, AB 999', plan: 'demo', ou: 'sur la parcelle AB 106', vise: ['AB 106']},
+    {ref: 'AB 104, AB 105', plan: 'demo', ou: 'sur les parcelles AB 104 et AB 105', vise: ['AB 104', 'AB 105']},
+    {ref: 'AB 106', plan: 'sansContour', ou: 'sur la parcelle AB 106', vise: ['AB 106'], marque: true},
+    {ref: 'AB 106', plan: 'demo', reseau: true, ou: 'au centre du plan'}]){
+    const A = await C.ouvrir(), p = A.p, cas = '« ' + k.ref + ' », ' + NOMS18[k.plan] + (k.reseau ? ' chargée en réseaux' : '') + (k.rot ? ', croquis tourné' : '');
+    try {
+      await C.etudeEtDossier(p, {refCad: k.ref}); await journal(p);
+      await C.ouvrirCroquis(p, {fond: false});
+      await C.injecter(p, {el: [C.P('r1', 'regard', 3, 4), C.P('r2', 'regard', 15, -2)]});
+      if (k.rot) await p.evaluate(r => { const S = window.__vcEd.etat; S.doc.rot = r; S.vue.rot = r; }, k.rot);
+      const c0 = await centreDessin(p);
+      await clic(p, '.vc [data-p="calques"]', 400);
+      const plan = k.plan === 'demo' ? await demoDxf(p) : k.plan === 'doute' ? DOUTE : SANSCONTOUR, debut = k.reseau ? '^Réseaux chargés' : '^Fond chargé';
+      if (k.reseau) await chargerPar(p, '.vc input[data-a="reseauFichier"]', 'reseaux-fictifs.dxf', plan, debut);
+      else await chargerParPanneau(p, plan);
+      const suite = '. Le croquis n\'était pas calé : il est posé ' + k.ou + '.';
+      const att = k.reseau ? await msgReseaux(p, suite) : await msgFond(p, suite), m = await msgs(p), aff = await encoreAffiche(p, debut);
+      R.ok(dernier(m) === att && aff.on && aff.texte === att,
+        'n18 : ' + cas + ', « Sans fond », deux regards, ' + (k.reseau ? 'réseaux chargés' : 'fond chargé') + ' par le panneau Fond : « ' + att + ' », encore affiché après 5,4 s (' + J({msgs: m.map(x => x.msg), apres: aff}) + ')');
+      /* point visé (centre du cadre de la parcelle, ou sa marque, ou centre du plan) + décalage du plan = centre du dessin */
+      const g = await ecarts(p, c0, k.ref, k.vise, k.reseau);
+      const bon = k.vise ? g.etat === 'trouve' && auMicron(g.parcelle) && g.distance > 1 && J(g.etats) === J(k.vise.map(() => k.marque ? 'marque' : 'cadre')) && auMicron(g.vise) && g.viseLoin > 1
+        : k.reseau ? g.etat === 'trouve' && auMicron(g.centre) && g.distance > 1
+        : g.etat !== 'trouve' && auMicron(g.centre);
+      R.ok(bon, 'n18 : ' + cas + ' : ' + vise18(k) + ' tombe sur le centre du dessin, à 1e-6 m près (' + J(g) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+  /* croquis déjà calé (ouvert sur la démonstration), deux regards, puis un plan où figure la 106 chargé par le panneau Fond : origine
+     gardée, message du fond seul (rien de joint), éteint après 5 s comme avant m184 */
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p, {refCad: 'AB 106'}); await journal(p);
+    await C.ouvrirCroquis(p);
+    await C.injecter(p, {el: [C.P('r1', 'regard', 3, 4), C.P('r2', 'regard', 15, -2)]});
+    const lire = () => p.evaluate(() => { const S = window.__vcEd.etat; return {origine: JSON.stringify(S.doc.origine || null), u: S.doc.u, fond: S.fond ? S.fond.id : null}; });
+    const o0 = await lire();
+    await clic(p, '.vc [data-p="calques"]', 400);
+    await chargerParPanneau(p, UNE);
+    const att = await msgFond(p, ''), m = await msgs(p), aff = await encoreAffiche(p, '^Fond chargé'), o1 = await lire();
+    R.ok(dernier(m) === att && !aff.on && aff.texte === att,
+      'n18 : croquis déjà calé (ouvert sur la démonstration), deux regards, un plan où figure la 106 chargé par le panneau Fond : le message du fond seul, « ' + att + ' », éteint après 5,4 s (5 s : rien de joint) (' + J({msgs: m.map(x => x.msg), apres: aff}) + ')');
+    R.ok(o0.origine !== 'null' && o1.origine === o0.origine && o1.u === o0.u && !!o1.fond && o1.fond !== o0.fond,
+      'n18 : croquis déjà calé : son origine est gardée, le nouveau fond chargé (' + J({avant: o0, apres: o1}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+
+/* n19 : avis de l'hôte (plan déjà dans l'étude, réseaux convertis) joints au message du fond chargé, au lieu de le remplacer 5,2 s plus
+   tard ; aucun après un plan refusé ; dans un croquis commencé sans fond, l'avis, puis le message du calage */
+async function avisDeLHote(){
+  let A = await C.ouvrir(), p = A.p;
+  try {
+    /* la démonstration, chargée pour le dossier n° 1 ; puis le dossier n° 2, « AB 106 », sans fond */
+    await C.etudeEtDossier(p); await journal(p);
+    await C.ouvrirCroquis(p); await C.fermerCroquis(p);
+    const vid1 = await p.evaluate(() => window.__VT.S.route.vid);
+    await p.click('[data-act="v-new"] >> visible=true');
+    await p.waitForSelector('#m-adr');
+    await p.waitForFunction(() => !!document.activeElement && document.activeElement.id === 'm-adr', null, {timeout: 5000});
+    await p.fill('#m-adr', '40 rue Fictive'); await p.fill('#m-com', '99000 Ville-Exemple');
+    await p.click('#modal-root button.primary');
+    await p.waitForFunction(v => !!window.__VT.S.route.vid && window.__VT.S.route.vid !== v, vid1, {timeout: 8000});
+    await p.waitForSelector('[data-act="vc-ouvrir"]');
+    await refDossier(p, 'AB 106');
+    const c = await choix(p);
+    R.ok(noms(c) === J(['plan-fictif']) && c.L[0].mention === ' · contient la parcelle AB 106',
+      'n19 : dossier n° 2, « AB 106 » : un seul fond dans l\'étude, la démonstration, avec « · contient la parcelle AB 106 » (' + J(c.L) + ')');
+    await p.click('#modal-root button[data-m="sans"]');
+    await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc()); await C.pause(p, 400);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    await chargerParPanneau(p, await demoDxf(p));
+    const att = await msgFond(p, DEJA + ' Plan centré sur la parcelle AB 106'), m0 = await msgs(p), aff = await encoreAffiche(p, '^Fond chargé'), m = (await msgs(p)).map(x => x.msg);
+    R.ok(dernier(m0) === att && aff.on && aff.texte === att && J(m) === J(['Lecture de « plan-fictif.dxf »…', att]),
+      'n19 : la démonstration, déjà dans l\'étude, chargée par le panneau Fond dans le croquis vide du dossier n° 2 : « ' + att + ' », encore affiché après 5,4 s, aucun autre message (' + J({msgs: m, apres: aff}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  A = await C.ouvrir(); p = A.p;
+  try {
+    await C.etudeEtDossier(p); await journal(p);
+    await C.ouvrirCroquis(p);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    /* réseaux fictifs en degrés : une ligne de 30 m au centre du plan, convertie dans la page depuis le système du fond */
+    const geo = await p.evaluate(() => {
+      const VC = window.VCroquis, f = window.__vcEd.etat.fond, u = f.u || 1, d = f.bboxDense;
+      const X = f.origine.x + (d[0] + d[2]) / 2 / u, Y = f.origine.y + (d[1] + d[3]) / 2 / u, crs = VC.crsDe(X, Y);
+      const pt = (dx, dy) => VC.convertir(X + dx, Y + dy, crs, 'WGS84').slice(0, 2);
+      return {crs, txt: JSON.stringify({type: 'FeatureCollection', features: [{type: 'Feature', properties: {reseau: 'EU'}, geometry: {type: 'LineString', coordinates: [pt(-15, -5), pt(0, 0), pt(15, 5)]}}]})};
+    });
+    await chargerPar(p, '.vc input[data-a="reseauFichier"]', 'reseaux-fictifs.geojson', geo.txt, '^Réseaux chargés');
+    const r = await p.evaluate(() => {
+      const f = window.__vcEd.etat.reseau; if (!f) return {att: '(aucun réseau chargé)'};
+      const st = f.stats, ign = Object.keys(st.ignores || {}).filter(k => !/^(POINT|VIEWPORT|ATTDEF|SEQEND)$/.test(k));
+      return {conversion: f.conversion, att: 'Réseaux chargés : ' + st.lignes + ' traits, ' + st.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + '. Réseaux convertis : ' + f.conversion};
+    });
+    const m = await msgs(p), aff = await encoreAffiche(p, '^Réseaux chargés');
+    R.ok(!!geo.crs && /^WGS84 vers /.test(r.conversion || '') && dernier(m) === r.att && aff.on && aff.texte === r.att,
+      'n19 : réseaux en degrés chargés par le panneau Fond : « ' + r.att + ' », encore affiché après 5,4 s (' + J({crs: geo.crs, msgs: m.map(x => x.msg), apres: aff}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  A = await C.ouvrir(); p = A.p;
+  try {
+    await C.etudeEtDossier(p); await journal(p);
+    await C.ouvrirCroquis(p);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    /* un plan refusé ; rechargé, il est déjà dans l'étude (l'hôte l'a enregistré) et refusé de nouveau */
+    await chargerPar(p, '.vc input[data-a="fondFichier"]', 'plan-loin.dxf', LOIN, '^Ce plan est à plus');
+    const m1 = (await msgs(p)).map(x => x.msg);
+    await chargerPar(p, '.vc input[data-a="fondFichier"]', 'plan-loin.dxf', LOIN, '^Ce plan est à plus');
+    const aff = await encoreAffiche(p, '^Ce plan est à plus'), m2 = (await msgs(p)).map(x => x.msg);
+    const nb = await p.evaluate(async () => (await window.__VT.DB.byIndex('fonds', 'etudeId', window.__VT.S.etude.id)).filter(f => f.nom === 'plan-loin').length);
+    const att = J(['Lecture de « plan-loin.dxf »…', REFUS]);
+    R.ok(J(m1) === att && nb === 1 && aff.on && aff.texte === REFUS && J(m2) === att,
+      'n19 : plan à plus de 10 000 km, déjà dans l\'étude, refusé : après 5,4 s, toujours « ' + REFUS + ' », jamais « Ce plan est déjà dans l\'étude » (' + J({premier: m1, second: m2, apres: aff, fonds: nb}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  A = await C.ouvrir(); p = A.p;
+  try {
+    /* croquis commencé « Sans fond » du dossier « AB 106 », la démonstration déjà dans l'étude (chargée à une première ouverture du
+       croquis, resté vide, donc pas enregistré) : l'avis de l'hôte, puis le message du calage (relecture de m184) */
+    await C.etudeEtDossier(p, {refCad: 'AB 106'}); await journal(p);
+    await C.ouvrirCroquis(p); await C.fermerCroquis(p);
+    await C.ouvrirCroquis(p, {fond: false});
+    await C.injecter(p, {el: [C.P('r1', 'regard', 3, 4), C.P('r2', 'regard', 15, -2)]});
+    const c0 = await centreDessin(p);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    await chargerParPanneau(p, await demoDxf(p));
+    const att = await msgFond(p, DEJA + ' Le croquis n\'était pas calé : il est posé sur la parcelle AB 106.'), m0 = await msgs(p), aff = await encoreAffiche(p, '^Fond chargé'), m = (await msgs(p)).map(x => x.msg);
+    R.ok(dernier(m0) === att && aff.on && aff.texte === att && J(m) === J(['Lecture de « plan-fictif.dxf »…', att]),
+      'n19 : croquis commencé « Sans fond », dossier « AB 106 », la démonstration déjà dans l\'étude chargée par le panneau Fond : l\'avis, puis le message du calage, « ' + att + ' », encore affiché après 5,4 s, aucun autre message (' + J({msgs: m, apres: aff}) + ')');
+    const g = await ecarts(p, c0, 'AB 106', ['AB 106']);
+    R.ok(g.etat === 'trouve' && J(g.etats) === J(['cadre']) && auMicron(g.parcelle) && auMicron(g.vise) && g.distance > 1,
+      'n19 : ce croquis est posé sur la parcelle : le centre de son cadre, plus le décalage du fond, tombe sur le centre du dessin, à 1e-6 m près (' + J(g) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+
 (async () => {
   for (const f of [premiereOuverture, constatAutre, absente, sansReference, doute, cinqEndroits, fondCharge, fondChargeIntrouvable, fondRemplace, constatSigne,
-    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond]){
+    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.ok(!erreursToutes.length, 'n10 : aucune erreur dans la console, toutes sections comprises (' + erreursToutes.slice(0, 3).join(' | ') + ')');

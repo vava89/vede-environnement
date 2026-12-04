@@ -945,13 +945,18 @@ function vueRepere(z, w, h, rot){
   v.ajuster([c[0] - 8, c[1] - 8, c[2] + 8, c[3] + 8], 40);
   return v.s < 8 ? {cx: m.x, cy: m.y, s: 8} : {cx: v.cx, cy: v.cy, s: Math.min(v.s, 60)};
 }
+/* Parcelles trouvées d'un repérage 'trouve' : ses items moins ses manquants (même section, même numéro) */
+function parcellesTrouvees(r){
+  var items = r && Array.isArray(r.items) ? r.items : [], manq = r && Array.isArray(r.manquants) ? r.manquants : [];
+  return items.filter(function(i){ return !manq.some(function(q){ return q.section === i.section && q.num === i.num; }); });
+}
 /* Message d'un repérage : {msg, ms} ; rien pour une référence vide ou un doute (la barre « Où est … ? » parle) */
 function messageRepere(r){
   var PL = 'Fond > Chercher sur le plan', items = r && Array.isArray(r.items) ? r.items : [], plus = items.length > 1;
   if (!r || r.etat === 'doute') return {msg: '', ms: 0};
   if (r.etat === 'trouve'){
     var manq = Array.isArray(r.manquants) ? r.manquants : [];
-    var trouves = items.filter(function(i){ return !manq.some(function(q){ return q.section === i.section && q.num === i.num; }); });
+    var trouves = parcellesTrouvees(r);
     var msg = 'Plan centré sur ' + (trouves.length > 1 ? 'les parcelles ' : 'la parcelle ') + listeRefCad(trouves);
     return manq.length ? {msg: msg + ' ; ' + listeRefCad(manq) + (manq.length > 1 ? ' introuvables' : ' introuvable') + ' sur ce plan', ms: 6000} : {msg: msg, ms: 4000};
   }
@@ -1009,6 +1014,28 @@ VC.vueRepere = vueRepere;
 VC.messageRepere = messageRepere;
 VC.textesReconnus = textesReconnus;
 VC.chercherFond = chercherFond;
+/* Fonds de l'étude classés pour le choix du fond d'un croquis neuf (m184) : d'abord ceux qui contiennent toutes les parcelles du
+   dossier (cible : {refCad}), puis une partie seulement, puis ceux où un n° est à plusieurs endroits, puis les autres (aucune, fond
+   vide, illisible ou absent) ; chaque groupe dans l'ordre reçu. Rend un tableau neuf de {fond, etat ('trouve', 'partiel', 'doute' ou
+   'rien'), mention} : « contient la parcelle AB 106 » (les seules parcelles trouvées), « parcelle AB 106 à plusieurs endroits », ''.
+   Une cible vide ou illisible laisse tout en 'rien', dans l'ordre reçu. Rien n'est modifié. */
+function classerFonds(fonds, cible){
+  var L = Array.isArray(fonds) ? fonds : [], g = {trouve: [], partiel: [], doute: [], rien: []};
+  /* chaque rang, même un trou d'un tableau creux (compté comme un fond absent, en 'rien') : le résultat a la longueur de fonds */
+  for (var k = 0; k < L.length; k++){
+    var f = L[k], r = null, etat = 'rien', mention = '';
+    try { r = reperer(f, cible, {x: 0, y: 0}); } catch(e){ r = null; }
+    if (r && r.etat === 'trouve'){
+      var t = parcellesTrouvees(r);
+      etat = Array.isArray(r.manquants) && r.manquants.length ? 'partiel' : 'trouve';
+      mention = 'contient ' + (t.length > 1 ? 'les parcelles ' : 'la parcelle ') + listeRefCad(t);
+    }
+    else if (r && r.etat === 'doute'){ etat = 'doute'; mention = r.libelle + ' à plusieurs endroits'; }
+    g[etat].push({fond: f, etat: etat, mention: mention});
+  }
+  return g.trouve.concat(g.partiel, g.doute, g.rien);
+}
+VC.classerFonds = classerFonds;
 
 /* ---------- Catalogue : réseaux, méthodes, objets ---------- */
 var RES = {
@@ -8341,7 +8368,11 @@ function editeur(racine, opts){
   function chargerFichier(f, type){
     if (!opts.chargerFond){ toast('Chargement indisponible'); return; }
     toast('Lecture de « ' + f.name + ' »…', 8000);
-    Promise.resolve(opts.chargerFond(f, type)).then(function(fo){
+    /* avis de l'hôte pendant le chargement (plan déjà dans l'étude, réseaux convertis) : joints au message du fond chargé (m184) ; un
+       avis venu après la fin du chargement, ou suivi d'un refus ou d'une erreur, ne s'affiche pas */
+    var avis = [], fini = false;
+    Promise.resolve(opts.chargerFond(f, type, function(t){ if (!fini && t) avis.push(String(t)); })).then(function(fo){
+      fini = true;
       if (!fo) return;
       var ud = S.doc.u || 1, cale = S.doc.origine && (S.doc.origine.x || S.doc.origine.y), recale = '', orig = S.doc.origine, horsPlan = false;
       if (type !== 'reseau' && cale){
@@ -8358,7 +8389,7 @@ function editeur(racine, opts){
       if (recale) S.doc.origine = orig;
       if (type === 'reseau'){ S.reseau = fo; S.doc.reseauId = fo.id; }
       else { S.fond = fo; S.doc.fondId = fo.id; }
-      caler(fo);
+      var cal = caler(fo, type);
       /* fond chargé dans un croquis commencé : le repérage du fond d'avant est oublié (bulle, préremplissage, vue du dossier), avant que
          changement() ne reconstruise le panneau (m183) */
       var commence = type !== 'reseau' && S.doc.el.length > 0; if (commence) oublierDossier();
@@ -8371,21 +8402,34 @@ function editeur(racine, opts){
       var ign = Object.keys(fo.stats.ignores || {}).filter(function(k){ return !/^(POINT|VIEWPORT|ATTDEF|SEQEND)$/.test(k); });
       var msgFond = (type === 'reseau' ? 'Réseaux chargés : ' : 'Fond chargé : ') + fo.stats.lignes + ' traits, ' + fo.stats.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + (recale ? ' ; croquis recalé (' + recale + ')' : '')
         + (horsPlan ? '. Attention : ce plan ne couvre pas le croquis (aucun système de coordonnées ne l\'y ramène) ; vérifiez qu\'il s\'agit du bon plan.' : '');
-      /* message du repérage à la suite (m182) */
-      if (rep && rep.msg) toast(msgFond + (/\.$/.test(msgFond) ? ' ' : '. ') + rep.msg, 9000);
-      else toast(msgFond, recale || horsPlan ? 9000 : 5000);
-    }).catch(function(err){ toast('Chargement impossible : ' + (err && err.message ? err.message : err), 7000); });
+      /* à la suite : les avis de l'hôte, le message du calage (m184), puis celui du repérage (m182) ; 9 s dès qu'une partie est jointe */
+      var parts = avis.concat([cal, rep && rep.msg]).filter(Boolean), msg = msgFond;
+      parts.forEach(function(t){ msg += (/\.$/.test(msg) ? ' ' : '. ') + t; });
+      toast(msg, parts.length || recale || horsPlan ? 9000 : 5000);
+    }).catch(function(err){ fini = true; toast('Chargement impossible : ' + (err && err.message ? err.message : err), 7000); });
   }
-  /* Calage : un croquis sans origine prend celle du fond ; s'il contient déjà des objets, il est posé au centre du fond */
-  function caler(fo){
+  /* Calage : un croquis sans origine prend celle du fond ; s'il contient déjà des objets, il est posé sur la parcelle du dossier quand
+     le fond (pas des réseaux) la contient, sinon au centre du fond (m184). Rend le message du calage ('' sans message), que
+     chargerFichier joint au sien */
+  function caler(fo, type){
     var d = S.doc;
-    if (d.origine && (d.origine.x || d.origine.y)) return;
+    if (d.origine && (d.origine.x || d.origine.y)) return '';
     var b = emprisePlan(d);
     d.u = fo.u || 1;
-    if (!b){ d.origine = {x: fo.origine.x, y: fo.origine.y}; return; }
-    var c = depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, d.rot || 0), dd = fo.bboxDense, cx = (dd[0] + dd[2]) / 2, cy = (dd[1] + dd[3]) / 2;
+    if (!b){ d.origine = {x: fo.origine.x, y: fo.origine.y}; return ''; }
+    var c = depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, d.rot || 0), dd = fo.bboxDense, cx = (dd[0] + dd[2]) / 2, cy = (dd[1] + dd[3]) / 2, sur = '';
+    /* point visé : le centre du cadre de la parcelle trouvée, sinon sa marque */
+    if (type !== 'reseau' && S.cible){
+      try {
+        var r = reperer(fo, S.cible, {x: 0, y: 0});
+        if (r.etat === 'trouve'){
+          var q = r.cadre ? {x: (r.cadre[0] + r.cadre[2]) / 2, y: (r.cadre[1] + r.cadre[3]) / 2} : r.marques[0], t = parcellesTrouvees(r);
+          if (q && isFinite(q.x) && isFinite(q.y)){ cx = q.x; cy = q.y; sur = (t.length > 1 ? 'les parcelles ' : 'la parcelle ') + listeRefCad(t); }
+        }
+      } catch(e){}
+    }
     d.origine = {x: fo.origine.x + (cx - c.x) / d.u, y: fo.origine.y + (cy - c.y) / d.u};
-    toast('Le croquis n\'était pas calé : il est posé au centre du plan.', 5000);
+    return 'Le croquis n\'était pas calé : il est posé ' + (sur ? 'sur ' + sur : 'au centre du plan') + '.';
   }
   function telecharger(blob, nom){
     if (opts.telecharger) return opts.telecharger(blob, nom);

@@ -19,9 +19,16 @@
 //     « parcelle 104 », deux sections ; refusé avec un autre mot, une adresse ou un n° absent) ; au plus 12 ; repli limité aux calques
 //     de n° de parcelle, masqués compris ; n° écrits « 0104 » ou « AB105 » : lus comme reperer les lit (ce qu'il cadre, la même
 //     référence le trouve), « 1040 » ne vaut pas 104 ; valeur ou fond absents ; pureté.
+// j (m184) : VCroquis.classerFonds, fonds de l'étude classés pour le choix du fond d'un croquis neuf : ceux qui contiennent toutes les
+//     parcelles du dossier, puis une partie (mention : les seules parcelles trouvées), puis un n° à plusieurs endroits, puis les autres,
+//     chacun dans l'ordre reçu ; mentions exactes au singulier et au pluriel ; [], tableau creux (même longueur) et non-tableau ; élément nul
+//     ou sans textes ; cible vide, illisible ou absente : ordre reçu, sans mention ; fond dont la lecture lève ; pureté ; temps (quatre fonds
+//     de la taille de celui de f, sous 200 ms). messageRepere passe désormais par la même liste des parcelles trouvées : e1 à e13 le couvrent
+//     (cas trouvés : e1 à e5 et e13), inchangés.
 // Sur a3b9c90 (avant m182) : 0/105, chaque contrôle échoue (fonctions absentes), sans plantage ; après m182 : 105/105.
 // Sur 52dfdf1 (avant m183) : 105/187, h et i échouent (fonctions absentes), sans plantage ; après : 187/187 (avec le repli qui
 // compare des mots entiers, première version de m183 : 178/187, neuf contrôles des n° « 0104 » et « AB105 » échouent).
+// Sur 65962a6 (avant m184) : 187/196, j échoue (fonction absente : « V.classerFonds is not a function »), sans plantage ; après : 196/196.
 // usage : node tests/vm/cadrage.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, rapport} = require('./charger.js');
@@ -450,6 +457,103 @@ function chercher(){
   });
 }
 
+/* ---------- j : fonds de l'étude classés pour le choix du fond d'un croquis neuf (m184) ---------- */
+/* parcelle n : contour de 20 × 30 m au coin (x, y), n° au milieu */
+const parcN = (n, x, y) => parc(x, y, x + 20, y + 30) + num(n, x + 8, y + 15);
+const AB45 = {refCad: 'AB 104, AB 105'}, M45 = 'contient les parcelles AB 104 et AB 105', D45 = 'parcelles AB 104 et AB 105 à plusieurs endroits';
+/* classement lu : [nom du fond, état, mention], les fonds nommés par la table N */
+const lu = (r, N) => Array.isArray(r) ? r.map(c => c && typeof c === 'object' ? [N.has(c.fond) ? N.get(c.fond) : '(autre objet)', c.etat, c.mention] : J(c)) : 'résultat ' + J(r);
+/* grand fond, comme celui de f : 3 000 parcelles fermées, 6 000 textes */
+function grandFond(){
+  const ents = [];
+  for (let j = 0; j < 50; j++) for (let i = 0; i < 60; i++){
+    const x = i * 20, y = j * 30, n = 1 + j * 60 + i;
+    ents.push(parc(x, y, x + 20, y + 30), num(String(n), x + 8, y + 15), texteDxf('TEXTES', 'BAT ' + n, x + 3, y + 5, 1));
+  }
+  return fondFictif(ents);
+}
+function classement(fDoute){
+  const fT = fondFictif([parcN('104', 0, 0), parcN('105', 20, 0)]), fP4 = fondFictif([parcN('104', 0, 0), parcN('201', 20, 0)]), fP5 = fondFictif([parcN('105', 0, 0)]);
+  const fD4 = fondFictif([parcN('104', 0, 0), parcN('104', 0, 400), parcN('105', 20, 0)]), fD5 = fondFictif([parcN('105', 0, 0), parcN('105', 0, 400)]);
+  const fAbs = fondFictif([parcN('201', 0, 0), parcN('202', 20, 0)]), fSansN = fondFictif([parc(0, 0, 20, 30), texteDxf('TEXTES', '104', 8, 15, 2)]);
+  const fVide = {nom: 'vide', T: [], L: [], calques: []}, sansT = {nom: 'sans textes'}, fT6 = fondFictif([parcN('106', 0, 0)]);
+  /* fond dont la lecture des textes lève */
+  const piege = {nom: 'piège'}; Object.defineProperty(piege, 'T', {get(){ throw new Error('lecture impossible'); }, enumerable: true});
+  const N = new Map([[demo, 'démonstration'], [fT, 'les deux'], [fP4, '104 seule'], [fP5, '105 seule'], [fD4, '104 à deux endroits'], [fD5, '105 à deux endroits'],
+    [fAbs, 'aucune'], [fSansN, 'sans n°'], [fVide, 'vide'], [sansT, 'sans textes'], [null, 'null'], [undefined, 'undefined'], [fT6, '106'], [fDoute, '106 à deux endroits'], [piege, 'piège']]);
+  /* témoins : les fonds écrits ici donnent les repérages voulus (reperer, d'avant m184) */
+  const temoins = () => {
+    for (const [f, e, nm] of [[demo, 'trouve', 0], [fT, 'trouve', 0], [fP4, 'trouve', 1], [fP5, 'trouve', 1], [fD4, 'doute'], [fD5, 'doute'], [fAbs, 'rien'], [fSansN, 'rien'], [fVide, 'rien'], [sansT, 'rien']]){
+      const r = V.reperer(f, AB45, O0); if (r.etat !== e || (nm != null && r.manquants.length !== nm)) return 'témoin « ' + N.get(f) + ' » : ' + J([r.etat, r.manquants]);
+    }
+    const p = sur(() => V.reperer(piege, ref106, O0));
+    return typeof p === 'string' && /^exception/.test(p) || 'témoin « piège » : reperer ne lève pas (' + J(p) + ')';
+  };
+  const MELE = [fAbs, fD4, fP4, demo, fSansN, fP5, null, fD5, fT, fVide, sansT];
+  controle('j1 : « AB 104, AB 105 », onze fonds mêlés : ceux qui contiennent les deux, puis une seule, puis une à plusieurs endroits, puis les autres, chacun dans l\'ordre reçu ; '
+    + 'mêmes objets, même longueur, tableau neuf', () => {
+    const t = temoins(); if (t !== true) return t;
+    const r = V.classerFonds(MELE, AB45), att = [demo, fT, fP4, fP5, fD4, fD5, fAbs, fSansN, null, fVide, sansT];
+    return Array.isArray(r) && r !== MELE && r.length === att.length && r.every((c, k) => c && c.fond === att[k]) || 'obtenu ' + J(lu(r, N));
+  });
+  controle('j2 : états et mentions exacts : « ' + M45 + ' » ; partiel : la seule parcelle trouvée ; « ' + D45 + ' » ; \'\' pour les autres (null, sans textes compris) ; trois clés', () => {
+    const r = V.classerFonds(MELE, AB45);
+    const att = [['démonstration', 'trouve', M45], ['les deux', 'trouve', M45], ['104 seule', 'partiel', 'contient la parcelle AB 104'], ['105 seule', 'partiel', 'contient la parcelle AB 105'],
+      ['104 à deux endroits', 'doute', D45], ['105 à deux endroits', 'doute', D45], ['aucune', 'rien', ''], ['sans n°', 'rien', ''], ['null', 'rien', ''], ['vide', 'rien', ''], ['sans textes', 'rien', '']];
+    const cles = Array.isArray(r) && r.every(c => c && J(Object.keys(c).sort()) === J(['etat', 'fond', 'mention']));
+    return cles ? attendu(lu(r, N), att) : 'clés ' + J(Array.isArray(r) ? r.map(c => c && Object.keys(c)) : r);
+  });
+  controle('j3 : « AB 106 » (une parcelle) : « contient la parcelle AB 106 », puis « parcelle AB 106 à plusieurs endroits » ; « 106 » : « contient la parcelle 106 »', () => {
+    const r = V.classerFonds([fAbs, fDoute, fT6, demo, undefined], ref106), r2 = V.classerFonds([fDoute, fT6], {refCad: '106'});
+    const a = attendu(lu(r, N), [['106', 'trouve', 'contient la parcelle AB 106'], ['démonstration', 'trouve', 'contient la parcelle AB 106'], ['106 à deux endroits', 'doute', 'parcelle AB 106 à plusieurs endroits'], ['aucune', 'rien', ''], ['undefined', 'rien', '']]);
+    return a === true ? attendu(lu(r2, N), [['106', 'trouve', 'contient la parcelle 106'], ['106 à deux endroits', 'doute', 'parcelle 106 à plusieurs endroits']]) : a;
+  });
+  controle('j4 : partiel au pluriel : « AB 104, AB 105, AB 999 » : la démonstration « contient les parcelles AB 104 et AB 105 » (999 non nommée), dans l\'ordre reçu', () => {
+    const r = V.classerFonds([fP4, fAbs, demo, fT], {refCad: 'AB 104, AB 105, AB 999'});
+    return attendu(lu(r, N), [['104 seule', 'partiel', 'contient la parcelle AB 104'], ['démonstration', 'partiel', M45], ['les deux', 'partiel', M45], ['aucune', 'rien', '']]);
+  });
+  controle('j5 : [] → [] (tableau neuf) ; tableau creux : même longueur, le trou en « rien » ; non-tableau (undefined, null, objet, texte, nombre, un fond seul, objet à longueur) → []', () => {
+    const v = [], r0 = V.classerFonds(v, AB45);
+    if (!Array.isArray(r0) || r0.length || r0 === v) return '[] : obtenu ' + J(r0) + (r0 === v ? ' (le même tableau)' : '');
+    const creux = [fAbs, , fT], rc = V.classerFonds(creux, AB45);
+    const ac = attendu(lu(rc, N), [['les deux', 'trouve', M45], ['aucune', 'rien', ''], ['undefined', 'rien', '']]); if (ac !== true) return 'tableau creux : ' + ac;
+    for (const x of [undefined, null, {}, 'AB 106', 42, demo, {length: 2, 0: demo, 1: fT}]){
+      const r = V.classerFonds(x, AB45); if (!Array.isArray(r) || r.length) return J(x && x.nom || x) + ' : obtenu ' + J(lu(r, N));
+    }
+    return true;
+  });
+  controle('j6 : cible vide, faite d\'espaces, illisible, sans référence, nulle ou absente : ordre reçu, tous « rien », sans mention', () => {
+    const L = [fAbs, fD4, fP4, demo, null], att = L.map(f => [N.get(f), 'rien', '']);
+    for (const c of [{refCad: ''}, {refCad: '   '}, {refCad: 'voir plan'}, {}, null, undefined]){
+      const r = V.classerFonds(L, c), a = attendu(lu(r, N), att); if (a !== true) return J(c) + ' : ' + a;
+    }
+    const r = V.classerFonds(L); return attendu(lu(r, N), att);
+  });
+  controle('j7 : un fond dont la lecture des textes lève : rangé avec les autres (« rien »), sans lever ; les autres classés', () => {
+    const t = temoins(); if (t !== true) return t;
+    const r = V.classerFonds([piege, fD4, fT, fAbs], AB45);
+    return attendu(lu(r, N), [['les deux', 'trouve', M45], ['104 à deux endroits', 'doute', D45], ['piège', 'rien', ''], ['aucune', 'rien', '']]);
+  });
+  controle('j8 : pureté : ni les fonds (xy compris), ni la liste, ni la cible ne changent', () => {
+    const inst = f => f && f.xy ? instantFond(f) : JSON.stringify(f === undefined ? 'undefined' : f), L = MELE.concat([fDoute, fT6]), c = {refCad: 'AB 104, AB 105, AB 106'};
+    const a = L.map(inst), copie = L.slice(), ac = JSON.stringify(c);
+    const r = V.classerFonds(L, c);
+    if (!Array.isArray(r) || r.length !== L.length) return 'résultat ' + J(lu(r, N));
+    return L.length === copie.length && L.every((f, k) => f === copie[k] && inst(f) === a[k]) && JSON.stringify(c) === ac || 'fond, liste ou cible modifiés';
+  });
+  const G = sur(() => [grandFond(), grandFond(), grandFond(), grandFond()]);
+  controle('j9 : temps : quatre fonds de 3 000 parcelles et 6 000 textes, « AB 1525 » : médiane de 5 appels sous 200 ms (après un appel d\'échauffement), résultat juste', () => {
+    if (typeof G === 'string') return G;
+    V.classerFonds(G, {refCad: 'AB 1525'});
+    const t = [], res = [];
+    for (let k = 0; k < 5; k++){ const t0 = process.hrtime.bigint(); res.push(V.classerFonds(G, {refCad: 'AB 1525'})); t.push(Number(process.hrtime.bigint() - t0) / 1e6); }
+    t.sort((a, b) => a - b);
+    const r = res[0], ok = Array.isArray(r) && r.length === 4 && r.every((c, k) => c.fond === G[k] && c.etat === 'trouve' && c.mention === 'contient la parcelle AB 1525');
+    R.info('j9 : médiane ' + t[2].toFixed(1) + ' ms (5 appels : ' + t.map(x => x.toFixed(1)).join(', ') + ')');
+    return ok && t[2] < 200 || 'médiane ' + t[2].toFixed(1) + ' ms ; résultat ' + J(Array.isArray(r) ? r.map(c => [c.etat, c.mention]) : r);
+  });
+}
+
 (async () => {
   lecture();
   demonstration();
@@ -460,5 +564,6 @@ function chercher(){
   purete(fDoute);
   reconnus();
   chercher();
+  classement(fDoute);
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });

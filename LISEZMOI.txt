@@ -58,11 +58,15 @@ CROQUIS DE TERRAIN (facultatif)
   « Puits » y est non conforme.
 - Dans un dossier : « Commencer le croquis ». Choisissez le fond de plan :
   un plan cadastral DXF déjà chargé dans l'étude, un DXF de la tablette
-  (cadastre.gouv.fr), ou aucun pour l'instant. Le fond reste sur la
+  (cadastre.gouv.fr), ou aucun pour l'instant. Le fond de l'étude qui
+  contient la parcelle du dossier passe en tête de la liste, avec la
+  mention « contient la parcelle AB 106 ». Le fond reste sur la
   tablette et sert à tous les dossiers de l'étude. À la première
   ouverture, le plan se centre sur la parcelle du dossier (référence
   cadastrale du constat, sinon du tableau), quand son numéro figure sur
-  le fond. Quand le dossier a une référence cadastrale, le panneau Fond
+  le fond. Un croquis commencé sans fond est posé sur cette parcelle
+  quand on charge le fond (sinon au centre du plan), avec un message.
+  Quand le dossier a une référence cadastrale, le panneau Fond
   la rappelle avec l'adresse ; si elle se lit, sa puce « Aller au dossier »
   cadre le plan sur la parcelle, même dans un croquis commencé. Le panneau
   compte aussi les textes reconnus du fond. Sur un croquis vide où la
