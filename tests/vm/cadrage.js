@@ -25,10 +25,18 @@
 //     ou sans textes ; cible vide, illisible ou absente : ordre reçu, sans mention ; fond dont la lecture lève ; pureté ; temps (quatre fonds
 //     de la taille de celui de f, sous 200 ms). messageRepere passe désormais par la même liste des parcelles trouvées : e1 à e13 le couvrent
 //     (cas trouvés : e1 à e5 et e13), inchangés.
+// k (m185) : VCroquis.zoneLibre, partie du canevas qu'un panneau ouvert ne cache pas (à droite en paysage, en bas en portrait, à gauche,
+//     en haut) : 160 px au moins dans les deux sens, la plus grande en aire, égalités dans l'ordre au-dessus, au-dessous, à gauche, à droite ;
+//     panneau absent, illisible (valeur non finie, champ en texte ou absent), vide ou retourné, hors du canevas ou ne le touchant que par
+//     un bord, couvrant tout : le canevas entier ; débordement : comme le panneau coupé ; objet neuf, panneau inchangé ; VCroquis.recentrer,
+//     centre qui fait paraître le centre d'une vue au centre de la zone (quatre rotations, quatre zones, à 1e-6 px ; canevas entier : centre
+//     exactement inchangé ; rotation absente : nulle ; ni la vue ni la zone ne changent).
 // Sur a3b9c90 (avant m182) : 0/105, chaque contrôle échoue (fonctions absentes), sans plantage ; après m182 : 105/105.
 // Sur 52dfdf1 (avant m183) : 105/187, h et i échouent (fonctions absentes), sans plantage ; après : 187/187 (avec le repli qui
 // compare des mots entiers, première version de m183 : 178/187, neuf contrôles des n° « 0104 » et « AB105 » échouent).
 // Sur 65962a6 (avant m184) : 187/196, j échoue (fonction absente : « V.classerFonds is not a function »), sans plantage ; après : 196/196.
+// Sur c94c2e1 (avant m185) : 196/213, k échoue (fonctions absentes : « V.zoneLibre is not a function », « V.recentrer is not a function »),
+// sans plantage ; après : 213/213.
 // usage : node tests/vm/cadrage.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, rapport} = require('./charger.js');
@@ -554,6 +562,118 @@ function classement(fDoute){
   });
 }
 
+/* ---------- k (m185) : zone libre du canevas, panneau ouvert ; recentrage d'une vue sur cette zone ---------- */
+function zone(){
+  const T = (w, h) => ({x: 0, y: 0, w, h}), CLES = J(['h', 'w', 'x', 'y']);
+  /* zone rendue exactement (mêmes clés x, y, w, h, mêmes nombres) */
+  const zAtt = (r, att) => !!r && typeof r === 'object' && J(Object.keys(r).sort()) === CLES && egal(r, att) || 'obtenu ' + J(r);
+  /* cas [w, h, p, attendu] : le premier écart est nommé */
+  const lot = cas => {
+    for (const [w, h, p, att] of cas){
+      const r = sur(() => V.zoneLibre(w, h, p)), a = zAtt(r, att);
+      if (a !== true) return w + ' × ' + h + ', p = ' + (typeof p === 'number' && !isFinite(p) ? String(p) : J(p)) + ' : ' + a + ', attendu ' + J(att);
+    }
+    return true;
+  };
+  const P = (x, y, w, h) => ({x, y, w, h}), TOUT = T(1280, 800);
+  controle('k1 : paysage 1280 × 800, panneau Fond à droite {870, 58, 410, 742} : la partie à gauche {0, 0, 870, 800} (la bande du haut, 58 px, '
+    + 'trop basse) ; clés x, y, w, h exactement', () => lot([[1280, 800, P(870, 58, 410, 742), P(0, 0, 870, 800)]]));
+  controle('k2 : portrait, panneau en bas : 800 × 1100, {0, 560, 800, 540} → {0, 0, 800, 560} ; 820 × 1180, {0, 640, 820, 540} → {0, 0, 820, 640}', () =>
+    lot([[800, 1100, P(0, 560, 800, 540), P(0, 0, 800, 560)], [820, 1180, P(0, 640, 820, 540), P(0, 0, 820, 640)]]));
+  controle('k3 : panneau à gauche {0, 0, 300, 800} : la partie à droite {300, 0, 980, 800}', () => lot([[1280, 800, P(0, 0, 300, 800), P(300, 0, 980, 800)]]));
+  controle('k4 : panneau en haut {0, 0, 1280, 300} : la partie au-dessous {0, 300, 1280, 500}', () => lot([[1280, 800, P(0, 0, 1280, 300), P(0, 300, 1280, 500)]]));
+  controle('k5 : p null, absent (appel à deux arguments), undefined, nombre, texte, NaN, booléen : le canevas entier', () => {
+    const r0 = sur(() => V.zoneLibre(1280, 800)), a0 = zAtt(r0, TOUT); if (a0 !== true) return 'appel à deux arguments : ' + a0;
+    const r1 = sur(() => V.zoneLibre(800, 1100)), a1 = zAtt(r1, T(800, 1100)); if (a1 !== true) return 'appel à deux arguments, 800 × 1100 : ' + a1;
+    return lot([null, undefined, 42, 0, 'panneau', '', NaN, true, false].map(p => [1280, 800, p, TOUT]).concat([[800, 1100, null, T(800, 1100)], [800, 1100, 'p', T(800, 1100)]]));
+  });
+  controle('k6 : une valeur non finie (NaN, Infinity, -Infinity) dans chaque champ, un champ en texte (« 870 ») ou absent, objet vide, tableau : le canevas entier', () => {
+    const base = P(870, 58, 410, 742), cas = [];
+    for (const k of ['x', 'y', 'w', 'h']) for (const v of [NaN, Infinity, -Infinity, String(base[k]), undefined, null]){ const p = Object.assign({}, base); p[k] = v; cas.push([1280, 800, p, TOUT]); }
+    const sansH = {x: 870, y: 58, w: 410};
+    return lot(cas.concat([[1280, 800, sansH, TOUT], [1280, 800, {}, TOUT], [1280, 800, [870, 58, 410, 742], TOUT]]));
+  });
+  controle('k7 : largeur ou hauteur nulle ou négative (même « retournée » sur le panneau réel {1280, 58, -410, 742}) : le canevas entier', () =>
+    lot([P(870, 58, 0, 742), P(870, 58, 410, 0), P(870, 58, -410, 742), P(870, 58, 410, -742), P(870, 58, -410, -742), P(1280, 58, -410, 742), P(870, 800, 410, -742)]
+      .map(p => [1280, 800, p, TOUT])));
+  controle('k8 : panneau hors du canevas (à droite, au-dessus, à gauche, au-dessous) ou qui ne le touche que par un bord ou un coin : le canevas entier', () =>
+    lot([P(1300, 0, 400, 800), P(0, -500, 1280, 400), P(-500, 0, 400, 800), P(0, 900, 1280, 200), P(1280, 0, 300, 800), P(0, 800, 1280, 200),
+      P(-300, 0, 300, 800), P(0, -200, 1280, 200), P(-100, -100, 100, 100), P(1280, 800, 100, 100), P(1280, -100, 100, 100)].map(p => [1280, 800, p, TOUT])));
+  controle('k9 : panneau qui couvre tout le canevas ou n\'en laisse qu\'une bande trop étroite : le canevas entier', () =>
+    lot([P(0, 0, 1280, 800), P(-10, -10, 2000, 2000), P(0, 1, 1280, 799), P(1, 0, 1279, 800), P(0, 0, 1121, 800)].map(p => [1280, 800, p, TOUT])));
+  controle('k10 : panneau qui déborde du canevas : même zone que le panneau coupé à la main', () => {
+    for (const [w, h, p, c, att] of [[1280, 800, P(870, -100, 1000, 2000), P(870, 0, 410, 800), P(0, 0, 870, 800)], [800, 1100, P(-50, 560, 900, 700), P(0, 560, 800, 540), P(0, 0, 800, 560)],
+      [1280, 800, P(-100, 0, 400, 800), P(0, 0, 300, 800), P(300, 0, 980, 800)], [1280, 800, P(-20, -30, 1400, 330), P(0, 0, 1280, 300), P(0, 300, 1280, 500)]]){
+      const a = lot([[w, h, p, att], [w, h, c, att]]); if (a !== true) return a;
+    }
+    return true;
+  });
+  controle('k11 : 160 px au moins dans les deux sens : bande du haut 1280 × 150 écartée (la gauche, 200 × 800, plus petite, gardée) ; aucune assez grande ; '
+    + 'exactement 160 gardé ; 159,5 écarté', () =>
+    lot([[1280, 800, P(200, 150, 1080, 650), P(0, 0, 200, 800)], [1280, 800, P(100, 100, 1100, 650), TOUT], [1280, 800, P(160, 0, 1120, 800), P(0, 0, 160, 800)],
+      [1280, 800, P(0, 160, 1280, 640), P(0, 0, 1280, 160)], [1280, 800, P(159.5, 0, 1120.5, 800), TOUT], [1280, 800, P(0, 159.5, 1280, 640.5), TOUT]]));
+  controle('k12 : la plus grande en aire (au-dessous plutôt qu\'au-dessus, à droite plutôt qu\'à gauche) ; égalité : la première dans l\'ordre au-dessus, '
+    + 'au-dessous, à gauche, à droite', () =>
+    lot([[1280, 800, P(300, 0, 200, 800), P(500, 0, 780, 800)], [1280, 800, P(0, 200, 1280, 100), P(0, 300, 1280, 500)],
+      [1000, 1000, P(400, 400, 200, 200), P(0, 0, 1000, 400)], [1000, 1000, P(600, 0, 400, 400), P(0, 400, 1000, 600)], [1000, 1000, P(400, 0, 200, 1000), P(0, 0, 400, 1000)],
+      [1000, 1000, P(0, 500, 500, 500), P(0, 0, 1000, 500)], [1000, 1000, P(0, 0, 500, 500), P(0, 500, 1000, 500)]]));
+  controle('k13 : objet neuf à chaque appel, canevas entier compris (le modifier ne change pas l\'appel suivant) ; p inchangé (coupé ou non, autre clé '
+    + 'gardée), p gelé accepté', () => {
+    const p = {x: 870, y: 58, w: 410, h: 742, autre: 'garde'}, d = P(870, -100, 1000, 2000), ap = J(p), ad = J(d);
+    const a = V.zoneLibre(1280, 800, p), b = V.zoneLibre(1280, 800, p);
+    if (!a || a === b || a === p) return 'même objet rendu deux fois, ou p rendu';
+    a.w = 1; a.x = 99;
+    const c = V.zoneLibre(1280, 800, p); if (!egal(c, P(0, 0, 870, 800))) return 'après modification du résultat : ' + J(c);
+    const t1 = V.zoneLibre(1280, 800, null), t2 = V.zoneLibre(1280, 800, null), t0 = V.zoneLibre(1280, 800, P(0, 0, 1280, 800));
+    if (!t1 || t1 === t2 || t0 === t1) return 'canevas entier : même objet rendu deux fois';
+    t1.w = 3; t0.h = 4;
+    const t3 = V.zoneLibre(1280, 800, null); if (!egal(t3, TOUT)) return 'canevas entier après modification d\'un résultat : ' + J(t3);
+    V.zoneLibre(1280, 800, d);
+    const g = Object.freeze(P(0, 560, 800, 540)), rg = V.zoneLibre(800, 1100, g); if (!egal(rg, P(0, 0, 800, 560))) return 'p gelé : ' + J(rg);
+    const gd = Object.freeze(P(870, -100, 1000, 2000)), rgd = V.zoneLibre(1280, 800, gd); if (!egal(rgd, P(0, 0, 870, 800))) return 'p gelé débordant : ' + J(rgd);
+    return J(p) === ap && J(d) === ad || 'p modifié : ' + J(p) + ' ; ' + J(d);
+  });
+  /* recentrer : le point (v.cx, v.cy) paraît au centre de la zone, même échelle, même rotation */
+  const VV = {cx: 1700123.456, cy: 8200456.789, s: 37.5}, ROTS = [0, .7, -2.5, Math.PI];
+  const ZONES = [[1280, 800, P(0, 0, 870, 800), 'paysage'], [820, 1180, P(0, 0, 820, 640), 'portrait'], [1280, 800, P(300, 0, 980, 800), 'à droite'],
+    [1280, 800, P(0, 300, 1280, 500), 'au-dessous']];
+  const CLC = J(['cx', 'cy']);
+  controle('k14 : recentrer, quatre rotations (0 ; 0,7 ; -2,5 ; π) × zones paysage, portrait, à droite, au-dessous : avec le centre rendu, (v.cx, v.cy) '
+    + 'paraît au centre de la zone à 1e-6 px près (même échelle, même rotation) ; clés cx, cy exactement ; centre différent de celui de v', () => {
+    for (const rot of ROTS) for (const [w, h, z, nom] of ZONES){
+      const v = {cx: VV.cx, cy: VV.cy, s: VV.s, rot, w, h}, r = V.recentrer(v, z);
+      if (!r || J(Object.keys(r).sort()) !== CLC) return nom + ', rot ' + rot + ' : clés ' + J(r && Object.keys(r));
+      const u = new V.Vue(w, h); u.cx = r.cx; u.cy = r.cy; u.s = v.s; u.rot = rot;
+      const e = u.ecran(v.cx, v.cy), zx = z.x + z.w / 2, zy = z.y + z.h / 2;
+      if (!(Math.abs(e.x - zx) <= 1e-6 && Math.abs(e.y - zy) <= 1e-6)) return nom + ', rot ' + rot + ' : (v.cx, v.cy) à l\'écran en ' + J(e) + ', attendu ' + J({x: zx, y: zy});
+      if (r.cx === v.cx && r.cy === v.cy) return nom + ', rot ' + rot + ' : centre inchangé';
+    }
+    return true;
+  });
+  controle('k15 : recentrer sur le canevas entier (tailles paires et impaires, quatre rotations, centre nul ou négatif) : le centre de v exactement (===)', () => {
+    for (const rot of ROTS) for (const [w, h] of [[1280, 800], [1281, 801], [820, 1180], [333, 777]]) for (const [cx, cy] of [[VV.cx, VV.cy], [0, 0], [-12.25, 3.5e-7]]){
+      const v = {cx, cy, s: VV.s, rot, w, h}, r = V.recentrer(v, T(w, h));
+      if (!r || r.cx !== cx || r.cy !== cy) return w + ' × ' + h + ', rot ' + rot + ', centre ' + J([cx, cy]) + ' : obtenu ' + J(r);
+    }
+    return true;
+  });
+  controle('k16 : recentrer, rotation absente ou undefined : comme une rotation nulle, exactement (===)', () => {
+    for (const [w, h, z, nom] of ZONES){
+      const a = V.recentrer({cx: VV.cx, cy: VV.cy, s: VV.s, w, h}, z), b = V.recentrer({cx: VV.cx, cy: VV.cy, s: VV.s, rot: undefined, w, h}, z), c = V.recentrer({cx: VV.cx, cy: VV.cy, s: VV.s, rot: 0, w, h}, z);
+      if (!a || !b || !c || a.cx !== c.cx || a.cy !== c.cy || b.cx !== c.cx || b.cy !== c.cy) return nom + ' : ' + J([a, b, c]);
+    }
+    return true;
+  });
+  controle('k17 : recentrer ne modifie ni v (objet simple ou instance de Vue) ni la zone ; résultat : objet neuf (ni v ni la zone)', () => {
+    const v = {cx: VV.cx, cy: VV.cy, s: VV.s, rot: .7, w: 1280, h: 800}, u = new V.Vue(820, 1180), z = P(0, 0, 870, 800), z2 = P(0, 0, 820, 640);
+    u.cx = VV.cx; u.cy = VV.cy; u.s = VV.s; u.rot = -2.5;
+    const av = J(v), au = J(u), az = J(z), az2 = J(z2);
+    const r = V.recentrer(v, z), r2 = V.recentrer(u, z2), r3 = V.recentrer(v, T(1280, 800));
+    if (!r || !r2 || !r3 || r === v || r === z || r2 === u || r2 === z2 || r3 === v) return 'objet rendu : v, l\'instance ou la zone';
+    return J(v) === av && J(u) === au && J(z) === az && J(z2) === az2 && u instanceof V.Vue || 'v, l\'instance ou la zone modifiés : ' + J([v, u, z, z2]);
+  });
+}
+
 (async () => {
   lecture();
   demonstration();
@@ -565,5 +685,6 @@ function classement(fDoute){
   reconnus();
   chercher();
   classement(fDoute);
+  zone();
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });

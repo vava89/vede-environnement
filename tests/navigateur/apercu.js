@@ -109,6 +109,9 @@
 // du croquis) échoue avant la correction de C1 ; avant celle de M5 (seconde relecture : « Replacer toutes les étiquettes » ôtait cette
 // place, toast court quand elle était seule), q10 et l10 échouent ; sans oterEspacerProjet dans le glissé, q10 échoue. Le test de
 // 39634d3 sur ce code : 128/128.
+// m185 : avant le glissé de q10, le panneau des Réglages est fermé, pour ajuster la vue au dessin sur tout le canevas (panneau ouvert,
+// Ajuster cadre sur la partie qu'il ne cache pas, et le zoom avant, centré sur le canevas, poussait l'étiquette hors du plan : sans ce
+// changement, q10 échoue après m185, « glisser : geste impossible », 138/139 ; il passe sur c94c2e1 avec et sans lui).
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -3545,10 +3548,12 @@ async function espacerProjet(){
          agrandie (« Zoom avant ») jusqu'à une étiquette de L3 d'au moins 90 px de large (à la vue de poserQ, l'écran ne dessine pas les
          étiquettes : moins de 6,5 px de haut) : d'un point de sa boîte (S.zones) à plus de 20 px de ses sommets et à plus de 16 px du
          milieu de son segment (poignées de cibleGlisser : 18 et 14 px), le plus loin d'elles, jusqu'à 30 px à droite et 40 px plus haut,
-         les deux points sur le canevas (pas sous la fiche) */
+         les deux points sur le canevas (pas sous la fiche). m185 : le panneau des Réglages, ouvert par le geste d'avant, est d'abord
+         fermé, pour ajuster la vue sur tout le canevas, comme avant (panneau ouvert, Ajuster cadre sur la partie qu'il ne cache pas, et
+         « Zoom avant », centré sur le canevas, pousserait l'étiquette hors du plan) */
       let q = null;
       const a4 = await geste('glisser', async () => {
-        await p.evaluate(() => { const ed = window.__vcEd; ed.choisirOutil({k: 'main'}); ed.selectionner(null); ed.ajusterVue(); }); await C.pause(p, 200);
+        await p.evaluate(() => { const ed = window.__vcEd; ed.choisirOutil({k: 'main'}); ed.selectionner(null); ed.ouvrirPanneau(null); ed.ajusterVue(); }); await C.pause(p, 200);
         await C.zoomerJusqua(p, () => p.evaluate(() => { const z = window.__vcEd.etat.zones.filter(z => z.type === 'etiq' && z.id === 'L3')[0]; return !!z && z.b[2] - z.b[0] >= 90; }));
         await p.evaluate(() => window.__vcEd.selectionner('L3')); await C.pause(p, 650);
         q = await p.evaluate(() => {

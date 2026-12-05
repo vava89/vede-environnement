@@ -1036,6 +1036,30 @@ function classerFonds(fonds, cible){
   return g.trouve.concat(g.partiel, g.doute, g.rien);
 }
 VC.classerFonds = classerFonds;
+/* Partie d'un canevas de w × h px qu'un panneau p ({x, y, w, h}, px du canevas) ne cache pas (m185) : p coupé au canevas, la plus grande
+   en aire des bandes au-dessus, au-dessous, à gauche et à droite de lui qui ont 160 px au moins dans les deux sens (égalité : la première
+   dans cet ordre). Le canevas entier pour un panneau absent ou illisible (valeur non finie), vide, hors du canevas ou qui ne le touche que
+   par un bord, ou sans bande assez grande. Objet neuf ; p n'est pas modifié. */
+function zoneLibre(w, h, p){
+  var tout = {x: 0, y: 0, w: w, h: h}, m = null;
+  if (!estPt(p) || typeof p.w !== 'number' || typeof p.h !== 'number' || !isFinite(p.w) || !isFinite(p.h) || p.w <= 0 || p.h <= 0) return tout;
+  var x0 = Math.max(0, p.x), y0 = Math.max(0, p.y), x1 = Math.min(w, p.x + p.w), y1 = Math.min(h, p.y + p.h);
+  if (x1 <= x0 || y1 <= y0) return tout;
+  [{x: 0, y: 0, w: w, h: y0}, {x: 0, y: y1, w: w, h: h - y1}, {x: 0, y: 0, w: x0, h: h}, {x: x1, y: 0, w: w - x1, h: h}].forEach(function(c){
+    if (c.w >= 160 && c.h >= 160 && (!m || c.w * c.h > m.w * m.h)) m = c;
+  });
+  return m || tout;
+}
+VC.zoneLibre = zoneLibre;
+/* Centre qui fait paraître le centre de la vue v ({cx, cy, s, rot, w, h} ; rot absent : 0) au centre de la zone ({x, y, w, h}, px), à la
+   même échelle et dans la même rotation (m185) : le point du monde que v montre en (v.w - zx, v.h - zy), (zx, zy) centre de la zone.
+   Zone égale au canevas : le centre de v exactement. Rend {cx, cy} ; ne modifie ni v ni la zone. */
+function recentrer(v, zone){
+  var zx = zone.x + zone.w / 2, zy = zone.y + zone.h / 2;
+  var q = Vue.prototype.monde.call({cx: v.cx, cy: v.cy, s: v.s, rot: v.rot || 0, w: v.w, h: v.h}, v.w - zx, v.h - zy);
+  return {cx: q.x, cy: q.y};
+}
+VC.recentrer = recentrer;
 
 /* ---------- Catalogue : réseaux, méthodes, objets ---------- */
 var RES = {
@@ -7263,12 +7287,33 @@ function editeur(racine, opts){
     var b = ev.target.closest('[data-accr]'); if (!b || b.disabled) return;
     var k = b.dataset.accr; S.aides[k] = !accrocheOn(k); majAides();
   });
+  /* Partie du canevas que le panneau ouvert ne cache pas (m185), lue sur le rectangle du panneau : {x, y, w, h} en px du canevas. null
+     sans panneau ouvert (S.panneau, même si le panneau d'un croquis précédent est encore affiché à l'ouverture), ou quand la zone est tout
+     le canevas (zone trop petite compris) : les cadrages se font alors sur tout le canevas, comme avant. */
+  function zoneVue(){
+    if (!S.panneau || pan.hidden) return null;
+    var r0 = R.getBoundingClientRect(), r = pan.getBoundingClientRect();
+    var z = zoneLibre(S.vue.w, S.vue.h, {x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height});
+    return z.x === 0 && z.y === 0 && z.w === S.vue.w && z.h === S.vue.h ? null : z;
+  }
+  /* vue recentrée sur la zone zo de zoneVue (m185) : ce que le centre du canevas montrait paraît au centre de la zone ; sans zone, rien */
+  function recentrerVue(zo){ if (!zo) return; var q = recentrer(S.vue, zo); S.vue.cx = q.cx; S.vue.cy = q.cy; }
+  /* vue sur la boîte b (mètres), marge de 40 px (m185) : sans zone, S.vue.ajuster comme avant ; avec, Vue.ajuster à la taille de la zone,
+     même rotation, puis recentrée sur elle */
+  function ajusterBoite(b, zo){
+    if (!zo){ S.vue.ajuster(b, 40); return; }
+    var v = new Vue(zo.w, zo.h); v.rot = S.vue.rot || 0; v.ajuster(b, 40);
+    S.vue.cx = v.cx; S.vue.cy = v.cy; S.vue.s = v.s; recentrerVue(zo);
+  }
   function ajusterVue(){
-    var b = emprisePlan(S.doc);
+    /* m185 : panneau ouvert, les mêmes règles à la taille de la partie du canevas qu'il ne cache pas, centrées sur elle. Dessin : marge
+       totale de 160 px dans chaque sens, ou de la moitié de la partie quand elle a moins de 320 px dans ce sens : la boîte du dessin y
+       garde au moins la moitié de la place, et 40 px au moins de chaque côté (avec 160 px, le dessin n'y serait plus qu'un point) */
+    var b = emprisePlan(S.doc), zo = zoneVue(), lw = zo ? zo.w : S.vue.w, lh = zo ? zo.h : S.vue.h, mw = zo ? Math.min(160, lw / 2) : 160, mh = zo ? Math.min(160, lh / 2) : 160;
     if (b){ var c = depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, S.doc.rot || 0), hw = Math.max(8, (b[2] - b[0]) / 2 + 4), hh = Math.max(8, (b[3] - b[1]) / 2 + 4);
-      S.vue.rot = S.doc.rot || 0; S.vue.cx = c.x; S.vue.cy = c.y; S.vue.s = clamp(Math.min((S.vue.w - 160) / (2 * hw), (S.vue.h - 160) / (2 * hh)), .02, 2000); }
-    else if (S.fond){ var o = offFond(S.fond), d = S.fond.bboxDense; S.vue.ajuster([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], 40); }
-    else { S.vue.cx = 0; S.vue.cy = 0; S.vue.s = 20; }
+      S.vue.rot = S.doc.rot || 0; S.vue.cx = c.x; S.vue.cy = c.y; S.vue.s = clamp(Math.min((lw - mw) / (2 * hw), (lh - mh) / (2 * hh)), .02, 2000); recentrerVue(zo); }
+    else if (S.fond){ var o = offFond(S.fond), d = S.fond.bboxDense; ajusterBoite([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], zo); }
+    else { S.vue.cx = 0; S.vue.cy = 0; S.vue.s = 20; recentrerVue(zo); }
     redessiner(); enregistrerVue();
   }
   /* Parcelle du dossier (m182) : plan cadré sur elle si elle est trouvée sur le fond (vue notée dans S.vueDossier, m183) ; sinon, sur un
@@ -7295,8 +7340,9 @@ function editeur(racine, opts){
   }
   /* vue cadrée sur un repérage trouvé ou un endroit ({cadre, marques}) ; ses numéros entourés pendant 3 s */
   function cadrerSur(z){
-    var v = vueRepere(z, S.vue.w, S.vue.h, S.vue.rot);
-    S.vue.cx = v.cx; S.vue.cy = v.cy; S.vue.s = v.s;
+    /* m185 : panneau ouvert, vueRepere à la taille de la partie du canevas qu'il ne cache pas, puis centrée sur elle */
+    var zo = zoneVue(), v = vueRepere(z, zo ? zo.w : S.vue.w, zo ? zo.h : S.vue.h, S.vue.rot);
+    S.vue.cx = v.cx; S.vue.cy = v.cy; S.vue.s = v.s; recentrerVue(zo);
     S.repere = {marques: z.marques}; clearTimeout(tRepere);
     tRepere = setTimeout(function(){ S.repere = null; redessiner(); }, 3000);
     redessiner(); enregistrerVue();
@@ -7305,7 +7351,8 @@ function editeur(racine, opts){
   function vueFond(){
     if (!S.fond){ ajusterVue(); return; }
     var o = offFond(S.fond), d = S.fond.bboxDense;
-    S.vue.ajuster([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], 40);
+    /* m185 : panneau ouvert, sur la partie du canevas qu'il ne cache pas */
+    ajusterBoite([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], zoneVue());
     redessiner(); enregistrerVue();
   }
   /* la vue est-elle celle du dernier cadrage sur la parcelle du dossier ? (à 1e-9 près, en relatif pour l'échelle) */
@@ -8167,7 +8214,8 @@ function editeur(racine, opts){
     }
     if (a === 'apercu'){ ouvrirApercu(); return; }
     if (a === 'pdfEdl' || a === 'pdfAvp' || a === 'dxf' || a === 'json'){ sortie(a); return; }
-    if (a === 'resultat'){ var w = {x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y)}; S.vue.cx = w.x; S.vue.cy = w.y; if (S.vue.s < 30) S.vue.s = 45; redessiner(); enregistrerVue(); return; }
+    /* m185 : le panneau ouvert, le texte au centre de la partie du canevas qu'il ne cache pas ; l'échelle comme avant */
+    if (a === 'resultat'){ var w = {x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y)}, zo = zoneVue(); S.vue.cx = w.x; S.vue.cy = w.y; if (S.vue.s < 30) S.vue.s = 45; recentrerVue(zo); redessiner(); enregistrerVue(); return; }
     if (a === 'dossier'){ allerAuDossier(); return; }
   });
   /* fiche de l'escalier : bornes de ses champs, et toast d'une valeur refusée (hors bornes, négative ou non numérique) */

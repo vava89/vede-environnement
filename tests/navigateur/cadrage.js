@@ -15,28 +15,29 @@
 // n7 : cinq « 106 » : « La parcelle AB 106 figure à 5 endroits du plan : Fond > Chercher sur le plan » et « Fermer » ; « Chercher »
 //      prérempli « 106 », avec la liste d'une frappe (cinq résultats) ;
 // n8 : « Sans fond », puis le fond chargé par le panneau Fond : message « Fond chargé : … textes. Plan centré sur la parcelle AB 106 »,
-//      vue cadrée ;
+//      vue cadrée (m185 : sur la partie du canevas que le panneau, resté ouvert, ne cache pas) ;
 // n8 bis : « AB 999 », « Sans fond », puis le fond chargé par le panneau Fond, resté ouvert : message « Fond chargé : … textes.
-//      Parcelle AB 999 introuvable sur ce plan : Fond > Chercher sur le plan », vue d'ajusterVue ; « Chercher sur le plan » vaut « 999 »
-//      sans rouvrir le panneau, sa liste est celle d'une frappe ;
+//      Parcelle AB 999 introuvable sur ce plan : Fond > Chercher sur le plan », vue d'ajusterVue (m185 : tout le fond sur la partie
+//      libre) ; « Chercher sur le plan » vaut « 999 » sans rouvrir le panneau, sa liste est celle d'une frappe ;
 // n8 ter : cinq « 106 » chargés par le panneau Fond, resté ouvert : barre de renvoi, « Chercher » prérempli « 106 » (cinq résultats)
-//      sans rouvrir le panneau ; puis le fond fictif, où la parcelle est trouvée : plan cadré, champ vidé, barre effacée ;
+//      sans rouvrir le panneau ; puis le fond fictif, où la parcelle est trouvée : plan cadré (m185 : sur la partie libre), champ vidé,
+//      barre effacée ;
 // n9 : constat signé, dossier « AB 106 » : le message du repérage d'abord, l'avis « Constat signé… » ensuite, pas avant 4,25 s (4,3 s,
 //      moins 50 ms de tolérance : les instants des messages sont relevés par un MutationObserver) ;
 // n11 (m183) : panneau Fond, dossier « AB 106 » : ligne « Dossier : 12 rue Fictive · AB 106 », puce « Aller au dossier », ligne grise
 //      « Textes reconnus » (nombres comptés dans la page), dans l'ordre nom du fond, Dossier, puce, Textes reconnus, Afficher, Retirer,
 //      Chercher ; sans référence : ni ligne ni puce, « Textes reconnus » gardé ; « voir plan » : « (référence non reconnue) », sans puce ;
-// n12 (m183) : « Aller au dossier » sur un croquis commencé : parcelle trouvée (regard à 200 m) : vue de vueRepere, cercle, message,
-//      panneau gardé, croquis inchangé, vue enregistrée ; « AB 999 » après une frappe : message, vue inchangée, « Chercher » vaut
-//      « 999 » ; deux « 106 », barre fermée : la barre revient, tout le fond, sans message ; pastille 1 puis « Tout le plan » : tout le
-//      fond, pas l'emprise du croquis ;
+// n12 (m183) : « Aller au dossier » sur un croquis commencé : parcelle trouvée (regard à 200 m) : vue de vueRepere (m185 : sur la
+//      partie libre), cercle, message, panneau gardé, croquis inchangé, vue enregistrée ; « AB 999 » après une frappe : message, vue
+//      inchangée, « Chercher » vaut « 999 » ; deux « 106 », barre fermée : la barre revient, tout le fond (m185 : sur la partie libre),
+//      sans message ; pastille 1 puis « Tout le plan » : tout le fond, pas l'emprise du croquis ;
 // n13 (m183) : bouton Ajuster : croquis vide cadré sur le dossier : tout le plan, sans message ; de nouveau : le dossier (vueRepere,
 //      cercle, message) ; depuis la vue du dossier, après un glissé (échelle gardée) ou un zoom avant (centre gardé) : d'abord le
 //      dossier, avec le message ; puis tout le plan ; après un zoom avant, le dossier ; croquis commencé : la vue d'ed.ajusterVue(),
 //      sans message ;
-// n14 (m183) : « Chercher sur le plan », fond décalé : « AB 0104 » : une pastille « 104 parcelle » au point du texte, qui centre le plan
-//      sur lui ; « AB 104, 105 » : « 104 » puis « 105 » ; « 12 rue Fictive » : « Aucun texte trouvé. » ; « 106 », « rue », « e » : les
-//      pastilles du filtre d'avant m183, calculé dans la page ;
+// n14 (m183) : « Chercher sur le plan », fond décalé : « AB 0104 » : une pastille « 104 parcelle » au point du texte, qui centre le
+//      plan sur lui (m185 : au centre de la partie libre, 45 px/m au-dessous de 30) ; « AB 104, 105 » : « 104 » puis « 105 » ; « 12 rue
+//      Fictive » : « Aucun texte trouvé. » ; « 106 », « rue », « e » : les pastilles du filtre d'avant m183, calculé dans la page ;
 // n15 (m183) : fond rechargé par le panneau Fond dans un croquis commencé : « Chercher » prérempli « 999 » vidé, barre « Où est la
 //      parcelle AB 106 ? » effacée, aucun message de repérage (m184 : le plan, déjà dans l'étude, joint l'avis « Ce plan est déjà dans
 //      l'étude : il est réutilisé. » au message du fond chargé ; il venait seul, 5,2 s plus tard) ;
@@ -63,7 +64,29 @@
 //      croquis commencé « Sans fond », la démonstration déjà dans l'étude : l'avis, puis le message du calage, « … Ce plan est déjà
 //      dans l'étude : il est réutilisé. Le croquis n'était pas calé : il est posé sur la parcelle AB 106. », posé sur la parcelle
 //      (à 1e-6 m).
-// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n19 passent avant n10).
+// n20 à n22 (m185) : panneau ouvert, les cadrages se font sur la partie du canevas qu'il ne cache pas (« partie libre », lue ici sur
+//      les rectangles du canevas et du panneau) : même échelle qu'avant, calculée à la taille de cette partie, centre de la cible au
+//      centre de cette partie (à 1e-6 px) ; panneau fermé : exactement comme avant ;
+// n20 (m185) : paysage 1280 × 800, panneau Fond ouvert à droite, sous la barre du haut (la bande au-dessus de lui, trop basse, ne
+//      compte pas), croquis vide droit, puis tourné d'un demi-radian : sans fond, Ajuster : le point (0, 0) au centre de la partie à
+//      gauche du panneau, 20 px/m, sans message ; fond chargé par le panneau : la parcelle au centre de cette partie, échelle de
+//      vueRepere à sa taille, marque et coins du cadre à 40 px au moins de ses bords ; après un glissé, « Aller au dossier » : la même
+//      vue, message exact ; Ajuster : tout le fond (Vue.ajuster à la taille de la partie), puis le dossier, avec le message ; panneau
+//      refermé, Ajuster : tout le fond, puis le dossier, exactement (===) comme avant m185 ; deux regards dessinés, panneau rouvert,
+//      Ajuster : le centre du dessin au centre de la partie, échelle d'Ajuster ((largeur − 160), (hauteur − 160)) à sa taille ;
+// n21 (m185) : portrait 820 × 1180, panneau Fond ouvert en bas : « Aller au dossier » : la parcelle au centre de la partie au-dessus
+//      du panneau, marque et coins du cadre au-dessus de lui ; après un glissé, Ajuster : le dossier, puis tout le fond ; pastille
+//      « AB 0104 » de « Chercher sur le plan » : le texte au centre, 45 px/m, puis, après un zoom avant, l'échelle gardée ; deux
+//      « 106 » : la pastille 2 de « Où est … ? » cadre ce candidat (vueRepere à la taille de la partie), son cadre au-dessus du
+//      panneau ; « Tout le plan » : tout le fond sur la partie libre, barre gardée ;
+// n22 (m185) : par le parcours de l'application, croquis fermé panneau Fond ouvert, puis rouvert (l'éditeur est gardé : l'ancien
+//      panneau est encore affiché pendant le cadrage d'ouverture) : vue de vueRepere sur tout le canevas (comme n1), panneau fermé.
+// n23 (m185, C1 de sa relecture) : petit écran couché (667 × 375, puis 760 × 540), croquis sans fond, deux regards : panneau fermé,
+//      Ajuster : la vue d'avant m185, exactement (===) ; fiche d'un regard ouverte en bas par un toucher (partie libre de 165 px, puis de
+//      237,6 px de haut), puis un toucher sur le bouton Ajuster : marge d'Ajuster ramenée à la moitié de la partie dans le sens où elle a
+//      moins de 320 px, centre du dessin au centre de la partie (à 1e-6 px), sa boîte (marge de 4 m comprise) en occupe au moins la
+//      moitié, les deux regards dedans, à 40 px au moins de ses bords, sans message.
+// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n23 passent avant n10).
 // Sur a3b9c90 (avant m182) : 6/27 (seules les gardes passent : l'« aucune erreur » de n1, n3, le champ vide de n4, n5, l'« aucun
 // message » de n6 et n10) ; après m182 : 27/27.
 // Sur 52dfdf1 (avant m183) : 32/52 ; échouent n11 (4 sur 4), n12 (5 sur 5), n13 (3 sur 5 : Ajuster de nouveau ; le geste depuis le
@@ -74,6 +97,11 @@
 // puis éteints à 5 s ; les quatre positions sur une parcelle ; passent les deux « centre du plan », celui des réseaux et les deux
 // contrôles du croquis déjà calé), n19 (6 sur 6 : mention ; avis venus seuls 5,2 s plus tard, après le refus compris ; croquis commencé
 // sans fond : l'avis seul à la fin, croquis posé au centre du plan) ; après : 78/78.
+// Sur c94c2e1 (avant m185) : 76/99 ; échouent n8 (1 sur 1), n8 bis (1 sur 2 : la vue), n8 ter (1 sur 2 : la vue du fond fictif), n12
+// (3 sur 5 : « Aller au dossier » ; sa vue enregistrée ; deux « 106 »), n14 (1 sur 5 : la pastille, au centre du canevas), n20 (10 sur
+// 12 : passent les deux contrôles panneau refermé), n21 (4 sur 4), n23 (2 sur 4 : passent les deux contrôles panneau fermé) ; n22 passe
+// (il échoue sur une version qui ne regarde que le panneau affiché, sans S.panneau) ; avant la correction de C1 (marge de 160 px gardée
+// dans la partie libre) : 97/99, échouent les deux contrôles de n23 panneau ouvert (le dessin réduit à un point) ; après : 99/99.
 // Ni capture ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/cadrage.js [-v] [--app=<dossier>]
 'use strict';
@@ -152,6 +180,59 @@ const etat = (p, ref) => p.evaluate(ref => {
 }, ref);
 const memeVue = (a, b) => !!a && !!b && Math.abs(a.cx - b.cx) <= 1e-6 && Math.abs(a.cy - b.cy) <= 1e-6 && Math.abs(a.s - b.s) <= 1e-9 * Math.max(1, b.s);
 const dansCanevas = (q, e) => !!q && q.x >= 0 && q.x <= e.w && q.y >= 0 && q.y <= e.h;
+/* vue et partie du canevas que le panneau ouvert ne cache pas (m185), lue ici sur le rectangle du panneau, sans zoneLibre : panneau à
+   droite, la partie à sa gauche ; en bas, la partie au-dessus ; panneau fermé : zone null (tout le canevas). Pour chaque cible demandée,
+   le point visé et l'échelle attendue, calculés dans la page aux dimensions de la zone (vueRepere, Vue.ajuster, formule d'ajusterVue),
+   et ce point à l'écran par S.vue.ecran : ref (parcelle du dossier, avec ses marques et les coins de son cadre à l'écran), cand (candidat
+   d'un doute de « AB 106 »), fond (tout le fond), dessin (emprise du croquis), pt (un point donné, échelle non calculée) */
+const vueZone = (p, o) => p.evaluate(o => {
+  const S = window.__vcEd.etat, VC = window.VCroquis, v = S.vue, pan = document.querySelector('.vc .vc-panneau'), cv = document.querySelector('.vc .vc-cv');
+  const e = {vue: {cx: v.cx, cy: v.cy, s: v.s, rot: v.rot || 0}, w: v.w, h: v.h, panneau: S.panneau, cache: !pan || pan.hidden, zone: null, cote: null, rect: null};
+  if (pan && !pan.hidden){
+    const r = pan.getBoundingClientRect(), r0 = cv.getBoundingClientRect();
+    e.rect = {x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height};
+    if (r.width < r0.width * .9){ e.cote = 'droite'; e.zone = {x: 0, y: 0, w: e.rect.x, h: v.h}; }
+    else { e.cote = 'bas'; e.zone = {x: 0, y: 0, w: v.w, h: e.rect.y}; }
+  }
+  const z = e.zone || {x: 0, y: 0, w: v.w, h: v.h}, off = VC.decalageFond(S.fond, S.doc) || {x: 0, y: 0};
+  e.centre = {x: z.x + z.w / 2, y: z.y + z.h / 2};
+  const vise = a => ({q: {x: a.cx, y: a.cy}, s: a.s, e: v.ecran(a.cx, a.cy)});
+  const coins = c => [[c[0], c[1]], [c[2], c[1]], [c[0], c[3]], [c[2], c[3]]].map(([x, y]) => v.ecran(x, y));
+  try {
+    if (o.ref){
+      const r = VC.reperer(S.fond, {refCad: o.ref}, off); e.etat = r.etat;
+      if (r.etat === 'trouve'){ e.ref = vise(VC.vueRepere(r, z.w, z.h, v.rot)); e.marques = r.marques.map(m => v.ecran(m.x, m.y)); e.coins = r.cadre ? coins(r.cadre) : []; }
+    }
+    if (o.cand != null){
+      const c = VC.reperer(S.fond, {refCad: 'AB 106'}, off).candidats[o.cand];
+      e.cand = vise(VC.vueRepere({cadre: c.cadre, marques: [{x: c.x, y: c.y}]}, z.w, z.h, v.rot)); e.coinsCand = c.cadre ? coins(c.cadre) : [];
+    }
+    if (o.fond){ const d = S.fond.bboxDense, b = [d[0] + off.x, d[1] + off.y, d[2] + off.x, d[3] + off.y], a = new VC.Vue(z.w, z.h); a.rot = v.rot; a.ajuster(b, 40); e.fond = vise(a); }
+    if (o.dessin){
+      /* marge totale de 160 px dans chaque sens ; panneau ouvert, la moitié de la zone dans un sens où elle a moins de 320 px (C1 de la
+         relecture de m185) ; hw et hh, demi-taille de la boîte du dessin (4 m de marge, 8 m au moins), rendues pour n23 */
+      const b = VC.emprisePlan(S.doc), c = VC.depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, S.doc.rot || 0), hw = Math.max(8, (b[2] - b[0]) / 2 + 4), hh = Math.max(8, (b[3] - b[1]) / 2 + 4);
+      const mw = e.zone ? Math.min(160, z.w / 2) : 160, mh = e.zone ? Math.min(160, z.h / 2) : 160;
+      e.dessin = Object.assign(vise({cx: c.x, cy: c.y, s: Math.min(2000, Math.max(.02, Math.min((z.w - mw) / (2 * hw), (z.h - mh) / (2 * hh))))}), {hw, hh});
+    }
+    if (o.pt) e.pt = {q: o.pt, s: null, e: v.ecran(o.pt.x, o.pt.y)};
+  } catch (x){ e.err = String(x && x.message || x); }
+  return e;
+}, o);
+/* le point visé de la cible k au centre de la zone (à 1e-6 px) ; l'échelle attendue (à 1e-9 près, en relatif) ; les deux */
+const auCentre = (e, k) => !!e[k] && Math.abs(e[k].e.x - e.centre.x) <= 1e-6 && Math.abs(e[k].e.y - e.centre.y) <= 1e-6;
+const echelleAtt = (e, k) => !!e[k] && Math.abs(e.vue.s - e[k].s) <= 1e-9 * e[k].s;
+const bienCadre = (e, k) => auCentre(e, k) && echelleAtt(e, k);
+/* point de l'écran dans la zone, à 40 px au moins de ses bords (la marge d'Ajuster) */
+const dansZone = (e, m) => !!e.zone && !!m && m.x >= e.zone.x + 40 && m.x <= e.zone.x + e.zone.w - 40 && m.y >= e.zone.y + 40 && m.y <= e.zone.y + e.zone.h - 40;
+/* vues de la base sur tout le canevas, calculées dans la page : tout le fond (Vue.ajuster) et la parcelle du dossier (vueRepere) */
+const vuesBase = p => p.evaluate(() => {
+  const S = window.__vcEd.etat, VC = window.VCroquis, v = S.vue, off = VC.decalageFond(S.fond, S.doc) || {x: 0, y: 0}, d = S.fond.bboxDense, pan = document.querySelector('.vc .vc-panneau');
+  const a = new VC.Vue(v.w, v.h); a.rot = v.rot; a.ajuster([d[0] + off.x, d[1] + off.y, d[2] + off.x, d[3] + off.y], 40);
+  const r = VC.vueRepere(VC.reperer(S.fond, S.cible, off), v.w, v.h, v.rot);
+  return {vue: {cx: v.cx, cy: v.cy, s: v.s, rot: v.rot || 0}, fond: {cx: a.cx, cy: a.cy, s: a.s}, dossier: {cx: r.cx, cy: r.cy, s: r.s}, panneau: S.panneau, cache: !pan || pan.hidden};
+});
+const exact = (a, b) => !!a && !!b && a.cx === b.cx && a.cy === b.cy && a.s === b.s;
 /* points orange (#d4650a) sur le cercle de rayon 22 px autour du point q du canevas : 8 points lus dans la page */
 const orange = (p, q) => p.evaluate(q => {
   const cv = document.querySelector('.vc .vc-cv'), d = window.__vcEd.etat.dpr || 1, c = cv.getContext('2d'); let n = 0;
@@ -335,8 +416,10 @@ async function fondCharge(){
     await C.ouvrirCroquis(p, {fond: false}); await journal(p);
     await clic(p, '.vc [data-p="calques"]', 400);
     await chargerParPanneau(p, await demoDxf(p));
-    const e = await etat(p, 'AB 106'), der = dernier(await msgs(p)), att = await msgFond(p, '. Plan centré sur la parcelle AB 106');
-    R.ok(der === att && !!e.rep && e.rep.etat === 'trouve' && memeVue(e.vue, e.attendue), 'n8 : « Sans fond », fond chargé par le panneau Fond : message « ' + att + ' », vue cadrée (' + J({der, rep: e.rep, vue: e.vue, attendue: e.attendue}) + ')');
+    const e = await etat(p, 'AB 106'), z = await vueZone(p, {ref: 'AB 106'}), der = dernier(await msgs(p)), att = await msgFond(p, '. Plan centré sur la parcelle AB 106');
+    /* m185 : le panneau Fond, resté ouvert, cache la droite du canevas : la parcelle est cadrée sur la partie qu'il laisse libre */
+    R.ok(der === att && !!e.rep && e.rep.etat === 'trouve' && !!z.zone && bienCadre(z, 'ref'), 'n8 : « Sans fond », fond chargé par le panneau Fond : message « ' + att + ' », vue cadrée sur la partie '
+      + 'du canevas que le panneau ne cache pas (' + J({der, rep: e.rep, vue: z.vue, zone: z.zone, vise: z.ref, centre: z.centre}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
 }
 /* n8 bis : le panneau Fond, où le fond se charge, est reconstruit après le repérage : « Chercher sur le plan » y est prérempli tout de
@@ -348,8 +431,10 @@ async function fondChargeIntrouvable(){
     await C.ouvrirCroquis(p, {fond: false}); await journal(p);
     await clic(p, '.vc [data-p="calques"]', 400);
     await chargerParPanneau(p, await demoDxf(p));
-    const e = await etat(p, null), der = dernier(await msgs(p)), att = await msgFond(p, '. Parcelle AB 999 introuvable sur ce plan : Fond > Chercher sur le plan');
-    R.ok(der === att && memeVue(e.vue, e.base), 'n8 bis : « AB 999 », fond chargé par le panneau Fond : message « ' + att + ' », vue d\'ajusterVue (' + J({der, vue: e.vue, base: e.base}) + ')');
+    const z = await vueZone(p, {fond: true}), der = dernier(await msgs(p)), att = await msgFond(p, '. Parcelle AB 999 introuvable sur ce plan : Fond > Chercher sur le plan');
+    /* m185 : vue d'ajusterVue (tout le fond) sur la partie du canevas que le panneau ouvert ne cache pas */
+    R.ok(der === att && !!z.zone && bienCadre(z, 'fond'), 'n8 bis : « AB 999 », fond chargé par le panneau Fond : message « ' + att + ' », vue d\'ajusterVue sur la partie du canevas '
+      + 'que le panneau ne cache pas (' + J({der, vue: z.vue, zone: z.zone, vise: z.fond, centre: z.centre}) + ')');
     const ch1 = await champ(p); await frappe(p, '999'); const ch2 = await champ(p);
     R.ok(ch1.val === '999' && ch1.html === ch2.html && !!ch2.html, 'n8 bis : « Chercher sur le plan » vaut « 999 » sans rouvrir le panneau, sa liste est celle d\'une frappe (' + J({ch1, ch2}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
@@ -366,9 +451,10 @@ async function fondRemplace(){
     R.ok(ch1.val === '106' && nbResultats(ch1.html) === 5 && b1.texte === 'La parcelle AB 106 figure à 5 endroits du plan : Fond > Chercher sur le plan',
       'n8 ter : cinq « 106 » chargés par le panneau Fond : barre de renvoi, « Chercher sur le plan » prérempli « 106 » (cinq résultats) sans rouvrir le panneau (' + J({val: ch1.val, n: nbResultats(ch1.html), barre: b1.texte}) + ')');
     await chargerParPanneau(p, await demoDxf(p));
-    const e = await etat(p, 'AB 106'), ch2 = await champ(p), b2 = await barre(p);
-    R.ok(!!e.rep && e.rep.etat === 'trouve' && memeVue(e.vue, e.attendue) && ch2.val === '' && ch2.html === '' && !b2.visible,
-      'n8 ter : puis le fond fictif, où la parcelle est trouvée : plan cadré, champ vidé, barre effacée (' + J({rep: e.rep, vue: e.vue, attendue: e.attendue, ch2, barre: b2.visible}) + ')');
+    const e = await etat(p, 'AB 106'), z = await vueZone(p, {ref: 'AB 106'}), ch2 = await champ(p), b2 = await barre(p);
+    /* m185 : plan cadré sur la partie du canevas que le panneau ouvert ne cache pas */
+    R.ok(!!e.rep && e.rep.etat === 'trouve' && !!z.zone && bienCadre(z, 'ref') && ch2.val === '' && ch2.html === '' && !b2.visible,
+      'n8 ter : puis le fond fictif, où la parcelle est trouvée : plan cadré sur la partie libre du canevas, champ vidé, barre effacée (' + J({rep: e.rep, vue: z.vue, zone: z.zone, vise: z.ref, centre: z.centre, ch2, barre: b2.visible}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
 }
 
@@ -453,13 +539,14 @@ async function allerAuDossier(){
     const v0 = await C.vue(p), d0 = await sansVue(p);
     await clic(p, '.vc [data-p="calques"]', 400); await viderMsgs(p);
     const ok = await clic(p, '.vc [data-a="dossier"]', 400);
-    const e = await etat(p, 'AB 106'), ms = await msgs(p), a = await panneauFond(p), d1 = await sansVue(p);
-    R.ok(ok && memeVue(e.vue, e.attendue) && !memeVue(v0, e.attendue) && e.repere && ms.length === 1 && ms[0].msg === 'Plan centré sur la parcelle AB 106',
-      'n12 : croquis commencé (un regard à 200 m), « Aller au dossier » : vue = vueRepere calculé dans la page, cercle, message exact (' + J({puce: ok, vue: e.vue, attendue: e.attendue, avant: v0, msgs: ms.map(x => x.msg)}) + ')');
+    const e = await etat(p, 'AB 106'), z = await vueZone(p, {ref: 'AB 106'}), ms = await msgs(p), a = await panneauFond(p), d1 = await sansVue(p);
+    /* m185 : le panneau Fond ouvert : vueRepere aux dimensions de la partie du canevas qu'il ne cache pas, la parcelle au centre de cette partie */
+    R.ok(ok && !!z.zone && bienCadre(z, 'ref') && !memeVue(v0, z.vue) && e.repere && ms.length === 1 && ms[0].msg === 'Plan centré sur la parcelle AB 106',
+      'n12 : croquis commencé (un regard à 200 m), « Aller au dossier » : vue = vueRepere calculé dans la page sur la partie libre du canevas, cercle, message exact (' + J({puce: ok, vue: z.vue, zone: z.zone, vise: z.ref, centre: z.centre, avant: v0, msgs: ms.map(x => x.msg)}) + ')');
     await C.pause(p, 800);
     const dv = await p.evaluate(() => window.__vcEd.doc().vue);
-    R.ok(ok && a.panneau === 'calques' && a.chercher && a.dossier === 'Dossier : 12 rue Fictive · AB 106' && J(d0) === J(d1) && memeVue(dv, e.attendue),
-      'n12 : le panneau Fond reste ouvert ; seule la vue change, et elle s\'enregistre (' + J({panneau: a.panneau, chercher: a.chercher, dossier: a.dossier, memeCroquis: J(d0) === J(d1), vueEnregistree: dv, attendue: e.attendue}) + ')');
+    R.ok(ok && a.panneau === 'calques' && a.chercher && a.dossier === 'Dossier : 12 rue Fictive · AB 106' && J(d0) === J(d1) && bienCadre(z, 'ref') && memeVue(dv, z.vue),
+      'n12 : le panneau Fond reste ouvert ; seule la vue change, et elle s\'enregistre (' + J({panneau: a.panneau, chercher: a.chercher, dossier: a.dossier, memeCroquis: J(d0) === J(d1), vueEnregistree: dv, vue: z.vue}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
   A = await C.ouvrir(); p = A.p;
   try {
@@ -486,9 +573,10 @@ async function allerAuDossier(){
     const v0 = await C.vue(p), b0 = await barre(p);
     await clic(p, '.vc [data-p="calques"]', 400); await viderMsgs(p);
     const ok = await clic(p, '.vc [data-a="dossier"]', 400);
-    const e = await etat(p, null), b = await barre(p), ms = await msgs(p);
-    R.ok(ok && !b0.visible && b.visible && b.titre === 'Où est la parcelle AB 106 ?' && b.pastilles.length === 2 && memeVue(e.vue, e.base) && !memeVue(v0, e.base) && !ms.length,
-      'n12 : deux « 106 », croquis commencé, barre fermée : « Aller au dossier » rend la barre « Où est la parcelle AB 106 ? » et montre tout le fond, sans message (' + J({puce: ok, barre: b.titre, n: b.pastilles.length, vue: e.vue, base: e.base, msgs: ms.map(x => x.msg)}) + ')');
+    const z = await vueZone(p, {fond: true}), b = await barre(p), ms = await msgs(p);
+    /* m185 : tout le fond sur la partie du canevas que le panneau ouvert ne cache pas */
+    R.ok(ok && !b0.visible && b.visible && b.titre === 'Où est la parcelle AB 106 ?' && b.pastilles.length === 2 && !!z.zone && bienCadre(z, 'fond') && !memeVue(v0, z.vue) && !ms.length,
+      'n12 : deux « 106 », croquis commencé, barre fermée : « Aller au dossier » rend la barre « Où est la parcelle AB 106 ? » et montre tout le fond sur la partie libre du canevas, sans message (' + J({puce: ok, barre: b.titre, n: b.pastilles.length, vue: z.vue, zone: z.zone, vise: z.fond, centre: z.centre, msgs: ms.map(x => x.msg)}) + ')');
     await clic(p, '.vc [data-p="calques"]', 300);
     await clic(p, '.vc .vc-aide [data-a="ouEst"][data-i="0"]');
     const e1 = await etat(p, null);
@@ -559,10 +647,13 @@ async function chercherReference(){
     const r1 = await pastilles(p), a1 = await pastillesAttendues(p, {nums: ['104']});
     R.ok(r1.length === 1 && J(r1) === J(a1) && r1[0].t === '104 parcelle',
       'n14 : « AB 0104 » : une pastille « 104 parcelle », au point du texte « 104 » du calque des n° de parcelle, fond décalé compris (' + J({r1, a1}) + ')');
+    const s0 = (await C.vue(p)).s;
     await clic(p, '.vc .vc-res [data-a="resultat"]', 300);
-    const v = await C.vue(p);
-    R.ok(r1.length === 1 && Math.abs(v.cx - parseFloat(r1[0].x)) < 1e-9 && Math.abs(v.cy - parseFloat(r1[0].y)) < 1e-9,
-      'n14 : la pastille centre le plan sur ce texte (' + J({vue: v, pastille: r1[0] || null}) + ')');
+    const z = await vueZone(p, {pt: r1.length ? {x: parseFloat(r1[0].x), y: parseFloat(r1[0].y)} : {x: NaN, y: NaN}});
+    /* m185 : le panneau Fond, où est la pastille, reste ouvert : le texte au centre de la partie du canevas qu'il ne cache pas ; l'échelle
+       comme avant (45 px/m au-dessous de 30) */
+    R.ok(r1.length === 1 && !!z.zone && auCentre(z, 'pt') && z.vue.s === (s0 < 30 ? 45 : s0),
+      'n14 : la pastille centre le plan sur ce texte, au centre de la partie libre du canevas (' + J({vue: z.vue, zone: z.zone, ecran: z.pt && z.pt.e, centre: z.centre, s0, pastille: r1[0] || null}) + ')');
     await frappe(p, 'AB 104, 105');
     const r2 = await pastilles(p), a2 = await pastillesAttendues(p, {nums: ['104', '105']});
     R.ok(r2.length === 2 && J(r2) === J(a2), 'n14 : « AB 104, 105 » : « 104 » puis « 105 » (' + J(r2.map(x => x.t)) + ')');
@@ -892,9 +983,163 @@ async function avisDeLHote(){
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
 }
 
+/* ---------- n20 à n22 (m185) : cadrages sur la partie du canevas que le panneau ouvert ne cache pas ---------- */
+const ajusteZone = async (p, o) => { await viderMsgs(p); await clic(p, '.vc [data-a="ajuster"]', 400); return {z: await vueZone(p, o), m: (await msgs(p)).map(x => x.msg)}; };
+const CENTRE106 = ['Plan centré sur la parcelle AB 106'];
+/* n20 : paysage (1280 × 800), panneau Fond ouvert à droite ; croquis vide droit, puis tourné */
+async function zonePaysage(){
+  for (const rot of [0, .5]){
+    const A = await C.ouvrir(), p = A.p, cas = rot ? ', croquis vide tourné de 0,5 rad' : '';
+    try {
+      await C.etudeEtDossier(p, {refCad: 'AB 106'}); await journal(p);
+      await C.ouvrirCroquis(p, {fond: false});
+      if (rot) await p.evaluate(r => { const S = window.__vcEd.etat; S.doc.rot = r; S.vue.rot = r; }, rot);
+      await clic(p, '.vc [data-p="calques"]', 400);
+      /* croquis vide, sans fond (branche « rien » d'ajusterVue) : le point (0, 0) au centre de la partie libre, à 20 px/m */
+      const t0 = await ajusteZone(p, {pt: {x: 0, y: 0}});
+      R.ok(t0.z.panneau === 'calques' && t0.z.cote === 'droite' && !!t0.z.zone && auCentre(t0.z, 'pt') && t0.z.vue.s === 20 && t0.z.vue.rot === rot && !t0.m.length,
+        'n20 : ' + (rot ? 'tourné : ' : '') + 'croquis vide sans fond, panneau Fond ouvert, Ajuster : le point (0, 0) au centre de la partie à gauche du panneau (à 1e-6 px), 20 px/m, sans message ('
+        + J({vue: t0.z.vue, e: t0.z.pt && t0.z.pt.e, centre: t0.z.centre, zone: t0.z.zone, msgs: t0.m}) + ')');
+      await chargerParPanneau(p, await demoDxf(p));
+      const z1 = await vueZone(p, {ref: 'AB 106'});
+      const rect = !!z1.rect && z1.cote === 'droite' && Math.abs(z1.rect.x + z1.rect.w - z1.w) <= 1 && z1.rect.y > 0 && z1.rect.y < 160 && z1.zone.w === z1.rect.x && z1.zone.h === z1.h;
+      R.ok(z1.panneau === 'calques' && rect && z1.vue.rot === rot && z1.etat === 'trouve' && bienCadre(z1, 'ref') && z1.marques.length > 0 && z1.marques.every(m => dansZone(z1, m)) && z1.coins.every(m => dansZone(z1, m)),
+        'n20 : paysage' + cas + ', fond chargé par le panneau Fond, ouvert à droite (la bande au-dessus de lui, trop basse, ne compte pas) : la parcelle AB 106 au centre de la partie à gauche du panneau '
+        + '(à 1e-6 px), échelle de vueRepere à la taille de cette partie, marque et coins du cadre à 40 px au moins de ses bords (' + J({rect: z1.rect, zone: z1.zone, vue: z1.vue, vise: z1.ref, centre: z1.centre, marques: z1.marques, coins: z1.coins, err: z1.err}) + ')');
+      await C.outil(p, {k: 'main'});
+      await C.glisserSourisCv(p, {x: 400, y: 400}, {x: 520, y: 430});
+      const g = await C.vue(p); await viderMsgs(p);
+      const ok = await clic(p, '.vc [data-a="dossier"]', 400);
+      const z2 = await vueZone(p, {ref: 'AB 106'}), m2 = (await msgs(p)).map(x => x.msg);
+      R.ok(ok && !memeVue(g, z1.vue) && memeVue(z2.vue, z1.vue) && bienCadre(z2, 'ref') && z2.panneau === 'calques' && !z2.cache && J(m2) === J(CENTRE106),
+        'n20 : ' + (rot ? 'tourné : ' : '') + 'après un glissé, « Aller au dossier » : la même vue, sur la partie libre ; panneau gardé ; message exact (' + J({glisse: g, vue: z2.vue, premiere: z1.vue, msgs: m2}) + ')');
+      const t1 = await ajusteZone(p, {fond: true}), t2 = await ajusteZone(p, {ref: 'AB 106'});
+      R.ok(!!t1.z.zone && bienCadre(t1.z, 'fond') && !t1.m.length && !!t2.z.zone && bienCadre(t2.z, 'ref') && J(t2.m) === J(CENTRE106) && t2.z.vue.rot === rot,
+        'n20 : ' + (rot ? 'tourné : ' : '') + 'panneau ouvert, Ajuster : tout le fond (Vue.ajuster à la taille de la partie libre), sans message ; de nouveau : le dossier, avec le message (' + J({t1: t1.z.vue, fond: t1.z.fond, m1: t1.m, t2: t2.z.vue, ref: t2.z.ref, m2: t2.m}) + ')');
+      await clic(p, '.vc [data-p="calques"]', 400);
+      const f0 = await vuesBase(p);
+      await clic(p, '.vc [data-a="ajuster"]', 400); const f1 = await vuesBase(p);
+      await clic(p, '.vc [data-a="ajuster"]', 400); const f2 = await vuesBase(p);
+      R.ok(f0.cache && f0.panneau === null && exact(f1.vue, f1.fond) && exact(f2.vue, f2.dossier) && f2.vue.rot === rot,
+        'n20 : ' + (rot ? 'tourné : ' : '') + 'panneau refermé, Ajuster : tout le fond sur tout le canevas, puis le dossier, exactement (===) comme avant m185 (' + J({cache: f0.cache, panneau: f0.panneau, f1, f2}) + ')');
+      /* croquis dessiné (branche dessin d'ajusterVue), panneau Fond rouvert : le centre du dessin au centre de la partie libre, échelle
+         de la formule d'Ajuster ((largeur − 160) et (hauteur − 160)) à la taille de cette partie */
+      await C.injecter(p, {el: [C.P('r1', 'regard', 3, 4), C.P('r2', 'regard', 15, -2)]});
+      await clic(p, '.vc [data-p="calques"]', 400);
+      const t3 = await ajusteZone(p, {dessin: true});
+      R.ok(t3.z.panneau === 'calques' && t3.z.cote === 'droite' && !!t3.z.zone && bienCadre(t3.z, 'dessin') && t3.z.vue.rot === rot && !t3.m.length,
+        'n20 : ' + (rot ? 'tourné : ' : '') + 'deux regards dessinés, panneau Fond ouvert, Ajuster : le centre du dessin au centre de la partie libre (à 1e-6 px), échelle d\'Ajuster à la taille '
+        + 'de cette partie, sans message (' + J({vue: t3.z.vue, dessin: t3.z.dessin, centre: t3.z.centre, zone: t3.z.zone, msgs: t3.m, err: t3.z.err}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
+/* n21 : portrait (820 × 1180), panneau Fond ouvert en bas */
+async function zonePortrait(){
+  const PORTRAIT = {viewport: {width: 820, height: 1180}};
+  let A = await C.ouvrir(PORTRAIT), p = A.p;
+  try {
+    await C.etudeEtDossier(p, {refCad: 'AB 106'}); await journal(p);
+    await C.ouvrirCroquis(p);
+    const z0 = await vueZone(p, {ref: 'AB 106'});
+    await clic(p, '.vc [data-p="calques"]', 400); await viderMsgs(p);
+    const ok = await clic(p, '.vc [data-a="dossier"]', 400);
+    const z1 = await vueZone(p, {ref: 'AB 106'}), m1 = (await msgs(p)).map(x => x.msg);
+    const rect = !!z1.rect && z1.cote === 'bas' && z1.rect.x === 0 && z1.rect.w === z1.w && Math.abs(z1.rect.y + z1.rect.h - z1.h) <= 1 && z1.zone.h === z1.rect.y && z1.zone.w === z1.w;
+    R.ok(ok && z0.cache && !z0.zone && rect && bienCadre(z1, 'ref') && z1.marques.length > 0 && z1.marques.every(m => dansZone(z1, m)) && z1.coins.every(m => dansZone(z1, m)) && J(m1) === J(CENTRE106),
+      'n21 : portrait 820 × 1180, panneau Fond ouvert en bas : « Aller au dossier » : la parcelle au centre de la partie au-dessus du panneau (à 1e-6 px), échelle de vueRepere à sa taille, '
+      + 'marque et coins du cadre au-dessus du panneau, à 40 px au moins des bords ; message exact (' + J({rect: z1.rect, zone: z1.zone, vue: z1.vue, ouverture: z0.vue, vise: z1.ref, centre: z1.centre, marques: z1.marques, coins: z1.coins, msgs: m1, err: z1.err}) + ')');
+    await C.outil(p, {k: 'main'});
+    await C.glisserSourisCv(p, {x: 300, y: 250}, {x: 380, y: 300});
+    const t1 = await ajusteZone(p, {ref: 'AB 106'}), t2 = await ajusteZone(p, {fond: true});
+    R.ok(!!t1.z.zone && bienCadre(t1.z, 'ref') && J(t1.m) === J(CENTRE106) && !!t2.z.zone && bienCadre(t2.z, 'fond') && !t2.m.length,
+      'n21 : après un glissé, Ajuster : le dossier sur la partie libre, avec le message ; de nouveau : tout le fond sur la partie libre, sans message (' + J({t1: t1.z.vue, ref: t1.z.ref, m1: t1.m, t2: t2.z.vue, fond: t2.z.fond, m2: t2.m}) + ')');
+    await frappe(p, 'AB 0104');
+    const r1 = await pastilles(p), s0 = (await C.vue(p)).s, q = r1.length ? {x: parseFloat(r1[0].x), y: parseFloat(r1[0].y)} : {x: NaN, y: NaN};
+    await clic(p, '.vc .vc-res [data-a="resultat"]', 300);
+    const z3 = await vueZone(p, {pt: q});
+    await clic(p, '.vc [data-a="zoomp"]', 300);
+    const s1 = (await C.vue(p)).s;
+    await clic(p, '.vc .vc-res [data-a="resultat"]', 300);
+    const z4 = await vueZone(p, {pt: q});
+    R.ok(r1.length === 1 && s0 < 30 && !!z3.zone && auCentre(z3, 'pt') && z3.vue.s === 45 && s1 > 45 && !!z4.zone && auCentre(z4, 'pt') && z4.vue.s === s1,
+      'n21 : pastille de « Chercher sur le plan » (« AB 0104 ») : le texte au centre de la partie libre, 45 px/m (depuis ' + (s0 && s0.toFixed(2)) + ') ; après un zoom avant, la pastille de nouveau : '
+      + 'au centre, échelle gardée (' + J({pastille: r1[0] || null, z3: z3.vue, e3: z3.pt && z3.pt.e, s1, z4: z4.vue, e4: z4.pt && z4.pt.e, centre: z3.centre}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  A = await C.ouvrir(PORTRAIT); p = A.p;
+  try {
+    await C.etudeEtDossier(p, {refCad: 'AB 106'}); await journal(p);
+    await ouvrirSur(p, DOUTE);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    const b0 = await barre(p);
+    await clic(p, '.vc .vc-aide [data-a="ouEst"][data-i="1"]');
+    const z5 = await vueZone(p, {cand: 1});
+    await clic(p, '.vc .vc-aide [data-a="ouEstTout"]');
+    const z6 = await vueZone(p, {fond: true}), b6 = await barre(p);
+    R.ok(b0.visible && b0.pastilles.length === 2 && !!z5.zone && bienCadre(z5, 'cand') && !!z5.coinsCand && z5.coinsCand.every(m => dansZone(z5, m)) && !!z6.zone && bienCadre(z6, 'fond') && b6.visible,
+      'n21 : deux « 106 », panneau Fond ouvert : la pastille 2 de « Où est … ? » cadre ce candidat au centre de la partie libre (vueRepere à sa taille), son cadre au-dessus du panneau ; '
+      + '« Tout le plan » : tout le fond sur la partie libre, barre gardée (' + J({barre: b0.pastilles.length, z5: z5.vue, cand: z5.cand, coins: z5.coinsCand, z6: z6.vue, fond: z6.fond, centre: z6.centre, err: z5.err || z6.err}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n22 : à l'ouverture d'un croquis, tout le canevas, même si le panneau du croquis précédent est encore affiché (l'éditeur est gardé
+   par l'application entre deux croquis ; le panneau ne se ferme qu'après le cadrage) ; par le parcours de l'application */
+async function zoneOuverture(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p, {refCad: 'AB 106'});
+    await C.ouvrirCroquis(p);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    await C.fermerCroquis(p);
+    const avant = await p.evaluate(() => { const h = window.__VT.VC.hote, pan = h && h.querySelector('.vc-panneau'); return {affiche: !!pan && !pan.hidden, panneau: window.__vcEd.etat.panneau}; });
+    await C.ouvrirCroquis(p);
+    const e = await etat(p, 'AB 106'), z = await vueZone(p, {});
+    R.ok(avant.affiche && avant.panneau === 'calques' && !!e.rep && e.rep.etat === 'trouve' && memeVue(e.vue, e.attendue) && z.cache && z.panneau === null,
+      'n22 : croquis fermé panneau Fond ouvert, puis rouvert : vue de vueRepere sur tout le canevas (comme n1), panneau fermé ensuite (' + J({avant, vue: e.vue, attendue: e.attendue, cache: z.cache, panneau: z.panneau}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n23 (m185, C1 de sa relecture) : petit écran couché, panneau en bas qui ne laisse au-dessus de lui qu'une partie de moins de 320 px de
+   haut ; Ajuster sur un dessin y ramène sa marge à la moitié de la partie (avant cette correction, il gardait 160 px de marge : le
+   dessin n'était plus qu'un point). Gestes réels : toucher d'un regard (sa fiche s'ouvre en bas), toucher du bouton Ajuster. */
+async function toucherBouton(p, sel){
+  const q = await p.evaluate(sel => {
+    const b = document.querySelector(sel); if (!b) return null;
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y);
+    return {x, y, ok: !!e && (e === b || b.contains(e))};
+  }, sel);
+  if (!q || !q.ok) return false;
+  await p.touchscreen.tap(q.x, q.y); await C.pause(p, 400);
+  return true;
+}
+async function zonePetite(){
+  for (const vp of [{width: 667, height: 375}, {width: 760, height: 540}]){
+    const A = await C.ouvrir({viewport: vp}), p = A.p, taille = vp.width + ' × ' + vp.height;
+    try {
+      await C.etudeEtDossier(p, {}); await journal(p);
+      await C.ouvrirCroquis(p, {fond: false});
+      await C.injecter(p, {el: [C.P('r1', 'regard', 3, 4), C.P('r2', 'regard', 15, -2)]});
+      /* panneau fermé : la vue d'avant m185, exactement */
+      const ok0 = await toucherBouton(p, '.vc [data-a="ajuster"]');
+      const f = await vueZone(p, {dessin: true});
+      R.ok(ok0 && f.cache && f.panneau === null && !f.zone && !!f.dessin && f.vue.cx === f.dessin.q.x && f.vue.cy === f.dessin.q.y && f.vue.s === f.dessin.s,
+        'n23 : ' + taille + ', panneau fermé, Ajuster sur deux regards : la vue d\'avant m185 (formule d\'Ajuster sur tout le canevas), exactement (===) ('
+        + J({vue: f.vue, dessin: f.dessin, err: f.err}) + ')');
+      /* fiche d'un regard ouverte en bas par un toucher, puis Ajuster : le dessin au centre de la partie libre, qui fait moins de 320 px
+         de haut (marge ramenée à sa moitié) ; sa boîte en occupe au moins la moitié dans le sens qui la limite ; regards dedans */
+      await C.toucher(p, 3, 4); await viderMsgs(p);
+      const ok1 = await toucherBouton(p, '.vc [data-a="ajuster"]');
+      const z = await vueZone(p, {dessin: true}), m = (await msgs(p)).map(x => x.msg);
+      const pts = await p.evaluate(() => { const S = window.__vcEd.etat; return S.doc.el.filter(e => e.k === 'pt').map(e => S.vue.ecran(e.x, e.y)); });
+      const d = z.dessin, part = !!d && !!z.zone ? Math.max(2 * d.hw * z.vue.s / z.zone.w, 2 * d.hh * z.vue.s / z.zone.h) : 0;
+      R.ok(ok1 && z.panneau === 'fiche' && z.cote === 'bas' && !!z.zone && z.zone.h < 320 && bienCadre(z, 'dessin') && part >= .5 - 1e-9 && pts.length === 2 && pts.every(q => dansZone(z, q)) && !m.length,
+        'n23 : ' + taille + ', fiche d\'un regard ouverte en bas (partie libre de ' + (z.zone ? z.zone.h.toFixed(1) : '?') + ' px de haut), Ajuster : le centre du dessin au centre '
+        + 'de la partie (à 1e-6 px), marge d\'Ajuster ramenée à la moitié de la partie (le dessin, marge de 4 m comprise, en occupe au moins la moitié), les deux regards '
+        + 'dedans, à 40 px au moins de ses bords, sans message (' + J({rect: z.rect, zone: z.zone, vue: z.vue, dessin: d, centre: z.centre, part, regards: pts, msgs: m, err: z.err}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
+
 (async () => {
   for (const f of [premiereOuverture, constatAutre, absente, sansReference, doute, cinqEndroits, fondCharge, fondChargeIntrouvable, fondRemplace, constatSigne,
-    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote]){
+    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote, zonePaysage, zonePortrait, zoneOuverture, zonePetite]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.ok(!erreursToutes.length, 'n10 : aucune erreur dans la console, toutes sections comprises (' + erreursToutes.slice(0, 3).join(' | ') + ')');

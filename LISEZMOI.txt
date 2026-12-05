@@ -72,7 +72,11 @@ CROQUIS DE TERRAIN (facultatif)
   compte aussi les textes reconnus du fond. Sur un croquis vide où la
   parcelle est trouvée à un seul endroit, Ajuster va à la parcelle, puis
   à tout le plan. « Chercher sur le plan » lit aussi une référence
-  cadastrale (« AB 0104 »).
+  cadastrale (« AB 0104 »). Quand un panneau est ouvert, ces cadrages
+  se font sur la partie du plan qu'il ne cache pas : parcelle du
+  dossier, Ajuster, « Chercher sur le plan », et la barre « Où est la
+  parcelle … ? », qui paraît quand la parcelle figure à plusieurs
+  endroits du fond.
 - On pose les équipements (WC, évier, descentes…), les regards, la boîte
   de branchement et les collecteurs, puis on les relie par des tronçons.
   L'application en déduit où chaque eau se rejette. Un rejet dans un
