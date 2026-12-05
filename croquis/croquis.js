@@ -1639,6 +1639,97 @@ function longueur(pts){ var s = 0; for (var i = 1; i < pts.length; i++) s += Mat
 function actif(e, mode){ var st = e.p && e.p.st; if (mode === 'avp') return st !== 'supprimer'; return st !== 'projet'; }
 VC.vpos = vpos; VC.lignePts = lignePts; VC.longueur = longueur; VC.indexDoc = indexDoc;
 
+/* ---------- Coupe d'un tuyau (m187, souhait 6 de la v1.7.0 ; règles S de .claude/conception-coupe.md) ----------
+   Une coupe fait deux tracés 'tr' reliés par un point de coupe X qui porte la paire de leurs ids (marque coupe, S5). L'analyse remet les
+   parties d'une chaîne bout à bout (tracé virtuel, S12) : elle voit le tuyau d'origine plus un sommet libre (S1). Deux traits dessinés
+   sans coupe ne se contractent jamais (S2). */
+/* paires d'un point (S5) : seule lectrice de la marque coupe ; rend toujours une liste, sans les entrées mal formées */
+function pairesCoupe(o){
+  var c = o && o.coupe, r = [];
+  if (!Array.isArray(c) || !c.length) return r;
+  (typeof c[0] === 'string' ? [c] : c).forEach(function(q){
+    if (Array.isArray(q) && q.length === 2 && typeof q[0] === 'string' && typeof q[1] === 'string' && q[0] !== q[1]) r.push(q); });
+  return r;
+}
+/* sens de l'eau au bout e d'un tracé (S11 ; e = 1 au dernier sommet, 0 au premier) : 1 vers ce bout, -1 depuis lui, 0 sans sens */
+function versX(l, e){ var s = l.p && (l.p.sens === 1 || l.p.sens === -1) ? l.p.sens : 0; return e === 1 ? s : -s; }
+/* bout de l tenu par le point xid (S11) : 0 (premier sommet) ou 1 (dernier) ; -1 si l ne le tient pas une seule fois, à un bout */
+function boutCoupe(l, xid){
+  var v = l && l.k === 'ln' && Array.isArray(l.v) ? l.v : [], n = 0, k = -1;
+  v.forEach(function(q, i){ if (q && q.a === xid){ n++; k = i; } });
+  return n !== 1 || v.length < 2 ? -1 : k === 0 ? 0 : k === v.length - 1 ? 1 : -1;
+}
+/* paires valides du point X (S11) : lignes donne les tracés retenus (dans analyser, les actifs du mode) ; rend [{a, ea, b, eb, x}] */
+function liensCoupe(X, lignes){
+  var r = [];
+  pairesCoupe(X).forEach(function(q){
+    var A = Object.prototype.hasOwnProperty.call(lignes, q[0]) ? lignes[q[0]] : null, B = Object.prototype.hasOwnProperty.call(lignes, q[1]) ? lignes[q[1]] : null;
+    if (!A || !B || A === B || A.t !== 'tr' || B.t !== 'tr') return;
+    var ea = boutCoupe(A, X.id), eb = boutCoupe(B, X.id);
+    if (ea < 0 || eb < 0 || ((A.p && A.p.res) || '') !== ((B.p && B.p.res) || '') || drainDe(A) !== drainDe(B) || versX(A, ea) !== -versX(B, eb)) return;
+    r.push({a: A.id, ea: ea, b: B.id, eb: eb, x: X.id});
+  });
+  return r;
+}
+/* contraction des chaînes (S12), en neuf pas : dans lignes, chaque chaîne devient un tracé virtuel sous l'id de sa référence, à la place de
+   celle-ci ; les autres parties en sortent. N'écrit dans aucun objet du dossier (les parts ne gardent que des ids). Rend [{id, parts,
+   raccords}] trié par id. objs n'est pas lu : un point de coupe inactif dans le mode relie aussi ses parties (pas 1) */
+function contracterCoupes(objs, lignes, idx){
+  /* 1. points marqués de idx, actifs ou non (S17 : un test par point, rien de plus sans marque) */
+  var xs = [];
+  Object.keys(idx).forEach(function(id){ var e = idx[id]; if (e && e.k === 'pt' && e.coupe) xs.push(id); });
+  if (!xs.length) return [];
+  xs.sort();
+  /* 2. leurs paires valides ; 3. un bout réclamé par deux paires les annule toutes deux */
+  var liens = [], parBout = {};
+  xs.forEach(function(id){ liens = liens.concat(liensCoupe(idx[id], lignes)); });
+  function cpt(l, e){ var b = parBout[l] = parBout[l] || [0, 0]; b[e]++; }
+  liens.forEach(function(k){ cpt(k.a, k.ea); cpt(k.b, k.eb); });
+  liens = liens.filter(function(k){ return parBout[k.a][k.ea] === 1 && parBout[k.b][k.eb] === 1; });
+  if (!liens.length) return [];
+  /* 4. composantes : vois[ligne][bout] = {l, e, x} (au plus un voisin par bout) ; une composante qui boucle est sautée */
+  var vois = {};
+  liens.forEach(function(k){ (vois[k.a] = vois[k.a] || {})[k.ea] = {l: k.b, e: k.eb, x: k.x}; (vois[k.b] = vois[k.b] || {})[k.eb] = {l: k.a, e: k.ea, x: k.x}; });
+  var vu = {}, res = [], virt = {}, hors = {};
+  Object.keys(vois).sort().forEach(function(id0){
+    if (vu[id0]) return;
+    var comp = [], dans = {}, pile = [id0], nl = 0; vu[id0] = true;
+    while (pile.length){ var id = pile.pop(); comp.push(id); dans[id] = true; [0, 1].forEach(function(e){ var w = vois[id][e]; if (!w) return; nl++; if (!vu[w.l]){ vu[w.l] = true; pile.push(w.l); } }); }
+    if (nl / 2 >= comp.length) return;
+    /* 5. référence : la plus petite id parmi les parties dont le coupeDe est hors de la chaîne, sinon la plus petite id */
+    comp.sort();
+    var ext = comp.filter(function(id){ var c = lignes[id].coupeDe; return !(typeof c === 'string' && dans[c]); }), ref = (ext.length ? ext : comp)[0];
+    /* 6. orientation de la référence, parcours depuis le bout du côté de son premier sommet ; une partie à l'envers est retournée (rev) */
+    var avant = [], suite = [{id: ref, rev: false}], pris = {}, cur = vois[ref][0];
+    pris[ref] = true;
+    while (cur && !pris[cur.l]){ pris[cur.l] = true; avant.unshift({id: cur.l, rev: cur.e === 0, x: cur.x}); cur = vois[cur.l][1 - cur.e]; }
+    cur = vois[ref][1];
+    while (cur && !pris[cur.l]){ pris[cur.l] = true; suite.push({id: cur.l, rev: cur.e === 1, x: cur.x}); cur = vois[cur.l][1 - cur.e]; }
+    /* raccords dans l'ordre : entre deux parties, le point qui les relie */
+    var ordre = [], raccords = [];
+    avant.forEach(function(q){ ordre.push({id: q.id, rev: q.rev}); raccords.push(q.x); });
+    suite.forEach(function(q, i){ ordre.push({id: q.id, rev: q.rev}); if (i) raccords.push(q.x); });
+    /* 7. tracé virtuel : sommets bout à bout, le point de coupe une fois ; j0 et j1 bornent chaque partie dans v */
+    var v = [], parts = [];
+    ordre.forEach(function(q, i){
+      var w = lignes[q.id].v.slice(); if (q.rev) w.reverse();
+      var j0 = i ? v.length - 1 : 0; v = v.concat(i ? w.slice(1) : w);
+      parts.push({id: q.id, rev: q.rev, j0: j0, j1: v.length - 1});
+    });
+    var R = lignes[ref];
+    virt[ref] = {id: ref, k: 'ln', t: 'tr', v: v, p: R.p, lab: R.lab, parts: parts, chaine: true};
+    ordre.forEach(function(q){ if (q.id !== ref) hors[q.id] = true; });
+    res.push({id: ref, parts: ordre.map(function(q){ return q.id; }), raccords: raccords});
+  });
+  if (!res.length) return [];
+  /* 8. lignes reconstruit dans l'ordre de ses clés, le virtuel à la place de la référence, sans les autres parties */
+  var cles = Object.keys(lignes), anc = {};
+  cles.forEach(function(k){ anc[k] = lignes[k]; delete lignes[k]; });
+  cles.forEach(function(k){ if (virt[k]) lignes[k] = virt[k]; else if (!hors[k]) lignes[k] = anc[k]; });
+  /* 9. résultat */
+  return res.sort(function(a, b){ return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+}
+
 /* ---------- Déduction du réseau, anomalies, contrôles ----------
    Graphe : nœuds = objets ponctuels actifs, extrémités libres des tronçons (x:ligne:i) et un nœud terminal par collecteur (C:ligne) et
    par drain d'infiltration (D:ligne).
@@ -1649,6 +1740,8 @@ function analyser(doc, mode){
   mode = mode || 'edl';
   var idx = indexDoc(doc), objs = {}, lignes = {}, adj = {}, pieces = [];
   doc.el.forEach(function(e){ if (!actif(e, mode)) return; if (e.k === 'pt' && T[e.t]) objs[e.id] = e; else if (e.k === 'ln' && (e.t === 'tr' || e.t === 'col')) lignes[e.id] = e; });
+  /* coupes (m187, S12, S13) : chaque chaîne de parties devient dans lignes le tracé virtuel de sa référence, le tuyau d'origine */
+  var chaines = contracterCoupes(objs, lignes, idx);
   /* autres destinations (m125, décision D5) : clé du rejet de chaque objet (terminal) ; an.exu : clé → champs (destDe) du premier objet de
      cette clé dans l'ordre des identifiants, pas du dessin. La table n'existe que si le plan porte une destination : un ancien croquis ne
      reçoit aucune clé nouvelle. m151 (D19) : une destination nommée comme un puits (nomPuits 'puits' ; fichier fait à la main, la fiche
@@ -2231,6 +2324,26 @@ function analyser(doc, mode){
   if (Object.keys(drainsDisp).length) an.drainsDisp = drainsDisp;
   if (Object.keys(eauxDrains).length) an.eauxDrains = eauxDrains;
   if (Object.keys(eauxPieces).length) an.eauxPieces = eauxPieces;
+  /* chaînes de coupe (m187, S14, S15) ; sans chaîne, an ne change pas */
+  if (chaines.length){
+    an.chaines = {}; an.partDe = {};
+    chaines.forEach(function(c){
+      var lv = lignes[c.id], tot = 0, lis = true;
+      lv.parts.forEach(function(q){
+        var e = idx[q.id], x = num(e && e.p && e.p.long); if (x == null) lis = false; else tot += x;
+        an.partDe[q.id] = {ref: c.id, j0: q.j0, j1: q.j1, rev: q.rev};
+      });
+      an.chaines[c.id] = {ref: c.id, parts: c.parts, raccords: c.raccords, long: lis ? Math.round(tot * 1e6) / 1e6 : null};
+      /* S15 : un raccord de passage de la chaîne prend le réseau de la pièce virtuelle qui le contient ; sur un drain d'infiltration (sans
+         pièces), il garde le sien ; un nœud garde son calcul */
+      if (drainDe(lv) === 'infiltration') return;
+      c.raccords.forEach(function(x){
+        var o = objs[x], jx = -1; if (!o || o.t !== 'jonction' || prises[x] !== 1) return;
+        lv.v.forEach(function(w, i){ if (w.a === x) jx = i; });
+        pieces.forEach(function(p){ if (p.l === lv && !p.col && p.i0 < jx && jx < p.i1) resPt[x] = resMorceau(p, an); });
+      });
+    });
+  }
   /* après l'avant-projet : l'état des lieux sert de référence (numéros d'anomalie, réseau des tracés à supprimer) */
   if (mode === 'avp') an.ref = analyser(doc, 'edl');
   an.anomalies = reglesAnomalies(doc, an);
@@ -4253,7 +4366,15 @@ function supprimerElement(doc, id, gardes){
        eux par un raccord posé d'office à sa place (comme avant qu'il prenne celle d'un raccord) ; un raccord supprimé, lui, les sépare */
     var tenus = [], nl = {};
     doc.el.forEach(function(l){ if (l.k === 'ln') l.v.forEach(function(v){ if (v.a === id){ tenus.push(v); nl[l.id] = true; } }); });
-    var rl = T[e.t] && T[e.t].role, j = (rl === 'passage' || rl === 'exutoire' || rl === 'note') && e.t !== 'jonction' && e.t !== 'zone' && Object.keys(nl).length > 1 ? {id: uid(), k: 'pt', t: 'jonction', x: e.x, y: e.y, p: defautsPt('jonction'), lab: {off: true}, auto: true} : null;
+    /* m187 (S24) : un objet qui porte une paire valide est remplacé de même, quel que soit son rôle ; le raccord reprend ses marques de
+       coupe. Paire lue ici hors mode : ses deux parties existent, sont des 'tr' distincts et le tiennent chacune une seule fois, à un bout
+       (réseau, drain, sens et statut n'y comptent pas, à la différence de S11). Un raccord supprimé sépare les parties, comme avant */
+    var rl = T[e.t] && T[e.t].role, apparie = e.t !== 'jonction' && pairesCoupe(e).some(function(q){
+      var A = idx[q[0]], B = idx[q[1]];
+      return !!A && !!B && A !== B && A.t === 'tr' && B.t === 'tr' && boutCoupe(A, id) >= 0 && boutCoupe(B, id) >= 0; });
+    var j = ((rl === 'passage' || rl === 'exutoire' || rl === 'note') && e.t !== 'jonction' && e.t !== 'zone' && Object.keys(nl).length > 1) || apparie ? {id: uid(), k: 'pt', t: 'jonction', x: e.x, y: e.y, p: defautsPt('jonction'), lab: {off: true}, auto: true} : null;
+    if (j && e.coupe != null) j.coupe = copie(e.coupe);
+    if (j && e.ins != null) j.ins = copie(e.ins);
     if (j) doc.el.push(j);
     tenus.forEach(function(v){ v.a = j ? j.id : null; v.x = e.x; v.y = e.y; });
   }
@@ -4312,7 +4433,86 @@ function pointPorteur(doc, l, i){
   return q.d < .01 && q.t > 1e-6 && q.t < 1 - 1e-6;
 }
 function dedoublonner(l){ l.v = l.v.filter(function(v, i){ if (!i) return true; var p = l.v[i - 1]; return !(v.a && v.a === p.a) && !(!v.a && !p.a && Math.hypot(v.x - p.x, v.y - p.y) < 1e-3); }); }
-VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner};
+/* Coupe d'un tronçon (m187 ; S19 à S22) : le tuyau id devient deux tracés reliés par le point de coupe X. o = {som: k} ou {seg: {x, y}} (le
+   point touché), o.cote : 0 (« Couper seulement »), 1 (partie neuve « À supprimer » du côté du premier sommet) ou 2 (du côté du dernier).
+   Fonction pure, sans instantané ni message affiché ; toutes les vérifications passent avant la première écriture (refus : dossier
+   intact). Rend {ok: true, garde: G, neuve: N, raccord: X, longueurs} ou {ok: false, code, msg} */
+var REFUS_COUPE = {absent: 'Tuyau introuvable.', type: 'Seul un tronçon se coupe (pas un collecteur, une limite ni un escalier).',
+  statut: 'Ce tuyau est « Projet » ou « À supprimer » en entier : il ne se coupe pas.', cote: 'Côté de la coupe inconnu.',
+  point: 'Point de coupe introuvable.', bout: 'On ne coupe pas un tuyau à son extrémité.',
+  ouvrage: 'Ce point est tenu par un ouvrage projet ou à supprimer : coupez ailleurs.', court: 'Partie trop courte : coupez plus loin de l\'extrémité.',
+  double: 'Ce tuyau passe deux fois par ce point : coupez ailleurs.'};
+/* paire ajoutée à la marque coupe d'un objet (S5) : [A, B] seule, sinon une liste de paires ; une marque déjà là est gardée telle quelle */
+function ajouterPaire(o, q){ var c = o.coupe; o.coupe = !Array.isArray(c) || !c.length ? q : typeof c[0] === 'string' ? [c, q] : c.concat([q]); }
+/* marque coupe dont l'id de ne devient vers (S22), même forme */
+function renommerPaires(c, de, vers){
+  if (!Array.isArray(c)) return c;
+  return c.map(function(q){ return q === de ? vers : Array.isArray(q) ? q.map(function(s){ return s === de ? vers : s; }) : q; });
+}
+function couperTrace(doc, id, o){
+  function refus(code, plus){ return {ok: false, code: code, msg: REFUS_COUPE[code] + (plus ? ' ' + plus : '')}; }
+  o = o || {};
+  var idx = indexDoc(doc), G = Object.prototype.hasOwnProperty.call(idx, id) ? idx[id] : null;
+  if (!G || G.k !== 'ln' || !Array.isArray(G.v)) return refus('absent');
+  if (G.t !== 'tr') return refus('type');
+  var stG = G.p && G.p.st;
+  if (stG === 'projet' || stG === 'supprimer') return refus('statut', stG === 'supprimer' ? 'Pour n\'en retirer qu\'une partie, repassez-le d\'abord en « Existant ».' : '');
+  var c = o.cote; if (c !== 0 && c !== 1 && c !== 2) return refus('cote');
+  /* lieu (S19) : un sommet, ou le pied de la projection sur tout le tracé, comme jonctionSur ; un pied à moins de 1 cm d'un bout de son
+     segment prend ce sommet */
+  var P = lignePts(G, idx), n = P.length, k = -1, pied = null, s = o.seg;
+  if (o.som != null){ if (typeof o.som === 'number' && o.som % 1 === 0 && o.som >= 0 && o.som < n) k = o.som; }
+  else if (s && typeof s.x === 'number' && typeof s.y === 'number' && isFinite(s.x) && isFinite(s.y)){
+    var b = null;
+    for (var i = 1; i < n; i++){ var q = projSeg(s, P[i - 1], P[i]); if (!b || q.d < b.d) b = {i: i, x: q.x, y: q.y, d: q.d, t: q.t}; }
+    if (b){
+      var d0 = Math.hypot(b.x - P[b.i - 1].x, b.y - P[b.i - 1].y), d1 = Math.hypot(b.x - P[b.i].x, b.y - P[b.i].y);
+      if (b.t < 1e-6 || b.t > 1 - 1e-6) k = b.t < .5 ? b.i - 1 : b.i;
+      else if (Math.min(d0, d1) < .01) k = d0 <= d1 ? b.i - 1 : b.i;
+      else { k = b.i; pied = {x: b.x, y: b.y}; }
+    }
+  }
+  if (k < 0) return refus('point');
+  if (!pied && (k === 0 || k === n - 1)) return refus('bout');
+  /* objet du sommet (S21) : un ouvrage ou un raccord existant reçoit la paire ; sommet libre, tenu par une zone ou par un id inconnu :
+     raccord neuf */
+  var w = pied ? null : G.v[k], ow = w && w.a ? idx[w.a] : null, X = ow && ow.k === 'pt' && ow.t !== 'zone' ? ow : null;
+  if (X && X.p && (X.p.st === 'projet' || X.p.st === 'supprimer')) return refus('ouvrage');
+  var xp = X ? {x: X.x, y: X.y} : pied || P[k], Q = P.slice();
+  if (pied) Q.splice(k, 0, pied); else Q[k] = xp;
+  var gauche = longueur(Q.slice(0, k + 1)), droite = longueur(Q.slice(k)), dg = c === 1 ? droite : gauche, dn = c === 1 ? gauche : droite;
+  if (dg < .01 || dn < .01) return refus('court');
+  if (X && G.v.some(function(v, j){ return j !== k && v.a === X.id; })) return refus('double');
+  /* écritures (S5 à S9, S22) */
+  function nouvelId(){ var u; do { u = uid(); } while (idx[u] || (X && u === X.id)); return u; }
+  var neuf = !X;
+  if (neuf) X = {id: nouvelId(), k: 'pt', t: 'jonction', x: xp.x, y: xp.y, p: defautsPt('jonction'), lab: {off: true}, auto: true};
+  var N = {id: nouvelId(), k: 'ln', t: 'tr', v: null, p: G.p ? copie(G.p) : {}, lab: {off: true}, coupeDe: G.id};
+  delete N.p.etiq; if (c) N.p.st = 'supprimer';
+  if (pied) G.v.splice(k, 0, {x: pied.x, y: pied.y, a: null});
+  var vs = G.v, vk = vs[k]; vk.x = X.x; vk.y = X.y; vk.a = X.id;
+  /* S22 : le bout de G qui passe à N, tenu par un point de coupe qui nomme G : ses paires et ins nomment désormais N */
+  var vb = c === 1 ? vs[0] : vs[vs.length - 1], Y = vb.a && vb.a !== X.id && idx[vb.a];
+  if (Y && Y.k === 'pt' && vs.filter(function(v){ return v.a === Y.id; }).length === 1 && pairesCoupe(Y).some(function(q){ return q[0] === G.id || q[1] === G.id; })){
+    Y.coupe = renommerPaires(Y.coupe, G.id, N.id); if (Y.ins === G.id) Y.ins = N.id;
+  }
+  /* S7 : le sommet k en deux objets, l'ordre des sommets gardé */
+  var vk2 = copie(vk);
+  if (c === 1){ N.v = vs.slice(0, k).concat([vk2]); G.v = [vk].concat(vs.slice(k + 1)); }
+  else { G.v = vs.slice(0, k + 1); N.v = [vk2].concat(vs.slice(k + 1)); }
+  /* S5 : marques du point de coupe */
+  if (neuf){ X.coupe = [G.id, N.id]; if (pied) X.ins = G.id; }
+  else ajouterPaire(X, [G.id, N.id]);
+  /* S9 : longueur mesurée au prorata des longueurs dessinées ; illisible ou vide : G garde son texte, N reçoit '' */
+  var L = num(G.p && G.p.long);
+  if (L != null){ var l1 = Math.round(L * dg / (dg + dn) * 100) / 100, l2 = Math.round((L - l1) * 1e6) / 1e6; G.p.long = frNum(l1); N.p.long = frNum(l2); }
+  else N.p.long = '';
+  doc.el.splice(doc.el.indexOf(G) + 1, 0, N);
+  if (neuf) doc.el.push(X);
+  return {ok: true, garde: G, neuve: N, raccord: X, longueurs: L != null};
+}
+VC.couper = couperTrace;
+VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner, couper: couperTrace};
 
 /* ---------- Icônes (traits, 24 × 24) ---------- */
 var ICO = {
