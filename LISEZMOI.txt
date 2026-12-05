@@ -509,9 +509,18 @@ CROQUIS DE TERRAIN (facultatif)
   (« Conclusion du constat »). Pour un constat signé, c'est celle qu'il
   atteste, choisie ou proposée au moment de la signature, même si le
   dessin change ensuite. Sinon, le plan imprime celle que le dessin
-  propose. « Aperçu du plan », premier bouton de Sorties, montre la
-  page 1 du PDF à l'échelle du livrable, compte et entoure d'orange les
-  étiquettes, textes et bulles qui se chevauchent ou que le cadre coupe,
+  propose. Le plan d'avant-projet montre le projet sans les éléments
+  « À supprimer » : ni tracé, ni symbole, ni étiquette. Ils ne comptent
+  plus pour son échelle automatique. Un raccord posé d'office disparaît
+  aussi quand il ne relie plus deux tracés gardés (un tuyau gardé et un
+  tuyau retiré, ou un piquage retiré sur le collecteur) ; un raccord
+  posé à la main, quand tous ses tracés sont retirés.
+  Une préconisation sur un ouvrage retiré y garde sa bulle numérotée,
+  seule, à l'emplacement de l'ouvrage. L'écran du croquis, la page 2 du
+  plan PDF, le DXF et le plan de l'état des lieux gardent ces éléments.
+  « Aperçu du plan », premier bouton de Sorties, montre la page 1 du PDF
+  à l'échelle du livrable, compte et entoure d'orange les étiquettes,
+  textes et bulles qui se chevauchent ou que le cadre coupe,
   et passe de l'un à l'autre, de haut en bas. On y glisse, au doigt ou à
   la souris, une étiquette, une bulle ou un texte : le PDF de ce plan
   l'imprime là où on l'a lâché (ramené dans le cadre). « Annuler » et
@@ -731,3 +740,9 @@ MISE À JOUR DE L'APPLICATION
   travaux, le dessin ne fait plus apparaître d'anomalie de
   raccordement. » quand rien d'autre ne reste) ; une tablette à jour
   l'y liste « À arbitrer après travaux ».
+- Mettez aussi à jour toutes les tablettes avant d'imprimer ou
+  d'exporter le plan d'avant-projet d'un dossier qui a des éléments
+  « À supprimer ». Une tablette restée en v1.7.4, ou plus ancienne, les
+  y imprime encore, barrés, avec la mention « à supprimer » dans leur
+  étiquette, et les compte pour son échelle automatique. Le dossier ne
+  change pas d'une version à l'autre : seul le plan imprimé diffère.

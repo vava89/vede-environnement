@@ -60,12 +60,14 @@
 // (p) d à 0,35 mm, (p) e avec objHors faux ou absent et (p) g des comptes qui changent échouent ; après : 121/121. Le test de 9cd7187
 // sur ce code : 103/107 ; (o) a, (o) d, (o) e à 0,25 mm et (o) f sans paire échouent (relevés écrits à la main sans objHors).
 // (q) forme réelle des symboles (m180 ; question 11.4, option a) : chevauchementsPlan lit la forme d'une marque de symbole dans ses
-// ordres de la page 1, telle que le plan PDF la dessine (avec son angle, son trait et, sur l'avant-projet, sa croix « à supprimer ») ;
+// ordres de la page 1, telle que le plan PDF la dessine (avec son angle, son trait et, de m180 à m186, sur l'avant-projet, sa croix
+// « à supprimer ») ;
 // disques, cœurs convexes élargis et segments ; un morceau contenu dans un autre de la même marque est ôté ; une marque sans
 // morceau garde l'ancienne forme. (a) chaque forme égale à celle qu'un oracle indépendant tire de V.primitives (36 types, cinq angles
-// par e.p.a puis par la rotation du plan, état des lieux et avant-projet « supprimer » ; les cinq témoins) ; (b) nombre de morceaux ;
-// (c) les cas de la question (caniveau, fosse, gargouille, exutoire, pied et drapeau du point de test, regard tourné de 45°, croix,
-// appareil) ; (d) relevés écrits à la main (segment, carré plein, texte, épaisseur de départ, pile de l'état graphique ; lines à
+// par e.p.a puis par la rotation du plan, état des lieux et avant-projet « projet », « supprimer » avant m186 ; les cinq témoins) ;
+// (b) nombre de morceaux ; (c) les cas de la question (caniveau, fosse, gargouille, exutoire, pied et drapeau du point de test, regard
+// tourné de 45°, bulle au bout du mât d'un point de test, appareil ; la croix avant m186) ; (d) relevés écrits à la main (segment,
+// carré plein, texte, épaisseur de départ, pile de l'état graphique ; lines à
 // l'ordre ancien, mis à l'échelle ou en courbe ; triangle sans style ; texte d'un symbole ; simplification) ; (e) repli ; (f) gardes
 // par rejeu (bouts ronds, trait plein, style non nul ; chemins fermés ou peints convexes, parcourus une fois, sans courbe) ; (g) comptes.
 // (o) g suit les nouveaux comptes des témoins (TEMOINS[0] et TEMOINS[2] : 3 paires, TEMOINS[3] : 2, TEMOINS[4] : 6). Sur 1a30c94
@@ -93,6 +95,16 @@
 // 39634d3 (avant m181) : 149/171 ; les vingt-deux contrôles de (r) échouent (espacerPlan, appliquerEspacer et messageEspacer absents) ;
 // avant la correction de C1 : 168/171 (cas 1 et 2, place de l'élément « Projet ») ; avant celle de M3 : 170/171 (place de l'élément
 // « Projet ») ; après : 171/171. Le test de 39634d3 sur ce code : 149/149.
+// m186 (souhait 5 de la v1.7.0) : le plan PDF d'avant-projet n'imprime plus les éléments « à supprimer » (ni symbole, ni croix, ni
+// étiquette ; à leur place, la bulle seule d'une anomalie). (d) attend la fosse Fs du croquis construit sur l'état des lieux, sans croix,
+// et plus sur l'avant-projet ; (q) a et (q) f prennent l'avant-projet au statut « projet » ; (q) b n'y voit plus de marque au statut
+// « supprimer » ; (q) c remplace la croix par le bout du mât d'un point de test et suit la bulle seule (placée à la main : sa place et
+// son trait de rappel ; d'office : centrée, sans trait ; aucune paire) ; (o) g, (q) g et (r) o suivent les comptes des témoins
+// d'avant-projet (TEMOINS[1] : 2 paires au lieu de 3 ; TEMOINS[4] : 5 au lieu de 6 ; « Espacer » y déplace 2 étiquettes au lieu de 3).
+// Sur eebfaf3 (avant m186) : 163/172 ; (d) symboles et étiquettes, (o) g, (q) a sur les témoins, (q) b, (q) c de la bulle seule, les deux
+// contrôles de (q) g et (r) o échouent ; après : 172/172. Le test de eebfaf3 sur ce code : 161/171 ; échouent (d) symboles et
+// étiquettes, (o) g, (q) a des 36 types (aucun symbole « supprimer » sur l'avant-projet), (q) b, (q) c de la croix, (q) f (370 chemins),
+// les deux contrôles de (q) g et (r) o.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -501,22 +513,29 @@ ctrl('(d) une seule marque par étiquette, texte libre, symbole et bulle ; ses o
   }
   return [true, ''];
 });
-ctrl('(d) symboles : une marque par objet dessiné, centre, rayon et forme ; croix « à supprimer » dans la marque', () => {
+/* m186 : le plan d'avant-projet n'imprime plus un élément « à supprimer » (la fosse Fs du croquis construit) ; l'état des lieux
+   l'imprime, sans croix, comme avant */
+ctrl('(d) symboles : une marque par objet dessiné, centre, rayon et forme ; la fosse « à supprimer » sans croix sur l\'état des lieux, absente de l\'avant-projet (m186 ; avant, croisée)', () => {
   for (const t of CONS){
     const M = marquesDe(t).filter(m => m.k === 'symb'), avp = t.o.mode === 'avp';
-    const attendus = t.d.el.filter(e => e.k === 'pt' && e.t !== 'zone' && (avp || e.p.st !== 'projet')).map(e => e.id).sort();
+    const attendus = t.d.el.filter(e => e.k === 'pt' && e.t !== 'zone' && (avp ? e.p.st !== 'supprimer' : e.p.st !== 'projet')).map(e => e.id).sort();
     if (M.map(m => m.id).sort().join() !== attendus.join()) return [false, t.nom + ' : ' + M.map(m => m.id).sort().join() + ' / ' + attendus.join()];
     const w = M.find(m => m.id === 'W'), b = M.find(m => m.id === 'B1');
     if (!w || w.forme !== 'disque' || Math.abs(w.R - 1.9) > TOL || !b || b.forme !== 'carre' || Math.abs(b.R - 1.9) > TOL) return [false, t.nom + ' : forme ou rayon ' + court([w, b])];
-    const fs = M.find(m => m.id === 'Fs'), pg = surReleveur(t, true).rel.pages[0], der = fs.ordres.slice(-2).map(j => pg.ordres[j].m);
-    if (avp !== (der.join() === 'line,line' && pg.ordres[fs.ordres[fs.ordres.length - 3]].m === 'setLineWidth')) return [false, t.nom + ' : croix « à supprimer » ' + der.join()];
+    const fs = M.find(m => m.id === 'Fs');
+    if (avp === !!fs) return [false, t.nom + ' : fosse « à supprimer » ' + (fs ? 'imprimée' : 'absente')];
+    if (fs){
+      const pg = surReleveur(t, true).rel.pages[0], der = fs.ordres.slice(-2).map(j => pg.ordres[j].m);
+      if (der.join() === 'line,line' && pg.ordres[fs.ordres[fs.ordres.length - 3]].m === 'setLineWidth') return [false, t.nom + ' : croix sur la fosse ' + der.join()];
+    }
   }
   return [true, ''];
 });
 ctrl('(d) étiquettes et textes libres : une marque par élément imprimé, son texte, sa boîte et sa taille', () => {
   for (const t of CONS){
     const d = copie(t.d), an = V.analyser(d, t.o.mode), rel = surReleveur(t, true).rel, M = rel.marques.filter(m => m.k === 'etiq' || m.k === 'tx');
-    const vis = e => e.k === 'tx' || (t.o.mode === 'avp' || e.p.st !== 'projet');
+    /* m186 : rien pour un élément « à supprimer » sur l'avant-projet (ni « Projet » sur l'état des lieux, comme avant) */
+    const vis = e => e.k === 'tx' || (t.o.mode === 'avp' ? e.p.st !== 'supprimer' : e.p.st !== 'projet');
     const attendus = d.el.filter(e => vis(e) && V.texteEtiquette(e, an) && !(e.k !== 'tx' && e.lab && e.lab.off)).map(e => e.id).sort();
     if (M.map(m => m.id).sort().join() !== attendus.join()) return [false, t.nom + ' : ' + M.map(m => m.id).sort().join() + ' / ' + attendus.join()];
     for (const m of M){
@@ -2137,11 +2156,14 @@ ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 2 paires (1 avant m180
 /* comptes que m178 ne change pas. m180 (question 11.4, option a) en change trois : TEMOINS[0] et TEMOINS[2] passent de 1 à 3 paires (la
    bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait : p = 0,375, contre 0,240 ; la bulle du
    point de test contre son drapeau, qui monte à 3,4 mm : 0,766, contre −0,575), TEMOINS[4] de 5 à 6 (l'étiquette de R1 contre le carré
-   du regard, tourné avec le plan : 0,497, contre −0,124) ; voir (q) g */
-ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 3, 0 (1 avant m180) ; TEMOINS[1] 3, 0 ; TEMOINS[2] 3, 0 (1 avant m180) ; TEMOINS[4] 6, 0 (5 avant m180)', () => {
+   du regard, tourné avec le plan : 0,497, contre −0,124). m186 en change deux : TEMOINS[1] passe de 3 à 2 paires (l'étiquette du tuyau
+   « à supprimer » n'est plus imprimée, ni sa paire avec la bulle d'un regard : p = 2,225), TEMOINS[4] de 6 à 5 (la fosse Fs et le tuyau
+   L6 « à supprimer » ne sont plus imprimés : la paire des étiquettes de B1 et de L6, p = 0,671, disparaît ; l'étiquette de R1, posée
+   d'office sans ces obstacles, quitte le carré du regard, 0,497, et touche celle de B1, 0,385) ; voir (q) g */
+ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 3, 0 (1 avant m180) ; TEMOINS[1] 2, 0 (3 avant m186) ; TEMOINS[2] 3, 0 (1 avant m180) ; TEMOINS[4] 5, 0 (5 avant m180, 6 de m180 à m186)', () => {
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
   const vus = [n(coupe2(true)), n(nord()), n(chevDe(TEMOINS[0])), n(chevDe(TEMOINS[1])), n(chevDe(TEMOINS[2])), n(chevDe(TEMOINS[4]))];
-  return [vus.join(' ') === '0/2 1/0 3/0 3/0 3/0 6/0', vus.join(' ')];
+  return [vus.join(' ') === '0/2 1/0 3/0 2/0 3/0 5/0', vus.join(' ')];
 });
 
 /* (p) objet hors du cadre, lu pour un tracé (m179 ; M1 de la relecture de m178 ; question 13, option a) : pdfPlan pose sur chaque marque
@@ -2339,7 +2361,8 @@ ctrl('(p) g : comptes inchangés (paires/coupes) : U à 0,25 mm 0/0 ; V 0/0 ; V 
 });
 
 /* (q) forme réelle des symboles (m180 ; question 11.4, option a). chevauchementsPlan lit la forme d'une marque de symbole dans ses ordres
-   de la page 1, telle que le plan PDF la dessine : avec son angle, son trait et, sur l'avant-projet, sa croix « à supprimer ».
+   de la page 1, telle que le plan PDF la dessine : avec son angle et son trait (de m180 à m186, sur l'avant-projet, avec la croix
+   « à supprimer » ; depuis m186, l'avant-projet n'imprime plus ces éléments).
    Morceaux : {c} (disque), {b} (boîte d'une ligne de texte) et {p: cœur convexe, r} (le cœur élargi de r). Les étiquettes, les textes
    libres, les bulles et les éléments fixes gardent leurs formes ; le seuil reste de 0,3 mm ; symbole contre symbole ne compte toujours
    pas. */
@@ -2347,8 +2370,9 @@ ctrl('(p) g : comptes inchangés (paires/coupes) : U à 0,25 mm 0/0 ; V 0/0 ; V 
 /* (q) a : oracle indépendant. La forme attendue d'un symbole vient de V.primitives, jamais des ordres relevés, sauf la boîte de ses lignes
    de texte, prise dans les lignes notées (règle d'A17). Disque : rayon r + max(0,08, ep || 0,25) / 2 avec trait, r avec le fond seul.
    Chemin fermé : son enveloppe convexe (marche de Jarvis, autre méthode que celle du moteur), élargie du demi-trait. Chemin ouvert :
-   chaque segment élargi du demi-trait, plus l'enveloppe s'il a un fond. Avant-projet, statut « supprimer » : les deux segments c ± R de
-   la croix, élargis de 0,15. Morceaux de l'oracle : {K: cœur, r, bb: boîte élargie de r} */
+   chaque segment élargi du demi-trait, plus l'enveloppe s'il a un fond. Un symbole « supprimer » imprimé sur l'avant-projet est un
+   écart (m186 ; de m180 à m186, sa croix y ajoutait deux segments c ± R, élargis de 0,15). Morceaux de l'oracle : {K: cœur, r, bb:
+   boîte élargie de r} */
 const ACC_Q = /[ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŠŽŸ]/;
 const dSegQ = (x, y, a, b) => {
   const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 0;
@@ -2395,9 +2419,9 @@ const dedansQ = (F, x, y) => F.some(f => x >= f.bb[0] && x <= f.bb[2] && y >= f.
 const distQ = (F, x, y) => Math.min(...F.map(f => Math.max(0, dK(f.K, x, y) - f.r)));
 /* boîte d'une ligne de texte (A17) : de la ligne de base − 0,72 em (− 0,93 em avec une capitale accentuée) à + 0,21 em, halo de 0,14 em */
 const boiteA17 = (l, em, halo) => { const e = halo ? .14 * em : 0; return [l.x - e, l.y - (ACC_Q.test(l.t) ? .93 : .72) * em - e, l.x + l.w + e, l.y + .21 * em + e]; };
-/* forme attendue du symbole e, de marque m, sur un plan de rotation rot (radians) et de mode mode ; O : les ordres de la page 1 (pour
-   les seules lignes de texte). nus : primitives sans trait ni fond ; nT : primitives de texte non vides ; nO : ordres text de la marque */
-function attendueQ(e, m, rot, mode, O){
+/* forme attendue du symbole e, de marque m, sur un plan de rotation rot (radians) ; O : les ordres de la page 1 (pour les seules
+   lignes de texte). nus : primitives sans trait ni fond ; nT : primitives de texte non vides ; nO : ordres text de la marque */
+function attendueQ(e, m, rot, O){
   const ty = V.TYPES[e.t] || {}, ang = ty.droit ? 0 : ((e.p && e.p.a) || 0) * Math.PI / 180 - (rot || 0);
   const P = V.primitives(e, [0, 0, 0], ang), F = [], X = x => m.A.x + x, Y = y => m.A.y - y;
   let nus = 0, tournees = 0;
@@ -2419,10 +2443,6 @@ function attendueQ(e, m, rot, mode, O){
     const halo = q.o.mode === 'trait' || L.some(r => r !== q && r.o.mode === 'trait' && r.l.t === q.l.t && r.l.x === q.l.x && r.l.y === q.l.y);
     F.push(morceauQ(coinsQ(boiteA17(q.l, q.o.police.pt * MM, halo)), 0));
   });
-  if (mode === 'avp' && e.p && e.p.st === 'supprimer'){
-    const R = V.rayonSymbole(e.t), A = m.A;
-    F.push(morceauQ([[A.x - R, A.y - R], [A.x + R, A.y + R]], .15), morceauQ([[A.x - R, A.y + R], [A.x + R, A.y - R]], .15));
-  }
   return {F, nus, tournees, nT: P.filter(q => q.k === 't' && q.s).length, nO: T.length};
 }
 /* grille de 0,05 mm sur les boîtes des deux formes, plus 0,5 mm : là où un point est dans une forme et pas dans l'autre, sa distance à
@@ -2448,7 +2468,8 @@ function oracleQ(rel, c, d, mode){
     if (m.k !== 'symb' || m.page !== 1 || !c.formes[i]) return;
     const e = d.el.find(x => x.id === m.id);
     if (!e){ ko.push(m.id + ' : objet introuvable'); return; }
-    const A = attendueQ(e, m, d.rot, mode, O), nom = e.t + ' (a ' + ((e.p && e.p.a) || 0) + ', rot ' + (d.rot || 0).toFixed(4) + ')';
+    if (mode === 'avp' && e.p && e.p.st === 'supprimer'){ ko.push(m.id + ' : symbole « supprimer » imprimé sur l\'avant-projet (m186)'); return; }
+    const A = attendueQ(e, m, d.rot, O), nom = e.t + ' (a ' + ((e.p && e.p.a) || 0) + ', rot ' + (d.rot || 0).toFixed(4) + ')';
     ns++;
     if (A.nus) ko.push(nom + ' : ' + A.nus + ' primitive(s) sans trait ni fond');
     if (A.tournees) ko.push(nom + ' : ligne de texte tournée');
@@ -2461,17 +2482,18 @@ function oracleQ(rel, c, d, mode){
 }
 /* plans de (q) a : les 36 types (zone exclue), un de chaque, en grille de 6 × 6 espacée de 3 m (15 mm à 1/200), étiquettes masquées
    (doc()) ; angles 0, 30, 45, 90 et 137° par e.p.a (rot nul), puis par la rotation du plan (e.p.a nul) ; état des lieux, puis
-   avant-projet, tous au statut « supprimer ». Une jonction posée d'office (étiquette masquée, comme celles de doc()) qui ne relie pas
+   avant-projet, tous au statut « projet » (« supprimer » de m180 à m186, que l'avant-projet n'imprime plus : (q) b le vérifie). Une
+   jonction posée d'office (étiquette masquée, comme celles de doc()) qui ne relie pas
    deux tracés n'est pas dessinée (raccordsCaches) : celle de (q) est posée à la main (auto: false), et donc toujours dessinée */
 const TYPES_Q = Object.keys(V.TYPES).filter(t => t !== 'zone');
 const jonctionMainQ = d => d.el.forEach(e => { if (e.t === 'jonction') e.auto = false; });
 const PLANS_QA = [];
-[['edl', null, 'état des lieux'], ['avp', 'supprimer', 'avant-projet « supprimer »']].forEach(([mode, st, quoi]) =>
+[['edl', null, 'état des lieux'], ['avp', 'projet', 'avant-projet « projet »']].forEach(([mode, st, quoi]) =>
   ['e.p.a', 'plan'].forEach(par => [0, 30, 45, 90, 137].forEach(g => PLANS_QA.push({nom: quoi + ', ' + par + ' ' + g + '°', mode, st,
     a: par === 'e.p.a' ? g : 0, rot: par === 'plan' ? g * Math.PI / 180 : 0}))));
 const planQA = q => une('qa|' + q.nom, () => plan(TYPES_Q.map((t, n) => ['S' + n, t, (n % 6) * 3 - 7.5, Math.floor(n / 6) * 3 - 7.5,
   Object.assign({a: q.a}, q.st ? {st: q.st} : {})]), jonctionMainQ, null, {mode: q.mode, rot: q.rot}));
-ctrl('(q) a : forme de chaque symbole égale à celle tirée de V.primitives (oracle indépendant ; grille de 0,05 mm sur les deux formes, plus 0,5 mm : là où la distance au moteur est nulle, celle à l\'attendue est au plus 0,01 mm, et réciproquement) ; 36 types, angles 0, 30, 45, 90 et 137° par e.p.a puis par la rotation du plan, état des lieux puis avant-projet « supprimer »', () => {
+ctrl('(q) a : forme de chaque symbole égale à celle tirée de V.primitives (oracle indépendant ; grille de 0,05 mm sur les deux formes, plus 0,5 mm : là où la distance au moteur est nulle, celle à l\'attendue est au plus 0,01 mm, et réciproquement) ; 36 types, angles 0, 30, 45, 90 et 137° par e.p.a puis par la rotation du plan, état des lieux puis avant-projet « projet » (« supprimer » avant m186)', () => {
   let ns = 0, np = 0;
   const ko = [];
   PLANS_QA.forEach(q => {
@@ -2482,7 +2504,7 @@ ctrl('(q) a : forme de chaque symbole égale à celle tirée de V.primitives (or
   });
   return [!ko.length && TYPES_Q.length === 36 && ns === 720, ns + ' symboles, ' + np + ' points' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 3).join(' ; ') : '')];
 });
-ctrl('(q) a : le même oracle sur chaque marque de symbole de la page 1 des cinq témoins (démonstration tournée, avec et sans fond, avant-projet ; croquis construit tourné, avant-projet avec la fosse « supprimer »)', () => {
+ctrl('(q) a : le même oracle sur chaque marque de symbole de la page 1 des cinq témoins (démonstration tournée, avec et sans fond, avant-projet ; croquis construit tourné, état des lieux avec la fosse « supprimer », avant-projet sans elle depuis m186)', () => {
   let ns = 0, np = 0;
   const ko = [];
   TEMOINS.forEach(t => {
@@ -2498,25 +2520,28 @@ ctrl('(q) a : le même oracle sur chaque marque de symbole de la page 1 des cinq
    137°, abréviation courte : un représentant par forme de symbole). Un : le dessin tient dans son contour (lignes intérieures, texte,
    disque intérieur). Deux : clapet (triangle et barre), infiltration (disque blanc et tige, qui en sort de 0,05 mm ; les barres sont
    dedans), test (mât et drapeau). Quatre : puits (cercle et les trois jambes de sa barre à manivelles). Sur l'avant-projet, au statut
-   « supprimer », deux de plus, à la fin : les deux traits de la croix (r 0,15), qui sortent toujours du dessin. La jonction est posée
-   à la main, comme en (q) a */
+   « projet », les mêmes ; au statut « supprimer », aucune marque (m186 ; de m180 à m186, deux morceaux de plus, à la fin : les deux
+   traits de la croix, r 0,15, qui sortaient toujours du dessin). La jonction est posée à la main, comme en (q) a */
 const MORCEAUX_Q = [['wc', 1], ['pr', 1], ['descente', 1], ['grille', 1], ['caniveau', 1], ['siphon_sol', 1], ['regard', 1], ['boite', 1], ['te', 1],
   ['clapet', 2], ['fosse', 1], ['jonction', 1], ['puisard', 1], ['puits', 4], ['infiltration', 2], ['exutoire', 1], ['gargouille', 1], ['regard_pub', 1], ['test', 2]];
-ctrl('(q) b : nombre de morceaux : un pour boite, siphon, grille, caniveau, te, fosse, puisard, exutoire, gargouille, regard public, descente, appareil, PR, jonction et regard ; deux pour clapet, infiltration et test ; quatre pour puits ; deux de plus (r 0,15) sur l\'avant-projet au statut « supprimer » (angles 0 et 137°)', () => {
+ctrl('(q) b : nombre de morceaux : un pour boite, siphon, grille, caniveau, te, fosse, puisard, exutoire, gargouille, regard public, descente, appareil, PR, jonction et regard ; deux pour clapet, infiltration et test ; quatre pour puits ; les mêmes sur l\'avant-projet au statut « projet » ; aucune marque au statut « supprimer » (m186 ; de m180 à m186, deux de plus : la croix, r 0,15) ; angles 0 et 137°', () => {
   const ko = [];
   for (const [t, n] of MORCEAUX_Q) for (const a of [0, 137]){
     const p = plan([['S', t, 0, 0, {a}]], jonctionMainQ), F = p.c.formes[p.i('symb', 'S')] || [];
     if (F.length !== n) ko.push(t + ' à ' + a + '° : ' + F.length + ' morceaux');
-    const q = plan([['S', t, 0, 0, {a, st: 'supprimer'}]], jonctionMainQ, null, {mode: 'avp'}), G = q.c.formes[q.i('symb', 'S')] || [];
-    if (G.length !== n + 2 || !G.slice(n).every(f => f.p && f.p.length === 2 && Math.abs(f.r - .15) < TOL)) ko.push(t + ' à ' + a + '°, avant-projet : ' + G.length + ' morceaux');
+    const q = plan([['S', t, 0, 0, {a, st: 'projet'}]], jonctionMainQ, null, {mode: 'avp'}), G = q.c.formes[q.i('symb', 'S')] || [];
+    if (G.length !== n) ko.push(t + ' à ' + a + '°, avant-projet « projet » : ' + G.length + ' morceaux');
+    const z = plan([['S', t, 0, 0, {a, st: 'supprimer'}]], jonctionMainQ, null, {mode: 'avp'}), nZ = z.rel.marques.filter(m => m.k === 'symb').length;
+    if (nZ) ko.push(t + ' à ' + a + '°, avant-projet « supprimer » : ' + nZ + ' marque(s) de symbole');
   }
   return [!ko.length, ko.length ? ko.slice(0, 4).join(' ; ') : MORCEAUX_Q.length + ' types'];
 });
 
-/* (q) c : les cas de la question 11.4, sur des plans construits (1/200, sans rotation, état des lieux sauf la croix), étiquettes placées
+/* (q) c : les cas de la question 11.4, sur des plans construits (1/200, sans rotation, état des lieux sauf la bulle seule), étiquettes placées
    à la main à dx, dy (m) du centre (5 mm par m), calculés pour mettre un bord de l'étiquette à la place voulue. L'issue d'avant m180 est
    calculée par les anciennes formules : forme ancienne du symbole (disque de rayon R, ou carré ± R), contre la forme de l'étiquette ou de
-   la bulle, que m180 ne change pas */
+   la bulle, que m180 ne change pas. m186 : l'avant-projet n'imprime plus la croix d'un appareil « supprimer » ; son cas (« croix »)
+   devient celui de la bulle seule, et une bulle contre le bout du mât d'un point de test prend sa place parmi les cas de la question */
 const PLANS_Q = [
   ['caniveau', () => plan([['Ca', 'caniveau', 0, 0, {etiq: 'Caniveau fictif'}]], d => lab(d, 'Ca', {dx: 0, dy: .7, main: true}))],
   ['fosse', () => plan([['Fo', 'fosse', 0, 0, {etiq: 'Fosse fictive'}]], d => lab(d, 'Fo', {dx: 0, dy: .7, main: true}))],
@@ -2525,7 +2550,8 @@ const PLANS_Q = [
   ['test au pied', () => plan([['Te', 'test', 0, 0, {etiq: 'Test fictif'}]], d => lab(d, 'Te', {dx: -1.286937831, dy: .044, main: true}))],
   ['test au drapeau', () => plan([['Te', 'test', 0, 0, {etiq: 'Test fictif'}]], d => lab(d, 'Te', {dx: 0, dy: .9, main: true}))],
   ['regard à 45°', () => plan([['Rg', 'regard', 0, 0, {etiq: 'Regard fictif', a: 45}]], d => lab(d, 'Rg', {dx: 1.678819444, dy: .044, main: true}))],
-  ['croix', () => plan([['Wc', 'wc', 0, 0, {st: 'supprimer'}]], d => { d.anomManu = [manu('Wc', {dx: .608, dy: -.608})]; }, null, {mode: 'avp'})],
+  ['bulle au mât', () => plan([['Te', 'test', 0, 0]], d => { d.anomManu = [manu('Te', {dx: -.22627417, dy: .90627417})]; })],
+  ['bulle seule', () => plan([['Wc', 'wc', 0, 0, {st: 'supprimer'}]], d => { d.anomManu = [manu('Wc', {dx: .608, dy: -.608})]; }, null, {mode: 'avp'})],
   ['WC à 1,65 mm', () => plan([['Wc', 'wc', 0, 0, {etiq: 'WC fictif'}]], d => lab(d, 'Wc', {dx: 0, dy: -.5399772486772474, main: true}))]];
 const planQ = nom => une('q|' + nom, PLANS_Q.find(x => x[0] === nom)[1]);
 const ancienneQ = m => m.forme === 'carre' ? [{b: [m.A.x - m.R, m.A.y - m.R, m.A.x + m.R, m.A.y + m.R]}] : [{c: [m.A.x, m.A.y, m.R]}];
@@ -2562,10 +2588,23 @@ ctrl('(q) c : regard tourné de 45°, étiquette à 2,0 mm de son centre, face �
   return [Math.abs(b[0] - x.S.A.x - 2) < 1e-6 && Math.abs(x.pa + .3) < 1e-6 && !!x.pr && Math.abs(x.pr.p - (1.6 * Math.SQRT2 + .15 - (b[0] - x.S.A.x))) < 1e-9
     && x.P.c.paires.length === 1, x.vu];
 });
-ctrl('(q) c : bulle contre la croix d\'un appareil « supprimer » sur l\'avant-projet (en diagonale, à 4,30 mm du centre) : rien avant (p = −0,174), une paire après, contre le bout de la croix (c + R, R) : p = 0,15 + 2,225 − 1,612 = 0,763', () => {
-  const x = casQ('croix', 'Wc', 'bulle'), m = x.P.rel.marques[x.o] || {}, R = x.S.R;
-  const att = .15 + 2.225 - Math.hypot(m.cx - x.S.A.x - R, m.cy - x.S.A.y - R);
-  return [x.pa < .3 && Math.abs(x.pa + .174) < 1e-3 && !!x.pr && Math.abs(x.pr.p - att) < 1e-9 && Math.abs(att - .763) < 1e-3 && x.P.c.paires.length === 1, x.vu];
+ctrl('(q) c : bulle placée à la main contre le bout du mât d\'un point de test (en diagonale, à 1,6 mm du bout) : rien avant (carré ± 2 : p = −0,306), une paire après, contre le bout rond du mât (c, 3,4 ; demi-trait 0,125) : p = 0,125 + 2,225 − 1,6 = 0,75 (m186 : à la place de la croix d\'un appareil « supprimer », plus dessinée)', () => {
+  const x = casQ('bulle au mât', 'Te', 'bulle'), m = x.P.rel.marques[x.o] || {};
+  const att = .125 + 2.225 - Math.hypot(m.cx - x.S.A.x, m.cy - x.S.A.y + 3.4);
+  return [Math.abs(x.pa + .306) < 1e-3 && !!x.pr && Math.abs(x.pr.p - att) < 1e-9 && Math.abs(att - .75) < 1e-3 && x.P.c.paires.length === 1, x.vu];
+});
+/* m186 : le cas de la croix (de m180 à m186 : une paire, p = 0,763). La bulle seule n'a pas de symbole autour d'elle (R 0) ; placée à
+   la main, elle garde sa place, et son trait de rappel va de l'emplacement à son bord ; posée d'office, elle est centrée sur
+   l'emplacement, sans trait */
+ctrl('(q) c : bulle d\'un appareil « supprimer » sur l\'avant-projet (m186) : ni symbole ni croix ; placée à la main en diagonale à 4,30 mm, la bulle seule (R 0, disque de 2,225) garde sa place, avec un trait de l\'emplacement à son bord ; posée d\'office, centrée sur l\'emplacement, sans trait ; aucune paire ni coupe', () => {
+  const traits = P => { const m = P.rel.marques[P.i('bulle', 'm1')] || {ordres: []}, O = P.rel.pages[0].ordres; return m.ordres.map(j => O[j]).filter(o => o.m === 'line').map(o => o.a); };
+  const P = planQ('bulle seule'), m = P.rel.marques[P.i('bulle', 'm1')] || {A: {}}, A = m.A, L = traits(P);
+  const Q = plan([['Wc', 'wc', 0, 0, {st: 'supprimer'}]], d => { d.anomManu = [manu('Wc')]; }, null, {mode: 'avp'}), n = Q.rel.marques[Q.i('bulle', 'm1')] || {A: {}};
+  const u = Math.SQRT1_2, l = Math.hypot(3.04, 3.04) - 2.1, bout = L.length === 1 && [A.x, A.y, A.x + l * u, A.y + l * u].every((v, k) => Math.abs(L[0][k] - v) < 1e-9);
+  const sansSymb = X => !X.rel.marques.some(k => k.k === 'symb'), vide = X => !X.c.paires.length && !X.c.coupes.length;
+  const bon = sansSymb(P) && sansSymb(Q) && vide(P) && vide(Q) && m.R === 0 && m.statut === 'main' && Math.abs(m.cx - A.x - 3.04) < 1e-9 && Math.abs(m.cy - A.y - 3.04) < 1e-9 && bout
+    && egal(P.c.formes[P.i('bulle', 'm1')], [{c: [m.cx, m.cy, 2.225]}]) && n.R === 0 && n.statut === 'office' && n.cx === n.A.x && n.cy === n.A.y && !traits(Q).length;
+  return [bon, 'main : ' + court({cx: m.cx - A.x, cy: m.cy - A.y, R: m.R, statut: m.statut, traits: L}) + ' ; ' + dit(P.c) + ' / d\'office : ' + court({cx: n.cx - n.A.x, cy: n.cy - n.A.y, R: n.R, statut: n.statut, traits: traits(Q)}) + ' ; ' + dit(Q.c)];
 });
 ctrl('(q) c : bord d\'une étiquette à 1,65 mm du centre d\'un appareil : p = 0,25 avant (disque de 1,9 : pas de paire), 0,375 après (cercle de 1,9 et son demi-trait de 0,125 : une paire), à 1e-9', () => {
   const x = casQ('WC à 1,65 mm', 'Wc'), b = x.o >= 0 && x.P.c.formes[x.o] ? x.P.c.formes[x.o][0].b : [];
@@ -2751,21 +2790,21 @@ ctrl('(q) f : chaque chemin fermé ou peint d\'une marque de symbole (rect, tria
 });
 
 /* (q) g : comptes (paires/coupes), écrits en dur */
-ctrl('(q) g : comptes des plans construits de (q) c : caniveau 0/0 ; fosse 0/0 ; gargouille 0/0 ; exutoire 0/0 ; test au pied 0/0 ; test au drapeau 1/0 ; regard à 45° 1/0 ; croix 1/0 ; WC à 1,65 mm 1/0 (avant m180 : 1/0 pour les cinq premiers, 0/0 pour les quatre autres)', () => {
+ctrl('(q) g : comptes des plans construits de (q) c : caniveau 0/0 ; fosse 0/0 ; gargouille 0/0 ; exutoire 0/0 ; test au pied 0/0 ; test au drapeau 1/0 ; regard à 45° 1/0 ; bulle au mât 1/0 ; bulle seule 0/0 ; WC à 1,65 mm 1/0 (avant m180 : 1/0 pour les cinq premiers, 0/0 pour les cinq autres ; la bulle seule, cas de la croix avant m186 : 1/0 de m180 à m186)', () => {
   const vus = PLANS_Q.map(([nom]) => { const p = planQ(nom); return nom + ' ' + p.c.paires.length + '/' + p.c.coupes.length; }).join(' ; ');
-  return [vus === 'caniveau 0/0 ; fosse 0/0 ; gargouille 0/0 ; exutoire 0/0 ; test au pied 0/0 ; test au drapeau 1/0 ; regard à 45° 1/0 ; croix 1/0 ; WC à 1,65 mm 1/0', vus];
+  return [vus === 'caniveau 0/0 ; fosse 0/0 ; gargouille 0/0 ; exutoire 0/0 ; test au pied 0/0 ; test au drapeau 1/0 ; regard à 45° 1/0 ; bulle au mât 1/0 ; bulle seule 0/0 ; WC à 1,65 mm 1/0', vus];
 });
 /* les paires d'un témoin, décrites par leurs marques (un symbole par son type : les identifiants de la démonstration sont tirés au
    hasard), dans l'ordre */
 const sortesQ = t => { const {rel, c} = chevDe(t), sorte = i => { const m = rel.marques[i]; return m.k === 'symb' ? 'symb ' + (t.d.el.find(e => e.id === m.id) || {}).t : m.k; };
   return c.paires.map(p => sorte(p.a) + ' / ' + sorte(p.b)).sort().join(', ') + ' ; coupes ' + c.coupes.length; };
-ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0', () => {
+ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1)', () => {
   const vus = [0, 1, 2, 3, 4].map(k => 'T' + k + ' : ' + sortesQ(TEMOINS[k])), att = [
     'T0 : symb boite / bulle, symb boite / etiq, symb test / bulle ; coupes 0',
-    'T1 : etiq / bulle, etiq / etiq, symb boite / etiq ; coupes 0',
+    'T1 : etiq / etiq, symb boite / etiq ; coupes 0',
     'T2 : symb boite / bulle, symb boite / etiq, symb test / bulle ; coupes 0',
     'T3 : etiq / tx, symb regard / etiq ; coupes 0',
-    'T4 : etiq / bulle, etiq / etiq, etiq / tx, symb descente / tx, symb regard / etiq, tx / bulle ; coupes 0'];
+    'T4 : etiq / bulle, etiq / etiq, etiq / tx, symb descente / tx, tx / bulle ; coupes 0'];
   return [vus.join(' | ') === att.join(' | '), vus.join(' | ')];
 });
 ctrl('(q) g : la bulle en diagonale d\'un appareil de (e) reste sans paire : disque de 1,9 + 0,125 contre la bulle de 2,225, p = 4,25 − D ≈ −0,05', () => {
@@ -3235,7 +3274,8 @@ ctrl('(r) o : messageEspacer, textes exacts (n = 0, 1, 2 ; N et K = 0, 1, 2 ; en
     [m(2, 1, 1, 5, true), '2 éléments espacés ; restent 1 chevauchement · 1 coupé par le cadre : glissez-les du doigt.'],
     [m(2, 1, 2, 5, true), '2 éléments espacés ; restent 1 chevauchement · 2 coupés par le cadre : glissez-les du doigt.'],
     [m(5, 2, 1, 9, true), '5 éléments espacés ; restent 2 chevauchements · 1 coupé par le cadre : glissez-les du doigt.'],
-    [V.messageEspacer(espR('T4').res), '3 éléments espacés ; restent 2 chevauchements : glissez-les du doigt.'],
+    /* m186 : 2 au lieu de 3 (l'étiquette du tuyau L6 « à supprimer », qu'« Espacer » déplaçait, n'est plus imprimée) */
+    [V.messageEspacer(espR('T4').res), '2 éléments espacés ; restent 2 chevauchements : glissez-les du doigt.'],
     [V.messageEspacer(espR('dense').res), '37 éléments espacés ; restent 2 chevauchements : glissez-les du doigt.'],
     [V.messageEspacer(espR('sans problème').res), 'Aucun chevauchement à espacer.']
   ];

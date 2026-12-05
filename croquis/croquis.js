@@ -3101,8 +3101,9 @@ function resLigne(e, an){
   if (e.p.st === 'projet') return 'PRJ';
   /* drain d'infiltration : sa couleur suit les eaux qu'il reçoit (m142, décision D8 ; réponse drain-infiltration-dessin du 16 nov. 2026 :
      « si uniquement des EU alors drain en rouge, si au moins un EP alors vert ») : EP dès qu'une source qui l'atteint est EP, EU si toutes
-     sont EU (an.eauxDrains). Sans source : vert, comme sans analyse (m122) ; sur le plan d'avant-projet, un drain « à supprimer » (absent
-     de cette analyse) garde la couleur qu'il a à l'état des lieux (an.ref), comme un tuyau [p]. Ses segments ne sont pas des pièces de
+     sont EU (an.eauxDrains). Sans source : vert, comme sans analyse (m122) ; sur l'avant-projet, un drain « à supprimer » (absent de
+     cette analyse) garde la couleur qu'il a à l'état des lieux (an.ref), comme un tuyau [p] : l'écran, sa fiche et son étiquette la
+     lisent ; le plan PDF d'avant-projet ne le dessine plus (m186). Ses segments ne sont pas des pièces de
      l'analyse ; son p.res n'est pas lu. Un tuyau sans réseau qui, avant le drain, ne mène qu'à de tels drains prend de même, pièce par
      pièce, la couleur des eaux qu'il porte (m165, resMorceau : rouge s'il ne porte que des EU ; m166 : ce que le drain atteint au-delà de
      lui ne compte pas, sauf un réseau EU ou unitaire, qui laisse la pièce MIX). Lui-même prend le réseau de la plupart de ses pièces
@@ -3255,6 +3256,10 @@ function texteGroupe(g, pre){
   if (titre) return pre + titre + niv + (liste ? '\n' + liste : '');
   return pre + liste.charAt(0).toUpperCase() + liste.slice(1) + niv;
 }
+/* Étiquette d'un élément. Avec l'analyse de l'avant-projet (an.mode 'avp'), un symbole « À supprimer » prend le préfixe « À supprimer : »
+   et un tracé le suffixe « à supprimer ». Depuis m186, ils ne servent qu'à l'écran « Après l'avant-projet » : le plan PDF d'avant-projet et
+   son aperçu ne dessinent plus ces éléments. Le DXF ne les porte pas : Sorties lui passe l'analyse de l'état des lieux, et il range ces
+   éléments sur le calque VEDE-A-SUPPRIMER */
 function texteEtiquette(e, an){
   /* membre d'une étiquette commune (m134 ; D6) : aucune étiquette, même personnalisée (elle revient quand le groupe se défait) */
   var grp = groupeEtiquette(e, an);
@@ -3865,10 +3870,14 @@ function segBoite(s, b){
 }
 function segSeg(a, b, c, d, e, f, g, h){ var den = (c - a) * (h - f) - (d - b) * (g - e); if (!den) return false; var t = ((e - a) * (h - f) - (f - b) * (g - e)) / den, u = ((e - a) * (d - b) - (f - b) * (c - a)) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
 /* Encombrement du plan (repère du plan) : symboles, étiquettes déjà posées, segments de tracés. Une étiquette vide ne pose rien : celle
-   d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte) */
+   d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte). Sur
+   l'avant-projet (m186), un élément « À supprimer » n'y est plus : le plan ne le dessine pas. Limites de m186 : un raccord caché
+   (raccordsCaches) reste un obstacle ; les bulles n'y sont pas, la bulle seule d'un ouvrage retiré comprise (une étiquette posée d'office
+   peut la toucher) */
 function obstaclesPlan(doc, an, E, idx, sauf, mode){
   var m = E / 1000, rot = doc.rot || 0, boites = [], segs = [];
   doc.el.forEach(function(e){
+    if (mode === 'avp' && !actif(e, 'avp')) return;
     if (e.k === 'pt'){ var A = versPlan(e.x, e.y, rot), r = rayonSymbole(e.t) * m; boites.push([A.x - r, A.y - r, A.x + r, A.y + r]); }
     if (e.k === 'ln') segmentsTrace(e, idx).forEach(function(sg){ var a = versPlan(sg[0].x, sg[0].y, rot), b = versPlan(sg[1].x, sg[1].y, rot); segs.push([a.x, a.y, b.x, b.y]); });
     /* étiquette du plan mode (positions propres de l'avant-projet, m169) ; un texte libre garde la lecture d'avant (e.lab) */
@@ -4045,13 +4054,22 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
   return zones;
 }
 /* Position des bulles non déplacées à la main : autour de l'objet, à l'endroit le moins encombré, sans se chevaucher ; mode : plan dont les
-   bulles et les étiquettes placées sont lues (positions propres de l'avant-projet, m169) ; une bulle placée est ramenée à l'échelle E */
-function placerBulles(doc, an, liste, E, idx, mode){
+   bulles et les étiquettes placées sont lues (positions propres de l'avant-projet, m169) ; une bulle placée est ramenée à l'échelle E.
+   m186 (souhait 5 de la v1.7.0) : caches, les raccords que le plan ne montre pas (raccordsCaches ; facultatif). Sur l'avant-projet
+   seulement, la bulle d'un objet que le plan ne dessine pas (« À supprimer », ou raccord caché) est une bulle seule : sans place
+   enregistrée, elle se pose sur l'emplacement de l'objet ({dx: 0, dy: 0}) et devient un obstacle ; une place enregistrée, propre ou
+   héritée, est gardée telle quelle. Sans mode et sur l'état des lieux, rien ne change */
+function placerBulles(doc, an, liste, E, idx, mode, caches){
   var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode), res = {}, r = TAILLE_BULLE * m;
   function boite(q){ return [q.x - r, q.y - r, q.x + r, q.y + r]; }
-  (liste || []).forEach(function(a){ var bP = bullePlan(doc, a, mode); if (a.num && bP && a.objId && idx[a.objId]){ var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot), dd = decalLab(bP, E); obs.boites.push(boite({x: A.x + dd.dx, y: A.y + dd.dy})); res[a.cle] = dd; } });
+  function seule(ob){ return mode === 'avp' && (!actif(ob, 'avp') || !!(caches && caches[ob.id])); }
   (liste || []).forEach(function(a){
-    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId]) return;
+    if (!a.num || !a.objId || !idx[a.objId]) return;
+    var bP = bullePlan(doc, a, mode), ob = idx[a.objId]; if (!bP && !seule(ob)) return;
+    var P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot), dd = bP ? decalLab(bP, E) : {dx: 0, dy: 0}; obs.boites.push(boite({x: A.x + dd.dx, y: A.y + dd.dy})); res[a.cle] = dd;
+  });
+  (liste || []).forEach(function(a){
+    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId] || seule(idx[a.objId])) return;
     var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot), R = (ob.k === 'pt' ? rayonSymbole(ob.t) : 1.2) * m, best = null, bs = Infinity;
     [1.15, 2.1, 3.1].forEach(function(f, fi){
       [135, 45, 180, 0, 225, 315, 90, 270].forEach(function(deg, k){
@@ -4078,19 +4096,27 @@ VC.dessinerCroquis = dessinerCroquis; VC.bulleDefaut = bulleDefaut;
 /* ---------- Échelle du plan : la plus grande qui fait tenir le croquis dans le cadre du PDF ---------- */
 var ECHELLES = [100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 2500, 5000];
 var CADRE = {w: 205, h: 192};
-/* ce que dessine le plan d'un mode : l'état des lieux, tout sauf le projet ; l'avant-projet, tout, ouvrages à supprimer compris (barrés) */
-function surPlan(e, mode, caches){ return !(caches && caches[e.id]) && (mode !== 'edl' || actif(e, 'edl')); }
+/* ce que dessine le plan d'un mode, ses éléments actifs (actif) : l'état des lieux, tout sauf le projet ; l'avant-projet (m186, souhait 5 de
+   la v1.7.0), tout sauf les ouvrages « À supprimer » (l'écran, la page 2 et le DXF les gardent) ; sans mode, tout ; jamais un raccord caché
+   (caches : raccordsCaches). L'emprise, l'échelle automatique et le dépassement du cadre de chaque plan en découlent */
+function surPlan(e, mode, caches){ return !(caches && caches[e.id]) && ((mode !== 'edl' && mode !== 'avp') || actif(e, mode)); }
 /* raccords du dessin qu'un plan ne montre pas : sur l'état des lieux, ceux qui ne relient deux tracés qu'avec le projet (tuyau projeté
-   raccordé à un collecteur existant), même s'ils portent une anomalie (comme un ouvrage projeté : sa bulle est sur l'avant-projet) ; avec
-   porte (objets qui portent une anomalie), aussi ceux qui ne relient plus deux tracés et ne portent rien (restés d'un croquis plus ancien, ou
-   d'une anomalie supprimée dans le dossier). Un raccord posé à la main est toujours montré */
+   raccordé à un collecteur existant), même s'ils portent une anomalie (comme un ouvrage projeté : sa bulle est sur l'avant-projet) ; sur
+   l'avant-projet (m186), ceux qui ne relient plus deux tracés une fois ôtés les tracés « À supprimer » (sa bulle y est une bulle seule) ;
+   avec porte (objets qui portent une anomalie), aussi ceux qui ne relient plus deux tracés et ne portent rien (restés d'un croquis plus
+   ancien, ou d'une anomalie supprimée dans le dossier). Un raccord posé à la main est montré, sauf sur l'avant-projet quand tous ses
+   tracés sont « À supprimer » (m186) ; sans tracé, sur l'état des lieux ou sans mode, il reste montré */
 function raccordsCaches(doc, mode, porte){
   var u = {}, c = {};
-  doc.el.forEach(function(l){ if (l.k !== 'ln') return; var prj = !actif(l, 'edl'), vus = {}; l.v.forEach(function(v){ if (!v.a || vus[v.a]) return; vus[v.a] = true; var x = u[v.a] || (u[v.a] = {n: 0, prj: 0}); x.n++; if (prj) x.prj++; }); });
+  doc.el.forEach(function(l){
+    if (l.k !== 'ln') return; var prj = !actif(l, 'edl'), sup = !actif(l, 'avp'), vus = {};
+    l.v.forEach(function(v){ if (!v.a || vus[v.a]) return; vus[v.a] = true; var x = u[v.a] || (u[v.a] = {n: 0, prj: 0, sup: 0}); x.n++; if (prj) x.prj++; if (sup) x.sup++; });
+  });
   doc.el.forEach(function(o){
-    if (o.k !== 'pt' || o.t !== 'jonction' || !jonctionAuto(o)) return;
-    var x = u[o.id] || {n: 0, prj: 0};
-    if ((porte && !porte[o.id] && x.n < 2) || (mode === 'edl' && x.prj && x.n - x.prj < 2)) c[o.id] = true;
+    if (o.k !== 'pt' || o.t !== 'jonction') return;
+    var x = u[o.id] || {n: 0, prj: 0, sup: 0};
+    if (!jonctionAuto(o)){ if (mode === 'avp' && x.n && x.sup === x.n) c[o.id] = true; return; }
+    if ((porte && !porte[o.id] && x.n < 2) || (mode === 'edl' && x.prj && x.n - x.prj < 2) || (mode === 'avp' && x.sup && x.n - x.sup < 2)) c[o.id] = true;
   });
   return c;
 }
@@ -9865,7 +9891,13 @@ function pdfPlan(doc, fond, o){
      zone suspecte) ; un tracé dont aucun segment dessiné n'a un morceau de plus de 0,3 mm dans le cadre (traceVu). Sorties et index.html
      n'en passent pas. m176 (A23) : o.cacheFond, aperçu
      seulement, lu avec o.cible : le cache des ordres du fond, {cle, fond, reseau, releve, calculs, reprises}, que pdfPlan tient à jour ;
-     Sorties et index.html n'en passent pas. */
+     Sorties et index.html n'en passent pas. m186 (souhait 5 de la v1.7.0) : le plan d'avant-projet ne montre pas les éléments
+     « À supprimer » (montrer, actif) : ni tracé, ni symbole, ni zone, ni étiquette, ni ligne de légende qui ne vaudrait que pour eux ; ils
+     ne comptent ni pour l'emprise ni pour l'échelle, et ne sont des obstacles ni pour les étiquettes ni pour les bulles. Sont cachés
+     aussi (raccordsCaches) un raccord posé d'office qui ne relie plus deux tracés gardés (un tuyau gardé et un retiré, ou un piquage
+     retiré sur le collecteur) et un raccord posé à la main dont tous les tracés sont retirés. Reste la bulle d'un ouvrage retiré, une
+     bulle seule : sa description porte R 0 et objHors, vrai quand son emplacement est hors du cadre, même pour un tracé. L'état des
+     lieux ne change pas. */
   var mode = o.mode || 'edl', J = global.jspdf.jsPDF, pdf = o.cible || new J({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
   /* o.anomalies : anomalies du dossier (mode intégré), pour des numéros et des textes identiques à ceux du dossier */
   var ext = o.anomalies || null, oL = {telQuel: !!o.telQuel}, an = analyser(doc, mode), liste = anomaliesDoc(doc, an, ext, oL), idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
@@ -10009,7 +10041,9 @@ function pdfPlan(doc, fond, o){
   }
   /* croquis */
   var parLigne = {}; an.pieces.forEach(function(p){ (parLigne[p.l.id] = parLigne[p.l.id] || []).push(p); });
-  function montrer(e){ var st = e.p && e.p.st; if (cachesJ[e.id]) return false; if (mode === 'edl') return st !== 'projet'; return true; }
+  /* élément imprimé : à l'état des lieux, tout sauf le « Projet » ; à l'avant-projet, tout sauf le « À supprimer » (m186), qui ne laisse
+     que sa bulle seule ; jamais un raccord caché (raccordsCaches) */
+  function montrer(e){ if (cachesJ[e.id]) return false; return actif(e, mode); }
   doc.el.forEach(function(e){
     if (e.k !== 'pt' || e.t !== 'zone' || !montrer(e)) return;
     var c = papier(e.x, e.y), r = (num(e.p.r) || 1.5) / m; pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25); pdf.setLineDashPattern([1.2, .9], 0); pdf.circle(c.x, c.y, r, 'S'); pdf.setLineDashPattern([], 0);
@@ -10031,10 +10065,6 @@ function pdfPlan(doc, fond, o){
       pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(larg);
       pdf.setLineDashPattern(neutre ? [] : st === 'projet' ? [3, 1.8] : st === 'presume' || res === 'INC' ? [1.6, 1.2] : [], 0);
       polyPdf(pdf, mc.pts, 'S', false); pdf.setLineDashPattern([], 0);
-      if (st === 'supprimer' && mode === 'avp' && !neutre){
-        pdf.setLineWidth(.3); var reste = 1.5;
-        for (var i = 1; i < mc.pts.length; i++){ var A = mc.pts[i - 1], B = mc.pts[i], L = Math.hypot(B.x - A.x, B.y - A.y); if (!L || !isFinite(L) || L > 5000) continue; var ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, d = reste; while (d <= L){ var x = A.x + ux * d, y = A.y + uy * d; pdf.line(x - (uy - ux * .6) * 1.1, y + (ux + uy * .6) * 1.1, x + (uy - ux * .6) * 1.1, y - (ux + uy * .6) * 1.1); d += 3; } reste = d - L; }
-      }
       /* drain : les dents de cette pièce, de la couleur de son trait */
       if (dents){ pdf.setLineWidth(.3); dentsPiece(dents, mc.p).forEach(function(q){ pdf.line(q[0].x, q[0].y, q[1].x, q[1].y); }); }
       if (mc.p && an.sensPiece[mc.p.id]){
@@ -10048,7 +10078,6 @@ function pdfPlan(doc, fond, o){
     var c = papier(e.x, e.y), rgb = couleurPt(e, an);
     if (o.marque) o.marque({k: 'symb', id: e.id, A: {x: c.x, y: c.y}, R: rayonSymbole(e.t), forme: formeSymbole(e.t)});
     primsPdf(pdf, primitives(e, rgb, angleSymbole(e.t, e.p.a, rot)), c.x, c.y, 1);
-    if (mode === 'avp' && e.p.st === 'supprimer'){ var R = rayonSymbole(e.t); pdf.setDrawColor(rgb[0], rgb[1], rgb[2]); pdf.setLineWidth(.3); pdf.line(c.x - R, c.y - R, c.x + R, c.y + R); pdf.line(c.x - R, c.y + R, c.x + R, c.y - R); }
     if (o.marque) o.marque(null);
   });
   /* étiquettes et textes libres, horizontaux sur le papier */
@@ -10107,19 +10136,25 @@ function pdfPlan(doc, fond, o){
     if (o.marque) o.marque(null);
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
-  /* bulles du plan (positions propres de l'avant-projet, m169) */
-  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode);
+  /* bulles du plan (positions propres de l'avant-projet, m169) ; nBul (m186) : les bulles dont le cercle touche le cadre du dessin, pour
+     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet */
+  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0;
   listeB.forEach(function(an2){
     if (!an2.num || !an2.objId || !idx[an2.objId]) return;
-    var ob = idx[an2.objId]; if (!montrer(ob)) return;
-    var P0 = ancreBulle(ob, idx), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
+    /* m186 (souhait 5 de la v1.7.0) : sur l'avant-projet, la bulle d'un objet que le plan ne dessine pas (« À supprimer », raccord caché)
+       est une bulle seule : même liste, même numéro, même statut, R 0. Posée d'office, elle est centrée sur l'emplacement de l'objet,
+       sans trait ; déplacée, un trait de rappel part de l'emplacement. Sur l'état des lieux, un objet non dessiné n'a pas de bulle */
+    var ob = idx[an2.objId], seule = !montrer(ob); if (seule && mode !== 'avp') return;
+    var P0 = ancreBulle(ob, idx), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = seule ? 0 : ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
     if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; } var dd = Math.hypot(cx - A.x, cy - A.y);
+    if (cx + r > RC[0] && cx - r < RC[2] && cy + r > RC[1] && cy - r < RC[3]) nBul++;
     if (o.marque){ var bP = bullePlan(doc, an2, mode); o.marque({k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
       /* m172 (A7) : l'observation de l'anomalie, titre de la feuille de la bulle */
       obs: String(an2.obs || ''),
       /* m179 (question 13, option a) : objHors, comme pour une étiquette : le centre du point (A) au-delà du bord du cadre, ou aucun
-         segment dessiné du tracé avec un morceau de plus de 0,3 mm dans le cadre (traceVu) */
-      objHors: ob.k === 'ln' ? !traceVu(ob) : !dansRC(A)}); }
+         segment dessiné du tracé avec un morceau de plus de 0,3 mm dans le cadre (traceVu) ; bulle seule (m186) : l'emplacement (A)
+         au-delà du bord du cadre, même pour un tracé */
+      objHors: ob.k === 'ln' && !seule ? !traceVu(ob) : !dansRC(A)}); }
     pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25);
     if (dd > R + r + .3) pdf.line(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R, cx - (cx - A.x) / dd * r, cy - (cy - A.y) / dd * r);
     pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, r, 'FD');
@@ -10162,10 +10197,10 @@ function pdfPlan(doc, fond, o){
   });
   y += 1; pdf.line(X + 3, y, X + W - 3, y); y += 5;
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(20, 20, 20); pdf.text('Légende', X + 3, y); y += 4;
-  var leg = legende(doc, an, mode, ext, oL), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
+  var leg = legende(doc, an, mode, ext, oL, nBul), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
   leg.forEach(function(it){
     var cy = y + hRow / 2 - .4;
-    if (it.k === 'ln'){ var c = (RES[it.res] || RES.INC).rgb; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(it.col ? .7 : .45); pdf.setLineDashPattern(it.st === 'projet' ? [3, 1.8] : it.st === 'presume' || (it.res === 'INC' && it.st !== 'supprimer') ? [1.6, 1.2] : [], 0); pdf.line(X + 3, cy, X + 11, cy); pdf.setLineDashPattern([], 0); if (it.st === 'supprimer'){ pdf.setLineWidth(.3); [5, 7.5, 10].forEach(function(dx){ pdf.line(X + dx - .8, cy + 1.1, X + dx + .4, cy - 1.1); }); } }
+    if (it.k === 'ln'){ var c = (RES[it.res] || RES.INC).rgb; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(it.col ? .7 : .45); pdf.setLineDashPattern(it.st === 'projet' ? [3, 1.8] : it.st === 'presume' || it.res === 'INC' ? [1.6, 1.2] : [], 0); pdf.line(X + 3, cy, X + 11, cy); pdf.setLineDashPattern([], 0); }
     else if (it.k === 'pt'){ primsPdf(pdf, primitives({k: 'pt', t: it.t, p: it.p || defautsPt(it.t)}, it.rgb, 0), X + 7, cy, Math.min(1, (hRow - .6) / (2 * rayonSymbole(it.t)))); }
     else if (it.k === 'bulle'){ pdf.setDrawColor(212, 101, 10); pdf.setFillColor(255, 255, 255); pdf.setLineWidth(.25); pdf.circle(X + 7, cy, 1.7, 'FD'); textePdf(pdf, '1', X + 7, cy, 1.8, 0, {gras: true, coul: [212, 101, 10]}); }
     else if (it.k === 'fleche'){ pdf.setFillColor(80, 80, 80); pdf.triangle(X + 9, cy, X + 6, cy - 1.2, X + 6, cy + 1.2, 'F'); }
@@ -10204,10 +10239,13 @@ function pdfPlan(doc, fond, o){
   for (var pg = 1; pg <= nb; pg++){ pdf.setPage(pg); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(6.5); pdf.setTextColor(140, 140, 140); pdf.text('Page ' + pg + ' / ' + nb, 7, 205); }
   return pdf.output('blob');
 }
-function legende(doc, an, mode, ext, oL){
+/* Légende du plan : les sortes d'éléments que le plan dessine (actif : l'état des lieux sans le « Projet » ; l'avant-projet sans les
+   « À supprimer », m186). Ligne de bulle : sur l'avant-projet, s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan) ;
+   sur l'état des lieux, s'il a une anomalie numérotée liée à un objet */
+function legende(doc, an, mode, ext, oL, nBul){
   var vus = {}, out = [], st = {};
   doc.el.forEach(function(e){
-    if (mode === 'edl' && e.p && e.p.st === 'projet') return;
+    if (!actif(e, mode)) return;
     if (e.k === 'ln'){
       if (e.t === 'col'){ var k = 'col' + e.p.res; if (!vus[k]){ vus[k] = 1; out.push({k: 'ln', res: e.p.res, col: true, lib: 'Collecteur ' + libRes(e.p.res), o: 0}); } return; }
       if (e.t === 'lim') { if (!vus.lim){ vus.lim = 1; out.push({k: 'ln', res: 'LIM', lib: 'Complément du fond', o: 9}); } return; }
@@ -10215,7 +10253,7 @@ function legende(doc, an, mode, ext, oL){
       if (e.t === 'esc'){ if (!vus.esc && geoEscalier(e, indexDoc(doc))){ vus.esc = 1; out.push({k: 'esc', lib: 'Escalier', o: 10}); } return; }
       if (!estCanalisation(e.t)) return;
       var r = e.p.st === 'projet' ? 'PRJ' : resLigne(e, an);
-      if (e.p.st === 'presume') st.presume = 1; if (e.p.st === 'supprimer' && mode === 'avp') st.supprimer = 1;
+      if (e.p.st === 'presume') st.presume = 1;
       /* drain (m121) : sa sorte, s'il est dessiné ; il garde aussi la ligne de son réseau */
       var dr = drainDe(e); if (dr && e.v.length >= 2) st[dr] = 1;
       /* m165 : un tuyau dont une pièce est dessinée en rouge (resMorceau) sans être EU dans l'analyse a aussi la ligne de chaque couleur
@@ -10243,11 +10281,10 @@ function legende(doc, an, mode, ext, oL){
     if (e.k === 'pt' && e.t !== 'jonction' && T[e.t] && !vus[e.t]){ vus[e.t] = 1; out.push({k: 'pt', t: e.t, rgb: couleurPt(Object.assign({}, e, {p: Object.assign({}, e.p, {st: 'existant'})}), an), lib: T[e.t].lib + (T[e.t].ab && T[e.t].ab !== T[e.t].lib ? ' (' + T[e.t].ab + ')' : ''), o: 3}); }
   });
   if (st.presume) out.push({k: 'ln', res: 'INC', st: 'presume', lib: 'Tracé présumé (tirets)', o: 2});
-  if (st.supprimer) out.push({k: 'ln', res: 'INC', st: 'supprimer', lib: 'Tracé barré : à supprimer', o: 2});
   if (st.collecte) out.push({k: 'drain', drain: 'collecte', lib: 'Drain', o: 2});
   if (st.infiltration) out.push({k: 'drain', drain: 'infiltration', lib: 'Drain d\'infiltration', o: 2});
   if (an.pieces.some(function(p){ return an.sensPiece[p.id]; })) out.push({k: 'fleche', lib: 'Sens d\'écoulement', o: 4});
-  if (anomaliesDoc(doc, an, ext, oL).some(function(a){ return a.num && a.objId; })) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
+  if (mode === 'avp' ? nBul > 0 : anomaliesDoc(doc, an, ext, oL).some(function(a){ return a.num && a.objId; })) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
   out.sort(function(a, b){ return a.o - b.o; });
   return out;
 }
@@ -10338,7 +10375,7 @@ VC.pdfPlan = pdfPlan;
 /* Symboles comptés comme un carré par l'aperçu du plan (A17) ; les autres comptent comme un disque. Formes approchées, en attente d'une
    décision : le carré ne tourne pas avec le symbole (regard, boîte, grille, fosse ou clapet tourné en sort) ; caniveau, fosse et gargouille
    sont plus étroits que leur carré ; l'hexagone d'une destination tient dans son disque ; le drapeau du point de test monte à 3,4 mm
-   (R = 2) ; la croix « à supprimer » de l'avant-projet va jusqu'aux coins du carré ± R. Depuis m180 (question 11.4, option a), l'aperçu
+   (R = 2) ; la croix « à supprimer » de l'avant-projet, qui allait jusqu'aux coins du carré ± R, n'est plus dessinée (m186). Depuis m180 (question 11.4, option a), l'aperçu
    lit la forme que le plan PDF dessine (chevauchementsPlan) ; ce carré ou ce disque ne sert plus qu'à une marque de symbole sans morceau */
 var FORMES_CARREES = {grille: 1, caniveau: 1, regard: 1, boite: 1, clapet: 1, fosse: 1, exutoire: 1, gargouille: 1, test: 1, zone: 1};
 /* Rend la forme d'un symbole pour l'aperçu du plan : 'carre' (côté 2 R) ou 'disque' (rayon R), R étant celui de rayonSymbole */
@@ -10744,8 +10781,8 @@ function boiteMorceau(f){
    pour un tracé dont aucun segment dessiné n'a un morceau de plus de 0,3 mm dans le cadre, traceVu) et dont aucun morceau n'entre dans
    le cadre de plus de 0,3 mm : le PDF n'en montre rien ; elle n'a alors ni coupe ni paire). L'interface de l'aperçu (m168) s'en sert
    pour ses repères, le choix au toucher et le surlignage. m180 (question 11.4, option a) : un symbole compte par sa forme réelle, telle
-   que le plan PDF la dessine, lue dans les ordres de sa marque : avec son angle, son trait et, sur l'avant-projet, sa croix
-   « à supprimer » ; un morceau {p, r} est un cœur convexe (un sommet, deux ou plus) élargi de r. Une marque de symbole sans morceau
+   que le plan PDF la dessine, lue dans les ordres de sa marque : avec son angle et son trait (depuis m186, le plan d'avant-projet ne
+   dessine plus d'ouvrage « à supprimer », ni sa croix) ; un morceau {p, r} est un cœur convexe (un sommet, deux ou plus) élargi de r. Une marque de symbole sans morceau
    garde l'ancienne forme (disque de rayon R, ou carré ± R si sa forme est 'carre'). m181 (A18) : les règles sont dans moteurChev, qui
    suit, une seule fois pour chevauchementsPlan et « Espacer » (espacerPlan) ; chevauchementsPlan rend le même objet qu'avant. */
 /* m181 (A18) : moteur des chevauchements d'un relevé (corps de chevauchementsPlan avant m181) : {RC, etat, paire, coupe}. RC : le cadre de
