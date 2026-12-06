@@ -160,7 +160,7 @@ function versX(l, e){ var s = l.p && (l.p.sens === 1 || l.p.sens === -1) ? l.p.s
 - **S22.** Recoupe : quand le bout de G tenu par un point de coupe passe à N (nouvelle coupe de G entre ce bout et l'autre), les paires et ins de ce point sont réécrits (G.id → N.id). Une partie se recoupe comme un tuyau entier, si son statut le permet (S20).
 - **S23.** aProjet (l.3629) devient vrai après une coupe avec retrait : le plan d'avant-projet naît comme pour un tuyau entier « à supprimer », sans code nouveau.
 - **S24.** supprimerElement (l.4246) : un objet qui porte une paire valide est remplacé, quel que soit son rôle, par un raccord posé d'office qui reprend ses paires [p] (aujourd'hui, la l.4256 ne remplace qu'un objet de rôle passage, exutoire ou note qui tient plus d'un tracé). Le raccord de coupe supprimé sépare les parties comme aujourd'hui (S44).
-- **S25.** poserObjet (l.6216) : quand un ouvrage prend la place d'un raccord posé d'office (l.6279-6281), il en reprend les marques coupe et ins [p]. L'analyse voit alors le tuyau d'origine traversant l'ouvrage.
+- **S25.** poserObjet (l.6216) : quand un ouvrage prend la place d'un raccord posé d'office (l.6279-6281), il en reprend la paire seule (marque coupe), sans la marque ins [p] : son sommet est désormais celui de l'ouvrage, qui compte pour l'ancre de l'étiquette (S30), comme un ouvrage coupé sur place (S21). L'analyse voit alors le tuyau d'origine traversant l'ouvrage. Changé à m189 par la relecture (défaut C2 : un regard qui reprenait ins était ignoré par l'ancre de l'étiquette).
 - **S26.** Dans l'éditeur, couper, couperIci et rejoindre prennent chacune un seul instantané (instantane, l.4571), avant l'écriture ; un refus ne laisse ni écriture ni instantané [p]. Défaire (Ctrl+Z) rend le tracé d'origine d'un coup.
 
 ### 5. Rendu
@@ -293,11 +293,13 @@ if (a < b) out.push({q: q, i0: d.rev ? d.j1 - b : a - d.j0, i1: d.rev ? d.j1 - a
 
 ### 11. Découpage
 
-- **S60.** Quatre correctifs, 13/20 depuis la fusion de la v1.7.4 (m178 à m190) :
+- **S60.** Cinq correctifs (découpage revu le 6 déc.), 14/20 depuis la fusion de la v1.7.4 (m178 à m191) :
   - m187 : modèle, analyse et opération, sans interface (S4 à S24, S55) ;
   - m188 : rendu (écran, PDF, DXF), sensEau, point de coupe caché, emprise (S27 à S35, S47, S48, S56, tests du plan de S58) ;
-  - m189 : interface et gestes (S25, S26, S36 à S46, S57) ;
-  - m190 : notices et démonstration (S49, S50, S58, S59).
+  - m189 : « Rejoindre » sans interface (rejoindreTrace, S42) et l'ouvrage posé sur un point de coupe (S25), avec leurs tests ;
+  - m190 : interface et gestes (S26, S36 à S41, S43 à S46, S57), après l'arbitrage de M2 de m187 ;
+  - m191 : notices et démonstration (S49, S50, S58, S59).
+  Ailleurs dans ce document, écrit avant ce découpage : « m189 » vaut m189 pour S25 et S42, m190 pour le reste ; « m190 » vaut m191.
   Écart au découpage du cadrage, dit : le raccord caché passe du correctif 4 au 2, pour qu'aucune version où l'on coupe (dès m189) n'imprime le point de coupe.
 
 ### 12. Risques et limites [p]
@@ -326,7 +328,7 @@ if (a < b) out.push({q: q, i0: d.rev ? d.j1 - b : a - d.j0, i1: d.rev ? d.j1 - a
 - D15 (Q15). Corbeille d'une partie : demande, suppression, « longueur à vérifier » ; du raccord : « Rejoindre » proposé [p]. S44 ; m189.
 - D16 (Q16). Glissé du bout : le raccord suit ; « Retirer » refusé ; « Détacher » devient « Rejoindre ». S43 ; m189.
 - D17 (Q17). « exutoire non dessiné » gardé ; outil Projet depuis le point de coupe. S16, S41 ; m187, m189.
-- D18 (Q18). L'ouvrage posé prend la place du raccord et sa marque [p]. S25 ; m189.
+- D18 (Q18). L'ouvrage posé prend la place du raccord et sa paire seule, sans la marque ins (relecture de m189) [p]. S25 ; m189.
 - D19 (Q19). Démonstration coupée au sommet (72,8 ; 5,5), projet du point de coupe à R1 ; seules les empreintes de demo régénérées. S50, S59 ; m190.
 - D20 (Q20). 1 500 graines dans la batterie, 3 000 à la main avant la fusion [p]. S55 ; m187.
 - D21 (Q21). Tablette en v1.7.4 : notice et annonce chiffrées (S52) ; paires pendantes ignorées. S10, S49, S52 ; m190.
@@ -355,7 +357,7 @@ if (a < b) out.push({q: q, i0: d.rev ? d.j1 - b : a - d.j0, i1: d.rev ? d.j1 - a
 - C19. Lignes des cartes (e0fe328) et du cadrage recalées sur 8142ddb. Tout le document ; aucun correctif.
 - C20. Message réel : « exutoire non dessiné » (l.2439), pas « plus d'exutoire ». S16 ; m187.
 - C21. Refus des gestes au correctif de l'interface. S43 ; m189.
-- C22. La marque passe à l'ouvrage posé sur le raccord [p]. S25 ; m189.
+- C22. La paire seule (marque coupe, sans ins) passe à l'ouvrage posé sur le raccord (relecture de m189) [p]. S25 ; m189.
 - C23. « 22 sur 3 000, dont 5 conclusions » (cadrage l.258) non retrouvé ; on garde les mesures des cartes « analyse » et « modele » (§1), non S2, qui mesure l'inverse. S52 ; m190.
 
 ## Manques (M1 à M14)
