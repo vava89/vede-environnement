@@ -4714,8 +4714,88 @@ function couperTrace(doc, id, o){
   if (neuf) doc.el.push(X);
   return {ok: true, garde: G, neuve: N, raccord: X, longueurs: L != null};
 }
-VC.couper = couperTrace;
-VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner, couper: couperTrace};
+/* « Rejoindre » (m189 ; S42, D1, D14) : les deux parties d'un tuyau coupé, reliées par le point xId, redeviennent un seul tracé ; aussi deux
+   tronçons qu'un raccord posé d'office, sans paire, est seul à relier (D1). o.part : id d'une partie, qui choisit la paire ; o.gardes :
+   anomalies du dossier ({id: true}, comme gardesJ), qui gardent le raccord. Fonction pure (ne lit que doc et o, n'écrit que doc), sans
+   instantané ni message affiché ; toutes les vérifications passent avant la première écriture (refus : dossier intact). Une anomalie du
+   dossier placée sur l'autre partie et des statuts différents dans une paire sont l'affaire de l'éditeur (m190) ; entre deux tronçons
+   sans paire (D1), des statuts différents sont refusés ('statut'). Rend {ok: true, trace: A, retire: id de la partie ôtée, raccord: X
+   gardé ou null, somme} ou {ok: false, code, msg} */
+var REFUS_REJOINDRE = {absent: 'Point de coupe introuvable.', paire: 'Ce point ne relie pas deux parties d\'un même tuyau.',
+  choix: 'Ce point relie plusieurs tuyaux coupés : touchez la partie à rejoindre.',
+  accord: 'Les deux parties n\'ont pas le même réseau, le même drain ou le même sens : accordez-les avant de les rejoindre.',
+  statut: 'Ces deux tuyaux n\'ont pas le même statut : ils ne se rejoignent pas.'};
+function rejoindreTrace(doc, xId, o){
+  function refus(code){ return {ok: false, code: code, msg: REFUS_REJOINDRE[code]}; }
+  function propre(t, k){ return !!t && Object.prototype.hasOwnProperty.call(t, k) ? t[k] : null; }
+  function troncon(id){ var l = propre(idx, id); return l && l.k === 'ln' && l.t === 'tr' && Array.isArray(l.v) ? l : null; }
+  /* accord des deux bouts (comme liensCoupe) : même réseau, même drain, l'eau passe de l'un à l'autre (ou aucun sens) */
+  function accord(l1, l2){ return ((l1.p && l1.p.res) || '') === ((l2.p && l2.p.res) || '') && drainDe(l1) === drainDe(l2) && versX(l1, boutCoupe(l1, X.id)) === -versX(l2, boutCoupe(l2, X.id)); }
+  function tient(l, id){ return l.k === 'ln' && Array.isArray(l.v) && l.v.some(function(v){ return !!v && v.a === id; }); }
+  o = o || {};
+  var idx = indexDoc(doc), X = propre(idx, xId);
+  if (!X || X.k !== 'pt') return refus('absent');
+  var pr = pairesCoupe(X), q = null, A = null, B = null;
+  if (pr.length){
+    /* (a) la paire de la partie o.part (une seule), sinon la seule paire du point ; ses deux parties : des tronçons distincts qui le
+       tiennent chacune une seule fois, à un bout ; accordées. Leurs statuts ne comptent pas */
+    if (o.part != null){ var qs = pr.filter(function(c){ return c[0] === o.part || c[1] === o.part; }); if (qs.length !== 1) return refus('paire'); q = qs[0]; }
+    else if (pr.length > 1) return refus('choix');
+    else q = pr[0];
+    A = troncon(q[0]); B = troncon(q[1]);
+    if (!A || !B || A === B || boutCoupe(A, X.id) < 0 || boutCoupe(B, X.id) < 0) return refus('paire');
+    if (!accord(A, B)) return refus('accord');
+    /* (c) survivante : la partie dont le coupeDe ne nomme pas l'autre ; aucune ou les deux : la première de la paire */
+    if (A.coupeDe === B.id && B.coupeDe !== A.id){ var t0 = A; A = B; B = t0; }
+  } else {
+    /* (b) D1 : raccord posé d'office, sans paire, tenu par exactement deux tronçons (chacun une seule fois, à un bout) et par aucun autre
+       tracé ; accordés, de même statut ; survivant : le premier dans doc.el */
+    if (o.part != null || X.t !== 'jonction' || !jonctionAuto(X)) return refus('paire');
+    var tenants = [], autre = false;
+    doc.el.forEach(function(l){ if (!tient(l, X.id)) return; if (l.t === 'tr' && boutCoupe(l, X.id) >= 0) tenants.push(l); else autre = true; });
+    if (autre || tenants.length !== 2) return refus('paire');
+    A = tenants[0]; B = tenants[1];
+    if (!accord(A, B)) return refus('accord');
+    if (((A.p && A.p.st) || 'existant') !== ((B.p && B.p.st) || 'existant')) return refus('statut');
+  }
+  /* tout se calcule avant d'écrire. (d) sommets bout à bout : B orienté pour commencer en X après A (ea = 1) ou pour y finir avant A
+     (ea = 0) ; le sommet de X est celui de A, ceux de B repris tels quels */
+  var ea = boutCoupe(A, X.id), eb = boutCoupe(B, X.id), Bo = B.v.slice(); if (ea === eb) Bo.reverse();
+  var nv = ea === 1 ? A.v.concat(Bo.slice(1)) : Bo.slice(0, -1).concat(A.v), kx = ea === 1 ? A.v.length - 1 : Bo.length - 1;
+  /* (e) longueur : la somme si les deux se lisent, sinon celle de A */
+  var la = num(A.p && A.p.long), lb = num(B.p && B.p.long), somme = la != null && lb != null;
+  /* (g) paires restantes du point, B renommé A ; le point ôté s'il est un raccord posé d'office sans autre paire, sans anomalie (du croquis
+     ou du dossier) et qu'aucun autre tracé ne tient ; son sommet devient libre, retiré s'il avait été inséré par la coupe (ins) et reste
+     aligné avec ses voisins */
+  var reste = q ? pr.filter(function(c){ return c !== q; }).map(function(c){ return c.map(function(s){ return s === B.id ? A.id : s; }); }) : null;
+  var insX = X.ins != null && (X.ins === A.id || X.ins === B.id);
+  var oteX = X.t === 'jonction' && jonctionAuto(X) && !(reste && reste.length) && !(o.gardes && propre(o.gardes, X.id))
+    && !(Array.isArray(doc.anomManu) && doc.anomManu.some(function(m){ return !!m && m.objId === X.id; }))
+    && !doc.el.some(function(l){ return l !== A && l !== B && tient(l, X.id); });
+  var retireSom = oteX && insX && aligne(vpos(nv[kx - 1], idx), {x: X.x, y: X.y}, vpos(nv[kx + 1], idx));
+  /* écritures */
+  if (oteX){ nv[kx].a = null; nv[kx].x = X.x; nv[kx].y = X.y; if (retireSom) nv.splice(kx, 1); }
+  A.v = nv;
+  if (somme) A.p.long = frNum(Math.round((la + lb) * 1e6) / 1e6);
+  /* (f) B ôté (et X s'il part) ; anomalies manuelles de B passées à A (D14) ; ailleurs, les marques qui nomment B nomment A (paires, ins,
+     coupeDe ; un coupeDe qui nommerait son propre tracé est ôté) ; positions propres des éléments ôtés retirées */
+  doc.el = doc.el.filter(function(e){ return e !== B && !(oteX && e === X); });
+  if (Array.isArray(doc.anomManu)) doc.anomManu.forEach(function(m){ if (m && m.objId === B.id) m.objId = A.id; });
+  doc.el.forEach(function(e){
+    if (e === X) return;
+    if (e.coupe != null && pairesCoupe(e).some(function(c){ return c[0] === B.id || c[1] === B.id; })) e.coupe = renommerPaires(e.coupe, B.id, A.id);
+    if (e.ins === B.id) e.ins = A.id;
+    if (e.coupeDe === B.id){ if (e.id === A.id) delete e.coupeDe; else e.coupeDe = A.id; }
+  });
+  if (!oteX){
+    if (q){ if (!reste.length) delete X.coupe; else X.coupe = reste.length === 1 ? reste[0] : reste; }
+    if (insX) delete X.ins;
+  }
+  menagePlans(doc);
+  return {ok: true, trace: A, retire: B.id, raccord: oteX ? null : X, somme: somme};
+}
+VC.couper = couperTrace; VC.rejoindre = rejoindreTrace;
+VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner, couper: couperTrace, rejoindre: rejoindreTrace};
 
 /* ---------- Icônes (traits, 24 × 24) ---------- */
 var ICO = {
@@ -6684,6 +6764,10 @@ function editeur(racine, opts){
           }
         }
         o.x = rj.x; o.y = rj.y;
+        /* m189 (S25) : l'ouvrage qui prend la place d'un point de coupe en reprend la paire, comme supprimerElement à l'envers (S24) ; pas
+           la marque ins : le sommet est désormais celui de l'ouvrage, qui compte pour l'ancre de l'étiquette (S30), comme pour un tuyau entier
+           passant par ce regard (question 6 a) ou un ouvrage coupé sur place (S21) */
+        if (rj.coupe != null) o.coupe = copie(rj.coupe);
         S.doc.el.forEach(function(l2){ if (l2.k === 'ln') l2.v.forEach(function(v){ if (v.a === rj.id){ v.a = o.id; v.x = o.x; v.y = o.y; } }); });
         S.doc.el = S.doc.el.filter(function(e){ return e !== rj; });
         a = {type: null};
