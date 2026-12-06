@@ -372,7 +372,7 @@ details.xls summary{gap:8px}
 <script>
 (function(){
 'use strict';
-var VERSION = '1.7.4';
+var VERSION = '1.7.5';
 
 /* ---------- Utilitaires ---------- */
 var $ = function(s, r){ return (r || document).querySelector(s); };
@@ -4029,18 +4029,20 @@ function vcEnregistrer(doc, contenu){
   if (!planDe(ctx.v.id)) S.plansV.add(ctx.v.id);
   if (contenu && doc.rev !== ctx.rev){ ctx.rev = doc.rev; touchEtude(); }
 }
-async function vcChargerFond(file, type){
+/* Fond ou réseaux chargés depuis le panneau Fond de l'éditeur ; avis(texte) : avis que l'éditeur joint au message du fond chargé (m184 :
+   ils le remplaçaient 5,2 s plus tard, même quand l'éditeur avait refusé le plan) */
+async function vcChargerFond(file, type, avis){
   var ctx = VC.ctx; if (!ctx) throw new Error('croquis fermé');
   var buf = await blobToAB(file), nom = String(file.name || 'Plan').replace(/\.[^.]+$/, ''), V = window.VCroquis, fc = VC.ed && VC.ed.etat.fond;
   var emp = empreinte(buf) + (type === 'reseau' ? '@' + (fc ? fc.id : '') : ''), deja = await fondDejaLa(ctx.v.etudeId, emp);
-  if (deja){ fondRetenir(deja); if (type === 'reseau' && ctx.reseaux) ctx.reseaux.add(deja.id); if (VC.ed) setTimeout(function(){ VC.ed.toast('Ce plan est déjà dans l\'étude : il est réutilisé.', 4000); }, 5200); return deja; }
+  if (deja){ fondRetenir(deja); if (type === 'reseau' && ctx.reseaux) ctx.reseaux.add(deja.id); if (typeof avis === 'function') avis('Ce plan est déjà dans l\'étude : il est réutilisé.'); return deja; }
   var f = type === 'reseau' ? V.lireReseau(buf, nom, fc) : V.lireFondDxf(buf, nom, 'cadastre');
   f.etudeId = ctx.v.etudeId; f.empreinte = emp;
   try { await DB.put('fonds', sansCache(f)); }
   catch(e){ throw new Error('enregistrement impossible sur cet appareil (' + (e && (e.name === 'QuotaExceededError' ? 'espace de stockage plein' : e.message) || e) + ')'); }
   fondRetenir(f); requestPersist(); touchEtude();
   if (type === 'reseau' && ctx.reseaux) ctx.reseaux.add(f.id);
-  if (f.conversion && VC.ed) setTimeout(function(){ VC.ed.toast('Réseaux convertis : ' + f.conversion, 5000); }, 5200);
+  if (f.conversion && typeof avis === 'function') avis('Réseaux convertis : ' + f.conversion);
   return f;
 }
 function vcFondModifie(f){ clearTimeout(VC.fondT); VC.fondT = setTimeout(function(){ if (!S.etude || S.etude.id !== f.etudeId) return; DB.put('fonds', sansCache(f)).catch(function(e){ reportError(e, 'Fond de plan'); }); }, 800); }
@@ -4155,13 +4157,17 @@ function vcEditeur(){
   });
   return VC.ed;
 }
-/* Choix du fond d'un croquis neuf : un fond déjà chargé dans l'étude, un DXF de l'appareil, ou aucun (à charger ensuite) */
+/* Choix du fond d'un croquis neuf : un fond déjà chargé dans l'étude, un DXF de l'appareil, ou aucun (à charger ensuite). Les fonds
+   qui contiennent la parcelle du dossier passent en tête, avec la mention « contient la parcelle AB 106 » (m184) */
 async function vcChoisirFond(v){
   var fs = []; try { fs = (await DB.byIndex('fonds', 'etudeId', v.etudeId)).filter(function(f){ return f.type !== 'reseau' && f.origine; }); } catch(e){}
   fs.sort(function(a, b){ return String(b.cree || '').localeCompare(String(a.cree || '')); });
+  /* classés par VCroquis.classerFonds sur la cible du croquis (celle de vcOuvrir) ; en cas d'erreur, l'ordre par date, sans mention */
+  var cible = {refCad: (v.constat && v.constat.refCad) || vRefCad(v) || ''}, classes = {};
+  try { fs = window.VCroquis.classerFonds(fs, cible).map(function(c){ classes[c.fond.id] = c; return c.fond; }); } catch(e){ classes = {}; }
   var libres = {}; for (var li = 0; li < fs.length; li++) if (!(await fondUtilise(fs[li].id))) libres[fs[li].id] = true;
   var html = '<p>Le croquis se dessine à l\'échelle sur le plan cadastral de la rue (DXF de cadastre.gouv.fr). Le fond reste sur cet appareil et sert à tous les dossiers de l\'étude.</p>'
-    + (fs.length ? '<h3 class="h3">Fonds de l\'étude</h3><div class="sheet-list">' + fs.map(function(f){ return '<div class="xrow vc-fl"><button type="button" class="btn" data-m="f" data-id="' + esc(f.id) + '">' + svg(I.plan) + '<span>' + esc(f.nom) + '<small class="muted"> · ' + esc(plural(f.L ? f.L.length : 0, 'trait', 'traits')) + '</small></span></button>'
+    + (fs.length ? '<h3 class="h3">Fonds de l\'étude</h3><div class="sheet-list">' + fs.map(function(f){ var c = classes[f.id], men = c && c.mention ? (c.etat === 'doute' ? '<small class="muted vc-mention"> · ' : '<small class="vc-mention" style="color:var(--ok);font-weight:700"> · ') + esc(c.mention) + '</small>' : ''; return '<div class="xrow vc-fl"><button type="button" class="btn" data-m="f" data-id="' + esc(f.id) + '">' + svg(I.plan) + '<span>' + esc(f.nom) + '<small class="muted"> · ' + esc(plural(f.L ? f.L.length : 0, 'trait', 'traits')) + '</small>' + men + '</span></button>'
       + (libres[f.id] ? '<button type="button" class="btn ghost danger" data-m="r" data-id="' + esc(f.id) + '" aria-label="Retirer le fond ' + esc(f.nom) + '">' + svg(I.trash, 18) + '</button>' : '') + '</div>'; }).join('') + '</div>' : '')
     + '<div class="btnrow"><label class="btn' + (fs.length ? '' : ' primary') + '">' + svg(I.upload) + 'Charger un plan DXF<input type="file" accept=".dxf,.DXF" data-m="dxf" hidden></label><button type="button" class="btn ghost" data-m="sans">Sans fond pour l\'instant</button></div>'
     + '<p class="muted small" data-m="etat" role="status"></p>';
@@ -4204,7 +4210,7 @@ async function vcOuvrir(v, o){
     onMount: function(w, close){
       ctx.close = close;
       w.querySelector('.m-body').appendChild(VC.hote);
-      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || []}); }
+      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || [], cible: {refCad: (v.constat && v.constat.refCad) || vRefCad(v) || ''}}); }
       catch(e){ reportError(e, 'Croquis illisible'); ctx.erreur = true; setTimeout(function(){ close('erreur'); }, 0); return; }
       if (o.objet){ if ((doc.el || []).some(function(e){ return e.id === o.objet; })) ed.selectionner(o.objet); else if (o.anomalie) ed.placerAnomalie(o.anomalie); }
       if (o.placer) ed.placerAnomalie(o.placer);
@@ -4212,7 +4218,7 @@ async function vcOuvrir(v, o){
       var avis = [];
       if (doc.fondId && !fond) avis.push('Fond de plan absent de cet appareil : rechargez le DXF depuis « Fond ».');
       if (v.constat && v.constat.signeLe) avis.push('Constat signé : les anomalies modifiées ici n\'y figureront pas sans nouvelle signature.');
-      avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, i * 5800); });
+      var rep = ed.etat && ed.etat.reperage, d0 = rep && rep.msg ? rep.ms + 300 : 0; avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, d0 + i * 5800); });
     },
     onClose: function(){ if (!ctx.erreur) try { ed.enregistrer(); } catch(e){} }
   });

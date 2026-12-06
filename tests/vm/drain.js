@@ -10,11 +10,13 @@
 // d2 : à l'écran (canevas factice, 40 px par mètre), un peigne : une dent de 0,4 m par mètre réel, la première à 0,5 m du départ, de la couleur
 //   du trait (vert pour l'infiltration, même sans réseau : m122 ; rouge s'il ne reçoit que des EU : m142, d18) ; à droite du tracé, en
 //   suivant ses sommets, pour la collecte ; des deux côtés pour l'infiltration. Tracé droit de 10 m (10 dents),
-//   tracé en L de 6 + 6 m (12 dents), plan et vue tournés d'un demi-radian ; drain « à supprimer » : ses dents et ses hachures ; drain coupé
+//   tracé en L de 6 + 6 m (12 dents), plan et vue tournés d'un demi-radian ; drain « à supprimer » : ses dents et ses hachures (l'écran
+//   les garde ; le plan PDF d'avant-projet ne le dessine plus depuis m186, voir d3) ; drain coupé
 //   par un regard (deux pièces, de 5,25 et 4,75 m) : le pas continue d'une pièce à l'autre. Témoin : le même tracé sans p.drain, aucune dent.
 // d3 : de même au plan PDF : au 1/200, dents de 2 mm tous les 5 mm ; au 1/500, dents de 0,8 mm tous les 2 mm ; au 1/2000, au moins 0,8 mm
-//   tous les 2 mm sur le papier (1 m n'y fait que 0,5 mm : une dent de 0,2 mm resterait dans le trait de 0,45 mm) ; drain « à supprimer » au
-//   plan d'avant-projet : dents et hachures ; drain coupé par un regard : pas continu. Témoin : sans p.drain, aucune dent.
+//   tous les 2 mm sur le papier (1 m n'y fait que 0,5 mm : une dent de 0,2 mm resterait dans le trait de 0,45 mm) ; drain « à supprimer » :
+//   absent du plan d'avant-projet (m186 : ni trait, ni dents, ni hachures ; avant : dents et hachures), et au plan de l'état des lieux, 10
+//   dents tous les 5 mm, sans hachures ; drain coupé par un regard : pas continu. Témoin : sans p.drain, aucune dent.
 // d4 : DXF : calque VEDE-DRAINS (couleur 3) déclaré seulement s'il sert ; la polyligne du drain y garde la couleur de son réseau (62) ; une
 //   LINE par dent, de la même couleur ; drain « projet » sur VEDE-PROJET et drain « à supprimer » sur VEDE-A-SUPPRIMER, dents comprises, sans
 //   VEDE-DRAINS ; les dents d'un drain « projet » en trait continu (6 = CONTINUOUS), car le calque est en tirets ; drain coupé par un regard :
@@ -111,9 +113,10 @@
 //   descente « Drain d'infiltration (dispersion dans le sol) », conforme, case « Infiltration diffuse »). Descente seule : {EU: 0, EP: 1},
 //   EP ; drain qu'aucune source n'atteint : an.eauxDrains absent (état des lieux et avant-projet), EP. Drain « projet » que le WC atteint
 //   au plan d'avant-projet : {EU: 1, EP: 0}, mais PRJ. Drain de collecte relié au drain : {EU: 0, EP: 1}, EP ; avec un WC aussi, EP ;
-//   témoin, le WC seul : EU. Plan d'avant-projet [p] : un drain gardé que plus rien n'atteint est vert (tuyau du WC « à supprimer » :
-//   EP) ; un drain « à supprimer » garde la couleur de l'état des lieux, comme un tuyau (EU) ; tuyau du WC « projet » : EP à l'état des
-//   lieux, EU à l'avant-projet. Drain rouge :
+//   témoin, le WC seul : EU. Analyse de l'avant-projet [p] (couleurs de l'écran ; depuis m186, le plan PDF d'avant-projet ne dessine
+//   plus un drain ni un tuyau « à supprimer ») : un drain gardé que plus rien n'atteint est vert (tuyau du WC « à supprimer » : EP) ; un
+//   drain « à supprimer » garde la couleur de l'état des lieux, comme un tuyau (EU) ; tuyau du WC « projet » : EP à l'état des lieux, EU
+//   à l'avant-projet. Drain rouge :
 //   à l'écran, trait et 10 dents en rgb(224,0,0), étiquette « Dispersion dans le sol » (texte inchangé) en #c20000 ; au plan PDF (1/200),
 //   trait et dents en 224,0,0, étiquette en 194,0,0 ; au DXF, polyligne et dents en couleur 1 sur VEDE-DRAINS (calque toujours en 3),
 //   étiquette en couleur 1 sur VEDE-ETIQUETTES ; légende « Canalisation EU (eaux usées) », « Drain d'infiltration » une fois. Le tuyau
@@ -162,8 +165,10 @@
 //   sources (au-delà compris), resPiece et an.eauxDrains inchangés, et mêmes anomalies, conclusion, constat déduit et boîtes du constat avec et
 //   sans an.eauxPieces. CL2 : tuyau rouge (resLigne EU) dont la dernière pièce, verte, ne porte aucune eau : « Canalisation EU » et
 //   « Canalisation EP » à la légende du plan PDF, dans les deux sens du tracé ; témoins : tuyau rouge de bout en bout, la seule ligne EU ; tuyau
-//   vert dont une pièce est rouge, EP et EU ; au plan d'avant-projet, un tuyau « à supprimer » est d'une seule couleur, celle de l'état des
-//   lieux, avec sa ligne : (a) le tuyau de CL2, rouge ; (b) celui de (k) de d19, vert, sans ligne EU.
+//   vert dont une pièce est rouge, EP et EU. À l'écran de l'avant-projet, un tuyau « à supprimer » est d'une seule couleur, celle de l'état
+//   des lieux ; depuis m186, le plan PDF d'avant-projet ne le dessine plus et sa légende n'a plus de ligne pour lui seul : (a) le tuyau de
+//   CL2, rouge à l'écran, « Canalisation EP » seule ; (b) celui de (k) de d19, vert à l'écran, « Réseau non déterminé » et « Canalisation
+//   EP » (avant m186 : le tuyau dessiné de cette couleur, avec sa ligne).
 // g1 (garde) : sur 40 croquis du générateur dont chaque tronçon devient un drain de collecte (état des lieux et avant-projet), aucune
 //   exception (analyse, anomalies, conclusion, contrôles, constat déduit), et ce qui ne change pas reste tel quel (fixe() : résultat des
 //   sources ponctuelles, contrôles et anomalies posés sur un objet, sauf « pas de boîte de branchement », réseau et sens des pièces, réseau
@@ -332,9 +337,16 @@ async function papierPeigne(){
   R.ok(!rp.err.length && H.length === 2 && Math.abs(Pr[1].x - Pr[0].x - 50) < 1e-6 && regulier(Drp, 10, 5, 2, false, EP, 1e-6),
     'd3 plan PDF, drain coupé par un regard au 1/200 : le pas continue d\'une pièce à l\'autre, 10 dents tous les 5 mm (obtenu ' + H.length + ' pièces, '
     + txtDents(Drp) + (Drp.length > 5 ? ', 6e à ' + f3(Drp[5].s) + ' mm' : '') + ')' + (rp.err.length ? ' ' + rp.err.join(' | ') : ''));
+  /* m186 (souhait 5 de la v1.7.0) : le plan d'avant-projet ne dessine plus un drain « à supprimer » (avant : dents et hachures) ; le même
+     drain au plan de l'état des lieux garde son peigne, sans hachures */
   const s = await surPapier(unTrace(DROIT, 'EP', 'supprimer', {drain: 'collecte'}, {echelle: 200}), 'avp');
-  R.ok(!s.r.err.length && !!s.pk && regulier(s.pk.dents, 10, 5, 2, false, s.pk.coul, 1e-6) && s.pk.autres.length >= 10,
-    'd3 plan d\'avant-projet, drain « à supprimer » : 10 dents et les hachures (obtenu ' + (s.pk ? txtDents(s.pk.dents) + ', ' + s.pk.autres.length + ' hachures' : 'pas de trait') + ')');
+  R.ok(!s.r.err.length && !s.pk,
+    'd3 plan d\'avant-projet, drain « à supprimer » : absent, ni trait, ni dents, ni hachures (obtenu ' + (s.pk ? txtDents(s.pk.dents) + ', ' + s.pk.autres.length + ' hachures' : 'pas de trait') + ')'
+    + (s.r.err.length ? ' ' + s.r.err.join(' | ') : ''));
+  const se = await surPapier(unTrace(DROIT, 'EP', 'supprimer', {drain: 'collecte'}, {echelle: 200}), 'edl');
+  R.ok(!se.r.err.length && !!se.pk && regulier(se.pk.dents, 10, 5, 2, false, se.pk.coul, 1e-6) && !se.pk.autres.length,
+    'd3 plan de l\'état des lieux, drain « à supprimer » : 10 dents tous les 5 mm, sans hachures (obtenu ' + (se.pk ? txtDents(se.pk.dents) + ', ' + se.pk.autres.length + ' hachures' : 'pas de trait') + ')'
+    + (se.r.err.length ? ' ' + se.r.err.join(' | ') : ''));
   const t = await surPapier(unTrace(DROIT, 'EP', '', {}, {echelle: 200}), 'edl');
   R.ok(!t.r.err.length && !!t.pk && !t.pk.dents.length && !t.pk.autres.length, 'd3 témoin : sans p.drain, aucune dent (obtenu ' + (t.pk ? txtDents(t.pk.dents) : 'pas de trait') + ')');
 }
@@ -1460,9 +1472,10 @@ async function tuyauAuDelaDrain(){
     'd20 CL2 tuyau rouge (resLigne EU) dont la dernière pièce, verte, ne porte aucune eau : la légende du plan PDF a « ' + CEU + ' » et « ' + CEP + ' », dans les '
     + 'deux sens du tracé (v1.7.3 d\'avant m166 : pas de ligne EP ; obtenu ' + lb.join(' | ') + ')');
   /* témoins (les deux versions) : tuyau rouge de bout en bout (EU seul) ; tuyau resté vert dont une pièce est rouge, comme (k) de d19,
-     dans les deux sens du tracé (EP et EU) ; au plan d'avant-projet, un tuyau « à supprimer », dessiné d'une seule couleur (celle de
-     l'état des lieux, an.ref), à l'écran comme au plan PDF, a la ligne de cette couleur : (a) le tuyau de CL2, rouge ; (b) celui de
-     (k), vert, sans ligne EU */
+     dans les deux sens du tracé (EP et EU). Puis un tuyau « à supprimer » : à l'écran de l'avant-projet, d'une seule couleur (celle de
+     l'état des lieux, an.ref) ; m186 (souhait 5 de la v1.7.0) : le plan PDF d'avant-projet ne le dessine plus (aucune forme) et sa
+     légende n'a plus de ligne pour lui seul (avant : sa forme de cette couleur et sa ligne) : (a) le tuyau de CL2, rouge à l'écran,
+     « Canalisation EP » seule ; (b) celui de (k), vert à l'écran, « Réseau non déterminé » et « Canalisation EP » */
   const dK = (inv, st) => doc({o: [['s', 'wc', 0, 12], ['R', 'regard', 0, 6], ['d', 'descente', 4, 6], ['J', 'jonction', 0, 0]],
     l: [['L', 'tr', '', st || '', inv ? ['J', 'R', 's'] : ['s', 'R', 'J']], ['M', 'tr', '', '', ['d', 'R']], ['T', 'tr', '', '', ['J', [10, 0]], 0, INFIL]]});
   const lt = [await lignesLg(wcD(), 'edl'), await lignesLg(dK(false), 'edl'), await lignesLg(dK(true), 'edl')];
@@ -1470,17 +1483,18 @@ async function tuyauAuDelaDrain(){
     'd20 CL2 témoins (les deux versions) : tuyau rouge de bout en bout, « ' + CEU + ' » seule ; tuyau vert dont une pièce est rouge, « ' + CEP + ' » et « ' + CEU
     + ' », dans les deux sens du tracé (obtenu ' + lt.join(' | ') + ')');
   const sa = [], SA = [];
-  for (const [d, segs, np, m, c, att] of [[dB(false, 'supprimer'), [[0, 8], [0, 4], [0, 0], [0, -3]], 4, 11, EU, CEU + ' + ' + CEP],
-    [dK(false, 'supprimer'), [[0, 12], [0, 6], [0, 0]], 3, 12, EP, CEP + ' + Réseau non déterminé']]){
+  for (const [d, segs, np, m, c, att] of [[dB(false, 'supprimer'), [[0, 8], [0, 4], [0, 0], [0, -3]], 4, 11, EU, CEP],
+    [dK(false, 'supprimer'), [[0, 12], [0, 6], [0, 0]], 3, 12, EP, 'Réseau non déterminé + ' + CEP]]){
     const vu = ecranAvp(d, 40, [5, 4]), rq = await pdf(Object.assign(copie(d), {echelle: 200}), {mode: 'avp'});
     const fq = rq.formes.filter(q => q.pts.length === np && Math.abs(lgF(q.pts) - m * 5) < 1e-6).map(q => q.coul).join('/') || 'aucune forme';
     sa.push('écran ' + segs.slice(1).map((b, i) => coulSur(vu, segs[i], b)).join(', ') + ' ; PDF ' + fq + ' ; légende ' + await lignesLg(d, 'avp')
       + (rq.err.length ? ' ' + rq.err.join(' | ') : ''));
-    SA.push('écran ' + segs.slice(1).map(() => css(c)).join(', ') + ' ; PDF ' + c + ' ; légende ' + att);
+    SA.push('écran ' + segs.slice(1).map(() => css(c)).join(', ') + ' ; PDF aucune forme ; légende ' + att);
   }
   R.ok(sa.join(' | ') === SA.join(' | '),
-    'd20 CL2 témoins (les deux versions) : au plan d\'avant-projet, un tuyau « à supprimer » est dessiné d\'une seule couleur (celle de l\'état des lieux), avec '
-    + 'la ligne de cette couleur à la légende : (a) le tuyau de CL2, rouge ; (b) celui de (k) de d19, vert, sans ligne EU (obtenu ' + sa.join(' | ') + ')');
+    'd20 CL2 (m186) : un tuyau « à supprimer » est dessiné d\'une seule couleur (celle de l\'état des lieux) à l\'écran de l\'avant-projet, mais plus au plan PDF '
+    + 'd\'avant-projet, dont la légende n\'a plus de ligne pour lui seul : (a) le tuyau de CL2, rouge à l\'écran ; (b) celui de (k) de d19, vert à l\'écran (obtenu '
+    + sa.join(' | ') + ')');
 }
 
 (async () => {

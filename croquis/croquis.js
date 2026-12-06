@@ -779,6 +779,288 @@ function preparerFond(brut, nom, type){
 VC.preparerFond = preparerFond;
 VC.lireFondDxf = function(buf, nom, type){ return preparerFond(lireDxf(buf), nom, type); };
 
+/* ---------- Parcelle du dossier (m182, souhait 14 de la v1.7.0) : fonctions pures, sans DOM ----------
+   À la première ouverture d'un croquis vide, le plan se cadre sur la parcelle de la référence cadastrale du dossier, si son numéro
+   figure sur le fond. Rien de cela n'entre dans le croquis. */
+/* Mots qui ne comptent pas dans une référence cadastrale (ils ne font ni une section ni une fin de lecture) */
+var MOTS_REF = {SECTION: 1, SECT: 1, PARCELLE: 1, PARCELLES: 1, CADASTRE: 1, CADASTRAL: 1, CADASTRALE: 1, CADASTRALES: 1, CADASTRAUX: 1,
+  REF: 1, REFS: 1, REFERENCE: 1, REFERENCES: 1, NO: 1, NUM: 1, NUMERO: 1, NUMEROS: 1, CAD: 1, ET: 1, OU: 1};
+/* Lecture d'une référence cadastrale (tableau importé ou constat) : liste de {section, num}, dans l'ordre de lecture, sans doublon, au
+   plus 8 ; section en majuscules sans accents ('' si absente) ; num sans zéros de tête, jamais '0'. [] pour une valeur vide ou illisible,
+   ou qui n'est ni une chaîne ni un nombre. Exemples : « AB 106 », « 000 AB 0106 », « Section AB n°106 », « 99001000AB0106 »,
+   « AB 104, 105 », « AB 104 et 105 », « 106 ». Un nombre lu sans section ne compte que si aucun couple n'est lu. */
+function lireRefCad(s){
+  if (typeof s === 'number') s = String(s);
+  if (typeof s !== 'string') return [];
+  /* « à » (« AB 104 à 106 ») : une virgule, seul ou collé à un nombre (« 104 à106 », « 104à106 ») ; aussi sous sa forme décomposée (a
+     suivi de l'accent grave) ; « a » sans accent, en minuscule, seul entre deux nombres (« AB 104 a 106 ») : de même */
+  s = s.replace(/(^|[^A-Za-zÀ-ɏ̀-ͯ])(?:[aA]̀|[àÀ])(?![A-Za-zÀ-ɏ̀-ͯ])/g, '$1,').replace(/(\d\s+)a(?=\s+\d)/g, '$1,');
+  /* « N° » et « Nº » retirés partout, même collés (« ABn°106 », « ABN°106 »), avec ou sans espace entre la lettre et le signe ; après
+     une seule lettre de même casse (« ZN°12 », « zn°12 »), le N reste à la section, de deux lettres (« Zn°12 » : section Z) */
+  s = s.replace(/([A-Za-z]{0,2})([Nn])\s*[°º]/g, function(t, av, n){ return av + (av.length === 1 && (av < 'a') === (n === 'N') ? n : '') + ' '; });
+  s = norm(s).toUpperCase();
+  var jetons = s.match(/[A-Z0-9]+/g) || [], couples = [], seuls = [], vus = {}, enCours = '', enAttente = '';
+  function garder(L, section, n){
+    n = n.replace(/^0+/, '');
+    var cle = (L === couples ? 'c' : 's') + section + ' ' + n;
+    if (n && !vus[cle]){ vus[cle] = 1; L.push({section: section, num: n}); }
+  }
+  /* nombre de 1 à 4 chiffres : avec la section en attente, puis avec la section en cours ; sans section, un nombre seul. Un numéro nul
+     est ignoré, et la section en attente le reste. */
+  function nombre(n){
+    if (/^0+$/.test(n)) return;
+    if (enAttente){ garder(couples, enAttente, n); enCours = enAttente; enAttente = ''; }
+    else if (enCours) garder(couples, enCours, n);
+    else garder(seuls, '', n);
+  }
+  jetons.forEach(function(j){
+    var m, sec;
+    if ((m = /^(\d[0-9AB]\d{3})(\d{3})([0-9A-Z]{2})(\d{4})$/.exec(j))){
+      /* identifiant de parcelle : département et commune, préfixe, section, numéro */
+      sec = m[3].replace(/^0+/, ''); if (!/[A-Z]/.test(sec)) sec = '';
+      garder(couples, sec, m[4]); enCours = sec; enAttente = '';
+    } else if ((m = /^(?:\d{3})?0?([A-Z]{1,2})(\d{1,4})$/.exec(j))){ garder(couples, m[1], m[2]); enCours = m[1]; enAttente = ''; }
+    else if ((m = /^0([A-Z])$/.exec(j))) enAttente = m[1];
+    else if ((m = /^(\d{1,4})[A-Z]{1,2}$/.exec(j))) nombre(m[1]);
+    else if (/^\d{1,4}$/.test(j)) nombre(j);
+    else if (/^[A-Z]+$/.test(j) && Object.prototype.hasOwnProperty.call(MOTS_REF, j)) return;
+    else if (/^[A-Z]{1,2}$/.test(j)) enAttente = j;
+    /* mot plus long, jeton mêlé de lettres et de chiffres, nombre de plus de 4 chiffres : fin de la suite */
+    else { enCours = ''; enAttente = ''; }
+  });
+  return (couples.length ? couples : seuls).slice(0, 8);
+}
+/* « AB 104 », « AB 104 et AB 105 », « AB 104, AB 105 et AB 106 » (num seul sans section) */
+function listeRefCad(items){
+  var L = items.map(function(i){ return i.section ? i.section + ' ' + i.num : i.num; });
+  return L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : L.join('');
+}
+/* Centre d'un texte du fond, en mètres (décalage off compris) : largeur de 0,6 h par caractère de sa plus longue ligne, interligne de
+   1,25 h, hauteur d'une ligne de 0,72 h, selon son alignement et sa rotation ; null s'il n'est pas fini */
+function centreTexteFond(t, off){
+  var lignes = String(t.t).split('\n'), n = lignes.length, lmax = 0, h = t.h, r = t.r || 0;
+  lignes.forEach(function(l){ if (l.length > lmax) lmax = l.length; });
+  var w = .6 * h * lmax * (t.wf || 1), lh = 1.25 * h, hT = lh * (n - 1) + .72 * h;
+  var cx = t.ha === 1 ? 0 : t.ha === 2 ? -w / 2 : w / 2, cy = t.va === 3 ? -hT / 2 : t.va === 2 ? 0 : t.va === 1 ? hT / 2 : .36 * h - lh * (n - 1) / 2;
+  var x = t.x + cx * Math.cos(r) - cy * Math.sin(r) + off.x, y = t.y + cx * Math.sin(r) + cy * Math.cos(r) + off.y;
+  return isFinite(x) && isFinite(y) ? {x: x, y: y} : null;
+}
+/* Repérage de la parcelle de la cible {refCad} sur un fond préparé, décalé de off (offFond ; {0, 0} s'il manque). Rien n'est modifié.
+   Rend {etat: 'rien', raison: 'vide' | 'illisible' | 'sansNumeros' | 'absente', items, libelle ou ref}, {etat: 'trouve', items, libelle,
+   cadre, marques, manquants} quand chaque numéro a au plus un endroit, ou {etat: 'doute', items, libelle, candidats} sinon. Les numéros
+   se lisent dans les textes des calques de numéros de parcelle (style 'parcelletex', visibles ou non) ; le contour d'un numéro est la plus
+   petite limite de parcelle fermée qui contient le centre du texte, sinon son point d'insertion. */
+function reperer(fond, cible, off){
+  if (!estPt(off)) off = {x: 0, y: 0};
+  var brut = cible && typeof cible === 'object' ? cible.refCad : null, ref = coupe(brut, 40);
+  if (!ref) return {etat: 'rien', raison: 'vide', items: []};
+  var items = lireRefCad(brut);
+  if (!items.length) return {etat: 'rien', raison: 'illisible', items: [], ref: ref};
+  var libelle = (items.length > 1 ? 'parcelles ' : 'parcelle ') + listeRefCad(items);
+  var T = fond && Array.isArray(fond.T) ? fond.T : [], calques = fond && Array.isArray(fond.calques) ? fond.calques : [];
+  var styles = calques.map(function(cq){ return cq ? cq.style || styleCalque(cq.nom) : ''; });
+  var numeros = T.filter(function(t){ return !!t && styles[t.c] === 'parcelletex'; });
+  if (!numeros.length) return {etat: 'rien', raison: 'sansNumeros', items: items, libelle: libelle};
+  /* occurrences : textes dont une suite de chiffres, sans ses zéros de tête, vaut le numéro (chaque numéro cherché une fois) */
+  var nums = [], sectionDe = {}, occ = {}, a = Object.prototype.hasOwnProperty;
+  items.forEach(function(i){ if (!a.call(occ, i.num)){ occ[i.num] = []; nums.push(i.num); sectionDe[i.num] = i.section; } });
+  numeros.forEach(function(t){
+    var vu = {};
+    (String(t.t).match(/\d+/g) || []).forEach(function(d){ d = d.replace(/^0+/, ''); if (d && a.call(occ, d) && !vu[d]){ vu[d] = 1; occ[d].push(t); } });
+  });
+  /* limites de parcelle fermées, d'aire non nulle, avec leur boîte ; lues une fois, au premier besoin */
+  var C = null;
+  function contourDe(p){
+    if (!C){
+      C = [];
+      (lignesRef(null, fond, off, ['limite']) || []).forEach(function(l){
+        if (!l.ferme || !l.aire) return;
+        var b = [Infinity, Infinity, -Infinity, -Infinity];
+        l.P.forEach(function(q){ if (q.x < b[0]) b[0] = q.x; if (q.y < b[1]) b[1] = q.y; if (q.x > b[2]) b[2] = q.x; if (q.y > b[3]) b[3] = q.y; });
+        C.push({P: l.P, a: Math.abs(l.aire), b: b});
+      });
+    }
+    var best = null;
+    for (var i = 0; i < C.length; i++){
+      var c = C[i];
+      if (p.x < c.b[0] || p.x > c.b[2] || p.y < c.b[1] || p.y > c.b[3] || (best && c.a >= best.a)) continue;
+      if (dansPolygone(p, c.P) === true) best = c;
+    }
+    return best;
+  }
+  /* endroits d'un numéro : un par contour, puis les occurrences sans contour, chacune avec le premier endroit dont la marque est à moins
+     de 10 m, sinon un endroit nouveau ; la marque d'un endroit est le centre de sa première occurrence */
+  var tous = [], parNum = {};
+  nums.forEach(function(n){
+    var avec = [], sans = [], E = [];
+    occ[n].forEach(function(t){
+      var c = centreTexteFond(t, off); if (!c) return;
+      var k = contourDe(c) || contourDe({x: t.x + off.x, y: t.y + off.y});
+      (k ? avec : sans).push({c: c, k: k});
+    });
+    avec.forEach(function(o){
+      for (var i = 0; i < E.length; i++) if (E[i].k === o.k) return;
+      E.push({num: n, k: o.k, cadre: o.k.b.slice(), marque: o.c});
+    });
+    sans.forEach(function(o){
+      for (var i = 0; i < E.length; i++) if (Math.hypot(E[i].marque.x - o.c.x, E[i].marque.y - o.c.y) < 10) return;
+      E.push({num: n, k: null, cadre: null, marque: o.c});
+    });
+    parNum[n] = E; tous = tous.concat(E);
+  });
+  if (!tous.length) return {etat: 'rien', raison: 'absente', items: items, libelle: libelle};
+  if (nums.some(function(n){ return parNum[n].length > 1; })){
+    /* doute : tous les endroits, du nord au sud, puis d'ouest en est ; voie : le texte de voie le plus proche, à 150 m au plus */
+    var voies = [];
+    T.forEach(function(t){ var c = t && styles[t.c] === 'voie' ? centreTexteFond(t, off) : null; if (c) voies.push({c: c, t: t.t}); });
+    var voieDe = function(m){
+      var best = null, dmin = Infinity;
+      voies.forEach(function(v){ var d = Math.hypot(v.c.x - m.x, v.c.y - m.y); if (d <= 150 && d < dmin){ dmin = d; best = v; } });
+      return best ? coupe(best.t, 30) : '';
+    };
+    tous.forEach(function(e, i){ e.rang = i; });
+    tous.sort(function(p, q){ return Math.round(-p.marque.y) - Math.round(-q.marque.y) || Math.round(p.marque.x) - Math.round(q.marque.x) || p.rang - q.rang; });
+    return {etat: 'doute', items: items, libelle: libelle, candidats: tous.map(function(e){
+      return {num: e.num, section: sectionDe[e.num], cadre: e.cadre, x: e.marque.x, y: e.marque.y, voie: voieDe(e.marque)};
+    })};
+  }
+  var marques = [], b = null, manquants = [];
+  nums.forEach(function(n){
+    var e = parNum[n][0]; if (!e) return;
+    var q = e.cadre || [e.marque.x, e.marque.y, e.marque.x, e.marque.y];
+    marques.push({x: e.marque.x, y: e.marque.y});
+    b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q.slice();
+  });
+  items.forEach(function(i){ if (!parNum[i.num].length) manquants.push({section: i.section, num: i.num}); });
+  return {etat: 'trouve', items: items, libelle: libelle, cadre: tous.length === 1 && !tous[0].cadre ? null : b, marques: marques, manquants: manquants};
+}
+/* Vue cadrée sur un repérage trouvé, ou sur un candidat ({cadre, marques: [{x, y}]}), pour un écran de w × h px tourné de rot : le cadre
+   élargi de 8 m, comme Ajuster (marge de 40 px), entre 8 et 60 px/m (au-dessous de 8, centrée sur la marque) ; sans cadre, 30 px/m sur
+   la marque. {cx, cy, s}, dans le repère du monde comme S.vue. */
+function vueRepere(z, w, h, rot){
+  var m = z.marques[0], c = z.cadre;
+  if (!c) return {cx: m.x, cy: m.y, s: 30};
+  var v = new Vue(w, h);
+  v.rot = rot || 0;
+  v.ajuster([c[0] - 8, c[1] - 8, c[2] + 8, c[3] + 8], 40);
+  return v.s < 8 ? {cx: m.x, cy: m.y, s: 8} : {cx: v.cx, cy: v.cy, s: Math.min(v.s, 60)};
+}
+/* Parcelles trouvées d'un repérage 'trouve' : ses items moins ses manquants (même section, même numéro) */
+function parcellesTrouvees(r){
+  var items = r && Array.isArray(r.items) ? r.items : [], manq = r && Array.isArray(r.manquants) ? r.manquants : [];
+  return items.filter(function(i){ return !manq.some(function(q){ return q.section === i.section && q.num === i.num; }); });
+}
+/* Message d'un repérage : {msg, ms} ; rien pour une référence vide ou un doute (la barre « Où est … ? » parle) */
+function messageRepere(r){
+  var PL = 'Fond > Chercher sur le plan', items = r && Array.isArray(r.items) ? r.items : [], plus = items.length > 1;
+  if (!r || r.etat === 'doute') return {msg: '', ms: 0};
+  if (r.etat === 'trouve'){
+    var manq = Array.isArray(r.manquants) ? r.manquants : [];
+    var trouves = parcellesTrouvees(r);
+    var msg = 'Plan centré sur ' + (trouves.length > 1 ? 'les parcelles ' : 'la parcelle ') + listeRefCad(trouves);
+    return manq.length ? {msg: msg + ' ; ' + listeRefCad(manq) + (manq.length > 1 ? ' introuvables' : ' introuvable') + ' sur ce plan', ms: 6000} : {msg: msg, ms: 4000};
+  }
+  if (r.raison === 'illisible') return {msg: 'Référence cadastrale « ' + r.ref + ' » non reconnue : le plan n\'est pas centré sur la parcelle', ms: 5000};
+  if (r.raison === 'absente') return {msg: (plus ? 'Parcelles ' : 'Parcelle ') + listeRefCad(items) + (plus ? ' introuvables' : ' introuvable') + ' sur ce plan : ' + PL, ms: 6000};
+  if (r.raison === 'sansNumeros') return {msg: (plus ? 'Parcelles ' : 'Parcelle ') + listeRefCad(items) + ' : aucun n° de parcelle reconnu sur ce plan ; cherchez-' + (plus ? 'les' : 'la') + ' : ' + PL, ms: 6000};
+  return {msg: '', ms: 0};
+}
+/* Style de chaque calque d'un fond, lu comme reperer le lit ([] sans fond) */
+function stylesFond(fond){
+  var calques = fond && Array.isArray(fond.calques) ? fond.calques : [];
+  return calques.map(function(cq){ return cq ? cq.style || styleCalque(cq.nom) : ''; });
+}
+/* Textes reconnus d'un fond (m183) : {parcelles, numeros, voies}, nombre de textes des calques de n° de parcelle, de n° de voirie et de
+   noms de voie, visibles ou masqués ; {0, 0, 0} sans fond ou sans textes. Rien n'est modifié. */
+function textesReconnus(fond){
+  var n = {parcelles: 0, numeros: 0, voies: 0}, T = fond && Array.isArray(fond.T) ? fond.T : [], st = stylesFond(fond);
+  T.forEach(function(t){
+    var s = t ? st[t.c] : '';
+    if (s === 'parcelletex') n.parcelles++; else if (s === 'numvoie') n.numeros++; else if (s === 'voie') n.voies++;
+  });
+  return n;
+}
+/* « Chercher sur le plan » (m183) : au plus 12 textes du fond (les objets de fond.T), dans l'ordre du fond. Une frappe faite de chiffres
+   trouve les textes dont un mot vaut ce nombre ; une autre, les textes qui la contiennent (sans accents ni majuscules). Si rien n'est
+   trouvé et que la frappe est une référence cadastrale (« AB 0104 », « 99001000AB0104 », « parcelle 104 » ; aucun autre mot de trois
+   lettres ou plus), les textes des calques de n° de parcelle dont un numéro vaut l'un des siens, lus comme reperer les lit (une suite
+   de chiffres sans ses zéros de tête : « 0104 » et « AB104 » valent 104), parcelle par parcelle dans l'ordre de lecture, sans doublon.
+   Rien n'est modifié. */
+function chercherFond(fond, q){
+  var T = fond && Array.isArray(fond.T) ? fond.T : [], qn = norm(q).trim();
+  if (!qn) return [];
+  var chiffres = /^\d+$/.test(qn), mots = function(t){ return norm(t.t).replace(/\s+/g, ' ').split(/[^a-z0-9]+/); };
+  var res = T.filter(function(t){
+    if (!t) return false;
+    return chiffres ? mots(t).indexOf(qn) >= 0 : norm(t.t).replace(/\s+/g, ' ').indexOf(qn) >= 0;
+  }).slice(0, 12);
+  if (res.length) return res;
+  var items = lireRefCad(q), autres = (norm(q).toUpperCase().match(/[A-Z]+/g) || []).filter(function(m){ return m.length >= 3 && !Object.prototype.hasOwnProperty.call(MOTS_REF, m); });
+  if (!items.length || autres.length) return [];
+  /* numéros d'un texte, comme reperer les lit : chaque suite de chiffres, sans ses zéros de tête (ce que « Aller au dossier » cadre,
+     la même référence le trouve ici) */
+  var st = stylesFond(fond), out = [], nums = function(t){ return (String(t.t).match(/\d+/g) || []).map(function(d){ return d.replace(/^0+/, ''); }); };
+  items.forEach(function(i){
+    T.forEach(function(t){
+      if (out.length >= 12 || !t || st[t.c] !== 'parcelletex' || out.indexOf(t) >= 0) return;
+      if (nums(t).indexOf(i.num) >= 0) out.push(t);
+    });
+  });
+  return out;
+}
+VC.lireRefCad = lireRefCad;
+VC.reperer = reperer;
+VC.vueRepere = vueRepere;
+VC.messageRepere = messageRepere;
+VC.textesReconnus = textesReconnus;
+VC.chercherFond = chercherFond;
+/* Fonds de l'étude classés pour le choix du fond d'un croquis neuf (m184) : d'abord ceux qui contiennent toutes les parcelles du
+   dossier (cible : {refCad}), puis une partie seulement, puis ceux où un n° est à plusieurs endroits, puis les autres (aucune, fond
+   vide, illisible ou absent) ; chaque groupe dans l'ordre reçu. Rend un tableau neuf de {fond, etat ('trouve', 'partiel', 'doute' ou
+   'rien'), mention} : « contient la parcelle AB 106 » (les seules parcelles trouvées), « parcelle AB 106 à plusieurs endroits », ''.
+   Une cible vide ou illisible laisse tout en 'rien', dans l'ordre reçu. Rien n'est modifié. */
+function classerFonds(fonds, cible){
+  var L = Array.isArray(fonds) ? fonds : [], g = {trouve: [], partiel: [], doute: [], rien: []};
+  /* chaque rang, même un trou d'un tableau creux (compté comme un fond absent, en 'rien') : le résultat a la longueur de fonds */
+  for (var k = 0; k < L.length; k++){
+    var f = L[k], r = null, etat = 'rien', mention = '';
+    try { r = reperer(f, cible, {x: 0, y: 0}); } catch(e){ r = null; }
+    if (r && r.etat === 'trouve'){
+      var t = parcellesTrouvees(r);
+      etat = Array.isArray(r.manquants) && r.manquants.length ? 'partiel' : 'trouve';
+      mention = 'contient ' + (t.length > 1 ? 'les parcelles ' : 'la parcelle ') + listeRefCad(t);
+    }
+    else if (r && r.etat === 'doute'){ etat = 'doute'; mention = r.libelle + ' à plusieurs endroits'; }
+    g[etat].push({fond: f, etat: etat, mention: mention});
+  }
+  return g.trouve.concat(g.partiel, g.doute, g.rien);
+}
+VC.classerFonds = classerFonds;
+/* Partie d'un canevas de w × h px qu'un panneau p ({x, y, w, h}, px du canevas) ne cache pas (m185) : p coupé au canevas, la plus grande
+   en aire des bandes au-dessus, au-dessous, à gauche et à droite de lui qui ont 160 px au moins dans les deux sens (égalité : la première
+   dans cet ordre). Le canevas entier pour un panneau absent ou illisible (valeur non finie), vide, hors du canevas ou qui ne le touche que
+   par un bord, ou sans bande assez grande. Objet neuf ; p n'est pas modifié. */
+function zoneLibre(w, h, p){
+  var tout = {x: 0, y: 0, w: w, h: h}, m = null;
+  if (!estPt(p) || typeof p.w !== 'number' || typeof p.h !== 'number' || !isFinite(p.w) || !isFinite(p.h) || p.w <= 0 || p.h <= 0) return tout;
+  var x0 = Math.max(0, p.x), y0 = Math.max(0, p.y), x1 = Math.min(w, p.x + p.w), y1 = Math.min(h, p.y + p.h);
+  if (x1 <= x0 || y1 <= y0) return tout;
+  [{x: 0, y: 0, w: w, h: y0}, {x: 0, y: y1, w: w, h: h - y1}, {x: 0, y: 0, w: x0, h: h}, {x: x1, y: 0, w: w - x1, h: h}].forEach(function(c){
+    if (c.w >= 160 && c.h >= 160 && (!m || c.w * c.h > m.w * m.h)) m = c;
+  });
+  return m || tout;
+}
+VC.zoneLibre = zoneLibre;
+/* Centre qui fait paraître le centre de la vue v ({cx, cy, s, rot, w, h} ; rot absent : 0) au centre de la zone ({x, y, w, h}, px), à la
+   même échelle et dans la même rotation (m185) : le point du monde que v montre en (v.w - zx, v.h - zy), (zx, zy) centre de la zone.
+   Zone égale au canevas : le centre de v exactement. Rend {cx, cy} ; ne modifie ni v ni la zone. */
+function recentrer(v, zone){
+  var zx = zone.x + zone.w / 2, zy = zone.y + zone.h / 2;
+  var q = Vue.prototype.monde.call({cx: v.cx, cy: v.cy, s: v.s, rot: v.rot || 0, w: v.w, h: v.h}, v.w - zx, v.h - zy);
+  return {cx: q.x, cy: q.y};
+}
+VC.recentrer = recentrer;
+
 /* ---------- Catalogue : réseaux, méthodes, objets ---------- */
 var RES = {
   EU: {lib: 'EU', nom: 'eaux usées', rgb: [224, 0, 0], aci: 1},
@@ -1357,6 +1639,97 @@ function longueur(pts){ var s = 0; for (var i = 1; i < pts.length; i++) s += Mat
 function actif(e, mode){ var st = e.p && e.p.st; if (mode === 'avp') return st !== 'supprimer'; return st !== 'projet'; }
 VC.vpos = vpos; VC.lignePts = lignePts; VC.longueur = longueur; VC.indexDoc = indexDoc;
 
+/* ---------- Coupe d'un tuyau (m187, souhait 6 de la v1.7.0 ; règles S de .claude/conception-coupe.md) ----------
+   Une coupe fait deux tracés 'tr' reliés par un point de coupe X qui porte la paire de leurs ids (marque coupe, S5). L'analyse remet les
+   parties d'une chaîne bout à bout (tracé virtuel, S12) : elle voit le tuyau d'origine plus un sommet libre (S1). Deux traits dessinés
+   sans coupe ne se contractent jamais (S2). */
+/* paires d'un point (S5) : seule lectrice de la marque coupe ; rend toujours une liste, sans les entrées mal formées */
+function pairesCoupe(o){
+  var c = o && o.coupe, r = [];
+  if (!Array.isArray(c) || !c.length) return r;
+  (typeof c[0] === 'string' ? [c] : c).forEach(function(q){
+    if (Array.isArray(q) && q.length === 2 && typeof q[0] === 'string' && typeof q[1] === 'string' && q[0] !== q[1]) r.push(q); });
+  return r;
+}
+/* sens de l'eau au bout e d'un tracé (S11 ; e = 1 au dernier sommet, 0 au premier) : 1 vers ce bout, -1 depuis lui, 0 sans sens */
+function versX(l, e){ var s = l.p && (l.p.sens === 1 || l.p.sens === -1) ? l.p.sens : 0; return e === 1 ? s : -s; }
+/* bout de l tenu par le point xid (S11) : 0 (premier sommet) ou 1 (dernier) ; -1 si l ne le tient pas une seule fois, à un bout */
+function boutCoupe(l, xid){
+  var v = l && l.k === 'ln' && Array.isArray(l.v) ? l.v : [], n = 0, k = -1;
+  v.forEach(function(q, i){ if (q && q.a === xid){ n++; k = i; } });
+  return n !== 1 || v.length < 2 ? -1 : k === 0 ? 0 : k === v.length - 1 ? 1 : -1;
+}
+/* paires valides du point X (S11) : lignes donne les tracés retenus (dans analyser, les actifs du mode) ; rend [{a, ea, b, eb, x}] */
+function liensCoupe(X, lignes){
+  var r = [];
+  pairesCoupe(X).forEach(function(q){
+    var A = Object.prototype.hasOwnProperty.call(lignes, q[0]) ? lignes[q[0]] : null, B = Object.prototype.hasOwnProperty.call(lignes, q[1]) ? lignes[q[1]] : null;
+    if (!A || !B || A === B || A.t !== 'tr' || B.t !== 'tr') return;
+    var ea = boutCoupe(A, X.id), eb = boutCoupe(B, X.id);
+    if (ea < 0 || eb < 0 || ((A.p && A.p.res) || '') !== ((B.p && B.p.res) || '') || drainDe(A) !== drainDe(B) || versX(A, ea) !== -versX(B, eb)) return;
+    r.push({a: A.id, ea: ea, b: B.id, eb: eb, x: X.id});
+  });
+  return r;
+}
+/* contraction des chaînes (S12), en neuf pas : dans lignes, chaque chaîne devient un tracé virtuel sous l'id de sa référence, à la place de
+   celle-ci ; les autres parties en sortent. N'écrit dans aucun objet du dossier (les parts ne gardent que des ids). Rend [{id, parts,
+   raccords}] trié par id. objs n'est pas lu : un point de coupe inactif dans le mode relie aussi ses parties (pas 1) */
+function contracterCoupes(objs, lignes, idx){
+  /* 1. points marqués de idx, actifs ou non (S17 : un test par point, rien de plus sans marque) */
+  var xs = [];
+  Object.keys(idx).forEach(function(id){ var e = idx[id]; if (e && e.k === 'pt' && e.coupe) xs.push(id); });
+  if (!xs.length) return [];
+  xs.sort();
+  /* 2. leurs paires valides ; 3. un bout réclamé par deux paires les annule toutes deux */
+  var liens = [], parBout = {};
+  xs.forEach(function(id){ liens = liens.concat(liensCoupe(idx[id], lignes)); });
+  function cpt(l, e){ var b = parBout[l] = parBout[l] || [0, 0]; b[e]++; }
+  liens.forEach(function(k){ cpt(k.a, k.ea); cpt(k.b, k.eb); });
+  liens = liens.filter(function(k){ return parBout[k.a][k.ea] === 1 && parBout[k.b][k.eb] === 1; });
+  if (!liens.length) return [];
+  /* 4. composantes : vois[ligne][bout] = {l, e, x} (au plus un voisin par bout) ; une composante qui boucle est sautée */
+  var vois = {};
+  liens.forEach(function(k){ (vois[k.a] = vois[k.a] || {})[k.ea] = {l: k.b, e: k.eb, x: k.x}; (vois[k.b] = vois[k.b] || {})[k.eb] = {l: k.a, e: k.ea, x: k.x}; });
+  var vu = {}, res = [], virt = {}, hors = {};
+  Object.keys(vois).sort().forEach(function(id0){
+    if (vu[id0]) return;
+    var comp = [], dans = {}, pile = [id0], nl = 0; vu[id0] = true;
+    while (pile.length){ var id = pile.pop(); comp.push(id); dans[id] = true; [0, 1].forEach(function(e){ var w = vois[id][e]; if (!w) return; nl++; if (!vu[w.l]){ vu[w.l] = true; pile.push(w.l); } }); }
+    if (nl / 2 >= comp.length) return;
+    /* 5. référence : la plus petite id parmi les parties dont le coupeDe est hors de la chaîne, sinon la plus petite id */
+    comp.sort();
+    var ext = comp.filter(function(id){ var c = lignes[id].coupeDe; return !(typeof c === 'string' && dans[c]); }), ref = (ext.length ? ext : comp)[0];
+    /* 6. orientation de la référence, parcours depuis le bout du côté de son premier sommet ; une partie à l'envers est retournée (rev) */
+    var avant = [], suite = [{id: ref, rev: false}], pris = {}, cur = vois[ref][0];
+    pris[ref] = true;
+    while (cur && !pris[cur.l]){ pris[cur.l] = true; avant.unshift({id: cur.l, rev: cur.e === 0, x: cur.x}); cur = vois[cur.l][1 - cur.e]; }
+    cur = vois[ref][1];
+    while (cur && !pris[cur.l]){ pris[cur.l] = true; suite.push({id: cur.l, rev: cur.e === 1, x: cur.x}); cur = vois[cur.l][1 - cur.e]; }
+    /* raccords dans l'ordre : entre deux parties, le point qui les relie */
+    var ordre = [], raccords = [];
+    avant.forEach(function(q){ ordre.push({id: q.id, rev: q.rev}); raccords.push(q.x); });
+    suite.forEach(function(q, i){ ordre.push({id: q.id, rev: q.rev}); if (i) raccords.push(q.x); });
+    /* 7. tracé virtuel : sommets bout à bout, le point de coupe une fois ; j0 et j1 bornent chaque partie dans v */
+    var v = [], parts = [];
+    ordre.forEach(function(q, i){
+      var w = lignes[q.id].v.slice(); if (q.rev) w.reverse();
+      var j0 = i ? v.length - 1 : 0; v = v.concat(i ? w.slice(1) : w);
+      parts.push({id: q.id, rev: q.rev, j0: j0, j1: v.length - 1});
+    });
+    var R = lignes[ref];
+    virt[ref] = {id: ref, k: 'ln', t: 'tr', v: v, p: R.p, lab: R.lab, parts: parts, chaine: true};
+    ordre.forEach(function(q){ if (q.id !== ref) hors[q.id] = true; });
+    res.push({id: ref, parts: ordre.map(function(q){ return q.id; }), raccords: raccords});
+  });
+  if (!res.length) return [];
+  /* 8. lignes reconstruit dans l'ordre de ses clés, le virtuel à la place de la référence, sans les autres parties */
+  var cles = Object.keys(lignes), anc = {};
+  cles.forEach(function(k){ anc[k] = lignes[k]; delete lignes[k]; });
+  cles.forEach(function(k){ if (virt[k]) lignes[k] = virt[k]; else if (!hors[k]) lignes[k] = anc[k]; });
+  /* 9. résultat */
+  return res.sort(function(a, b){ return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+}
+
 /* ---------- Déduction du réseau, anomalies, contrôles ----------
    Graphe : nœuds = objets ponctuels actifs, extrémités libres des tronçons (x:ligne:i) et un nœud terminal par collecteur (C:ligne) et
    par drain d'infiltration (D:ligne).
@@ -1367,6 +1740,8 @@ function analyser(doc, mode){
   mode = mode || 'edl';
   var idx = indexDoc(doc), objs = {}, lignes = {}, adj = {}, pieces = [];
   doc.el.forEach(function(e){ if (!actif(e, mode)) return; if (e.k === 'pt' && T[e.t]) objs[e.id] = e; else if (e.k === 'ln' && (e.t === 'tr' || e.t === 'col')) lignes[e.id] = e; });
+  /* coupes (m187, S12, S13) : chaque chaîne de parties devient dans lignes le tracé virtuel de sa référence, le tuyau d'origine */
+  var chaines = contracterCoupes(objs, lignes, idx);
   /* autres destinations (m125, décision D5) : clé du rejet de chaque objet (terminal) ; an.exu : clé → champs (destDe) du premier objet de
      cette clé dans l'ordre des identifiants, pas du dessin. La table n'existe que si le plan porte une destination : un ancien croquis ne
      reçoit aucune clé nouvelle. m151 (D19) : une destination nommée comme un puits (nomPuits 'puits' ; fichier fait à la main, la fiche
@@ -1949,6 +2324,26 @@ function analyser(doc, mode){
   if (Object.keys(drainsDisp).length) an.drainsDisp = drainsDisp;
   if (Object.keys(eauxDrains).length) an.eauxDrains = eauxDrains;
   if (Object.keys(eauxPieces).length) an.eauxPieces = eauxPieces;
+  /* chaînes de coupe (m187, S14, S15) ; sans chaîne, an ne change pas */
+  if (chaines.length){
+    an.chaines = {}; an.partDe = {};
+    chaines.forEach(function(c){
+      var lv = lignes[c.id], tot = 0, lis = true;
+      lv.parts.forEach(function(q){
+        var e = idx[q.id], x = num(e && e.p && e.p.long); if (x == null) lis = false; else tot += x;
+        an.partDe[q.id] = {ref: c.id, j0: q.j0, j1: q.j1, rev: q.rev};
+      });
+      an.chaines[c.id] = {ref: c.id, parts: c.parts, raccords: c.raccords, long: lis ? Math.round(tot * 1e6) / 1e6 : null};
+      /* S15 : un raccord de passage de la chaîne prend le réseau de la pièce virtuelle qui le contient ; sur un drain d'infiltration (sans
+         pièces), il garde le sien ; un nœud garde son calcul */
+      if (drainDe(lv) === 'infiltration') return;
+      c.raccords.forEach(function(x){
+        var o = objs[x], jx = -1; if (!o || o.t !== 'jonction' || prises[x] !== 1) return;
+        lv.v.forEach(function(w, i){ if (w.a === x) jx = i; });
+        pieces.forEach(function(p){ if (p.l === lv && !p.col && p.i0 < jx && jx < p.i1) resPt[x] = resMorceau(p, an); });
+      });
+    });
+  }
   /* après l'avant-projet : l'état des lieux sert de référence (numéros d'anomalie, réseau des tracés à supprimer) */
   if (mode === 'avp') an.ref = analyser(doc, 'edl');
   an.anomalies = reglesAnomalies(doc, an);
@@ -2812,6 +3207,39 @@ function resMorceau(p, an){
   var rp = an.resPiece[p.id], ep = an.eauxPieces, q = ep && typeof ep === 'object' && Object.prototype.hasOwnProperty.call(ep, p.id) ? ep[p.id] : null;
   return rp.deduit === true && rp.res === 'EP' && q && typeof q === 'object' && typeof q.EU === 'number' && q.EU > 0 && q.EP === 0 ? 'EU' : rp.res;
 }
+/* m188 (souhait 6 de la v1.7.0 ; .claude/conception-coupe.md) : place d'un tracé dans une chaîne de coupe de l'analyse an (an.partDe,
+   m187 S14 : {ref, j0, j1, rev}), sinon null */
+function placeChaine(e, an){ return e && an && an.partDe && Object.prototype.hasOwnProperty.call(an.partDe, e.id) ? an.partDe[e.id] : null; }
+/* m188 (S27) : pièces de l'analyse rangées par tracé, dans l'ordre de l'analyse ; la table se bâtit une fois par rendu, sans rien écrire
+   dans an */
+function piecesParTrace(an){
+  var t = {}; if (an && an.pieces) an.pieces.forEach(function(q){ (t[q.l.id] = t[q.l.id] || []).push(q); });
+  return t;
+}
+/* m188 (S27) : morceaux colorés d'un tracé, [{q, i0, i1, a, b}] : la pièce q de l'analyse (resMorceau, an.sensPiece et dentsPiece la
+   lisent), ses bornes i0..i1 dans les sommets du tracé et a..b dans ceux du tracé où l'analyse la connaît. Une partie d'une chaîne de
+   coupe (an.partDe) prend les pièces du tracé virtuel de sa référence qui recouvrent sa plage j0..j1, ramenées à ses indices (retournées
+   si elle l'est, rev) ; un autre tracé, ses propres pièces. tab : piecesParTrace(an), facultatif */
+function morceauxDe(e, an, tab){
+  if (!e || !an || !an.pieces) return [];
+  tab = tab || piecesParTrace(an);
+  var d = placeChaine(e, an), out = [];
+  if (!d){ (tab[e.id] || []).forEach(function(q){ out.push({q: q, i0: q.i0, i1: q.i1, a: q.i0, b: q.i1}); }); return out; }
+  (tab[d.ref] || []).forEach(function(q){
+    var a = Math.max(q.i0, d.j0), b = Math.min(q.i1, d.j1);
+    if (a < b) out.push({q: q, i0: d.rev ? d.j1 - b : a - d.j0, i1: d.rev ? d.j1 - a : b - d.j0, a: a, b: b});
+  });
+  return out;
+}
+/* réseau de la plupart des pièces pcs (resPiece de l'analyse A ; à égalité, celui que le tracé rencontre le premier) ; EP passe en EU
+   quand les pièces rouges (resMorceau) sont plus nombreuses que celles de toute autre couleur (à égalité, il reste vert) ; null sans pièce */
+function majoriteRes(pcs, A){
+  var vu = {}, vm = {}, k = null;
+  pcs.forEach(function(p){ var r = A.resPiece[p.id].res, m = resMorceau(p, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
+  Object.keys(vu).forEach(function(r){ if (!k || vu[r] > vu[k]) k = r; });
+  if (k === 'EP' && vm.EU && Object.keys(vm).every(function(r){ return r === 'EU' || vm[r] < vm.EU; })) return 'EU';
+  return k;
+}
 function resLigne(e, an){
   if (e.t === 'col') return RES[e.p.res] ? e.p.res : 'EU';
   /* complément du fond, escalier, tracé d'un type inconnu : gris du complément */
@@ -2819,26 +3247,31 @@ function resLigne(e, an){
   if (e.p.st === 'projet') return 'PRJ';
   /* drain d'infiltration : sa couleur suit les eaux qu'il reçoit (m142, décision D8 ; réponse drain-infiltration-dessin du 16 nov. 2026 :
      « si uniquement des EU alors drain en rouge, si au moins un EP alors vert ») : EP dès qu'une source qui l'atteint est EP, EU si toutes
-     sont EU (an.eauxDrains). Sans source : vert, comme sans analyse (m122) ; sur le plan d'avant-projet, un drain « à supprimer » (absent
-     de cette analyse) garde la couleur qu'il a à l'état des lieux (an.ref), comme un tuyau [p]. Ses segments ne sont pas des pièces de
+     sont EU (an.eauxDrains). Sans source : vert, comme sans analyse (m122) ; sur l'avant-projet, un drain « à supprimer » (absent de
+     cette analyse) garde la couleur qu'il a à l'état des lieux (an.ref), comme un tuyau [p] : l'écran, sa fiche et son étiquette la
+     lisent ; le plan PDF d'avant-projet ne le dessine plus (m186). Ses segments ne sont pas des pièces de
      l'analyse ; son p.res n'est pas lu. Un tuyau sans réseau qui, avant le drain, ne mène qu'à de tels drains prend de même, pièce par
      pièce, la couleur des eaux qu'il porte (m165, resMorceau : rouge s'il ne porte que des EU ; m166 : ce que le drain atteint au-delà de
      lui ne compte pas, sauf un réseau EU ou unitaire, qui laisse la pièce MIX). Lui-même prend le réseau de la plupart de ses pièces
      (resPiece ; à égalité, celui que le tracé rencontre le premier, comme en v1.7.2 : le sens du tracé compte alors) ; s'il est EP, il
      passe en EU quand ses pièces rouges sont plus nombreuses que celles de toute autre couleur (à égalité, il reste vert) */
+  /* m188 (S28, C4, M4) : une partie d'une chaîne de coupe du mode (an.partDe), tête comprise, prend le réseau de sa référence (cle) : la
+     majorité et la règle rouge portent sur toutes les pièces du tracé virtuel, un drain d'infiltration lit les eaux de la référence */
+  var pc = placeChaine(e, an), cle = pc ? pc.ref : e.id;
   if (drainDe(e) === 'infiltration'){
-    var q = an && an.eauxDrains && Object.prototype.hasOwnProperty.call(an.eauxDrains, e.id) ? an.eauxDrains[e.id] : null;
+    var q = an && an.eauxDrains && Object.prototype.hasOwnProperty.call(an.eauxDrains, cle) ? an.eauxDrains[cle] : null;
     if (q && q.EP) return 'EP';
     if (q && q.EU) return 'EU';
-    return an && an.ref && !(an.lignes && Object.prototype.hasOwnProperty.call(an.lignes, e.id)) ? resLigne(e, an.ref) : 'EP';
+    return an && an.ref && !(an.lignes && Object.prototype.hasOwnProperty.call(an.lignes, cle)) ? resLigne(e, an.ref) : 'EP';
   }
   if (RES[e.p.res] && e.p.res !== 'PRJ') return e.p.res;
   if (!an) return 'INC';
-  var vu = {}, vm = {}, k = null;
-  an.pieces.forEach(function(p){ if (p.l.id === e.id){ var r = an.resPiece[p.id].res, m = resMorceau(p, an); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; } });
-  Object.keys(vu).forEach(function(r){ if (!k || vu[r] > vu[k]) k = r; });
+  /* m188 (S28) : partie absente du mode (avant-projet après un retrait : an.ref.partDe la connaît, an.lignes non) : la même majorité, sur
+     les seules pièces de sa plage à l'état des lieux (morceauxDe) ; ses traits restent colorés par morceaux */
+  if (!pc && an.ref && placeChaine(e, an.ref) && !(an.lignes && Object.prototype.hasOwnProperty.call(an.lignes, e.id)))
+    return majoriteRes(morceauxDe(e, an.ref).map(function(m){ return m.q; }), an.ref) || 'INC';
+  var k = majoriteRes(an.pieces.filter(function(p){ return p.l.id === cle; }), an);
   if (!k && an.ref) return resLigne(e, an.ref);
-  if (k === 'EP' && vm.EU && Object.keys(vm).every(function(r){ return r === 'EU' || vm[r] < vm.EU; })) return 'EU';
   return k || 'INC';
 }
 /* Boîte en limite de propriété (souhait 10, décision D4) : ligne de l'étiquette, d'après p.limCote ('int' | 'ext') et p.limDist (en mètres,
@@ -2973,10 +3406,20 @@ function texteGroupe(g, pre){
   if (titre) return pre + titre + niv + (liste ? '\n' + liste : '');
   return pre + liste.charAt(0).toUpperCase() + liste.slice(1) + niv;
 }
+/* Étiquette d'un élément. Avec l'analyse de l'avant-projet (an.mode 'avp'), un symbole « À supprimer » prend le préfixe « À supprimer : »
+   et un tracé le suffixe « à supprimer ». Depuis m186, ils ne servent qu'à l'écran « Après l'avant-projet » : le plan PDF d'avant-projet et
+   son aperçu ne dessinent plus ces éléments. Le DXF ne les porte pas : Sorties lui passe l'analyse de l'état des lieux, et il range ces
+   éléments sur le calque VEDE-A-SUPPRIMER */
 function texteEtiquette(e, an){
   /* membre d'une étiquette commune (m134 ; D6) : aucune étiquette, même personnalisée (elle revient quand le groupe se défait) */
   var grp = groupeEtiquette(e, an);
   if (grp && grp.porteur !== e.id) return '';
+  /* m188 (S29, D7) : une seule étiquette par tuyau coupé, celle de la tête de sa chaîne (la référence) ; une autre partie n'en a pas, même
+     personnalisée. Statuts échangés sur l'avant-projet (etiquetteDeRef) : la partie qui porte l'étiquette prend celle, personnalisée, de
+     la référence, sinon le texte calculé avec sa propre longueur */
+  var pc = e.k === 'ln' ? placeChaine(e, an) : null, rg = e.k === 'ln' && (!pc || pc.ref === e.id) ? etiquetteDeRef(e, an) : null;
+  if (pc && pc.ref !== e.id) return '';
+  if (rg && rg.p && rg.p.etiq) return String(rg.p.etiq);
   if (e.p && e.p.etiq) return String(e.p.etiq);
   if (e.k === 'tx') return e.txt || '';
   var ty, det = [], avp = !!(an && an.mode === 'avp');
@@ -3015,20 +3458,38 @@ function texteEtiquette(e, an){
     if (!estCanalisation(e.t)) return '';
     if (e.t === 'col') return 'Collecteur ' + libRes(RES[e.p.res] ? e.p.res : 'EU') + (e.p.diam ? ' Ø' + e.p.diam : '') + (e.p.gest ? ' ' + GEST_LIB[e.p.gest] : '');
     var r = resLigne(e, an);
-    if (e.p.diam) det.push('Ø' + e.p.diam); if (e.p.mat) det.push(MAT_LIB[e.p.mat] || e.p.mat); if (num(e.p.long) != null) det.push('L ' + frNum(num(e.p.long)) + ' m');
+    /* m188 (S29) : la tête d'une chaîne porte la longueur de la chaîne (an.chaines, S14 ; rien si une partie n'en a pas de lisible) [p] */
+    var lg = pc ? an.chaines[pc.ref].long : num(e.p.long);
+    if (e.p.diam) det.push('Ø' + e.p.diam); if (e.p.mat) det.push(MAT_LIB[e.p.mat] || e.p.mat); if (lg != null) det.push('L ' + frNum(lg) + ' m');
     if (e.p.pose === 'aerien') det.push('aérien'); if (e.p.pose === 'encorbellement') det.push('en encorbellement');
     var st = e.p.st === 'presume' ? ' (présumé)' : e.p.st === 'supprimer' && avp ? ' à supprimer' : '';
     /* drain d'infiltration (m122) : toujours une étiquette, « Dispersion dans le sol », suivie des détails du tuyau */
     if (drainDe(e) === 'infiltration') return ((e.p.st === 'projet' ? 'Projet : ' : '') + 'Dispersion dans le sol' + (det.length ? ' ' + det.join(' ') : '') + st).trim();
     /* drain de collecte dont la sortie n'est pas dessinée et qu'atteint un équipement (m129, Q6 b : an.drainsDisp) : de même, avec l'analyse */
-    if (drainDe(e) === 'collecte' && an && an.drainsDisp && an.drainsDisp[e.id]) return ((e.p.st === 'projet' ? 'Projet : ' : '') + 'Dispersion dans le sol' + (det.length ? ' ' + det.join(' ') : '') + st).trim();
+    if (drainDe(e) === 'collecte' && an && an.drainsDisp && an.drainsDisp[pc ? pc.ref : e.id]) return ((e.p.st === 'projet' ? 'Projet : ' : '') + 'Dispersion dans le sol' + (det.length ? ' ' + det.join(' ') : '') + st).trim();
     var nom = e.p.st === 'projet' ? 'Projet' + (RES[e.p.res] && e.p.res !== 'PRJ' ? ' ' + libRes(e.p.res) : '') : (/^(EU|EP|UN)$/.test(r) ? libRes(r) : '');
     if (!det.length && !st && e.p.st !== 'projet') return '';
     return (nom + (det.length ? ' ' + det.join(' ') : '') + st).trim();
   }
   return '';
 }
-VC.texteEtiquette = texteEtiquette; VC.resLigne = resLigne; VC.resMorceau = resMorceau; VC.texteLimite = texteLimite;
+VC.texteEtiquette = texteEtiquette; VC.resLigne = resLigne; VC.resMorceau = resMorceau; VC.texteLimite = texteLimite; VC.morceauxDe = morceauxDe;
+/* m188 (S29, D7) : statuts échangés (la référence G d'une chaîne de l'état des lieux absente du mode, « À supprimer » sur l'avant-projet, une
+   autre partie présente) : pour la première partie de la chaîne (an.ref.chaines[ref].parts) qui porte une étiquette dans ce mode (présente
+   dans an.lignes : hors chaîne, ou tête de sa chaîne) [p], rend le tracé virtuel de l'état des lieux, dont p et lab sont ceux de G ;
+   sinon null */
+function etiquetteDeRef(e, an){
+  var pe = an && an.ref ? placeChaine(e, an.ref) : null, lg = an && an.lignes, c = pe && an.ref.chaines ? an.ref.chaines[pe.ref] : null, porteur = null;
+  if (!c || !lg || Object.prototype.hasOwnProperty.call(lg, pe.ref)) return null;
+  c.parts.forEach(function(id){ if (porteur == null && Object.prototype.hasOwnProperty.call(lg, id)) porteur = id; });
+  return porteur === e.id ? an.ref.lignes[pe.ref] || null : null;
+}
+/* m188 (S29) : étiquette d'un élément à l'écran : e.lab ; la partie qui porte l'étiquette d'une référence « À supprimer » (statuts échangés,
+   etiquetteDeRef) garde e.lab s'il n'est pas masqué, sinon prend celui de la référence [p] */
+function labEcran(e, an){
+  var rg = e.k === 'ln' ? etiquetteDeRef(e, an) : null;
+  return rg && e.lab && e.lab.off ? rg.lab || null : e.lab;
+}
 
 /* ---------- Symboles : primitives en millimètres papier, y en haut, centrées sur l'objet ---------- */
 var BLANC = [255, 255, 255];
@@ -3237,19 +3698,55 @@ function boiteTexte(s, hmm){ var L = String(s).split('\n'), w = 0; L.forEach(fun
 /* Ancre d'une étiquette (monde) : objet, milieu du plus long segment d'un tracé, texte libre */
 function ancre(e, idx){
   if (e.k === 'pt' || e.k === 'tx') return {x: e.x, y: e.y};
-  var P = lignePts(e, idx), best = null, bl = -1;
+  return ancrePts(lignePts(e, idx));
+}
+/* milieu du plus long segment d'une suite de points (le premier, à égalité), avec son angle */
+function ancrePts(P){
+  var best = null, bl = -1;
   for (var i = 1; i < P.length; i++){ var l = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); if (l > bl){ bl = l; best = i; } }
   if (best == null) return P[0] || {x: 0, y: 0};
   return {x: (P[best].x + P[best - 1].x) / 2, y: (P[best].y + P[best - 1].y) / 2, ang: Math.atan2(P[best].y - P[best - 1].y, P[best].x - P[best - 1].x)};
 }
 VC.ancre = ancre;
-/* point d'attache d'une bulle d'anomalie : le symbole, ou le milieu du plus long segment d'un tronçon */
-function ancreBulle(ob, idx){ return ob.k === 'ln' ? ancre(ob, idx) : {x: ob.x, y: ob.y}; }
+/* m188 (S30, D6) : points d'ancre d'un tracé avec l'analyse an : pour la tête d'une chaîne de coupe (la référence), ceux du tracé virtuel
+   (an.lignes[ref]) sans les sommets insérés par la coupe (ins nomme une partie de la chaîne, S5) encore alignés (aligne, 1 cm) ;
+   l'étiquette et les bulles gardent ainsi leur place d'avant la coupe, sans recalcul de décalage. Un sommet d'avant la coupe (regard,
+   raccord, sommet libre, même aligné) compte. Sinon, les points du tracé */
+function ptsAncre(e, idx, an){
+  var pc = e && e.k === 'ln' ? placeChaine(e, an) : null, rg = pc && pc.ref === e.id ? rangsAvant(pc.ref, idx, an) : null;
+  if (!rg) return lignePts(e, idx);
+  var P = lignePts(an.lignes[pc.ref], idx);
+  return rg.map(function(i){ return P[i]; });
+}
+/* m188 (S30, S31) : rangs, dans le tracé virtuel de la chaîne de coupe ref, des sommets du tuyau d'avant la coupe : tous, sauf les sommets
+   insérés par la coupe (ins nomme une partie de la chaîne, S5) encore alignés (aligne, 1 cm). null sans chaîne */
+function rangsAvant(ref, idx, an){
+  var lv = an && an.lignes ? an.lignes[ref] : null, c = lv && an.chaines ? an.chaines[ref] : null;
+  if (!c) return null;
+  var parts = {}, P = lignePts(lv, idx), out = [];
+  c.parts.forEach(function(id){ parts[id] = true; });
+  P.forEach(function(p, i){
+    var o = lv.v[i].a ? idx[lv.v[i].a] : null;
+    if (i > 0 && i < P.length - 1 && o && o.k === 'pt' && typeof o.ins === 'string' && parts[o.ins] === true && aligne(P[out[out.length - 1]], p, P[i + 1])) return;
+    out.push(i);
+  });
+  return out;
+}
+/* m188 (S30) : ancre d'une étiquette ou d'une bulle avec l'analyse an : celle des points de ptsAncre pour la tête d'une chaîne de coupe ;
+   sinon ancre (VC.ancre garde son sens) */
+function ancreDe(e, idx, an){
+  var pc = e && e.k === 'ln' ? placeChaine(e, an) : null;
+  return pc && pc.ref === e.id ? ancrePts(ptsAncre(e, idx, an)) : ancre(e, idx);
+}
+VC.ancreDe = ancreDe;
+/* point d'attache d'une bulle d'anomalie : le symbole, ou le milieu du plus long segment d'un tronçon (m188 : ancreDe, avec l'analyse an) */
+function ancreBulle(ob, idx, an){ return ob.k === 'ln' ? ancreDe(ob, idx, an) : {x: ob.x, y: ob.y}; }
 /* Placement proposé d'une étiquette, dans le repère du plan (mètres) : la position la moins encombrée autour de l'ancre ; mode : plan dont
-   les étiquettes font obstacle (positions propres de l'avant-projet, m169) */
-function placerEtiquette(doc, an, e, E, idx, obstacles, mode){
+   les étiquettes font obstacle (positions propres de l'avant-projet, m169) ; caches : raccords que ce plan ne montre pas (obstaclesPlan,
+   m188 ; facultatif) */
+function placerEtiquette(doc, an, e, E, idx, obstacles, mode, caches){
   var txt = texteEtiquette(e, an); if (!txt) return null;
-  var m = E / 1000, rot = doc.rot || 0, b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancre(e, idx), A = versPlan(a.x, a.y, rot), cands = [];
+  var m = E / 1000, rot = doc.rot || 0, b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancreDe(e, idx, an), A = versPlan(a.x, a.y, rot), cands = [];
   if (e.k === 'pt'){
     var r = (rayonSymbole(e.t) + 1.1) * m;
     [[1, 0], [1, 1], [1, -1], [-1, 0], [0, 1], [0, -1], [-1, 1], [-1, -1]].forEach(function(d){
@@ -3260,7 +3757,7 @@ function placerEtiquette(doc, an, e, E, idx, obstacles, mode){
     [1, -1].forEach(function(sg){ [0, .35, -.35].forEach(function(f){ var L = b.w * f; cands.push({dx: sg * nx * (d0 + ext) + tx * L, dy: sg * ny * (d0 + ext) + ty * L}); }); });
     if (ny < 0) cands = cands.slice(3).concat(cands.slice(0, 3));
   }
-  obstacles = obstacles || obstaclesPlan(doc, an, E, idx, e.id, mode);
+  obstacles = obstacles || obstaclesPlan(doc, an, E, idx, e.id, mode, caches);
   var best = null, bs = Infinity;
   cands.forEach(function(c, k){
     var bx = [A.x + c.dx - b.w / 2, A.y + c.dy - b.h / 2, A.x + c.dx + b.w / 2, A.y + c.dy + b.h / 2], sc = k * .01;
@@ -3302,10 +3799,32 @@ function propreAvp(doc, sorte, cle){
   var a = doc.plans && doc.plans.avp, t = a && typeof a[sorte] === 'object' ? a[sorte] : null, v = t && Object.prototype.hasOwnProperty.call(t, cle) ? t[cle] : undefined;
   return lirePropre(v);
 }
-/* élément de l'avant-projet seul (statut « Projet ») : son étiquette est e.lab sur les deux plans (A11 ; m169) */
+/* élément de l'avant-projet seul (statut « Projet ») : son étiquette est e.lab sur les deux plans (A11 ; m169), sauf une place posée par
+   « Espacer » sur l'avant-projet (m181 : placeEspacer) */
 function seulProjet(e){ return !!(e.p && e.p.st === 'projet'); }
-/* étiquette d'un élément sur le plan mode (A11 ; m169) : sa valeur propre sur l'avant-projet (auto : null, posée d'office), sinon e.lab */
-function labPlan(doc, e, mode){ var v = mode === 'avp' && !seulProjet(e) ? propreAvp(doc, 'lab', e.id) : undefined;
+/* place posée par « Espacer » (m181 ; C1 de sa relecture) : une valeur lue par lirePropre qui est une position marquée ecart, sans main.
+   Sur l'avant-projet, celle de l'étiquette d'un élément « Projet » est sa valeur propre (ecrirePos, labPlan, reporterProjet) : e.lab ne
+   change pas. L'état des lieux, qui écarte ses étiquettes et ses bulles de e.lab (obstaclesPlan), ne bouge donc pas quand « Espacer »
+   agit sur l'avant-projet. Les gestes qui écrivent cette seule étiquette l'ôtent : les écritures de l'aperçu (ecrirePos) ; à l'écran du
+   croquis, le glisser, « Affichée » ou « Masquée » et « Replacer » de la fiche (oterEspacerProjet) ; le changement de type
+   (reposerPropre) ; « Reprendre les positions de l'état des lieux » (reprendreEdl). Comme les autres valeurs propres (A13), les reposes
+   d'office la gardent : « Replacer toutes les étiquettes », et replacerEtiq (« Réunir », « Séparer », « Défaire », texte commun changé,
+   membre supprimé) ; la rotation la fait suivre le dessin (tournerPlans). Le passage au statut « Projet » la garde, sauf pour une
+   étiquette masquée, qui la reçoit dans e.lab (reporterProjet ; A14 bis) */
+function placeEspacer(v){ return !!v && !v.auto && !v.off && v.ecart === true && !v.main; }
+/* étiquette d'un élément sur le plan mode (A11 ; m169) : sa valeur propre sur l'avant-projet (auto : null, posée d'office), sinon e.lab ;
+   pour un élément « Projet », seule une place posée par « Espacer » compte comme valeur propre (m181 : placeEspacer) */
+/* m188 (S29, D7) : étiquette d'un tracé sur le plan mode avec l'analyse an : celle de labPlan ; la partie qui porte l'étiquette d'une
+   référence « À supprimer » (statuts échangés, etiquetteDeRef) prend sa valeur propre sur l'avant-projet s'il y en a une, sinon celle
+   de l'écran (labEcran : la sienne si elle n'est pas masquée, sinon la place de la référence, lab de G) ; l'écran et le plan s'accordent */
+function labPlanDe(doc, e, mode, an){
+  var rg = e.k === 'ln' ? etiquetteDeRef(e, an) : null; if (!rg) return labPlan(doc, e, mode);
+  var v = mode === 'avp' ? propreAvp(doc, 'lab', e.id) : undefined;
+  if (v !== undefined && seulProjet(e) && !placeEspacer(v)) v = undefined;
+  return v === undefined ? (labEcran(e, an) || null) : (v.auto ? null : v);
+}
+function labPlan(doc, e, mode){ var v = mode === 'avp' ? propreAvp(doc, 'lab', e.id) : undefined;
+  if (v !== undefined && seulProjet(e) && !placeEspacer(v)) v = undefined;
   return v === undefined ? (e.lab || null) : (v.auto ? null : v); }
 /* écart d'un texte libre sur le plan mode (A11 ; m169) : sa valeur propre sur l'avant-projet, sinon e.decal ; null : le texte est à son point ;
    un {off: true} propre compte pour absent (M4 de m170 : un texte ne se masque pas), e.decal est alors lu tel quel */
@@ -3346,8 +3865,10 @@ function manuDe(doc, cle){ return (Array.isArray(doc.anomManu) ? doc.anomManu : 
    texte ni pour une bulle), une position (sa forme propre, dx, dy, E, main et ecart : les champs étrangers ne sont pas écrits) ; pour
    l'échelle : 0 (automatique), une échelle valide, ou null (avant-projet seulement). L'état des lieux
    s'écrit dans le dossier (e.lab, e.decal, bulle de l'anomalie, doc.echelle), l'avant-projet dans doc.plans.avp ; un élément « Projet »
-   n'est que sur l'avant-projet : son étiquette est e.lab dans les deux modes. Dossier à avant-projet : la première écriture sur l'état
-   des lieux recopie d'abord sur l'avant-projet ce qu'il montrait (gel), pour qu'il ne bouge pas. Rend true, ou false sans rien changer. */
+   n'est que sur l'avant-projet : son étiquette est e.lab dans les deux modes, sauf une place posée par « Espacer » sur l'avant-projet
+   (m181 : placeEspacer), écrite dans doc.plans.avp ; toute autre écriture de son étiquette par ecrirePos ôte cette valeur propre
+   (placeEspacer dit les autres gestes). Dossier à avant-projet : la première écriture sur l'état des lieux recopie d'abord sur
+   l'avant-projet ce qu'il montrait (gel), pour qu'il ne bouge pas. Rend true, ou false sans rien changer. */
 function ecrirePos(doc, mode, sorte, cle, v){
   if (mode !== 'edl' && mode !== 'avp') return false;
   var e = null, val;
@@ -3362,9 +3883,14 @@ function ecrirePos(doc, mode, sorte, cle, v){
   /* forme propre (M4 de m170) ; {off: true} refusé pour une bulle ou un texte */
   else { val = lirePropre(v); if (val && val.off && (sorte === 'bulle' || texte)) val = undefined; }
   if (val === undefined || (val === null && (mode === 'edl' || seul))) return false;
-  if (mode === 'edl' || seul){
+  /* m181 (C1 de sa relecture) : étiquette d'un élément « Projet », place posée par « Espacer » sur l'avant-projet : sa valeur propre
+     (placeEspacer), e.lab ne change pas, l'état des lieux non plus (obstaclesPlan) */
+  var propreP = seul && !texte && mode === 'avp' && placeEspacer(val);
+  if ((mode === 'edl' || seul) && !propreP){
     if (mode === 'edl' && !seul && aProjet(doc)) gelerAvp(doc, sorte, cle, e);
     ecrireDossier(doc, sorte, cle, e, val);
+    /* élément « Projet » : son étiquette est de nouveau e.lab sur l'avant-projet (m181) */
+    if (seul && objetSimple(doc.plans) && objetSimple(doc.plans.avp) && objetSimple(doc.plans.avp.lab)) delete doc.plans.avp.lab[cle];
   }
   else if (val === null){
     var a = objetSimple(doc.plans) && objetSimple(doc.plans.avp) ? doc.plans.avp : null;
@@ -3440,15 +3966,31 @@ function menagePlans(doc){
 }
 /* Élément passé au statut « Projet » (A14 bis ; m169) : il n'est plus que sur l'avant-projet ; sa valeur propre y devient son étiquette
    (auto : posée d'office, off : masquée, position copiée ; une valeur invalide est ignorée), puis son entrée est ôtée. La valeur est lue
-   par lirePropre (M4 de m170) : e.lab reçoit sa forme stricte, celle que l'avant-projet imprimait */
+   par lirePropre (M4 de m170) : e.lab reçoit sa forme stricte, celle que l'avant-projet imprimait. m181 : une place posée par « Espacer »
+   (placeEspacer) reste sa valeur propre, que labPlan lit : e.lab ne change pas (la fiche appelle reporterProjet à chaque changement),
+   sauf si l'étiquette est masquée (e.lab off : élément existant masqué à l'écran que l'avant-projet montrait) : e.lab la reçoit, comme
+   une autre valeur propre, et la fiche dit « Affichée », comme l'avant-projet l'imprime (M3 de la seconde relecture de m181) */
 function reporterProjet(doc, e){
   if (!e || e.k === 'tx' || !seulProjet(e)) return;
   var t = objetSimple(doc.plans) && objetSimple(doc.plans.avp) && objetSimple(doc.plans.avp.lab) ? doc.plans.avp.lab : null;
   if (!t || !Object.prototype.hasOwnProperty.call(t, e.id)) return;
   var v = lirePropre(t[e.id]);
+  if (placeEspacer(v) && !(e.lab && e.lab.off)) return;
   if (v) e.lab = v.auto ? null : v;
   delete t[e.id];
   menagePlans(doc);
+}
+/* Étiquette d'un élément « Projet » écrite hors de l'aperçu (m181) : glisser, « Affichée » ou « Masquée » et « Replacer » de sa fiche à
+   l'écran du croquis, changement de type (reposerPropre). Sa place posée par « Espacer » sur l'avant-projet (placeEspacer) est ôtée :
+   l'avant-projet imprime de nouveau e.lab, comme après toute autre écriture de son étiquette par ecrirePos. Les reposes d'office
+   (« Replacer toutes les étiquettes », replacerEtiq) la gardent, comme les autres valeurs propres (A13). Rend true si une place est ôtée */
+function oterEspacerProjet(doc, e){
+  if (!e || e.k === 'tx' || !seulProjet(e)) return false;
+  var t = objetSimple(doc.plans) && objetSimple(doc.plans.avp) && objetSimple(doc.plans.avp.lab) ? doc.plans.avp.lab : null;
+  if (!t || !Object.prototype.hasOwnProperty.call(t, e.id) || !placeEspacer(lirePropre(t[e.id]))) return false;
+  delete t[e.id];
+  menagePlans(doc);
+  return true;
 }
 /* Plan tourné de r0 à r1 (A22 ; m169) : les écarts des textes libres, les positions propres placées à la main (main, ecart) ou d'un texte
    et les bulles propres suivent le dessin ; une position propre posée d'office sur un tracé est reposée d'office ({auto: true}), même sans
@@ -3470,10 +4012,13 @@ function tournerPlans(doc, r0, r1, idx){
   if (tourne && objetSimple(a.bulle)) Object.keys(a.bulle).forEach(function(k){ var v = a.bulle[k]; if (v && v.auto !== true && posOk(v)) suivre(v); });
 }
 /* Type d'un élément changé (A22 ; m169) : sa position propre de l'avant-projet est reposée d'office, comme son étiquette (off et auto
-   restent) */
+   restent). m181 : la place posée par « Espacer » d'un élément « Projet » est ôtée (oterEspacerProjet) : son étiquette, e.lab, reposée
+   par le changement de type, vaut de nouveau sur l'avant-projet */
 function reposerPropre(doc, id){
   var v = propreAvp(doc, 'lab', id);
-  if (v && v.auto !== true && v.off !== true) doc.plans.avp.lab[id] = {auto: true};
+  if (!v || v.auto === true || v.off === true) return;
+  if (oterEspacerProjet(doc, (Array.isArray(doc.el) ? doc.el : []).filter(function(x){ return x && x.id === id; })[0])) return;
+  doc.plans.avp.lab[id] = {auto: true};
 }
 /* Élément ou bulle qui suit l'état des lieux sur l'avant-projet (m172 ; A7) : vrai s'il n'y a pas de valeur propre (lue par propreAvp :
    absente ou invalide). sorte 'lab' (cle : id d'un élément) : faux pour un élément absent ou « Projet » (il n'est que sur l'avant-projet) ;
@@ -3516,8 +4061,8 @@ function replacerEtiquettes(doc, mode, ids){
 }
 /* « Reprendre les positions de l'état des lieux » (m172 ; A7 : « ⋯ », avant-projet) : les positions propres des étiquettes, des textes
    libres et des bulles de l'avant-projet (doc.plans.avp.lab et .bulle) sont ôtées, puis le ménage (menagePlans) ; l'avant-projet reprend
-   les places de l'état des lieux. L'échelle propre reste ; un élément « Projet » garde son étiquette (e.lab). Rend true, ou false sans
-   rien changer si doc.plans.avp n'a ni lab ni bulle */
+   les places de l'état des lieux. L'échelle propre reste ; un élément « Projet » garde son étiquette (e.lab), et perd sa place posée par
+   « Espacer » (m181 : placeEspacer), qui est une valeur propre. Rend true, ou false sans rien changer si doc.plans.avp n'a ni lab ni bulle */
 function reprendreEdl(doc){
   var a = objetSimple(doc.plans) && objetSimple(doc.plans.avp) ? doc.plans.avp : null, has = Object.prototype.hasOwnProperty;
   if (!a || !(has.call(a, 'lab') || has.call(a, 'bulle'))) return false;
@@ -3532,6 +4077,7 @@ function aReprendreEdl(doc){
   return !!a && ['lab', 'bulle'].some(function(k){ var t = a[k]; return objetSimple(t) && Object.keys(t).some(function(c){ return lirePropre(t[c]) !== undefined; }); });
 }
 VC.ecrirePos = ecrirePos; VC.menagePlans = menagePlans; VC.reporterProjet = reporterProjet; VC.tournerPlans = tournerPlans; VC.reposerPropre = reposerPropre;
+VC.oterEspacerProjet = oterEspacerProjet;
 VC.heriteAvp = heriteAvp; VC.replacerEtiquettes = replacerEtiquettes; VC.reprendreEdl = reprendreEdl; VC.aReprendreEdl = aReprendreEdl;
 function segBoite(s, b){
   var x1 = s[0], y1 = s[1], x2 = s[2], y2 = s[3];
@@ -3543,17 +4089,30 @@ function segBoite(s, b){
 }
 function segSeg(a, b, c, d, e, f, g, h){ var den = (c - a) * (h - f) - (d - b) * (g - e); if (!den) return false; var t = ((e - a) * (h - f) - (f - b) * (g - e)) / den, u = ((e - a) * (d - b) - (f - b) * (c - a)) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
 /* Encombrement du plan (repère du plan) : symboles, étiquettes déjà posées, segments de tracés. Une étiquette vide ne pose rien : celle
-   d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte) */
-function obstaclesPlan(doc, an, E, idx, sauf, mode){
-  var m = E / 1000, rot = doc.rot || 0, boites = [], segs = [];
+   d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte). Sur
+   l'avant-projet (m186), un élément « À supprimer » n'y est plus : le plan ne le dessine pas. Limites de m186 : un raccord caché
+   (raccordsCaches) reste un obstacle ; les bulles n'y sont pas, la bulle seule d'un ouvrage retiré comprise (une étiquette posée d'office
+   peut la toucher) */
+function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
+  /* m188 (S48, M3) : la boîte d'un point de coupe que le plan cache (coupesCachees, S47 : il ne tient que ses deux parties) n'est pas un
+     obstacle ; les autres raccords cachés le restent. caches (facultatif ; pdfPlan passe raccordsCaches, avec les anomalies) : seulement
+     s'il y est caché, car un point de coupe imprimé pour son anomalie est un obstacle ; sans caches (« Replacer » de l'aperçu), sans tenir
+     compte des anomalies [p] */
+  var m = E / 1000, rot = doc.rot || 0, boites = [], segs = [], cc = mode === 'edl' || mode === 'avp' ? coupesCachees(doc, mode) : null;
   doc.el.forEach(function(e){
-    if (e.k === 'pt'){ var A = versPlan(e.x, e.y, rot), r = rayonSymbole(e.t) * m; boites.push([A.x - r, A.y - r, A.x + r, A.y + r]); }
-    if (e.k === 'ln') segmentsTrace(e, idx).forEach(function(sg){ var a = versPlan(sg[0].x, sg[0].y, rot), b = versPlan(sg[1].x, sg[1].y, rot); segs.push([a.x, a.y, b.x, b.y]); });
+    if (mode === 'avp' && !actif(e, 'avp')) return;
+    if (e.k === 'pt' && !(cc && cc[e.id] && (!caches || caches[e.id]))){ var A = versPlan(e.x, e.y, rot), r = rayonSymbole(e.t) * m; boites.push([A.x - r, A.y - r, A.x + r, A.y + r]); }
+    /* m188 (S3, S30, S48) : un tuyau coupé compte une fois, comme avant la coupe : la tête de sa chaîne par les segments du tracé virtuel,
+       sans les sommets insérés par la coupe encore alignés (ptsAncre) ; ses autres parties ne comptent pas */
+    var pcO = e.k === 'ln' ? placeChaine(e, an) : null, PO = pcO ? (pcO.ref === e.id ? ptsAncre(e, idx, an) : []) : null, sO = [], k;
+    if (PO) for (k = 1; k < PO.length; k++) sO.push([PO[k - 1], PO[k]]);
+    else if (e.k === 'ln') sO = segmentsTrace(e, idx);
+    sO.forEach(function(sg){ var a = versPlan(sg[0].x, sg[0].y, rot), b = versPlan(sg[1].x, sg[1].y, rot); segs.push([a.x, a.y, b.x, b.y]); });
     /* étiquette du plan mode (positions propres de l'avant-projet, m169) ; un texte libre garde la lecture d'avant (e.lab) */
-    var L = e.k === 'tx' ? e.lab : labPlan(doc, e, mode);
+    var L = e.k === 'tx' ? e.lab : labPlanDe(doc, e, mode, an);
     if (e.id !== sauf && L && !L.off){
       var txt = texteEtiquette(e, an); if (!txt) return;
-      var b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancre(e, idx), A2 = versPlan(a.x, a.y, rot);
+      var b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancreDe(e, idx, an), A2 = versPlan(a.x, a.y, rot);
       var dl = decalLab(L, E); boites.push([A2.x + dl.dx - b.w / 2, A2.y + dl.dy - b.h / 2, A2.x + dl.dx + b.w / 2, A2.y + dl.dy + b.h / 2]);
     }
   });
@@ -3574,16 +4133,16 @@ function hachures(ctx, pts, pas, long){
 }
 /* peigne d'un drain (m121) : une dent de longueur long tous les pas, la première à pas / 2 du départ, la suite reportée d'un segment au
    suivant ; à droite du tracé en suivant ses sommets (basY : y vers le bas, écran et papier ; sinon y vers le haut, croquis et DXF), ou des
-   deux côtés (deux : drain d'infiltration). Rend les dents, [[a, b], …] ; chaque dent garde en i le rang du sommet qui finit son segment ;
-   un segment nul ou démesuré (plus de 20 000 pas) est sauté. Le peigne se calcule sur le tracé entier, puis se dessine pièce par pièce
-   (dentsPiece) : le pas ne repart pas à un regard, et une pièce courte garde ses dents. */
+   deux côtés (deux : drain d'infiltration). Rend les dents, [[a, b], …] ; chaque dent garde en i le rang du sommet qui finit son segment,
+   et en d sa distance au début du segment ; un segment nul ou démesuré (plus de 20 000 pas) est sauté. Le peigne se calcule sur le tracé
+   entier, puis se dessine pièce par pièce (dentsPiece) : le pas ne repart pas à un regard, et une pièce courte garde ses dents. */
 function dentsPeigne(pts, pas, long, deux, basY){
   var out = []; if (!(pas > 0) || !(long > 0) || !isFinite(pas) || !isFinite(long)) return out;
   var reste = pas / 2, sg = basY ? 1 : -1;
   for (var i = 1; i < pts.length; i++){
     var a = pts[i - 1], b = pts[i], L = Math.hypot(b.x - a.x, b.y - a.y); if (!L || !isFinite(L) || L / pas > 20000) continue;
     var ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, nx = -uy * sg * long, ny = ux * sg * long, d = reste;
-    while (d <= L){ var x = a.x + ux * d, y = a.y + uy * d, q = [deux ? {x: x - nx, y: y - ny} : {x: x, y: y}, {x: x + nx, y: y + ny}]; q.i = i; out.push(q); d += pas; }
+    while (d <= L){ var x = a.x + ux * d, y = a.y + uy * d, q = [deux ? {x: x - nx, y: y - ny} : {x: x, y: y}, {x: x + nx, y: y + ny}]; q.i = i; q.d = d; out.push(q); d += pas; }
     reste = d - L;
   }
   return out;
@@ -3591,6 +4150,24 @@ function dentsPeigne(pts, pas, long, deux, basY){
 /* dents d'une pièce p (segments des sommets p.i0 à p.i1 du tracé) ; sans pièce, toutes */
 function dentsPiece(D, p){ return p ? D.filter(function(q){ return q.i > p.i0 && q.i <= p.i1; }) : D; }
 VC.dentsPeigne = dentsPeigne;
+/* m188 (S31, S32, S34) : peigne du tracé virtuel W d'une chaîne de coupe (ses points dans le repère du dessin), calculé sur les sommets
+   d'avant la coupe (rangs rg, rangsAvant), comme avant la coupe : couper un segment change au dernier chiffre le cumul des longueurs, et
+   une dent tombée juste sur un sommet ou au bout du tuyau changerait de segment ou disparaîtrait. Chaque dent reprend en i le rang, dans
+   W, du sommet qui finit son bout de segment ; une dent juste sur un point de coupe va au bout d'avant. Sans rg : le peigne de W */
+function peigneVirtuel(W, rg, pas, long, deux, basY){
+  if (!rg) return dentsPeigne(W, pas, long, deux, basY);
+  var D = dentsPeigne(rg.map(function(i){ return W[i]; }), pas, long, deux, basY);
+  D.forEach(function(q){
+    var a = W[rg[q.i - 1]], j = rg[q.i - 1] + 1;
+    while (j < rg[q.i] && q.d > Math.hypot(W[j].x - a.x, W[j].y - a.y)) j++;
+    q.i = j;
+  });
+  return D;
+}
+/* m188 (S31, S32, S34) : points de la pièce p du tracé virtuel W, sans les sommets que rg écarte : son milieu (flèche) reste celui d'avant la coupe */
+function ptsPiece(W, rg, p){
+  return W.slice(p.i0, p.i1 + 1).filter(function(q, k){ return !rg || k === 0 || p.i0 + k === p.i1 || rg.indexOf(p.i0 + k) >= 0; });
+}
 function milieuChemin(pts){
   var L = 0, i; for (i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
   var h = L / 2;
@@ -3626,10 +4203,39 @@ function escalierEcran(ctx, e, idx, vue, W, larg){
   ctx.beginPath(); ctx.moveTo(F[0].x, F[0].y); ctx.lineTo(F[1].x, F[1].y); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(F[1].x, F[1].y); ctx.lineTo(P[1].x, P[1].y); ctx.stroke();
   return {type: 'ln', id: e.id, pts: [C[0], C[1], C[2], C[3], C[0], milieu(C[0], C[3]), milieu(C[1], C[2])], larg: larg};
 }
+/* m188 (S31, S32, S34) : pour chaque pièce du tracé virtuel d'une chaîne de coupe, l'id de la dernière partie, dans l'ordre de peinture
+   (traces : rangTrace, puis ordre de doc.el), qui en porte un morceau : sa flèche est peinte une fois, avec elle, au milieu de la pièce
+   entière [p] */
+function derniersMorceaux(traces, an, tab){
+  var d = {};
+  traces.forEach(function(e){ if (e.t === 'tr' && placeChaine(e, an)) morceauxDe(e, an, tab).forEach(function(mc){ d[mc.q.id] = e.id; }); });
+  return d;
+}
+/* m188 (S31) : plage des dents d'un morceau dans le peigne d'un tracé : a..b, ses bornes dans le tracé où l'analyse connaît sa pièce
+   (le tracé virtuel, pour une partie d'une chaîne) ; un tracé sans morceau : toute la partie (pc), sinon toutes les dents */
+function plageDents(m, pc){ return m.mc ? {i0: m.mc.a, i1: m.mc.b} : pc ? {i0: pc.j0, i1: pc.j1} : m.p; }
+/* m188 (S31, S33, S34) : statut qui règle les tirets d'un tracé (écran, PDF), son type de ligne au DXF et la ligne « Tracé présumé » de la
+   légende : une partie « À supprimer » d'une chaîne de coupe prend celui de sa référence (an.partDe, sinon an.ref.partDe ; le tracé virtuel
+   porte la p de la référence) quand elle est présumée [p] ; une partie existante ou présumée garde le sien */
+function statutTirets(e, an){
+  var st = (e.p && e.p.st) || 'existant'; if (st !== 'supprimer' || e.k !== 'ln') return st;
+  var A = placeChaine(e, an) ? an : an && an.ref && placeChaine(e, an.ref) ? an.ref : null, pc = A ? placeChaine(e, A) : null, R = pc && A.lignes ? A.lignes[pc.ref] : null;
+  return R && R.p && R.p.st === 'presume' ? 'presume' : st;
+}
+/* m188 (S33) : pièces d'un tracé lues par la légende pour m165 : celles de ses morceaux (morceauxDe), réunies sur toute la chaîne pour une
+   partie d'une chaîne de coupe [p] (la légende reste celle d'avant la coupe), dans l'ordre de l'analyse. tab : piecesParTrace(an), bâtie
+   une fois par légende (sans coût quadratique) */
+function piecesLegende(e, an, tab){
+  var pc = placeChaine(e, an), vu = {};
+  tab = tab || piecesParTrace(an);
+  if (!pc || !an.chaines || !an.chaines[pc.ref]) return (tab[e.id] || []).slice();
+  an.chaines[pc.ref].parts.forEach(function(id){ morceauxDe({id: id}, an, tab).forEach(function(mc){ vu[mc.q.id] = true; }); });
+  return (tab[pc.ref] || []).filter(function(p){ return vu[p.id] === true; });
+}
 function dessinerCroquis(ctx, doc, an, vue, dpr, o){
   o = o || {};
   var E = o.E || 200, k = vue.s * E / 1000, idx = indexDoc(doc), zones = [], mode = o.mode || 'edl', rot = doc.rot || 0;
-  var parLigne = {}; an.pieces.forEach(function(p){ (parLigne[p.l.id] = parLigne[p.l.id] || []).push(p); });
+  var parLigne = piecesParTrace(an);
   function px(mm, mn, mx){ return clamp(mm * k, mn, mx == null ? 1e6 : mx); }
   function attenue(e){ var st = e.p && e.p.st; return (mode === 'edl' && st === 'projet') || (mode === 'avp' && st === 'supprimer'); }
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -3643,30 +4249,37 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
   });
   ctx.globalAlpha = 1;
   /* tracés : complément du fond, escalier et tracé d'un type inconnu dessous, puis collecteurs, puis tronçons */
-  doc.el.filter(function(e){ return e.k === 'ln' && e.v.length >= 2; }).sort(function(a, b){ return rangTrace(a.t) - rangTrace(b.t); }).forEach(function(e){
-    var W = lignePts(e, idx).map(function(p){ return vue.ecran(p.x, p.y); }), st = e.p.st || 'existant';
+  var traces = doc.el.filter(function(e){ return e.k === 'ln' && e.v.length >= 2; }).sort(function(a, b){ return rangTrace(a.t) - rangTrace(b.t); });
+  /* m188 (S27, S31) : morceaux colorés par morceauxDe ; flèche et dents d'une partie d'une chaîne de coupe lues sur le tracé virtuel (Wv),
+     sur ses sommets d'avant la coupe (rangsAvant, peigneVirtuel, ptsPiece) :
+     une flèche par pièce virtuelle, au milieu de la pièce entière, peinte avec la dernière partie peinte qui la porte (derniere) */
+  var derniere = derniersMorceaux(traces, an, parLigne);
+  traces.forEach(function(e){
+    var W = lignePts(e, idx).map(function(p){ return vue.ecran(p.x, p.y); }), st = e.p.st || 'existant', stT = statutTirets(e, an);
     ctx.globalAlpha = attenue(e) ? .3 : 1;
     if (e.t === 'esc'){ zones.push(escalierEcran(ctx, e, idx, vue, W, px(.3, 1.2, 5))); return; }
-    var morceaux = (parLigne[e.id] || []).map(function(p){ return {pts: W.slice(p.i0, p.i1 + 1), res: resMorceau(p, an), p: p}; });
+    var pc = e.t === 'tr' ? placeChaine(e, an) : null, Wv = pc ? lignePts(an.lignes[pc.ref], idx).map(function(p){ return vue.ecran(p.x, p.y); }) : W;
+    var rg = pc ? rangsAvant(pc.ref, idx, an) : null;
+    var morceaux = morceauxDe(e, an, parLigne).map(function(mc){ return {pts: W.slice(mc.i0, mc.i1 + 1), res: resMorceau(mc.q, an), p: mc.q, mc: mc}; });
     if (!morceaux.length || e.t !== 'tr') morceaux = [{pts: W, res: resLigne(e, an)}];
     /* complément du fond et tracé d'un type inconnu : trait neutre, fin, gris, plein */
     var neutre = !estCanalisation(e.t), larg = e.t === 'col' ? px(.9, 3, 14) : neutre ? px(.3, 1.2, 5) : px(.5, 2, 9), drain = drainDe(e);
     /* drain (m121) : peigne du tracé entier, une dent de 0,4 m par mètre réel, à droite (collecte) ou des deux côtés (infiltration) */
-    var dents = drain ? dentsPeigne(W, vue.s, .4 * vue.s, drain === 'infiltration', true) : null;
+    var dents = drain ? peigneVirtuel(Wv, rg, vue.s, .4 * vue.s, drain === 'infiltration', true) : null;
     morceaux.forEach(function(m){
       if (m.pts.length < 2) return;
       var res = neutre ? 'LIM' : st === 'projet' ? 'PRJ' : m.res, col = rgbCss((RES[res] || RES.INC).rgb);
       ctx.strokeStyle = col; ctx.lineWidth = larg;
-      var dash = neutre ? [] : st === 'projet' ? [px(4, 10), px(2.5, 6)] : st === 'presume' || res === 'INC' ? [px(2.2, 6), px(1.8, 5)] : [];
+      var dash = neutre ? [] : st === 'projet' ? [px(4, 10), px(2.5, 6)] : stT === 'presume' || res === 'INC' ? [px(2.2, 6), px(1.8, 5)] : [];
       ctx.setLineDash(dash); trace(ctx, m.pts); ctx.stroke(); ctx.setLineDash([]);
       if (st === 'supprimer' && !neutre){ ctx.beginPath(); hachures(ctx, m.pts, px(3, 12), px(2.2, 9)); ctx.lineWidth = Math.max(1.2, larg * .6); ctx.stroke(); }
       /* drain : les dents de cette pièce, de la couleur de son trait */
       if (dents){
-        ctx.beginPath(); dentsPiece(dents, m.p).forEach(function(q){ ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[1].x, q[1].y); });
+        ctx.beginPath(); dentsPiece(dents, plageDents(m, pc)).forEach(function(q){ ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[1].x, q[1].y); });
         ctx.lineWidth = Math.max(1.2, larg * .6); ctx.stroke();
       }
-      if (m.p && an.sensPiece[m.p.id] && o.fleches !== false){
-        var c = milieuChemin(m.pts), sg = an.sensPiece[m.p.id];
+      if (m.p && an.sensPiece[m.p.id] && o.fleches !== false && (!pc || derniere[m.p.id] === e.id)){
+        var c = milieuChemin(pc ? ptsPiece(Wv, rg, m.p) : m.pts), sg = an.sensPiece[m.p.id];
         if (c && c.L > 36){ var ux = c.ux * sg, uy = c.uy * sg, a = px(1.6, 6, 13); ctx.beginPath(); ctx.moveTo(c.x - ux * a - uy * a * .6, c.y - uy * a + ux * a * .6); ctx.lineTo(c.x, c.y); ctx.lineTo(c.x - ux * a + uy * a * .6, c.y - uy * a - ux * a * .6); ctx.lineWidth = Math.max(1.5, larg * .7); ctx.stroke(); }
       }
     });
@@ -3687,10 +4300,13 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
   var hpx = TAILLE_ETIQ * k, montrer = o.etiquettes !== false && hpx >= 6.5;
   doc.el.forEach(function(e){
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
-    if (!txt || (!libre && (!montrer || (e.lab && e.lab.off)))) return;
+    /* m188 (S29) : la partie qui porte l'étiquette d'une référence « À supprimer » lit sa place par labEcran ; la tête d'une chaîne s'ancre
+       par ancreDe (S30) */
+    var labE = libre ? e.lab : labEcran(e, an);
+    if (!txt || (!libre && (!montrer || (labE && labE.off)))) return;
     var h = libre ? Math.max(9, (num(e.taille) || 2.5) * k) : hpx; if (libre && h < 6.5 && o.sel !== e.id) h = 6.5;
     /* écart d'un texte libre depuis son point (e.decal : l'écran suit l'état des lieux ; positions propres de l'avant-projet, m169) */
-    var a = ancre(e, idx), A = vue.ecran(a.x, a.y), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), E) : decalLab(e.lab || placerEtiquette(doc, an, e, E, idx) || {dx: 0, dy: 0}, E);
+    var a = ancreDe(e, idx, an), A = vue.ecran(a.x, a.y), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), E) : decalLab(labE || placerEtiquette(doc, an, e, E, idx) || {dx: 0, dy: 0}, E);
     var cx = A.x + lab.dx * vue.s, cy = A.y - lab.dy * vue.s, L = String(txt).split('\n');
     var col = libre ? '#1f2328' : e.k === 'pt' ? (TXT_RES[(function(){ var r = an.resPt[e.id]; var ty = T[e.t] || {}; if (e.p.st === 'projet') return 'PRJ'; if (ty.role === 'source') return ty.nat; if (ty.role === 'note') return 'ANN'; return r; })()] || TXT_RES.INC) : TXT_RES[resLigne(e, an)] || TXT_RES.INC;
     ctx.globalAlpha = attenue(e) ? .4 : 1;
@@ -3712,7 +4328,7 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
   var posB = placerBulles(doc, an, o.anomalies, E, idx);
   (o.anomalies || []).forEach(function(a){
     if (!a.num || !a.objId || !idx[a.objId]) return;
-    var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = vue.ecran(P0.x, P0.y), d = posB[a.cle] || bulleDefaut(ob, E), r = Math.max(9, TAILLE_BULLE * k), cx = A.x + d.dx * vue.s, cy = A.y - d.dy * vue.s;
+    var ob = idx[a.objId], P0 = ancreBulle(ob, idx, an), A = vue.ecran(P0.x, P0.y), d = posB[a.cle] || bulleDefaut(ob, E), r = Math.max(9, TAILLE_BULLE * k), cx = A.x + d.dx * vue.s, cy = A.y - d.dy * vue.s;
     var R = ob.k === 'pt' ? rayonSymbole(ob.t) * Math.max(k, 8.5 / rayonSymbole(ob.t)) : 6, dd = Math.hypot(cx - A.x, cy - A.y), O = rgbCss(RES.ANN.rgb);
     if (dd > R + r + 2){ ctx.beginPath(); ctx.moveTo(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R); ctx.lineTo(cx - (cx - A.x) / dd * r, cy - (cy - A.y) / dd * r); ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke(); }
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = Math.max(1.5, .3 * k); ctx.stroke();
@@ -3723,14 +4339,23 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
   return zones;
 }
 /* Position des bulles non déplacées à la main : autour de l'objet, à l'endroit le moins encombré, sans se chevaucher ; mode : plan dont les
-   bulles et les étiquettes placées sont lues (positions propres de l'avant-projet, m169) ; une bulle placée est ramenée à l'échelle E */
-function placerBulles(doc, an, liste, E, idx, mode){
-  var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode), res = {}, r = TAILLE_BULLE * m;
+   bulles et les étiquettes placées sont lues (positions propres de l'avant-projet, m169) ; une bulle placée est ramenée à l'échelle E.
+   m186 (souhait 5 de la v1.7.0) : caches, les raccords que le plan ne montre pas (raccordsCaches ; facultatif ; m188 : obstaclesPlan
+   aussi). Sur l'avant-projet seulement, la bulle d'un objet que le plan ne dessine pas (« À supprimer », ou raccord caché) est une bulle
+   seule : sans place enregistrée, elle se pose sur l'emplacement de l'objet ({dx: 0, dy: 0}) et devient un obstacle ; une place
+   enregistrée, propre ou héritée, est gardée telle quelle. Sans mode et sur l'état des lieux, rien ne change */
+function placerBulles(doc, an, liste, E, idx, mode, caches){
+  var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode, caches), res = {}, r = TAILLE_BULLE * m;
   function boite(q){ return [q.x - r, q.y - r, q.x + r, q.y + r]; }
-  (liste || []).forEach(function(a){ var bP = bullePlan(doc, a, mode); if (a.num && bP && a.objId && idx[a.objId]){ var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot), dd = decalLab(bP, E); obs.boites.push(boite({x: A.x + dd.dx, y: A.y + dd.dy})); res[a.cle] = dd; } });
+  function seule(ob){ return mode === 'avp' && (!actif(ob, 'avp') || !!(caches && caches[ob.id])); }
   (liste || []).forEach(function(a){
-    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId]) return;
-    var ob = idx[a.objId], P0 = ancreBulle(ob, idx), A = versPlan(P0.x, P0.y, rot), R = (ob.k === 'pt' ? rayonSymbole(ob.t) : 1.2) * m, best = null, bs = Infinity;
+    if (!a.num || !a.objId || !idx[a.objId]) return;
+    var bP = bullePlan(doc, a, mode), ob = idx[a.objId]; if (!bP && !seule(ob)) return;
+    var P0 = ancreBulle(ob, idx, an), A = versPlan(P0.x, P0.y, rot), dd = bP ? decalLab(bP, E) : {dx: 0, dy: 0}; obs.boites.push(boite({x: A.x + dd.dx, y: A.y + dd.dy})); res[a.cle] = dd;
+  });
+  (liste || []).forEach(function(a){
+    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId] || seule(idx[a.objId])) return;
+    var ob = idx[a.objId], P0 = ancreBulle(ob, idx, an), A = versPlan(P0.x, P0.y, rot), R = (ob.k === 'pt' ? rayonSymbole(ob.t) : 1.2) * m, best = null, bs = Infinity;
     [1.15, 2.1, 3.1].forEach(function(f, fi){
       [135, 45, 180, 0, 225, 315, 90, 270].forEach(function(deg, k){
         var d = R + r * f, t = deg * Math.PI / 180, c = {dx: Math.cos(t) * d, dy: Math.sin(t) * d}, bx = boite({x: A.x + c.dx, y: A.y + c.dy}), sc = fi * 2.5 + k * .05;
@@ -3756,20 +4381,58 @@ VC.dessinerCroquis = dessinerCroquis; VC.bulleDefaut = bulleDefaut;
 /* ---------- Échelle du plan : la plus grande qui fait tenir le croquis dans le cadre du PDF ---------- */
 var ECHELLES = [100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 2500, 5000];
 var CADRE = {w: 205, h: 192};
-/* ce que dessine le plan d'un mode : l'état des lieux, tout sauf le projet ; l'avant-projet, tout, ouvrages à supprimer compris (barrés) */
-function surPlan(e, mode, caches){ return !(caches && caches[e.id]) && (mode !== 'edl' || actif(e, 'edl')); }
+/* ce que dessine le plan d'un mode, ses éléments actifs (actif) : l'état des lieux, tout sauf le projet ; l'avant-projet (m186, souhait 5 de
+   la v1.7.0), tout sauf les ouvrages « À supprimer » (l'écran, la page 2 et le DXF les gardent) ; sans mode, tout ; jamais un raccord caché
+   (caches : raccordsCaches). L'emprise, l'échelle automatique et le dépassement du cadre de chaque plan en découlent */
+function surPlan(e, mode, caches){ return !(caches && caches[e.id]) && ((mode !== 'edl' && mode !== 'avp') || actif(e, mode)); }
 /* raccords du dessin qu'un plan ne montre pas : sur l'état des lieux, ceux qui ne relient deux tracés qu'avec le projet (tuyau projeté
-   raccordé à un collecteur existant), même s'ils portent une anomalie (comme un ouvrage projeté : sa bulle est sur l'avant-projet) ; avec
-   porte (objets qui portent une anomalie), aussi ceux qui ne relient plus deux tracés et ne portent rien (restés d'un croquis plus ancien, ou
-   d'une anomalie supprimée dans le dossier). Un raccord posé à la main est toujours montré */
+   raccordé à un collecteur existant), même s'ils portent une anomalie (comme un ouvrage projeté : sa bulle est sur l'avant-projet) ; sur
+   l'avant-projet (m186), ceux qui ne relient plus deux tracés une fois ôtés les tracés « À supprimer » (sa bulle y est une bulle seule) ;
+   avec porte (objets qui portent une anomalie), aussi ceux qui ne relient plus deux tracés et ne portent rien (restés d'un croquis plus
+   ancien, ou d'une anomalie supprimée dans le dossier). Un raccord posé à la main est montré, sauf sur l'avant-projet quand tous ses
+   tracés sont « À supprimer » (m186) ; sans tracé, sur l'état des lieux ou sans mode, il reste montré */
 function raccordsCaches(doc, mode, porte){
-  var u = {}, c = {};
-  doc.el.forEach(function(l){ if (l.k !== 'ln') return; var prj = !actif(l, 'edl'), vus = {}; l.v.forEach(function(v){ if (!v.a || vus[v.a]) return; vus[v.a] = true; var x = u[v.a] || (u[v.a] = {n: 0, prj: 0}); x.n++; if (prj) x.prj++; }); });
+  var u = comptesRaccords(doc), c = {}, rc = mode === 'edl' || mode === 'avp' ? raccordsDeCoupe(doc, mode) : null;
   doc.el.forEach(function(o){
-    if (o.k !== 'pt' || o.t !== 'jonction' || !jonctionAuto(o)) return;
-    var x = u[o.id] || {n: 0, prj: 0};
-    if ((porte && !porte[o.id] && x.n < 2) || (mode === 'edl' && x.prj && x.n - x.prj < 2)) c[o.id] = true;
+    if (o.k !== 'pt' || o.t !== 'jonction') return;
+    var x = u[o.id] || {n: 0, prj: 0, sup: 0};
+    if (!jonctionAuto(o)){ if (mode === 'avp' && x.n && x.sup === x.n) c[o.id] = true; return; }
+    if ((porte && !porte[o.id] && x.n < 2) || (mode === 'edl' && x.prj && x.n - x.prj < 2) || (mode === 'avp' && x.sup && x.n - x.sup < 2)) c[o.id] = true;
+    /* m188 (S47, D10) : un point de coupe posé d'office (raccord d'une chaîne du plan, raccordsDeCoupe) qui ne relie que les deux parties
+       que le plan montre, sans anomalie (porte ; sans porte : caché [p]) */
+    else if (rc && rc[o.id] && coupeCachee(x, mode) && !(porte && porte[o.id])) c[o.id] = true;
   });
+  return c;
+}
+/* tracés tenus par chaque objet : n, dont prj « Projet » (absents de l'état des lieux) et sup « À supprimer » (absents de l'avant-projet) */
+function comptesRaccords(doc){
+  var u = {};
+  doc.el.forEach(function(l){
+    if (l.k !== 'ln') return; var prj = !actif(l, 'edl'), sup = !actif(l, 'avp'), vus = {};
+    l.v.forEach(function(v){ if (!v.a || vus[v.a]) return; vus[v.a] = true; var x = u[v.a] || (u[v.a] = {n: 0, prj: 0, sup: 0}); x.n++; if (prj) x.prj++; if (sup) x.sup++; });
+  });
+  return u;
+}
+/* m188 (S47) : un point de coupe se cache quand le plan mode n'y montre que deux tracés (les deux parties qu'il relie) */
+function coupeCachee(x, mode){ x = x || {n: 0, prj: 0, sup: 0}; return (mode === 'edl' ? x.n - x.prj : x.n - x.sup) === 2; }
+/* m188 (S47, C9, C10) : raccords des chaînes de coupe du plan mode ({id: true}) : ses lignes actives, prises comme analyser, contractées sur
+   une table neuve (contracterCoupes) ; rien sans marque */
+function raccordsDeCoupe(doc, mode){
+  var r = {}, lignes = {};
+  if (!doc.el.some(function(e){ return e.k === 'pt' && e.coupe; })) return r;
+  doc.el.forEach(function(e){ if (actif(e, mode) && e.k === 'ln' && (e.t === 'tr' || e.t === 'col')) lignes[e.id] = e; });
+  contracterCoupes({}, lignes, indexDoc(doc)).forEach(function(c){ c.raccords.forEach(function(x){ r[x] = true; }); });
+  return r;
+}
+/* m188 (S48) : points de coupe que le plan mode cache, sans tenir compte des anomalies, et qui ne tiennent que leurs deux parties. Un
+   raccord qui tient aussi un autre tracé, même « Projet » ou « À supprimer » (absent du plan), garde sa boîte, comme le même raccord sans
+   coupe (limite de m186) : aucun plan existant ne change (S48). Limite : un raccord posé d'office qui ne tenait que le tuyau (resté d'un
+   croquis plus ancien), coupé sur lui, perd sa boîte [p] */
+function coupesCachees(doc, mode){
+  var c = {}, rc = raccordsDeCoupe(doc, mode), u;
+  if (!Object.keys(rc).length) return c;
+  u = comptesRaccords(doc);
+  doc.el.forEach(function(o){ if (o.k === 'pt' && o.t === 'jonction' && rc[o.id] && jonctionAuto(o) && coupeCachee(u[o.id], mode) && u[o.id].n === 2) c[o.id] = true; });
   return c;
 }
 function emprisePlan(doc, idx, mode){
@@ -3842,6 +4505,7 @@ function echellesPlans(doc){
 }
 VC.depasseCadre = depasseCadre; VC.echellesPlans = echellesPlans;
 VC.echelleAuto = echelleAuto; VC.echelleDoc = echelleDoc; VC.emprisePlan = emprisePlan; VC.ECHELLES = ECHELLES;
+VC.pointsPlan = pointsPlan; VC.raccordsCaches = raccordsCaches; VC.raccordsDeCoupe = raccordsDeCoupe;
 
 /* ---------- Opérations sur le document (sans interface) ---------- */
 /* Jonction sur un tracé : sommet existant (attaché ou non) ou point d'un segment ; renvoie l'objet auquel s'attacher */
@@ -3905,7 +4569,15 @@ function supprimerElement(doc, id, gardes){
        eux par un raccord posé d'office à sa place (comme avant qu'il prenne celle d'un raccord) ; un raccord supprimé, lui, les sépare */
     var tenus = [], nl = {};
     doc.el.forEach(function(l){ if (l.k === 'ln') l.v.forEach(function(v){ if (v.a === id){ tenus.push(v); nl[l.id] = true; } }); });
-    var rl = T[e.t] && T[e.t].role, j = (rl === 'passage' || rl === 'exutoire' || rl === 'note') && e.t !== 'jonction' && e.t !== 'zone' && Object.keys(nl).length > 1 ? {id: uid(), k: 'pt', t: 'jonction', x: e.x, y: e.y, p: defautsPt('jonction'), lab: {off: true}, auto: true} : null;
+    /* m187 (S24) : un objet qui porte une paire valide est remplacé de même, quel que soit son rôle ; le raccord reprend ses marques de
+       coupe. Paire lue ici hors mode : ses deux parties existent, sont des 'tr' distincts et le tiennent chacune une seule fois, à un bout
+       (réseau, drain, sens et statut n'y comptent pas, à la différence de S11). Un raccord supprimé sépare les parties, comme avant */
+    var rl = T[e.t] && T[e.t].role, apparie = e.t !== 'jonction' && pairesCoupe(e).some(function(q){
+      var A = idx[q[0]], B = idx[q[1]];
+      return !!A && !!B && A !== B && A.t === 'tr' && B.t === 'tr' && boutCoupe(A, id) >= 0 && boutCoupe(B, id) >= 0; });
+    var j = ((rl === 'passage' || rl === 'exutoire' || rl === 'note') && e.t !== 'jonction' && e.t !== 'zone' && Object.keys(nl).length > 1) || apparie ? {id: uid(), k: 'pt', t: 'jonction', x: e.x, y: e.y, p: defautsPt('jonction'), lab: {off: true}, auto: true} : null;
+    if (j && e.coupe != null) j.coupe = copie(e.coupe);
+    if (j && e.ins != null) j.ins = copie(e.ins);
     if (j) doc.el.push(j);
     tenus.forEach(function(v){ v.a = j ? j.id : null; v.x = e.x; v.y = e.y; });
   }
@@ -3964,7 +4636,166 @@ function pointPorteur(doc, l, i){
   return q.d < .01 && q.t > 1e-6 && q.t < 1 - 1e-6;
 }
 function dedoublonner(l){ l.v = l.v.filter(function(v, i){ if (!i) return true; var p = l.v[i - 1]; return !(v.a && v.a === p.a) && !(!v.a && !p.a && Math.hypot(v.x - p.x, v.y - p.y) < 1e-3); }); }
-VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner};
+/* Coupe d'un tronçon (m187 ; S19 à S22) : le tuyau id devient deux tracés reliés par le point de coupe X. o = {som: k} ou {seg: {x, y}} (le
+   point touché), o.cote : 0 (« Couper seulement »), 1 (partie neuve « À supprimer » du côté du premier sommet) ou 2 (du côté du dernier).
+   Fonction pure, sans instantané ni message affiché ; toutes les vérifications passent avant la première écriture (refus : dossier
+   intact). Rend {ok: true, garde: G, neuve: N, raccord: X, longueurs} ou {ok: false, code, msg} */
+var REFUS_COUPE = {absent: 'Tuyau introuvable.', type: 'Seul un tronçon se coupe (pas un collecteur, une limite ni un escalier).',
+  statut: 'Ce tuyau est « Projet » ou « À supprimer » en entier : il ne se coupe pas.', cote: 'Côté de la coupe inconnu.',
+  point: 'Point de coupe introuvable.', bout: 'On ne coupe pas un tuyau à son extrémité.',
+  ouvrage: 'Ce point est tenu par un ouvrage projet ou à supprimer : coupez ailleurs.', court: 'Partie trop courte : coupez plus loin de l\'extrémité.',
+  double: 'Ce tuyau passe deux fois par ce point : coupez ailleurs.'};
+/* paire ajoutée à la marque coupe d'un objet (S5) : [A, B] seule, sinon une liste de paires ; une marque déjà là est gardée telle quelle */
+function ajouterPaire(o, q){ var c = o.coupe; o.coupe = !Array.isArray(c) || !c.length ? q : typeof c[0] === 'string' ? [c, q] : c.concat([q]); }
+/* marque coupe dont l'id de ne devient vers (S22), même forme */
+function renommerPaires(c, de, vers){
+  if (!Array.isArray(c)) return c;
+  return c.map(function(q){ return q === de ? vers : Array.isArray(q) ? q.map(function(s){ return s === de ? vers : s; }) : q; });
+}
+function couperTrace(doc, id, o){
+  function refus(code, plus){ return {ok: false, code: code, msg: REFUS_COUPE[code] + (plus ? ' ' + plus : '')}; }
+  o = o || {};
+  var idx = indexDoc(doc), G = Object.prototype.hasOwnProperty.call(idx, id) ? idx[id] : null;
+  if (!G || G.k !== 'ln' || !Array.isArray(G.v)) return refus('absent');
+  if (G.t !== 'tr') return refus('type');
+  var stG = G.p && G.p.st;
+  if (stG === 'projet' || stG === 'supprimer') return refus('statut', stG === 'supprimer' ? 'Pour n\'en retirer qu\'une partie, repassez-le d\'abord en « Existant ».' : '');
+  var c = o.cote; if (c !== 0 && c !== 1 && c !== 2) return refus('cote');
+  /* lieu (S19) : un sommet, ou le pied de la projection sur tout le tracé, comme jonctionSur ; un pied à moins de 1 cm d'un bout de son
+     segment prend ce sommet */
+  var P = lignePts(G, idx), n = P.length, k = -1, pied = null, s = o.seg;
+  if (o.som != null){ if (typeof o.som === 'number' && o.som % 1 === 0 && o.som >= 0 && o.som < n) k = o.som; }
+  else if (s && typeof s.x === 'number' && typeof s.y === 'number' && isFinite(s.x) && isFinite(s.y)){
+    var b = null;
+    for (var i = 1; i < n; i++){ var q = projSeg(s, P[i - 1], P[i]); if (!b || q.d < b.d) b = {i: i, x: q.x, y: q.y, d: q.d, t: q.t}; }
+    if (b){
+      var d0 = Math.hypot(b.x - P[b.i - 1].x, b.y - P[b.i - 1].y), d1 = Math.hypot(b.x - P[b.i].x, b.y - P[b.i].y);
+      if (b.t < 1e-6 || b.t > 1 - 1e-6) k = b.t < .5 ? b.i - 1 : b.i;
+      else if (Math.min(d0, d1) < .01) k = d0 <= d1 ? b.i - 1 : b.i;
+      else { k = b.i; pied = {x: b.x, y: b.y}; }
+    }
+  }
+  if (k < 0) return refus('point');
+  if (!pied && (k === 0 || k === n - 1)) return refus('bout');
+  /* objet du sommet (S21) : un ouvrage ou un raccord existant reçoit la paire ; sommet libre, tenu par une zone ou par un id inconnu :
+     raccord neuf */
+  var w = pied ? null : G.v[k], ow = w && w.a ? idx[w.a] : null, X = ow && ow.k === 'pt' && ow.t !== 'zone' ? ow : null;
+  if (X && X.p && (X.p.st === 'projet' || X.p.st === 'supprimer')) return refus('ouvrage');
+  var xp = X ? {x: X.x, y: X.y} : pied || P[k], Q = P.slice();
+  if (pied) Q.splice(k, 0, pied); else Q[k] = xp;
+  var gauche = longueur(Q.slice(0, k + 1)), droite = longueur(Q.slice(k)), dg = c === 1 ? droite : gauche, dn = c === 1 ? gauche : droite;
+  if (dg < .01 || dn < .01) return refus('court');
+  if (X && G.v.some(function(v, j){ return j !== k && v.a === X.id; })) return refus('double');
+  /* écritures (S5 à S9, S22) */
+  function nouvelId(){ var u; do { u = uid(); } while (idx[u] || (X && u === X.id)); return u; }
+  var neuf = !X;
+  if (neuf) X = {id: nouvelId(), k: 'pt', t: 'jonction', x: xp.x, y: xp.y, p: defautsPt('jonction'), lab: {off: true}, auto: true};
+  var N = {id: nouvelId(), k: 'ln', t: 'tr', v: null, p: G.p ? copie(G.p) : {}, lab: {off: true}, coupeDe: G.id};
+  delete N.p.etiq; if (c) N.p.st = 'supprimer';
+  if (pied) G.v.splice(k, 0, {x: pied.x, y: pied.y, a: null});
+  var vs = G.v, vk = vs[k]; vk.x = X.x; vk.y = X.y; vk.a = X.id;
+  /* S22 : le bout de G qui passe à N, tenu par un point de coupe qui nomme G : ses paires et ins nomment désormais N */
+  var vb = c === 1 ? vs[0] : vs[vs.length - 1], Y = vb.a && vb.a !== X.id && idx[vb.a];
+  if (Y && Y.k === 'pt' && vs.filter(function(v){ return v.a === Y.id; }).length === 1 && pairesCoupe(Y).some(function(q){ return q[0] === G.id || q[1] === G.id; })){
+    Y.coupe = renommerPaires(Y.coupe, G.id, N.id); if (Y.ins === G.id) Y.ins = N.id;
+  }
+  /* S7 : le sommet k en deux objets, l'ordre des sommets gardé */
+  var vk2 = copie(vk);
+  if (c === 1){ N.v = vs.slice(0, k).concat([vk2]); G.v = [vk].concat(vs.slice(k + 1)); }
+  else { G.v = vs.slice(0, k + 1); N.v = [vk2].concat(vs.slice(k + 1)); }
+  /* S5 : marques du point de coupe */
+  if (neuf){ X.coupe = [G.id, N.id]; if (pied) X.ins = G.id; }
+  else ajouterPaire(X, [G.id, N.id]);
+  /* S9 : longueur mesurée au prorata des longueurs dessinées ; illisible ou vide : G garde son texte, N reçoit '' */
+  var L = num(G.p && G.p.long);
+  if (L != null){ var l1 = Math.round(L * dg / (dg + dn) * 100) / 100, l2 = Math.round((L - l1) * 1e6) / 1e6; G.p.long = frNum(l1); N.p.long = frNum(l2); }
+  else N.p.long = '';
+  doc.el.splice(doc.el.indexOf(G) + 1, 0, N);
+  if (neuf) doc.el.push(X);
+  return {ok: true, garde: G, neuve: N, raccord: X, longueurs: L != null};
+}
+/* « Rejoindre » (m189 ; S42, D1, D14) : les deux parties d'un tuyau coupé, reliées par le point xId, redeviennent un seul tracé ; aussi deux
+   tronçons qu'un raccord posé d'office, sans paire, est seul à relier (D1). o.part : id d'une partie, qui choisit la paire ; o.gardes :
+   anomalies du dossier ({id: true}, comme gardesJ), qui gardent le raccord. Fonction pure (ne lit que doc et o, n'écrit que doc), sans
+   instantané ni message affiché ; toutes les vérifications passent avant la première écriture (refus : dossier intact). Une anomalie du
+   dossier placée sur l'autre partie et des statuts différents dans une paire sont l'affaire de l'éditeur (m190) ; entre deux tronçons
+   sans paire (D1), des statuts différents sont refusés ('statut'). Rend {ok: true, trace: A, retire: id de la partie ôtée, raccord: X
+   gardé ou null, somme} ou {ok: false, code, msg} */
+var REFUS_REJOINDRE = {absent: 'Point de coupe introuvable.', paire: 'Ce point ne relie pas deux parties d\'un même tuyau.',
+  choix: 'Ce point relie plusieurs tuyaux coupés : touchez la partie à rejoindre.',
+  accord: 'Les deux parties n\'ont pas le même réseau, le même drain ou le même sens : accordez-les avant de les rejoindre.',
+  statut: 'Ces deux tuyaux n\'ont pas le même statut : ils ne se rejoignent pas.'};
+function rejoindreTrace(doc, xId, o){
+  function refus(code){ return {ok: false, code: code, msg: REFUS_REJOINDRE[code]}; }
+  function propre(t, k){ return !!t && Object.prototype.hasOwnProperty.call(t, k) ? t[k] : null; }
+  function troncon(id){ var l = propre(idx, id); return l && l.k === 'ln' && l.t === 'tr' && Array.isArray(l.v) ? l : null; }
+  /* accord des deux bouts (comme liensCoupe) : même réseau, même drain, l'eau passe de l'un à l'autre (ou aucun sens) */
+  function accord(l1, l2){ return ((l1.p && l1.p.res) || '') === ((l2.p && l2.p.res) || '') && drainDe(l1) === drainDe(l2) && versX(l1, boutCoupe(l1, X.id)) === -versX(l2, boutCoupe(l2, X.id)); }
+  function tient(l, id){ return l.k === 'ln' && Array.isArray(l.v) && l.v.some(function(v){ return !!v && v.a === id; }); }
+  o = o || {};
+  var idx = indexDoc(doc), X = propre(idx, xId);
+  if (!X || X.k !== 'pt') return refus('absent');
+  var pr = pairesCoupe(X), q = null, A = null, B = null;
+  if (pr.length){
+    /* (a) la paire de la partie o.part (une seule), sinon la seule paire du point ; ses deux parties : des tronçons distincts qui le
+       tiennent chacune une seule fois, à un bout ; accordées. Leurs statuts ne comptent pas */
+    if (o.part != null){ var qs = pr.filter(function(c){ return c[0] === o.part || c[1] === o.part; }); if (qs.length !== 1) return refus('paire'); q = qs[0]; }
+    else if (pr.length > 1) return refus('choix');
+    else q = pr[0];
+    A = troncon(q[0]); B = troncon(q[1]);
+    if (!A || !B || A === B || boutCoupe(A, X.id) < 0 || boutCoupe(B, X.id) < 0) return refus('paire');
+    if (!accord(A, B)) return refus('accord');
+    /* (c) survivante : la partie dont le coupeDe ne nomme pas l'autre ; aucune ou les deux : la première de la paire */
+    if (A.coupeDe === B.id && B.coupeDe !== A.id){ var t0 = A; A = B; B = t0; }
+  } else {
+    /* (b) D1 : raccord posé d'office, sans paire, tenu par exactement deux tronçons (chacun une seule fois, à un bout) et par aucun autre
+       tracé ; accordés, de même statut ; survivant : le premier dans doc.el */
+    if (o.part != null || X.t !== 'jonction' || !jonctionAuto(X)) return refus('paire');
+    var tenants = [], autre = false;
+    doc.el.forEach(function(l){ if (!tient(l, X.id)) return; if (l.t === 'tr' && boutCoupe(l, X.id) >= 0) tenants.push(l); else autre = true; });
+    if (autre || tenants.length !== 2) return refus('paire');
+    A = tenants[0]; B = tenants[1];
+    if (!accord(A, B)) return refus('accord');
+    if (((A.p && A.p.st) || 'existant') !== ((B.p && B.p.st) || 'existant')) return refus('statut');
+  }
+  /* tout se calcule avant d'écrire. (d) sommets bout à bout : B orienté pour commencer en X après A (ea = 1) ou pour y finir avant A
+     (ea = 0) ; le sommet de X est celui de A, ceux de B repris tels quels */
+  var ea = boutCoupe(A, X.id), eb = boutCoupe(B, X.id), Bo = B.v.slice(); if (ea === eb) Bo.reverse();
+  var nv = ea === 1 ? A.v.concat(Bo.slice(1)) : Bo.slice(0, -1).concat(A.v), kx = ea === 1 ? A.v.length - 1 : Bo.length - 1;
+  /* (e) longueur : la somme si les deux se lisent, sinon celle de A */
+  var la = num(A.p && A.p.long), lb = num(B.p && B.p.long), somme = la != null && lb != null;
+  /* (g) paires restantes du point, B renommé A ; le point ôté s'il est un raccord posé d'office sans autre paire, sans anomalie (du croquis
+     ou du dossier) et qu'aucun autre tracé ne tient ; son sommet devient libre, retiré s'il avait été inséré par la coupe (ins) et reste
+     aligné avec ses voisins */
+  var reste = q ? pr.filter(function(c){ return c !== q; }).map(function(c){ return c.map(function(s){ return s === B.id ? A.id : s; }); }) : null;
+  var insX = X.ins != null && (X.ins === A.id || X.ins === B.id);
+  var oteX = X.t === 'jonction' && jonctionAuto(X) && !(reste && reste.length) && !(o.gardes && propre(o.gardes, X.id))
+    && !(Array.isArray(doc.anomManu) && doc.anomManu.some(function(m){ return !!m && m.objId === X.id; }))
+    && !doc.el.some(function(l){ return l !== A && l !== B && tient(l, X.id); });
+  var retireSom = oteX && insX && aligne(vpos(nv[kx - 1], idx), {x: X.x, y: X.y}, vpos(nv[kx + 1], idx));
+  /* écritures */
+  if (oteX){ nv[kx].a = null; nv[kx].x = X.x; nv[kx].y = X.y; if (retireSom) nv.splice(kx, 1); }
+  A.v = nv;
+  if (somme) A.p.long = frNum(Math.round((la + lb) * 1e6) / 1e6);
+  /* (f) B ôté (et X s'il part) ; anomalies manuelles de B passées à A (D14) ; ailleurs, les marques qui nomment B nomment A (paires, ins,
+     coupeDe ; un coupeDe qui nommerait son propre tracé est ôté) ; positions propres des éléments ôtés retirées */
+  doc.el = doc.el.filter(function(e){ return e !== B && !(oteX && e === X); });
+  if (Array.isArray(doc.anomManu)) doc.anomManu.forEach(function(m){ if (m && m.objId === B.id) m.objId = A.id; });
+  doc.el.forEach(function(e){
+    if (e === X) return;
+    if (e.coupe != null && pairesCoupe(e).some(function(c){ return c[0] === B.id || c[1] === B.id; })) e.coupe = renommerPaires(e.coupe, B.id, A.id);
+    if (e.ins === B.id) e.ins = A.id;
+    if (e.coupeDe === B.id){ if (e.id === A.id) delete e.coupeDe; else e.coupeDe = A.id; }
+  });
+  if (!oteX){
+    if (q){ if (!reste.length) delete X.coupe; else X.coupe = reste.length === 1 ? reste[0] : reste; }
+    if (insX) delete X.ins;
+  }
+  menagePlans(doc);
+  return {ok: true, trace: A, retire: B.id, raccord: oteX ? null : X, somme: somme};
+}
+VC.couper = couperTrace; VC.rejoindre = rejoindreTrace;
+VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner, couper: couperTrace, rejoindre: rejoindreTrace};
 
 /* ---------- Icônes (traits, 24 × 24) ---------- */
 var ICO = {
@@ -3995,7 +4826,9 @@ var ICO = {
   cible: '<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2"/>',
   relier: '<circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 18h12V8.2"/>', lien: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   cotes: '<path d="M4 7v10M20 7v10M4 12h16M7 9.5L4 12l3 2.5M17 9.5l3 2.5-3 2.5"/>',
-  deux: '<circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.2 16.4L12 6l5.8 10.4"/><circle cx="12" cy="6" r="1.4"/>'
+  deux: '<circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.2 16.4L12 6l5.8 10.4"/><circle cx="12" cy="6" r="1.4"/>',
+  /* m181 (A18) : « Espacer » de l'aperçu, deux flèches qui s'écartent d'un trait */
+  espacer: '<path d="M12 4v16"/><path d="M3 12h6M15 12h6"/><path d="M6 9l-3 3 3 3M18 9l3 3-3 3"/>'
 };
 function ico(n, s){ return '<svg viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICO[n] || '') + '</svg>'; }
 VC.ico = ico;
@@ -4137,7 +4970,12 @@ function editeur(racine, opts){
     /* palette d'accrochage ouverte (m111) */
     accroches: false,
     /* aperçu du plan ouvert (m168) : null, ou son état (voir ouvrirApercu) ; S.apercu, lui, est le tracé fantôme du geste en cours */
-    pp: null};
+    pp: null,
+    /* parcelle du dossier (m182) : cible {refCad} donnée par l'hôte ; reperage : {etat, raison, msg, ms} du dernier repérage ; repere :
+       {marques} entourées pendant 3 s ; ouEst : barre « Où est … ? » ({r, choisi}) ; chercheInit : numéro qui préremplit « Chercher sur
+       le plan » ; vueDossier (m183) : vue {cx, cy, s, rot} du dernier cadrage sur la parcelle trouvée (Ajuster). Rien de cela n'entre
+       dans le croquis. */
+    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null, vueDossier: null};
   racine.innerHTML = '<div class="vc" tabindex="-1">'
     + '<canvas class="vc-cv" aria-label="Plan du croquis"></canvas>'
     + '<header class="vc-barre">'
@@ -4393,6 +5231,11 @@ function editeur(racine, opts){
           ctx.beginPath(); ctx.moveTo(a.x + vx, a.y + vy); ctx.lineTo(a.x + vx + ux, a.y + vy + uy); ctx.lineTo(a.x + ux, a.y + uy); ctx.stroke(); }
       }
       if (LIB_ACCROCHE.hasOwnProperty(av.type)){ var lb = LIB_ACCROCHE[av.type]; ctx.font = '700 12px Barlow, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(lb, a.x + 16, a.y + 8); ctx.fillStyle = '#a14d06'; ctx.fillText(lb, a.x + 16, a.y + 8); }
+    }
+    /* parcelle du dossier repérée (m182) : un cercle orange autour de chaque numéro, pendant 3 s */
+    if (S.repere){
+      ctx.setLineDash([]);
+      S.repere.marques.forEach(function(m){ var e = S.vue.ecran(m.x, m.y); ctx.beginPath(); ctx.arc(e.x, e.y, 22, 0, 2 * Math.PI); ctx.strokeStyle = '#d4650a'; ctx.lineWidth = 2.5; ctx.stroke(); });
     }
     if (S.relier){ var rd = S.vue.ecran(S.relier.x, S.relier.y); ctx.beginPath(); ctx.arc(rd.x, rd.y, 16, 0, 2 * Math.PI); ctx.strokeStyle = ac; ctx.lineWidth = 3; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); }
     if (S.aligner){ S.aligner.forEach(function(p){ var q = S.vue.ecran(p.x, p.y); ctx.beginPath(); ctx.arc(q.x, q.y, 9, 0, 2 * Math.PI); ctx.fillStyle = '#d4650a'; ctx.fill(); }); }
@@ -4684,7 +5527,7 @@ function editeur(racine, opts){
     return {x: m.x, y: m.y};
   }
   function attache(a){ return !!a && (a.type === 'obj' || a.type === 'som' || a.type === 'seg'); }
-  var tAide = null;
+  var tAide = null, tRepere = null;
   function montrerAide(a){ S.accrocheVue = a; clearTimeout(tAide); tAide = setTimeout(function(){ if (S.accrocheVue === a){ S.accrocheVue = null; redessiner(); } }, 900); }
   /* Accroche d'un point de tracé : objet, sommet, segment ; sinon point libre redressé par les aides. L'objet le plus proche (zone d'accroche :
      symbole + 12 px) passe avant les tracés, sauf si le doigt est nettement plus près d'un tracé (6 px de marge) que du bord de son symbole :
@@ -5129,7 +5972,8 @@ function editeur(racine, opts){
       if (v.a){ if (o){ v.x = o.x; v.y = o.y; } g.quitte = v.a; v.a = null; }
       S.sel = {id: e.id, sommet: c.i}; g.sommet = v;
     }
-    if (c.k === 'etiq'){ var I2 = idx(), an0 = ancre(e, I2); g.lab0 = decalLab(e.lab && !e.lab.off ? e.lab : (placerEtiquette(S.doc, S.an, e, E(), I2) || {dx: 0, dy: 0}), E()); g.a0 = an0; }
+    /* m188 (S29) : le glissé part de l'étiquette que l'écran montre (labEcran : la partie qui porte celle de la référence part de sa place) */
+    if (c.k === 'etiq'){ var I2 = idx(), an0 = ancreDe(e, I2, S.an), L0 = labEcran(e, S.an); g.lab0 = decalLab(L0 && !L0.off ? L0 : (placerEtiquette(S.doc, S.an, e, E(), I2) || {dx: 0, dy: 0}), E()); g.a0 = an0; }
     if (c.k === 'bulle'){ var ob = el(c.objId); g.b0 = placerBulles(S.doc, S.an, S.liste, E(), idx())[c.id] || bulleDefaut(ob, E()); }
     if (c.k === 'objet'){
       g.o0 = {x: e.x, y: e.y};
@@ -5216,7 +6060,7 @@ function editeur(racine, opts){
       if (l.t === 'lim' && bout && l.v.length >= 4){ var f0 = surPremier(vpos(l.v[c.i === 0 ? l.v.length - 1 : 0], idx()), p.x, p.y); if (f0) a = f0; }
       l.v[c.i].x = a.x; l.v[c.i].y = a.y; S.accrocheVue = a.type ? a : null; g.accroche = a;
     }
-    else if (c.k === 'etiq'){ var e2 = el(c.id); e2.lab = {dx: g.lab0.dx + dP.x, dy: g.lab0.dy + dP.y, E: E(), main: true}; }
+    else if (c.k === 'etiq'){ var e2 = el(c.id); e2.lab = {dx: g.lab0.dx + dP.x, dy: g.lab0.dy + dP.y, E: E(), main: true}; oterEspacerProjet(S.doc, e2); }
     else if (c.k === 'bulle'){ var nb = {dx: g.b0.dx + dP.x, dy: g.b0.dy + dP.y}, man = (S.doc.anomManu || []).filter(function(m){ return m.id === c.id; })[0]; if (man) man.bulle = nb; else { var d = S.doc.decisions[c.id] || (S.doc.decisions[c.id] = {}); d.bulle = nb; } }
     analyseLegere(); redessiner();
   }
@@ -5844,13 +6688,16 @@ function editeur(racine, opts){
   function sensEau(l, k0, k1, parDistance){
     var sf = l.p && (l.p.sens === 1 || l.p.sens === -1) ? l.p.sens : 0, an = S.an;
     if (sf || !an) return sf;
-    var pcs = an.pieces.filter(function(pc){ return pc.l.id === l.id && pc.i0 <= k0 && pc.i1 >= k1; });
+    /* m188 (S35, C13, M13) : une partie d'une chaîne de coupe lit les pièces du tracé virtuel de sa référence qui couvrent ses indices
+       ramenés à ce tracé (c0, c1), le signe inversé si elle y est retournée (rev) */
+    var ch = placeChaine(l, an), id = ch ? ch.ref : l.id, c0 = ch ? (ch.rev ? ch.j1 - k1 : ch.j0 + k0) : k0, c1 = ch ? (ch.rev ? ch.j1 - k0 : ch.j0 + k1) : k1;
+    var pcs = an.pieces.filter(function(pc){ return pc.l.id === id && pc.i0 <= c0 && pc.i1 >= c1; });
     pcs.forEach(function(pc){ if (!sf && an.sensSource && an.sensSource[pc.id]) sf = an.sensSource[pc.id]; });
     if (!sf && parDistance && an.dist) pcs.forEach(function(pc){
       var bord = [pc.a, pc.b].some(function(n){ return an.dist[n] === 0 && n.indexOf('C:') !== 0; });
       if (!sf && !bord && an.sensPiece[pc.id]) sf = an.sensPiece[pc.id];
     });
-    return sf;
+    return ch && ch.rev && sf ? -sf : sf;
   }
   /* m : modèle de l'outil (destination, m127 ; D10), copié par defautsPt */
   function poserObjet(t, x, y, m){
@@ -5917,6 +6764,10 @@ function editeur(racine, opts){
           }
         }
         o.x = rj.x; o.y = rj.y;
+        /* m189 (S25) : l'ouvrage qui prend la place d'un point de coupe en reprend la paire, comme supprimerElement à l'envers (S24) ; pas
+           la marque ins : le sommet est désormais celui de l'ouvrage, qui compte pour l'ancre de l'étiquette (S30), comme pour un tuyau entier
+           passant par ce regard (question 6 a) ou un ouvrage coupé sur place (S21) */
+        if (rj.coupe != null) o.coupe = copie(rj.coupe);
         S.doc.el.forEach(function(l2){ if (l2.k === 'ln') l2.v.forEach(function(v){ if (v.a === rj.id){ v.a = o.id; v.x = o.x; v.y = o.y; } }); });
         S.doc.el = S.doc.el.filter(function(e){ return e !== rj; });
         a = {type: null};
@@ -6615,7 +7466,7 @@ function editeur(racine, opts){
   /* l'élément choisi ne doit pas rester caché sous la fiche : la vue glisse juste assez */
   function rendreVisible(id){
     var e = el(id); if (!e || pan.hidden) return;
-    var a = e.k === 'ln' ? ancre(e, idx()) : {x: e.x, y: e.y}, p = S.vue.ecran(a.x, a.y), r = pan.getBoundingClientRect(), r0 = R.getBoundingClientRect(), dx = 0, dy = 0;
+    var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}, p = S.vue.ecran(a.x, a.y), r = pan.getBoundingClientRect(), r0 = R.getBoundingClientRect(), dx = 0, dy = 0;
     if (r.width < r0.width * .9){ var lim = r.left - r0.left - 70; if (p.x > lim) dx = p.x - lim; }
     else { var limy = r.top - r0.top - 70; if (p.y > limy) dy = p.y - limy; }
     if (!dx && !dy) return;
@@ -6650,6 +7501,8 @@ function editeur(racine, opts){
     /* un autre outil met fin à la pose par cotes (m101), panneau « Cotes » compris */
     if (S.cotes){ S.cotes = null; if (S.panneau === 'cotes'){ S.panneau = null; majPanneau(); } }
     R.querySelectorAll('.vc-o').forEach(function(b){ var on = o.k === 'main' ? b.dataset.outil === 'main' : b.dataset.pal === o.pal; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    /* barre « Où est la parcelle … ? » (m182) : effacée au premier outil choisi ; le retour à la main ne la rend pas */
+    if (o.k !== 'main') S.ouEst = null;
     fermerPalette(); fermerAccroches(); majAide(); redessiner();
   }
   function ouvrirPalette(k){
@@ -6884,9 +7737,34 @@ function editeur(racine, opts){
     else if (o.k === 'pt') h = '<span>Touchez le plan pour poser : <strong>' + esc(nomPose(o.t, o.modele).lib) + '</strong>' + (T[o.t].role === 'passage' ? ' (posé sur un tracé, il s\'y insère)' : '') + '.' + (T[o.t].rappel ? ' ' + esc(T[o.t].rappel) : '') + '</span>'
       + '<button type="button" class="vc-b vc-bt" data-a="cotes" title="Poser à une distance mesurée d\'une façade ou d\'une limite">' + ico('cotes', 18) + 'Cotes</button>';
     else if (o.k === 'tx') h = '<span>Touchez le plan à l\'endroit du texte.</span>';
+    else if (S.ouEst && o.k === 'main') h = aideOuEst();
     aide.innerHTML = h; aide.hidden = !h; placerBarres();
   }
-  aide.addEventListener('click', function(ev){ var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a; if (a === 'terminerTrace') terminerTrace(); else if (a === 'annulerTrace') abandonnerTrace(); else if (a === 'retirerPoint') retirerPoint(); else if (a === 'alignerStop'){ S.aligner = null; majAide(); redessiner(); } else if (a === 'placerStop'){ S.placer = null; majAide(); } else if (a === 'relierStop'){ S.relier = null; majAide(); redessiner(); } else if (a === 'reunirFin') terminerReunir(); else if (a === 'reunirStop') quitterReunir(); else if (a === 'cotes') boutonCotes(); else if (a === 'cotesAutre') autreCoteCotes(); else if (a === 'cotesDeux') deuxPointsCotes(); else if (a === 'cotesStop') abandonnerCotes(); });
+  /* Barre « Où est la parcelle … ? » (m182) : la parcelle du dossier figure à plusieurs endroits du fond. Jusqu'à 4 endroits, une pastille
+     par endroit (du nord au sud), qui y cadre le plan, puis « Tout le plan » et « Fermer » ; au-delà, « Fond > Chercher sur le plan ». */
+  function aideOuEst(){
+    var r = S.ouEst.r, C = r.candidats, nums = [];
+    r.items.forEach(function(i){ if (nums.indexOf(i.num) < 0) nums.push(i.num); });
+    var plusieurs = nums.length > 1, lib = listeRefCad(plusieurs ? r.items : [r.items[0]]);
+    var fermer = '<button type="button" class="vc-b vc-bt" data-a="ouEstFermer">' + ico('fermer', 18) + 'Fermer</button>';
+    if (C.length > 4) return '<span>' + esc((plusieurs ? 'Les parcelles ' + lib + ' figurent' : 'La parcelle ' + lib + ' figure') + ' à ' + C.length + ' endroits du plan : Fond > Chercher sur le plan') + '</span>' + fermer;
+    return '<span><strong>' + esc(plusieurs ? 'Où sont les parcelles ' + lib + ' ?' : 'Où est la parcelle ' + lib + ' ?') + '</strong></span>'
+      + C.map(function(c, i){
+        return '<button type="button" class="vc-b vc-bt" data-a="ouEst" data-i="' + i + '" aria-pressed="' + (S.ouEst.choisi === i ? 'true' : 'false') + '">'
+          + esc((i + 1) + (plusieurs ? ' · ' + listeRefCad([c]) : '') + (c.voie ? ' · près de ' + c.voie : '')) + '</button>';
+      }).join('')
+      + '<button type="button" class="vc-b vc-bt" data-a="ouEstTout">' + ico('ajuster', 18) + 'Tout le plan</button>' + fermer;
+  }
+  aide.addEventListener('click', function(ev){ var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a; if (a === 'terminerTrace') terminerTrace(); else if (a === 'annulerTrace') abandonnerTrace(); else if (a === 'retirerPoint') retirerPoint(); else if (a === 'alignerStop'){ S.aligner = null; majAide(); redessiner(); } else if (a === 'placerStop'){ S.placer = null; majAide(); } else if (a === 'relierStop'){ S.relier = null; majAide(); redessiner(); } else if (a === 'reunirFin') terminerReunir(); else if (a === 'reunirStop') quitterReunir(); else if (a === 'cotes') boutonCotes(); else if (a === 'cotesAutre') autreCoteCotes(); else if (a === 'cotesDeux') deuxPointsCotes(); else if (a === 'cotesStop') abandonnerCotes(); else if (a === 'ouEst' || a === 'ouEstTout' || a === 'ouEstFermer') clicOuEst(a, b); });
+  /* barre « Où est la parcelle … ? » (m182) : une pastille cadre le plan sur son endroit ; « Tout le plan » : tout le fond (m183 : même
+     sur un croquis commencé ; sur un croquis vide, c'est la vue d'Ajuster), barre gardée */
+  function clicOuEst(a, b){
+    if (!S.ouEst) return;
+    if (a === 'ouEst'){ var i = +b.dataset.i, c = S.ouEst.r.candidats[i]; if (!c) return; cadrerSur({cadre: c.cadre, marques: [{x: c.x, y: c.y}]}); S.ouEst.choisi = i; }
+    else if (a === 'ouEstTout'){ vueFond(); S.ouEst.choisi = -1; }
+    else S.ouEst = null;
+    majAide();
+  }
   R.querySelector('.vc-outils').addEventListener('click', function(ev){
     var b = ev.target.closest('.vc-o'); if (!b) return;
     if (b.dataset.outil === 'main'){ choisirOutil({k: 'main'}); return; }
@@ -6895,7 +7773,7 @@ function editeur(racine, opts){
   R.querySelector('.vc-nav').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
     if (a === 'zoomp' || a === 'zoomm'){ S.vue.s = clamp(S.vue.s * (a === 'zoomp' ? 1.5 : 1 / 1.5), .02, 2000); redessiner(); enregistrerVue(); }
-    else if (a === 'ajuster') ajusterVue();
+    else if (a === 'ajuster') boutonAjuster();
     else if (a === 'rotg' || a === 'rotd' || a === 'nord'){ if (a === 'nord' && Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0, r1 = a === 'nord' ? 0 : r0 + (a === 'rotg' ? 1 : -1) * Math.PI / 12; S.doc.rot = Math.abs(r1) < 1e-9 ? 0 : r1; S.vue.rot = S.doc.rot; replacerTraces(r0); changement({garderPanneau: S.panneau !== 'reglages'}); }
     else if (a === 'accroches'){ if (S.accroches) fermerAccroches(); else ouvrirAccroches(); }
     else if (a === 'aides'){ S.aides.actives = S.aides.actives === false; majAides(); toast(S.aides.actives ? 'Aides au dessin activées' : 'Aides au dessin désactivées : tracé libre'); }
@@ -6926,14 +7804,94 @@ function editeur(racine, opts){
     var b = ev.target.closest('[data-accr]'); if (!b || b.disabled) return;
     var k = b.dataset.accr; S.aides[k] = !accrocheOn(k); majAides();
   });
+  /* Partie du canevas que le panneau ouvert ne cache pas (m185), lue sur le rectangle du panneau : {x, y, w, h} en px du canevas. null
+     sans panneau ouvert (S.panneau, même si le panneau d'un croquis précédent est encore affiché à l'ouverture), ou quand la zone est tout
+     le canevas (zone trop petite compris) : les cadrages se font alors sur tout le canevas, comme avant. */
+  function zoneVue(){
+    if (!S.panneau || pan.hidden) return null;
+    var r0 = R.getBoundingClientRect(), r = pan.getBoundingClientRect();
+    var z = zoneLibre(S.vue.w, S.vue.h, {x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height});
+    return z.x === 0 && z.y === 0 && z.w === S.vue.w && z.h === S.vue.h ? null : z;
+  }
+  /* vue recentrée sur la zone zo de zoneVue (m185) : ce que le centre du canevas montrait paraît au centre de la zone ; sans zone, rien */
+  function recentrerVue(zo){ if (!zo) return; var q = recentrer(S.vue, zo); S.vue.cx = q.cx; S.vue.cy = q.cy; }
+  /* vue sur la boîte b (mètres), marge de 40 px (m185) : sans zone, S.vue.ajuster comme avant ; avec, Vue.ajuster à la taille de la zone,
+     même rotation, puis recentrée sur elle */
+  function ajusterBoite(b, zo){
+    if (!zo){ S.vue.ajuster(b, 40); return; }
+    var v = new Vue(zo.w, zo.h); v.rot = S.vue.rot || 0; v.ajuster(b, 40);
+    S.vue.cx = v.cx; S.vue.cy = v.cy; S.vue.s = v.s; recentrerVue(zo);
+  }
   function ajusterVue(){
-    var b = emprisePlan(S.doc);
+    /* m185 : panneau ouvert, les mêmes règles à la taille de la partie du canevas qu'il ne cache pas, centrées sur elle. Dessin : marge
+       totale de 160 px dans chaque sens, ou de la moitié de la partie quand elle a moins de 320 px dans ce sens : la boîte du dessin y
+       garde au moins la moitié de la place, et 40 px au moins de chaque côté (avec 160 px, le dessin n'y serait plus qu'un point) */
+    var b = emprisePlan(S.doc), zo = zoneVue(), lw = zo ? zo.w : S.vue.w, lh = zo ? zo.h : S.vue.h, mw = zo ? Math.min(160, lw / 2) : 160, mh = zo ? Math.min(160, lh / 2) : 160;
     if (b){ var c = depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, S.doc.rot || 0), hw = Math.max(8, (b[2] - b[0]) / 2 + 4), hh = Math.max(8, (b[3] - b[1]) / 2 + 4);
-      S.vue.rot = S.doc.rot || 0; S.vue.cx = c.x; S.vue.cy = c.y; S.vue.s = clamp(Math.min((S.vue.w - 160) / (2 * hw), (S.vue.h - 160) / (2 * hh)), .02, 2000); }
-    else if (S.fond){ var o = offFond(S.fond), d = S.fond.bboxDense; S.vue.ajuster([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], 40); }
-    else { S.vue.cx = 0; S.vue.cy = 0; S.vue.s = 20; }
+      S.vue.rot = S.doc.rot || 0; S.vue.cx = c.x; S.vue.cy = c.y; S.vue.s = clamp(Math.min((lw - mw) / (2 * hw), (lh - mh) / (2 * hh)), .02, 2000); recentrerVue(zo); }
+    else if (S.fond){ var o = offFond(S.fond), d = S.fond.bboxDense; ajusterBoite([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], zo); }
+    else { S.vue.cx = 0; S.vue.cy = 0; S.vue.s = 20; recentrerVue(zo); }
     redessiner(); enregistrerVue();
   }
+  /* Parcelle du dossier (m182) : plan cadré sur elle si elle est trouvée sur le fond (vue notée dans S.vueDossier, m183) ; sinon, sur un
+     croquis vide, la vue d'Ajuster ; sur un croquis commencé (« Aller au dossier », m183), tout le fond pour un doute, vue inchangée
+     quand rien n'est trouvé. À plusieurs endroits, la barre « Où est … ? » ; introuvable, « Chercher sur le plan » prérempli de son
+     numéro. Message sauf sansToast. Rend S.reperage ({etat, raison, msg, ms}) ; n'appelle pas majAide. */
+  function reperage(sansToast){
+    S.ouEst = null; S.chercheInit = null; S.repere = null; clearTimeout(tRepere);
+    var r = reperer(S.fond, S.cible, offFond(S.fond)), m = messageRepere(r);
+    S.reperage = {etat: r.etat, raison: r.raison || '', msg: m.msg, ms: m.ms};
+    if (r.etat === 'trouve'){ cadrerSur(r); S.vueDossier = {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s, rot: S.vue.rot || 0}; }
+    else if (!S.doc.el.length) ajusterVue();
+    else if (r.etat === 'doute') vueFond();
+    if (r.etat === 'doute'){
+      S.ouEst = {r: r, choisi: -1};
+      if (r.candidats.length > 4){
+        var n = {}; r.candidats.forEach(function(c){ n[c.num] = (n[c.num] || 0) + 1; });
+        S.chercheInit = (r.candidats.filter(function(c){ return n[c.num] > 1; })[0] || r.candidats[0]).num;
+      }
+    }
+    else if (r.raison === 'absente' || r.raison === 'sansNumeros') S.chercheInit = r.items[0].num;
+    if (m.msg && !sansToast) toast(m.msg, m.ms);
+    return S.reperage;
+  }
+  /* vue cadrée sur un repérage trouvé ou un endroit ({cadre, marques}) ; ses numéros entourés pendant 3 s */
+  function cadrerSur(z){
+    /* m185 : panneau ouvert, vueRepere à la taille de la partie du canevas qu'il ne cache pas, puis centrée sur elle */
+    var zo = zoneVue(), v = vueRepere(z, zo ? zo.w : S.vue.w, zo ? zo.h : S.vue.h, S.vue.rot);
+    S.vue.cx = v.cx; S.vue.cy = v.cy; S.vue.s = v.s; recentrerVue(zo);
+    S.repere = {marques: z.marques}; clearTimeout(tRepere);
+    tRepere = setTimeout(function(){ S.repere = null; redessiner(); }, 3000);
+    redessiner(); enregistrerVue();
+  }
+  /* tout le fond (m183) : la vue d'Ajuster sur un croquis vide, quel que soit le croquis */
+  function vueFond(){
+    if (!S.fond){ ajusterVue(); return; }
+    var o = offFond(S.fond), d = S.fond.bboxDense;
+    /* m185 : panneau ouvert, sur la partie du canevas qu'il ne cache pas */
+    ajusterBoite([d[0] + o.x, d[1] + o.y, d[2] + o.x, d[3] + o.y], zoneVue());
+    redessiner(); enregistrerVue();
+  }
+  /* la vue est-elle celle du dernier cadrage sur la parcelle du dossier ? (à 1e-9 près, en relatif pour l'échelle) */
+  function vueSurDossier(){
+    var d = S.vueDossier, v = S.vue;
+    return !!d && Math.abs(v.cx - d.cx) <= 1e-9 && Math.abs(v.cy - d.cy) <= 1e-9 && Math.abs(v.s - d.s) <= 1e-9 * Math.abs(d.s) && Math.abs((v.rot || 0) - d.rot) <= 1e-9;
+  }
+  /* bouton Ajuster (m183) : sur un croquis vide où la parcelle du dossier est trouvée, le plan va au dossier (vue cadrée, cercle de 3 s,
+     message), sauf si la vue est celle de ce cadrage : alors tout le plan, sans message. Partout ailleurs, la vue d'Ajuster. */
+  function boutonAjuster(){
+    if (!S.doc.el.length && S.fond && reperer(S.fond, S.cible, offFond(S.fond)).etat === 'trouve' && !vueSurDossier()){ reperage(); majAide(); return; }
+    ajusterVue();
+  }
+  /* « Aller au dossier » du panneau Fond (m183) : repérage de la parcelle du dossier, croquis vide ou non, message compris ; seule la
+     vue change ; le panneau Fond reste ouvert, reconstruit (« Chercher sur le plan » prérempli ou vidé) */
+  function allerAuDossier(){
+    if (!S.fond || !S.cible || !lireRefCad(S.cible.refCad).length) return;
+    reperage(); majAide(); majPanneau();
+  }
+  /* parcelle du dossier oubliée (m183 ; fond chargé dans un croquis commencé, fond retiré) : ni « Chercher » prérempli, ni barre
+     « Où est … ? », ni cercle, ni cadrage noté. L'appelant appelle majAide. */
+  function oublierDossier(){ S.chercheInit = null; S.ouEst = null; S.repere = null; S.vueDossier = null; clearTimeout(tRepere); }
 
   /* --- barre, panneaux, fenêtres --- */
   function majBarre(){
@@ -7430,6 +8388,16 @@ function editeur(racine, opts){
     var f = S.fond, h = '<h4>Fond de plan</h4>';
     if (f){
       h += '<p><strong>' + esc(f.nom) + '</strong><br><span class="vc-muet">' + esc(f.stats.lignes) + ' traits, ' + esc(f.stats.textes) + ' textes · DXF ' + esc(f.version || '') + (f.u !== 1 ? ' · unités converties en mètres' : '') + '</span></p>';
+      /* parcelle du dossier (m183) : adresse et référence cadastrale, puce « Aller au dossier » quand la référence se lit ; puis le
+         nombre de textes reconnus du fond */
+      var rc = S.cible ? String(S.cible.refCad == null ? '' : S.cible.refCad).trim() : '';
+      if (rc){
+        var its = lireRefCad(rc), adr = String(S.doc.adresse == null ? '' : S.doc.adresse).trim();
+        h += '<p data-k="dossier">Dossier : ' + esc((adr ? adr + ' · ' : '') + (its.length ? listeRefCad(its) : coupe(rc, 40) + ' (référence non reconnue)')) + '</p>';
+        if (its.length) h += '<div class="vc-chips"><button type="button" class="vc-chip" data-a="dossier">Aller au dossier</button></div>';
+      }
+      var tr = textesReconnus(f);
+      h += '<p class="vc-muet" data-k="reconnus">Textes reconnus : ' + esc(tr.parcelles) + ' n° de parcelle, ' + esc(tr.numeros) + ' n° de voirie, ' + esc(tr.voies) + (tr.voies > 1 ? ' noms de voie' : ' nom de voie') + '</p>';
       h += '<div class="vc-chips"><button type="button" class="vc-chip" data-a="aff" data-k="fond" aria-pressed="' + S.aff.fond + '">Afficher</button><button type="button" class="vc-chip" data-a="aff" data-k="attenuer" aria-pressed="' + S.aff.attenuer + '">Atténuer</button><button type="button" class="vc-chip" data-a="fondRetirer">Retirer</button></div>';
       h += '<div class="vc-champ"><div class="vc-lab">Chercher sur le plan <small>n° de parcelle, n° de voirie, nom de voie</small></div><input class="vc-in" data-a="chercher" placeholder="ex. 112" aria-label="Chercher sur le plan"><div class="vc-res"></div></div>';
       var cal = f.calques.filter(function(c){ return c.nL || c.nT; });
@@ -7570,11 +8538,13 @@ function editeur(racine, opts){
     var enCours = {}; if (pan.dataset.n === n + (S.sel ? S.sel.id : '')) pcorps.querySelectorAll('input[id], textarea[id]').forEach(function(i){ if (!i.dataset.a && i.value) enCours[i.id] = i.value; });
     pcorps.innerHTML = n === 'fiche' ? ficheHtml(e) : n === 'controles' ? controlesHtml() : n === 'constat' ? constatHtml() : n === 'calques' ? calquesHtml() : n === 'sorties' ? sortiesHtml() : n === 'cotes' ? cotesHtml() : reglagesHtml();
     Object.keys(enCours).forEach(function(id){ var i = document.getElementById(id); if (i && pcorps.contains(i) && !i.value) i.value = enCours[id]; });
+    /* parcelle du dossier introuvable ou à plusieurs endroits (m182) : « Chercher sur le plan » prérempli de son numéro, avec sa liste */
+    if (n === 'calques' && S.chercheInit && S.fond){ var ch = pcorps.querySelector('[data-a="chercher"]'); if (ch){ ch.value = S.chercheInit; chercherSurPlan(ch); } }
     pan.hidden = false; pan.dataset.n = n + (S.sel ? S.sel.id : ''); pan.dataset.id = e ? e.id : ''; pcorps.scrollTop = top; R.classList.add('vc-avecpanneau'); placerBarres();
   }
   function centrerSur(id){
     var e = el(id); if (!e) return;
-    var a = e.k === 'ln' ? ancre(e, idx()) : {x: e.x, y: e.y}; S.vue.cx = a.x; S.vue.cy = a.y; if (S.vue.s < 25) S.vue.s = 40;
+    var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}; S.vue.cx = a.x; S.vue.cy = a.y; if (S.vue.s < 25) S.vue.s = 40;
     selectionner(id);
   }
   pcorps.addEventListener('click', function(ev){
@@ -7674,8 +8644,8 @@ function editeur(racine, opts){
     if (a === 'etiqDefaire' && e){ if (e.k === 'pt') defaireGroupe(e); return; }
     if (a === 'etiqSeparer' && e){ if (e.k === 'pt') separerMembre(e); return; }
     if ((a === 'etiqOnOff' || a === 'etiqReplacer') && e && e.k === 'pt' && porteurEtiq(e, S.an)) return;
-    if (a === 'etiqOnOff' && e){ instantane(); if (e.lab && e.lab.off) e.lab = placerEtiquette(S.doc, S.an, e, E(), idx()); else e.lab = {off: true}; changement(); return; }
-    if (a === 'etiqReplacer' && e){ instantane(); e.lab = null; e.lab = placerEtiquette(S.doc, S.an, e, E(), idx()); changement(); return; }
+    if (a === 'etiqOnOff' && e){ instantane(); if (e.lab && e.lab.off) e.lab = placerEtiquette(S.doc, S.an, e, E(), idx()); else e.lab = {off: true}; oterEspacerProjet(S.doc, e); changement(); return; }
+    if (a === 'etiqReplacer' && e){ instantane(); e.lab = null; e.lab = placerEtiquette(S.doc, S.an, e, E(), idx()); oterEspacerProjet(S.doc, e); changement(); return; }
     if (a === 'supprimer'){ supprimerSel(); return; }
     if (a === 'inverserCoude' && e && e.v.length === 3 && !e.v[1].a){ instantane(); var I3 = idx(), A3 = vpos(e.v[0], I3), B3 = vpos(e.v[2], I3); e.v[1] = {x: A3.x + B3.x - e.v[1].x, y: A3.y + B3.y - e.v[1].y, a: null}; changement(); return; }
     if (a === 'sommetSuppr' && e && S.sel.sommet != null){ retirerSommet(e); return; }
@@ -7740,12 +8710,14 @@ function editeur(racine, opts){
     if (a === 'voir'){ centrerSur(b.dataset.id); return; }
     if (a === 'mode'){ S.mode = b.dataset.v === 'avp' ? 'avp' : 'edl'; analyse(); majBarre(); majPanneau(); redessiner(); return; }
     if (a === 'aff'){ S.aff[b.dataset.k] = !S.aff[b.dataset.k]; majPanneau(); redessiner(); return; }
-    if (a === 'fondRetirer'){ demander('Retirer le fond de plan ?', '', function(){ S.fond = null; S.doc.fondId = null; if (opts.fondRetire) opts.fondRetire(S.doc); changement(); }, {confirmer: true, ok: 'Retirer', texte: 'Le croquis reste en place ; le fond peut être rechargé.'}); return; }
+    /* fond retiré : la parcelle du dossier est oubliée (m183) */
+    if (a === 'fondRetirer'){ demander('Retirer le fond de plan ?', '', function(){ S.fond = null; S.doc.fondId = null; oublierDossier(); if (opts.fondRetire) opts.fondRetire(S.doc); changement(); majAide(); }, {confirmer: true, ok: 'Retirer', texte: 'Le croquis reste en place ; le fond peut être rechargé.'}); return; }
     if (a === 'reseauRetirer'){ S.reseau = null; S.doc.reseauId = null; changement(); return; }
     if (a === 'aligner'){ S.aligner = []; fermerPanneau(); choisirOutil({k: 'main'}); S.aligner = []; majAide(); return; }
     if (a === 'nordHaut'){ if (Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0; S.doc.rot = 0; S.vue.rot = 0; replacerTraces(r0); changement(); return; }
-    /* m170 (A7, A13) : les étiquettes placées dans l'aperçu de l'avant-projet (positions propres) ne sont pas replacées ; le toast le dit */
-    if (a === 'replacerTout'){ instantane(); var I = idx(); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && !(x.lab && x.lab.off)) x.lab = null; }); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && x.lab === null && texteEtiquette(x, S.an)) x.lab = placerEtiquette(S.doc, S.an, x, E(), I); }); changement(); toast(S.doc.el.some(function(x){ return x && x.k !== 'tx' && !seulProjet(x) && posOk(propreAvp(S.doc, 'lab', x.id)); }) ? 'Étiquettes replacées ; celles réglées dans l\'aperçu de l\'avant-projet gardent leur place sur ce plan.' : 'Étiquettes replacées'); return; }
+    /* m170 (A7, A13) : les étiquettes placées dans l'aperçu de l'avant-projet (positions propres) ne sont pas replacées ; le toast le dit.
+       m181 (M5 de sa seconde relecture) : la place posée par « Espacer » de l'étiquette d'un élément « Projet » (placeEspacer) en est une */
+    if (a === 'replacerTout'){ instantane(); var I = idx(); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && !(x.lab && x.lab.off)) x.lab = null; }); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && x.lab === null && texteEtiquette(x, S.an)) x.lab = placerEtiquette(S.doc, S.an, x, E(), I); }); changement(); toast(S.doc.el.some(function(x){ if (!x || x.k === 'tx') return false; var v = propreAvp(S.doc, 'lab', x.id); return seulProjet(x) ? placeEspacer(v) : posOk(v); }) ? 'Étiquettes replacées ; celles réglées dans l\'aperçu de l\'avant-projet gardent leur place sur ce plan.' : 'Étiquettes replacées'); return; }
     if (a === 'aide'){ var k = b.dataset.k; S.aides[k] = !accrocheOn(k); majAides(); return; }
     if (a === 'docEchelle'){ var ve = parseInt(b.dataset.v, 10) || 0; if ((S.doc.echelle || 0) === ve) return; instantane(); S.doc.echelle = ve; changement(); return; }
     if (a === 'docGest'){ var g0 = Object.assign({EU: 'D', EP: 'D', UN: 'D'}, S.doc.gest); if (g0[b.dataset.k] === b.dataset.v) return; instantane(); S.doc.gest = g0; S.doc.gest[b.dataset.k] = b.dataset.v; changement(); return; }
@@ -7759,7 +8731,9 @@ function editeur(racine, opts){
     }
     if (a === 'apercu'){ ouvrirApercu(); return; }
     if (a === 'pdfEdl' || a === 'pdfAvp' || a === 'dxf' || a === 'json'){ sortie(a); return; }
-    if (a === 'resultat'){ var w = {x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y)}; S.vue.cx = w.x; S.vue.cy = w.y; if (S.vue.s < 30) S.vue.s = 45; redessiner(); enregistrerVue(); return; }
+    /* m185 : le panneau ouvert, le texte au centre de la partie du canevas qu'il ne cache pas ; l'échelle comme avant */
+    if (a === 'resultat'){ var w = {x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y)}, zo = zoneVue(); S.vue.cx = w.x; S.vue.cy = w.y; if (S.vue.s < 30) S.vue.s = 45; recentrerVue(zo); redessiner(); enregistrerVue(); return; }
+    if (a === 'dossier'){ allerAuDossier(); return; }
   });
   /* fiche de l'escalier : bornes de ses champs, et toast d'une valeur refusée (hors bornes, négative ou non numérique) */
   var BORNES_ESC = {larg: [0.3, 10, 'Nombre attendu, de 0,30 à 10,00 m'], n: [1, 60, 'Nombre entier attendu, de 1 à 60'], long: [0.1, 50, 'Nombre attendu, de 0,10 à 50,00 m']};
@@ -7944,15 +8918,26 @@ function editeur(racine, opts){
     /* distance à la limite en cours de frappe : « Placer sur le plan » la suit (etatPlacer) */
     var li = ev.target.closest('input[data-k="limDist"]'); if (li){ var eL = pan.dataset.id ? el(pan.dataset.id) : null; if (eL) etatPlacer(eL, li.value); return; }
     var b = ev.target.closest('[data-a="chercher"]'); if (!b || !S.fond) return;
-    var q = norm(b.value).trim(), out = pcorps.querySelector('.vc-res'), off = offFond(S.fond); if (!out) return;
-    if (!q){ out.innerHTML = ''; return; }
-    var res = S.fond.T.filter(function(t){ var n = norm(t.t).replace(/\s+/g, ' '); return /^\d+$/.test(q) ? n.split(/[^a-z0-9]+/).indexOf(q) >= 0 : n.indexOf(q) >= 0; }).slice(0, 12);
-    out.innerHTML = res.length ? res.map(function(t){ var st = S.fond.calques[t.c].style; return '<button type="button" class="vc-chip" data-a="resultat" data-x="' + (t.x + off.x) + '" data-y="' + (t.y + off.y) + '">' + esc(t.t) + ' <small>' + (st === 'parcelletex' ? 'parcelle' : st === 'numvoie' ? 'n° de voirie' : st === 'voie' ? 'voie' : 'texte') + '</small></button>'; }).join('') : '<p class="vc-muet">Aucun texte trouvé.</p>';
+    /* une frappe oublie le préremplissage (m182) */
+    S.chercheInit = null; chercherSurPlan(b);
   });
+  /* « Chercher sur le plan » (panneau Fond) : jusqu'à 12 textes du fond ; un nombre se cherche comme un mot entier. Sorti du gestionnaire
+     de frappe par m182, pour le préremplissage. */
+  function chercherSurPlan(b){
+    var out = pcorps.querySelector('.vc-res'), off = offFond(S.fond); if (!out) return;
+    if (!norm(b.value).trim()){ out.innerHTML = ''; return; }
+    /* textes trouvés par chercherFond : le filtre d'avant, puis une référence cadastrale (« AB 0104 ») quand il ne trouve rien (m183) */
+    var res = chercherFond(S.fond, b.value);
+    out.innerHTML = res.length ? res.map(function(t){ var st = S.fond.calques[t.c].style; return '<button type="button" class="vc-chip" data-a="resultat" data-x="' + (t.x + off.x) + '" data-y="' + (t.y + off.y) + '">' + esc(t.t) + ' <small>' + (st === 'parcelletex' ? 'parcelle' : st === 'numvoie' ? 'n° de voirie' : st === 'voie' ? 'voie' : 'texte') + '</small></button>'; }).join('') : '<p class="vc-muet">Aucun texte trouvé.</p>';
+  }
   function chargerFichier(f, type){
     if (!opts.chargerFond){ toast('Chargement indisponible'); return; }
     toast('Lecture de « ' + f.name + ' »…', 8000);
-    Promise.resolve(opts.chargerFond(f, type)).then(function(fo){
+    /* avis de l'hôte pendant le chargement (plan déjà dans l'étude, réseaux convertis) : joints au message du fond chargé (m184) ; un
+       avis venu après la fin du chargement, ou suivi d'un refus ou d'une erreur, ne s'affiche pas */
+    var avis = [], fini = false;
+    Promise.resolve(opts.chargerFond(f, type, function(t){ if (!fini && t) avis.push(String(t)); })).then(function(fo){
+      fini = true;
       if (!fo) return;
       var ud = S.doc.u || 1, cale = S.doc.origine && (S.doc.origine.x || S.doc.origine.y), recale = '', orig = S.doc.origine, horsPlan = false;
       if (type !== 'reseau' && cale){
@@ -7969,23 +8954,47 @@ function editeur(racine, opts){
       if (recale) S.doc.origine = orig;
       if (type === 'reseau'){ S.reseau = fo; S.doc.reseauId = fo.id; }
       else { S.fond = fo; S.doc.fondId = fo.id; }
-      caler(fo);
-      changement(); if (type !== 'reseau' && !S.doc.el.length) ajusterVue();
+      var cal = caler(fo, type);
+      /* fond chargé dans un croquis commencé : le repérage du fond d'avant est oublié (bulle, préremplissage, vue du dossier), avant que
+         changement() ne reconstruise le panneau (m183) */
+      var commence = type !== 'reseau' && S.doc.el.length > 0; if (commence) oublierDossier();
+      /* croquis vide : plan cadré sur la parcelle du dossier (m182), sinon la vue d'Ajuster */
+      changement(); var rep = null; if (type !== 'reseau' && !S.doc.el.length){ if (S.cible) rep = reperage(true); else ajusterVue(); majAide(); }
+      else if (commence) majAide();
+      /* panneau Fond ouvert (le fond s'y charge) : reconstruit après le repérage, que changement() précède ; « Chercher sur le plan » y est
+         prérempli (introuvable, aucun n° reconnu, plus de 4 endroits) ou vidé (S.chercheInit) */
+      if (rep && S.panneau === 'calques') majPanneau();
       var ign = Object.keys(fo.stats.ignores || {}).filter(function(k){ return !/^(POINT|VIEWPORT|ATTDEF|SEQEND)$/.test(k); });
-      toast((type === 'reseau' ? 'Réseaux chargés : ' : 'Fond chargé : ') + fo.stats.lignes + ' traits, ' + fo.stats.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + (recale ? ' ; croquis recalé (' + recale + ')' : '')
-        + (horsPlan ? '. Attention : ce plan ne couvre pas le croquis (aucun système de coordonnées ne l\'y ramène) ; vérifiez qu\'il s\'agit du bon plan.' : ''), recale || horsPlan ? 9000 : 5000);
-    }).catch(function(err){ toast('Chargement impossible : ' + (err && err.message ? err.message : err), 7000); });
+      var msgFond = (type === 'reseau' ? 'Réseaux chargés : ' : 'Fond chargé : ') + fo.stats.lignes + ' traits, ' + fo.stats.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + (recale ? ' ; croquis recalé (' + recale + ')' : '')
+        + (horsPlan ? '. Attention : ce plan ne couvre pas le croquis (aucun système de coordonnées ne l\'y ramène) ; vérifiez qu\'il s\'agit du bon plan.' : '');
+      /* à la suite : les avis de l'hôte, le message du calage (m184), puis celui du repérage (m182) ; 9 s dès qu'une partie est jointe */
+      var parts = avis.concat([cal, rep && rep.msg]).filter(Boolean), msg = msgFond;
+      parts.forEach(function(t){ msg += (/\.$/.test(msg) ? ' ' : '. ') + t; });
+      toast(msg, parts.length || recale || horsPlan ? 9000 : 5000);
+    }).catch(function(err){ fini = true; toast('Chargement impossible : ' + (err && err.message ? err.message : err), 7000); });
   }
-  /* Calage : un croquis sans origine prend celle du fond ; s'il contient déjà des objets, il est posé au centre du fond */
-  function caler(fo){
+  /* Calage : un croquis sans origine prend celle du fond ; s'il contient déjà des objets, il est posé sur la parcelle du dossier quand
+     le fond (pas des réseaux) la contient, sinon au centre du fond (m184). Rend le message du calage ('' sans message), que
+     chargerFichier joint au sien */
+  function caler(fo, type){
     var d = S.doc;
-    if (d.origine && (d.origine.x || d.origine.y)) return;
+    if (d.origine && (d.origine.x || d.origine.y)) return '';
     var b = emprisePlan(d);
     d.u = fo.u || 1;
-    if (!b){ d.origine = {x: fo.origine.x, y: fo.origine.y}; return; }
-    var c = depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, d.rot || 0), dd = fo.bboxDense, cx = (dd[0] + dd[2]) / 2, cy = (dd[1] + dd[3]) / 2;
+    if (!b){ d.origine = {x: fo.origine.x, y: fo.origine.y}; return ''; }
+    var c = depuisPlan((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, d.rot || 0), dd = fo.bboxDense, cx = (dd[0] + dd[2]) / 2, cy = (dd[1] + dd[3]) / 2, sur = '';
+    /* point visé : le centre du cadre de la parcelle trouvée, sinon sa marque */
+    if (type !== 'reseau' && S.cible){
+      try {
+        var r = reperer(fo, S.cible, {x: 0, y: 0});
+        if (r.etat === 'trouve'){
+          var q = r.cadre ? {x: (r.cadre[0] + r.cadre[2]) / 2, y: (r.cadre[1] + r.cadre[3]) / 2} : r.marques[0], t = parcellesTrouvees(r);
+          if (q && isFinite(q.x) && isFinite(q.y)){ cx = q.x; cy = q.y; sur = (t.length > 1 ? 'les parcelles ' : 'la parcelle ') + listeRefCad(t); }
+        }
+      } catch(e){}
+    }
     d.origine = {x: fo.origine.x + (cx - c.x) / d.u, y: fo.origine.y + (cy - c.y) / d.u};
-    toast('Le croquis n\'était pas calé : il est posé au centre du plan.', 5000);
+    return 'Le croquis n\'était pas calé : il est posé ' + (sur ? 'sur ' + sur : 'au centre du plan') + '.';
   }
   function telecharger(blob, nom){
     if (opts.telecharger) return opts.telecharger(blob, nom);
@@ -8063,9 +9072,12 @@ function editeur(racine, opts){
       + '<span class="vc-pp-parcours"><button type="button" class="vc-b vc-bt" data-pp="prec" aria-label="Chevauchement précédent">‹</button>'
       + '<span class="vc-pp-compte" aria-live="polite"></span>'
       + '<button type="button" class="vc-b vc-bt" data-pp="suiv" aria-label="Chevauchement suivant">›</button></span>'
-      /* m170 (A6, A19) : « Annuler » et « Rétablir » des déplacements de l'aperçu, juste avant « PDF » */
+      /* m170 (A6, A19) : « Annuler » et « Rétablir » des déplacements de l'aperçu, juste avant « PDF » (m181 : avant « Espacer ») */
       + '<button type="button" class="vc-b vc-bt" data-pp="annuler" aria-label="Annuler" title="Annuler">' + ico('annuler') + '<span>Annuler</span></button>'
       + '<button type="button" class="vc-b vc-bt" data-pp="refaire" aria-label="Rétablir" title="Rétablir">' + ico('refaire') + '<span>Rétablir</span></button>'
+      /* m181 (A18) : « Espacer », entre « Rétablir » et « PDF » ; grisé pendant un calcul, sans relevé compté ou sans chevauchement
+         (majPasApercu) */
+      + '<button type="button" class="vc-b vc-bt" data-pp="espacer" aria-label="Espacer les étiquettes et les bulles qui se chevauchent" title="Espacer les étiquettes et les bulles qui se chevauchent">' + ico('espacer') + '<span>Espacer</span></button>'
       + '<button type="button" class="vc-b vc-bt" data-pp="pdf" aria-label="Faire le PDF de ce plan" title="Faire le PDF de ce plan">' + ico('sorties') + '<span>PDF</span></button>'
       + '</div>'
       /* m170 (A23) : .vc-pp-saisie, la marque saisie pendant un déplacement, par-dessus la page (caché hors d'un déplacement) ; m172 (A7) :
@@ -8274,14 +9286,32 @@ function editeur(racine, opts){
     ch.coupes.forEach(function(q){ coupe[q.i] = true; });
     ch.paires.forEach(function(p){ [p.a, p.b].forEach(function(i){ if (!vu[i]){ vu[i] = true; tous.push(i); } }); });
     ch.coupes.forEach(function(q){ if (!vu[q.i]){ vu[q.i] = true; tous.push(q.i); } });
-    /* le contour des formes de la marque i, w px CSS de large ; en pointillé si elle est coupée, sauf pour le liseré (plein) */
+    /* le contour des formes de la marque i, w px CSS de large ; en pointillé si elle est coupée, sauf pour le liseré (plein). m180
+       (question 11.4, option a) : un morceau {p, r} d'un symbole se dessine comme sa forme (cheminP), avec la même épaisseur et le même
+       pointillé que les autres morceaux */
     function contour(i, w, plein){
       c.lineWidth = w * d; c.setLineDash(!plein && coupe[i] ? [4 * d, 3 * d] : []);
       (ch.formes[i] || []).forEach(function(f){
         c.beginPath();
-        if (f.c) c.arc(X(f.c[0]), Y(f.c[1]), f.c[2] * s.k * d, 0, 2 * Math.PI); else c.rect(X(f.b[0]), Y(f.b[1]), (f.b[2] - f.b[0]) * s.k * d, (f.b[3] - f.b[1]) * s.k * d);
+        if (f.c) c.arc(X(f.c[0]), Y(f.c[1]), f.c[2] * s.k * d, 0, 2 * Math.PI);
+        else if (f.p) cheminP(f);
+        else c.rect(X(f.b[0]), Y(f.b[1]), (f.b[2] - f.b[0]) * s.k * d, (f.b[3] - f.b[1]) * s.k * d);
         c.stroke();
       });
+    }
+    /* m180 : chemin d'un morceau {p, r} : un sommet, le cercle de rayon r ; plusieurs et r > 0, leurs côtés écartés de r vers
+       l'extérieur, reliés par des arcs de rayon r autour des sommets (une gélule pour deux sommets) ; r nul, le polygone (le segment pour
+       deux sommets). Les sommets vont dans le sens horaire à l'écran : l'arc autour d'un sommet va, dans ce sens, de la normale
+       extérieure du côté qui arrive, (dy, −dx), à celle du côté qui part ; le canevas relie chaque arc au suivant par le côté écarté */
+    function cheminP(f){
+      var K = f.p, n = K.length, r = f.r * s.k * d, q, pa, pb, pc;
+      if (n === 1){ c.arc(X(K[0][0]), Y(K[0][1]), r, 0, 2 * Math.PI); return; }
+      if (!(f.r > 0)){ c.moveTo(X(K[0][0]), Y(K[0][1])); for (q = 1; q < n; q++) c.lineTo(X(K[q][0]), Y(K[q][1])); if (n > 2) c.closePath(); return; }
+      for (q = 0; q < n; q++){
+        pa = K[(q + n - 1) % n]; pb = K[q]; pc = K[(q + 1) % n];
+        c.arc(X(pb[0]), Y(pb[1]), r, Math.atan2(pa[0] - pb[0], pb[1] - pa[1]), Math.atan2(pb[0] - pc[0], pc[1] - pb[1]));
+      }
+      c.closePath();
     }
     c.save();
     c.strokeStyle = '#F76707'; tous.forEach(function(i){ if (i !== s.saisie) contour(i, 2); });
@@ -8327,7 +9357,8 @@ function editeur(racine, opts){
   function bornesApercu(ids){
     var F = S.pp.chev.formes, b = null;
     ids.forEach(function(i){ (F[i] || []).forEach(function(f){
-      var q = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b;
+      /* m180 : la boîte d'un morceau {p, r} d'un symbole comprise (boiteMorceau) */
+      var q = boiteMorceau(f);
       b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q.slice();
     }); });
     return b;
@@ -8381,6 +9412,9 @@ function editeur(racine, opts){
       ch.paires.forEach(function(p){ if (p.a === s.choix) part.push(nomApercu(p.b)); else if (p.b === s.choix) part.push(nomApercu(p.a)); });
       if (part.length) info += ' · chevauche ' + (part.length > 1 ? part.slice(0, -1).join(', ') + ' et ' + part[part.length - 1] : part[0]);
       if (ch.coupes.some(function(x){ return x.i === s.choix; })) info += ' · sort du cadre';
+      /* m178 (11.5 a) : une étiquette ou une bulle sans forme est posée d'office près d'un objet hors du cadre, qui la masque en entier
+         (« Replacer », « Annuler » ou « Rétablir » l'y a remise ; la marque suivie est choisie sans regarder sa forme) : ni paire ni coupe */
+      if ((m.k === 'etiq' || m.k === 'bulle') && !ch.formes[s.choix]) info += ' · hors du cadre, comme son objet';
     }
     else if (ch) info = 'Touchez une étiquette, une bulle ou un texte pour voir ses chevauchements.';
     q('.vc-pp-info').textContent = info;
@@ -8725,6 +9759,8 @@ function editeur(racine, opts){
     var a = b.dataset.pp;
     if (a === 'fermer'){ garderFermer(b); fermerApercu(); return; }
     if (s.calcul || !s.rel || (ppGeste && ppGeste.type === 'deplacer')) return;
+    /* m181 (A18) : « Espacer » */
+    if (a === 'espacer'){ espacerApercu(); return; }
     /* m170 (A19) : « Annuler » et « Rétablir » des déplacements de l'aperçu */
     if (a === 'annuler'){ annulerApercu(); return; }
     if (a === 'refaire'){ retablirApercu(); return; }
@@ -8930,12 +9966,44 @@ function editeur(racine, opts){
   /* abandon d'un déplacement (m170 ; A8) : rien d'écrit, aucun pas ; la marque reparaît à sa place sur la page, .vc-pp-saisie caché.
      L'appelant clôt le geste */
   function abandonnerDeplacer(){ var s = S.pp; if (!s) return; s.saisie = -1; cacherSaisie(); rendreApercu(); }
-  /* « Annuler » et « Rétablir » de l'aperçu (m170 ; A6, A19) : actifs s'il y a un déplacement à défaire ou à refaire, hors d'un calcul */
+  /* « Espacer » de l'aperçu (m181 ; A18) : sur le plan montré, les étiquettes qui ne sont pas placées à la main et les bulles sans position
+     ou déjà espacées qui chevauchent ou que le cadre coupe sont replacées (espacerPlan, sur le relevé du dernier calcul), puis écrites,
+     les éléments posés d'office que le rendu déplacerait figés à leur place (appliquerEspacer, avec le relevé de calculerApercu : même
+     plan, même fond, même cache du fond) : un seul pas (pasApercu), qu'un seul « Annuler » défait ; le recalcul fait clignoter les
+     éléments déplacés. Toast : messageEspacer, suivi, sur l'état des lieux d'un dossier à projet, au premier pas de l'ouverture qui écrit
+     (avisGel, A13), de « Le plan d'avant-projet garde ses places. » [p]. Rien à déplacer : le toast seul, rien d'écrit, aucun pas. Sans
+     chevauchement ni coupe (bouton grisé), pendant un calcul ou sans relevé : rien */
+  function espacerApercu(){
+    var s = S.pp; if (!s || !s.rel || !s.chev || s.calcul) return;
+    if (!(s.chev.paires.length + s.chev.coupes.length)) return;
+    var mode = s.mode, res = espacerPlan(s.rel, s.E);
+    if (!res.deplaces.length){ toast(messageEspacer(res), 4000); return; }
+    var etat = etatCourant(), gel = mode === 'edl' && !s.avisGel && aProjet(S.doc), pas = false;
+    var relever = function(doc){
+      var r = releveurPdf(global.jspdf.jsPDF);
+      pdfPlan(copie(doc), S.fond, Object.assign(optsPlan(mode), {cible: r, marque: r.marque, cacheFond: s.cacheFond[mode]}));
+      return r;
+    };
+    /* le pas est fait même si un relevé échoue en route : le dossier a pu changer, « Annuler » le rend */
+    try { appliquerEspacer(S.doc, mode, s.rel, s.E, res, relever); }
+    finally { pas = pasApercu(etat); }
+    if (!pas) return;
+    if (gel) s.avisGel = true;
+    toast(messageEspacer(res) + (gel ? ' Le plan d\'avant-projet garde ses places.' : ''), gel ? 5000 : 4000);
+  }
+  /* « Annuler » et « Rétablir » de l'aperçu (m170 ; A6, A19) : actifs s'il y a un déplacement à défaire ou à refaire, hors d'un calcul.
+     m181 (A18) : « Espacer », grisé pendant un calcul, sans relevé compté (S.pp.chev) ou sans chevauchement ni coupe (T = 0) ; à T = 0,
+     son nom (aria-label et title) le dit ; le texte normal dès que T > 0 */
   function majPasApercu(){
     var s = S.pp; if (!s || !ppEl) return;
-    var a = ppEl.querySelector('[data-pp="annuler"]'), b = ppEl.querySelector('[data-pp="refaire"]');
+    var a = ppEl.querySelector('[data-pp="annuler"]'), b = ppEl.querySelector('[data-pp="refaire"]'), e = ppEl.querySelector('[data-pp="espacer"]');
     if (a) a.disabled = !s.pas || s.calcul;
     if (b) b.disabled = !s.redo || s.calcul;
+    if (e){
+      var t = s.chev ? s.chev.paires.length + s.chev.coupes.length : 0, lib = s.chev && !t ? 'Aucun chevauchement à espacer' : 'Espacer les étiquettes et les bulles qui se chevauchent';
+      e.disabled = !!s.calcul || !s.chev || !t;
+      e.setAttribute('aria-label', lib); e.setAttribute('title', lib);
+    }
   }
   /* « Annuler » de l'aperçu (m170 ; A6, A19) : défait le dernier déplacement de l'aperçu par « Annuler » du croquis, si le haut de S.undo
      est l'état que l'aperçu y a laissé ; sinon (garde d'identité), la pile de l'aperçu est oubliée et rien n'est défait. L'objet choisi et
@@ -8997,6 +10065,9 @@ function editeur(racine, opts){
     S.placer = null; S.cotes = null; S.reunir = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
     S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
+    /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés ;
+       vue du dossier oubliée (m183) */
+    S.cible = o.cible ? {refCad: String(o.cible.refCad == null ? '' : o.cible.refCad)} : null; S.reperage = null; S.repere = null; S.ouEst = null; S.chercheInit = null; S.vueDossier = null; clearTimeout(tRepere);
     /* aperçu du plan fermé (m168) */
     fermerApercu();
     /* palette d'accrochage fermée, appuis avalés oubliés (m111) */
@@ -9012,7 +10083,8 @@ function editeur(racine, opts){
     var loin = [S.fond, S.reseau].filter(function(f){ return f && !decalageFond(f, doc); });
     if (loin.length){ if (loin.indexOf(S.fond) >= 0) S.fond = null; if (loin.indexOf(S.reseau) >= 0) S.reseau = null; setTimeout(function(){ toast('Fond de plan incohérent avec le croquis (trop éloigné) : il n\'est pas affiché.', 6000); }, 0); }
     analyse(); synchroniser(); redim();
-    if (doc.vue && isFinite(doc.vue.s)){ S.vue.cx = doc.vue.cx; S.vue.cy = doc.vue.cy; S.vue.s = doc.vue.s; } else ajusterVue();
+    /* vue enregistrée gardée ; croquis vide sur un fond, avec une référence cadastrale : plan cadré sur la parcelle (m182) */
+    if (doc.vue && isFinite(doc.vue.s)){ S.vue.cx = doc.vue.cx; S.vue.cy = doc.vue.cy; S.vue.s = doc.vue.s; } else if (S.fond && S.cible && !doc.el.length) reperage(); else ajusterVue();
     choisirOutil({k: 'main'}); majBarre(); majPanneau(); majAides(true); redessiner();
   }
   return {ouvrir: ouvrir, etat: S, redessiner: redessiner, redim: redim, doc: function(){ return S.doc; }, choisirOutil: choisirOutil, toast: toast, enregistrer: enregistrer,
@@ -9304,9 +10376,19 @@ function pdfPlan(doc, fond, o){
      output('blob') : le releveur lui-même. o.marque : fonction appelée avant les ordres d'un élément (symbole, étiquette, texte libre, bulle,
      nord, échelle, mention) avec sa description, puis avec null ; une fois avec {k: 'segs', liste}. m172 (A7) : une fois, sans null après,
      avec {k: 'masquee', id, txt} pour l'étiquette masquée d'un élément que ce plan montre (aucun ordre ne la suit) ; la description d'une
-     bulle porte aussi obs, l'observation de son anomalie. Sorties et index.html n'en passent pas. m176 (A23) : o.cacheFond, aperçu
+     bulle porte aussi obs, l'observation de son anomalie. m179 (question 13, option a) : celle d'une étiquette (pas d'un texte libre) ou
+     d'une bulle porte aussi objHors, vrai quand son objet est hors du cadre de dessin : un point (tout objet qui n'est pas un tracé) dont
+     le centre est au-delà du bord (bords compris dedans), même si son dessin y entre en partie (le bord de son symbole, le cercle d'une
+     zone suspecte) ; un tracé dont aucun segment dessiné n'a un morceau de plus de 0,3 mm dans le cadre (traceVu). Sorties et index.html
+     n'en passent pas. m176 (A23) : o.cacheFond, aperçu
      seulement, lu avec o.cible : le cache des ordres du fond, {cle, fond, reseau, releve, calculs, reprises}, que pdfPlan tient à jour ;
-     Sorties et index.html n'en passent pas. */
+     Sorties et index.html n'en passent pas. m186 (souhait 5 de la v1.7.0) : le plan d'avant-projet ne montre pas les éléments
+     « À supprimer » (montrer, actif) : ni tracé, ni symbole, ni zone, ni étiquette, ni ligne de légende qui ne vaudrait que pour eux ; ils
+     ne comptent ni pour l'emprise ni pour l'échelle, et ne sont des obstacles ni pour les étiquettes ni pour les bulles. Sont cachés
+     aussi (raccordsCaches) un raccord posé d'office qui ne relie plus deux tracés gardés (un tuyau gardé et un retiré, ou un piquage
+     retiré sur le collecteur) et un raccord posé à la main dont tous les tracés sont retirés. Reste la bulle d'un ouvrage retiré, une
+     bulle seule : sa description porte R 0 et objHors, vrai quand son emplacement est hors du cadre, même pour un tracé. L'état des
+     lieux ne change pas. */
   var mode = o.mode || 'edl', J = global.jspdf.jsPDF, pdf = o.cible || new J({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
   /* o.anomalies : anomalies du dossier (mode intégré), pour des numéros et des textes identiques à ceux du dossier */
   var ext = o.anomalies || null, oL = {telQuel: !!o.telQuel}, an = analyser(doc, mode), liste = anomaliesDoc(doc, an, ext, oL), idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
@@ -9322,27 +10404,77 @@ function pdfPlan(doc, fond, o){
   /* étiquettes, textes et bulles (boîte w × h centrée en cx, cy) : ramenés dans le cadre, hors de la rose du nord et de l'échelle graphique */
   var reserve = zonesReservees(F, barreEchelle(m) / m);
   function dansRC(P){ return P.x >= RC[0] && P.x <= RC[2] && P.y >= RC[1] && P.y <= RC[3]; }
+  /* m181 (A18) : découpe d'un segment du papier, de (x, y) à (x + dx, y + dy), par le cadre de dessin RC, bords compris (Liang et
+     Barsky) : [t0, t1], la partie gardée en fractions du segment, ou null si rien n'en reste ; morceauVisible et appuiEtiquette s'en
+     servent */
+  function decoupeRC(x, y, dx, dy){
+    var t0 = 0, t1 = 1, ok = true;
+    [[-dx, x - RC[0]], [dx, RC[2] - x], [-dy, y - RC[1]], [dy, RC[3] - y]].forEach(function(c){
+      if (!ok) return; var pp = c[0], qq = c[1];
+      if (pp === 0){ if (qq < 0) ok = false; return; }
+      var r = qq / pp; if (pp < 0){ if (r > t1) ok = false; else if (r > t0) t0 = r; } else { if (r < t0) ok = false; else if (r < t1) t1 = r; }
+    });
+    return ok ? [t0, t1] : null;
+  }
   /* milieu et direction du plus long morceau visible d'un tracé (au moins 2 cm), sur le papier : null sinon */
   function morceauVisible(e){
-    var W = lignePts(e, idx).map(function(q){ return papier(q.x, q.y); }), best = null;
+    /* m188 (S32) : la tête d'une chaîne de coupe lit les points de son ancre (ptsAncre : le tracé virtuel) */
+    var W = ptsAncre(e, idx, an).map(function(q){ return papier(q.x, q.y); }), best = null;
     for (var i = 1; i < W.length; i++){
-      var A0 = W[i - 1], B0 = W[i], dx = B0.x - A0.x, dy = B0.y - A0.y, t0 = 0, t1 = 1, ok = true;
-      [[-dx, A0.x - RC[0]], [dx, RC[2] - A0.x], [-dy, A0.y - RC[1]], [dy, RC[3] - A0.y]].forEach(function(c){
+      var A0 = W[i - 1], B0 = W[i], dx = B0.x - A0.x, dy = B0.y - A0.y, t = decoupeRC(A0.x, A0.y, dx, dy);
+      if (!t) continue;
+      var t0 = t[0], t1 = t[1], L = Math.hypot(dx, dy) * (t1 - t0); if (!(L > 20) || !isFinite(L)) continue;
+      if (!best || L > best.L){ var Ld = Math.hypot(dx, dy); best = {L: L, x: A0.x + dx * (t0 + t1) / 2, y: A0.y + dy * (t0 + t1) / 2, ux: dx / Ld, uy: dy / Ld, x0: A0.x + dx * t0, y0: A0.y + dy * t0, x1: A0.x + dx * t1, y1: A0.y + dy * t1}; }
+    }
+    return best;
+  }
+  /* m181 (A18) : appui de l'étiquette d'un tracé pour « Espacer » (espacerPlan), quel que soit son statut : ancre A hors du cadre, les
+     bouts du plus long morceau visible (morceauVisible) ; sinon le segment de l'ancre (le premier des plus longs, comparés dans le repère
+     du croquis, comme ancre), sur le papier, coupé par le cadre (decoupeRC, sans seuil de longueur). {x0, y0, x1, y1}, dans le sens du
+     tracé, ou null : moins de deux points, rien dans le cadre, longueur nulle */
+  function appuiEtiquette(e, A){
+    var mv = dansRC(A) ? null : morceauVisible(e);
+    if (mv) return {x0: mv.x0, y0: mv.y0, x1: mv.x1, y1: mv.y1};
+    var P = ptsAncre(e, idx, an), best = null, bl = -1;
+    for (var i = 1; i < P.length; i++){ var l = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); if (l > bl){ bl = l; best = i; } }
+    if (best == null) return null;
+    var a = papier(P[best - 1].x, P[best - 1].y), b = papier(P[best].x, P[best].y), dx = b.x - a.x, dy = b.y - a.y, t = decoupeRC(a.x, a.y, dx, dy);
+    if (!t) return null;
+    var r = {x0: a.x + dx * t[0], y0: a.y + dy * t[0], x1: a.x + dx * t[1], y1: a.y + dy * t[1]};
+    return Math.hypot(r.x1 - r.x0, r.y1 - r.y0) > 0 ? r : null;
+  }
+  /* m179 (question 13, option a) : vrai quand le tracé se voit sur le plan, c'est-à-dire quand l'un de ses segments dessinés (segsPapier) a
+     un morceau de plus de 0,3 mm de long dans le cadre de dessin, bords compris (même découpe que morceauVisible, sans son seuil de 2 cm) ;
+     sinon le tracé est hors du cadre (champ objHors de ses marques, lu par chevauchementsPlan) */
+  function traceVu(e){
+    /* m188 (S32, S48, S56) : la tête d'une chaîne de coupe se voit par le tuyau d'avant la coupe (ses segments dans segsPapier) ; une
+       autre partie de la chaîne (la bulle d'une anomalie posée sur elle), que segsPapier ne liste pas, par ses propres segments */
+    var pc = placeChaine(e, an), S = pc && pc.ref !== e.id ? segmentsTrace(e, idx).map(function(sg){
+      var a = papier(sg[0].x, sg[0].y), b = papier(sg[1].x, sg[1].y); return [a.x, a.y, b.x, b.y, e.id]; }) : segsPapier();
+    return S.some(function(sg){
+      if (sg[4] !== e.id) return false;
+      var dx = sg[2] - sg[0], dy = sg[3] - sg[1], t0 = 0, t1 = 1, ok = true;
+      [[-dx, sg[0] - RC[0]], [dx, RC[2] - sg[0]], [-dy, sg[1] - RC[1]], [dy, RC[3] - sg[1]]].forEach(function(c){
         if (!ok) return; var pp = c[0], qq = c[1];
         if (pp === 0){ if (qq < 0) ok = false; return; }
         var r = qq / pp; if (pp < 0){ if (r > t1) ok = false; else if (r > t0) t0 = r; } else { if (r < t0) ok = false; else if (r < t1) t1 = r; }
       });
-      if (!ok) continue;
-      var L = Math.hypot(dx, dy) * (t1 - t0); if (!(L > 20) || !isFinite(L)) continue;
-      if (!best || L > best.L){ var Ld = Math.hypot(dx, dy); best = {L: L, x: A0.x + dx * (t0 + t1) / 2, y: A0.y + dy * (t0 + t1) / 2, ux: dx / Ld, uy: dy / Ld, x0: A0.x + dx * t0, y0: A0.y + dy * t0, x1: A0.x + dx * t1, y1: A0.y + dy * t1}; }
-    }
-    return best;
+      var L = Math.hypot(dx, dy) * (t1 - t0); return ok && L > .3 && isFinite(L);
+    });
   }
   /* encombrement du papier pour ces étiquettes : segments des traits (avec leur tracé), symboles, étiquettes déjà imprimées */
   var segsP = null, symbP = null, imprimees = [];
   function segsPapier(){
     if (segsP) return segsP; segsP = [];
-    doc.el.forEach(function(l){ if (l.k !== 'ln' || l.v.length < 2 || !montrer(l)) return; segmentsTrace(l, idx).forEach(function(sg){ var a = papier(sg[0].x, sg[0].y), b = papier(sg[1].x, sg[1].y); segsP.push([a.x, a.y, b.x, b.y, l.id]); }); });
+    doc.el.forEach(function(l){
+      if (l.k !== 'ln' || l.v.length < 2 || !montrer(l)) return;
+      /* m188 (S3, S48, S56) : un tuyau coupé compte une fois, comme avant la coupe (obstaclesPlan) : la tête de sa chaîne par les segments
+         du tracé virtuel sans les sommets insérés par la coupe encore alignés (ptsAncre), sous son id ; ses autres parties n'en ont pas */
+      var pc = placeChaine(l, an), W = pc ? (pc.ref === l.id ? ptsAncre(l, idx, an) : []) : null, S = [], k;
+      if (W) for (k = 1; k < W.length; k++) S.push([W[k - 1], W[k]]);
+      else S = segmentsTrace(l, idx);
+      S.forEach(function(sg){ var a = papier(sg[0].x, sg[0].y), b = papier(sg[1].x, sg[1].y); segsP.push([a.x, a.y, b.x, b.y, l.id]); });
+    });
     return segsP;
   }
   function symbPapier(){
@@ -9412,37 +10544,41 @@ function pdfPlan(doc, fond, o){
     });
   }
   /* croquis */
-  var parLigne = {}; an.pieces.forEach(function(p){ (parLigne[p.l.id] = parLigne[p.l.id] || []).push(p); });
-  function montrer(e){ var st = e.p && e.p.st; if (cachesJ[e.id]) return false; if (mode === 'edl') return st !== 'projet'; return true; }
+  var parLigne = piecesParTrace(an);
+  /* élément imprimé : à l'état des lieux, tout sauf le « Projet » ; à l'avant-projet, tout sauf le « À supprimer » (m186), qui ne laisse
+     que sa bulle seule ; jamais un raccord caché (raccordsCaches) */
+  function montrer(e){ if (cachesJ[e.id]) return false; return actif(e, mode); }
   doc.el.forEach(function(e){
     if (e.k !== 'pt' || e.t !== 'zone' || !montrer(e)) return;
     var c = papier(e.x, e.y), r = (num(e.p.r) || 1.5) / m; pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25); pdf.setLineDashPattern([1.2, .9], 0); pdf.circle(c.x, c.y, r, 'S'); pdf.setLineDashPattern([], 0);
   });
   /* complément du fond, escalier et tracé d'un type inconnu dessous, puis collecteurs, puis tronçons */
-  doc.el.filter(function(e){ return e.k === 'ln' && e.v.length >= 2 && montrer(e); }).sort(function(a, b2){ return rangTrace(a.t) - rangTrace(b2.t); }).forEach(function(e){
+  /* m188 (S32) : comme à l'écran (S31) : morceaux par morceauxDe, dents sur le tracé virtuel (sommets d'avant la coupe), flèche d'une pièce
+     virtuelle émise avec la dernière partie émise, seuil sur la pièce entière ; tirets selon statutTirets */
+  var tracesP = doc.el.filter(function(e){ return e.k === 'ln' && e.v.length >= 2 && montrer(e); }).sort(function(a, b2){ return rangTrace(a.t) - rangTrace(b2.t); });
+  var derniereP = derniersMorceaux(tracesP, an, parLigne);
+  tracesP.forEach(function(e){
     if (e.t === 'esc'){ escalierPdf(pdf, geoEscalier(e, idx), papier, m); return; }
-    var W = lignePts(e, idx).map(function(p){ return papier(p.x, p.y); }), st = e.p.st || 'existant';
-    var morceaux = (parLigne[e.id] || []).map(function(p){ return {pts: W.slice(p.i0, p.i1 + 1), res: resMorceau(p, an), p: p}; });
+    var W = lignePts(e, idx).map(function(p){ return papier(p.x, p.y); }), st = e.p.st || 'existant', stT = statutTirets(e, an);
+    var pc = e.t === 'tr' ? placeChaine(e, an) : null, Wv = pc ? lignePts(an.lignes[pc.ref], idx).map(function(p){ return papier(p.x, p.y); }) : W;
+    var rg = pc ? rangsAvant(pc.ref, idx, an) : null;
+    var morceaux = morceauxDe(e, an, parLigne).map(function(mc){ return {pts: W.slice(mc.i0, mc.i1 + 1), res: resMorceau(mc.q, an), p: mc.q, mc: mc}; });
     if (!morceaux.length || e.t !== 'tr') morceaux = [{pts: W, res: resLigne(e, an)}];
     /* complément du fond et tracé d'un type inconnu : trait neutre, fin, gris, plein */
     var neutre = !estCanalisation(e.t), larg = e.t === 'col' ? .7 : neutre ? .25 : .45, drain = drainDe(e);
     /* drain (m121) : peigne du tracé entier, une dent de 0,4 m par mètre réel, à droite (collecte) ou des deux côtés (infiltration) ; sur
        le papier, au moins 0,8 mm tous les 2 mm, sinon il se perd dans le trait au-delà du 1/500 */
-    var dents = drain ? dentsPeigne(W, Math.max(1 / m, 2), Math.max(.4 / m, .8), drain === 'infiltration', true) : null;
+    var dents = drain ? peigneVirtuel(Wv, rg, Math.max(1 / m, 2), Math.max(.4 / m, .8), drain === 'infiltration', true) : null;
     morceaux.forEach(function(mc){
       if (mc.pts.length < 2) return;
       var res = neutre ? 'LIM' : st === 'projet' ? 'PRJ' : mc.res, c = (RES[res] || RES.INC).rgb;
       pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(larg);
-      pdf.setLineDashPattern(neutre ? [] : st === 'projet' ? [3, 1.8] : st === 'presume' || res === 'INC' ? [1.6, 1.2] : [], 0);
+      pdf.setLineDashPattern(neutre ? [] : st === 'projet' ? [3, 1.8] : stT === 'presume' || res === 'INC' ? [1.6, 1.2] : [], 0);
       polyPdf(pdf, mc.pts, 'S', false); pdf.setLineDashPattern([], 0);
-      if (st === 'supprimer' && mode === 'avp' && !neutre){
-        pdf.setLineWidth(.3); var reste = 1.5;
-        for (var i = 1; i < mc.pts.length; i++){ var A = mc.pts[i - 1], B = mc.pts[i], L = Math.hypot(B.x - A.x, B.y - A.y); if (!L || !isFinite(L) || L > 5000) continue; var ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, d = reste; while (d <= L){ var x = A.x + ux * d, y = A.y + uy * d; pdf.line(x - (uy - ux * .6) * 1.1, y + (ux + uy * .6) * 1.1, x + (uy - ux * .6) * 1.1, y - (ux + uy * .6) * 1.1); d += 3; } reste = d - L; }
-      }
       /* drain : les dents de cette pièce, de la couleur de son trait */
-      if (dents){ pdf.setLineWidth(.3); dentsPiece(dents, mc.p).forEach(function(q){ pdf.line(q[0].x, q[0].y, q[1].x, q[1].y); }); }
-      if (mc.p && an.sensPiece[mc.p.id]){
-        var mi = milieuChemin(mc.pts), sg = an.sensPiece[mc.p.id];
+      if (dents){ pdf.setLineWidth(.3); dentsPiece(dents, plageDents(mc, pc)).forEach(function(q){ pdf.line(q[0].x, q[0].y, q[1].x, q[1].y); }); }
+      if (mc.p && an.sensPiece[mc.p.id] && (!pc || derniereP[mc.p.id] === e.id)){
+        var mi = milieuChemin(pc ? ptsPiece(Wv, rg, mc.p) : mc.pts), sg = an.sensPiece[mc.p.id];
         if (mi && mi.L > 6){ var ux2 = mi.ux * sg, uy2 = mi.uy * sg, s = 1.3; pdf.setFillColor(c[0], c[1], c[2]); pdf.triangle(mi.x + ux2 * s, mi.y + uy2 * s, mi.x - ux2 * s - uy2 * s * .7, mi.y - uy2 * s + ux2 * s * .7, mi.x - ux2 * s + uy2 * s * .7, mi.y - uy2 * s - ux2 * s * .7, 'F'); }
       }
     });
@@ -9452,7 +10588,6 @@ function pdfPlan(doc, fond, o){
     var c = papier(e.x, e.y), rgb = couleurPt(e, an);
     if (o.marque) o.marque({k: 'symb', id: e.id, A: {x: c.x, y: c.y}, R: rayonSymbole(e.t), forme: formeSymbole(e.t)});
     primsPdf(pdf, primitives(e, rgb, angleSymbole(e.t, e.p.a, rot)), c.x, c.y, 1);
-    if (mode === 'avp' && e.p.st === 'supprimer'){ var R = rayonSymbole(e.t); pdf.setDrawColor(rgb[0], rgb[1], rgb[2]); pdf.setLineWidth(.3); pdf.line(c.x - R, c.y - R, c.x + R, c.y + R); pdf.line(c.x - R, c.y + R, c.x + R, c.y - R); }
     if (o.marque) o.marque(null);
   });
   /* étiquettes et textes libres, horizontaux sur le papier */
@@ -9461,12 +10596,12 @@ function pdfPlan(doc, fond, o){
     if (!montrer(e) && e.k !== 'tx') return;
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
     /* positions propres de l'avant-projet (m169) : étiquette du plan (labPlan), écart d'un texte libre (decalPlan) */
-    var L = libre ? decalPlan(doc, e, mode) : labPlan(doc, e, mode);
+    var L = libre ? decalPlan(doc, e, mode) : labPlanDe(doc, e, mode, an);
     if (!txt) return;
     /* m172 (A7) : l'étiquette masquée d'un élément montré est notée pour « Masquées (n) » de l'aperçu (une marque 'masquee', sans null
        après), puis sautée ; jamais pour un texte libre ; un membre d'une étiquette commune (texte vide) est sauté plus haut */
     if (!libre && L && L.off){ if (o.marque) o.marque({k: 'masquee', id: e.id, txt: txt}); return; }
-    var a = ancre(e, idx), A = papier(a.x, a.y), lab = L || (libre ? {dx: 0, dy: 0} : placerEtiquette(doc, an, e, Ech, idx, null, mode) || {dx: 0, dy: 0});
+    var a = ancreDe(e, idx, an), A = papier(a.x, a.y), lab = L || (libre ? {dx: 0, dy: 0} : placerEtiquette(doc, an, e, Ech, idx, null, mode, cachesJ) || {dx: 0, dy: 0});
     var dl = decalLab(lab, Ech), cx = A.x + dl.dx / m, cy = A.y - dl.dy / m, em = libre ? (num(e.taille) || 2.5) : TAILLE_ETIQ, col = libre ? [25, 25, 25] : hexRgb(TXT_RES[couleurTexte(e, an)] || TXT_RES.INC);
     var bq = boiteTexte(txt, em), labDedans = cx >= RC[0] && cx <= RC[2] && cy >= RC[1] && cy <= RC[3];
     /* ancre hors du cadre : seule une étiquette placée à la main garde sa position (ramenée dans le cadre) ; posée d'office, elle se place
@@ -9491,7 +10626,17 @@ function pdfPlan(doc, fond, o){
       }
     }
     if (o.marque){ var stM = libre || (L && L.main) ? 'main' : L && L.ecart ? 'ecart' : mv ? 'collecteur' : 'office';
-      o.marque({k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null}); }
+      var mqE = {k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null};
+      /* m179 (question 13, option a) : objHors, vrai quand l'objet de l'étiquette est hors du cadre : un point dont le centre (A) est
+         au-delà du bord du cadre, même si son dessin y entre en partie (le cercle d'une zone suspecte) ; un tracé dont aucun segment
+         dessiné n'a un morceau de plus de 0,3 mm dans le cadre (traceVu ; son ancre A peut être dehors alors qu'il se voit en partie). Un
+         texte libre n'en a pas */
+      if (!libre) mqE.objHors = e.k === 'ln' ? !traceVu(e) : !dansRC(A);
+      /* m181 (A18) : pour « Espacer » (espacerPlan), R, le rayon du symbole de l'étiquette d'un point (rayonSymbole), ou appui, celui de
+         l'étiquette d'un tracé (appuiEtiquette) ; jamais sur un texte libre */
+      if (!libre && e.k === 'pt') mqE.R = rayonSymbole(e.t);
+      else if (!libre && e.k === 'ln') mqE.appui = appuiEtiquette(e, A);
+      o.marque(mqE); }
     imprimees.push([cx - bq.w / 2, cy - bq.h / 2, cx + bq.w / 2, cy + bq.h / 2]);
     if (!libre && e.k === 'pt'){
       var bt = boiteTexte(txt, em), bx = [cx - bt.w / 2, cy - bt.h / 2, cx + bt.w / 2, cy + bt.h / 2], R = departTrait(e.t), dd = Math.hypot(cx - A.x, cy - A.y), bord = boiteBord(bx, A.x, A.y, cx, cy);
@@ -9501,16 +10646,25 @@ function pdfPlan(doc, fond, o){
     if (o.marque) o.marque(null);
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
-  /* bulles du plan (positions propres de l'avant-projet, m169) */
-  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode);
+  /* bulles du plan (positions propres de l'avant-projet, m169) ; nBul (m186) : les bulles dont le cercle touche le cadre du dessin, pour
+     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet */
+  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0;
   listeB.forEach(function(an2){
     if (!an2.num || !an2.objId || !idx[an2.objId]) return;
-    var ob = idx[an2.objId]; if (!montrer(ob)) return;
-    var P0 = ancreBulle(ob, idx), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
+    /* m186 (souhait 5 de la v1.7.0) : sur l'avant-projet, la bulle d'un objet que le plan ne dessine pas (« À supprimer », raccord caché)
+       est une bulle seule : même liste, même numéro, même statut, R 0. Posée d'office, elle est centrée sur l'emplacement de l'objet,
+       sans trait ; déplacée, un trait de rappel part de l'emplacement. Sur l'état des lieux, un objet non dessiné n'a pas de bulle */
+    var ob = idx[an2.objId], seule = !montrer(ob); if (seule && mode !== 'avp') return;
+    var P0 = ancreBulle(ob, idx, an), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = seule ? 0 : ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
     if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; } var dd = Math.hypot(cx - A.x, cy - A.y);
+    if (cx + r > RC[0] && cx - r < RC[2] && cy + r > RC[1] && cy - r < RC[3]) nBul++;
     if (o.marque){ var bP = bullePlan(doc, an2, mode); o.marque({k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
       /* m172 (A7) : l'observation de l'anomalie, titre de la feuille de la bulle */
-      obs: String(an2.obs || '')}); }
+      obs: String(an2.obs || ''),
+      /* m179 (question 13, option a) : objHors, comme pour une étiquette : le centre du point (A) au-delà du bord du cadre, ou aucun
+         segment dessiné du tracé avec un morceau de plus de 0,3 mm dans le cadre (traceVu) ; bulle seule (m186) : l'emplacement (A)
+         au-delà du bord du cadre, même pour un tracé */
+      objHors: ob.k === 'ln' && !seule ? !traceVu(ob) : !dansRC(A)}); }
     pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25);
     if (dd > R + r + .3) pdf.line(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R, cx - (cx - A.x) / dd * r, cy - (cy - A.y) / dd * r);
     pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, r, 'FD');
@@ -9553,10 +10707,10 @@ function pdfPlan(doc, fond, o){
   });
   y += 1; pdf.line(X + 3, y, X + W - 3, y); y += 5;
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(20, 20, 20); pdf.text('Légende', X + 3, y); y += 4;
-  var leg = legende(doc, an, mode, ext, oL), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
+  var leg = legende(doc, an, mode, ext, oL, nBul), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
   leg.forEach(function(it){
     var cy = y + hRow / 2 - .4;
-    if (it.k === 'ln'){ var c = (RES[it.res] || RES.INC).rgb; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(it.col ? .7 : .45); pdf.setLineDashPattern(it.st === 'projet' ? [3, 1.8] : it.st === 'presume' || (it.res === 'INC' && it.st !== 'supprimer') ? [1.6, 1.2] : [], 0); pdf.line(X + 3, cy, X + 11, cy); pdf.setLineDashPattern([], 0); if (it.st === 'supprimer'){ pdf.setLineWidth(.3); [5, 7.5, 10].forEach(function(dx){ pdf.line(X + dx - .8, cy + 1.1, X + dx + .4, cy - 1.1); }); } }
+    if (it.k === 'ln'){ var c = (RES[it.res] || RES.INC).rgb; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(it.col ? .7 : .45); pdf.setLineDashPattern(it.st === 'projet' ? [3, 1.8] : it.st === 'presume' || it.res === 'INC' ? [1.6, 1.2] : [], 0); pdf.line(X + 3, cy, X + 11, cy); pdf.setLineDashPattern([], 0); }
     else if (it.k === 'pt'){ primsPdf(pdf, primitives({k: 'pt', t: it.t, p: it.p || defautsPt(it.t)}, it.rgb, 0), X + 7, cy, Math.min(1, (hRow - .6) / (2 * rayonSymbole(it.t)))); }
     else if (it.k === 'bulle'){ pdf.setDrawColor(212, 101, 10); pdf.setFillColor(255, 255, 255); pdf.setLineWidth(.25); pdf.circle(X + 7, cy, 1.7, 'FD'); textePdf(pdf, '1', X + 7, cy, 1.8, 0, {gras: true, coul: [212, 101, 10]}); }
     else if (it.k === 'fleche'){ pdf.setFillColor(80, 80, 80); pdf.triangle(X + 9, cy, X + 6, cy - 1.2, X + 6, cy + 1.2, 'F'); }
@@ -9595,10 +10749,13 @@ function pdfPlan(doc, fond, o){
   for (var pg = 1; pg <= nb; pg++){ pdf.setPage(pg); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(6.5); pdf.setTextColor(140, 140, 140); pdf.text('Page ' + pg + ' / ' + nb, 7, 205); }
   return pdf.output('blob');
 }
-function legende(doc, an, mode, ext, oL){
-  var vus = {}, out = [], st = {};
+/* Légende du plan : les sortes d'éléments que le plan dessine (actif : l'état des lieux sans le « Projet » ; l'avant-projet sans les
+   « À supprimer », m186). Ligne de bulle : sur l'avant-projet, s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan) ;
+   sur l'état des lieux, s'il a une anomalie numérotée liée à un objet */
+function legende(doc, an, mode, ext, oL, nBul){
+  var vus = {}, out = [], st = {}, tabL = null;
   doc.el.forEach(function(e){
-    if (mode === 'edl' && e.p && e.p.st === 'projet') return;
+    if (!actif(e, mode)) return;
     if (e.k === 'ln'){
       if (e.t === 'col'){ var k = 'col' + e.p.res; if (!vus[k]){ vus[k] = 1; out.push({k: 'ln', res: e.p.res, col: true, lib: 'Collecteur ' + libRes(e.p.res), o: 0}); } return; }
       if (e.t === 'lim') { if (!vus.lim){ vus.lim = 1; out.push({k: 'ln', res: 'LIM', lib: 'Complément du fond', o: 9}); } return; }
@@ -9606,13 +10763,14 @@ function legende(doc, an, mode, ext, oL){
       if (e.t === 'esc'){ if (!vus.esc && geoEscalier(e, indexDoc(doc))){ vus.esc = 1; out.push({k: 'esc', lib: 'Escalier', o: 10}); } return; }
       if (!estCanalisation(e.t)) return;
       var r = e.p.st === 'projet' ? 'PRJ' : resLigne(e, an);
-      if (e.p.st === 'presume') st.presume = 1; if (e.p.st === 'supprimer' && mode === 'avp') st.supprimer = 1;
+      /* m188 (S33) : « Tracé présumé (tirets) » selon les tirets vraiment dessinés (statutTirets) */
+      if (statutTirets(e, an) === 'presume') st.presume = 1;
       /* drain (m121) : sa sorte, s'il est dessiné ; il garde aussi la ligne de son réseau */
       var dr = drainDe(e); if (dr && e.v.length >= 2) st[dr] = 1;
       /* m165 : un tuyau dont une pièce est dessinée en rouge (resMorceau) sans être EU dans l'analyse a aussi la ligne de chaque couleur
          que dessinent ses pièces (m166, relecture d'ensemble de la v1.7.3, CL2 : la pièce verte d'un tuyau rouge donne la ligne EP), dans
          un ordre fixe, quel que soit le sens du tracé ; un autre tuyau, la seule ligne de resLigne */
-      var rr = [r], pm = r !== 'PRJ' && an && an.pieces ? an.pieces.filter(function(p){ return p.l.id === e.id; }) : [], cm = pm.map(function(p){ return resMorceau(p, an); });
+      var rr = [r], pm = r !== 'PRJ' && an && an.pieces ? piecesLegende(e, an, tabL || (tabL = piecesParTrace(an))) : [], cm = pm.map(function(p){ return resMorceau(p, an); });
       if (pm.some(function(p, i){ return cm[i] === 'EU' && an.resPiece[p.id].res !== 'EU'; })) ['EU', 'EP', 'UN', 'INC', 'MIX'].forEach(function(k){ if (cm.indexOf(k) >= 0) rr.push(k); });
       rr.forEach(function(r){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } });
       return;
@@ -9634,11 +10792,10 @@ function legende(doc, an, mode, ext, oL){
     if (e.k === 'pt' && e.t !== 'jonction' && T[e.t] && !vus[e.t]){ vus[e.t] = 1; out.push({k: 'pt', t: e.t, rgb: couleurPt(Object.assign({}, e, {p: Object.assign({}, e.p, {st: 'existant'})}), an), lib: T[e.t].lib + (T[e.t].ab && T[e.t].ab !== T[e.t].lib ? ' (' + T[e.t].ab + ')' : ''), o: 3}); }
   });
   if (st.presume) out.push({k: 'ln', res: 'INC', st: 'presume', lib: 'Tracé présumé (tirets)', o: 2});
-  if (st.supprimer) out.push({k: 'ln', res: 'INC', st: 'supprimer', lib: 'Tracé barré : à supprimer', o: 2});
   if (st.collecte) out.push({k: 'drain', drain: 'collecte', lib: 'Drain', o: 2});
   if (st.infiltration) out.push({k: 'drain', drain: 'infiltration', lib: 'Drain d\'infiltration', o: 2});
   if (an.pieces.some(function(p){ return an.sensPiece[p.id]; })) out.push({k: 'fleche', lib: 'Sens d\'écoulement', o: 4});
-  if (anomaliesDoc(doc, an, ext, oL).some(function(a){ return a.num && a.objId; })) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
+  if (mode === 'avp' ? nBul > 0 : anomaliesDoc(doc, an, ext, oL).some(function(a){ return a.num && a.objId; })) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
   out.sort(function(a, b){ return a.o - b.o; });
   return out;
 }
@@ -9729,7 +10886,8 @@ VC.pdfPlan = pdfPlan;
 /* Symboles comptés comme un carré par l'aperçu du plan (A17) ; les autres comptent comme un disque. Formes approchées, en attente d'une
    décision : le carré ne tourne pas avec le symbole (regard, boîte, grille, fosse ou clapet tourné en sort) ; caniveau, fosse et gargouille
    sont plus étroits que leur carré ; l'hexagone d'une destination tient dans son disque ; le drapeau du point de test monte à 3,4 mm
-   (R = 2) ; la croix « à supprimer » de l'avant-projet va jusqu'aux coins du carré ± R */
+   (R = 2) ; la croix « à supprimer » de l'avant-projet, qui allait jusqu'aux coins du carré ± R, n'est plus dessinée (m186). Depuis m180 (question 11.4, option a), l'aperçu
+   lit la forme que le plan PDF dessine (chevauchementsPlan) ; ce carré ou ce disque ne sert plus qu'à une marque de symbole sans morceau */
 var FORMES_CARREES = {grille: 1, caniveau: 1, regard: 1, boite: 1, clapet: 1, fosse: 1, exutoire: 1, gargouille: 1, test: 1, zone: 1};
 /* Rend la forme d'un symbole pour l'aperçu du plan : 'carre' (côté 2 R) ou 'disque' (rayon R), R étant celui de rayonSymbole */
 function formeSymbole(t){ var f = (T[t] || {forme: 'app'}).forme; return FORMES_CARREES[f] === 1 ? 'carre' : 'disque'; }
@@ -9756,7 +10914,8 @@ var mesurePdf = null;
    police {nom, style, pt}, coul (couleur du texte), mode ('plein' ou 'trait') et ep (épaisseur du trait en mode trait, sinon null).
    etat : épaisseur, couleur, bouts et jonctions du trait que jsPDF reporte sur une page ajoutée (null pour la page 1).
    rel.marques : les marques de pdfPlan (o.marque = rel.marque), chacune avec sa page et ses ordres (indices dans la page) ;
-   rel.segs : les segments des traits sur le papier, [x0, y0, x1, y1, id] (null sans marques) ; rel.masquees (m172, A7) : les étiquettes
+   rel.segs : les segments des traits sur le papier, [x0, y0, x1, y1, id] (null sans marques ; m188, S48 : un tuyau coupé y est le tuyau
+   d'avant la coupe, sous l'id de la tête de sa chaîne) ; rel.masquees (m172, A7) : les étiquettes
    masquées des éléments que le plan montre, [{id, txt}], dans l'ordre de doc.el (marques 'masquee' de pdfPlan, jamais dans rel.marques).
    rel.reprise (m176, A23 : pas une méthode de jsPDF) : {repere, depuis, reprendre}, la reprise des ordres du fond par pdfPlan
    (o.cacheFond) ; aucune de ses fonctions n'est notée.
@@ -10110,14 +11269,38 @@ function rejouerPage(ctx, page, vue){
   ctx.restore();
   return attentes.length ? Promise.all(attentes).then(function(){ return false; }) : Promise.resolve(true);
 }
+/* Boîte englobante [x0, y0, x1, y1] (mm) d'un morceau de forme de l'aperçu du plan : disque {c: [x, y, r]}, boîte {b} (rendue telle
+   quelle, à ne pas modifier) ou, depuis m180, cœur convexe élargi {p: [[x, y], …], r} (ses sommets ± r). chevauchementsPlan et
+   l'interface de l'aperçu s'en servent */
+function boiteMorceau(f){
+  if (f.c) return [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]];
+  if (!f.p) return f.b;
+  var b = [Infinity, Infinity, -Infinity, -Infinity];
+  f.p.forEach(function(v){ b = [Math.min(b[0], v[0]), Math.min(b[1], v[1]), Math.max(b[2], v[0]), Math.max(b[3], v[1])]; });
+  return [b[0] - f.r, b[1] - f.r, b[2] + f.r, b[3] + f.r];
+}
 /* Rend les chevauchements du plan pour l'aperçu du plan (A17), d'après les marques et les ordres de la page 1 d'un relevé (releveurPdf) :
    {paires: [{a, b, p}], coupes: [{i, d}], cadre, formes}. a < b et i sont des indices de rel.marques. Une paire : une étiquette, un texte
    libre ou une bulle qui pénètre de plus de 0,3 mm (p, en mm) un autre de ceux-là, un symbole (centre dans le cadre) ou un élément fixe
    (nord, échelle, mention) ; symbole contre symbole ne compte pas. Une coupe : une étiquette, un texte libre ou une bulle qui sort du cadre
-   de dessin de plus de 0,3 mm (d, en mm). cadre : ce cadre de dessin [x0, y0, x1, y1] (mm). formes : pour chaque marque, sa forme
-   (morceaux {c: [x, y, r]} ou {b: [x0, y0, x1, y1]}), ou null (page 2 et suivantes, symbole dont le centre est hors du cadre, marque sans
-   forme). L'interface de l'aperçu (m168) s'en sert pour ses repères, le choix au toucher et le surlignage. */
-function chevauchementsPlan(rel){
+   de dessin de plus de 0,3 mm (d, en mm), sauf l'étiquette ou la bulle qui n'a pas été placée à la main (statut 'office', 'collecteur' ou
+   'ecart') et que le cadre masque en entier près d'un objet hors du cadre (sa forme est null, voir formes). cadre : ce cadre de dessin
+   [x0, y0, x1, y1] (mm). formes : pour chaque marque, sa forme (morceaux {c: [x, y, r]}, {b: [x0, y0, x1, y1]} ou, pour un symbole
+   depuis m180, {p: [[x, y], …], r}), ou null (page 2 et
+   suivantes, symbole dont le centre est hors du cadre, marque sans forme ; question 11.5, option a ; m178 : étiquette ou bulle au statut
+   'office', 'collecteur' ou 'ecart', donc pas placée à la main, dont l'objet est hors du cadre (m179, question 13, option a : champ
+   objHors posé par pdfPlan, vrai pour un point dont le centre est au-delà du bord, même si son dessin entre en partie dans le cadre, et
+   pour un tracé dont aucun segment dessiné n'a un morceau de plus de 0,3 mm dans le cadre, traceVu) et dont aucun morceau n'entre dans
+   le cadre de plus de 0,3 mm : le PDF n'en montre rien ; elle n'a alors ni coupe ni paire). L'interface de l'aperçu (m168) s'en sert
+   pour ses repères, le choix au toucher et le surlignage. m180 (question 11.4, option a) : un symbole compte par sa forme réelle, telle
+   que le plan PDF la dessine, lue dans les ordres de sa marque : avec son angle et son trait (depuis m186, le plan d'avant-projet ne
+   dessine plus d'ouvrage « à supprimer », ni sa croix) ; un morceau {p, r} est un cœur convexe (un sommet, deux ou plus) élargi de r. Une marque de symbole sans morceau
+   garde l'ancienne forme (disque de rayon R, ou carré ± R si sa forme est 'carre'). m181 (A18) : les règles sont dans moteurChev, qui
+   suit, une seule fois pour chevauchementsPlan et « Espacer » (espacerPlan) ; chevauchementsPlan rend le même objet qu'avant. */
+/* m181 (A18) : moteur des chevauchements d'un relevé (corps de chevauchementsPlan avant m181) : {RC, etat, paire, coupe}. RC : le cadre de
+   dessin ; etat(m, x, y) : l'état d'une marque, sa forme comptée et ses boîtes, à sa place ou, avec x et y, son centre en (x, y) ;
+   paire(a, b) et coupe(a) : les règles des paires et des coupes sur des états */
+function moteurChev(rel){
   var O = (rel.pages[0] || {ordres: []}).ordres, RC = null, MMPT = 25.4 / 72, ACC = /[ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŠŽŸ]/;
   /* cadre de dessin : le rectangle sans peinture qui précède la découpe */
   for (var i = 0; i + 1 < O.length && !RC; i++){
@@ -10134,16 +11317,32 @@ function chevauchementsPlan(rel){
     [[s0, t0], [s1, t0], [s0, t1], [s1, t1]].forEach(function(q){ xs.push(l.x + ux * q[0] + vx * q[1]); ys.push(l.y + uy * q[0] + vy * q[1]); });
     return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
   }
-  /* forme d'une marque : morceaux {c: [x, y, r]} (disque) ou {b: [x0, y0, x1, y1]} (boîte) */
-  function formes(m){
-    if (m.k === 'symb') return m.forme === 'carre' ? [{b: [m.A.x - m.R, m.A.y - m.R, m.A.x + m.R, m.A.y + m.R]}] : [{c: [m.A.x, m.A.y, m.R]}];
-    if (m.k === 'bulle') return [{c: [m.cx, m.cy, m.r + .125]}];
-    var F = [], Om = m.ordres.map(function(j){ return O[j]; }), L = [];
+  /* m180 (question 11.4, option a) : épaisseur du trait au moment de chaque ordre de la page 1 (EP[j]), en un seul passage : 0,200025 mm
+     au départ (celle de jsPDF), changée par setLineWidth, empilée par saveGraphicsState et dépilée par restoreGraphicsState (sans effet
+     sur une pile vide) */
+  var EP = [], ep = .200025, pileEp = [];
+  O.forEach(function(o, j){
+    EP[j] = ep;
+    if (o.m === 'setLineWidth') ep = o.a[0];
+    else if (o.m === 'saveGraphicsState') pileEp.push(ep);
+    else if (o.m === 'restoreGraphicsState' && pileEp.length) ep = pileEp.pop();
+  });
+  /* forme d'une marque : morceaux {c: [x, y, r]} (disque) ou {b: [x0, y0, x1, y1]} (boîte) ; m180 : un symbole, ses morceaux lus dans
+     ses ordres (morceauxSymbole), dont des cœurs convexes élargis {p: [[x, y], …], r}. m181 (A18) : x, y (facultatifs), une autre place
+     du centre (cx, cy) d'une étiquette ou d'une bulle, pour « Espacer » : la bulle y a son disque ; les lignes de texte, lues dans les
+     ordres, y sont translatées de (x − cx, y − cy), comme textePdf les y poserait (il les place par rapport au centre) */
+  function formes(m, x, y){
+    var tr = x !== undefined;
+    if (m.k === 'bulle') return [{c: [tr ? x : m.cx, tr ? y : m.cy, m.r + .125]}];
+    var F = [], Om = (m.ordres || []).map(function(j){ return O[j]; }), L = [];
     Om.forEach(function(o){ if (o.m === 'text') o.lignes.forEach(function(l){ if (l.t) L.push({l: l, o: o}); }); });
-    L.forEach(function(q){
+    function boite(q){
       var halo = q.o.mode === 'trait' || L.some(function(r){ return r !== q && r.o.mode === 'trait' && r.l.t === q.l.t && r.l.x === q.l.x && r.l.y === q.l.y; });
-      F.push({b: boiteLigne(q.l, q.o.police.pt * MMPT, halo)});
-    });
+      var b = boiteLigne(q.l, q.o.police.pt * MMPT, halo);
+      return {b: tr ? [b[0] + (x - m.cx), b[1] + (y - m.cy), b[2] + (x - m.cx), b[3] + (y - m.cy)] : b};
+    }
+    if (m.k === 'symb') return morceauxSymbole(m, L, boite);
+    L.forEach(function(q){ F.push(boite(q)); });
     if (m.k === 'fixe') Om.forEach(function(o){
       var a = o.a;
       if (o.m === 'circle') F.push({c: [a[0], a[1], a[2]]});
@@ -10152,34 +11351,377 @@ function chevauchementsPlan(rel){
     });
     return F;
   }
+  /* m180 : peinture d'un tracé d'après son style, comme jsPDF : null ne peint rien ; 'F', 'f' ou 'f*' le fond seul ; 'FD', 'DF', 'B' ou
+     'B*' le fond et le trait ; toute autre valeur (sans style, 'S', 'D', 'n') le trait seul */
+  function peintureStyle(st){
+    if (st === null) return {};
+    if (st === 'F' || st === 'f' || st === 'f*') return {fond: true};
+    if (st === 'FD' || st === 'DF' || st === 'B' || st === 'B*') return {fond: true, trait: true};
+    return {trait: true};
+  }
+  /* m180 (question 11.4, option a) : morceaux d'un symbole, lus dans les ordres de sa marque, tels que le plan PDF les dessine ; e est la
+     demi-épaisseur du trait au moment de l'ordre (EP). circle : {c: [x, y, r + e]} avec trait, {c: [x, y, r]} avec le fond seul. rect,
+     triangle, line et lines sont des chemins : fermé, {p: son enveloppe, r: e avec trait, sinon 0} ; ouvert, avec trait, un morceau par
+     jambe (une droite : ses deux bouts ; une courbe : ses quatre points), r: e, et avec fond, en plus, l'enveloppe de tous ses points,
+     r: 0. L'enveloppe est le dessin exact d'un chemin convexe, parcouru une fois et sans courbe : c'est ce que pdfPlan trace pour chaque
+     symbole (garde de (q) f dans tests/vm/apercu.js) ; un chemin concave ou une courbe compterait un peu plus large que son dessin (M6
+     de la relecture de m180). line(…) est toujours tracée : jsPDF lui donne 'S' sans style ou avec null. text : la boîte de chaque ligne
+     non vide, comme pour une étiquette (boite). Les autres ordres ne donnent rien. Puis un morceau contenu dans un autre de la même marque
+     est ôté ; de deux qui se contiennent l'un l'autre, le premier est gardé. Sans aucun morceau : l'ancienne forme, disque de rayon R ou
+     carré ± R */
+  function morceauxSymbole(m, L, boite){
+    var F = [];
+    (m.ordres || []).forEach(function(j){
+      var o = O[j], a = o.a, e = EP[j] / 2, st, ferme = false, pts, jambes = [], P;
+      if (o.m === 'text'){ L.forEach(function(q){ if (q.o === o) F.push(boite(q)); }); return; }
+      if (o.m === 'circle'){ P = peintureStyle(a[3]); if (P.trait || P.fond) F.push({c: [a[0], a[1], a[2] + (P.trait ? e : 0)]}); return; }
+      if (o.m === 'rect'){ st = a[4]; ferme = true; pts = [[a[0], a[1]], [a[0] + a[2], a[1]], [a[0] + a[2], a[1] + a[3]], [a[0], a[1] + a[3]]]; }
+      else if (o.m === 'triangle'){ st = a[6]; ferme = true; pts = [[a[0], a[1]], [a[2], a[3]], [a[4], a[5]]]; }
+      else if (o.m === 'line'){ st = a[4] || 'S'; pts = [[a[0], a[1]], [a[2], a[3]]]; jambes = [pts]; }
+      else if (o.m === 'lines'){
+        /* jambes de 2 nombres (droite) ou de 6 (courbe de Bézier), relatives au point atteint et multipliées par l'échelle ([1, 1] par
+           défaut) ; ancien ordre (x, y, jambes) admis, comme dans rejouerPage */
+        var G = a[0], x = a[1], y = a[2], k = a[3] || [1, 1];
+        if (typeof G === 'number'){ G = a[2]; x = a[0]; y = a[1]; }
+        if (!Array.isArray(G)) return;
+        st = a[4]; ferme = !!a[5]; pts = [[x, y]];
+        G.forEach(function(g){
+          var d0 = [x, y], c1, c2;
+          if (g.length === 2){ x += g[0] * k[0]; y += g[1] * k[1]; jambes.push([d0, [x, y]]); pts.push([x, y]); return; }
+          c1 = [x + g[0] * k[0], y + g[1] * k[1]]; c2 = [x + g[2] * k[0], y + g[3] * k[1]];
+          x += g[4] * k[0]; y += g[5] * k[1]; jambes.push([d0, c1, c2, [x, y]]); pts.push(c1, c2, [x, y]);
+        });
+      }
+      else return;
+      P = peintureStyle(st);
+      if (ferme){ if (P.trait || P.fond) F.push({p: enveloppe(pts), r: P.trait ? e : 0}); return; }
+      if (P.trait) jambes.forEach(function(J){ F.push({p: enveloppe(J), r: e}); });
+      if (P.fond) F.push({p: enveloppe(pts), r: 0});
+    });
+    var C = F.map(coeur);
+    F = F.filter(function(f, i){ return !C.some(function(g, n){ return n !== i && contenu(C[i], g) && (n < i || !contenu(g, C[i])); }); });
+    if (F.length) return F;
+    return m.forme === 'carre' ? [{b: [m.A.x - m.R, m.A.y - m.R, m.A.x + m.R, m.A.y + m.R]}] : [{c: [m.A.x, m.A.y, m.R]}];
+  }
+  /* m180 : géométrie des cœurs convexes. Un morceau est un cœur élargi d'un rayon : un disque, son centre et r ; une boîte, ses quatre
+     coins et 0 ; un {p, r}, tel quel. vect : produit vectoriel de (a − o) et (b − o) */
+  function vect(o, a, b){ return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+  /* enveloppe convexe de points [x, y] (chaîne monotone d'Andrew) : sans doublon (à 1e-9 près) ni sommet aligné, rangée pour que
+     Σ(x_i·y_{i+1} − x_{i+1}·y_i) soit positive (y vers le bas) ; la normale extérieure du côté (dx, dy) est alors (dy, −dx). Un sommet,
+     deux ou plus */
+  function enveloppe(P){
+    var Q = [], bas = [], haut = [], n;
+    P.forEach(function(p){ if (!Q.some(function(q){ return Math.abs(q[0] - p[0]) <= 1e-9 && Math.abs(q[1] - p[1]) <= 1e-9; })) Q.push([p[0], p[1]]); });
+    if (Q.length < 3) return Q;
+    Q.sort(function(p, q){ return p[0] - q[0] || p[1] - q[1]; });
+    for (n = 0; n < Q.length; n++){ while (bas.length > 1 && vect(bas[bas.length - 2], bas[bas.length - 1], Q[n]) <= 1e-12) bas.pop(); bas.push(Q[n]); }
+    for (n = Q.length - 1; n >= 0; n--){ while (haut.length > 1 && vect(haut[haut.length - 2], haut[haut.length - 1], Q[n]) <= 1e-12) haut.pop(); haut.push(Q[n]); }
+    bas.pop(); haut.pop();
+    return bas.concat(haut);
+  }
+  function coeur(f){
+    if (f.p) return {K: f.p, r: f.r};
+    if (f.c) return {K: [[f.c[0], f.c[1]]], r: f.c[2]};
+    return {K: enveloppe([[f.b[0], f.b[1]], [f.b[2], f.b[1]], [f.b[2], f.b[3]], [f.b[0], f.b[3]]]), r: 0};
+  }
+  /* distance du point p au segment [a, b] */
+  function distSeg(p, a, b){
+    var dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  }
+  /* côtés d'un cœur : un sommet, un côté de longueur nulle ; deux, un côté ; plus, le tour fermé */
+  function cotes(K){ return K.length < 3 ? [[K[0], K[K.length - 1]]] : K.map(function(v, i){ return [v, K[(i + 1) % K.length]]; }); }
+  /* point dans un cœur d'au moins trois sommets, bords compris */
+  function dansCoeur(p, K){
+    if (K.length < 3) return false;
+    for (var i = 0; i < K.length; i++) if (vect(K[i], K[(i + 1) % K.length], p) < -1e-12) return false;
+    return true;
+  }
+  /* distance signée d'un point à un cœur : négative dedans (cœur d'au moins trois sommets) */
+  function distSignee(p, K){ var d = Infinity; cotes(K).forEach(function(c){ d = Math.min(d, distSeg(p, c[0], c[1])); }); return dansCoeur(p, K) ? -d : d; }
+  /* le morceau A (cœur et rayon) est contenu dans le morceau B : chaque sommet de A, élargi de rA, est dans B (exact pour des cœurs
+     convexes : la distance signée à B est convexe) */
+  function contenu(A, B){ return A.K.every(function(v){ return distSignee(v, B.K) + A.r <= B.r + 1e-9; }); }
+  /* deux côtés qui se coupent en croix ; ceux qui se touchent ont un bout à distance nulle de l'autre */
+  function croisent(s, t){
+    var o1 = vect(s[0], s[1], t[0]), o2 = vect(s[0], s[1], t[1]), o3 = vect(t[0], t[1], s[0]), o4 = vect(t[0], t[1], s[1]);
+    return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+  }
+  function distCotes(s, t){ return croisent(s, t) ? 0 : Math.min(distSeg(s[0], t[0], t[1]), distSeg(s[1], t[0], t[1]), distSeg(t[0], s[0], s[1]), distSeg(t[1], s[0], s[1])); }
+  /* distance de deux cœurs : nulle s'ils se recouvrent ou se touchent (un sommet de l'un dans l'autre, ou deux côtés qui se coupent ou
+     se touchent), sinon la plus petite distance d'un côté de l'un à un côté de l'autre */
+  function distCoeurs(KA, KB){
+    if (KA.some(function(v){ return dansCoeur(v, KB); }) || KB.some(function(v){ return dansCoeur(v, KA); })) return 0;
+    var d = Infinity;
+    cotes(KA).forEach(function(s){ cotes(KB).forEach(function(t){ d = Math.min(d, distCotes(s, t)); }); });
+    return d;
+  }
+  /* projection d'un cœur sur la direction (nx, ny) : [min, max] */
+  function projection(K, nx, ny){ var a = Infinity, b = -Infinity; K.forEach(function(v){ var t = v[0] * nx + v[1] * ny; a = Math.min(a, t); b = Math.max(b, t); }); return [a, b]; }
   function horsBoite(c, b){ return Math.hypot(Math.max(b[0] - c[0], 0, c[0] - b[2]), Math.max(b[1] - c[1], 0, c[1] - b[3])); }
-  /* pénétration de deux morceaux : r1 + r2 − D ; r moins la distance du centre à la boîte ; le moindre recouvrement de deux boîtes */
-  function penetre(f, g){
+  /* deux boîtes [x0, y0, x1, y1] disjointes (qui ne se touchent pas) */
+  function disjointes(a, b){ return a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1]; }
+  /* pénétration de deux morceaux : r1 + r2 − D ; r moins la distance du centre à la boîte ; le moindre recouvrement de deux boîtes.
+     m180 (question 11.4, option a) : dès qu'un des deux est un {p, r}, voie générale, chacun vu comme un cœur convexe élargi d'un rayon
+     (disque : son centre et r ; boîte : ses quatre coins et 0). Des cœurs à la distance d > 0, ou deux points : r1 + r2 − d. Des cœurs
+     qui se touchent ou se recouvrent : r1 + r2 plus leur moindre recouvrement, min(a1 − b0, b1 − a0), sur les normales des côtés des
+     deux cœurs (un segment en a une, un point aucune) : la profondeur exacte, comme r1 + r2 − D pour deux disques. bf et bg
+     (facultatifs) : les boîtes de f et de g (boiteMorceau), déjà calculées (BF ; M2 de la relecture de m180) */
+  function penetre(f, g, bf, bg){
+    if (f.p || g.p){
+      var A, B, d, m = Infinity;
+      bf = bf || boiteMorceau(f); bg = bg || boiteMorceau(g);
+      /* préfiltre : deux boîtes disjointes, deux morceaux disjoints (p < 0) ; −Infinity au lieu de la valeur ne change aucune paire, qui
+         demande p > 0,3 */
+      if (disjointes(bf, bg)) return -Infinity;
+      A = coeur(f); B = coeur(g); d = distCoeurs(A.K, B.K);
+      if (d > 0 || (A.K.length === 1 && B.K.length === 1)) return A.r + B.r - d;
+      [A.K, B.K].forEach(function(K){
+        if (K.length > 1) cotes(K).forEach(function(c){
+          var nx = c[1][1] - c[0][1], ny = c[0][0] - c[1][0], n = Math.hypot(nx, ny), pa, pb;
+          if (!n) return;
+          pa = projection(A.K, nx / n, ny / n); pb = projection(B.K, nx / n, ny / n);
+          m = Math.min(m, pa[1] - pb[0], pb[1] - pa[0]);
+        });
+      });
+      return A.r + B.r + (m < Infinity ? m : 0);
+    }
     if (f.c && g.c) return f.c[2] + g.c[2] - Math.hypot(f.c[0] - g.c[0], f.c[1] - g.c[1]);
     if (f.c) return f.c[2] - horsBoite(f.c, g.b);
     if (g.c) return g.c[2] - horsBoite(g.c, f.b);
     return Math.min(Math.min(f.b[2], g.b[2]) - Math.max(f.b[0], g.b[0]), Math.min(f.b[3], g.b[3]) - Math.max(f.b[1], g.b[1]));
   }
+  /* sortie du cadre de dessin : la plus grande avancée de la boîte d'un morceau au-delà d'un bord (m180 : boîte d'un {p, r} comprise) */
   function sortie(F){
     var d = -Infinity;
-    F.forEach(function(f){ var b = f.c ? [f.c[0] - f.c[2], f.c[1] - f.c[2], f.c[0] + f.c[2], f.c[1] + f.c[2]] : f.b; d = Math.max(d, RC[0] - b[0], b[2] - RC[2], RC[1] - b[1], b[3] - RC[3]); });
+    F.forEach(function(f){ var b = boiteMorceau(f); d = Math.max(d, RC[0] - b[0], b[2] - RC[2], RC[1] - b[1], b[3] - RC[3]); });
     return d;
   }
   function mobile(m){ return m.k === 'etiq' || m.k === 'tx' || m.k === 'bulle'; }
-  var M = rel.marques, Fm = M.map(function(m){
-    if (m.page !== 1 || (m.k === 'symb' && !(m.A.x >= RC[0] && m.A.x <= RC[2] && m.A.y >= RC[1] && m.A.y <= RC[3]))) return null;
-    var F = formes(m); return F.length ? F : null;
-  }), paires = [], coupes = [];
-  M.forEach(function(m, i){
-    if (!Fm[i]) return;
-    if (mobile(m)){ var d = sortie(Fm[i]); if (d > .3) coupes.push({i: i, d: d}); }
-    for (var j = i + 1; j < M.length; j++){
-      if (!Fm[j] || (!mobile(m) && !mobile(M[j]))) continue;
-      var p = -Infinity; Fm[i].forEach(function(f){ Fm[j].forEach(function(g){ p = Math.max(p, penetre(f, g)); }); });
-      if (p > .3) paires.push({a: i, b: j, p: p});
-    }
+  /* point dans le cadre de dessin, bords compris */
+  function dansRC(P){ return P.x >= RC[0] && P.x <= RC[2] && P.y >= RC[1] && P.y <= RC[3]; }
+  /* m178 (question 11.5, option a) : une étiquette ou une bulle posée d'office, le long d'un collecteur ou par « Espacer », près d'un
+     objet hors du cadre, que le cadre masque en entier (aucun morceau n'y entre de plus de 0,3 mm), est ignorée comme son objet. Une
+     marque placée à la main ('main') ou sans statut reste comptée. m179 (question 13, option a) : l'objet est hors du cadre quand
+     pdfPlan le dit (objHors vrai), et non plus quand l'ancre est au-delà du bord : l'ancre d'un tracé, le milieu de son plus long
+     segment, peut être dehors alors qu'il se voit en partie ; sa bulle ou son étiquette masquée par le cadre est alors comptée coupée,
+     comme avant m178. Une marque sans objHors (relevé d'avant m179) ou avec objHors faux reste comptée */
+  function ignoree(m, F){
+    return (m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur' || m.statut === 'ecart') && m.objHors === true
+      && F.every(function(f){ return penetre(f, {b: RC}) <= .3; });
+  }
+  /* m181 (A18) : forme comptée d'une marque, ses morceaux (formes), ou null : page 2 et suivantes, symbole dont le centre est hors du
+     cadre, marque sans morceau, marque ignorée (ignoree) ; x, y : une autre place de son centre (formes) */
+  function forme(m, x, y){
+    if (m.page !== 1 || (m.k === 'symb' && !dansRC(m.A))) return null;
+    var F = formes(m, x, y); if (!F.length) return null;
+    return ignoree(m, F) ? null : F;
+  }
+  /* m180 (M2 de sa relecture) : la boîte de chaque morceau (BF), calculée une fois, et celle de chaque marque (BM), qui réunit celles de
+     ses morceaux. Deux marques aux boîtes disjointes ne se pénètrent pas : chaque paire de leurs morceaux a des boîtes disjointes, donc
+     p < 0 (deux disques : D > r1 + r2 ; un disque et une boîte : le centre à plus de r de la boîte ; deux boîtes : un recouvrement
+     négatif ; un {p, r} : le préfiltre de penetre). Sauter la paire ne change rien, une paire demandant p > 0,3 ; m181 (A18) : l'état
+     d'une marque, {m, F, BF, BM} : sa forme comptée (forme ; x, y : à une autre place), ces boîtes BF et BM */
+  function etat(m, x, y){
+    var F = forme(m, x, y), BF = F && F.map(boiteMorceau);
+    return {m: m, F: F, BF: BF, BM: BF && BF.reduce(function(b, q){ return [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; }, [Infinity, Infinity, -Infinity, -Infinity])};
+  }
+  /* m181 (A18) : règle des paires, pour les états a et b de deux marques (dans l'ordre de leurs indices) : leur pénétration p (mm) si elle
+     compte (deux formes, au moins une marque mobile, boîtes non disjointes, p > 0,3 mm), sinon null */
+  function paire(a, b){
+    if (!a.F || !b.F || (!mobile(a.m) && !mobile(b.m)) || disjointes(a.BM, b.BM)) return null;
+    var p = -Infinity; a.F.forEach(function(f, u){ b.F.forEach(function(g, v){ p = Math.max(p, penetre(f, g, a.BF[u], b.BF[v])); }); });
+    return p > .3 ? p : null;
+  }
+  /* m181 (A18) : règle des coupes, pour l'état a d'une marque : sa sortie du cadre d (mm) si elle compte (une forme, une marque mobile,
+     d > 0,3 mm), sinon null */
+  function coupe(a){
+    if (!a.F || !mobile(a.m)) return null;
+    var d = sortie(a.F); return d > .3 ? d : null;
+  }
+  return {RC: RC, etat: etat, paire: paire, coupe: coupe};
+}
+/* chevauchementsPlan (m167 ; décrit avant moteurChev) : les états des marques à leur place, puis, dans l'ordre des indices, la coupe de
+   chaque marque et ses paires avec les suivantes */
+function chevauchementsPlan(rel){
+  var X = moteurChev(rel), E = rel.marques.map(function(m){ return X.etat(m); }), paires = [], coupes = [];
+  E.forEach(function(a, i){
+    if (!a.F) return;
+    var d = X.coupe(a); if (d !== null) coupes.push({i: i, d: d});
+    for (var j = i + 1; j < E.length; j++){ var p = X.paire(a, E[j]); if (p !== null) paires.push({a: i, b: j, p: p}); }
   });
-  return {paires: paires, coupes: coupes, cadre: RC, formes: Fm};
+  return {paires: paires, coupes: coupes, cadre: X.RC, formes: E.map(function(a){ return a.F; })};
+}
+/* m181 (A18 ; P3 de l'aperçu) : « Espacer ». DIR16 : les 16 directions des places autour d'une ancre, u_k = (cos θ, −sin θ), θ = k × 22,5°
+   (k = 0 : vers la droite de la page ; k = 4 : vers le haut), écrites en dur pour des places identiques d'une machine à l'autre */
+var DIR16 = [[1, 0], [0.9238795325112867, -0.3826834323650898], [0.7071067811865476, -0.7071067811865476], [0.3826834323650898, -0.9238795325112867],
+  [0, -1], [-0.3826834323650898, -0.9238795325112867], [-0.7071067811865476, -0.7071067811865476], [-0.9238795325112867, -0.3826834323650898],
+  [-1, 0], [-0.9238795325112867, 0.3826834323650898], [-0.7071067811865476, 0.7071067811865476], [-0.3826834323650898, 0.9238795325112867],
+  [0, 1], [0.3826834323650898, 0.9238795325112867], [0.7071067811865476, 0.7071067811865476], [0.9238795325112867, 0.3826834323650898]];
+/* candidat d'« Espacer » (A18, 1) : une marque de la page 1, étiquette de statut office, collecteur ou ecart, ou bulle de statut office ou
+   ecart (une bulle stockée sans ecart a le statut main) ; jamais un texte libre, un symbole, une marque fixe ni une marque sans statut */
+function candidatEspacer(m){
+  if (!m || m.page !== 1) return false;
+  if (m.k === 'etiq') return m.statut === 'office' || m.statut === 'collecteur' || m.statut === 'ecart';
+  return m.k === 'bulle' && (m.statut === 'office' || m.statut === 'ecart');
+}
+/* places essayées pour la marque M d'« Espacer » (A18, 3), son centre actuel en (cx, cy), sur le plan à l'échelle Ech, dans un ordre fixe :
+   chaque centre est ramené dans le cadre et hors des zones réservées (dansCadrePage, comme placeLachee ; boîte d'une bulle : 2 r + 0,6) ;
+   une place à 0,01 mm près, en x et en y, de la place actuelle ou d'une place déjà gardée est ôtée. Étiquette d'un point (R) : autour de
+   l'ancre, à 1,1, 4, 8 puis 12 mm du symbole, dans les 16 directions (DIR16) ; étiquette d'un tracé (appui) : le long de l'appui, à des
+   fractions fixes, d'un côté puis de l'autre, à 1,4, 4 puis 7 mm (la formule du collecteur de pdfPlan) ; bulle : autour de l'ancre, à
+   R + r × f. Une étiquette sans R ni appui (relevé d'avant m181), ou d'appui nul : aucune place */
+function placesMarque(M, cx, cy, Ech){
+  var m = Ech / 1000, F = cadrePlan(), reserve = zonesReservees(F, barreEchelle(m) / m), out = [], bulle = M.k === 'bulle';
+  var w = bulle ? 2 * M.r + .6 : M.w, h = bulle ? 2 * M.r + .6 : M.h;
+  function poser(x, y){
+    var q = dansCadrePage(F, reserve, x, y, w, h), i;
+    if (Math.abs(q.x - cx) <= .01 && Math.abs(q.y - cy) <= .01) return;
+    for (i = 0; i < out.length; i++) if (Math.abs(q.x - out[i].x) <= .01 && Math.abs(q.y - out[i].y) <= .01) return;
+    out.push({x: q.x, y: q.y});
+  }
+  if (bulle) [1.15, 2.1, 3.1, 4.5, 6].forEach(function(f){ DIR16.forEach(function(u){ var d = M.R + M.r * f; poser(M.A.x + u[0] * d, M.A.y + u[1] * d); }); });
+  else if (M.k === 'etiq' && typeof M.R === 'number') [1.1, 4, 8, 12].forEach(function(d){ DIR16.forEach(function(u){
+    var e = M.R + d + Math.abs(u[0]) * w / 2 + Math.abs(u[1]) * h / 2; poser(M.A.x + u[0] * e, M.A.y + u[1] * e);
+  }); });
+  else if (M.k === 'etiq' && M.appui){
+    var a = M.appui, dx = a.x1 - a.x0, dy = a.y1 - a.y0, L = Math.hypot(dx, dy);
+    if (L >= 1e-9){
+      var ux = dx / L, uy = dy / L;
+      [.5, .35, .65, .2, .8, .1, .9].forEach(function(f){ [1, -1].forEach(function(sd){ [1.4, 4, 7].forEach(function(ec){
+        var px = a.x0 + f * dx, py = a.y0 + f * dy, nx = -uy * sd, ny = ux * sd, eT = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
+        poser(px + nx * (ec + eT), py + ny * (ec + eT));
+      }); }); });
+    }
+  }
+  return out;
+}
+/* places de la marque i du relevé rel pour « Espacer » (placesMarque, à sa place du relevé), sur le plan à l'échelle Ech : [{x, y}] */
+function placesEspacer(rel, i, Ech){ var M = rel.marques[i]; return M ? placesMarque(M, M.cx, M.cy, Ech) : []; }
+/* c d'une marque pour « Espacer » (A18, 2) : X, le moteur (moteurChev) ; E, les états du modèle ; a, l'état de la marque i à la place
+   essayée (E[i] : à sa place). 0 si elle y est ignorée ou sans forme ; sinon le nombre de marques j ≠ i avec qui elle fait une paire (la
+   règle des paires, appelée dans l'ordre des indices), plus 1 si le cadre la coupe (la règle des coupes) */
+function cMarque(X, E, i, a){
+  if (!a.F) return 0;
+  var c = X.coupe(a) !== null ? 1 : 0;
+  for (var j = 0; j < E.length; j++) if (j !== i && (j < i ? X.paire(E[j], a) : X.paire(a, E[j])) !== null) c++;
+  return c;
+}
+/* c de la marque i du relevé rel (cMarque), à sa place ou, avec x et y, son centre en (x, y), les autres marques à leur place */
+function cEspacer(rel, i, x, y){
+  var X = moteurChev(rel), E = rel.marques.map(function(m){ return X.etat(m); });
+  return cMarque(X, E, i, x === undefined ? E[i] : X.etat(rel.marques[i], x, y));
+}
+/* « Espacer » (m181 ; A18), sans DOM ni écriture, déterministe : rel, un relevé (celui de l'aperçu, qui n'est pas modifié) ; Ech, l'échelle
+   de son plan. Modèle : les états des marques (moteurChev, comme chevauchementsPlan) ; T, le nombre de ses paires et de ses coupes ; T0,
+   celui du départ. Par passes : les candidats (candidatEspacer) de c > 0, du plus grand c au plus petit, puis dans l'ordre de lecture
+   (Math.round(cy × 10), puis Math.round(cx × 10)), puis par clé ; au tour de chacun, c est recalculé (un autre a pu bouger) : 0, il reste ;
+   sinon il va à celle de ses places (placesMarque) de plus petit c, s'il est plus petit que le sien, et, parmi elles, de plus petite note
+   (5 par segment de rel.segs que sa boîte y touche, plus la distance à son centre actuel ; à égalité, la première) : T baisse alors d'au
+   moins 1. Ce qui ne chevauche rien et n'est pas coupé à son tour ne bouge pas. Une passe sans déplacement arrête ; garde : T0 + 1 passes
+   (borne vrai si elle coupe une passe qui a bougé). Rend {T0, T, N, K (paires et coupes finales), deplaces: [{i, k, id, cle (bulle ;
+   null pour une étiquette), cx, cy}] (une entrée par marque, à sa place finale, dans l'ordre de son premier déplacement), passes (la
+   dernière, immobile, comprise), borne, enCause (un problème du départ touche un candidat), totaux (T0, puis T après chaque déplacement)} */
+function espacerPlan(rel, Ech){
+  var X = moteurChev(rel), Mq = rel.marques, E = Mq.map(function(m){ return X.etat(m); }), segs = rel.segs || [];
+  var cur = Mq.map(function(m){ return {x: m.cx, y: m.cy}; }), deplaces = [], rang = {}, passes = 0, borne = false;
+  function compte(){
+    var N = 0, K = 0;
+    E.forEach(function(a, i){
+      if (!a.F) return;
+      if (X.coupe(a) !== null) K++;
+      for (var j = i + 1; j < E.length; j++) if (X.paire(a, E[j]) !== null) N++;
+    });
+    return {N: N, K: K};
+  }
+  function cle(i){ var m = Mq[i]; return m.k + ':' + (m.k === 'bulle' ? m.cle : m.id); }
+  var fin = compte(), T0 = fin.N + fin.K, totaux = [T0];
+  /* un problème touche un candidat si et seulement si ce candidat a c > 0 */
+  var enCause = Mq.some(function(m, i){ return candidatEspacer(m) && cMarque(X, E, i, E[i]) > 0; });
+  function passe(){
+    var L = [], bouge = false;
+    Mq.forEach(function(m, i){
+      if (!candidatEspacer(m)) return;
+      var c = cMarque(X, E, i, E[i]);
+      if (c > 0) L.push({i: i, c: c, y: Math.round(cur[i].y * 10), x: Math.round(cur[i].x * 10), k: cle(i)});
+    });
+    L.sort(function(p, q){ return q.c - p.c || p.y - q.y || p.x - q.x || (p.k < q.k ? -1 : p.k > q.k ? 1 : 0); });
+    L.forEach(function(t){
+      var i = t.i, M = Mq[i], c = cMarque(X, E, i, E[i]), best = null;
+      if (!c) return;
+      placesMarque(M, cur[i].x, cur[i].y, Ech).forEach(function(p){
+        var a = X.etat(M, p.x, p.y), cp = cMarque(X, E, i, a);
+        if (best && cp > best.c) return;
+        var b = M.k === 'bulle' ? [p.x - M.r, p.y - M.r, p.x + M.r, p.y + M.r] : [p.x - M.w / 2, p.y - M.h / 2, p.x + M.w / 2, p.y + M.h / 2];
+        var note = 5 * segs.filter(function(s){ return segBoite(s, b); }).length + Math.hypot(p.x - cur[i].x, p.y - cur[i].y);
+        if (!best || cp < best.c || note < best.note) best = {c: cp, note: note, x: p.x, y: p.y, a: a};
+      });
+      if (!best || best.c >= c) return;
+      cur[i] = {x: best.x, y: best.y}; E[i] = best.a; bouge = true;
+      if (rang[i] === undefined){ rang[i] = deplaces.length; deplaces.push({i: i, k: M.k, id: M.id, cle: M.k === 'bulle' ? M.cle : null, cx: best.x, cy: best.y}); }
+      else { deplaces[rang[i]].cx = best.x; deplaces[rang[i]].cy = best.y; }
+      fin = compte(); totaux.push(fin.N + fin.K);
+    });
+    return bouge;
+  }
+  for (;;){
+    passes++;
+    if (!passe()) break;
+    if (passes >= T0 + 1){ borne = true; break; }
+  }
+  return {T0: T0, T: fin.N + fin.K, N: fin.N, K: fin.K, deplaces: deplaces, passes: passes, borne: borne, enCause: enCause, totaux: totaux};
+}
+/* écritures d'« Espacer » (m181 ; A18, 7) dans le dossier doc, sur le plan mode ('edl' ou 'avp'), d'après le relevé rel de ce plan, à
+   l'échelle Ech, et le résultat res d'espacerPlan : chaque déplacé à sa place nouvelle, statut ecart (ecrirePos, qui gèle d'abord
+   l'avant-projet sur l'état des lieux d'un dossier à projet ; sur l'avant-projet, l'étiquette d'un élément « Projet » y prend une valeur
+   propre, placeEspacer, et l'état des lieux ne bouge pas). Puis le gel : relever(doc) rend un nouveau relevé du même plan ; une
+   étiquette ou une bulle posée d'office (statut office ou collecteur) que ce rendu met à plus de 1e-3 mm de sa place du modèle (ses
+   voisines stockées ont changé : obstaclesPlan, placerBulles, collecteurs) y est figée (ecart, avec l'ancre du relevé) ; on recommence
+   jusqu'à l'égalité, au plus (nombre de marques du modèle + 1) relevés. Modèle : les étiquettes, textes et bulles de la page 1 de rel,
+   par clé (k + ':' + cle ou id), à leur place, les déplacés à leur place nouvelle. Toute autre différence (marque manquante ou en trop,
+   marque main, ecart ou texte qui bouge, écriture refusée) est une erreur notée. Rend {figes: [clés, dans l'ordre du gel], tours (les
+   relevés faits), egal (le dernier relevé est le modèle, sans erreur), erreurs} */
+function appliquerEspacer(doc, mode, rel, Ech, res, relever){
+  var m = Ech / 1000, figes = [], erreurs = [], refus = {}, tours = 0, egal = false, mod = {}, cles = [], fin = [];
+  function cleM(q){ return q.k + ':' + (q.k === 'bulle' ? q.cle : q.id); }
+  function vue(q){ return q.page === 1 && (q.k === 'etiq' || q.k === 'tx' || q.k === 'bulle'); }
+  rel.marques.forEach(function(q){ if (!vue(q)) return; var c = cleM(q); if (!(c in mod)) cles.push(c); mod[c] = {x: q.cx, y: q.cy}; });
+  res.deplaces.forEach(function(d){ mod[cleM(rel.marques[d.i])] = {x: d.cx, y: d.cy}; });
+  function ecrire(q, x, y){
+    var c = cleM(q), ok = ecrirePos(doc, mode, q.k === 'bulle' ? 'bulle' : 'lab', q.k === 'bulle' ? q.cle : q.id, {dx: (x - q.A.x) * m, dy: (q.A.y - y) * m, E: Ech, ecart: true});
+    if (!ok){ refus[c] = true; erreurs.push('écriture refusée : ' + c); }
+    return ok;
+  }
+  res.deplaces.forEach(function(d){ ecrire(rel.marques[d.i], d.cx, d.cy); });
+  while (tours < cles.length + 1){
+    var r = relever(doc), R = {}, gel = [];
+    tours++; fin = [];
+    r.marques.forEach(function(q){ if (!vue(q)) return; var c = cleM(q); if (!(c in mod)) fin.push('en trop : ' + c); else R[c] = q; });
+    cles.forEach(function(c){
+      var q = R[c], p = mod[c];
+      if (!q){ fin.push('manquante : ' + c); return; }
+      if (Math.hypot(q.cx - p.x, q.cy - p.y) <= 1e-3) return;
+      if (q.k !== 'tx' && (q.statut === 'office' || q.statut === 'collecteur') && !refus[c]) gel.push(q);
+      else fin.push((q.k === 'tx' ? 'texte' : q.statut) + ' qui bouge : ' + c);
+    });
+    if (!gel.length){ egal = !fin.length && !erreurs.length; break; }
+    gel.forEach(function(q){ var c = cleM(q); if (ecrire(q, mod[c].x, mod[c].y) && figes.indexOf(c) < 0) figes.push(c); });
+  }
+  return {figes: figes, tours: tours, egal: egal, erreurs: erreurs.concat(fin)};
+}
+/* toast d'« Espacer » (m181 ; A18, 8), d'après le résultat res d'espacerPlan */
+function messageEspacer(res){
+  var n = res.deplaces.length, N = res.N, K = res.K, p = [];
+  if (n > 0){
+    var t = n === 1 ? '1 élément espacé' : n + ' éléments espacés';
+    if (N + K === 0) return t + '.';
+    if (N) p.push(N === 1 ? '1 chevauchement' : N + ' chevauchements');
+    if (K) p.push(K === 1 ? '1 coupé par le cadre' : K + ' coupés par le cadre');
+    return t + ' ; ' + (N + K === 1 ? 'reste ' : 'restent ') + p.join(' · ') + (N === 0 && K === 1 ? ' : glissez-le du doigt.' : ' : glissez-les du doigt.');
+  }
+  if (res.T0 > 0) return res.enCause ? 'Aucune place ne réduit ces chevauchements : glissez-les du doigt.'
+    : 'Ces chevauchements ne touchent que des éléments placés à la main ou des textes : glissez-les du doigt.';
+  return 'Aucun chevauchement à espacer.';
 }
 /* Coin de la feuille de l'aperçu (m173 ; A7, A8 ; M5 de la relecture de m172), sans DOM : placerFeuille s'en sert. b : la boîte de
    l'élément {x0, y0, x1, y1} (px, dans le repère de la zone) ; w, h : la taille de la zone ; fw, fh : celle de la feuille ; gauche0 : le
@@ -10217,6 +11759,7 @@ function placeFeuille(b, w, h, fw, fh, gauche0, lim){
   return {gauche: C[k].gauche, bas: C[k].bas, dx: 0, dy: 0};
 }
 VC.releveurPdf = releveurPdf; VC.rejouerPage = rejouerPage; VC.chevauchementsPlan = chevauchementsPlan; VC.placeFeuille = placeFeuille;
+VC.espacerPlan = espacerPlan; VC.placesEspacer = placesEspacer; VC.cEspacer = cEspacer; VC.appliquerEspacer = appliquerEspacer; VC.messageEspacer = messageEspacer;
 
 /* ---------- DXF R12 pour la DAO : coordonnées du fond, calques VEDE-*, symboles en blocs à l'échelle du plan ---------- */
 var CP1252 = {0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E,
@@ -10336,7 +11879,9 @@ function ecrireDxf(doc, an, liste){
       g(0, 'TEXT'); g(8, cal); if (col != null) g(62, col); g(10, X(px)); g(20, Y(py)); g(30, '0.0'); g(40, f(h / u)); g(1, dxfTxtSortie(l)); if (ang) g(50, f(ang)); g(72, 1); g(73, 2); g(11, X(px)); g(21, Y(py)); g(31, '0.0');
     });
   }
-  var parLigne = {}; an.pieces.forEach(function(p){ (parLigne[p.l.id] = parLigne[p.l.id] || []).push(p); });
+  var parLigne = piecesParTrace(an);
+  /* m188 (S34) : le SOLID d'une pièce du tracé virtuel d'une chaîne de coupe est émis avec la dernière partie qui la porte */
+  var derniereD = derniersMorceaux(doc.el.filter(function(e){ return e.k === 'ln' && e.v.length >= 2 && (e.p.st || 'existant') !== 'projet'; }), an, parLigne);
   doc.el.forEach(function(e){
     if (e.k !== 'ln' || e.v.length < 2) return;
     var P = lignePts(e, idx), st = e.p.st || 'existant';
@@ -10354,16 +11899,20 @@ function ecrireDxf(doc, an, liste){
     /* drain (m121) : sur VEDE-DRAINS, chaque pièce de la couleur de son réseau, avec ses dents ; le statut prime (projet, à supprimer).
        Peigne du tracé entier : une dent de 0,4 m par mètre, à droite (collecte) ou des deux côtés (infiltration), aux mêmes places qu'à
        l'écran (et qu'au PDF jusqu'au 1/500) */
-    var drain = drainDe(e), dents = drain ? dentsPeigne(P, 1, .4, drain === 'infiltration', false) : [];
+    /* m188 (S34) : une polyligne par partie, à l'aci de son morceau ; dents et flèches sur le tracé virtuel (Pv) d'une partie, sur ses sommets
+       d'avant la coupe (rangsAvant) ; type de ligne
+       présumé selon les tirets de l'écran (statutTirets) */
+    var pc = st !== 'projet' ? placeChaine(e, an) : null, Pv = pc ? lignePts(an.lignes[pc.ref], idx) : P, stT = statutTirets(e, an);
+    var rg = pc ? rangsAvant(pc.ref, idx, an) : null, drain = drainDe(e), dents = drain ? peigneVirtuel(Pv, rg, 1, .4, drain === 'infiltration', false) : [];
     if (st === 'projet'){ poly(P, 'VEDE-PROJET', {lt: 'VEDE_PROJET'}); dentsDxf(dents, 'VEDE-PROJET', null, 'CONTINUOUS'); return; }
-    var ms = (parLigne[e.id] || []).map(function(p){ return {pts: P.slice(p.i0, p.i1 + 1), res: resMorceau(p, an), p: p}; });
+    var ms = morceauxDe(e, an, parLigne).map(function(mc){ return {pts: P.slice(mc.i0, mc.i1 + 1), res: resMorceau(mc.q, an), p: mc.q, mc: mc}; });
     if (!ms.length) ms = [{pts: P, res: resLigne(e, an)}];
     ms.forEach(function(mc){
       var cal = st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : drain ? 'VEDE-DRAINS' : calRes(mc.res), aci = (RES[mc.res] || RES.INC).aci;
-      poly(mc.pts, cal, {lt: st === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain ? aci : null});
-      if (mc.pts.length >= 2) dentsDxf(dentsPiece(dents, mc.p), cal, aci);
-      if (mc.p && an.sensPiece[mc.p.id]){
-        var mi = milieuChemin(mc.pts), sg = an.sensPiece[mc.p.id];
+      poly(mc.pts, cal, {lt: stT === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain ? aci : null});
+      if (mc.pts.length >= 2) dentsDxf(dentsPiece(dents, plageDents(mc, pc)), cal, aci);
+      if (mc.p && an.sensPiece[mc.p.id] && (!pc || derniereD[mc.p.id] === e.id)){
+        var mi = milieuChemin(pc ? ptsPiece(Pv, rg, mc.p) : mc.pts), sg = an.sensPiece[mc.p.id];
         if (mi && mi.L > 1.5 * m * 4){ var ux = mi.ux * sg, uy = mi.uy * sg, s = 1.3 * m;
           g(0, 'SOLID'); g(8, 'VEDE-ECOULEMENT'); g(62, (RES[mc.res] || RES.INC).aci);
           var A = [mi.x + ux * s, mi.y + uy * s], B = [mi.x - ux * s - uy * s * .7, mi.y - uy * s + ux * s * .7], C = [mi.x - ux * s + uy * s * .7, mi.y - uy * s - ux * s * .7];
@@ -10385,14 +11934,14 @@ function ecrireDxf(doc, an, liste){
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
     if (!txt || (!libre && e.lab && e.lab.off)) return;
     /* écart d'un texte libre depuis son point (e.decal : le DXF est l'état des lieux ; positions propres de l'avant-projet, m169) */
-    var a = ancre(e, idx), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), Ech) : decalLab(e.lab || placerEtiquette(doc, an, e, Ech, idx) || {dx: 0, dy: 0}, Ech), d = depuisPlan(lab.dx, lab.dy, rot);
+    var a = ancreDe(e, idx, an), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), Ech) : decalLab(e.lab || placerEtiquette(doc, an, e, Ech, idx) || {dx: 0, dy: 0}, Ech), d = depuisPlan(lab.dx, lab.dy, rot);
     var r = couleurTexte(e, an), col = libre ? 7 : (RES[r] || RES.INC).aci;
     texte(txt, a.x + d.x, a.y + d.y, (libre ? (num(e.taille) || 2.5) : TAILLE_ETIQ) * .72 * m, libre ? 'VEDE-ANNOTATIONS' : 'VEDE-ETIQUETTES', col, rotDeg);
   });
   var posB = placerBulles(doc, an, liste, Ech, idx);
   liste.forEach(function(a){
     if (!a.num || !a.objId || !idx[a.objId]) return;
-    var ob = idx[a.objId], P0 = ancreBulle(ob, idx), d = posB[a.cle] || bulleDefaut(ob, Ech), w = depuisPlan(d.dx, d.dy, rot), cx = P0.x + w.x, cy = P0.y + w.y, r = TAILLE_BULLE * m;
+    var ob = idx[a.objId], P0 = ancreBulle(ob, idx, an), d = posB[a.cle] || bulleDefaut(ob, Ech), w = depuisPlan(d.dx, d.dy, rot), cx = P0.x + w.x, cy = P0.y + w.y, r = TAILLE_BULLE * m;
     g(0, 'CIRCLE'); g(8, 'VEDE-ANOMALIES'); g(10, X(cx)); g(20, Y(cy)); g(30, '0.0'); g(40, f(r / u));
     var dd = Math.hypot(cx - P0.x, cy - P0.y), R = (ob.k === 'pt' ? rayonSymbole(ob.t) : 1) * m;
     if (dd > R + r){ g(0, 'LINE'); g(8, 'VEDE-ANOMALIES'); g(10, X(P0.x + (cx - P0.x) / dd * R)); g(20, Y(P0.y + (cy - P0.y) / dd * R)); g(30, '0.0'); g(11, X(cx - (cx - P0.x) / dd * r)); g(21, Y(cy - (cy - P0.y) / dd * r)); g(31, '0.0'); }

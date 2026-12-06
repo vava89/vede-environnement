@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.4)
+VÉDÉ Terrain, version installable hors connexion (v1.7.5)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -58,8 +58,25 @@ CROQUIS DE TERRAIN (facultatif)
   « Puits » y est non conforme.
 - Dans un dossier : « Commencer le croquis ». Choisissez le fond de plan :
   un plan cadastral DXF déjà chargé dans l'étude, un DXF de la tablette
-  (cadastre.gouv.fr), ou aucun pour l'instant. Le fond reste sur la
-  tablette et sert à tous les dossiers de l'étude.
+  (cadastre.gouv.fr), ou aucun pour l'instant. Le fond de l'étude qui
+  contient la parcelle du dossier passe en tête de la liste, avec la
+  mention « contient la parcelle AB 106 ». Le fond reste sur la
+  tablette et sert à tous les dossiers de l'étude. À la première
+  ouverture, le plan se centre sur la parcelle du dossier (référence
+  cadastrale du constat, sinon du tableau), quand son numéro figure sur
+  le fond. Un croquis commencé sans fond est posé sur cette parcelle
+  quand on charge le fond (sinon au centre du plan), avec un message.
+  Quand le dossier a une référence cadastrale, le panneau Fond
+  la rappelle avec l'adresse ; si elle se lit, sa puce « Aller au dossier »
+  cadre le plan sur la parcelle, même dans un croquis commencé. Le panneau
+  compte aussi les textes reconnus du fond. Sur un croquis vide où la
+  parcelle est trouvée à un seul endroit, Ajuster va à la parcelle, puis
+  à tout le plan. « Chercher sur le plan » lit aussi une référence
+  cadastrale (« AB 0104 »). Quand un panneau est ouvert, ces cadrages
+  se font sur la partie du plan qu'il ne cache pas : parcelle du
+  dossier, Ajuster, « Chercher sur le plan », et la barre « Où est la
+  parcelle … ? », qui paraît quand la parcelle figure à plusieurs
+  endroits du fond.
 - On pose les équipements (WC, évier, descentes…), les regards, la boîte
   de branchement et les collecteurs, puis on les relie par des tronçons.
   L'application en déduit où chaque eau se rejette. Un rejet dans un
@@ -492,9 +509,18 @@ CROQUIS DE TERRAIN (facultatif)
   (« Conclusion du constat »). Pour un constat signé, c'est celle qu'il
   atteste, choisie ou proposée au moment de la signature, même si le
   dessin change ensuite. Sinon, le plan imprime celle que le dessin
-  propose. « Aperçu du plan », premier bouton de Sorties, montre la
-  page 1 du PDF à l'échelle du livrable, compte et entoure d'orange les
-  étiquettes, textes et bulles qui se chevauchent ou que le cadre coupe,
+  propose. Le plan d'avant-projet montre le projet sans les éléments
+  « À supprimer » : ni tracé, ni symbole, ni étiquette. Ils ne comptent
+  plus pour son échelle automatique. Un raccord posé d'office disparaît
+  aussi quand il ne relie plus deux tracés gardés (un tuyau gardé et un
+  tuyau retiré, ou un piquage retiré sur le collecteur) ; un raccord
+  posé à la main, quand tous ses tracés sont retirés.
+  Une préconisation sur un ouvrage retiré y garde sa bulle numérotée,
+  seule, à l'emplacement de l'ouvrage. L'écran du croquis, la page 2 du
+  plan PDF, le DXF et le plan de l'état des lieux gardent ces éléments.
+  « Aperçu du plan », premier bouton de Sorties, montre la page 1 du PDF
+  à l'échelle du livrable, compte et entoure d'orange les étiquettes,
+  textes et bulles qui se chevauchent ou que le cadre coupe,
   et passe de l'un à l'autre, de haut en bas. On y glisse, au doigt ou à
   la souris, une étiquette, une bulle ou un texte : le PDF de ce plan
   l'imprime là où on l'a lâché (ramené dans le cadre). « Annuler » et
@@ -714,3 +740,9 @@ MISE À JOUR DE L'APPLICATION
   travaux, le dessin ne fait plus apparaître d'anomalie de
   raccordement. » quand rien d'autre ne reste) ; une tablette à jour
   l'y liste « À arbitrer après travaux ».
+- Mettez aussi à jour toutes les tablettes avant d'imprimer ou
+  d'exporter le plan d'avant-projet d'un dossier qui a des éléments
+  « À supprimer ». Une tablette restée en v1.7.4, ou plus ancienne, les
+  y imprime encore, barrés, avec la mention « à supprimer » dans leur
+  étiquette, et les compte pour son échelle automatique. Le dossier ne
+  change pas d'une version à l'autre : seul le plan imprimé diffère.
