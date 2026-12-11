@@ -55,7 +55,8 @@ CROQUIS DE TERRAIN (facultatif)
   a sa ligne « Boîte à l'intérieur ou à l'extérieur de la propriété »
   (sans croquis, vide d'office ; voir plus bas), et le tableau des
   installations a sa colonne « Puits » : une ligne mise à la main sur
-  « Puits » y est non conforme.
+  « Puits » y est non conforme ; décoché, celle que le croquis y avait
+  mise l'est aussi (voir plus bas).
 - Dans un dossier : « Commencer le croquis ». Choisissez le fond de plan :
   un plan cadastral DXF déjà chargé dans l'étude, un DXF de la tablette
   (cadastre.gouv.fr), ou aucun pour l'instant. Le fond de l'étude qui
@@ -90,9 +91,10 @@ CROQUIS DE TERRAIN (facultatif)
   usées comme pour les eaux pluviales. Une ligne d'eaux pluviales que
   le croquis y met suit son anomalie (écartée : conforme ; retenue :
   non conforme, ou conforme si le dossier en fait une réserve ;
-  à arbitrer : conformité laissée vide ; croquis désactivé, seule
-  compte l'anomalie du dossier) ; une ligne mise à la main sur
-  « Puits » est non conforme ; une ligne d'eaux usées l'est
+  à arbitrer : conformité laissée vide) ; croquis désactivé ou absent,
+  elle est non conforme, quelle que soit la décision prise sur son
+  anomalie (un constat déjà signé ne change pas) ; une ligne mise à la
+  main sur « Puits » est non conforme ; une ligne d'eaux usées l'est
   toujours, avec la préconisation « Suppression de(s) rejet(s) EU en
   milieu naturel ». Une ligne dont certains équipements vont dans un puits
   et d'autres vers un rejet que le constat met en « Milieu naturel » prend
@@ -809,3 +811,11 @@ MISE À JOUR DE L'APPLICATION
   n'y modifiez pas un tuyau coupé. Elle dessine aussi en tirets la
   partie « À supprimer » d'un tuyau présumé coupé, à l'écran, au plan
   PDF et au DXF.
+- Une tablette restée en v1.7.2, v1.7.3, v1.7.4 ou v1.7.5, croquis
+  désactivé ou absent, juge encore conforme une ligne d'eaux pluviales
+  que le croquis a mise sur « Puits » quand son anomalie est écartée, à
+  arbitrer, ou une réserve du dossier : n'y signez pas un tel constat.
+  Un constat signé ainsi sur une tablette à jour peut y paraître changé
+  depuis la signature (installations ou anomalies, parfois aussi
+  conclusion) : il est intact. N'y touchez pas « Modifier », qui efface
+  les signatures : mettez d'abord la tablette à jour.

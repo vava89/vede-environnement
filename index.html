@@ -1958,12 +1958,12 @@ function rowActive(r){ var n = String(r.nb == null ? '' : r.nb).trim(); return n
    Puits (PUITS, m150, décision D18) : « non » d'office, en EU comme en EP, croquis activé, désactivé ou absent ; une ligne mise à la main
    sur « Puits » n'est jamais conforme. Seule une ligne EP dont le croquis a posé « Puits » (valeur non retouchée, c.croqAuto) suit son
    anomalie « rejet des EP dans un puits », comme le milieu naturel en m120 : écartée, « oui » ; retenue, « non », ou « oui » si le dossier
-   en fait une réserve ; à arbitrer, ni l'un ni l'autre (constatEval). Croquis désactivé ou absent, l'arbitrage du croquis n'est pas lu
-   (vcArbitrage rend null), comme pour toute autre ligne : seule l'anomalie du dossier compte alors. c : le constat de la ligne (lu, jamais
+   en fait une réserve ; à arbitrer, ni l'un ni l'autre (constatEval) ; cela, seulement quand l'arbitrage du croquis est lu
+   (puitsCroquisLu, m193) : croquis désactivé ou absent, elle est « non », comme mise à la main. c : le constat de la ligne (lu, jamais
    modifié) */
 function raccOk(r, c){
   if (!r.raccord) return null;
-  if (r.raccord === 'PUITS') return r.groupe === 'EP' && puitsDuCroquis(r, c);
+  if (r.raccord === 'PUITS') return r.groupe === 'EP' && puitsDuCroquis(r, c) && puitsCroquisLu(r, c);
   if (r.groupe === 'EU') return /^(EU|UN)_/.test(r.raccord); return /^(EP|UN)_|^GARG$|^MILIEU$/.test(r.raccord);
 }
 /* raccordement « Puits » posé par le croquis et non retouché : la dernière valeur posée (c.croqAuto.rows, forme vérifiée sans rien modifier) */
@@ -1971,6 +1971,16 @@ function puitsDuCroquis(r, c){
   var P = c && c.croqAuto, R = P && typeof P === 'object' && !Array.isArray(P) ? P.rows : null;
   var a = R && typeof R === 'object' && !Array.isArray(R) && Object.prototype.hasOwnProperty.call(R, r.id) ? R[r.id] : null;
   return !!(a && typeof a === 'object' && !Array.isArray(a) && a.raccord === 'PUITS' && r.raccord === 'PUITS');
+}
+/* m193 (réponse 3 b du 8 déc. 2026 ; M2 et M6 de la relecture de m150) : l'exception du croquis pour une ligne EP qu'il a posée sur « Puits »
+   ne vaut que si son arbitrage est lu. Constat non signé : croquis activé et prêt (vcPret) ; désactivé ou absent, vcArbitrage rend null et
+   la ligne est « non », quel que soit l'arbitrage enregistré dans Contrôles (la règle du puits l'emporte). Constat signé : ce que la
+   signature a vu (c.fige.puitsSansCroquis, les lignes jugées sans le croquis), pour qu'il ne paraisse pas changé quand le croquis est
+   activé, désactivé ou absent ; signé sans elles (avant m193, ou croquis prêt), l'exception vaut, comme depuis m150 */
+function puitsCroquisLu(r, c){
+  if (!(c && c.signeLe)) return vcPret();
+  var L = c.fige && c.fige.puitsSansCroquis;
+  return !(Array.isArray(L) && L.indexOf(r.id) >= 0);
 }
 /* Règles du Département : toute anomalie est une non-conformité, sauf le tampon béton en EP (simple réserve) ; le choix fait sur l'anomalie prime */
 var NC_MOTIFS = /non visitable|invisitable|non accessible|inaccessible|absen|sans cunette|pas de cunette|cass|fissur|obstru|bouch|encombr|racine|retention|effondr|fuyard|fuite|ecras|deboit|scell|impossible a ouvrir|rejet|inversion|non conforme|non reglementaire|raccordee?s? (sur|au|a|vers) (le |la |les |l )?(reseau |regard |branchement )?eu\b|vers (le |les )?(reseau )?eu\b/;
@@ -2126,6 +2136,12 @@ function constatFigeCalc(v){
     visite: {statut: w.statut, dateVisite: w.dateVisite, absences: (w.absences || []).slice(), nom: ctc(w, 'nom'), adresse: w.adresse, commune: w.commune, domicile: ctc(w, 'domicile'), domVille: ctc(w, 'domVille'), tel: ctc(w, 'tel'), mail: ctc(w, 'mail')}};
   /* anomalies du croquis à arbitrer vues à la signature (m119) : le constat signé les garde (constatEval), seulement s'il y en a */
   if (E.arbA) fg.arbitrer = E.arbA;
+  /* lignes EP posées sur « Puits » par le croquis, jugées sans lui (croquis désactivé ou absent : « non », m193) : le constat signé les
+     garde (puitsCroquisLu), seulement s'il y en a ; jamais au gel d'un constat déjà signé (constatGeler) */
+  if (!E.c.signeLe && !vcPret()){
+    var ps = E.rows.filter(function(x){ var r = x.r; return rowActive(r) && r.groupe === 'EP' && r.raccord === 'PUITS' && puitsDuCroquis(r, E.c); });
+    if (ps.length) fg.puitsSansCroquis = ps.map(function(x){ return x.r.id; });
+  }
   return fg;
 }
 /* Constat signé en v1.3.0, sans gel : figé tel qu'il s'affiche avant que le croquis puisse changer les anomalies (un constat signé ne bouge jamais) */
@@ -5159,7 +5175,10 @@ var CONSTAT_ACTIONS = {
   },
   'c-lock': async function(){
     if (curVisit()){ await croquisAJour(curVisit()); await vcResumeSiBesoin(curVisit()); }
-    var v = curVisit(), c = v.constat; if (!c || !c.sigTech) return;
+    /* relu après les attentes (m193, reprise) : un second toucher de « Valider le constat signé », arrivé avant le rendu, trouve le
+       constat signé par le premier et s'arrête ; recalculé, le gel y perdrait les marques de la signature (arbitrer, m119 ;
+       puitsSansCroquis, m193) et le constat paraîtrait changé ; signeLe n'est pas redaté */
+    var v = curVisit(), c = v.constat; if (!c || !c.sigTech || c.signeLe) return;
     c.fige = constatFigeCalc(v);
     /* présentation du constat imprimé notée à la signature (m147, D13), jamais au gel (constatGeler) : m161 (DL4), celle que l'option
        « Constat imprimé » de l'étude donne ce jour-là (constatMepEtude : 3 pour « Délesté » ou sans choix, 2 pour « Formulaire

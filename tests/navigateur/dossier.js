@@ -204,6 +204,22 @@
 //     numéros ; mélange de huit dossiers, cinq numéros dans chaque liste ; un dossier sans l'un ni l'autre, lu comme Réglages du
 //     croquis) ; 153 : aucune erreur dans la console. Sur d64f99a, 144, 146 et 153 passent et les sept autres échouent (243/250) ;
 //     après, 250/250.
+// 154 à 165 (m193, réponse 3 b du 8 déc. 2026 ; M2 et M6 de la relecture de m150 ; règles de CLAUDE.md : rejet des EP dans un puits = NC,
+//     une anomalie à arbitrer n'est jamais comptée conforme) : descente avant reliée à un puits par le croquis, ligne « Gouttière(s)
+//     avant » en PUITS. Anomalie ep-puits mise à arbitrer dans Contrôles : croquis activé, ni « oui » ni « non », conclusion proposée
+//     vide, croix sous « Puits » seule au PDF du constat (154, garde) ; croquis désactivé dans les Réglages : « non », « Non conformes »,
+//     croix sous « Puits » et sous « Non » ; « Oui » fixé à la main : le rappel RAP_PUITS (155) ; absent : de même (156) ; réactivé :
+//     comme 154 (157, garde) ; signé pendant l'arbitrage, croquis activé, puis désactivé, puis absent : conformité et conclusion
+//     attestées vides, rien de « changé » (158, garde). Anomalie écartée : « oui », « Conformes » (159, garde) ; croquis désactivé :
+//     « non », « Non conformes » [p] (160) ; signé ainsi, puis croquis réactivé, puis absent : « non » attesté, rien de « changé » (161).
+//     Réserve choisie au dossier, WC relié à un autre puits, anomalie eu-puits écartée : croquis activé, descente « oui », WC « non »
+//     (162, garde) ; désactivé, puis absent : descente « non » [p], WC « non » (163). 155, 156, 160, 161 et 163 échouent sur fe28db7
+//     (« oui », « Conformes », croix sous « Oui ») ; 161 aussi sans la marque de la signature (c.fige.puitsSansCroquis : « changé »).
+//     Reprise : deux touchers rapprochés de « Valider le constat signé » (second appel de « c-lock » avant le rendu), anomalie à
+//     arbitrer : croquis activé, conformité et conclusion attestées vides, marque de l'arbitrage gardée (164) ; croquis désactivé,
+//     « non » attesté, marque gardée, puis croquis réactivé (165) ; rien de « changé ». 164 et 165 échouent sur fe28db7 et sur la
+//     première version de m193 (second gel : marques effacées, « changé »). Sur fe28db7, 259/266 ; première version de m193,
+//     264/266 ; après, 266/266. Dossier fictif (12 rue Fictive, Ville-Exemple).
 // m163 (DL3 ; réponse du 24 nov. 2026 à Q1 : a) : le constat imprimé est délesté par défaut. Les cas qui lisent le PDF du constat ou
 //     la marque notée à la signature, écrits pour le formulaire complet, le rangent dans leur étude dès sa création (C.formeConstat ;
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
@@ -1707,7 +1723,9 @@ const lirePuits = (p, sansModule) => p.evaluate(async sm => {
     return !el ? 'absente' : {puits: [...s.options].some(o => o.value === 'PUITS' && o.textContent === 'Puits'), val: s.value,
       conf: [...el.querySelectorAll('[data-act="c-conf"][aria-pressed="true"]')].map(x => x.dataset.v).join('') || '-', tag: (el.querySelector('.tag-auto') || {}).textContent || ''}; };
   const c = v.constat || {};
-  return {pret, conf: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => x.r.id + ' ' + (x.conf || '-')).join(', '),
+  /* auto, concl, why (m193) : conclusion proposée et retenue ; ce qui a changé depuis la signature (null : non signé) */
+  return {pret, conf: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => x.r.id + ' ' + (x.conf || '-')).join(', '), auto: E.auto, concl: E.conclusion,
+    why: E.changeWhy || null,
     precos: Object.keys(E.precos).filter(k => E.precos[k]).join(','), issues, signe: !!c.signeLe, mep: !c.fige ? 'sans gel' : c.fige.mep == null ? 'sans marque' : c.fige.mep,
     ecran: sm ? null : {gout_av: ecran('gout_av')},
     cols: ln.filter(l => l.pg === 1 && l.x1 === l.x2 && l.x1 > 365 && l.x1 < 494 && l.y2 === 620.5).sort((a, b) => a.x1 - b.x1).map(l => r1(l.x1) + '@' + l.y1).join(' '),
@@ -1832,6 +1850,89 @@ async function puitsSigne(){
   finally { R.ok(!A.erreurs.length, '140 et 141 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* 154 à 165 (m193) : ligne EP posée sur « Puits » par le croquis, croquis désactivé ou absent ; lectures de lirePuits, formulaire complet
+   rangé. o.fin : chaque état lu après le constat repris du croquis (constatVu) */
+async function puitsSansCroquis(){
+  const O = [['d', 'descente', 0, 0, {cote: 'avant', visitable: 'oui'}], ['W', 'puits', 0, -5]], L = [['Lw', 'd', 'W']];
+  const OUI = '[data-act="c-conf"][data-row="gout_av"][data-v="oui"]';
+  const resume = p => p.waitForFunction(() => window.__VT.VC_RESUMES.has(window.__VT.S.visites[0].id)).then(() => C.pause(p, 300));
+  const vu = e => JSON.stringify({pret: e.pret, signe: e.signe, conf: e.conf, auto: e.auto, concl: e.concl, why: e.why, pdf: e.pdf,
+    issues: (e.issues || []).filter(t => /^Gouttière|^WC/.test(t))});
+  const cf = (e, id) => (e.conf.split(', ').find(s => s.indexOf(id + ' ') === 0) || ' ?').slice(id.length + 1);
+  /* « non », « Non conformes », croix sous « Puits » et sous « Non » ; signé : rien de « changé » */
+  const non = (e, signe) => cf(e, 'gout_av') === 'non' && e.auto === 'non_conformes' && e.concl === 'non_conformes' && e.pdf.gout_av === '445.2 531.3'
+    && e.signe === !!signe && (!signe || (Array.isArray(e.why) && !e.why.length));
+  /* à arbitrer, croquis activé : ni « oui » ni « non », conclusion vide, croix sous « Puits » seule */
+  const vide = (e, signe) => cf(e, 'gout_av') === '-' && e.concl === '' && e.pdf.gout_av === '445.2' && e.signe === !!signe
+    && (!signe || (Array.isArray(e.why) && !e.why.length));
+  let f = (await constatVu('154', O, L, '', false, false, {complet: true, decisions: {'ep-puits:d': {st: 'arbitrer'}}, fin: async p => {
+    const r = {actif: await lirePuits(p)};
+    await reglageCroquis(p, false); r.des = await lirePuits(p);
+    await p.click(OUI); await C.pause(p, 500); r.oui = await lirePuits(p); await p.click(OUI); await C.pause(p, 500);
+    await reglageCroquis(p, true); await resume(p); r.abs = await lirePuits(p, true); r.re = await lirePuits(p);
+    await signerAffiche(p); r.sA = await lirePuits(p);
+    await reglageCroquis(p, false); r.sD = await lirePuits(p);
+    await reglageCroquis(p, true); await resume(p); r.sX = await lirePuits(p, true);
+    return r; }})).fin;
+  R.ok(f.actif.pret && vide(f.actif) && f.actif.auto === '', '154 descente avant reliée à un puits, anomalie mise à arbitrer, croquis activé : ligne PUITS ni '
+    + '« oui » ni « non », conclusion proposée vide, croix sous « Puits » seule (garde) (' + vu(f.actif) + ')');
+  R.ok(!f.des.pret && non(f.des) && cf(f.oui, 'gout_av') === 'oui' && f.oui.issues.indexOf(RAP_PUITS) >= 0, '155 croquis désactivé dans les Réglages : '
+    + 'ligne « non », « Non conformes », croix sous « Puits » et sous « Non » ; « Oui » fixé à la main : rappel « ' + RAP_PUITS + ' » (échoue sur fe28db7 : '
+    + '« oui », « Conformes ») (' + vu(f.des) + ' ; ' + vu(f.oui) + ')');
+  R.ok(!f.abs.pret && non(f.abs), '156 croquis absent (module retiré le temps de la lecture, croquis activé dans les Réglages) : la même chose '
+    + '(échoue sur fe28db7) (' + vu(f.abs) + ')');
+  R.ok(f.re.pret && vide(f.re) && f.re.auto === '', '157 croquis réactivé : comme 154 (garde) (' + vu(f.re) + ')');
+  R.ok(f.sA.pret && vide(f.sA, true) && !f.sD.pret && vide(f.sD, true) && !f.sX.pret && vide(f.sX, true), '158 constat signé pendant l\'arbitrage, croquis '
+    + 'activé, puis désactivé, puis absent : conformité et conclusion attestées vides, croix sous « Puits » seule, rien de « changé » (garde) ('
+    + vu(f.sA) + ' ; ' + vu(f.sD) + ' ; ' + vu(f.sX) + ')');
+  f = (await constatVu('159', O, L, '', false, false, {complet: true, decisions: {'ep-puits:d': {st: 'ecartee'}}, fin: async p => {
+    const r = {actif: await lirePuits(p)};
+    await reglageCroquis(p, false); r.des = await lirePuits(p);
+    await signerAffiche(p); r.sD = await lirePuits(p);
+    await reglageCroquis(p, true); await resume(p); r.sA = await lirePuits(p); r.sX = await lirePuits(p, true);
+    return r; }})).fin;
+  R.ok(f.actif.pret && cf(f.actif, 'gout_av') === 'oui' && f.actif.auto === 'conformes' && f.actif.pdf.gout_av === '445.2 505.8', '159 anomalie écartée '
+    + 'dans Contrôles, croquis activé : ligne PUITS « oui », « Conformes », croix sous « Puits » et sous « Oui » (garde, comme 135) (' + vu(f.actif) + ')');
+  R.ok(!f.des.pret && non(f.des), '160 croquis désactivé : « non », « Non conformes », croix sous « Puits » et sous « Non » (règle du puits [p] ; échoue sur '
+    + 'fe28db7 : « oui ») (' + vu(f.des) + ')');
+  R.ok(!f.sD.pret && non(f.sD, true) && f.sA.pret && non(f.sA, true) && !f.sX.pret && non(f.sX, true), '161 constat signé croquis désactivé, puis croquis '
+    + 'réactivé, puis absent : « non » et « Non conformes » attestés, rien de « changé » (échoue sur fe28db7 : « oui » ; sans la marque de la signature : '
+    + '« changé ») (' + vu(f.sD) + ' ; ' + vu(f.sA) + ' ; ' + vu(f.sX) + ')');
+  /* réserve choisie au dossier pour la descente ; WC relié à un autre puits, anomalie eu-puits écartée */
+  const OC = O.concat([['w', 'wc', 6, 0], ['W2', 'puits', 6, -5]]), LC = L.concat([['Lx', 'w', 'W2']]);
+  f = (await constatVu('162', OC, LC, "const x = T.S.anoms.find(y => y.visiteId === v.id && y.croquis && /^ep-puits:/.test(y.croquis.cle)); if (x) x.nc = false;",
+    false, false, {complet: true, decisions: {'eu-puits:w': {st: 'ecartee'}}, fin: async p => {
+      const r = {actif: await lirePuits(p)};
+      await reglageCroquis(p, false); r.des = await lirePuits(p);
+      await reglageCroquis(p, true); await resume(p); r.abs = await lirePuits(p, true);
+      return r; }})).fin;
+  const wcNon = e => cf(e, 'wc') === 'non' && e.pdf.wc === '445.2 531.3' && e.auto === 'non_conformes';
+  R.ok(f.actif.pret && cf(f.actif, 'gout_av') === 'oui' && f.actif.pdf.gout_av === '445.2 505.8' && wcNon(f.actif), '162 réserve choisie au dossier, '
+    + 'WC relié à un autre puits, anomalie écartée, croquis activé : descente « oui », WC « non » (garde) (' + vu(f.actif) + ')');
+  R.ok([f.des, f.abs].every(e => !e.pret && cf(e, 'gout_av') === 'non' && e.pdf.gout_av === '445.2 531.3' && wcNon(e)), '163 croquis désactivé, puis absent : '
+    + 'descente « non » (règle du puits [p] ; échoue sur fe28db7 : « oui »), WC « non » (témoin) (' + vu(f.des) + ' ; ' + vu(f.abs) + ')');
+  /* 164 et 165 (reprise) : deux touchers rapprochés de « Valider le constat signé », le second arrivé avant le rendu, pendant
+     l'enregistrement du premier (second appel de « c-lock » après un setTimeout 0, croquis du constat déjà à jour, comme l'essai de la
+     relecture) ; marques de la signature dans c.fige (arbitrer, m119 ; puitsSansCroquis) */
+  const signerDeux = p => p.evaluate(async png => { const T = window.__VT, v = T.S.visites[0]; v.constat.sigTech = png; await T.croquisAJour(v);
+    const a = T.ACTIONS['c-lock'](), b = new Promise(ok => setTimeout(ok, 0)).then(() => T.ACTIONS['c-lock']());
+    await Promise.all([a, b]); await T.flushSaves(); T.render(); }, SIG).then(() => C.pause(p, 600));
+  const marques = p => p.evaluate(() => { const g = window.__VT.S.visites[0].constat.fige || {};
+    return {arbitrer: !!g.arbitrer, puits: Array.isArray(g.puitsSansCroquis) ? g.puitsSansCroquis.join(',') : null}; });
+  f = (await constatVu('164', O, L, '', false, false, {complet: true, decisions: {'ep-puits:d': {st: 'arbitrer'}}, fin: async p => {
+    await signerDeux(p); const r = {sA: await lirePuits(p), mA: await marques(p)};
+    /* signatures retirées, comme « Modifier » (c-unlock), puis croquis désactivé */
+    await p.evaluate(() => { const T = window.__VT, c = T.S.visites[0].constat; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; T.render(); });
+    await reglageCroquis(p, false); await signerDeux(p); r.sD = await lirePuits(p); r.mD = await marques(p);
+    await reglageCroquis(p, true); await resume(p); r.sR = await lirePuits(p);
+    return r; }})).fin;
+  R.ok(f.sA.pret && vide(f.sA, true) && f.mA.arbitrer, '164 deux touchers rapprochés de « Valider le constat signé » (le second avant le rendu), '
+    + 'anomalie à arbitrer, croquis activé : conformité et conclusion attestées vides, marque de l\'arbitrage gardée, rien de « changé » (échoue sur '
+    + 'fe28db7 et sur la première version de m193 : marque effacée par un second gel, « changé ») (' + vu(f.sA) + ' ; ' + JSON.stringify(f.mA) + ')');
+  R.ok(!f.sD.pret && non(f.sD, true) && f.mD.puits === 'gout_av' && f.sR.pret && non(f.sR, true), '165 le même geste, croquis désactivé : « non » et '
+    + '« Non conformes » attestés, marque puitsSansCroquis gardée, rien de « changé », croquis désactivé puis réactivé (échoue sur la première version '
+    + 'de m193 : marque effacée, « changé » ; sur fe28db7 : « oui ») (' + vu(f.sD) + ' ; ' + JSON.stringify(f.mD) + ' ; ' + vu(f.sR) + ')');
+}
 /* 143 (m157) : rappels « déclarée conforme alors que… » avant la signature (constatIssues), mot pour mot ; dossier fictif visité, lignes
    « WC » et « Gouttière(s) avant » comptées, raccordées au réseau EU départemental et déclarées conformes à la main ; anomalie fictive
    non conforme saisie à la main sur la ligne « WC » */
@@ -1969,6 +2070,7 @@ async function planCoupe(){
     await puitsMain();
     await puitsCroquis();
     await puitsSigne();
+    await puitsSansCroquis();
     await rappelConforme();
     await planCoupe();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
