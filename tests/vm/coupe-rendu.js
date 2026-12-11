@@ -3,8 +3,8 @@
 // virtuel (morceauxDe, S27), réseau de la référence (resLigne, S28), une seule étiquette, celle de la tête, avec la longueur de la chaîne
 // (S29), ancrée sur le tracé virtuel sans le sommet inséré par la coupe (ancreDe, S30), une flèche par pièce virtuelle et les dents du
 // peigne d'un drain, lues sur les sommets d'avant la coupe du tracé virtuel (S31, S32, S34 : même peigne, même flèche, au cumul flottant
-// près), tirets d'une partie « À supprimer » repris de la référence présumée, et point de coupe caché sur les plans quand il ne relie que
-// les deux parties (S47), sans être un obstacle (S48).
+// près), partie « À supprimer » d'un tuyau présumé en trait plein, comme un tuyau entier « À supprimer » (réponse 18 b du 8 déc., m192),
+// et point de coupe caché sur les plans quand il ne relie que les deux parties (S47), sans être un obstacle (S48).
 // Oracle : le dossier juste avant la coupe (le sommet d'un « + point » compris, aucun sommet au pied de la coupe), ses étiquettes et ses
 // bulles placées à la main avant la coupe, identiques des deux côtés ; puis les mêmes dossiers, étiquettes non masquées et bulles posées
 // d'office des deux côtés, comparés au plan PDF seulement (C1 de la relecture : le tuyau coupé compte une fois parmi les obstacles, S48 ;
@@ -17,8 +17,10 @@
 // l'étendue ; resLigne de chaque partie. Les segments de l'oracle sont coupés au point de coupe (écran, PDF, DXF), et ce qui tient entier
 // dans le symbole du point de coupe est écarté à l'écran des deux côtés. Aux côtés 1 et 2, à l'état des lieux, la partie retirée reçoit en
 // plus ses hachures à l'écran (copie de hachures, sur sa seule plage, couleur de chaque pièce de l'oracle) et, au DXF, le calque
-// VEDE-A-SUPPRIMER à l'aci de son morceau (rendu de l'oracle avec le tuyau « À supprimer » et l'analyse de l'oracle ; type de ligne de
-// l'oracle). Le PDF ne hachure pas un tracé « À supprimer ». Une dent du peigne juste au point de coupe, dessinée par l'une ou l'autre
+// VEDE-A-SUPPRIMER à l'aci de son morceau et le type de ligne d'un tuyau entier « À supprimer » (rendu de l'oracle avec le tuyau « À
+// supprimer » et l'analyse de l'oracle) ; d'un tuyau présumé, ses segments perdent à l'écran et au plan PDF les tirets de « présumé »
+// (18 b ; une pièce au réseau non déterminé les garde, comme un tuyau entier « À supprimer »). Le PDF ne hachure pas un tracé « À
+// supprimer ». Une dent du peigne juste au point de coupe, dessinée par l'une ou l'autre
 // partie selon l'arrondi du pas, s'y compare au DXF sans type de ligne, calque ni couleur ; ces dents sont comptées (auX), au plus une pour
 // 100 cas comparés (5 au moins), sinon échec. Les sommets de l'oracle se rangent en chaînant les parties sur leurs points de coupe (un tuyau
 // qui repasse sur lui-même compris) ; au DXF, un morceau ou une dent va à la partie retirée selon son abscisse le long du tuyau d'avant la
@@ -41,13 +43,18 @@
 // du cadre, se note le long du morceau visible contre les segments du papier (rel.segs), ceux du tuyau d'avant la coupe sous l'id de la
 // tête, et la bulle d'une anomalie posée sur sa partie neuve reste vue dans le cadre ; (f) peigne et flèche sur les sommets d'avant la
 // coupe : drain d'infiltration de 6,5 m coupé côté 2 (dent juste au bout), aller-retour de deux segments égaux coupé puis recoupé (milieu
-// de la pièce juste sur le sommet du retour), drain de collecte en équerre coupé avant le coude (dent juste sur le coude).
+// de la pièce juste sur le sommet du retour), drain de collecte en équerre coupé avant le coude (dent juste sur le coude) ; (g) partie
+// « À supprimer » d'un tuyau présumé coupé (18 b) : à l'écran, au plan PDF et au DXF, le motif de la partie retirée égale celui du tuyau
+// entier « À supprimer », celui du reste celui du tuyau entier présumé ; au réseau non déterminé, des tirets dans les deux cas ;
+// (h) démonstration coupée (S50) : tuyau de l'évier existant coupé au sommet, partie côté boîte EP « À supprimer », tuyau projeté du
+// point de coupe au regard, point de coupe caché à l'état des lieux et vu sur l'avant-projet (S47).
 // Graines fixes, rejouées à chaque lancement, chacune avec l'empreinte de son cas (lieu, côtés, tuyau, ses sommets et les points de coupe ;
 // une graine périmée échoue) : 42 cas du rendu (dent ou flèche juste sur un sommet, dent au bout du tuyau) et 25 de l'oracle (tuyau qui
 // repasse sur lui-même, disque rempli, dent des deux côtés qui touche l'autre branche d'un V aigu).
 // Défauts reproduits, chacun par ses cas, qui échouent sur une version qui a le défaut (--app=<copie>) : passage d'office en écart ;
 // étiquette propre de la partie (b) ; bulle d'office de l'anomalie du point de coupe (d) ; placement d'office (e), dont l'étiquette du
-// zigzag et ses segments du papier ; peigne et flèche juste sur un sommet ou au bout du tuyau ((f) et graines fixes du rendu).
+// zigzag et ses segments du papier ; peigne et flèche juste sur un sommet ou au bout du tuyau ((f) et graines fixes du rendu) ; tirets
+// de « présumé » sur la partie retirée ((g) et cas aléatoires, m188 à m191) ; démonstration sans tuyau coupé ((h), avant m192).
 // --contre=<dossier> : les mêmes croquis, coupés par VC.couper de cette version, rendus par la version de ce dossier (celle d'avant m188) ;
 // on compte les écarts à l'oracle par sorte (flèche en trop ou en moins, partie grise, étiquette déplacée, point de coupe visible sur le
 // plan de l'état des lieux ; défaut reproduit : au moins un de chaque sorte, sans exception). Sans --contre, aucun écart.
@@ -86,6 +93,14 @@ function ecartListes(a, b){
   const m = new Map(); a.forEach(k => m.set(k, (m.get(k) || 0) + 1)); b.forEach(k => m.set(k, (m.get(k) || 0) - 1));
   const manque = [], trop = []; m.forEach((v, k) => { for (let i = 0; i < v; i++) manque.push(k); for (let i = 0; i < -v; i++) trop.push(k); });
   return {manque, trop, n: manque.length + trop.length};
+}
+/* m192 : dans la liste a, chaque clé de « de » (multiensemble) remplacée une fois par celle de même rang de « vers » ; absents : les clés
+   de « de » que a n'a pas */
+function remplacer(a, de, vers){
+  const m = new Map(), out = a.slice(), absents = [];
+  a.forEach((k, i) => { if (!m.has(k)) m.set(k, []); m.get(k).push(i); });
+  de.forEach((k, j) => { const l = m.get(k); if (l && l.length) out[l.pop()] = vers[j]; else absents.push(k); });
+  return {out, absents};
 }
 const tirage = (g, j, s) => { let a = (g * 2654435761 + j * 40503 + (s || 0) * 9973) >>> 0; a = Math.imul(a ^ (a >>> 15), 2246822507) >>> 0; return ((a ^ (a >>> 13)) >>> 0) / 4294967296; };
 const hache = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h / 4294967296; };
@@ -228,7 +243,8 @@ function cleMarque(mk){
 /* texte imprimé dans une marque */
 const texteMarque = (rel, mk) => { const pg = rel.pages[mk.page - 1] || rel.pages[0]; return (mk.ordres || []).map(i => pg.ordres[i]).filter(o => o && o.m === 'text').map(o => (o.lignes || []).map(l => l.t).join(' ')).join(' '); };
 /* DXF : polylignes en segments coupés aux points de coupe (coordonnées écrites), INSERT d'un point de coupe écarté ; subst : rendu de
-   l'oracle avec le tuyau « À supprimer » (même analyse), dont on prend calque et couleur pour ce qui est sur une partie retirée. Partie
+   l'oracle avec le tuyau « À supprimer » (même analyse), dont on prend calque, couleur et type de ligne (18 b, m192) pour ce qui est sur
+   une partie retirée. Partie
    retirée lue à l'abscisse le long du tuyau de l'oracle (S56) : subst.O, ses sommets (repère du DXF), subst.s, leurs abscisses, subst.ret,
    les plages retirées ; la géométrie seule se tromperait sur un tuyau qui repasse sur lui-même (5108/6, 5400/5, 10976/3). Les polylignes
    du tuyau (celles que le rendu « À supprimer » change) se suivent le long du tuyau, chacune sur sa fenêtre de subst.O ; ses dents (LINE)
@@ -251,7 +267,7 @@ function normDxf(dx, Xd, subst, cpt){
       if (change){ const t = fenetre(P); if (t >= 0){ pl = {P, t}; cur = t + P.length - 1; } }
       for (let k = 1; k < P.length; k++) couperSeg(P[k - 1], P[k], Xd, 2e-4).forEach(q => {
         let h = tete(e.c);
-        if (pl && retire(absc(k, {x: (q[0].x + q[1].x) / 2, y: (q[0].y + q[1].y) / 2}))){ h = tete(b.c); if (e.c['6'] != null) h['6'] = e.c['6']; else delete h['6']; }
+        if (pl && retire(absc(k, {x: (q[0].x + q[1].x) / 2, y: (q[0].y + q[1].y) / 2}))) h = tete(b.c);
         const f = p => p.x.toFixed(4) + ',' + p.y.toFixed(4), u = f(q[0]), v = f(q[1]);
         out.push('POLYLINE|' + JSON.stringify(h) + '|' + (u <= v ? u + ';' + v : v + ';' + u));
       });
@@ -334,28 +350,39 @@ function comparer(Mx, dC, dO, mode, cas, seulPdf){
   const idxC = Vx.indexDoc(dC), Xs = cas.Xs.map(X => ({id: X.id, x: X.x, y: X.y, t: X.t})), excl = new Set(Xs.map(X => X.id));
   const retires = mode === 'edl' ? cas.parts.map(id => idxC[id]).filter(l => l && l.p.st === 'supprimer') : [];
   const anO = Vx.analyser(copie(dO), mode), anC = Vx.analyser(copie(dC), mode), so = retires.length ? surOracle(Vx, dO, cas.id, Xs, anO, dC, cas.parts) : null;
+  /* morceaux de chaque partie retirée, sur les sommets de l'oracle (so.Pp) : les pièces de l'oracle sur sa plage ; sans pièce (drain
+     d'infiltration), la partie entière, à la couleur du tuyau d'origine (S28). m192 (18 b) : un morceau d'un tuyau d'origine présumé
+     (plein), sauf au réseau non déterminé, se dessine en trait plein, comme un tuyau entier « À supprimer » */
+  const lO = Vx.indexDoc(dO)[cas.id], presume = !!(lO && lO.p && lO.p.st === 'presume'), morcR = [];
+  retires.forEach(l => {
+    const pl = so.plage(Vx.lignePts(l, idxC)); if (!pl){ ko('autre', 'oracle', 'plage de ' + l.id + ' introuvable'); return; }
+    let mcx = so.pieces.map(pc => ({a: Math.max(pc.a, pl[0]), b: Math.min(pc.b, pl[1]), res: Vx.resMorceau(pc.q, anO)})).filter(m => m.a < m.b);
+    if (!mcx.length) mcx = [{a: pl[0], b: pl[1], res: Vx.resLigne(Vx.indexDoc(dO)[cas.id], anO)}];
+    mcx.forEach(m => morcR.push({pts: so.Pp.slice(m.a, m.b + 1), res: m.res, plein: presume && m.res !== 'INC'}));
+  });
   /* écran */
   if (!seulPdf){
     const eC = Mx.ecran(dC, mode, true), eO = Mx.ecran(dO, mode, true), vue = eC.vue, k = vue.s * 200 / 1000;
     const Xe = Xs.map(X => { const c = vue.ecran(X.x, X.y), Rs = Vx.rayonSymbole(X.t), kk = Math.max(k, (X.t === 'jonction' ? 4 : 8.5) / Rs); return {x: c.x, y: c.y, rho: 1.4 * Rs * kk + 2}; });
-    const plusO = [];
-    retires.forEach(l => {
-      const W = Vx.lignePts(l, idxC), pl = so.plage(W); if (!pl){ ko('autre', 'écran', 'plage de ' + l.id + ' introuvable'); return; }
-      /* morceaux de la partie : les pièces de l'oracle sur sa plage ; sans pièce (drain d'infiltration), la partie entière, à la couleur du
-         tuyau d'origine (S28) */
-      let mcx = so.pieces.map(pc => ({a: Math.max(pc.a, pl[0]), b: Math.min(pc.b, pl[1]), res: Vx.resMorceau(pc.q, anO)})).filter(m => m.a < m.b);
-      if (!mcx.length) mcx = [{a: pl[0], b: pl[1], res: Vx.resLigne(Vx.indexDoc(dO)[cas.id], anO)}];
-      mcx.forEach(m => {
-        const pts = so.Pp.slice(m.a, m.b + 1).map(q => vue.ecran(q.x, q.y)), col = rgbCss((Vx.RES[m.res] || Vx.RES.INC).rgb);
-        hachuresCopie(pts, 12, 9).forEach(q => plusO.push({k: 'S', cle: 'S|' + col + '|' + r6(1.2) + '||' + r6(1), a: q[0], b: q[1]}));
-        cas.st.hachures++;
-      });
+    /* hachures de chaque morceau retiré ; m192 (18 b) : les segments d'un morceau plein perdent les tirets de « présumé » (comme
+       dessinerCroquis : trait de 0,5 mm, 2 à 9 px ; tirets de 2,2 et 1,8 mm, au moins 6 et 5 px) */
+    const plusO = [], tirO = [], tirC = [], larg = r6(Math.min(Math.max(.5 * k, 2), 9)), tP = [Math.max(2.2 * k, 6), Math.max(1.8 * k, 5)].map(r6).join(',');
+    morcR.forEach(m => {
+      const pts = m.pts.map(q => vue.ecran(q.x, q.y)), col = rgbCss((Vx.RES[m.res] || Vx.RES.INC).rgb);
+      hachuresCopie(pts, 12, 9).forEach(q => plusO.push({k: 'S', cle: 'S|' + col + '|' + r6(1.2) + '||' + r6(1), a: q[0], b: q[1]}));
+      cas.st.hachures++;
+      if (m.plein) for (let i = 1; i < pts.length; i++){
+        tirO.push({k: 'S', cle: 'S|' + col + '|' + larg + '|' + tP + '|' + r6(1), a: pts[i - 1], b: pts[i]});
+        tirC.push({k: 'S', cle: 'S|' + col + '|' + larg + '||' + r6(1), a: pts[i - 1], b: pts[i]});
+      }
     });
-    const lE = ecartListes(normEcran(eO.ops.concat(plusO), Xe), normEcran(eC.ops, Xe));
+    const tE = [normEcran(tirO, Xe), normEcran(tirC, Xe)], oE = ops => remplacer(normEcran(ops.concat(plusO), Xe), tE[0], tE[1]), nE = oE(eO.ops);
+    if (nE.absents.length) ko('autre', 'écran', nE.absents.length + ' segment(s) présumé(s) d\'une partie retirée absent(s) de l\'oracle : ' + nE.absents[0]);
+    const lE = ecartListes(nE.out, normEcran(eC.ops, Xe));
     if (lE.n){
       /* sortes : flèches (rendus sans flèches), partie grise (segments gris en trop), étiquette de la tête déplacée, autre */
-      const sC = Mx.ecran(dC, mode, false), sO = Mx.ecran(dO, mode, false), nC = normEcran(sC.ops, Xe), nO = normEcran(sO.ops.concat(plusO), Xe);
-      const fC = ecartListes(nC, normEcran(eC.ops, Xe)).trop, fO = ecartListes(nO, normEcran(eO.ops.concat(plusO), Xe)).trop, lF = ecartListes(fO, fC), lS = ecartListes(nO, nC);
+      const sC = Mx.ecran(dC, mode, false), sO = Mx.ecran(dO, mode, false), nC = normEcran(sC.ops, Xe), nO = oE(sO.ops).out;
+      const fC = ecartListes(nC, normEcran(eC.ops, Xe)).trop, fO = ecartListes(nO, nE.out).trop, lF = ecartListes(fO, fC), lS = ecartListes(nO, nC);
       if (lF.n) ko('fleche', 'écran', lF.manque.length + ' flèche(s) en moins, ' + lF.trop.length + ' en trop');
       if (lS.trop.some(t => t.indexOf(rgbCss(GRIS)) >= 0 && /^S\|/.test(t))) ko('grise', 'écran', 'segments gris en trop : ' + lS.trop.filter(t => t.indexOf(rgbCss(GRIS)) >= 0).length);
       const zE = (z, id) => JSON.stringify((z.find(q => q.type === 'etiq' && q.id === id) || {}).b || null);
@@ -365,7 +392,16 @@ function comparer(Mx, dC, dO, mode, cas, seulPdf){
   }
   /* plan PDF */
   const rC = Mx.pdf(dC, mode), rO = Mx.pdf(dO, mode), pap = papierDe(Vx, dO, mode), Xp = Xs.map(X => pap(X.x, X.y));
-  const lP = ecartListes(normPdf(rO, Xp, excl), normPdf(rC, Xp, excl));
+  /* m192 (18 b) : segments d'un morceau plein (comme pdfPlan : un ordre lines par morceau, page 1, trait de 0,45 mm, tirets de « présumé »
+     de 1,6 et 1,2 mm), en trait plein */
+  const tO = [], tC = [];
+  morcR.filter(m => m.plein).forEach(m => {
+    const pts = m.pts.map(q => pap(q.x, q.y)), t = '1|lines|L|' + (Vx.RES[m.res] || Vx.RES.INC).rgb.join(',') + '|' + r6(.45) + '|';
+    for (let i = 1; i < pts.length; i++) couperSeg(pts[i - 1], pts[i], Xp, 1e-6).forEach(q => { tO.push(t + [1.6, 1.2].map(r6).join(',') + '/0|' + seg3(q[0], q[1])); tC.push(t + '/0|' + seg3(q[0], q[1])); });
+  });
+  const nP = remplacer(normPdf(rO, Xp, excl), tO, tC);
+  if (nP.absents.length) ko('autre', 'PDF', nP.absents.length + ' segment(s) présumé(s) d\'une partie retirée absent(s) de l\'oracle : ' + nP.absents[0]);
+  const lP = ecartListes(nP.out, normPdf(rC, Xp, excl));
   const mq = rel => rel.marques.filter(m => m.k !== 'segs' && !excl.has(m.id)).map(cleMarque);
   const lM = ecartListes(mq(rO), mq(rC)), lQ = ecartListes(rO.masquees.filter(q => !excl.has(q.id)).map(q => q.id + '|' + q.txt), rC.masquees.filter(q => !excl.has(q.id)).map(q => q.id + '|' + q.txt));
   if (lP.n || lM.n){
@@ -839,6 +875,60 @@ bloc('(f)', function(){
     const rc = V.couper(c3, 'L9', {seg: {x: 3.2, y: 4.75}, cote});
     sansEcartC(c3, d3, [rc.raccord], [rc.garde.id, rc.neuve.id], '(f3) drain de collecte coupé côté ' + cote + ' : dent juste sur le coude à l\'écran, au plan PDF et au DXF comme l\'oracle');
   });
+});
+/* (g) partie « À supprimer » d'un tuyau présumé coupé (réponse 18 b du 8 déc., m192) : en trait plein, comme un tuyau entier « À supprimer »,
+   à l'écran, au plan PDF et au DXF ; le reste garde les tirets de « présumé ». Motif en un point du tuyau : les états des traits droits
+   posés sur sa droite qui passent par ce point (écran : couleur, épaisseur, tirets, opacité ; PDF : couleur, épaisseur, tirets ; DXF :
+   calque, type de ligne, couleur). Tuyau vertical de 10 m coupé à 4 m du bas : partie retirée en haut (côté 1, point à 7 m) ou en bas
+   (côté 2, point à 2 m). Défaut reproduit (m188 à m191) : la partie retirée gardait les tirets de « présumé » (VEDE_PRESUME au DXF) */
+bloc('(g)', function(){
+  /* WC → boîte EU ; inc : tuyau sans ouvrage, au réseau non déterminé (un tuyau entier « À supprimer » y garde ses tirets) */
+  const base = (st0, inc) => inc ? doc({l: [P('P', '', st0, [[0, 10], [0, 0]])]}) : doc({o: [['S', 'wc', 0, 10], ['E', 'boite', 0, 0, {res: 'EU'}]], l: [P('P', '', st0, ['S', 'E'], {long: '10'})]});
+  const droite = (p, A, B) => Math.abs((B.x - A.x) * (p.y - A.y) - (B.y - A.y) * (p.x - A.x)) / Math.hypot(B.x - A.x, B.y - A.y);
+  /* traits {cle, a, b} et transformation des coordonnées du croquis, par sortie */
+  const sorties = {
+    'écran': d => { const e = M.ecran(d, 'edl', true); return {tr: (x, y) => e.vue.ecran(x, y), tol: 1e-6, segs: e.ops.filter(o => o.k === 'S').map(o => ({cle: o.cle, a: o.a, b: o.b}))}; },
+    'PDF': d => {
+      const pap = papierDe(V, d, 'edl'), un = s => { const q = s.split(','); return {x: q[0] / 1e3, y: q[1] / 1e3}; };
+      return {tr: pap, tol: 2e-3, segs: normPdf(M.pdf(d, 'edl'), [], new Set()).map(t => t.split('|')).filter(q => q[2] === 'L').map(q => ({cle: q.slice(3, 6).join('|'), a: un(q[6].split(';')[0]), b: un(q[6].split(';')[1])}))};
+    },
+    'DXF': d => {
+      const segs = []; M.dxf(d).ents.filter(e => e.type === 'POLYLINE').forEach(e => { for (let k = 1; k < e.sommets.length; k++) segs.push({cle: [e.c['8'], e.c['6'] || '', e.c['62'] || ''].join('|'), a: e.sommets[k - 1], b: e.sommets[k]}); });
+      return {tr: (x, y) => ({x, y}), tol: 1e-3, segs};
+    }
+  };
+  const motif = (r, y) => {
+    const A = r.tr(0, 0), B = r.tr(0, 10), T = r.tr(0, y);
+    return [...new Set(r.segs.filter(s => droite(s.a, A, B) <= r.tol && droite(s.b, A, B) <= r.tol && distSeg(T, s.a, s.b) <= r.tol).map(s => s.cle))].sort().join(' ¦ ');
+  };
+  [false, true].forEach(inc => [1, 2].forEach(cote => {
+    const dc = base('presume', inc), r = V.couper(dc, 'P', {seg: {x: 0, y: 4}, cote}), yR = cote === 1 ? 7 : 2, yG = cote === 1 ? 2 : 7, det = [];
+    let ok = r.ok;
+    Object.keys(sorties).forEach(so => {
+      const c = sorties[so](dc), s = sorties[so](base('supprimer', inc)), p = sorties[so](base('presume', inc));
+      const mR = motif(c, yR), mS = motif(s, yR), mG = motif(c, yG), mP = motif(p, yG);
+      if (!mR || mR !== mS || !mG || mG !== mP || (!inc && mS === motif(p, yR))) { ok = false; det.push(so + ' : partie retirée « ' + mR + ' », tuyau entier « À supprimer » « ' + mS + ' » ; reste « ' + mG + ' », tuyau entier présumé « ' + mP + ' »'); }
+    });
+    R.ok(ok, '(g) tuyau présumé ' + (inc ? 'au réseau non déterminé ' : '') + 'coupé côté ' + cote + ' : partie retirée ' + (inc ? 'en tirets' : 'en trait plein')
+      + ', comme un tuyau entier « À supprimer », le reste en tirets, à l\'écran, au plan PDF et au DXF (18 b)' + (det.length ? ' : ' + det.join(' ; ') : ''));
+  }));
+});
+/* (h) démonstration coupée (S50, S47) : le tuyau de l'évier, existant, coupé au sommet de son coude, partie côté boîte EP « À supprimer » ;
+   tuyau projeté du point de coupe au regard, aucun de l'évier ; une chaîne de deux parties ; point de coupe caché à l'état des lieux, vu
+   sur l'avant-projet. Défaut reproduit (avant m192) : démonstration sans tuyau coupé */
+bloc('(h)', function(){
+  const dm = V.demoCroquis(null), ix = V.indexDoc(dm), ev = dm.el.find(e => e.t === 'evier'), dl = l => l.v[l.v.length - 1];
+  const deEv = dm.el.filter(e => e.k === 'ln' && e.v.some(v => v.a === ev.id)), Gd = deEv[0], X = Gd && ix[dl(Gd).a];
+  const Nn = Gd && dm.el.find(e => e.coupeDe === Gd.id), paires = X && X.coupe ? (typeof X.coupe[0] === 'string' ? [X.coupe] : X.coupe) : [];
+  const ok1 = deEv.length === 1 && (Gd.p.st || 'existant') === 'existant' && Gd.v[0].a === ev.id && !!X && X.t === 'jonction' && !!Nn && Nn.p.st === 'supprimer'
+    && Nn.v[0].a === X.id && ix[dl(Nn).a] && ix[dl(Nn).a].t === 'boite' && ix[dl(Nn).a].p.res === 'EP' && paires.length === 1 && paires[0][0] === Gd.id && paires[0][1] === Nn.id;
+  const Tp = X && dm.el.filter(e => e.k === 'ln' && e.p.st === 'projet' && e.v.some(v => v.a === X.id));
+  const ok2 = !!Tp && Tp.length === 1 && Tp[0].v.length === 2 && Tp[0].v[0].a === X.id && ix[dl(Tp[0]).a] && ix[dl(Tp[0]).a].t === 'regard';
+  const an = V.analyser(copie(dm), 'edl'), ch = Object.keys(an.chaines || {}).map(k => an.chaines[k].parts.map(p => typeof p === 'string' ? p : p.id).sort().join(','));
+  const ok3 = !!Nn && ch.length === 1 && ch[0] === [Gd.id, Nn.id].sort().join(',');
+  const vu = mode => M.pdf(dm, mode).marques.some(m => m.k === 'symb' && m.id === X.id), ok4 = !!X && !vu('edl') && vu('avp');
+  R.ok(ok1 && ok2 && ok3 && ok4, '(h) démonstration : tuyau de l\'évier existant coupé au sommet, partie côté boîte EP « À supprimer », tuyau projeté du point de coupe au regard, une chaîne de deux parties, point de coupe caché à l\'état des lieux et vu sur l\'avant-projet (S47, S50)'
+    + (ok1 && ok2 && ok3 && ok4 ? '' : ' : ' + [ok1 ? '' : 'tuyau de l\'évier (' + deEv.length + ' tuyau(x), statuts ' + deEv.map(e => e.p.st).join('/') + ')', ok2 ? '' : 'tuyau projeté', ok3 ? '' : 'chaînes ' + JSON.stringify(ch), ok4 ? '' : 'point de coupe sur les plans'].filter(Boolean).join(', ')));
 });
 
 /* ---------- croquis tirés ---------- */

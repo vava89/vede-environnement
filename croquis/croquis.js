@@ -4223,14 +4223,6 @@ function derniersMorceaux(traces, an, tab){
 /* m188 (S31) : plage des dents d'un morceau dans le peigne d'un tracé : a..b, ses bornes dans le tracé où l'analyse connaît sa pièce
    (le tracé virtuel, pour une partie d'une chaîne) ; un tracé sans morceau : toute la partie (pc), sinon toutes les dents */
 function plageDents(m, pc){ return m.mc ? {i0: m.mc.a, i1: m.mc.b} : pc ? {i0: pc.j0, i1: pc.j1} : m.p; }
-/* m188 (S31, S33, S34) : statut qui règle les tirets d'un tracé (écran, PDF), son type de ligne au DXF et la ligne « Tracé présumé » de la
-   légende : une partie « À supprimer » d'une chaîne de coupe prend celui de sa référence (an.partDe, sinon an.ref.partDe ; le tracé virtuel
-   porte la p de la référence) quand elle est présumée [p] ; une partie existante ou présumée garde le sien */
-function statutTirets(e, an){
-  var st = (e.p && e.p.st) || 'existant'; if (st !== 'supprimer' || e.k !== 'ln') return st;
-  var A = placeChaine(e, an) ? an : an && an.ref && placeChaine(e, an.ref) ? an.ref : null, pc = A ? placeChaine(e, A) : null, R = pc && A.lignes ? A.lignes[pc.ref] : null;
-  return R && R.p && R.p.st === 'presume' ? 'presume' : st;
-}
 /* m188 (S33) : pièces d'un tracé lues par la légende pour m165 : celles de ses morceaux (morceauxDe), réunies sur toute la chaîne pour une
    partie d'une chaîne de coupe [p] (la légende reste celle d'avant la coupe), dans l'ordre de l'analyse. tab : piecesParTrace(an), bâtie
    une fois par légende (sans coût quadratique) */
@@ -4264,7 +4256,7 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
      une flèche par pièce virtuelle, au milieu de la pièce entière, peinte avec la dernière partie peinte qui la porte (derniere) */
   var derniere = derniersMorceaux(traces, an, parLigne);
   traces.forEach(function(e){
-    var W = lignePts(e, idx).map(function(p){ return vue.ecran(p.x, p.y); }), st = e.p.st || 'existant', stT = statutTirets(e, an);
+    var W = lignePts(e, idx).map(function(p){ return vue.ecran(p.x, p.y); }), st = e.p.st || 'existant';
     ctx.globalAlpha = attenue(e) ? .3 : 1;
     if (e.t === 'esc'){ zones.push(escalierEcran(ctx, e, idx, vue, W, px(.3, 1.2, 5))); return; }
     var pc = e.t === 'tr' ? placeChaine(e, an) : null, Wv = pc ? lignePts(an.lignes[pc.ref], idx).map(function(p){ return vue.ecran(p.x, p.y); }) : W;
@@ -4279,7 +4271,9 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
       if (m.pts.length < 2) return;
       var res = neutre ? 'LIM' : st === 'projet' ? 'PRJ' : m.res, col = rgbCss((RES[res] || RES.INC).rgb);
       ctx.strokeStyle = col; ctx.lineWidth = larg;
-      var dash = neutre ? [] : st === 'projet' ? [px(4, 10), px(2.5, 6)] : stT === 'presume' || res === 'INC' ? [px(2.2, 6), px(1.8, 5)] : [];
+      /* m192 (réponse 18 b du 8 déc.) : tirets selon le statut du tracé ; la partie « À supprimer » d'un tuyau présumé coupé est en trait
+         plein, comme un tuyau entier « À supprimer » (de même au PDF, au DXF et à la légende) */
+      var dash = neutre ? [] : st === 'projet' ? [px(4, 10), px(2.5, 6)] : st === 'presume' || res === 'INC' ? [px(2.2, 6), px(1.8, 5)] : [];
       ctx.setLineDash(dash); trace(ctx, m.pts); ctx.stroke(); ctx.setLineDash([]);
       if (st === 'supprimer' && !neutre){ ctx.beginPath(); hachures(ctx, m.pts, px(3, 12), px(2.2, 9)); ctx.lineWidth = Math.max(1.2, larg * .6); ctx.stroke(); }
       /* drain : les dents de cette pièce, de la couleur de son trait */
@@ -10851,12 +10845,12 @@ function pdfPlan(doc, fond, o){
   });
   /* complément du fond, escalier et tracé d'un type inconnu dessous, puis collecteurs, puis tronçons */
   /* m188 (S32) : comme à l'écran (S31) : morceaux par morceauxDe, dents sur le tracé virtuel (sommets d'avant la coupe), flèche d'une pièce
-     virtuelle émise avec la dernière partie émise, seuil sur la pièce entière ; tirets selon statutTirets */
+     virtuelle émise avec la dernière partie émise, seuil sur la pièce entière ; tirets selon le statut du tracé (m192, 18 b) */
   var tracesP = doc.el.filter(function(e){ return e.k === 'ln' && e.v.length >= 2 && montrer(e); }).sort(function(a, b2){ return rangTrace(a.t) - rangTrace(b2.t); });
   var derniereP = derniersMorceaux(tracesP, an, parLigne);
   tracesP.forEach(function(e){
     if (e.t === 'esc'){ escalierPdf(pdf, geoEscalier(e, idx), papier, m); return; }
-    var W = lignePts(e, idx).map(function(p){ return papier(p.x, p.y); }), st = e.p.st || 'existant', stT = statutTirets(e, an);
+    var W = lignePts(e, idx).map(function(p){ return papier(p.x, p.y); }), st = e.p.st || 'existant';
     var pc = e.t === 'tr' ? placeChaine(e, an) : null, Wv = pc ? lignePts(an.lignes[pc.ref], idx).map(function(p){ return papier(p.x, p.y); }) : W;
     var rg = pc ? rangsAvant(pc.ref, idx, an) : null;
     var morceaux = morceauxDe(e, an, parLigne).map(function(mc){ return {pts: W.slice(mc.i0, mc.i1 + 1), res: resMorceau(mc.q, an), p: mc.q, mc: mc}; });
@@ -10870,7 +10864,7 @@ function pdfPlan(doc, fond, o){
       if (mc.pts.length < 2) return;
       var res = neutre ? 'LIM' : st === 'projet' ? 'PRJ' : mc.res, c = (RES[res] || RES.INC).rgb;
       pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(larg);
-      pdf.setLineDashPattern(neutre ? [] : st === 'projet' ? [3, 1.8] : stT === 'presume' || res === 'INC' ? [1.6, 1.2] : [], 0);
+      pdf.setLineDashPattern(neutre ? [] : st === 'projet' ? [3, 1.8] : st === 'presume' || res === 'INC' ? [1.6, 1.2] : [], 0);
       polyPdf(pdf, mc.pts, 'S', false); pdf.setLineDashPattern([], 0);
       /* drain : les dents de cette pièce, de la couleur de son trait */
       if (dents){ pdf.setLineWidth(.3); dentsPiece(dents, plageDents(mc, pc)).forEach(function(q){ pdf.line(q[0].x, q[0].y, q[1].x, q[1].y); }); }
@@ -11060,8 +11054,8 @@ function legende(doc, an, mode, ext, oL, nBul){
       if (e.t === 'esc'){ if (!vus.esc && geoEscalier(e, indexDoc(doc))){ vus.esc = 1; out.push({k: 'esc', lib: 'Escalier', o: 10}); } return; }
       if (!estCanalisation(e.t)) return;
       var r = e.p.st === 'projet' ? 'PRJ' : resLigne(e, an);
-      /* m188 (S33) : « Tracé présumé (tirets) » selon les tirets vraiment dessinés (statutTirets) */
-      if (statutTirets(e, an) === 'presume') st.presume = 1;
+      /* « Tracé présumé (tirets) » : un tracé présumé (m192, 18 b : la partie « À supprimer » d'un tuyau présumé coupé est en trait plein) */
+      if (e.p.st === 'presume') st.presume = 1;
       /* drain (m121) : sa sorte, s'il est dessiné ; il garde aussi la ligne de son réseau */
       var dr = drainDe(e); if (dr && e.v.length >= 2) st[dr] = 1;
       /* m165 : un tuyau dont une pièce est dessinée en rouge (resMorceau) sans être EU dans l'analyse a aussi la ligne de chaque couleur
@@ -12197,16 +12191,15 @@ function ecrireDxf(doc, an, liste){
        Peigne du tracé entier : une dent de 0,4 m par mètre, à droite (collecte) ou des deux côtés (infiltration), aux mêmes places qu'à
        l'écran (et qu'au PDF jusqu'au 1/500) */
     /* m188 (S34) : une polyligne par partie, à l'aci de son morceau ; dents et flèches sur le tracé virtuel (Pv) d'une partie, sur ses sommets
-       d'avant la coupe (rangsAvant) ; type de ligne
-       présumé selon les tirets de l'écran (statutTirets) */
-    var pc = st !== 'projet' ? placeChaine(e, an) : null, Pv = pc ? lignePts(an.lignes[pc.ref], idx) : P, stT = statutTirets(e, an);
+       d'avant la coupe (rangsAvant) ; type de ligne selon le statut du tracé, comme les tirets de l'écran (m192, 18 b) */
+    var pc = st !== 'projet' ? placeChaine(e, an) : null, Pv = pc ? lignePts(an.lignes[pc.ref], idx) : P;
     var rg = pc ? rangsAvant(pc.ref, idx, an) : null, drain = drainDe(e), dents = drain ? peigneVirtuel(Pv, rg, 1, .4, drain === 'infiltration', false) : [];
     if (st === 'projet'){ poly(P, 'VEDE-PROJET', {lt: 'VEDE_PROJET'}); dentsDxf(dents, 'VEDE-PROJET', null, 'CONTINUOUS'); return; }
     var ms = morceauxDe(e, an, parLigne).map(function(mc){ return {pts: P.slice(mc.i0, mc.i1 + 1), res: resMorceau(mc.q, an), p: mc.q, mc: mc}; });
     if (!ms.length) ms = [{pts: P, res: resLigne(e, an)}];
     ms.forEach(function(mc){
       var cal = st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : drain ? 'VEDE-DRAINS' : calRes(mc.res), aci = (RES[mc.res] || RES.INC).aci;
-      poly(mc.pts, cal, {lt: stT === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain ? aci : null});
+      poly(mc.pts, cal, {lt: st === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain ? aci : null});
       if (mc.pts.length >= 2) dentsDxf(dentsPiece(dents, plageDents(mc, pc)), cal, aci);
       if (mc.p && an.sensPiece[mc.p.id] && (!pc || derniereD[mc.p.id] === e.id)){
         var mi = milieuChemin(pc ? ptsPiece(Pv, rg, mc.p) : mc.pts), sg = an.sensPiece[mc.p.id];
@@ -12410,8 +12403,10 @@ function demoCroquis(fond){
   var wc = pt('wc', 66.8, 9, {meth: ['visuel', 'eau'], niv: 'rdc'}), ll = pt('lavelinge', 69.5, 12.5, {meth: ['fluo'], niv: 'rdc'}), dch = pt('douche', 66, 12.6, {meth: ['eau'], niv: 'etage'});
   ln('tr', [wc, R1]); ln('tr', [ll, [69.5, 6], R1]); ln('tr', [dch, [66, 5.6], R1]);
   var ev = pt('evier', 72.8, 11.5, {meth: ['fluo'], niv: 'rdc'});
-  ln('tr', [ev, [72.8, 5.5], bEP], {st: 'supprimer'});
-  ln('tr', [ev, [71, 9.5], [68.6, 4.4], R1], {st: 'projet', diam: '100'});
+  /* m192 (S50) : le tuyau de l'évier, existant, coupé au sommet de son coude (couperTrace) : sa partie côté de la boîte EP « À supprimer »,
+     un tuyau projeté du point de coupe au regard */
+  var cEv = couperTrace(d, ln('tr', [ev, [72.8, 5.5], bEP]).id, {som: 1, cote: 2});
+  ln('tr', [cEv.raccord, R1], {st: 'projet', diam: '100'});
   var d1 = pt('descente', 65.5, 4, {visitable: 'non', cote: 'avant', meth: ['visuel']}), d2 = pt('descente', 74.5, 4, {visitable: 'oui', cote: 'avant', meth: ['visuel']}), d3 = pt('descente', 74.5, 14, {visitable: 'oui', cote: 'arriere'});
   ln('tr', [d1, [65.5, 3], R1], {st: 'supprimer'});
   ln('tr', [d1, [65.2, 2], [65.2, 1.6], [71.2, 1.6], bEP], {st: 'projet', diam: '100'});

@@ -305,7 +305,9 @@ CROQUIS DE TERRAIN (facultatif)
   nouveau son premier point.
   À la souris, avec l'outil « Choisir », une pause de 0,4 s ou un clic
   droit sur une poignée du tracé choisi ouvre un petit menu près du
-  pointeur : « Retirer le point », « Détacher » ou « Ajouter un point ».
+  pointeur : « Retirer le point », « Détacher » (« Rejoindre » au bout
+  d'une partie de tuyau coupé), « Couper ici » (sommet intermédiaire
+  d'un tuyau) ou « Ajouter un point ».
   Échap ou un clic ailleurs le ferme ; sur le plan, ce clic ne fait que
   fermer le menu, même sur le point. Survolé à la souris, un segment du
   tracé choisi montre un « + » : un clic y ajoute un point, un glissé
@@ -502,6 +504,50 @@ CROQUIS DE TERRAIN (facultatif)
   intersection, milieu, perpendiculaire, prolongement (à toute distance
   d'un bout), puis parallèle au bâti et angles, puis façade ou côté
   d'une limite.
+- Couper un tuyau : « Couper », dans la fiche d'un tuyau ou d'un drain,
+  puis un toucher sur le tuyau, là où le couper : sur un sommet tout
+  proche, sinon sur une intersection ou un milieu de la palette
+  d'accrochage qui tombe sur le tuyau, sinon au point du tuyau le plus
+  proche. « Couper ici », dans la fiche d'un sommet ou, à la souris,
+  dans le menu de sa poignée, choisit ce sommet. La barre du bas propose
+  alors « À supprimer côté … » (un bouton pour chaque côté, au nom de
+  l'objet qui le termine), « Couper seulement » et « Annuler ». Le tuyau
+  devient deux parties reliées par un point de coupe. La partie choisie
+  passe « À supprimer », et l'outil « Projet » part aussitôt du point de
+  coupe : tracez le tuyau projeté jusqu'au regard (« Abandonner » garde
+  la coupe). Les deux parties ne portent qu'une étiquette, et l'état des
+  lieux (analyse, anomalies, constat) voit toujours un seul tuyau. Une
+  longueur mesurée se partage entre les parties au prorata du dessin :
+  un message, puis la fiche de chaque partie, disent « longueurs à
+  vérifier ». La fiche d'une partie recopie sur les autres le réseau, le
+  drain, la méthode, le sens, le diamètre, le matériau, la pose et
+  l'observation ; le statut reste propre à chaque partie, mais une
+  partie ne passe pas en « Projet ». Le bout d'une partie tenu par le
+  point de coupe glisse avec lui ; il ne se retire ni ne se détache.
+  « Rejoindre » (fiche d'une partie, du point de coupe ou de ce bout,
+  menu de sa poignée) réunit les deux parties en un seul tuyau,
+  longueurs mesurées additionnées, et son étiquette reprend sa place
+  d'avant la coupe ; quand leurs statuts diffèrent, une question
+  prévient que le tuyau prend celui de la partie gardée. Sur un raccord
+  posé d'office qui ne relie que deux tuyaux bout à bout, « Rejoindre »
+  les réunit aussi, s'ils ont même réseau, même drain, même sens et même
+  statut. La corbeille d'une partie la retire, celle d'un point de coupe
+  qui n'est qu'un raccord sépare les deux parties (un ouvrage mis à la
+  corbeille laisse à sa place un raccord qui les garde reliées) : ni
+  l'une ni l'autre ne pose de question (« Annuler » les défait). Une
+  partie restée seule garde l'étiquette du tuyau si elle la portait ;
+  sinon, elle en reçoit une posée d'office, au texte calculé (un texte
+  saisi à la main est à ressaisir), ou aucune si celle du tuyau était
+  masquée. Ne se coupent pas : un tuyau tout entier « Projet » ou
+  « À supprimer » (pour n'en retirer qu'une partie, repassez-le d'abord
+  en « Existant »), un tuyau à son extrémité ou trop près d'elle, un
+  point tenu par un ouvrage projeté ou à supprimer, un point où le tuyau
+  passe deux fois. La partie « À supprimer » d'un tuyau présumé se
+  dessine comme un tuyau entier « À supprimer », à l'écran, au plan PDF
+  et au DXF : en trait plein, sauf au réseau non déterminé, où elle
+  reste en tirets. Le reste du tuyau garde ses tirets. Au plan PDF, le
+  point de coupe ne paraît pas là où il ne relie que les deux parties ;
+  à l'avant-projet, il marque le départ du tuyau projeté.
 - Sorties : plan de l'état des lieux et plan d'avant-projet en PDF, plan
   DXF pour la DAO (dans le croquis, « Sorties »), « Plan PDF » sur la page
   du dossier. L'export de l'étude joint le plan PDF dans le dossier. Le
@@ -748,3 +794,18 @@ MISE À JOUR DE L'APPLICATION
   y imprime encore, barrés, avec la mention « à supprimer » dans leur
   étiquette, et les compte pour son échelle automatique. Le dossier ne
   change pas d'une version à l'autre : seul le plan imprimé diffère.
+- Mettez aussi à jour toutes les tablettes avant de couper un tuyau, un
+  drain surtout : une tablette non mise à jour change le constat d'un
+  drain coupé. Une tablette restée en v1.7.4, ou plus ancienne, voit un
+  tuyau coupé comme deux tuyaux reliés par un raccord. Hors drains,
+  seuls des contrôles « info » en changent, sans anomalie, conclusion ni
+  ligne du constat changées. Un drain de collecte coupé y compte pour
+  deux à la ligne « Drain » du constat (dans 690 essais sur 690) ; ses
+  anomalies changent dans 126 de ces essais, et la conclusion dans 4.
+  Or, à la fermeture du croquis, elle met à jour le constat non signé
+  qui suit le croquis : n'y ouvrez pas le croquis d'un dossier où un
+  tuyau est coupé. Une tablette restée en v1.7.5 compte bien un tuyau
+  coupé comme un seul tuyau, mais n'a ni « Couper » ni « Rejoindre » :
+  n'y modifiez pas un tuyau coupé. Elle dessine aussi en tirets la
+  partie « À supprimer » d'un tuyau présumé coupé, à l'écran, au plan
+  PDF et au DXF.

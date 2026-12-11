@@ -1,7 +1,7 @@
 {
-  "origine": "1e27c7b (v1.7.0, m97) ; constat : 52cd3c8 ; pdf-plan : 1ac2088 (avant m167) ; avant-projet sans « à supprimer » : m186",
+  "origine": "1e27c7b (v1.7.0, m97) ; constat : 52cd3c8 ; pdf-plan : 1ac2088 (avant m167) ; avant-projet sans « à supprimer » : m186 ; démonstration coupée : m192",
   "empreintes": {
-    "demo": {"entree":"7134ce1495e95cd2","analyse-edl":"ad89374a778475e8","analyse-avp":"5fad56ada21e6f5c","etiquettes":"77698d8727d918d2","dxf-entites":"0e284cfaca791527","dxf-tables":"ecb017bbd6dc56c2","constat":"b684d23a21838b1c","pdf-plan":"ed520164c144c9e4"},
+    "demo": {"entree":"5dc65be1f1966e83","analyse-edl":"3195fb737d0e3869","analyse-avp":"6bc1540cedd682ff","etiquettes":"94092ae4121ba86c","dxf-entites":"8ce9e55a67cfed24","dxf-tables":"ecb017bbd6dc56c2","constat":"c4c730af81dfe82d","pdf-plan":"1d42b7bb60536a84"},
     "complement": {"entree":"79141898d4217811","analyse-edl":"ff863b8075273e86","analyse-avp":"8fca1e330942b776","etiquettes":"0fe5b0f7e65d2190","dxf-entites":"092e39fd30c6a4a8","dxf-tables":"8c6ac8f3e40f6f6d","constat":"3e0f45acfe4b0043","pdf-plan":"d966460f282602a2"},
     "complement-mm": {"entree":"790cf8e548d30a62","analyse-edl":"ff863b8075273e86","analyse-avp":"8fca1e330942b776","etiquettes":"0fe5b0f7e65d2190","dxf-entites":"488a7199de4d906c","dxf-tables":"bc21c7a05d639165","constat":"3e0f45acfe4b0043","pdf-plan":"d966460f282602a2"},
     "complement-mi": {"entree":"62bfe71b7dd34ead","analyse-edl":"ff863b8075273e86","analyse-avp":"8fca1e330942b776","etiquettes":"0fe5b0f7e65d2190","dxf-entites":"cc98c6484a141191","dxf-tables":"f2d2fb1192414627","constat":"3e0f45acfe4b0043","pdf-plan":"d966460f282602a2"},

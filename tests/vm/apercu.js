@@ -105,6 +105,9 @@
 // contrôles de (q) g et (r) o échouent ; après : 172/172. Le test de eebfaf3 sur ce code : 161/171 ; échouent (d) symboles et
 // étiquettes, (o) g, (q) a des 36 types (aucun symbole « supprimer » sur l'avant-projet), (q) b, (q) c de la croix, (q) f (370 chemins),
 // les deux contrôles de (q) g et (r) o.
+// m192 (démonstration coupée, S50) : (o) g et (q) g suivent les comptes des témoins de la démonstration (TEMOINS[0] et TEMOINS[2] : 1 paire
+// au lieu de 3 ; TEMOINS[1] : aucune au lieu de 2) ; (r) l prend sur l'avant-projet le témoin 1 « serré » (CAS_R : une étiquette à sa place
+// d'avant m192), où « Espacer » a de quoi faire. Sur 9176097 (avant m192) : 170/172, (o) g et (q) g échouent ; après : 172/172.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -2159,11 +2162,15 @@ ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 2 paires (1 avant m180
    du regard, tourné avec le plan : 0,497, contre −0,124). m186 en change deux : TEMOINS[1] passe de 3 à 2 paires (l'étiquette du tuyau
    « à supprimer » n'est plus imprimée, ni sa paire avec la bulle d'un regard : p = 2,225), TEMOINS[4] de 6 à 5 (la fosse Fs et le tuyau
    L6 « à supprimer » ne sont plus imprimés : la paire des étiquettes de B1 et de L6, p = 0,671, disparaît ; l'étiquette de R1, posée
-   d'office sans ces obstacles, quitte le carré du regard, 0,497, et touche celle de B1, 0,385) ; voir (q) g */
-ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 3, 0 (1 avant m180) ; TEMOINS[1] 2, 0 (3 avant m186) ; TEMOINS[2] 3, 0 (1 avant m180) ; TEMOINS[4] 5, 0 (5 avant m180, 6 de m180 à m186)', () => {
+   d'office sans ces obstacles, quitte le carré du regard, 0,497, et touche celle de B1, 0,385) ; voir (q) g. m192 (démonstration coupée,
+   S50) en change trois : TEMOINS[0] et TEMOINS[2] passent de 3 à 1 paire, TEMOINS[1] de 2 à 0. L'étiquette du tuyau du regard à la boîte
+   EU, que demoCroquis pose d'office, se met à côté de son tuyau (dy 0, et non plus −1,19 m) : elle ne touche plus le carré de la boîte EU
+   (p = 0,879 ; 1,087 sur l'avant-projet), ni, sur l'avant-projet, l'étiquette « Projet Ø100 » de la descente (1,684) ; la bulle de
+   l'anomalie du regard, posée d'office, quitte aussi ce carré (0,375). Reste la bulle de l'évier contre le drapeau du point de test */
+ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[1] 0, 0 (3 avant m186, 2 de m186 à m192) ; TEMOINS[2] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[4] 5, 0 (5 avant m180, 6 de m180 à m186)', () => {
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
   const vus = [n(coupe2(true)), n(nord()), n(chevDe(TEMOINS[0])), n(chevDe(TEMOINS[1])), n(chevDe(TEMOINS[2])), n(chevDe(TEMOINS[4]))];
-  return [vus.join(' ') === '0/2 1/0 3/0 2/0 3/0 5/0', vus.join(' ')];
+  return [vus.join(' ') === '0/2 1/0 1/0 0/0 1/0 5/0', vus.join(' ')];
 });
 
 /* (p) objet hors du cadre, lu pour un tracé (m179 ; M1 de la relecture de m178 ; question 13, option a) : pdfPlan pose sur chaque marque
@@ -2798,11 +2805,11 @@ ctrl('(q) g : comptes des plans construits de (q) c : caniveau 0/0 ; fosse 0/0 ;
    hasard), dans l'ordre */
 const sortesQ = t => { const {rel, c} = chevDe(t), sorte = i => { const m = rel.marques[i]; return m.k === 'symb' ? 'symb ' + (t.d.el.find(e => e.id === m.id) || {}).t : m.k; };
   return c.paires.map(p => sorte(p.a) + ' / ' + sorte(p.b)).sort().join(', ') + ' ; coupes ' + c.coupes.length; };
-ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1)', () => {
+ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1) ; puis m192 : TEMOINS[0] et TEMOINS[2] 3/0 → 1/0, TEMOINS[1] 2/0 → 0/0 (démonstration coupée : voir (o) g)', () => {
   const vus = [0, 1, 2, 3, 4].map(k => 'T' + k + ' : ' + sortesQ(TEMOINS[k])), att = [
-    'T0 : symb boite / bulle, symb boite / etiq, symb test / bulle ; coupes 0',
-    'T1 : etiq / etiq, symb boite / etiq ; coupes 0',
-    'T2 : symb boite / bulle, symb boite / etiq, symb test / bulle ; coupes 0',
+    'T0 : symb test / bulle ; coupes 0',
+    'T1 :  ; coupes 0',
+    'T2 : symb test / bulle ; coupes 0',
     'T3 : etiq / tx, symb regard / etiq ; coupes 0',
     'T4 : etiq / bulle, etiq / etiq, etiq / tx, symb descente / tx, tx / bulle ; coupes 0'];
   return [vus.join(' | ') === att.join(' | '), vus.join(' | ')];
@@ -2894,6 +2901,11 @@ const bulleR = b => croquisR([['A', 'regard', 0, 0, {etiq: 'Regard fictif A'}]],
 const CAS_R = [
   ['T0', () => temoinR(TEMOINS[0])], ['T1', () => temoinR(TEMOINS[1])], ['T2', () => temoinR(TEMOINS[2])], ['T3', () => temoinR(TEMOINS[3])],
   ['T4', () => temoinR(TEMOINS[4])],
+  /* m192 : TEMOINS[1], l'étiquette du tuyau du regard à la boîte EU posée d'office à sa place d'avant m192 (1,19 m plus bas), sur le carré de
+     la boîte et l'étiquette « Projet Ø100 » de la descente : « Espacer » a de quoi faire sur l'avant-projet de la démonstration ((r) l) */
+  ['T1 serré', () => temoinR(Object.assign({}, TEMOINS[1], {d: (() => { const d = copie(TEMOINS[1].d), ix = V.indexDoc(d), bout = (e, k) => ix[e.v[k].a] || {};
+    d.el.find(e => e.k === 'ln' && e.t === 'tr' && bout(e, 0).t === 'regard' && bout(e, e.v.length - 1).t === 'boite' && bout(e, e.v.length - 1).p.res === 'EU').lab = {dx: 2.04575, dy: -1.187025, E: 250};
+    return d; })()}))],
   ['sans problème', () => casR(croquisR([['A', 'regard', -10, 0, {etiq: 'Regard fictif A'}], ['B', 'regard', 10, 0, {etiq: 'Regard fictif B'}]]))],
   ['une paire', () => casR(pairesR())], ['collecteur', () => casR(collecteurR())], ['trois symboles', () => casR(troisR())],
   ['passes', () => casR(tireR(PASSES_R, LONG_R, PASSES_AN))], ['dense', () => casR(tireR(DENSE_R, TXT_R, DENSE_AN))],
@@ -3145,10 +3157,10 @@ ctrl('(r) l : état des lieux d\'un dossier à projet (témoins 0, 2 et 3) : le 
   });
   return [!ko.length, ko.join(' ; ') || vus.join(' ; ')];
 });
-ctrl('(r) l : avant-projet (témoins 1 et 4) : seules ses valeurs propres changent (doc.plans.avp, où va aussi la place posée par « Espacer » de l\'étiquette d\'un élément « Projet » : m181, C1 de sa relecture), le relevé de l\'état des lieux ne change pas', () => {
+ctrl('(r) l : avant-projet (témoin 1 serré, voir CAS_R, et témoin 4) : seules ses valeurs propres changent (doc.plans.avp, où va aussi la place posée par « Espacer » de l\'étiquette d\'un élément « Projet » : m181, C1 de sa relecture), le relevé de l\'état des lieux ne change pas', () => {
   const ko = [], sans = d => { const x = copie(d); delete x.plans; return JSON.stringify(x); };
   const vus = [];
-  ['T1', 'T4'].forEach(nom => {
+  ['T1 serré', 'T4'].forEach(nom => {
     const r = espR(nom), t = TEMOINS[Number(nom[1])], av = casR(copie(r.d0), {mode: 'edl', o: t.o, fond: t.fond, sig: t.sig}), ap = casR(copie(r.c.d), {mode: 'edl', o: t.o, fond: t.fond, sig: t.sig});
     const e = ecartOrdres(ordresR(av.rel), ordresR(ap.rel)), propres = JSON.stringify((r.c.d.plans || {}).avp || null) !== JSON.stringify((r.d0.plans || {}).avp || null);
     vus.push(nom + ' : ' + r.res.deplaces.length + ' espacés, ' + ordresR(ap.rel).reduce((n, p) => n + p.length, 0) + ' ordres de l\'état des lieux identiques');

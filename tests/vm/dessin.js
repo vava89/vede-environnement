@@ -334,12 +334,13 @@ function lignes(){
   const nb = nats => { const l = G.lignesRef(doc, fond, null, nats); return l ? l.length + ':' + Array.from(new Set(l.map(r => r.nat))).join('+') : String(l); };
   R.ok(nb(['bati']) === '23:bati' && nb(['limite']) === '20:limite' && nb([]) === '0:', 'natures demandées : bâti seul, limites seules, aucune (obtenu ' + [nb(['bati']), nb(['limite']), nb([])].join(' ; ') + ')');
 
-  /* trait de complément ajouté au croquis de démonstration (clôture au fond du jardin) ; tronçons, collecteurs : aucune ligne */
+  /* trait de complément ajouté au croquis de démonstration (clôture au fond du jardin) ; tronçons, collecteurs : aucune ligne. 15 tracés
+     depuis m192 (le tuyau de l'évier coupé en deux parties, et un tuyau projeté de son point de coupe) */
   const q = (u, v) => { const a = demoAbs(u, v); return [a.x - doc.origine.x, a.y - doc.origine.y]; };
   const docC = copie(doc), tr0 = docC.el.filter(e => e.k === 'ln').length;
   docC.el.push(trait('clo', 'lim', [q(64, 30), q(70, 31), q(76, 30)]));
   const lc = (G.lignesRef(docC, fond) || []).filter(r => r.nat === 'complement');
-  R.ok(tr0 === 14 && lc.length === 1 && lc[0].src.id === 'clo' && Object.keys(lc[0].src).join() === 'id' && !lc[0].ferme && lc[0].aire === 0 && G.normaleExt(lc[0], 0) === null
+  R.ok(tr0 === 15 && lc.length === 1 && lc[0].src.id === 'clo' && Object.keys(lc[0].src).join() === 'id' && !lc[0].ferme && lc[0].aire === 0 && G.normaleExt(lc[0], 0) === null
     && lc[0].P.length === 3 && proche(lc[0].P[1], P(q(70, 31)[0], q(70, 31)[1]), 1e-9),
     'croquis de démonstration (' + tr0 + ' tronçons et collecteurs) et un trait de complément : une seule ligne de complément, src = {id}, ouverte, sommets du trait');
   /* carré de complément parcouru dans les deux sens (dernier point répété) ; un sommet posé sur un objet prend la place de l'objet */
