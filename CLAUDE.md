@@ -25,7 +25,8 @@
   ou la salle de bain (texte ou localisation) compte sur la ligne de la pièce, ou seulement sur la ligne « Évier » quand celle-ci est comptée, sauf si
   elle nomme aussi un appareil de la pièce (lave-vaisselle ; douche ou baignoire),
   ligne « Boîte à l'intérieur ou à l'extérieur de la propriété », colonne « Puits » (réponses du 17 nov. 2026) ; le constat délesté
-  de la v1.7.3 y vaut aussi : délesté par défaut, formulaire complet au choix de l'étude, quel que soit le croquis.
+  de la v1.7.3 y vaut aussi : délesté par défaut, formulaire complet au choix de l'étude, quel que soit le croquis ;
+  m171 aussi : un toucher qui suit de près un glissé vif n'est pas avalé (réponse du 8 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
