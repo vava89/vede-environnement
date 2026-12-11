@@ -32,7 +32,8 @@
 // m189 (S42, D1, D14) : VC.rejoindre (rejoindreTrace), l'inverse de la coupe. Pour chaque coupe réussie des croquis tirés, à tous les
 // lieux, « Rejoindre » au point de coupe avec la partie neuve (o.part) rend le croquis d'avant la coupe : JSON identique, ordre de
 // doc.el compris, sauf la longueur mesurée (comparée en nombre, à 1e-6 près), un sommet libre (a null ou absent comptent pareil) et un
-// sommet attaché (lu par sa position) ; au lieu « troisième tracé », le raccord reste, sans marque, et le tuyau le traverse. Limites : un
+// sommet attaché (lu par sa position) ; au lieu « troisième tracé », le raccord reste, sans paire, et le tuyau le traverse (m191 : il garde
+// ins, renommé vers le tuyau rejoint, et l'ancre de son étiquette, VC.ancreDe, est celle du tuyau d'avant la coupe). Limites : un
 // sommet tenu par une zone ou par un id inconnu, où la coupe a posé un raccord neuf, revient libre (lieux zone et tenu) ; un raccord de
 // passage posé d'office que seul le tuyau tient, que le générateur ne tire pas (ses lieux « passage » ont un tracé « Projet » ou un
 // raccord posé à la main), est ôté par Rejoindre, son sommet gardé libre même aligné (point g de S42 ; cas construit). Signature
@@ -45,6 +46,11 @@
 // l'ancre de l'étiquette de la chaîne est celle du tuyau entier passant par cet ouvrage et de l'ouvrage coupé sur place (S21) ; ouvrage
 // supprimé, puis Rejoindre : le témoin dont on a supprimé l'ouvrage. Avec --contre : rejoindre aussi par l'autre version ; VC.rejoindre
 // absent (version d'avant m189) y est compté, sans exception (défaut reproduit).
+// m191 (relecture de la v1.7.5, S30) : le raccord de coupe qui reste après « Rejoindre » (anomalie du croquis, troisième tracé, autre
+// paire) garde ins, renommé vers le tuyau rejoint ; hors chaîne, VC.ancreDe ignore son sommet tant qu'il reste aligné : l'ancre est
+// celle du tuyau d'avant la coupe ; VC.ancre garde son sens. Témoins : raccord ôté, raccord déplacé. Recoupé au raccord gardé puis
+// rejoint sans anomalie : le tuyau d'origine. Échouent sur 4655aa0 : ces cas sauf les témoins, o.gardes, le point à deux paires (a)
+// et les troisièmes tracés tirés (ins et ancre).
 // usage : node tests/vm/coupe.js [n=1500] [graine=1] [-v] [--app=<dossier>] [--contre=<dossier>]
 'use strict';
 const {charger, doc, melange, copie, rapport} = require('./charger.js');
@@ -377,19 +383,28 @@ function rejointOk(d, att, avp, id, kr){
     if (!lr || !la || s(V.ancreDe(lr, ir, ar)) !== s(V.ancreDe(la, ia, aa)) || s(V.ancre(lr, ir)) !== s(V.ancre(la, ia))) kr.push(mode + ' : ancre de l\'étiquette de ' + id);
   });
 }
+/* m191 : au lieu « troisième tracé », l'ancre du tuyau rejoint (VC.ancreDe) est celle du tuyau d'avant la coupe (VC.ancre), le sommet du
+   raccord resté, encore aligné, ignoré (S30) */
+function ancreOrigine(d, cas, kr){
+  const s = x => JSON.stringify(x && [x.x, x.y, x.ang].map(v => v == null ? null : +v.toFixed(9))), i0 = V.indexDoc(cas.d0), ir = V.indexDoc(d);
+  const a0 = s(V.ancre(i0[cas.id], i0)), a1 = s(V.ancreDe(ir[cas.id], ir, V.analyser(copie(d), 'edl')));
+  if (a0 !== a1) kr.push('ancre du tuyau rejoint ' + a1 + ', celle du tuyau d\'avant la coupe ' + a0);
+}
 /* « Rejoindre » sur les coupes réussies d'un cas (S42) : attendu, le croquis d'avant la coupe (d0) ; au lieu « troisième tracé », l'oracle
-   (le raccord reste, sans marque : il tient le troisième tracé, que le tuyau traverse). Limite : un sommet tenu par une zone ou par un id
+   (le raccord reste, sans paire, avec ins s'il a été posé au pied (m191) : il tient le troisième tracé, que le tuyau traverse). Limite : un sommet tenu par une zone ou par un id
    inconnu, où la coupe a posé un raccord neuf, revient libre. Une recoupe se rejoint dans les deux ordres. --contre : l'autre version
    rejoint de même (premier ordre) ; sans VC.rejoindre, compté */
 function rejoindreCas(cas, coupes, dc, dor, avp, lieuDe){
   if (!AVEC_REJ){ st.rejAbsent++; return; }
   const c = coupes[0], att = copie(cas.suite === 'troisieme' ? dor : cas.d0), pl = parLieuR[cas.lieu] = parLieuR[cas.lieu] || {cas: 0, ecarts: 0};
+  /* m191 : le raccord resté garde sa marque ins (coupe au pied), renommée vers le tuyau rejoint (la partie gardée, cas.id) */
+  if (cas.suite === 'troisieme' && c.pied){ const Xa = att.el.find(e => e.id === c.r.raccord.id); if (Xa) Xa.ins = cas.id; }
   if (cas.suite !== 'troisieme' && !c.pied && !c.exist){ const q = att.el.find(e => e.id === cas.id).v[c.k]; if (q.a){ q.a = null; st.rejLibres++; } }
   const ordres = coupes.length === 2 ? [[coupes[0], coupes[1]], [coupes[1], coupes[0]]] : [[c]];
   let ko = false; pl.cas++; if (coupes.length === 2) st.rejRecoupes++;
   ordres.forEach((ord, oi) => {
     const d = copie(dc), kr = [];
-    try { if (rejoindreSuite(V, d, ord, kr, true)) rejointOk(d, att, avp, cas.id, kr); }
+    try { if (rejoindreSuite(V, d, ord, kr, true)){ rejointOk(d, att, avp, cas.id, kr); if (cas.suite === 'troisieme') ancreOrigine(d, cas, kr); } }
     catch (e){ st.exceptions++; kr.push('exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
     st.rejOrdres++;
     if (kr.length){ ko = true; note('rejoindre', lieuDe + (ordres.length > 1 ? 'ordre ' + oi + ' ' : '') + kr.slice(0, 2).join(' ; ')); }
@@ -771,8 +786,8 @@ const P5 = (st0, v, props) => ['P', 'tr', 'EU', st0 || '', v, 0, props];
   /* raccord gardé : o.gardes (anomalie du dossier), anomalie du croquis ; sommet inséré par la coupe (ins) */
   c = coupe({}, null, {seg: {x: 0, y: 6}, cote: 0}); r = rj(c.d, c.X.id, {part: c.N.id, gardes: {[c.X.id]: true}});
   let Xg = c.d.el.find(e => e.id === c.X.id);
-  R.ok(!!r && r.ok === true && !!Xg && r.raccord === Xg && !('coupe' in Xg) && !('ins' in Xg) && vue(c.P) === 'S 0,7 ' + c.X.id + ' 0,5 E' && !c.d.el.some(e => e.id === c.N.id),
-    'o.gardes : le raccord neuf qui porte une anomalie du dossier reste, sans marque (ni paire ni ins) ; le tuyau rejoint le traverse (' + vue(c.P) + ')');
+  R.ok(!!r && r.ok === true && !!Xg && r.raccord === Xg && !('coupe' in Xg) && Xg.ins === 'P' && vue(c.P) === 'S 0,7 ' + c.X.id + ' 0,5 E' && !c.d.el.some(e => e.id === c.N.id),
+    'o.gardes : le raccord neuf qui porte une anomalie du dossier reste, sans paire, ins renommé vers le tuyau rejoint (m191) ; le tuyau rejoint le traverse (' + vue(c.P) + ')');
   c = coupe({}, null, {seg: {x: 0, y: 6}, cote: 0}); c.d.anomManu = [{id: 'mx', objId: c.X.id, reseau: 'EU', obs: 'Anomalie fictive', preco: '', nc: true, st: 'retenue'}];
   r = rj(c.d, c.X.id); Xg = c.d.el.find(e => e.id === c.X.id);
   R.ok(!!r && r.ok === true && !!Xg && r.raccord === Xg && c.d.anomManu[0].objId === c.X.id && vue(c.P) === 'S 0,7 ' + c.X.id + ' 0,5 E', 'anomalie du croquis sur le raccord : il reste, traversé');
@@ -863,11 +878,11 @@ const P5 = (st0, v, props) => ['P', 'tr', 'EU', st0 || '', v, 0, props];
     const r2 = V.couper(d, 'Q', {som: 2, cote: 0});
     return {d, X, N1: r1.neuve, N2: r2.neuve, ok: r1.ok === true && r2.ok === true && r2.raccord === X && X.ins === 'P' && paires(X).length === 2};
   };
-  /* (a) l'autre paire pendante (ses deux parties ôtées du dossier) : le point reste, en forme simple, sans ins (« sans autre paire ») */
+  /* (a) l'autre paire pendante (ses deux parties ôtées du dossier) : le point reste, en forme simple ; ins gardé (m191 ; avant : ôté) */
   let ia = insAutre(); ia.d.el = ia.d.el.filter(e => e.id !== 'Q' && e.id !== ia.N2.id);
   r = rj(ia.d, ia.X.id, {part: ia.N1.id}); let Xi = ia.d.el.find(e => e.id === ia.X.id);
-  R.ok(ia.ok && !!r && r.ok === true && !!Xi && r.raccord === Xi && JSON.stringify(Xi.coupe) === JSON.stringify(['Q', ia.N2.id]) && !('ins' in Xi)
-    && vue(ia.d.el.find(e => e.id === 'P')) === 'S ' + ia.X.id + ' E', 'point à deux paires dont l\'autre est pendante : il reste, sa paire en forme simple, sans ins ('
+  R.ok(ia.ok && !!r && r.ok === true && !!Xi && r.raccord === Xi && JSON.stringify(Xi.coupe) === JSON.stringify(['Q', ia.N2.id]) && Xi.ins === 'P'
+    && vue(ia.d.el.find(e => e.id === 'P')) === 'S ' + ia.X.id + ' E', 'point à deux paires dont l\'autre est pendante : il reste, sa paire en forme simple, ins gardé (m191 ; '
     + JSON.stringify(Xi && Xi.coupe) + ')');
   /* (b) ins nomme une partie de l'autre paire : gardé ; puis Q supprimé et P rejoint : le tuyau d'origine, raccord et sommet ôtés */
   ia = insAutre(); r = rj(ia.d, ia.X.id, {part: 'Q'}); Xi = ia.d.el.find(e => e.id === ia.X.id);
@@ -955,6 +970,45 @@ const P5 = (st0, v, props) => ['P', 'tr', 'EU', st0 || '', v, 0, props];
   r = V.couper(d, 'P', {som: 2, cote: 0}); r.raccord.coupe = ['P', 'inconnu']; q = rj(d, r.raccord.id);
   R.ok(r.ok && q.ok === true && q.trace.id === 'P' && q.retire === r.neuve.id && q.raccord === null && vue(de(d, 'P')) === 'S 0,7 0,5 E',
     'reprise de m190 (4) : raccord neuf dont la paire nomme une partie inconnue, tenu par les deux parties : D1, le tuyau d\'origine (' + dit(q) + ')');
+})();
+/* m191 (relecture de la v1.7.5 ; S30) : WC W (0 ; 0) → regard R (10 ; 0), tuyau P coupé au pied (6 ; 0), côté 0 (P = W → X, N = X → R), puis
+   rejoint. Le raccord X qui reste (anomalie du croquis, troisième tracé, autre paire) garde ins, renommé vers le tuyau rejoint ; l'ancre
+   de P (VC.ancreDe, aux deux plans) reste le milieu du tuyau d'origine, (5 ; 0), et non celui de son plus long morceau, (3 ; 0) ; VC.ancre
+   garde son sens. Témoins : sans rien, le raccord ôté ; raccord gardé puis déplacé (plus aligné) : l'ancre du tracé réel. Recoupé en X
+   sans anomalie, puis rejoint : le tuyau d'origine, W → R (avant m191 : un sommet libre en plus) */
+(function(){
+  const rj = (d, x, o) => { try { return rejoindre(d, x, o); } catch (e){ return {exception: e.message}; } };
+  const de = (d, id) => d.el.find(e => e.id === id), vue = l => l ? l.v.map(v => v.a || v.x + ',' + v.y).join(' ') : '(absent)';
+  const xy = a => a ? [a.x, a.y].map(v => +v.toFixed(9)).join(' ; ') : 'aucune';
+  const anc = (d, mode) => { const I = V.indexDoc(d); return I.P ? xy(V.ancreDe(I.P, I, V.analyser(copie(d), mode))) : 'aucune'; };
+  /* autre : évier S2 (6 ; 4) → boîte E2 (6 ; −4), tuyau Q, qui passera par X */
+  const tuyau = autre => {
+    const d = doc({o: [['W', 'wc', 0, 0], ['R', 'regard', 10, 0]].concat(autre ? [['S2', 'evier', 6, 4], ['E2', 'boite', 6, -4, {res: 'EU'}]] : []),
+      l: [['P', 'tr', 'EU', '', ['W', 'R'], 1, {long: '10'}]].concat(autre ? [['Q', 'tr', 'EU', '', ['S2', 'E2'], 1]] : [])});
+    const r = V.couper(d, 'P', {seg: {x: 6, y: 0}, cote: 0}); return {d, r, X: r.raccord, N: r.neuve};
+  };
+  const manu = c => { c.d.anomManu = [{id: 'm1', objId: c.X.id, reseau: 'EU', obs: 'Raccord fictif : contre-pente', preco: 'Reprise', nc: true, st: 'retenue'}]; return true; };
+  [['anomalie saisie à la main sur le raccord', false, manu],
+    ['troisième tracé tiré du raccord', false, c => { c.d.el.push({id: 'T3', k: 'ln', t: 'tr', v: [{x: 6, y: 0, a: c.X.id}, {x: 6, y: 5, a: null}], p: {res: 'EU', st: 'existant', sens: 0, obs: ''}, lab: {off: true}}); return true; }],
+    ['autre paire (Q passé par X, coupé en X)', true, c => { de(c.d, 'Q').v.splice(1, 0, {x: 6, y: 0, a: c.X.id}); const r2 = V.couper(c.d, 'Q', {som: 1, cote: 0}); return r2.ok === true && r2.raccord === c.X; }]
+  ].forEach(([nom, autre, f]) => {
+    const c = tuyau(autre), prep = c.r.ok === true && f(c), a0 = anc(c.d, 'edl'), r = rj(c.d, c.X.id, {part: c.N.id}), Xg = de(c.d, c.X.id), P = de(c.d, 'P');
+    R.ok(prep && a0 === '5 ; 0' && !!r && r.ok === true && !!Xg && r.raccord === Xg && Xg.ins === 'P' && vue(P) === 'W ' + c.X.id + ' R' && anc(c.d, 'edl') === '5 ; 0' && anc(c.d, 'avp') === '5 ; 0',
+      'm191, raccord gardé (' + nom + ') : ins renommé vers le tuyau rejoint (' + (Xg && Xg.ins) + ') ; ancre du tuyau d\'origine aux deux plans (' + anc(c.d, 'edl') + ' et '
+      + anc(c.d, 'avp') + ', attendu 5 ; 0)');
+    if (nom === 'anomalie saisie à la main sur le raccord'){
+      const I = V.indexDoc(c.d);
+      R.ok(xy(V.ancre(I.P, I)) === '3 ; 0', 'm191 : VC.ancre garde son sens, le milieu du plus long segment dessiné (' + xy(V.ancre(I.P, I)) + ')');
+      /* recoupe en X, l'anomalie levée, puis Rejoindre : le raccord part avec son sommet, encore aligné */
+      c.d.anomManu = []; const r3 = V.couper(c.d, 'P', {som: 1, cote: 0}), r4 = r3.ok ? rj(c.d, c.X.id) : r3;
+      R.ok(r3.ok === true && r3.raccord === Xg && !!r4 && r4.ok === true && r4.raccord === null && vue(de(c.d, 'P')) === 'W R' && !de(c.d, c.X.id),
+        'm191 : recoupé au raccord gardé, l\'anomalie levée, puis rejoint : le tuyau d\'origine (' + vue(de(c.d, 'P')) + ')');
+    }
+  });
+  let c = tuyau(false), r = rj(c.d, c.X.id);
+  R.ok(c.r.ok && !!r && r.ok === true && r.raccord === null && vue(de(c.d, 'P')) === 'W R' && anc(c.d, 'edl') === '5 ; 0', 'm191, témoin sans rien : raccord et sommet ôtés, ancre (' + anc(c.d, 'edl') + ')');
+  c = tuyau(false); manu(c); r = rj(c.d, c.X.id); const Xd = de(c.d, c.X.id); if (Xd){ Xd.y = 1; de(c.d, 'P').v[1].y = 1; }
+  R.ok(c.r.ok && !!r && r.ok === true && !!Xd && anc(c.d, 'edl') === '3 ; 0.5', 'm191, témoin : raccord gardé puis déplacé en (6 ; 1), plus aligné : l\'ancre du tracé réel (' + anc(c.d, 'edl') + ')');
 })();
 
 /* ---------- croquis tirés ---------- */

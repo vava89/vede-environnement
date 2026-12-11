@@ -66,6 +66,12 @@
 // Échouent sur eebfaf3 (avant m186 : 56/98) : p7, p8, p9 (un tuyau gardé et un retiré, deux retirés, piquage retiré, un seul tuyau
 // retiré), p10, p11 (bulle seule, WC « Projet », bulle hors du cadre) et p12, sauf leurs témoins. Les empreintes des témoins ont été
 // relevées sur eebfaf3 ; --empreintes les affiche.
+// p13 (m191, relecture de la v1.7.5) : l'emplacement d'une bulle seule (objet retiré qui porte une préconisation, rayon 0) compte pour
+// l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. Regard « À supprimer » à 25 m, échelle automatique : sa
+// bulle entière dans le cadre, la ligne « Préconisation, voir la page 2 », comptée par l'aperçu ; l'emprise sans le puisard retiré sans
+// préconisation. À l'échelle choisie (1/300, 1/100) : chaque bulle touche le cadre, sinon coupeAvp. Fosse « À supprimer » seule au fond
+// du jardin : sa bulle et la ligne. p12 y ajoute la même garde sur le générateur (passe aussi avant m191). Témoin : p10. Échouent sur
+// 4655aa0 : p13 (a), (b) aux deux échelles et (c).
 'use strict';
 const {charger, rapport, rendus, doc: docSpec, copie} = require('./charger.js');
 const {V, ctx} = charger({pdf: true}), R = rapport('avant-projet');
@@ -448,7 +454,7 @@ function propre(xc){
      de bulle sans bulle qui touche le cadre ; témoin : les plans de l'état des lieux */
   {
     const G = require('./generateur.js'), TOUS = G.EXUTOIRES.concat(['infiltration', 'puits', 'exutoire']), RC = [7, 7, 212, 199], LB = 'Préconisation, voir la page 2';
-    const rels = [], fautes = {inactif: [], bulle: [], legende: []}; let nSeules = 0;
+    const rels = [], fautes = {inactif: [], bulle: [], legende: [], cadre: []}; let nSeules = 0;
     for (let g = 1; g <= 120; g++){
       const d = fige(docSpec(G.gen(g, {avp: true, pLoop: (g % 10) / 10, maxN: 2 + g % 7, maxS: 1 + g % 4, maxC: g % 3, exutoires: TOUS, drains: true, sources: G.SOURCES.concat(G.GENERIQUES), champs: true})));
       d.el.forEach(e => { e.lab = null; });
@@ -466,12 +472,53 @@ function propre(xc){
       });
       const tx = textes(ra), touche = ra.marques.some(m => m.k === 'bulle' && m.cx + m.r > RC[0] && m.cx - m.r < RC[2] && m.cy + m.r > RC[1] && m.cy - m.r < RC[3]);
       if (tx.some(q => /barré/.test(q)) || tx.includes(LB) !== touche) fautes.legende.push(g);
+      /* m191 : une bulle qui ne touche pas le cadre va avec un plan dit coupé */
+      if (ra.marques.some(m => m.k === 'bulle' && !(m.cx + m.r > RC[0] && m.cx - m.r < RC[2] && m.cy + m.r > RC[1] && m.cy - m.r < RC[3])) && !V.echellesPlans(copie(d)).coupeAvp) fautes.cadre.push(g);
     }
     const dit = l => l.length + (l.length ? ' : ' + l.slice(0, 4).join(', ') : '');
     R.ok(!fautes.inactif.length, 'p12 générateur, avant-projet : aucune marque d\'un élément « À supprimer » (' + dit(fautes.inactif) + ')');
     R.ok(nSeules > 0 && !fautes.bulle.length, 'p12 générateur, avant-projet : bulles des objets non dessinés de rayon R 0, centrées si posées d\'office (' + nSeules + ' bulles ; fautes ' + dit(fautes.bulle) + ')');
     R.ok(!fautes.legende.length, 'p12 générateur, avant-projet : ni « Tracé barré » ni ligne « ' + LB + ' » sans bulle qui touche le cadre (graines en faute ' + dit(fautes.legende) + ')');
+    R.ok(!fautes.cadre.length, 'p12 générateur, avant-projet (m191, garde) : chaque bulle touche le cadre, sinon le plan est dit coupé (coupeAvp ; graines en faute ' + dit(fautes.cadre) + ')');
     temoin('p12 générateur, plans de l\'état des lieux', rels, '4e59ef6d23ea212f');
+  }
+  /* p13 (m191, relecture de la v1.7.5 : défaut majeur né de m186) : l'emplacement d'une bulle seule (ancreBulle de l'objet retiré, rayon 0)
+     compte pour l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. WC W > regard R « À supprimer » (tampon béton :
+     préconisation n° 2) à Y m > puisard Pu « À supprimer », sans préconisation ; le projet relie W à une boîte B, puis au regard public Q */
+  {
+    const LB = 'Préconisation, voir la page 2', RC = [7, 7, 212, 199], bulles = rel => rel.marques.filter(m => m.k === 'bulle');
+    const touche = m => m.cx + m.r > RC[0] && m.cx - m.r < RC[2] && m.cy + m.r > RC[1] && m.cy - m.r < RC[3];
+    const entiere = m => m.cx - m.r >= RC[0] && m.cx + m.r <= RC[2] && m.cy - m.r >= RC[1] && m.cy + m.r <= RC[3];
+    const desc = m => m ? 'n° ' + m.num + ' en (' + m.cx.toFixed(1) + ' ; ' + m.cy.toFixed(1) + '), R ' + m.R + ', objHors ' + m.objHors : 'aucune bulle';
+    const ancien = (Y, ech) => {
+      const d = fige(nouveau()); pt(d, 'W', 'wc', 0, 10); pt(d, 'R', 'regard', 1, Y, {tampon: 'beton'}, 'supprimer'); pt(d, 'Pu', 'puisard', 2, Y + 8, {}, 'supprimer');
+      ln(d, 'a1', 'tr', 'EU', ['W', 'R'], 'supprimer'); ln(d, 'a2', 'tr', 'EU', ['R', 'Pu'], 'supprimer');
+      pt(d, 'B', 'boite', 0, -3, {tampon: 'fonte'}); pt(d, 'Q', 'regard_pub', 0, -7, {}); ln(d, 'n1', 'tr', 'EU', ['W', 'B'], 'projet'); ln(d, 'n2', 'tr', 'EU', ['B', 'Q']);
+      d.echelle = ech || 0; return d;
+    };
+    /* (a) Y = 25, échelle automatique : la bulle n° 2 dans le cadre, la ligne de légende, l'aperçu la compte ; emprise sans le puisard */
+    const da = ancien(25), ra = releve(da, 'avp'), b2 = bulles(ra).find(m => m.id === 'R'), i2 = ra.marques.indexOf(b2), ch = V.chevauchementsPlan(ra);
+    const nums = V.anomaliesDoc(copie(da), V.analyser(copie(da), 'edl')).filter(a => a.num).map(a => a.num + ':' + a.objId).join(' ');
+    R.ok(nums === '1:W 2:R' && !!b2 && b2.num === 2 && b2.R === 0 && b2.objHors === false && entiere(b2) && textes(ra).includes(LB),
+      'p13 (a) regard « À supprimer » à 25 m, échelle automatique : sa bulle seule entière dans le cadre, la ligne « ' + LB + ' » (' + nums + ' ; ' + desc(b2) + ')');
+    const fo = !!b2 && !!ch.formes[i2], co = !!b2 && ch.coupes.some(q => q.i === i2);
+    R.ok(fo && !co, 'p13 (a) aperçu : la bulle n° 2 compte, ni ignorée ni coupée par le cadre (forme ' + (fo ? 'présente' : 'absente') + ', ' + (co ? 'coupée' : 'non coupée') + ')');
+    const emp = JSON.stringify(V.emprisePlan(copie(da), null, 'avp'));
+    R.ok(emp === '[0,-7,1,25]', 'p13 (a) emprise de l\'avant-projet : jusqu\'à l\'emplacement de la bulle seule (1 ; 25), sans le puisard retiré sans préconisation (' + emp + ')');
+    /* (b) échelle choisie : 1/300 (regard à 32 m, la bulle entre dans le cadre), 1/100 (regard à 60 m : le plan est coupé) */
+    [[32, 300], [60, 100]].forEach(([Y, ech]) => {
+      const d = ancien(Y, ech), bs = bulles(releve(d, 'avp')), cp = V.echellesPlans(copie(d)).coupeAvp;
+      R.ok(bs.length === 2 && (bs.every(touche) || cp === true), 'p13 (b) regard à ' + Y + ' m, 1/' + ech + ' choisi : chaque bulle touche le cadre, sinon l\'avant-projet est dit coupé ('
+        + bs.map(desc).join(' ; ') + ' ; coupeAvp ' + cp + ')');
+    });
+    /* (c) fosse F « À supprimer » seule au fond du jardin (30 m), seule préconisation ; le projet relie le WC au regard public par une boîte */
+    const dc = fige(nouveau()); pt(dc, 'W', 'wc', 0, 10); pt(dc, 'F', 'fosse', 0, 30, {}, 'supprimer'); pt(dc, 'RP', 'regard_pub', 0, -7, {});
+    ln(dc, 'f1', 'tr', 'EU', ['W', 'F'], 'supprimer'); ln(dc, 'f2', 'tr', 'EU', ['F', [6, 30], [6, -7], 'RP'], 'supprimer');
+    pt(dc, 'B', 'boite', 0, -3, {tampon: 'fonte'}, 'projet'); ln(dc, 'n1', 'tr', 'EU', ['W', 'B'], 'projet'); ln(dc, 'n2', 'tr', 'EU', ['B', 'RP'], 'projet');
+    ln(dc, 'C', 'col', 'EU', [[-10, -7], 'RP', [10, -7]]);
+    const rc = releve(dc, 'avp'), bF = bulles(rc);
+    R.ok(bF.length === 1 && bF[0].id === 'F' && bF[0].R === 0 && entiere(bF[0]) && textes(rc).includes(LB),
+      'p13 (c) fosse « À supprimer » seule au fond du jardin : sa bulle seule dans le cadre, la ligne « ' + LB + ' » (' + bF.map(desc).join(' ; ') + ')');
   }
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });

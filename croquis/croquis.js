@@ -3711,20 +3711,29 @@ VC.ancre = ancre;
 /* m188 (S30, D6) : points d'ancre d'un tracé avec l'analyse an : pour la tête d'une chaîne de coupe (la référence), ceux du tracé virtuel
    (an.lignes[ref]) sans les sommets insérés par la coupe (ins nomme une partie de la chaîne, S5) encore alignés (aligne, 1 cm) ;
    l'étiquette et les bulles gardent ainsi leur place d'avant la coupe, sans recalcul de décalage. Un sommet d'avant la coupe (regard,
-   raccord, sommet libre, même aligné) compte. Sinon, les points du tracé */
+   raccord, sommet libre, même aligné) compte. Sinon, les points du tracé ; m191 : hors chaîne, sans le sommet d'un raccord de coupe resté
+   après « Rejoindre » (ins nomme le tracé) encore aligné */
 function ptsAncre(e, idx, an){
-  var pc = e && e.k === 'ln' ? placeChaine(e, an) : null, rg = pc && pc.ref === e.id ? rangsAvant(pc.ref, idx, an) : null;
-  if (!rg) return lignePts(e, idx);
-  var P = lignePts(an.lignes[pc.ref], idx);
-  return rg.map(function(i){ return P[i]; });
+  var pc = e && e.k === 'ln' ? placeChaine(e, an) : null, rg = pc && pc.ref === e.id ? rangsAvant(pc.ref, idx, an) : null, P, moi;
+  if (rg){ P = lignePts(an.lignes[pc.ref], idx); return rg.map(function(i){ return P[i]; }); }
+  P = lignePts(e, idx);
+  if (pc || !e || e.k !== 'ln') return P;
+  moi = {}; moi[e.id] = true;
+  return rangsSansIns(e, P, moi, idx).map(function(i){ return P[i]; });
 }
 /* m188 (S30, S31) : rangs, dans le tracé virtuel de la chaîne de coupe ref, des sommets du tuyau d'avant la coupe : tous, sauf les sommets
    insérés par la coupe (ins nomme une partie de la chaîne, S5) encore alignés (aligne, 1 cm). null sans chaîne */
 function rangsAvant(ref, idx, an){
   var lv = an && an.lignes ? an.lignes[ref] : null, c = lv && an.chaines ? an.chaines[ref] : null;
   if (!c) return null;
-  var parts = {}, P = lignePts(lv, idx), out = [];
+  var parts = {};
   c.parts.forEach(function(id){ parts[id] = true; });
+  return rangsSansIns(lv, lignePts(lv, idx), parts, idx);
+}
+/* rangs des sommets de la ligne lv (points P), sauf les sommets intérieurs dont le point porte un ins qui nomme l'un des tracés parts et
+   qui restent alignés (aligne, 1 cm) */
+function rangsSansIns(lv, P, parts, idx){
+  var out = [];
   P.forEach(function(p, i){
     var o = lv.v[i].a ? idx[lv.v[i].a] : null;
     if (i > 0 && i < P.length - 1 && o && o.k === 'pt' && typeof o.ins === 'string' && parts[o.ins] === true && aligne(P[out[out.length - 1]], p, P[i + 1])) return;
@@ -3732,11 +3741,11 @@ function rangsAvant(ref, idx, an){
   });
   return out;
 }
-/* m188 (S30) : ancre d'une étiquette ou d'une bulle avec l'analyse an : celle des points de ptsAncre pour la tête d'une chaîne de coupe ;
-   sinon ancre (VC.ancre garde son sens) */
+/* m188 (S30) : ancre d'une étiquette ou d'une bulle avec l'analyse an : celle des points de ptsAncre pour la tête d'une chaîne de coupe et,
+   m191, pour un tracé hors chaîne ; sinon ancre (VC.ancre garde son sens) */
 function ancreDe(e, idx, an){
   var pc = e && e.k === 'ln' ? placeChaine(e, an) : null;
-  return pc && pc.ref === e.id ? ancrePts(ptsAncre(e, idx, an)) : ancre(e, idx);
+  return e && e.k === 'ln' && (!pc || pc.ref === e.id) ? ancrePts(ptsAncre(e, idx, an)) : ancre(e, idx);
 }
 VC.ancreDe = ancreDe;
 /* point d'attache d'une bulle d'anomalie : le symbole, ou le milieu du plus long segment d'un tronçon (m188 : ancreDe, avec l'analyse an) */
@@ -4435,7 +4444,23 @@ function coupesCachees(doc, mode){
   doc.el.forEach(function(o){ if (o.k === 'pt' && o.t === 'jonction' && rc[o.id] && jonctionAuto(o) && coupeCachee(u[o.id], mode) && u[o.id].n === 2) c[o.id] = true; });
   return c;
 }
-function emprisePlan(doc, idx, mode){
+/* m191 (relecture de la v1.7.5) : emplacements (ancreBulle, repère du croquis) des bulles seules de l'avant-projet, comme pdfPlan : bulles
+   numérotées de l'état des lieux (an.ref) d'un objet que ce plan ne dessine pas (« À supprimer », ou raccord caché ; porte : les objets qui
+   portent une anomalie de l'avant-projet). Sur une copie (anomaliesDoc étend doc.ordre) ; sans les anomalies du dossier (mode intégré).
+   [] sans objet retiré ni raccord caché */
+function ancresSeules(doc, idx){
+  if (!doc.el.some(function(e){ return !actif(e, 'avp'); }) && !Object.keys(raccordsCaches(doc, 'avp', {})).length) return [];
+  var d2 = Object.assign({}, doc, {ordre: (doc.ordre || []).slice()}), an = analyser(d2, 'avp'), porte = {}, cj, out = [];
+  anomaliesDoc(d2, an).forEach(function(a){ if (a.objId) porte[a.objId] = true; });
+  cj = raccordsCaches(d2, 'avp', porte);
+  anomaliesDoc(d2, an.ref).forEach(function(a){
+    var ob = a.num && a.objId ? idx[a.objId] : null;
+    if (ob && (cj[ob.id] || !actif(ob, 'avp'))) out.push(ancreBulle(ob, idx, an));
+  });
+  return out;
+}
+/* seules : ancresSeules, déjà calculées (pointsPlan) ; facultatif */
+function emprisePlan(doc, idx, mode, seules){
   idx = idx || indexDoc(doc); var rot = doc.rot || 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, rc = raccordsCaches(doc, mode, null);
   function ajoute(x, y){ var p = versPlan(x, y, rot); if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
   /* les collecteurs de la rue ne comptent que par leurs piquages : sinon leur longueur imposerait une petite échelle */
@@ -4446,6 +4471,8 @@ function emprisePlan(doc, idx, mode){
     if (e.k === 'pt' && e.t === 'zone'){ var rz = num(e.p.r) || 1.5; ajoute(e.x - rz, e.y - rz); ajoute(e.x + rz, e.y + rz); ajoute(e.x - rz, e.y + rz); ajoute(e.x + rz, e.y - rz); }
     else if (e.k === 'pt' || e.k === 'tx') ajoute(e.x, e.y); else if (e.k === 'ln') coinsTrace(e, idx).forEach(function(p){ ajoute(p.x, p.y); });
   });
+  /* m191 : sur l'avant-projet, l'emplacement de chaque bulle seule : le plan, centré sur l'emprise, la garde dans son cadre */
+  if (mode === 'avp') (seules || ancresSeules(doc, idx)).forEach(function(q){ ajoute(q.x, q.y); });
   return x0 === Infinity ? null : [x0, y0, x1, y1];
 }
 /* zones du cadre occupées par la rose du nord (en haut à droite) et l'échelle graphique (en bas à gauche), en mm ; Lp : longueur de la barre */
@@ -4454,13 +4481,15 @@ function barreEchelle(m){ var Lm = 1; [1, 2, 5, 10, 20, 50, 100].forEach(functio
 /* points du plan d'un mode (repère du plan, mètres) : objets, avec le rayon de leur symbole (mm) ou de leur zone (m), et sommets des tracés ;
    les collecteurs de la rue débordent du cadre par nature */
 function pointsPlan(doc, mode, idx){
-  idx = idx || indexDoc(doc); var rot = doc.rot || 0, l = [], rc = raccordsCaches(doc, mode, null);
+  idx = idx || indexDoc(doc); var rot = doc.rot || 0, l = [], rc = raccordsCaches(doc, mode, null), seules = mode === 'avp' ? ancresSeules(doc, idx) : null;
   doc.el.forEach(function(e){
     if (!surPlan(e, mode, rc) || e.k === 'tx' || (e.k === 'ln' && e.t === 'col')) return;
     if (e.k === 'pt'){ var p = versPlan(e.x, e.y, rot), z = e.t === 'zone'; l.push({x: p.x, y: p.y, r: z ? 0 : rayonSymbole(e.t) + .3, rm: z ? (num(e.p.r) || 1.5) : 0, masque: !z}); }
     else if (e.k === 'ln') coinsTrace(e, idx).forEach(function(q){ var p2 = versPlan(q.x, q.y, rot); l.push({x: p2.x, y: p2.y, r: .4, rm: 0, masque: false}); });
   });
-  return {l: l, b: emprisePlan(doc, idx, mode)};
+  /* m191 : emplacement de chaque bulle seule de l'avant-projet, rayon 0 (dedans, pdfPlan y ramène la bulle : dansCadre) */
+  if (seules) seules.forEach(function(q){ var p3 = versPlan(q.x, q.y, rot); l.push({x: p3.x, y: p3.y, r: 0, rm: 0, masque: false}); });
+  return {l: l, b: emprisePlan(doc, idx, mode, seules)};
 }
 /* plan d'un mode à l'échelle E, centré sur son emprise comme le PDF : un objet ou un sommet hors du cadre, ou un objet caché sous la rose
    du nord ou l'échelle graphique ? */
@@ -4768,7 +4797,7 @@ function rejoindreTrace(doc, xId, o){
   var la = num(A.p && A.p.long), lb = num(B.p && B.p.long), somme = la != null && lb != null;
   /* (g) paires restantes du point, B renommé A ; le point ôté s'il est un raccord posé d'office sans autre paire, sans anomalie (du croquis
      ou du dossier) et qu'aucun autre tracé ne tient ; son sommet devient libre, retiré s'il avait été inséré par la coupe (ins) et reste
-     aligné avec ses voisins */
+     aligné avec ses voisins. Gardé, il garde ins, renommé vers A (m191) */
   var reste = q ? tout.filter(function(c){ return c !== q; }).map(function(c){ return c.map(function(s){ return s === B.id ? A.id : s; }); }) : null;
   var insX = X.ins != null && (X.ins === A.id || X.ins === B.id);
   var oteX = X.t === 'jonction' && jonctionAuto(X) && !(reste && reste.length) && !(o.gardes && propre(o.gardes, X.id))
@@ -4791,7 +4820,10 @@ function rejoindreTrace(doc, xId, o){
   });
   if (!oteX){
     if (q){ if (!reste.length) delete X.coupe; else X.coupe = reste.length === 1 ? reste[0] : reste; }
-    if (insX) delete X.ins;
+    /* m191 : la marque reste, renommée vers A : l'ancre ignore ce sommet tant qu'il est aligné (ptsAncre), et une nouvelle coupe en X
+       suivie de « Rejoindre » le retire, sauf si une coupe entre le début du tracé et X l'a d'abord fait passer dans la partie neuve
+       (S22 ne renomme que l'ins du bout Y : limite de m191) */
+    if (insX) X.ins = A.id;
   }
   menagePlans(doc);
   return {ok: true, trace: A, retire: B.id, raccord: oteX ? null : X, somme: somme};
