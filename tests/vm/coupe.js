@@ -739,7 +739,8 @@ const P5 = (st0, v, props) => ['P', 'tr', 'EU', st0 || '', v, 0, props];
   refus('point inconnu', 'absent', c.d, 'inconnu');
   refus('un tracé au lieu d\'un point', 'absent', c.d, 'P');
   refus('partie hors de la paire', 'paire', c.d, c.X.id, {part: 'E'});
-  c = coupe(); c.X.coupe = ['P', 'inconnu']; refus('paire pendante', 'paire', c.d, c.X.id);
+  /* paire pendante sur un ouvrage (sur un raccord posé d'office, D1 s'y essaie : reprise de m190, plus bas) */
+  c = coupe({}, 'regard'); c.X.coupe = ['P', 'inconnu']; refus('paire pendante', 'paire', c.d, c.X.id);
   c = coupe(); c.N.t = 'col'; refus('partie devenue collecteur', 'paire', c.d, c.X.id);
   c = coupe(); c.N.v[0].a = null; refus('partie qui ne tient plus le point', 'paire', c.d, c.X.id);
   c = coupe(); c.P.v.splice(1, 0, {x: 0, y: 6, a: c.X.id}); refus('partie qui tient le point deux fois', 'paire', c.d, c.X.id);
@@ -881,6 +882,79 @@ const P5 = (st0, v, props) => ['P', 'tr', 'EU', st0 || '', v, 0, props];
   R.ok(r5.ok === true && r5.raccord === J5 && !('ins' in J5) && !!r && r.ok === true && r.raccord === null && !d5.el.some(e => e.id === 'J')
     && vue(d5.el.find(e => e.id === 'P')) === 'S 0,5 E', 'limite : raccord posé d\'office tenu par le seul tuyau, coupé puis rejoint : ôté, son sommet gardé libre, même aligné ('
     + vue(d5.el.find(e => e.id === 'P')) + ')');
+})();
+/* m190 (S43, S45 ; le geste lui-même, son seul pas d'annulation et ses messages : navigateur/coupe.js) : aides pures des gestes de
+   l'éditeur, VC.ops.partiesCoupe (parties de la chaîne lue hors mode, comme supprimerElement, S24 ; rev : partie dessinée dans l'autre sens
+   que la partie de départ), boutDeCoupe (bout d'une partie tenu par un point de coupe) et propagerChaine (champs d'une partie recopiés sur
+   les autres, le sens inversé sur une partie retournée ; un champ absent est retiré). Tuyau P coupé deux fois (S – X1 – X2 – E), partie du
+   milieu retournée. M2 de m187 (« Couleur du tuyau », tranchée le 6 déc.) : un raccord de passage déjà dessiné, gris, où l'on coupe prend
+   le réseau du tuyau ; ce contrôle fige le comportement gardé (il passe aussi sur la version d'avant m190) */
+(function(){
+  const O = V.ops || {}, f = ['partiesCoupe', 'boutDeCoupe', 'propagerChaine'], aides = f.every(k => typeof O[k] === 'function');
+  if (R.ok(aides, 'm190 : VC.ops.' + f.join(', ') + ' existent (aides des gestes de l\'éditeur)')){
+    const d = doc({o: [['S', 'wc', 0, 10], ['E', 'boite', 0, 0, {res: 'EU'}]], l: [P5('', ['S', [0, 5], 'E'], {diam: '100', mat: 'PVC', pose: 'enterre', obs: 'note'})]});
+    const r1 = V.couper(d, 'P', {seg: {x: 0, y: 7}, cote: 0}), r2 = r1.ok ? V.couper(d, r1.neuve.id, {seg: {x: 0, y: 3}, cote: 0}) : r1;
+    if (R.ok(r1.ok && r2.ok, 'm190 : mise en place, P coupé deux fois')){
+      const N1 = r1.neuve, N2 = r2.neuve, X1 = r1.raccord.id, X2 = r2.raccord.id, P = d.el.find(e => e.id === 'P'); N1.v.reverse();
+      const vu = id => O.partiesCoupe(d, id).map(q => q.l.id + (q.rev ? '~' : '')).sort().join(' '), t0 = O.partiesCoupe(d, 'P')[0];
+      R.ok(vu('P') === ['P', N1.id + '~', N2.id].sort().join(' ') && vu(N1.id) === [N1.id, 'P~', N2.id + '~'].sort().join(' ') && t0.l === P && !t0.rev,
+        'partiesCoupe : les trois parties, la partie de départ d\'abord, rev pour une partie dessinée dans l\'autre sens (' + vu('P') + ' ; ' + vu(N1.id) + ')');
+      const bd = (l, i) => JSON.stringify(O.boutDeCoupe(d, l, i));
+      R.ok(bd(P, 1) === JSON.stringify({x: X1, autre: N1.id}) && bd(N1, 0) === JSON.stringify({x: X2, autre: N2.id}) && bd(N1, 2) === JSON.stringify({x: X1, autre: 'P'})
+        && bd(P, 0) === 'null' && bd(N1, 1) === 'null', 'boutDeCoupe : {x, autre} au bout tenu par un point de coupe ; null au bout posé sur un objet sans paire'
+        + ' et au sommet intermédiaire (' + [bd(P, 1), bd(N1, 0), bd(N1, 2), bd(P, 0), bd(N1, 1)].join(' ; ') + ')');
+      P.p.sens = 1; P.p.diam = '150'; N2.p.drain = 'collecte'; N2.p.res = 'EP';
+      R.ok(vu('P').split(' ').length === 3, 'partiesCoupe lit la paire hors mode : une partie d\'un autre réseau en reste (S24)');
+      const norm = el => JSON.stringify(el.map(e => e.id === N1.id || e.id === N2.id ? Object.assign({}, e, {p: Object.assign({}, e.p, {sens: 0, diam: '', res: '', drain: ''})}) : e));
+      const avant = norm(copie(d).el), ids = O.propagerChaine(d, 'P', ['sens', 'diam', 'res', 'drain']);
+      R.ok(JSON.stringify((ids || []).slice().sort()) === JSON.stringify([N1.id, N2.id].sort()) && N1.p.sens === -1 && N2.p.sens === 1 && N1.p.diam === '150'
+        && N2.p.diam === '150' && N2.p.res === 'EU' && !('drain' in N2.p) && !('drain' in N1.p) && norm(d.el) === avant,
+        'propagerChaine : sens inversé sur la partie retournée, diamètre et réseau recopiés, drain absent retiré, rien d\'autre d\'écrit (sens '
+        + N1.p.sens + '/' + N2.p.sens + ', réseau ' + N2.p.res + ', drain ' + JSON.stringify(N2.p.drain) + ')');
+      const an = V.analyser(copie(d), 'edl'), ch = an.chaines && an.chaines.P;
+      R.ok(!!ch && ch.parts.length === 3, 'après la propagation, la chaîne est valide pour l\'analyse (S11 : ' + (ch ? ch.parts.length + ' parties' : 'aucune chaîne') + ')');
+    }
+  }
+  /* M2 */
+  const d2 = doc({o: [['S', 'wc', 0, 10], ['E', 'boite', 0, 0, {res: 'EU'}], ['J0', 'jonction', 0, 5]], l: [P5('', ['S', 'J0', 'E'])]});
+  const av2 = V.analyser(copie(d2), 'edl').resPt.J0, rc = V.couper(d2, 'P', {som: 1, cote: 0}), ap2 = rc.ok ? V.analyser(copie(d2), 'edl').resPt.J0 : rc.code;
+  R.ok(av2 === 'INC' && rc.ok && rc.raccord.id === 'J0' && ap2 === 'EU', 'M2 de m187 (« Couleur du tuyau », 6 déc.) : le raccord de passage déjà dessiné, gris ('
+    + av2 + '), où l\'on coupe prend le réseau du tuyau (' + ap2 + ')');
+})();
+/* reprise de m190 (17 a ; S10) : une paire pendante (une partie supprimée, gardée sur le point) ne compte plus pour « Rejoindre ». (1) Regard
+   RG coupé sur lui, partie neuve supprimée : refus 'paire', dossier inchangé (l'éditeur n'y offre plus « Rejoindre »). (2) Raccord J posé
+   d'office, coupé sur lui, partie amont supprimée ; J tient la partie aval et le bout de la branche T : D1, les deux tronçons réunis, J ôté.
+   (3) Regard à deux paires dont une pendante, sans partie demandée : la paire tenue est rejointe, la pendante reste sur le regard (S10),
+   sans refus 'choix'. (4) Raccord neuf dont la paire nomme une partie inconnue, tenu par les deux parties : D1. Sur la première version de
+   m190 : refus 'paire', 'choix' et 'paire' pour (2) à (4) */
+(function(){
+  const rj = (d, x, o) => { try { return rejoindre(d, x, o); } catch (e){ return {exception: e.message}; } };
+  const vue = l => l ? l.v.map(v => v.a || v.x + ',' + v.y).join(' ') : '(absent)', de = (d, id) => d.el.find(e => e.id === id);
+  const dit = q => JSON.stringify(q && (q.ok ? {ok: true, trace: q.trace.id, retire: q.retire, raccord: q.raccord && q.raccord.id} : q));
+  let d = doc({o: [['W', 'wc', 0, 10], ['RG', 'regard', 5, 5], ['B0', 'boite', 10, 0, {res: 'EU'}]], l: [['P', 'tr', 'EU', '', ['W', 'RG', 'B0'], 1]]});
+  let r = V.couper(d, 'P', {som: 1, cote: 0}); V.ops.supprimerElement(d, r.neuve.id, {});
+  let av = JSON.stringify(d), q = rj(d, 'RG');
+  R.ok(r.ok && JSON.stringify(de(d, 'RG').coupe) === JSON.stringify(['P', r.neuve.id]) && q.ok === false && q.code === 'paire' && JSON.stringify(d) === av,
+    'reprise de m190 (1) : regard dont la paire est pendante (partie neuve supprimée, paire gardée) : refus « paire », dossier inchangé (' + dit(q) + ')');
+  d = doc({o: [['W', 'wc', 0, 10], ['W2', 'wc', 5, 12], ['J', 'jonction', 5, 5], ['B0', 'boite', 10, 0, {res: 'EU'}]],
+    l: [['P', 'tr', 'EU', '', ['W', 'J', 'B0'], 1], ['T', 'tr', 'EU', '', ['W2', 'J'], 1]]});
+  de(d, 'J').auto = true; r = V.couper(d, 'P', {som: 1, cote: 0}); V.ops.supprimerElement(d, 'P', {});
+  const aval = r.ok ? r.neuve.id : null, okJ = !!de(d, 'J') && JSON.stringify(de(d, 'J').coupe) === JSON.stringify(['P', aval]);
+  q = rj(d, 'J');
+  R.ok(r.ok && okJ && q.ok === true && q.trace.id === aval && q.retire === 'T' && q.raccord === null && !de(d, 'J') && !de(d, 'T') && vue(de(d, aval)) === 'W2 5,5 B0',
+    'reprise de m190 (2) : raccord posé d\'office à la paire pendante (partie amont supprimée) qui tient la partie aval et le bout de la branche T, '
+    + 'fusionnables : D1 (17 a), un seul tuyau, le raccord ôté (' + dit(q) + ' ; ' + vue(de(d, aval)) + ')');
+  d = doc({o: [['S', 'wc', 0, 10], ['E', 'boite', 0, 0, {res: 'EU'}], ['R', 'regard', 0, 5], ['S2', 'evier', -4, 5], ['E2', 'boite', 4, 5, {res: 'EU'}]],
+    l: [P5('', ['S', [0, 7], 'R', 'E']), ['Q', 'tr', 'EU', '', ['S2', 'R', [2, 5], 'E2'], 0]]});
+  const r1 = V.couper(d, 'P', {som: 2, cote: 0}), r2 = V.couper(d, 'Q', {som: 1, cote: 0}); V.ops.supprimerElement(d, r2.neuve.id, {});
+  q = rj(d, 'R');
+  R.ok(r1.ok && r2.ok && q.ok === true && q.trace.id === 'P' && q.retire === r1.neuve.id && !!q.raccord && q.raccord.id === 'R' && vue(de(d, 'P')) === 'S 0,7 R E'
+    && JSON.stringify(de(d, 'R').coupe) === JSON.stringify(['Q', r2.neuve.id]), 'reprise de m190 (3) : regard à deux paires dont une pendante, sans partie demandée :'
+    + ' la paire tenue rejointe, la pendante gardée (S10), sans refus « choix » (' + dit(q) + ' ; coupe ' + JSON.stringify(de(d, 'R').coupe) + ')');
+  d = doc({o: [['S', 'wc', 0, 10], ['E', 'boite', 0, 0, {res: 'EU'}]], l: [P5('', ['S', [0, 7], [0, 5], 'E'])]});
+  r = V.couper(d, 'P', {som: 2, cote: 0}); r.raccord.coupe = ['P', 'inconnu']; q = rj(d, r.raccord.id);
+  R.ok(r.ok && q.ok === true && q.trace.id === 'P' && q.retire === r.neuve.id && q.raccord === null && vue(de(d, 'P')) === 'S 0,7 0,5 E',
+    'reprise de m190 (4) : raccord neuf dont la paire nomme une partie inconnue, tenu par les deux parties : D1, le tuyau d\'origine (' + dit(q) + ')');
 })();
 
 /* ---------- croquis tirés ---------- */
