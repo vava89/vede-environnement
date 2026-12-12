@@ -9084,7 +9084,7 @@ function editeur(racine, opts){
       return;
     }
     if (a === 'apercu'){ ouvrirApercu(); return; }
-    if (a === 'pdfEdl' || a === 'pdfAvp' || a === 'dxf' || a === 'json'){ sortie(a); return; }
+    if (a === 'pdfEdl' || a === 'pdfAvp' || a === 'dxf' || a === 'json'){ sortieGardee(a); return; }
     /* m185 : le panneau ouvert, le texte au centre de la partie du canevas qu'il ne cache pas ; l'échelle comme avant */
     if (a === 'resultat'){ var w = {x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y)}, zo = zoneVue(); S.vue.cx = w.x; S.vue.cy = w.y; if (S.vue.s < 30) S.vue.s = 45; recentrerVue(zo); redessiner(); enregistrerVue(); return; }
     if (a === 'dossier'){ allerAuDossier(); return; }
@@ -9360,17 +9360,31 @@ function editeur(racine, opts){
   function nomFichier(base, ext){ var d = S.doc; return (base + (d.numero ? ' ' + d.numero : '') + (d.commune ? ' - ' + d.commune : '')).replace(/[\\\/:*?"<>|]+/g, '-').slice(0, 100) + '.' + ext; }
   /* options du plan PDF d'un mode (A5) : Sorties et l'aperçu du plan partagent les mêmes options, donc le même plan */
   function optsPlan(mode){ return {mode: mode, logo: opts.logo, reseau: S.reseau, anomalies: ext(), conclusionConstat: conclHote()}; }
-  function sortie(a){
+  /* fin (m201) : appelée quand la sortie est finie, fichier enregistré (l'enregistrement asynchrone de l'hôte compris) ou échec */
+  function sortie(a, fin){
     enregistrer();
+    var finir = function(){ if (fin) fin(); };
     try {
       /* un enregistrement asynchrone (hôte qui demande confirmation) annonce lui-même son résultat */
-      var annoncer = function(r, msg){ if (!(r && r.then)) toast(msg); };
+      var annoncer = function(r, msg){ if (!(r && r.then)) toast(msg); Promise.resolve(r).then(finir, finir); };
       if (a === 'json'){ annoncer(telecharger(new Blob([JSON.stringify(exportJson(S.doc), null, 1)], {type: 'application/json'}), nomFichier('Croquis', 'json')), 'Sauvegarde enregistrée'); return; }
       if (a === 'dxf'){ var an = analyser(S.doc, 'edl'); annoncer(telecharger(new Blob([ecrireDxf(S.doc, an, anomaliesDoc(S.doc, an, ext()))], {type: 'application/dxf'}), nomFichier('Croquis', 'dxf')), 'DXF enregistré'); return; }
-      if (!global.jspdf){ toast('La bibliothèque PDF n\'est pas chargée'); return; }
+      if (!global.jspdf){ finir(); toast('La bibliothèque PDF n\'est pas chargée'); return; }
       var mode = a === 'pdfAvp' ? 'avp' : 'edl';
-      Promise.resolve(pdfPlan(S.doc, S.fond, optsPlan(mode))).then(function(blob){ annoncer(telecharger(blob, nomFichier(mode === 'avp' ? 'Avant-projet' : opts.cartoucheHote ? 'Plan' : 'État des lieux', 'pdf')), 'PDF enregistré'); }).catch(function(err){ toast('PDF impossible : ' + (err && err.message || err), 6000); });
-    } catch(err){ toast('Sortie impossible : ' + (err && err.message || err), 6000); }
+      Promise.resolve(pdfPlan(S.doc, S.fond, optsPlan(mode))).then(function(blob){ annoncer(telecharger(blob, nomFichier(mode === 'avp' ? 'Avant-projet' : opts.cartoucheHote ? 'Plan' : 'État des lieux', 'pdf')), 'PDF enregistré'); }).catch(function(err){ finir(); toast('PDF impossible : ' + (err && err.message || err), 6000); });
+    } catch(err){ finir(); toast('Sortie impossible : ' + (err && err.message || err), 6000); }
+  }
+  /* m201 (ID1) : un double toucher n'enregistre qu'un fichier. Un bouton de sortie (Sorties, ou « PDF » de l'aperçu, celle du plan montré)
+     ne fait rien, sans message, si la même sortie du même croquis (S.doc) a commencé il y a moins d'une seconde ou n'est pas finie (un
+     PDF est souvent fini en 120 ms ; celui d'un gros plan, ou un enregistrement que l'hôte fait confirmer, peut durer plus). Une autre
+     sortie reste libre ; ed.sortie n'est pas gardée. gardeSorties : la dernière commencée de chaque sortie, {doc, t, fin} ; t :
+     tempsApercu() (performance.now), une horloge qui ne recule pas quand l'heure de la tablette est remise, au contraire de Date.now() */
+  var gardeSorties = {};
+  function sortieGardee(a){
+    var g = gardeSorties[a], t = tempsApercu();
+    if (g && g.doc === S.doc && (!g.fin || t - g.t < 1000)) return;
+    g = gardeSorties[a] = {doc: S.doc, t: t, fin: false};
+    sortie(a, function(){ g.fin = true; });
   }
   /* --- aperçu du plan (m168 ; déplacer : m170) ---
      La page 1 du PDF redessinée à l'échelle du livrable, par-dessus l'éditeur (A5, A6) : compteur des chevauchements et des coupés par le
@@ -10130,7 +10144,7 @@ function editeur(racine, opts){
     if (a === 'echelleV' || a === 'echelleEdl'){ agirEchelle(a, b); return; }
     if (a === 'replacerTout' || a === 'reprendreEdl'){ demanderPlus(a); return; }
     if (a === 'prec' || a === 'suiv'){ parcourirApercu(a === 'suiv' ? 1 : -1); return; }
-    if (a === 'pdf'){ sortie(s.mode === 'avp' ? 'pdfAvp' : 'pdfEdl'); return; }
+    if (a === 'pdf'){ sortieGardee(s.mode === 'avp' ? 'pdfAvp' : 'pdfEdl'); return; }
     if (a === 'zoom'){ var z = Number(b.dataset.v); if (z === 1){ s.z = 1; bornerApercu(); } else zoomerApercu(z, ppZone.w / 2, ppZone.h / 2); majApercu(); rendreApercu(); return; }
     if (a === 'reperes'){ s.reperes = !s.reperes; majApercu(); rendreApercu(); }
   }

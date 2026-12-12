@@ -5273,7 +5273,7 @@ var CONSTAT_ACTIONS = {
   },
   'c-unlock': async function(){ var v = curVisit(), c = constatOf(v); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },
   'c-delete': async function(){ var v = curVisit(); if (!v.constat || v.constat.signeLe) return; if (!(await confirmModal('Supprimer le constat ?', 'Toute la saisie du constat de ce dossier sera effacée (installations, croquis, signatures). Les anomalies du dossier sont conservées.', 'Supprimer', true))) return; delete v.constat; constatTouch(v); await flushSaves(); toast('Constat supprimé'); go('#/e/' + v.etudeId + '/v/' + v.id); },
-  'dl-constat': function(el){ return downloadConstatPdf(el.dataset.vid); },
+  'dl-constat': function(el){ return sortieGardee('constat:' + el.dataset.vid, function(){ return downloadConstatPdf(el.dataset.vid); }); },
   'c-mail': function(el){ var v = S.visites.find(function(x){ return x.id === el.dataset.vid; }) || curVisit(); if (v) return mailModal(v); },
   'mail-retry': async function(el){ var it = (await outboxAll()).find(function(x){ return x.id === el.dataset.id; }); if (!it){ toast('Ce mail n\'est plus dans la boîte d\'envoi : il est parti ou a été retiré.', 4500); refreshEnvoiUI(); return; }
     var v = S.visites.find(function(x){ return x.id === it.vid; }), e = v && lastEnvoi(v);
@@ -5308,6 +5308,17 @@ var CONSTAT_ACTIONS = {
 
 /* ---------- Fichiers : export, sauvegarde, restauration ---------- */
 function libsOk(){ if (!window.XLSX || !window.JSZip){ toast('Les modules Excel et ZIP ne sont pas chargés. Rouvrez l\'application avec une connexion.', 5000); return false; } return true; }
+/* m201 (ID1) : un double toucher de « Constat PDF » ou de « Fiche PDF » n'enregistre qu'un fichier : la même sortie du même dossier
+   (cle : 'constat:' ou 'fiche:' et l'id du dossier), commencée il y a moins d'une seconde ou pas finie (un constat lourd peut durer
+   plus), est refusée sans message ; une autre reste libre. SORTIES : cle → {t, fin}, la dernière commencée ; t : performance.now(),
+   une horloge qui ne recule pas quand l'heure de la tablette est remise, au contraire de Date.now() */
+var SORTIES = new Map();
+async function sortieGardee(cle, fn){
+  var g = SORTIES.get(cle), t = performance.now();
+  if (g && (!g.fin || t - g.t < 1000)) return false;
+  g = {t: t, fin: false}; SORTIES.set(cle, g);
+  try { return await fn(); } finally { g.fin = true; }
+}
 async function saveFile(blob, filename){
   if (window.__VT_SAVE) return window.__VT_SAVE(blob, filename);
   if (!window.VEDE_PWA && window.claude && typeof window.claude.use === 'function'){
@@ -5967,7 +5978,7 @@ var ACTIONS = {
     await flushSaves(); VC_RESUMES.delete(v.id); touchEtude(); toast('Anomalie supprimée');
     go('#/e/' + v.etudeId + '/v/' + v.id);
   },
-  'dl-fiche': function(el){ return downloadFichePdf(el.dataset.vid); },
+  'dl-fiche': function(el){ return sortieGardee('fiche:' + el.dataset.vid, function(){ return downloadFichePdf(el.dataset.vid); }); },
   'ct-rencontre': function(el){ var v = curVisit(); if (!v) return; setContact(v, 'rencontre', ctc(v, 'rencontre') === el.dataset.v ? '' : el.dataset.v); render(); },
   'ct-reset': function(el){ var v = curVisit(); if (!v) return; setContact(v, el.dataset.k, undefined); render(); },
   'ct-keep': function(el){ var v = curVisit(); if (!v) return; v.contactBase = v.contactBase || {}; v.contactBase[el.dataset.k] = ctcImp(v, el.dataset.k); v.updatedAt = nowISO(); saveLater('visites', v); touchEtude(); render(); },
