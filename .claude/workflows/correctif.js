@@ -18,7 +18,7 @@ if (!args || !args.num || !args.spec) throw new Error('args.num et args.spec son
 const NUM = args.num
 const EFFORT = args.effort || 'max'
 const SAUVE = args.sauvegarde || 'ton dossier temporaire (scratchpad)'
-const FIXES = args.lignes_fixes || '370-371, 3057, 3623-3625, 3629, 3677-3678, 3681-3682'
+const FIXES = args.lignes_fixes || '370-371, 3112, 3678-3680, 3684, 3732-3733, 3736-3737'
 const CONCEPTION = args.conception ? `Conception : ${args.conception} (lis seulement la section utile).` : ''
 const DIFF = 'le travail non commis (git status --porcelain et git diff, fichiers neufs compris)'
 const REGLES = `N'affiche jamais les lignes ${FIXES} d'index.html (images et textes fixes du constat) ; aucune capture ni aucun rendu en image d'un constat, d'un plan ou d'un aperçu ; rien sous /root/.claude/uploads ; jamais rm (mv -n).`

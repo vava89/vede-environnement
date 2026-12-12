@@ -5672,6 +5672,19 @@ async function deleteEtudeData(eid){
   lk.forEach(function(k){ pending.delete('plans:' + k); VC_RESUMES.delete(k); }); fk.forEach(function(k){ VC_FONDS.delete(k); });
   await DB.delMany('photos', pk); await DB.delMany('anomalies', ak); await DB.delMany('plans', lk); await DB.delMany('fonds', fk); await DB.delMany('visites', vk); await DB.del('etudes', eid);
 }
+/* m200 : photos de façade de cet appareil que la sauvegarde ne rendra pas, comptées avant « Remplacer l'étude ? », sans rien écrire : celles des
+   dossiers de l'étude (photos que deleteEtudeData effacera) auxquels la règle de restoreZip (facades.get(fc.pid) === v.id) ne relie aucune photo
+   de façade revenue : dossier ou v.facade absent de la sauvegarde (plus ancienne que la photo), ou photo absente (sauvegarde faite sur une
+   tablette restée en v1.7.5, qui garde v.facade sans la photo). Une photo que la sauvegarde remplace par une autre ne compte pas */
+async function facadesPerdues(data, zip){
+  var ici = new Set(await DB.keysByIndex('photos', 'etudeId', data.etude.id)), fa = new Map(), vs = new Map();
+  (data.photos || []).forEach(function(p){ if (p && p.role === 'facade' && p.visiteId && zip.file(p.path)) fa.set(p.id, p.visiteId); });
+  (data.visites || []).forEach(function(v){ if (v) vs.set(v.id, v); });
+  return (await DB.byIndex('visites', 'etudeId', data.etude.id)).filter(function(v){
+    var fc = v.facade, s = vs.get(v.id), sf = s && s.facade;
+    return !!fc && ici.has(fc.pid) && !(sf && typeof sf === 'object' && fa.get(sf.pid) === s.id);
+  }).length;
+}
 async function restoreZip(file){
   if (!libsOk()) return false;
   var busy = busyModal('Lecture de la sauvegarde');
@@ -5685,9 +5698,10 @@ async function restoreZip(file){
     var croq = await lireCroquisSauvegarde(zip, data);
     var exists = await DB.get('etudes', data.etude.id);
     if (exists){
-      var plansIci = (await DB.keysByIndex('plans', 'etudeId', data.etude.id)).length;
+      var plansIci = (await DB.keysByIndex('plans', 'etudeId', data.etude.id)).length, faIci = await facadesPerdues(data, zip);
       if (!(await confirmModal('Remplacer l\'étude ?', 'L\'étude « ' + data.etude.nom + ' » existe déjà sur cet appareil. Sa version actuelle sera remplacée par celle de la sauvegarde du ' + fmtDT(data.exportedAt) + '.'
-        + (plansIci && !croq.plans.length ? ' Ses croquis de terrain (' + plansIci + '), absents de cette sauvegarde, seront effacés.' : plansIci > croq.plans.length ? ' La sauvegarde contient ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain, contre ' + plansIci + ' sur l\'appareil.' : ''), 'Remplacer', true))) return false;
+        + (plansIci && !croq.plans.length ? ' Ses croquis de terrain (' + plansIci + '), absents de cette sauvegarde, seront effacés.' : plansIci > croq.plans.length ? ' La sauvegarde contient ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain, contre ' + plansIci + ' sur l\'appareil.' : '')
+        + (faIci > 1 ? ' ' + faIci + ' photos de façade de cet appareil, absentes de cette sauvegarde, seront effacées.' : faIci ? ' 1 photo de façade de cet appareil, absente de cette sauvegarde, sera effacée.' : ''), 'Remplacer', true))) return false;
       await deleteEtudeData(data.etude.id);
     }
     var busy2 = busyModal('Restauration en cours'), photos = data.photos || [], restored = new Set(), facades = new Map(), aIndex = new Map((data.anomalies || []).map(function(a){ return [a.id, a]; }));

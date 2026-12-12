@@ -21,9 +21,16 @@
 // 9 photo d'anomalie juste après la façade, sélecteur de la façade abandonné compris, et l'inverse : chacune à sa cible ; les photos
 //   d'anomalie ne changent pas.
 // 10 témoin : sauvegarde d'avant m199 (sans rôle ni v.facade) restaurée, puis exportée, comme avant (passe aussi sur la version d'avant).
+// 11 (m200) sauvegarde de la même étude restaurée par-dessus (étude du témoin 10, dossiers n° 3 et 4) : « Remplacer l'étude ? » annonce
+//   la photo de façade de cet appareil qu'elle ne rend pas (a : v.facade gardé sans la photo, comme sur une tablette restée en v1.7.5,
+//   « 1 photo de façade de cet appareil, absente de cette sauvegarde, sera effacée. » ; « Annuler » n'y touche pas ; « Remplacer »
+//   l'efface, v.facade tombe, comme avant ; b : deux photos, pluriel) ; export de cet appareil (c) ou autre photo de façade rendue au
+//   dossier (d) : aucune phrase.
+// 12 (m200) LISEZMOI.txt : les deux puces de la fin de « MISE À JOUR DE L'APPLICATION » (photo de façade ; « Puits d'infiltration »,
+//   « Puits filtrant », « Puits canadien »), mot pour mot, dans cet ordre.
 // Sur c1a045d (avant m199) : 7/19 (2 à 6, 4b, 5b et 9 s'arrêtent ; passent 10, la console et deux contrôles sans façade) ; sur la
 // première version de m199 : 17/30 (4b, 5b, la console « format non lisible », la fiche vierge du dossier « À visiter » ; 3, 5 et 6 à 9
-// en cascade) ; après : 35/35.
+// en cascade) ; après : 35/35. Sur a14af0d (avant m200) : 39/43 (11a et 11b : phrase absente ; 12 : les deux puces) ; après : 43/43.
 // usage : node tests/navigateur/facade.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -366,10 +373,100 @@ async function profilRestaure(q, o){
     R.ok(z.photos.length === 1 && Object.keys(z.photos[0]).join(',') === IDX_ANOM && z.visites.every(v => !('facade' in v)), '10 sauvegarde : photoIndex et dossiers comme avant ('
       + JSON.stringify(z.photos.map(x => Object.keys(x).join(','))) + ')');
   });
+
+  /* 11 (m200) : sauvegarde de la même étude restaurée par-dessus ; « Remplacer l'étude ? » annonce les photos de façade de cet appareil
+     qu'elle ne rend pas. Dossiers n° 3 et 4 de l'étude du témoin 10 */
+  await cas('11', async () => {
+    const E = 'e-ancienne-fictive', V3 = 'v-ancien-3', V4 = 'v-ancien-4', AUTRE = 'ph-facade-autre-fictive';
+    const UNE = '1 photo de façade de cet appareil, absente de cette sauvegarde, sera effacée.', DEUX = '2 photos de façade de cet appareil, absentes de cette sauvegarde, seront effacées.';
+    const facadeDit = t => /photos? de façade/.test(t);
+    /* photo de la façade prise dans le dossier ; rend son identifiant, lu en base */
+    const photographier = async (vid, coul) => {
+      await q.evaluate(h => { location.hash = h; }, '#/e/' + E + '/v/' + vid);
+      await q.waitForFunction(vid => { const r = window.__VT.S.route; return !!r && r.vid === vid && !r.aid && !!document.querySelector('#facade-box [data-act="facade-cam"]'); }, vid, {timeout: ATT});
+      await C.pause(q, 300);
+      await choisir(q, '#facade-box [data-act="facade-cam"]', await image(q, 40, 30, coul)); await vignette(q, ''); await C.pause(q, 500);
+      return q.evaluate(async vid => { const v = await window.__VT.DB.get('visites', vid); return v && v.facade ? v.facade.pid : null; }, vid);
+    };
+    /* état en base : les deux dossiers et les photos de façade de l'étude (identifiant et taille) */
+    const lire = () => q.evaluate(async ([E, V3, V4]) => { const T = window.__VT, v3 = await T.DB.get('visites', V3), v4 = await T.DB.get('visites', V4);
+      const ph = (await T.DB.byIndex('photos', 'etudeId', E)).filter(x => x.role === 'facade');
+      return {v3: JSON.stringify(v3 || null), v4: JSON.stringify(v4 || null), f3: v3 && v3.facade ? v3.facade.pid : null, a3: !!v3 && 'facade' in v3, f4: v4 && v4.facade ? v4.facade.pid : null,
+        photos: ph.map(x => x.id + ' : ' + x.data.byteLength).sort()}; }, [E, V3, V4]);
+    /* sauvegarde refaite : 'v175', comme sur une tablette restée en v1.7.5 (ni fichier ni entrée de photoIndex pour la façade, v.facade gardé) ;
+       'autre', la photo de façade du dossier n° 3 sous un autre identifiant */
+    const refaire = (b64, mode) => q.evaluate(async ([b64, mode, V3, AUTRE]) => {
+      const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      const z = await JSZip.loadAsync(u), nj = Object.keys(z.files).find(n => /_sauvegarde\/vede-terrain-sauvegarde\.json$/.test(n)), js = JSON.parse(await z.file(nj).async('string'));
+      if (mode === 'v175'){ js.photos.filter(x => x.role === 'facade').forEach(x => z.remove(x.path)); js.photos = js.photos.filter(x => x.role !== 'facade'); }
+      else { const v = js.visites.find(x => x.id === V3), ph = js.photos.find(x => !!v && !!v.facade && x.id === v.facade.pid); if (!ph) return null; ph.id = AUTRE; v.facade.pid = AUTRE; }
+      z.file(nj, JSON.stringify(js));
+      const b = await z.generateAsync({type: 'uint8array'}); let t = '';
+      for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, Array.from(b.subarray(i, i + 0x8000)));
+      return btoa(t); }, [b64, mode, V3, AUTRE]);
+    /* restauration jusqu'à « Remplacer l'étude ? » : texte de la fenêtre, puis « Annuler » ou « Remplacer » ; rend le texte et le résultat de restoreZip */
+    const remplacer = async (b64, bouton) => {
+      await q.evaluate(b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+        window.__m200 = window.__VT.restoreZip(new Blob([u], {type: 'application/zip'})); }, b64);
+      const texte = await q.waitForFunction(() => { const m = Array.from(document.querySelectorAll('#modal-root .modal')).find(x => (x.querySelector('.m-title') || {}).textContent === 'Remplacer l\'étude ?');
+        return m ? m.querySelector('.m-body').textContent : false; }, null, {timeout: ATT}).then(h => h.jsonValue());
+      await C.pause(q, 500);
+      await q.click(bouton === 'Remplacer' ? '#modal-root .danger-solid' : '#modal-root .m-foot button:not(.danger-solid)');
+      const ok = await q.evaluate(() => window.__m200);
+      await C.pause(q, 800);
+      return {texte, ok};
+    };
+    /* (1) photo de façade au dossier n° 3 ; la sauvegarde « v1.7.5 » ne la rend pas */
+    const pid3 = await photographier(V3, '#c33'), zip1 = await exporter(q), z175 = zip1 ? await refaire(zip1, 'v175') : null;
+    if (!pid3 || !z175){ R.ok(false, '11 préparation : photo du dossier n° 3 (' + pid3 + ') ou sauvegarde absente'); return; }
+    const s0 = await lire(), r1 = await remplacer(z175, 'Annuler'), s1 = await lire();
+    R.ok(r1.texte.indexOf('L\'étude « Étude ancienne fictive » existe déjà sur cet appareil.') === 0 && r1.texte.endsWith('. ' + UNE),
+      '11a sauvegarde de la même étude sans la photo de façade du dossier n° 3 (v.facade gardé, fichier absent, comme sur une tablette restée en v1.7.5) : '
+      + '« Remplacer l\'étude ? » finit par « ' + UNE + ' » (obtenu : « ' + r1.texte + ' »)');
+    R.ok(r1.ok === false && s0.photos.length === 1 && s1.f3 === pid3 && s1.v3 === s0.v3 && JSON.stringify(s1.photos) === JSON.stringify(s0.photos),
+      '11a « Annuler » : la photo et le dossier restent intacts (' + JSON.stringify({ok: r1.ok, f3: s1.f3, photos: s1.photos}) + ')');
+    const r1b = await remplacer(z175, 'Remplacer'), s1b = await lire();
+    R.ok(r1b.ok === true && r1b.texte === r1.texte && s1b.v3 !== 'null' && !s1b.a3 && !s1b.photos.length,
+      '11a « Remplacer » : la photo est effacée et v.facade tombe, comme avant (' + JSON.stringify({ok: r1b.ok, a3: s1b.a3, photos: s1b.photos}) + ')');
+    /* (2) photos de façade aux dossiers n° 3 et 4, toutes deux absentes de la sauvegarde : pluriel */
+    const pid3b = await photographier(V3, '#36c'), pid4 = await photographier(V4, '#c90');
+    const s2a = await lire(), r2 = await remplacer(z175, 'Annuler'), s2 = await lire();
+    R.ok(!!pid3b && !!pid4 && r2.ok === false && r2.texte.endsWith('. ' + DEUX) && r2.texte.indexOf(UNE) < 0 && s2.f3 === pid3b && s2.f4 === pid4 && s2.v3 === s2a.v3 && s2.v4 === s2a.v4
+      && s2.photos.length === 2, '11b deux photos de façade absentes de la sauvegarde : « ' + DEUX + ' » ; « Annuler » n\'y touche pas (obtenu : « ' + r2.texte + ' »)');
+    /* (3) sauvegarde qui contient les photos (export de cet appareil) : aucune phrase sur la façade ; « Remplacer » les rend */
+    const zip3 = await exporter(q), r3 = zip3 ? await remplacer(zip3, 'Remplacer') : {texte: '', ok: null}, s3 = await lire();
+    R.ok(r3.ok === true && !facadeDit(r3.texte) && s3.f3 === pid3b && s3.f4 === pid4 && JSON.stringify(s3.photos) === JSON.stringify(s2.photos),
+      '11c sauvegarde qui contient les photos de façade (export) : aucune phrase sur la façade ; « Remplacer » les rend (obtenu : « ' + r3.texte + ' » ; ' + JSON.stringify(s3.photos) + ')');
+    /* (4) la sauvegarde rend au dossier n° 3 une autre photo de façade : aucune phrase */
+    const zAutre = zip3 ? await refaire(zip3, 'autre') : null, r4 = zAutre ? await remplacer(zAutre, 'Remplacer') : {texte: '', ok: null}, s4 = await lire();
+    R.ok(r4.ok === true && !facadeDit(r4.texte) && s4.f3 === AUTRE && s4.f4 === pid4 && !s4.photos.some(x => x.indexOf(pid3b + ' : ') === 0),
+      '11d sauvegarde dont le dossier n° 3 a une autre photo de façade : aucune phrase ; « Remplacer » pose cette photo, l\'ancienne effacée (obtenu : « ' + r4.texte + ' » ; '
+      + JSON.stringify(s4.photos) + ')');
+  });
+}
+
+/* 12 (m200) : LISEZMOI.txt de l'application lue (--app compris), fin de « MISE À JOUR DE L'APPLICATION » : les deux puces, mot pour mot (espaces
+   réduits), dans cet ordre, juste après celle qui finit par « mettez d'abord la tablette à jour. » */
+const PUCE_FACADE = '- Mettez aussi à jour toutes les tablettes avant de prendre une photo de façade : une tablette restée en v1.7.5, ou plus ancienne, ne la '
+  + 'montre pas et ne l\'exporte pas. Une sauvegarde faite sur elle, restaurée sur une tablette à jour, efface la photo de la façade ; la restauration le '
+  + 'signale avant de remplacer l\'étude.';
+const PUCE_PUITS = '- Mettez aussi à jour toutes les tablettes avant d\'ouvrir le croquis ou le constat d\'un dossier où une destination s\'appelle « Puits '
+  + 'd\'infiltration », « Puits filtrant » ou « Puits canadien » : une tablette restée en v1.7.2, v1.7.3, v1.7.4 ou v1.7.5 la juge encore comme un puits '
+  + '(anomalie « rejet dans un puits », non conforme) et met à jour le constat non signé qui suit le croquis, à l\'ouverture du constat comme à la '
+  + 'fermeture du croquis ; n\'y signez pas un tel constat.';
+function notice(){
+  const fs = require('fs'), path = require('path'), n = s => String(s).replace(/\s+/g, ' ');
+  let t = ''; try { t = fs.readFileSync(path.join(C.dossierApp(), 'LISEZMOI.txt'), 'utf8'); } catch (e){}
+  const i = t.indexOf('MISE À JOUR DE L\'APPLICATION'), maj = i >= 0 ? n(t.slice(i)) : '';
+  const a = maj.indexOf('mettez d\'abord la tablette à jour. ' + PUCE_FACADE) >= 0, b = maj.indexOf(PUCE_FACADE + ' ' + PUCE_PUITS) >= 0;
+  R.ok(a, '12 LISEZMOI.txt, « MISE À JOUR DE L\'APPLICATION », après « mettez d\'abord la tablette à jour. » : « ' + PUCE_FACADE + ' » (section '
+    + (i >= 0 ? 'trouvée' : 'absente') + ')');
+  R.ok(b, '12 LISEZMOI.txt, puis : « ' + PUCE_PUITS + ' »');
 }
 
 (async () => {
   let A = null, B = null, o = {zip: null};
+  await cas('12', async () => notice());
   try {
     A = await C.ouvrir(); A.p.setDefaultTimeout(ATT);
     o = await profilOrigine(A.p);

@@ -857,3 +857,16 @@ MISE À JOUR DE L'APPLICATION
   depuis la signature (installations ou anomalies, parfois aussi
   conclusion) : il est intact. N'y touchez pas « Modifier », qui efface
   les signatures : mettez d'abord la tablette à jour.
+- Mettez aussi à jour toutes les tablettes avant de prendre une photo de
+  façade : une tablette restée en v1.7.5, ou plus ancienne, ne la montre
+  pas et ne l'exporte pas. Une sauvegarde faite sur elle, restaurée sur
+  une tablette à jour, efface la photo de la façade ; la restauration le
+  signale avant de remplacer l'étude.
+- Mettez aussi à jour toutes les tablettes avant d'ouvrir le croquis
+  ou le constat d'un dossier où une destination s'appelle « Puits
+  d'infiltration », « Puits filtrant » ou « Puits canadien » : une
+  tablette restée en v1.7.2, v1.7.3, v1.7.4 ou v1.7.5 la juge encore
+  comme un puits (anomalie « rejet dans un puits », non conforme) et
+  met à jour le constat non signé qui suit le croquis, à l'ouverture du
+  constat comme à la fermeture du croquis ; n'y signez pas un tel
+  constat.
