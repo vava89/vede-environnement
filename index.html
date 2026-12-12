@@ -4209,7 +4209,8 @@ async function vcChoisirFond(v){
     });
   }});
 }
-/* Ouverture plein écran : une seule instance de l'éditeur, posée dans la fenêtre ; o.objet : objet à montrer ; o.placer : anomalie du dossier à placer */
+/* Ouverture plein écran : une seule instance de l'éditeur, posée dans la fenêtre ; o.objet : objet à montrer ; o.placer : anomalie du dossier à placer ;
+   o.apercu (m197, « Aperçu du plan » de la fiche) : l'aperçu du plan aussitôt, par la fonction du bouton de Sorties */
 async function vcOuvrir(v, o){
   o = o || {};
   if (!vcPret()){ toast(vcModule() ? 'Le croquis de terrain est désactivé dans les Réglages.' : 'Le module du croquis n\'est pas chargé sur cet appareil.', 4000); return; }
@@ -4231,10 +4232,13 @@ async function vcOuvrir(v, o){
       if (o.objet){ if ((doc.el || []).some(function(e){ return e.id === o.objet; })) ed.selectionner(o.objet); else if (o.anomalie) ed.placerAnomalie(o.anomalie); }
       if (o.placer) ed.placerAnomalie(o.placer);
       var r = VC.hote.querySelector('.vc'); if (r) r.focus();
+      if (o.apercu) ed.ouvrirApercu();
       var avis = [];
       if (doc.fondId && !fond) avis.push('Fond de plan absent de cet appareil : rechargez le DXF depuis « Fond ».');
       if (v.constat && v.constat.signeLe) avis.push('Constat signé : les anomalies modifiées ici n\'y figureront pas sans nouvelle signature.');
-      var rep = ed.etat && ed.etat.reperage, d0 = rep && rep.msg ? rep.ms + 300 : 0; avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, d0 + i * 5800); });
+      /* m197 : les avis attendent aussi la fin du message que l'aperçu vient de montrer (astuce de sa première ouverture, bibliothèque PDF
+         absente : 2,6 s), comme celle du repérage */
+      var rep = ed.etat && ed.etat.reperage, d0 = rep && rep.msg ? rep.ms + 300 : 0; if (o.apercu && VC.hote.querySelector('.vc-toast.on')) d0 = Math.max(d0, 2600 + 300); avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, d0 + i * 5800); });
     },
     onClose: function(){ if (!ctx.erreur) try { ed.enregistrer(); } catch(e){} }
   });
@@ -4331,7 +4335,8 @@ function vcCarteHtml(v){
     : 'Pas encore commencé. Les anomalies déduites du dessin rejoignent la liste ci-dessus, avec les mêmes numéros.';
   return '<section class="sec card vc-card"><div><h2 class="h2">Croquis de terrain</h2><p class="muted small">' + esc(txt) + '</p></div>'
     + '<div class="btnrow"><button type="button" class="btn primary" data-act="vc-ouvrir" data-vid="' + esc(v.id) + '">' + svg(I.plan) + (plan ? 'Ouvrir le croquis' : 'Commencer le croquis') + '</button>'
-    + (plan ? '<button type="button" class="btn" data-act="vc-pdf" data-vid="' + esc(v.id) + '">' + svg(I.download) + 'Plan PDF</button>' : '') + '</div></section>';
+    + (plan ? '<button type="button" class="btn" data-act="vc-apercu" data-vid="' + esc(v.id) + '">' + svg(I.search) + 'Aperçu du plan</button>'
+      + '<button type="button" class="btn" data-act="vc-pdf" data-vid="' + esc(v.id) + '">' + svg(I.download) + 'Plan PDF</button>' : '') + '</div></section>';
 }
 function croqReglagesHtml(){
   var c = S.croq || CROQ_DEF, mod = vcModule(), V = window.VCroquis, ai = Object.assign({}, mod ? V.AIDES_DEFAUT : {}, c.aides || {});
@@ -4428,6 +4433,7 @@ var VC_ACTIONS = {
     await flushSaves(); render();
   },
   'vc-ouvrir': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcOuvrir(v); },
+  'vc-apercu': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcOuvrir(v, {apercu: true}); },
   'vc-pdf': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcPdf(v); },
   'vc-voir': function(){ var v = curVisit(), a = curAnom(); if (!v || !a) return; var oid = a.croquis && a.croquis.objId; return vcOuvrir(v, oid ? {objet: oid, anomalie: a.id} : {placer: a.id}); },
   'vc-actif': async function(el){ if (!S.croq) return; S.croq.actif = !!el.checked; VC_RESUMES.clear(); await croqCfgEcrire(); render(); },

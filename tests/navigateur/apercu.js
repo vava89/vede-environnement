@@ -85,6 +85,16 @@
 //     « Replacer » de sa fiche l'ôtent ; « Replacer toutes les étiquettes » la garde, comme la place posée de l'étiquette d'un regard
 //     existant (A13), avec son toast long ; « Annuler » rend chaque fois l'état d'après « Espacer ». l10 suit aussi M5 de la seconde
 //     relecture de m181 : la place posée par « Espacer » d'un élément « Projet », seule valeur propre, rend ce toast long et reste.
+// r : « Aperçu du plan » de la fiche du dossier (m197 ; réponse 11.3 b du 8 déc. au formulaire du 7 déc.), dessin parcours enregistré :
+//     r1 carte « Croquis de terrain » d'un dossier avec plan : « Ouvrir le croquis », « Aperçu du plan » (loupe I.search), « Plan PDF »,
+//     dans cet ordre ; r2 sans plan (« Commencer le croquis ») : pas de bouton ; r3 croquis désactivé dans les Réglages (case décochée) :
+//     ni carte ni bouton, réactivé : les deux ; r4 un toucher ouvre l'éditeur sur l'aperçu (focus sur « Fermer », aucun panneau), même
+//     contenu que par Sorties (titre, compteur, ligne d'info, échelle, puces ; ordres relevés identiques, ceux de sortie('pdfEdl')) ;
+//     « Fermer » : l'éditeur reste, focus sur lui ; « Retour » : la fiche ; r5 (navigateur à part, première ouverture de l'aperçu)
+//     constat signé : l'aperçu s'ouvre de même, son astuce, puis l'avis du constat signé 2,9 s après (il ne la remplace pas) ; Échap
+//     ferme l'aperçu, l'éditeur reste ; constat, signature et dessin du constat inchangés, en mémoire et en base, éditeur ouvert puis
+//     fermé ; r6 à 400 px de large, les trois boutons entiers, sans chevauchement ni défilement horizontal ; r7 jsPDF absent : le
+//     message de Sorties, pas de surcouche, l'éditeur ouvert, focus sur lui.
 // Sur e1ce71f (avant m168) : 7/59, les six « aucune erreur dans la console » et la garde « croquis désactivé » ; « jsPDF absent » échoue
 // faute de bouton « Aperçu du plan ». Avant la reprise du parcours (ordre de lecture, vue « × 2 », déplaçable choisi) : 47/59, les douze
 // contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Sur 0e3a9e8 (avant m169) : 61/67 ; des huit contrôles de k, seuls
@@ -112,6 +122,8 @@
 // m185 : avant le glissé de q10, le panneau des Réglages est fermé, pour ajuster la vue au dessin sur tout le canevas (panneau ouvert,
 // Ajuster cadre sur la partie qu'il ne cache pas, et le zoom avant, centré sur le canevas, poussait l'étiquette hors du plan : sans ce
 // changement, q10 échoue après m185, « glisser : geste impossible », 138/139 ; il passe sur c94c2e1 avec et sans lui).
+// Sur b029d59 (avant m197) : des neuf contrôles de r, seuls r2 et les deux « aucune erreur dans la console » passent (3/9) ; après,
+// 9/9. Sans l'attente des avis de vcOuvrir (2,9 s après un message de l'aperçu), r5 échoue : l'avis remplace l'astuce 16 ms après.
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -3580,8 +3592,154 @@ async function espacerProjet(){
   } finally { await A.fermer(); }
 }
 
+/* ---------- r : « Aperçu du plan » depuis la fiche du dossier (m197 ; réponse 11.3 b du 8 déc. au formulaire du 7 déc.) ---------- */
+/* boutons de la carte « Croquis de terrain » de la fiche, dans l'ordre : « data-act | texte » ; null sans carte */
+const carteR = p => p.evaluate(() => { const c = document.querySelector('.vc-card');
+  return c ? Array.from(c.querySelectorAll('button')).map(b => b.dataset.act + ' | ' + b.textContent.replace(/\s+/g, ' ').trim()) : null; });
+/* fiche du dossier rendue (sa carte du constat, présente même croquis désactivé) */
+async function ficheR(p){
+  await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; });
+  await p.waitForSelector('.cst-card'); await C.pause(p, 300);
+}
+/* dessin de r (D.parcours : une paire et une coupe), enregistré, puis le croquis fermé : retour à la fiche */
+async function planR(p){
+  await dessin(p, D.parcours());
+  await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400);
+  await C.fermerCroquis(p); await p.waitForSelector('[data-act="vc-pdf"]', {timeout: 5000});
+}
+/* toucher « Aperçu du plan » de la fiche, puis la fin du calcul de l'aperçu */
+async function apercuFiche(p){
+  const b = await p.waitForSelector('[data-act="vc-apercu"]', {timeout: 2500}).catch(() => null);
+  if (!b) throw new Error('pas de bouton « Aperçu du plan » sur la fiche');
+  const q = await centreDe(p, '[data-act="vc-apercu"]'); await p.touchscreen.tap(q.x, q.y);
+  await p.waitForSelector('#modal-root .vc .vc-pp', {timeout: 8000}); await attendre(p);
+}
+/* ce que montre l'aperçu (titre, compteurs, ligne d'info, échelle, bandeau, puces), à comparer entre la fiche et Sorties */
+const montreR = p => p.evaluate(() => { const e = window.__ppT.etat(), t = document.querySelector('.vc .vc-pp-titre');
+  return {titre: t ? t.textContent.trim() : null, compte: e.compte, info: e.info, echelle: e.echelle, bandeau: e.bandeau, plans: e.plans, zoom: e.zoom, reperes: e.reperesBtn,
+    prec: e.prec, suiv: e.suiv, nPaires: e.nPaires, nCoupes: e.nCoupes, mode: e.pp && e.pp.mode, z: e.pp && e.pp.z}; });
+/* éditeur, surcouche, S.pp, panneau, focus (« fermer » : le bouton « Fermer » de l'aperçu ; « editeur » : la racine .vc) et route */
+const lieuR = p => p.evaluate(() => { const S = window.__vcEd && window.__vcEd.etat, a = document.activeElement, f = document.querySelector('.vc .vc-pp [data-pp="fermer"]');
+  return {editeur: !!document.querySelector('#modal-root .vc'), surcouche: !!document.querySelector('.vc .vc-pp'), pp: !!(S && S.pp), panneau: S ? S.panneau : null,
+    focus: f && a === f ? 'fermer' : a && a === document.querySelector('#modal-root .vc') ? 'editeur' : a ? a.tagName.toLowerCase() + (a.dataset && a.dataset.act ? '[' + a.dataset.act + ']' : '') : 'aucun',
+    route: location.hash === '#/e/' + window.__VT.S.visites[0].etudeId + '/v/' + window.__VT.S.visites[0].id, bouton: !!document.querySelector('[data-act="vc-apercu"]')}; });
+async function fiche(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p);
+    await controle('r2 : dossier sans plan (« Commencer le croquis ») : pas de bouton « Aperçu du plan » (passe aussi avant m197)', async () => {
+      const b = await carteR(p);
+      return [!!b && b.join() === 'vc-ouvrir | Commencer le croquis', JSON.stringify(b)];
+    });
+    await C.ouvrirCroquis(p); await p.evaluate(outilsPage);
+    await planR(p);
+    await controle('r1 : dossier avec plan : « Ouvrir le croquis », « Aperçu du plan », « Plan PDF », dans cet ordre ; la loupe de la fiche (I.search) pour l\'aperçu', async () => {
+      const b = await carteR(p), ic = await p.evaluate(() => { const s = document.querySelector('[data-act="vc-apercu"] svg'); return s ? s.innerHTML : ''; });
+      return [!!b && b.join() === 'vc-ouvrir | Ouvrir le croquis,vc-apercu | Aperçu du plan,vc-pdf | Plan PDF' && /<circle cx="11" cy="11" r="6"/.test(ic), JSON.stringify(b) + ' ; icône ' + ic];
+    });
+    await controle('r4 : toucher « Aperçu du plan » de la fiche : l\'éditeur s\'ouvre sur l\'aperçu, focus sur « Fermer », même contenu que par Sorties (titre, compteurs, ordres du livrable) ; « Fermer » : l\'éditeur reste, focus sur lui ; « Retour » : la fiche', async () => {
+      /* référence : « Ouvrir le croquis », puis l'aperçu par Sorties */
+      await p.click('[data-act="vc-ouvrir"]'); await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc() && !!document.querySelector('#modal-root .vc')); await C.pause(p, 300);
+      await ouvrirApercu(p);
+      const ref = await montreR(p), nRef = await p.evaluate(() => window.__ppT.garder('sortiesR'));
+      await fermerApercu(p); await C.fermerCroquis(p);
+      const l0 = await lieuR(p);
+      await apercuFiche(p);
+      const l1 = await lieuR(p), m = await montreR(p), ecS = await p.evaluate(() => window.__ppT.ecartGarde('sortiesR'));
+      const n = await p.evaluate(() => window.__ppT.sortieEspionnee('pdfEdl')), ecL = await p.evaluate(() => window.__ppT.ecartApercuLivrable());
+      await fermerApercu(p);
+      const l2 = await lieuR(p);
+      await C.fermerCroquis(p);
+      const l3 = await lieuR(p), ko = [];
+      if (!(l0.route && l0.bouton && !l0.editeur)) ko.push('avant : ' + JSON.stringify(l0));
+      if (!(l1.editeur && l1.surcouche && l1.pp && l1.panneau === null && l1.focus === 'fermer')) ko.push('ouvert depuis la fiche : ' + JSON.stringify(l1));
+      if (JSON.stringify(m) !== JSON.stringify(ref) || ref.titre !== 'Aperçu du plan' || !/chevauchement/.test(ref.compte || '') || ref.compte === 'Aucun chevauchement')
+        ko.push('contenu : fiche ' + JSON.stringify(m) + ' / Sorties ' + JSON.stringify(ref));
+      if (ecS || !(nRef > 50)) ko.push('ordres relevés : ' + (ecS || nRef + ' ordres'));
+      if (n !== 1 || ecL) ko.push('livrable : ' + n + ' document(s)' + (ecL ? ', écart ' + ecL : ''));
+      if (!(l2.editeur && !l2.surcouche && !l2.pp && l2.focus === 'editeur')) ko.push('après « Fermer » : ' + JSON.stringify(l2));
+      if (!(!l3.editeur && l3.route && l3.bouton)) ko.push('après « Retour » : ' + JSON.stringify(l3));
+      return [!ko.length, ko.join(' ; ') || ('compteur « ' + m.compte + ' », ' + nRef + ' ordres, ceux du livrable')];
+    });
+    await controle('r7 : jsPDF absent : depuis la fiche, le message de Sorties (« La bibliothèque PDF n\'est pas chargée »), pas de surcouche, l\'éditeur ouvert, focus sur lui', async () => {
+      await p.evaluate(() => { window.__jspdf = window.jspdf; window.jspdf = undefined; });
+      let r = null, l = null;
+      try {
+        const b = await p.waitForSelector('[data-act="vc-apercu"]', {timeout: 2500}).catch(() => null);
+        if (!b) return [false, 'pas de bouton « Aperçu du plan » sur la fiche'];
+        const q = await centreDe(p, '[data-act="vc-apercu"]'); await p.touchscreen.tap(q.x, q.y);
+        await p.waitForSelector('#modal-root .vc', {timeout: 8000}); await C.pause(p, 300);
+        r = await p.evaluate(() => ({toast: window.__ppT.toast(), surcouche: !!document.querySelector('.vc .vc-pp'), pp: !!window.__vcEd.etat.pp})); l = await lieuR(p);
+      } finally { await p.evaluate(() => { window.jspdf = window.__jspdf; }); }
+      await C.fermerCroquis(p);
+      return [r.toast === 'La bibliothèque PDF n\'est pas chargée' && !r.surcouche && !r.pp && l.editeur && l.focus === 'editeur', JSON.stringify(r) + ' ; ' + JSON.stringify(l)];
+    });
+    await controle('r3 : croquis désactivé dans les Réglages : ni carte ni bouton « Aperçu du plan » sur la fiche ; réactivé : la carte et le bouton reviennent', async () => {
+      const actif = async oui => {
+        await p.evaluate(() => { location.hash = '#/reglages'; }); await p.waitForSelector('input[data-act="vc-actif"]');
+        if (await p.$eval('input[data-act="vc-actif"]', x => x.checked) !== oui) await p.click('input[data-act="vc-actif"]');
+        await p.waitForFunction(o => !!window.__VT.S.croq.actif === o, oui); await ficheR(p);
+        return p.evaluate(() => ({carte: !!document.querySelector('.vc-card'), bouton: !!document.querySelector('[data-act="vc-apercu"]'), texte: document.body.innerText.indexOf('Aperçu du plan') >= 0}));
+      };
+      const sans = await actif(false), avec = await actif(true);
+      return [!sans.carte && !sans.bouton && !sans.texte && avec.carte && avec.bouton, 'désactivé ' + JSON.stringify(sans) + ', réactivé ' + JSON.stringify(avec)];
+    });
+    await controle('r6 : largeur d\'un téléphone (400 px) : les trois boutons de la carte tiennent, entiers, sans se chevaucher ni défilement horizontal', async () => {
+      await p.setViewportSize({width: 400, height: 800}); await ficheR(p); await C.pause(p, 300);
+      const r = await p.evaluate(() => {
+        const c = document.querySelector('.vc-card'), B = c ? Array.from(c.querySelectorAll('button')) : [], W = document.documentElement.clientWidth, R = B.map(b => b.getBoundingClientRect());
+        return {actes: B.map(b => b.dataset.act).join(), W, sw: document.documentElement.scrollWidth, bsw: document.body.scrollWidth,
+          dedans: R.every(q => q.left >= 0 && q.right <= W + 0.5), coupes: B.filter(b => b.scrollWidth > b.clientWidth + 1).length,
+          chevauche: R.some((a, i) => R.some((b, j) => j > i && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5))};
+      });
+      await p.setViewportSize({width: 1280, height: 800}); await C.pause(p, 300);
+      return [r.actes === 'vc-ouvrir,vc-apercu,vc-pdf' && r.sw <= r.W && r.bsw <= r.W && r.dedans && !r.coupes && !r.chevauche, JSON.stringify(r)];
+    });
+    erreurs(A, 'r : fiche du dossier');
+  } finally { await A.fermer(); }
+}
+/* r5, dans un navigateur à part (la première ouverture de l'aperçu depuis le chargement : son astuce) : dossier au constat signé */
+async function ficheSigne(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p); await p.evaluate(outilsPage);
+    await planR(p);
+    await controle('r5 : constat signé : l\'aperçu s\'ouvre de même depuis la fiche, son astuce puis l\'avis du constat signé ; constat, signature et dessin du constat inchangés (mémoire et base)', async () => {
+      await p.evaluate(() => { const v = window.__VT.S.visites[0]; v.statut = 'visitee'; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; });
+      await p.waitForSelector('[data-act="c-concl"]'); await C.pause(p, 600);
+      const sig = await p.evaluate(async s => { const T = window.__VT, v = T.S.visites[0], res = await T.vcResume(v); if (res) T.constatDepuisCroquis(v, res, false);
+        const c = v.constat; if (!c) return {signe: false, constat: 'absent'};
+        c.sigTech = s; await T.ACTIONS['c-lock'](); await T.flushSaves(); return {signe: !!c.signeLe, fige: !!c.fige}; }, SIG_FICTIVE);
+      if (!sig.signe || !sig.fige) return [false, 'constat non signé : ' + JSON.stringify(sig)];
+      const lire = () => p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0], b = await T.DB.get('visites', v.id);
+        return {c: JSON.stringify(v.constat), base: JSON.stringify(b && b.constat), d: JSON.stringify(T.constatPourDessin(v, T.anomsOf(v.id))), signe: v.constat.signeLe, sig: v.constat.sigTech}; });
+      const av = await lire();
+      await ficheR(p);
+      /* messages de l'éditeur (son .vc-toast, gardé par l'hôte entre deux ouvertures), avec leur instant */
+      await p.evaluate(() => { const t = window.__VT.VC.hote.querySelector('.vc-toast'), t0 = performance.now(); window.__rToasts = [];
+        window.__rMo = new MutationObserver(() => window.__rToasts.push({t: Math.round(performance.now() - t0), x: t.textContent.trim()})); window.__rMo.observe(t, {childList: true}); });
+      await apercuFiche(p);
+      const l1 = await lieuR(p), pendant = await lire();
+      const vu = await attendreQue(p, () => (window.__rToasts || []).some(x => /^Constat signé/.test(x.x)), null, 9000);
+      const M = await p.evaluate(() => { window.__rMo.disconnect(); return window.__rToasts.slice(); });
+      /* Échap (de l'hôte) ferme l'aperçu, l'éditeur reste ; « Retour » le ferme */
+      await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.vc .vc-pp'), null, {timeout: 3000}).catch(() => {}); await C.pause(p, 300);
+      const l2 = await lieuR(p);
+      await C.fermerCroquis(p);
+      const ap = await lire(), ko = [];
+      const iA = M.findIndex(x => x.x === 'Glissez une étiquette, une bulle ou un texte : le PDF l\'imprimera là.'), iS = M.findIndex(x => x.x === 'Constat signé : les anomalies modifiées ici n\'y figureront pas sans nouvelle signature.');
+      if (!(l1.editeur && l1.surcouche && l1.pp && l1.focus === 'fermer')) ko.push('ouvert depuis la fiche : ' + JSON.stringify(l1));
+      if (!vu || iA < 0 || iS < iA || M[iS].t - M[iA].t < 2500) ko.push('messages ' + JSON.stringify(M));
+      if (!(l2.editeur && !l2.surcouche && !l2.pp)) ko.push('après Échap : ' + JSON.stringify(l2));
+      ['c', 'base', 'd', 'signe', 'sig'].forEach(k => { if (pendant[k] !== av[k]) ko.push(k + ' changé à l\'ouverture'); if (ap[k] !== av[k]) ko.push(k + ' changé après la fermeture'); });
+      return [!ko.length, ko.join(' ; ') || ('messages ' + JSON.stringify(M.map(x => x.t + ' ms : ' + x.x.slice(0, 22))) + ' ; constat intact')];
+    });
+    erreurs(A, 'r5 : constat signé');
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce, espacer, espacerProjet]){
+  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce, espacer, espacerProjet, fiche, ficheSigne]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();

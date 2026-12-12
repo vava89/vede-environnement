@@ -623,6 +623,9 @@ CROQUIS DE TERRAIN (facultatif)
   À la fin de l'export de l'étude, « Plan coupé pour … » renvoie aux
   Réglages du croquis, ou à l'aperçu du plan pour un avant-projet qui a
   sa propre échelle.
+  Sur la page du dossier, « Aperçu du plan », à côté de « Plan PDF »,
+  ouvre le croquis directement sur l'aperçu ; « Fermer » laisse le
+  croquis ouvert, et un constat signé ne change pas.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface
