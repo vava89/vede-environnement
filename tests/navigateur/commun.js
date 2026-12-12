@@ -261,7 +261,8 @@ const formeConstat = (p, forme) => p.evaluate(async f => {
    et style en JSON. Un appel fait par un autre appel relevé (line passe par lines) n'est pas relevé. o.sansModule : module du croquis
    retiré le temps de l'impression (croquis absent), comme dans constat-boite.js. o.fiche (m161) : relève la fiche du dossier,
    fichePdfBlob(v, o.fiche) (par exemple {constat: true, photos: false} : le constat signé, puis la fiche), au lieu du constat. o.etat
-   (m161) : ajoute en dernier l'état du document quand le PDF est produit (output) ; sans o.fiche, celui où le constat le laisse :
+   (m161) : ajoute en dernier l'état du document quand le PDF est produit (output) ; sans o.fiche, celui où le constat le laisse. o.plan
+   (m203) : relève le plan PDF du dossier (vcPdf, bouton « Plan PDF » ; le fichier va au crochet __VT_SAVE) au lieu du constat :
      état       ['e', page, épaisseur, couleur du trait, couleur du fond, couleur du texte, police, style, taille, motif, interligne,
                  espacement des lettres] */
 const relevePdf = (p, o) => p.evaluate(async o => {
@@ -296,7 +297,7 @@ const relevePdf = (p, o) => p.evaluate(async o => {
   W.API = J0.API; window.jspdf.jsPDF = W;
   /* module retiré sans passer par le crochet de commun.js (son setter), puis remis tel quel */
   if (o.sansModule) Object.defineProperty(window, 'VCroquis', {value: undefined, configurable: true, writable: true});
-  try { if (o.fiche) await T.fichePdfBlob(v, o.fiche); else await T.constatPdfBlob(v); }
+  try { if (o.fiche) await T.fichePdfBlob(v, o.fiche); else if (o.plan) await T.vcPdf(v); else await T.constatPdfBlob(v); }
   finally { window.jspdf.jsPDF = J0; if (o.sansModule){ if (M) Object.defineProperty(window, 'VCroquis', M); else delete window.VCroquis; } }
   return L;
 }, o || {});

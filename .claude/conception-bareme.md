@@ -23,7 +23,7 @@ D2. Ce qui se règle et ce qui reste verrouillé (Q15)
 - eu-exu est réglable, d'origine NC comme eu-milieu (B0 ; catégorie 'inversion', case MILIEU, C:1097-1098, C:1377-1380). Q15 et Q16 annoncent à l'utilisateur que la destination ajoutée devient réglable (A4).
 - Les neuf premières règles jugent une ligne : ce sont les « règles de rejet » de D10. « Réserve » ne leur est offerte qu'avec 13.4, et jamais sous Q16 d. Avant, elles n'offrent que NC ou « à arbitrer », et une valeur 'reserve' s'y lit comme l'origine.
 - Verrouillés, avec cadenas et mention « Règle imposée » (CA:330-332) : dep-nv (NC) ; tampon béton (NC en EU, réserve en EP) ; by-pass (pas d'anomalie) ; fosse douteuse et ep-fosse douteuse (à arbitrer, C:2507-2508) ; ep-puits (NC) ; eu-puits (NC, Q15 a).
-- Q15 est à trancher avant 13.2 ; a est appliquée en attendant la réponse : eu-puits et les types EU qui nomment un puits sont verrouillés NC.
+- Q15 : a, réponse du 12 déc. : eu-puits et les types EU qui nomment un puits sont verrouillés NC.
   - b : ils deviennent réglables, avec trois valeurs (la réserve d'eu-puits seulement avec 13.4). La ligne reste « non » (D18, I:2021), car eu-puits n'est jamais une réserve comptée (D10). Réglé en réserve, le constat dit « Non conformes » pendant que le croquis propose « avec réserves », comme l'option l'annonce.
   - c : de même, mais eu-puits devient une règle de rejet (D10), et sa ligne suit Q16 comme celle des autres. La règle « Puits » de raccOk (I:2021, D18) reste : seule une ligne de vcReserves passe à « oui ».
 - Verrous des types : motifs cherchés sur o = norm(observation), tirets remplacés comme dans anomNC (I:2046). Le premier qui s'applique donne la nature :
@@ -77,7 +77,7 @@ D4. Nature venue d'un type ; ncJugee (A0, B1, A2, A6, A7 ; S-N3, S-N4, S-N5, S-N
 - Conséquence (A6) : aucun arbitrer venu d'un type n'arrive jamais dans copieRetrait (C:2777-2783), la recréation (C:2718-2728), la branche creer (I:4069-4080) ni vcRetireesSaisies (I:4162).
 - Enregistrement libre que integEdl reprend (libres, C:2689-2696), après vcDelier (I:4121-4128) ou « Nouveau croquis » (I:4338-4340) : il garde a.arbitrer (S-N5).
   - Contrôles l'affiche « nature à arbitrer » (D5). Ni la reprise ni le suivi (C:2858-2862) ne lui envoient nc.
-  - Retiré puis retenu de nouveau dans Contrôles, il prend la nature du barème, comme toute anomalie retenue (D8) [p].
+  - Retiré puis retenu de nouveau dans Contrôles, ou son retrait annulé : il revient à arbitrer (la copie garde a.arbitrer), comme une nature écrite revient telle quelle (texte de la confirmation ; décidé à m203).
   - Le reprendre évite un doublon invisible : vcDoublons (I:4133-4142) ne le voit pas, faute de croquis.objId.
 - set-net (I:5929-5937), tant que a.natType est présent :
   - réseau différent de celui du type → a.nc et a.arbitrer sont retirés, et anomNC décide (tampon béton ou SEEDS 26 en EU : NC) ;
@@ -106,7 +106,7 @@ D5. « À arbitrer » au dossier, croquis activé, désactivé ou absent (Q14 ; 
   - l'anomalie à arbitrer ne compte ni comme NC ni comme réserve ;
   - sa ligne n'est jamais « oui » d'office, mais « non » reste (comme I:2136-2137) ;
   - un nouveau compteur, E.arbD, la compte. E.arbitrer, E.arbA et fige.arbitrer restent ceux du croquis.
-- Q14 est à trancher avant 13.1 ; a est appliquée en attendant la réponse :
+- Q14 : a, réponse du 12 déc. :
   - sans autre NC, la conclusion automatique est vide (« Conclusion non précisée », I:2238), et la signature reste possible ;
   - « … (à arbitrer) » s'imprime aux observations automatiques du constat signé (constatObsAuto, I:2179) ; l'anomalie reste hors du texte des réserves ;
   - issuesOf (I:552) ne change pas : une fois signé, le dossier n'est plus « à compléter » (visitEtat, I:437-438 ; Excel, I:5349 et I:5354 ; CSV, I:5377 et I:5381) ;
@@ -160,14 +160,14 @@ D9. « Reprendre le barème des Réglages » (reglagesHtml, C:8789 ; 13.4)
   - l'ancien et le nouveau WC d'un même croquis divergeraient ;
   - une boîte manquante réglée NC resterait à arbitrer ;
   - des statuts jamais choisis deviendraient des pseudo-décisions.
-  - Ce choix est posé au formulaire le 12 déc. (Q18, d14-q5 ; version 8) ; recommandation a [p] (B5).
+  - Ce choix est posé au formulaire le 12 déc. (Q18, d14-q5 ; version 8) ; réponse a du 12 déc. (B5).
 - La confirmation nomme les anomalies qui entrent au dossier, celles qui en sortent et les natures qui changent. Un retrait qui emporte des photos ou une saisie retouchée passe par la confirmation de C:9012-9018 (forcer).
 - Un seul pas d'annulation (instantane, puis changement, C:9021-9024).
   - etatCourant (C:5133-5137) et restaurer (C:5144-5151) gardent bareme, pour « Annuler » comme pour « Rétablir » (S-N6).
   - Les photos supprimées ne reviennent pas, comme aujourd'hui.
 - Les enregistrements intacts suivent (D4, S-N3) ; les retouchés sont gardés.
 
-D10. Ligne d'un rejet en réserve (13.4 ; Q16, sans option appliquée)
+D10. Ligne d'un rejet en réserve (13.4 ; Q16 a, réponse du 12 déc.)
 - Dans tous les cas (contexte de Q16) :
   - sans croquis prêt (vcPret faux), ou si le raccordement a été retouché, la ligne suit le raccordement saisi. Une anomalie type « Rejet … » réglée en réserve laisse donc la ligne « non » (SEEDS « Rejet … », I:465) ;
   - un rejet écarté laisse la ligne « non », car le raccordement reste à corriger. Seule une ligne EP que le croquis a posée sur un puits passe à « oui » quand son anomalie est écartée (I:2015-2016) ;
@@ -253,10 +253,10 @@ D12. Sauvegarde et restauration
 - Deux types au même texte saisis sur la tablette : natureType se lit type par type. Chacun garde sa nature, montrée par son étiquette, et pickType prend celle du type choisi.
 
 ## Questions du formulaire d14 : renvois
-- Q14 (d14-q1), « à arbitrer » sans autre NC : voir D5. a est appliquée en attendant ; b et c y sont décrites. À trancher avant 13.1.
-- Q15 (d14-q2), eaux usées dans un puits : voir D2. a est appliquée en attendant (verrou ; l. 17 amendée) ; b et c y sont décrites. À trancher avant 13.2.
-- Q16 (d14-q3), ligne d'un rejet en réserve : voir D10. Aucune option n'est appliquée ; a, b, c et d y sont décrites, avec leurs tests en 13.4. À trancher seulement avant 13.4 (Q-N7) : quelle que soit la réponse, 13.3 n'offre aux rejets que NC ou « à arbitrer ».
-- Posée le 12 déc. : D9 (les statuts par défaut suivent « Reprendre »), Q18 (d14-q5) ; recommandation a [p].
+- Réponses du 12 déc. (formulaire d14, 17:23 à 17:29 UTC), mot pour mot : Q14 a « Aucune conclusion, comme au croquis ; la signature reste possible » ; Q15 a « Oui, imposée comme pour les eaux pluviales (cadenas « Règle imposée » dans les Réglages) » ; Q16 a « « Oui », que la réserve vienne du réglage ou d'un choix fait après la mise à jour (Contrôles ou anomalie) » ; Q18 a « Oui : elle suit le nouveau barème ». Les autres options restent décrites pour mémoire.
+- Q14 (d14-q1), « à arbitrer » sans autre NC : voir D5 (a, m203). Q15 (d14-q2), eaux usées dans un puits : voir D2 (a, verrou ; l. 17 amendée en 13.2).
+- Q16 (d14-q3), ligne d'un rejet en réserve : voir D10 ; a, avec ses tests en 13.4. À trancher seulement avant 13.4 (Q-N7) : quelle que soit la réponse, 13.3 n'offre aux rejets que NC ou « à arbitrer ».
+- Posée le 12 déc. : D9 (les statuts par défaut suivent « Reprendre »), Q18 (d14-q5) ; réponse a.
 
 ## Découpage
 
@@ -275,6 +275,12 @@ Quatre correctifs, livrables chacun seul. Les numéros sont donnés au lancement
   - integEdl : libre repris à arbitrer, et suivi qui ne lui envoie pas nc.
 - LISEZMOI.txt ; CLAUDE.md l. 18, et l. 20 pour la partie « à arbitrer ».
 - Test qui reproduit (navigateur) : croquis désactivé, anomalie mise « À arbitrer » : la conclusion proposée reste vide. Il échoue avant le correctif, faute de puce.
+- **m203 « À arbitrer » au dossier (13.1 ; Q14 a, réponse du 12 déc.)**. Fait : 12 déc. (commit et envoi au fil principal).
+  - Fichiers : index.html (natureAnom et natureSuffixe ; natureHtml, trois puces, pucesNat et geste set-nat ; puces recalculées par onAnomField et pickType ; constatEval, constatObsAuto, constatIssues, écran du constat ; vcAppliquer, branche maj : arbitrer retiré quand nc arrive, branche creer : arbitrer rendu ; vcRetireesSaisies ; issuesOf : commentaire Q14 seul ; lignes fixes décalées de 32, contenu inchangé : limite 8) ; croquis/croquis.js (depuisRec : natArb ; recIntact ; integEdl, copieRetrait et reconcilier : arbitrer gardé puis rendu ; anomaliesInteg ; conclusion ; suivi sans nc ; Contrôles ; decNc ; plan PDF) ; tests/navigateur/arbitrer.js et temoins/arbitrer.json (neufs), commun.js (relevePdf : o.plan) ; tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
+  - Reprise (relecture) : (1) la copie d'un retrait garde a.arbitrer : « Annuler » ou « Retenue » rend l'anomalie à arbitrer (elle revenait en réserve) ; une nature à arbitrer rendue est une saisie (confirmation au retrait, copie gardée) ; (2) puces recalculées dès la saisie ; set-nat n'ignore que la puce allumée de la nature en vigueur ou une nature déjà écrite ; (3) lignes fixes : limite (8).
+  - Tests : navigateur/arbitrer.js 23/29 sur e33eceb (KO 0 : puce « À arbitrer » absente, conclusion « non_conformes » ; KO 3, trois KO 5, page C interrompue faute de puce ; témoin vert), 43/46 sur la première version (KO 1 : puces figées à la saisie, puce de la nouvelle règle sans effet ; deux KO 6 : « Annuler » puis « Retenue » rendent une réserve), 46/46 après ; témoin relevé sur e33eceb (constat calculé et à l'écran, PDF du constat croquis activé, désactivé ou absent, plan PDF : identiques). Verts après la reprise : navigateur arbitrer 46, dossier 280, fumee 10 ; vm rejets 217, analyse 68, copie 7, constat 23, compat 280, aleatoire 8, avant-projet 105, equipements 299, coupe 140. Première version : navigateur dossier 280, constat-deleste 668, constat-boite 119, fumee 10, rejets 116, apercu 149, facade 43, cadrage 99.
+  - Limites [p] : (1) CLAUDE.md l. 18 et l. 20 amendés au commit ; (2) un rappel de conclusion par anomalie à arbitrer ; (3) natType (13.2) : seule son absence est vérifiée ; (4) Excel non relevé : points à compléter et CSV identiques ; (5) la copie rend a.arbitrer, retenue de nouveau comme annulée (comme nc et le texte de la confirmation) : D4 amendé ; (6) commentaires « Q14 » sur b et c : à retirer en 13.2 (Q14 a répondue) ; (7) une tablette en v1.7.6 lit « À arbitrer » selon la règle (notice) ; (8) lignes fixes décalées de 32, vérifiées par empreintes : état des travaux mis à jour ; (9) écran en retard simulé en mémoire dans le test ; pickType ne rafraîchit pas les puces EU/EP (antérieur) ; (10) antérieur : le texte grisé du champ « Réserves » reprend toutes les anomalies avec leur suffixe, « (à arbitrer) » compris ; le constat n'imprime que les réserves.
+  - Batterie verte (12 déc.).
 
 13.2 Barème des types (D2, D3, D4 sauf ncJugee, D6, D11 et D12 pour les types ; Q15 a)
 - index.html :

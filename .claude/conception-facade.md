@@ -58,7 +58,7 @@ D5. Suppressions
 D6. Sorties (réponses du 12 déc. à Q8 et Q9 : « La photo est intégrée au dossier mais n'est pas publiée sur les constats et plans » ;
 elles remplacent S13 c du 17 nov.)
 - Ni constat (complet ou délesté, signé ou non) ni plan PDF (état des lieux, avant-projet, aperçu) : ils ne changent pas, le DXF non plus.
-- Fiche Préco, page 1 (drawFiche) [p : retenue par le cadrage, annoncée par le formulaire, non écartée par la réponse ; question Q13] :
+- Fiche Préco, page 1 (drawFiche) [p : retenue par le cadrage, annoncée par le formulaire, non écartée par la réponse ; Q13 a du 12 déc. : « Oui, sous l'identification »] :
   - photo sous les cinq champs de l'identification, avant le tableau ;
   - cadre de 150 pt de haut au plus, proportions gardées, centré ; le tableau descend d'autant (drawTable gère la suite) ;
   - l'aperçu de la fiche (ficheInner) montre la vignette au même endroit ;
@@ -68,7 +68,7 @@ elles remplacent S13 c du 17 nov.)
 
 D7. Découpage
 - m199 : D1 à D5 (page du dossier, données, export, restauration, suppressions), sans aucune sortie PDF.
-- m200 [p, selon Q13] : fiche Préco et son aperçu.
+- Fiche Préco et son aperçu (Q13 a, 12 déc.) : correctif à numéroter au lancement (m200 a servi à la relecture).
 - Plan PDF et constat : abandonnés (réponses du 12 déc.).
 
 ## Scénarios de test

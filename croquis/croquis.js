@@ -2623,7 +2623,8 @@ function anomaliesDoc(doc, an, ext, o){
 }
 function conclusion(liste, an){
   var ret = liste.filter(function(a){ return a.st === 'retenue'; });
-  if (ret.some(function(a){ return a.nc; })) return 'non_conformes';
+  /* m203 : une anomalie du dossier à arbitrer (natArb) n'est pas une non-conformité ; Q14 : sous b ou c, elle compterait ici comme telle */
+  if (ret.some(function(a){ return a.nc && !a.natArb; })) return 'non_conformes';
   /* plan PDF hors de l'éditeur : le dessin retient une anomalie que la liste du dossier n'a pas encore (croquis fait avec une version
      précédente, pas encore rouvert) : aucune conformité n'est proposée */
   if (liste.some(function(a){ return a.st === 'horsdossier'; })) return 'croquis';
@@ -2634,7 +2635,7 @@ function conclusion(liste, an){
   /* ni tant qu'une autre anomalie reste à arbitrer : elle n'est jamais comptée conforme (consigne du 13 nov. 2026, m119) ; boîte de
      branchement manquante et regard sans tampon (à arbitrer d'office) sont nommés. Cela remplace « Conformes » et « Conformes avec
      réserves » seulement : sans appareil sur le plan ni anomalie retenue, rien n'est proposé, comme avant */
-  var arb = liste.filter(function(a){ return a.st === 'arbitrer'; }), nb = Object.keys(an.resObj).length;
+  var arb = liste.filter(function(a){ return a.st === 'arbitrer' || (a.natArb && a.st === 'retenue'); }), nb = Object.keys(an.resObj).length;
   if (arb.length && (ret.length || nb)) return arb.length > 1 ? 'plusieurs' : /^ep-exu:/.test(arb[0].cle) ? 'exu' : /^sansboite:/.test(arb[0].cle) ? 'boite' : /^sanstampon:/.test(arb[0].cle) ? 'tampon' : 'arbitrer';
   if (ret.length) return 'reserves';
   return nb ? 'conformes' : '';
@@ -2654,10 +2655,11 @@ VC.ncAnomalie = function(r){
   return !/\btampons?\b[^.;]*\bb[ée]ton\b/i.test(String(r.observation || ''));
 };
 function lienCle(r){ var c = r && r.croquis && r.croquis.cle; return typeof c === 'string' ? c : ''; }
+/* m203 : une nature « à arbitrer » (r.arbitrer), choisie dans le dossier et rendue par la copie d'une anomalie retirée, est une saisie */
 function recIntact(r){
   var au = r && r.croquis && r.croquis.auto; if (!au || r.croquis.garde) return false;
   return !(r.photos || []).length && !r.brouillon && !r.photoNonRequise && (r.observation || '') === (au.obs || '') && (r.preconisation || '') === (au.preco || '') && r.reseau === au.reseau
-    && !String(r.localisation || '').trim() && (r.installation || '') === (au.installation || '') && (r.nc == null || r.nc === au.nc);
+    && !String(r.localisation || '').trim() && (r.installation || '') === (au.installation || '') && (r.nc == null || r.nc === au.nc) && r.arbitrer !== true;
 }
 /* champs de la copie d'une anomalie retirée que le technicien avait retouchés : la copie y diffère de la valeur que le dessin donnait alors
    (sv.auto) ; sans valeurs du dessin notées (copie plus ancienne), tout revient tel quel */
@@ -2667,7 +2669,9 @@ function copieRetouchee(sv){
   return {obs: String(sv.observation || '') !== String(sa.obs || ''), preco: String(sv.preconisation || '') !== String(sa.preco || ''), reseau: sv.reseau !== sa.reseau,
     nc: typeof sv.nc === 'boolean' && sv.nc !== sa.nc, installation: String(sv.installation || '') !== String(sa.installation || '')};
 }
-function depuisRec(r){ return {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; }
+/* m203 (souhait 13, D5) : natArb, anomalie du dossier mise « À arbitrer » dans son éditeur (r.arbitrer === true, r.nc retirée) : ni
+   non-conformité ni réserve tant que sa nature n'est pas choisie (Contrôles : decNc) */
+function depuisRec(r){ var o = {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; if (r.arbitrer === true) o.natArb = true; return o; }
 /* anomalies du dessin : déduites, plus celles ajoutées sur un objet du croquis (doc.anomManu) */
 function reglesInteg(doc, an, idx){
   var out = an.anomalies.slice();
@@ -2721,6 +2725,9 @@ function integEdl(doc, an, ext, forcer, telQuel){
            (texte « … tampon béton » : réserve ; un tampon béton passé en EP dont le texte nomme un défaut reste non conforme). Rien n'est
            écrit à la recréation quand cette règle donne la nature retenue (ncLibre) */
         if (apres('nc')) it.nc = !!vt.nc;
+        /* m203 : copie d'une anomalie mise « À arbitrer » dans le dossier (sans nc) : retenue de nouveau ou retrait annulé, elle revient à
+           arbitrer, comme une nature écrite ; nc, celle de la règle, n'est pas écrit (natArb : la création écrit arbitrer) */
+        else if (sv.arbitrer === true){ it.natArb = true; it.nc = VC.ncAnomalie({reseau: it.reseau, observation: it.obs}); it.ncLibre = true; }
         else if (typeof sv.nc === 'boolean' && (ret.nc || sv.nc === !!a.nc)) it.nc = sv.nc;
         else {
           var nL = VC.ncAnomalie({reseau: it.reseau, observation: it.obs});
@@ -2762,7 +2769,7 @@ function anomaliesInteg(doc, an, ext, forcer, telQuel){
   base.forEach(function(a){ parCle[a.cle] = a; if (a.num) k = Math.max(k, a.num); });
   an.anomalies.forEach(function(a){
     var b = parCle[a.cle], d = doc.decisions[a.cle] || {}, st = b ? b.st : d.st || (a.arbitrer ? 'arbitrer' : 'retenue'), it = Object.assign({}, a, {st: st, bulle: d.bulle || null});
-    if (b) ['appId', 'obs', 'preco', 'nc', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
+    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
     /* produite par le seul projet : contrôle de l'avant-projet, hors du dossier, sans numéro du dossier */
     else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; it.projet = true; it.num = null; }
     if (st !== 'retenue') it.num = null;
@@ -2778,7 +2785,7 @@ function copieRetrait(doc, cle, r){
   if (!doc.sauvegardes || typeof doc.sauvegardes !== 'object' || Array.isArray(doc.sauvegardes)) doc.sauvegardes = {};
   doc.seq = (isFinite(doc.seq) ? +doc.seq : 0) + 1;
   doc.sauvegardes[cle] = {id: r.id, createdAt: r.createdAt, observation: r.observation || '', preconisation: r.preconisation || '', localisation: r.localisation || '', installation: r.installation || '',
-    reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
+    reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, arbitrer: r.arbitrer === true ? true : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
     auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq};
 }
 VC.copieRetrait = copieRetrait;
@@ -2819,8 +2826,9 @@ function reconcilier(doc, an, ext, o){
         /* ligne du constat : celle de la copie si le technicien l'avait changée, sinon celle du dessin d'aujourd'hui */
         if (sv.installation != null && ret.installation) c.installation = sv.installation;
         /* nature : celle de la copie, retouchée depuis, ou celle du dessin d'aujourd'hui (integEdl) ; laissée à la règle de l'application
-           quand celle-ci la donne (ncLibre : rien d'écrit) */
+           quand celle-ci la donne (ncLibre : rien d'écrit) ; m203 : « à arbitrer » rendu par la copie (natArb), sans nc */
         c.nc = a.ncLibre ? null : !!a.nc;
+        if (a.natArb){ c.nc = null; c.arbitrer = true; }
         /* valeurs du dessin notées : celles de la copie pour ce qui avait été retouché (la retouche reste reconnue), celles d'aujourd'hui
            pour le reste (elles suivront le dessin) */
         if (sa){ var au0 = c.croquis.auto; c.croquis.auto = {obs: ret.obs ? sa.obs : au0.obs, preco: ret.preco ? sa.preco : au0.preco, reseau: ret.reseau ? sa.reseau : au0.reseau, nc: ret.nc ? sa.nc : au0.nc, installation: ret.installation ? sa.installation : au0.installation}; }
@@ -2856,7 +2864,9 @@ function reconcilier(doc, an, ext, o){
          texte « … tampon béton » : réserve ; un tampon béton passé en EP dont le texte nomme un défaut reste non conforme) ; une nature
          retouchée reste la sienne */
       var resN = ch.reseau || r.reseau, jugeN = ncJugee(a.r0, resN);
-      if (r.nc != null){ if (r.nc === au.nc && a.r0.nc !== au.nc){ ch.nc = jugeN ? a.r0.nc : null; nAu.nc = a.r0.nc; n++; } }
+      /* m203 : nature à arbitrer dans le dossier (natArb) : rien n'est écrit (une nature reçue tranche l'arbitrage), la valeur notée suit */
+      if (a.natArb){ if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; } }
+      else if (r.nc != null){ if (r.nc === au.nc && a.r0.nc !== au.nc){ ch.nc = jugeN ? a.r0.nc : null; nAu.nc = a.r0.nc; n++; } }
       else {
         if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; }
         if (jugeN && VC.ncAnomalie({reseau: resN, observation: ch.observation != null ? ch.observation : r.observation}) !== a.r0.nc){ ch.nc = a.r0.nc; n++; }
@@ -8637,7 +8647,7 @@ function editeur(racine, opts){
       + '<textarea class="vc-in" rows="2" ' + cible + ' data-k="obs" aria-label="Observation">' + esc(a.obs) + '</textarea>'
       + '<textarea class="vc-in vc-preco" rows="2" ' + cible + ' data-k="preco" placeholder="Préconisation" aria-label="Préconisation">' + esc(a.preco || '') + '</textarea>';
     if (!a.dossier) h += '<div class="vc-chips">' + [['retenue', 'Retenue'], ['arbitrer', 'À arbitrer'], ['ecartee', 'Écartée']].map(function(o){ return '<button type="button" class="vc-chip" data-a="dec" data-cle="' + esc(a.cle) + '" data-v="' + o[0] + '" aria-pressed="' + (a.st === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="vc-chips">' + [['1', 'Non-conformité'], ['0', 'Réserve']].map(function(o){ return '<button type="button" class="vc-chip" data-a="decNc" data-cle="' + esc(a.cle) + '" data-v="' + o[0] + '" aria-pressed="' + (!!a.nc === (o[0] === '1')) + '">' + o[1] + '</button>'; }).join('')
+    h += '<div class="vc-chips">' + [['1', 'Non-conformité'], ['0', 'Réserve']].map(function(o){ return '<button type="button" class="vc-chip" data-a="decNc" data-cle="' + esc(a.cle) + '" data-v="' + o[0] + '" aria-pressed="' + (!a.natArb && !!a.nc === (o[0] === '1')) + '">' + o[1] + '</button>'; }).join('')
       + (avecObjet && a.objId ? '<button type="button" class="vc-chip" data-a="voir" data-id="' + esc(a.objId) + '">Voir</button>' : '')
       + (dos && a.dossier && !a.objId ? '<button type="button" class="vc-chip" data-a="recPlacer" data-id="' + esc(a.appId) + '">Placer sur le plan</button>' : '')
       + (dos && a.dossier && a.objId ? '<button type="button" class="vc-chip" data-a="recDeplacer" data-id="' + esc(a.appId) + '">Retirer du plan</button>' : '')
@@ -8646,7 +8656,7 @@ function editeur(racine, opts){
       + (a.dossier ? '<button type="button" class="vc-chip" data-a="recSuppr" data-id="' + esc(a.appId) + '">Supprimer du dossier</button>' : '') + '</div>';
     var orig = a.auto ? 'Déduite du dessin' : a.dossier ? (a.orpheline ? 'Le dessin ne la produit plus : gardée dans le dossier' : 'Anomalie du dossier') : INTEG ? 'Ajoutée sur le croquis' : 'Ajoutée à la main';
     if (INTEG && a.projet) orig = 'Produite par le projet · hors du dossier';
-    else if (INTEG) orig += a.appId ? ' · dans le dossier' + (a.photos ? ' · ' + a.photos + ' photo' + (a.photos > 1 ? 's' : '') : '') + (a.brouillon ? ' · à valider' : '') : a.st === 'retenue' ? ' · ajoutée au dossier' : ' · hors du dossier';
+    else if (INTEG) orig += a.appId ? ' · dans le dossier' + (a.natArb ? ' · nature à arbitrer' : '') + (a.photos ? ' · ' + a.photos + ' photo' + (a.photos > 1 ? 's' : '') : '') + (a.brouillon ? ' · à valider' : '') : (a.st === 'retenue' ? ' · ajoutée au dossier' : ' · hors du dossier') + (a.natArb ? ' · nature à arbitrer' : '');
     return h + '<small class="vc-auto">' + esc(orig) + '</small></div></div>';
   }
   function anomsObjet(e){
@@ -9007,7 +9017,7 @@ function editeur(racine, opts){
     if (a === 'dec' || a === 'decNc'){
       var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cur = S.liste.filter(function(x){ return x.cle === cle; })[0];
       /* anomalie du dossier : la nature se règle sur l'enregistrement ; un retrait qui emporte des photos se confirme */
-      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1'; if (!!cur.nc !== nv0){ majDossier({maj: [{id: cur.appId, champs: {nc: nv0}}]}); barriere(); apresDossier(); } return; }
+      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1'; if (cur.natArb || !!cur.nc !== nv0){ majDossier({maj: [{id: cur.appId, champs: {nc: nv0}}]}); barriere(); apresDossier(); } return; }
       var rec0 = a === 'dec' && INTEG && cur && cur.appId && b.dataset.v !== 'retenue' ? recDe(cur.appId) : null;
       if (rec0 && (cur.photos || !recIntact(rec0))){
         var v0 = b.dataset.v, id0 = cur.appId;
@@ -9016,8 +9026,9 @@ function editeur(racine, opts){
             + 'Sa saisie est gardée dans le croquis : la retenir de nouveau la rend telle quelle, tant que le croquis existe.'});
         return;
       }
-      /* décision (l'enregistrée, sinon celle par défaut) ou nature déjà choisies : rien ne change, pas de pas d'annulation */
-      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !!cur.nc === (b.dataset.v === '1'))) return;
+      /* décision (l'enregistrée, sinon celle par défaut) ou nature déjà choisies : rien ne change, pas de pas d'annulation ; m203 : une
+         anomalie retirée dont la copie est à arbitrer (natArb) n'a aucune puce allumée : la puce touchée choisit sa nature */
+      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1'))) return;
       instantane();
       if (a === 'dec'){ if (m) m.st = b.dataset.v; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = b.dataset.v; }
       else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
@@ -11277,7 +11288,7 @@ function pageTableaux(pdf, doc, an, liste, mode, ext, oL, conclC){
     y = tableauPdf(pdf, y, [{t: 'Contrôle du projet', w: 276}], lignesC.length ? lignesC : [{cells: ['Après travaux, le dessin ne fait plus apparaître d\'anomalie de raccordement.']}], 'Contrôle de l\'avant-projet');
     return;
   }
-  var lignesA = ret.map(function(a){ return {cells: [String(a.num), a.reseau, a.obs, a.preco || '', a.nc ? 'Non-conformité' : 'Réserve'], coul: [O], gras: [true]}; });
+  var lignesA = ret.map(function(a){ return {cells: [String(a.num), a.reseau, a.obs, a.preco || '', a.natArb ? 'À arbitrer' : a.nc ? 'Non-conformité' : 'Réserve'], coul: [O], gras: [true]}; });
   if (hors.length) lignesA.push({cells: ['', '', texteAReprendre(hors.length), '', ''], coul: [null, null, [180, 35, 24]], gras: [false, false, true]});
   y = tableauPdf(pdf, y, [{t: 'N°', w: 10}, {t: 'Réseau', w: 16}, {t: 'Observation', w: 112}, {t: 'Préconisation', w: 112}, {t: 'Nature', w: 26}],
     lignesA.length ? lignesA : [{cells: ['', '', 'Aucune anomalie relevée.', '', '']}], 'Anomalies et préconisations');

@@ -365,7 +365,24 @@ CROQUIS DE TERRAIN (facultatif)
   une mise à jour de l'application juge autrement un croquis que l'on
   n'a pas modifié depuis la signature) ; touchez « Modifier » pour le
   mettre à jour et le faire signer à nouveau. Sans croquis (désactivé
-  ou absent), rien ne change.
+  ou absent), rien ne change, sauf une anomalie du dossier mise « À
+  arbitrer » (ci-dessous).
+- Dans le dossier, croquis activé, désactivé ou absent, la nature d'une
+  anomalie se choisit par trois puces : « Non-conformité », « Réserve »
+  ou « À arbitrer » (sans choix, celle de la règle : non-conformité,
+  sauf un tampon béton en EP, en réserve). Mise « À arbitrer », elle
+  n'est ni non-conformité ni réserve : sans autre non-conformité, la
+  conclusion proposée du constat reste vide ; sa ligne n'est jamais
+  déclarée conforme d'office ; les observations automatiques la disent
+  « (à arbitrer) » ; choisir « Conformes » ou « Conformes avec
+  réserves », ou « Oui » à « Conforme » pour sa ligne, donne un rappel.
+  La signature reste possible (réponse du 12 déc. 2026 à la question 14) ;
+  une nature choisie ensuite fait paraître le constat
+  changé depuis la signature. Croquis activé, Contrôles n'allume aucune
+  de ses puces (« nature à arbitrer ») et le plan PDF l'imprime « À
+  arbitrer » : « Non-conformité » ou « Réserve », là ou dans l'anomalie,
+  tranche. Une anomalie déduite du dessin, reliée au croquis, n'a pas la
+  puce « À arbitrer » : décidez dans le croquis (Contrôles).
 - Tant qu'on n'y touche pas, une anomalie déduite suit le dessin (texte mis
   à jour, retirée si le dessin ne la produit plus). Dès qu'on la modifie
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la
@@ -828,6 +845,16 @@ MISE À JOUR DE L'APPLICATION
   travaux, le dessin ne fait plus apparaître d'anomalie de
   raccordement. » quand rien d'autre ne reste) ; une tablette à jour
   l'y liste « À arbitrer après travaux ».
+- Une tablette restée en v1.7.6, ou plus ancienne, n'a pas la puce « À
+  arbitrer » des anomalies du dossier : elle lit une anomalie mise « À
+  arbitrer » selon la règle (non-conformité, sauf un tampon béton en EP,
+  en réserve), y compris pour la conclusion proposée et les lignes du
+  constat. N'y signez pas un tel constat. Une nature choisie sur elle ne
+  retire pas « À arbitrer » : choisissez-la sur une tablette à jour. Un
+  constat signé sur une tablette à jour pendant un tel arbitrage peut y
+  paraître changé depuis la signature : il est intact. N'y touchez pas
+  « Modifier », qui efface les signatures : mettez d'abord la tablette à
+  jour.
 - Mettez aussi à jour toutes les tablettes avant d'imprimer ou
   d'exporter le plan d'avant-projet d'un dossier qui a des éléments
   « À supprimer ». Une tablette restée en v1.7.4, ou plus ancienne, les
