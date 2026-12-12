@@ -38,6 +38,16 @@
 // cercle reste (primitives), INSERT à 30 ; fosse tournée : « FS » reste droit à l'écran (primitives), il est dans le bloc du DXF ; plan
 // tourné d'un demi-radian : l'écran, le plan PDF et le DXF concordent pour un regard, un té et un puits tournés à 70° ; témoin : une
 // boîte jamais tournée suit le plan à l'écran et au plan PDF, et reste insérée à la rotation du plan au DXF (écart antérieur, inchangé).
+// Lettres d'un symbole tourné, au DXF (m196 ; réponse 9 b du 8 déc. 2026, suite de m154 ; échoue sur 22a41f9) : « FS » d'une fosse et
+// l'abréviation d'une destination restent droites au DXF, à la rotation du plan, comme les étiquettes. Plan tourné de 30° : fosse à 75°,
+// INSERT à 75 avec VEDE_FOSSE_R315 (entités de VEDE_FOSSE dans le même ordre, TEXT « FS » au code 50 = 315, centré à l'origine du bloc,
+// même hauteur) ; destination fictive « Mare » (« MA ») à 200° : VEDE_EXUTOIRE_MA_R190 ; deux fosses à 75° partagent leur variante,
+// une à 120° a la sienne, une à 75,3° (écart arrondi au même degré) une autre (_2), noms uniques de 31 caractères au plus ; une fosse
+// jamais tournée garde VEDE_FOSSE, insérée à 30 ; plan droit, fosse à 90° : TEXT à 270 ; témoins : sans lettres tournées (fosse et
+// destination jamais tournées, fosse tournée à la rotation du plan, regard, caniveau, WC), ni variante ni angle de TEXT dans les blocs,
+// et la fosse tournée à la rotation du plan sort comme sans angle, octet pour octet ; relu par l'import de l'application
+// (VCroquis.lireDxf) sans erreur ni entité ignorée : chaque « FS » et « MA » à sa place, à la rotation du plan, de même hauteur,
+// calque et couleur que celui d'un symbole jamais tourné.
 // usage : node tests/vm/dessin.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, copie, rapport} = require('./charger.js');
@@ -730,11 +740,12 @@ async function pivot(){
   const u30 = [ins('puits', {a: 30}), ins('puits', {a: 30}, ROT)];
   R.ok(vaut(u30[0], 30) && vaut(u30[1], 30), 'disque, DXF : un puits tourné à 30° est inséré à 30°, plan droit ou tourné (' + u30.map(pr).join(' et ') + ' ; avant : 0 et ' + pr(RD) + ')');
   /* fosse tournée : « FS » reste droit à l'écran et au plan PDF (primitives ne tourne que les tracés, témoin) ; au DXF, il est dans le
-     bloc (TEXT) et tourne donc avec l'INSERT (structure des blocs inchangée, témoin) */
+     bloc VEDE_FOSSE (TEXT), qui reste défini (témoin) ; depuis m196, la fosse tournée est insérée avec une variante de ce bloc, où il
+     reste droit (lettresDxf) */
   const Pf = sur(() => W.primitives({k: 'pt', t: 'fosse', p: {st: 'existant', obs: '', a: 30}}, W.RES.EU.rgb)), tf = Array.isArray(Pf) ? Pf.filter(q => q.k === 't') : [];
   const xf = sur(() => dxf(seul('fosse', {a: 30})).texte), bf = typeof xf === 'string' ? (xf.match(/\n\s*0\nBLOCK\n[\s\S]*?\n\s*0\nENDBLK/g) || []).filter(b => /\n\s*2\nVEDE_FOSSE\n/.test(b)) : [];
   R.ok(tf.length === 1 && tf[0].s === 'FS' && tf[0].x === 0 && tf[0].y === 0 && !('a' in tf[0]) && bf.length === 1 && /\n\s*0\nTEXT\n[\s\S]*\n\s*1\nFS\n/.test(bf[0]),
-    'disque, témoin : fosse tournée, « FS » reste droit dans les primitives (écran, plan PDF) ; au DXF, il est dans le bloc VEDE_FOSSE et tourne avec l\'INSERT (texte des primitives '
+    'disque, témoin : fosse tournée, « FS » reste droit dans les primitives (écran, plan PDF) ; au DXF, il est dans le bloc VEDE_FOSSE, qui reste défini (texte des primitives '
     + JSON.stringify(tf) + ' ; blocs VEDE_FOSSE avec « FS » : ' + bf.filter(b => /\n\s*1\nFS\n/.test(b)).length + ')');
 
   /* plan tourné d'un demi-radian : regard, té et puits tournés à 70° au disque, boîte jamais tournée. Angle d'un symbole vu sur le papier
@@ -764,4 +775,119 @@ async function pivot(){
     'disque, témoin : une boîte jamais tournée suit le plan à l\'écran et au plan PDF (' + pr(mod(-RD5)) + '° sur le papier) et reste insérée à la rotation du plan au DXF (droite sur une vue tournée comme le plan : écart antérieur, inchangé ; '
     + (exE || p.err.join(' | ') || dit3('B')) + ')');
 }
-pivot().catch(e => R.ok(false, 'disque : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1])).then(() => R.fin());
+/* --- Lettres d'un symbole tourné, au DXF (m196 ; réponse 9 b du 8 déc. 2026 au formulaire du 7 déc., Q9 ; suite de m154) --- */
+/* blocs du DXF (section BLOCKS), en paires [code, valeur] : B, nom → {tete : de BLOCK à la première entité ; corps : ses entités, sans
+   ENDBLK} ; L : les noms, dans l'ordre */
+function blocsDxf(texte){
+  const B = {}, L = [];
+  (texte.match(/\n\s*0\nBLOCK\n[\s\S]*?\n\s*0\nENDBLK/g) || []).forEach(s => {
+    const x = s.slice(1).split('\n'), P = [];
+    for (let i = 0; i + 1 < x.length; i += 2) P.push([x[i].trim(), x[i + 1]]);
+    let k = 1; while (k < P.length && P[k][0] !== '0') k++;
+    const nom = (P.slice(0, k).find(p => p[0] === '2') || [])[1];
+    B[nom] = {tete: P.slice(0, k), corps: P.slice(k, -1)}; L.push(nom);
+  });
+  return {B, L};
+}
+/* entités d'un corps de bloc : {type, P : ses paires, c : la première valeur de chaque code} */
+const entsBloc = corps => { const E = []; corps.forEach(p => { if (p[0] === '0') E.push({type: p[1], P: [p], c: {}}); else if (E.length){ const e = E[E.length - 1]; e.P.push(p); if (!(p[0] in e.c)) e.c[p[0]] = p[1]; } }); return E; };
+function lettresDxf(){
+  const CH = require('./charger.js'), ch = CH.charger({pdf: true}), W = ch.V, {dxf} = CH.rendus(ch), doc = CH.doc;
+  const DEG = 180 / Math.PI, R30 = 30 / DEG, mod = a => ((a % 360) + 360) % 360, pr = v => +(+v).toFixed(4);
+  const seul = (t, p, rot) => { const d = doc({o: [['X', t, 3, 2, p]]}); d.rot = rot || 0; return d; };
+  /* INSERT de l'objet id (le seul à sa place) */
+  const ins = (x, d, id) => { const e = d.el.find(q => q.id === id), i = x.ents.filter(q => q.type === 'INSERT' && Math.abs(q.a.x - e.x) < 1e-3 && Math.abs(q.a.y - e.y) < 1e-3); return i.length === 1 ? i[0] : null; };
+  /* '' si le bloc v est le bloc b (en-tête au nom près ; mêmes entités dans le même ordre) dont chaque TEXT a de plus le code 50, à ang ;
+     sinon ce qui diffère */
+  const variante = (v, b, ang) => {
+    if (!v || !b) return 'bloc absent';
+    const sn = P => JSON.stringify(P.filter(p => p[0] !== '2' && p[0] !== '3'));
+    if (sn(v.tete) !== sn(b.tete)) return 'en-tête';
+    const ev = entsBloc(v.corps), eb = entsBloc(b.corps);
+    if (ev.length !== eb.length) return ev.length + ' entités contre ' + eb.length;
+    for (let k = 0; k < ev.length; k++){
+      const a = ev[k], o = eb[k];
+      if (a.type !== o.type) return 'entité ' + k + ' : ' + a.type + ' contre ' + o.type;
+      if (a.type !== 'TEXT'){ if (JSON.stringify(a.P) !== JSON.stringify(o.P)) return a.type + ' ' + k + ' différente'; continue; }
+      if ('50' in o.c) return 'TEXT du bloc d\'origine avec un angle (' + o.c['50'] + ')';
+      const sans = a.P.filter(p => p[0] !== '50');
+      if (a.P.length - sans.length !== 1 || JSON.stringify(sans) !== JSON.stringify(o.P)) return 'TEXT ' + k + ' : autre chose que l\'angle (' + a.P.map(p => p.join('=')).join(' ') + ')';
+      if (Math.abs(+a.c['50'] - ang) > 1e-4) return 'TEXT ' + k + ' à ' + a.c['50'];
+    }
+    return ev.some(q => q.type === 'TEXT') ? '' : 'aucun TEXT';
+  };
+  const textes = v => v ? entsBloc(v.corps).filter(q => q.type === 'TEXT') : [];
+  const dit = i => i ? i.c['2'] + ' à ' + pr(i.c['50']) : 'INSERT introuvable';
+
+  /* 1. plan tourné de 30° (fictif), fosse tournée à 75° : INSERT à 75 avec VEDE_FOSSE_R315, les entités de VEDE_FOSSE, « FS » au code
+     50 = 315 (75 + 315 ≡ 30), centré à l'origine du bloc (11/21 à 0, 72 = 1, 73 = 2), de même hauteur */
+  const d1 = seul('fosse', {a: 75}, R30), x1 = dxf(d1), b1 = blocsDxf(x1.texte), i1 = ins(x1, d1, 'X'), v1 = i1 && b1.B[i1.c['2']];
+  const e1 = variante(v1, b1.B.VEDE_FOSSE, 315), t1 = textes(v1), o1 = textes(b1.B.VEDE_FOSSE), c1 = t1.length === 1 ? t1[0].c : {};
+  R.ok(!!i1 && i1.c['2'] === 'VEDE_FOSSE_R315' && +i1.c['50'] === 75 && !e1 && c1['1'] === 'FS' && +c1['50'] === 315 && Math.abs(mod(+i1.c['50'] + +c1['50']) - 30) < 1e-4
+    && +c1['10'] === 0 && +c1['20'] === 0 && +c1['11'] === 0 && +c1['21'] === 0 && c1['72'] === '1' && c1['73'] === '2' && o1.length === 1 && c1['40'] === o1[0].c['40'],
+    'lettres, DXF : plan tourné de 30°, fosse tournée à 75° : INSERT à 75 avec VEDE_FOSSE_R315, les entités de VEDE_FOSSE, « FS » à 315 (75 + 315 ≡ 30), centré à l\'origine du bloc, même hauteur ('
+    + dit(i1) + ' ; ' + (e1 || 'mêmes entités') + ' ; TEXT ' + (t1.length === 1 ? ['1', '50', '10', '20', '11', '21', '72', '73', '40'].map(k => k + '=' + c1[k]).join(' ') : t1.length + ' TEXT')
+    + ', hauteur de VEDE_FOSSE ' + (o1.length ? o1[0].c['40'] : '?') + ' ; avant : VEDE_FOSSE, « FS » sans angle, tourné avec l\'INSERT)');
+  /* 2. autre destination fictive « Mare » (abréviation « MA ») tournée à 200° : VEDE_EXUTOIRE_MA_R190, « MA » à 190 (200 + 190 ≡ 30) */
+  const d2 = seul('exutoire', {nom: 'Mare', ab: 'MA', a: 200}, R30), x2 = dxf(d2), b2 = blocsDxf(x2.texte), i2 = ins(x2, d2, 'X'), v2 = i2 && b2.B[i2.c['2']];
+  const e2 = variante(v2, b2.B.VEDE_EXUTOIRE_MA, 190), t2 = textes(v2);
+  R.ok(!!i2 && i2.c['2'] === 'VEDE_EXUTOIRE_MA_R190' && +i2.c['50'] === 200 && !e2 && t2.length === 1 && t2[0].c['1'] === 'MA' && +t2[0].c['50'] === 190,
+    'lettres, DXF : plan tourné de 30°, destination « Mare » tournée à 200° : INSERT à 200 avec VEDE_EXUTOIRE_MA_R190, les entités de VEDE_EXUTOIRE_MA, « MA » à 190 ('
+    + dit(i2) + ' ; ' + (e2 || 'mêmes entités') + ' ; ' + t2.map(q => q.c['1'] + ' à ' + q.c['50']).join(', ') + ')');
+  /* 3. deux fosses à 75° partagent leur variante ; une à 120° a la sienne ; une à 75,3° (écart de 314,7°, arrondi au même degré que 315°)
+     une autre (_2) ; noms uniques de 31 caractères au plus ; une fosse jamais tournée garde VEDE_FOSSE, insérée à la rotation du plan ;
+     témoin : un regard tourné (sans lettres) garde VEDE_REGARD, à son angle */
+  const d3 = doc({o: [['F1', 'fosse', 0, 0, {a: 75}], ['F2', 'fosse', 10, 0, {a: 75}], ['F3', 'fosse', 20, 0, {a: 120}], ['F4', 'fosse', 30, 0], ['F5', 'fosse', 40, 0, {a: 75.3}],
+    ['G', 'regard', 50, 0, {a: 45}]]}); d3.rot = R30;
+  const x3 = dxf(d3), b3 = blocsDxf(x3.texte), I3 = {}; ['F1', 'F2', 'F3', 'F4', 'F5', 'G'].forEach(id => { I3[id] = ins(x3, d3, id); });
+  const nm = id => I3[id] ? I3[id].c['2'] : '?', an = id => I3[id] ? pr(I3[id].c['50']) : NaN, fos = b3.L.filter(n => /^VEDE_FOSSE/.test(n)).sort();
+  const e3 = [['VEDE_FOSSE_R315', 315], ['VEDE_FOSSE_R270', 270], ['VEDE_FOSSE_R315_2', 314.7]].map(q => variante(b3.B[q[0]], b3.B.VEDE_FOSSE, q[1])).filter(s => s);
+  R.ok(nm('F1') === 'VEDE_FOSSE_R315' && nm('F2') === nm('F1') && nm('F3') === 'VEDE_FOSSE_R270' && nm('F5') === 'VEDE_FOSSE_R315_2' && nm('F4') === 'VEDE_FOSSE'
+    && an('F1') === 75 && an('F2') === 75 && an('F3') === 120 && an('F5') === 75.3 && an('F4') === 30 && nm('G') === 'VEDE_REGARD' && an('G') === 45
+    && fos.join() === 'VEDE_FOSSE,VEDE_FOSSE_R270,VEDE_FOSSE_R315,VEDE_FOSSE_R315_2' && new Set(b3.L).size === b3.L.length && b3.L.every(n => n.length <= 31)
+    && !b3.L.some(n => /^VEDE_REGARD_/.test(n)) && !e3.length,
+    'lettres, DXF : deux fosses à 75° partagent VEDE_FOSSE_R315, une à 120° a VEDE_FOSSE_R270, une à 75,3° VEDE_FOSSE_R315_2 ; une fosse jamais tournée garde VEDE_FOSSE, à 30 ; un regard tourné garde VEDE_REGARD ; noms uniques de 31 caractères au plus ('
+    + ['F1', 'F2', 'F3', 'F4', 'F5', 'G'].map(id => id + ' ' + nm(id) + ' à ' + an(id)).join(', ') + ' ; blocs ' + b3.L.join(', ') + (e3.length ? ' ; ' + e3.join(' | ') : '') + ')');
+  /* 4. plan droit, fosse tournée à 90° : « FS » à 270 */
+  const d4 = seul('fosse', {a: 90}), x4 = dxf(d4), b4 = blocsDxf(x4.texte), i4 = ins(x4, d4, 'X'), e4 = variante(i4 && b4.B[i4.c['2']], b4.B.VEDE_FOSSE, 270);
+  R.ok(!!i4 && i4.c['2'] === 'VEDE_FOSSE_R270' && +i4.c['50'] === 90 && !e4,
+    'lettres, DXF : plan droit, fosse tournée à 90° : INSERT à 90 avec VEDE_FOSSE_R270, « FS » à 270 (' + dit(i4) + ' ; ' + (e4 || 'mêmes entités, « FS » à 270') + ')');
+  /* 5. témoins : sans symbole à lettres tourné (fosse et destination jamais tournées, fosse tournée à la rotation du plan à 4e-15 près,
+     regard et caniveau tournés, WC avec un angle venu d'un fichier), ni variante ni angle de TEXT dans les blocs, chaque INSERT à son
+     bloc d'origine ; la fosse tournée à la rotation du plan sort comme sans angle, octet pour octet */
+  const d5 = doc({o: [['F', 'fosse', 0, 0], ['D', 'exutoire', 10, 0, {nom: 'Mare', ab: 'MA'}], ['G', 'regard', 20, 0, {a: 45}], ['C', 'caniveau', 30, 0, {a: 60}],
+    ['W', 'wc', 40, 0, {a: 50}], ['E', 'fosse', 50, 0, {a: 30}]]}); d5.rot = R30;
+  const d5b = copie(d5); delete d5b.el.find(e => e.id === 'E').p.a;
+  const x5 = dxf(d5), b5 = blocsDxf(x5.texte), x5b = dxf(d5b), a50 = b5.L.filter(n => textes(b5.B[n]).some(q => '50' in q.c));
+  const n5 = ['F', 'D', 'G', 'C', 'W', 'E'].map(id => { const i = ins(x5, d5, id); return i ? i.c['2'] : '?'; });
+  R.ok(b5.L.join() === 'VEDE_FOSSE,VEDE_EXUTOIRE_MA,VEDE_REGARD,VEDE_CANIVEAU,VEDE_WC' && !a50.length && n5.join() === 'VEDE_FOSSE,VEDE_EXUTOIRE_MA,VEDE_REGARD,VEDE_CANIVEAU,VEDE_WC,VEDE_FOSSE'
+    && x5.texte === x5b.texte,
+    'lettres, DXF, témoin : sans lettres tournées, les blocs d\'origine seuls, sans angle de TEXT, et la fosse tournée à la rotation du plan sort comme sans angle (blocs '
+    + b5.L.join(', ') + ' ; INSERT ' + n5.join(', ') + (a50.length ? ' ; TEXT avec angle : ' + a50.join(', ') : '') + ' ; ' + (x5.texte === x5b.texte ? 'sortie identique' : 'sorties différentes') + ')');
+  /* 6. relu par l'import de l'application (VCroquis.lireDxf) : sans erreur ni entité ignorée ; chaque « FS » et « MA » à la place de son
+     symbole, à la rotation du plan (comme les étiquettes), de même hauteur, calque et couleur que celui de son jumeau jamais tourné */
+  const lus = (d, J) => {
+    const r = sur(() => W.lireDxf(Buffer.from(W.ecrireDxf(copie(d))))); if (typeof r === 'string') return r;
+    const ign = Object.keys(r.ignores || {}); if (ign.length) return 'ignorés : ' + ign.join(', ');
+    const rotD = (d.rot || 0) * DEG, A = [];
+    const txt = id => { const e = d.el.find(q => q.id === id), T = r.textes.filter(t => Math.abs(t.x - e.x) < 1e-6 && Math.abs(t.y - e.y) < 1e-6); return T.length === 1 ? T[0] : null; };
+    for (const [id, j, s] of J){
+      const t = txt(id), tj = txt(j), a = t ? mod(t.r * DEG - rotD) : NaN;
+      if (!t || !tj) return id + ' : texte absent ou double';
+      if (t.t !== s || !(Math.min(a, 360 - a) < 1e-6) || Math.abs(t.h - tj.h) > 1e-9 || t.lay !== tj.lay || t.aci !== tj.aci || String(t.rgb) !== String(tj.rgb))
+        return id + ' : « ' + t.t + ' » à ' + pr(mod(t.r * DEG)) + '°, hauteur ' + pr(t.h) + ', ' + t.lay + ' (' + j + ' : ' + pr(mod(tj.r * DEG)) + '°, hauteur ' + pr(tj.h) + ', ' + tj.lay + ')';
+      A.push(id + ' « ' + t.t + ' » à ' + pr(mod(t.r * DEG)) + '°');
+    }
+    return A;
+  };
+  const d6 = doc({o: [['F1', 'fosse', 0, 0, {a: 75}], ['F2', 'fosse', 10, 0, {a: 75}], ['F3', 'fosse', 20, 0, {a: 120}], ['F4', 'fosse', 30, 0], ['F5', 'fosse', 40, 0, {a: 75.3}],
+    ['D1', 'exutoire', 50, 0, {nom: 'Mare', ab: 'MA', a: 200}], ['D0', 'exutoire', 60, 0, {nom: 'Mare', ab: 'MA'}]]}); d6.rot = R30;
+  const d7 = doc({o: [['F1', 'fosse', 0, 0, {a: 90}], ['F0', 'fosse', 10, 0]]});
+  const l6 = lus(d6, [['F1', 'F4', 'FS'], ['F2', 'F4', 'FS'], ['F3', 'F4', 'FS'], ['F5', 'F4', 'FS'], ['F4', 'F4', 'FS'], ['D1', 'D0', 'MA'], ['D0', 'D0', 'MA']]), l7 = lus(d7, [['F1', 'F0', 'FS'], ['F0', 'F0', 'FS']]);
+  R.ok(Array.isArray(l6) && Array.isArray(l7),
+    'lettres, import : le DXF se relit par VCroquis.lireDxf sans erreur ni entité ignorée, chaque « FS » et « MA » à la place de son symbole, à la rotation du plan, même hauteur, calque et couleur que sur un symbole jamais tourné (plan tourné de 30° : '
+    + (Array.isArray(l6) ? l6.join(', ') : l6) + ' ; plan droit : ' + (Array.isArray(l7) ? l7.join(', ') : l7) + ' ; avant : à l\'angle de l\'INSERT)');
+}
+pivot().catch(e => R.ok(false, 'disque : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1])).then(() => {
+  try { lettresDxf(); } catch (e){ R.ok(false, 'lettres : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
+}).then(() => R.fin());

@@ -302,8 +302,8 @@ CROQUIS DE TERRAIN (facultatif)
   la fiche, les puces « 15° » et « 90° » (Orientation) valent pour les
   mêmes objets. Les symboles ronds, l'infiltration au sol, la zone et
   les textes ne tournent pas. Les lettres d'un symbole (« FS ») restent
-  droites à l'écran et au plan PDF. L'anneau ne paraît qu'à l'écran ; le
-  plan PDF et le DXF montrent l'objet à l'angle donné.
+  droites à l'écran, au plan PDF et au DXF. L'anneau ne paraît qu'à
+  l'écran ; le plan PDF et le DXF montrent l'objet à l'angle donné.
   L'outil « Escalier » des Tracés dessine un escalier en deux touchers (le
   départ, puis la fin) ; sa fiche règle la largeur, les marches, la
   longueur, le côté et le sens de la montée. Son bouton « Cotes » pose le

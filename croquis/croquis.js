@@ -12178,8 +12178,18 @@ function ecrireDxf(doc, an, liste){
      VEDE_EXUTOIRE_ET), 31 caractères au plus (R12) ; deux abréviations qui donnent le même nom : _2, _3… dans l'ordre du dessin */
   /* autre appareil (m132 ; D5) : de même, un bloc par type et lettres du symbole (abObj), VEDE_AUTRE_EU_ + les lettres réduites (« Bi » :
      VEDE_AUTRE_EU_BI ; « bi » ensuite : VEDE_AUTRE_EU_BI_2 [p]) ; celles du type (« ? », sans nom) : VEDE_AUTRE_EU */
-  var blocs = [], nomBloc = Object.create(null), pris = Object.create(null);
+  var blocs = [], nomBloc = Object.create(null), pris = Object.create(null), blocDe = Object.create(null);
   function cleBloc(e){ return estDest(e.t) ? 'dest\n' + destDe(e).ab : T[e.t] && T[e.t].nomLibre ? 'gen\n' + e.t + '\n' + abObj(e) : T[e.t] ? e.t : 'objet'; }
+  /* angle de l'INSERT : celui de l'objet pour un type orienté ; m154 : pour un type qu'on tourne au disque (pivot), son angle s'il est donné
+     (nombre fini), sinon la rotation du plan, comme avant ; pour les autres, la rotation du plan */
+  function angIns(e){ var ty = T[e.t] || {}; return ty.oriente ? (e.p.a || 0) : ty.pivot && typeof e.p.a === 'number' && isFinite(e.p.a) ? e.p.a : rotDeg; }
+  /* m196 (réponse 9 b du 8 déc. 2026) : les lettres d'un symbole (TEXT du bloc : « FS », abréviation d'une destination) restent droites,
+     à la rotation du plan (rotDeg), comme les étiquettes et les numéros d'anomalie. Un symbole inséré à un autre angle (angIns), dont le
+     bloc a des lettres, prend une variante de son bloc : mêmes entités, dans le même ordre, ses TEXT au code 50 = rotDeg − angIns, ramené
+     dans [0, 360) ; une par bloc et par écart écrit (f), nommée comme son bloc, « _R » et l'écart arrondi au degré (31 caractères au plus,
+     rendu unique par pris). Écart nul (à 1e-9 près) ou bloc sans lettres : le bloc d'origine, sortie inchangée ; il reste défini */
+  function ecartLettres(e){ var ec = ((rotDeg - angIns(e)) % 360 + 360) % 360; return blocDe[cleBloc(e)].lettres && ec >= 1e-9 && ec <= 360 - 1e-9 ? ec : null; }
+  function cleIns(e){ var ec = ecartLettres(e); return ec === null ? cleBloc(e) : cleBloc(e) + '\nR' + f(ec); }
   doc.el.forEach(function(e){
     if (e.k !== 'pt' || e.t === 'zone') return;
     var c = cleBloc(e), ty = T[e.t], ag = ty && ty.nomLibre ? abObj(e) : '';
@@ -12192,11 +12202,21 @@ function ecrireDxf(doc, an, liste){
     while (pris[n]){ suf = '_' + (++i); n = base.slice(0, 31 - suf.length) + suf; }
     pris[n] = 1; nomBloc[b.cle] = n;
   });
+  blocs.forEach(function(b){ b.P = primitives({k: 'pt', t: b.t, p: b.p || defautsPt(b.t)}, [0, 0, 0], 0); b.lettres = b.P.some(function(q){ return q.k === 't' && !!q.s; }); blocDe[b.cle] = b; });
+  /* variantes (m196), après les blocs d'origine, dans l'ordre du dessin */
+  doc.el.forEach(function(e){
+    if (e.k !== 'pt' || e.t === 'zone') return;
+    var ec = ecartLettres(e), c = cleIns(e), b = blocDe[cleBloc(e)], suf, base, n, i = 1;
+    if (ec === null || c in nomBloc) return;
+    suf = '_R' + Math.round(ec); base = nomBloc[b.cle].slice(0, 31 - suf.length) + suf; n = base;
+    while (pris[n]){ suf = '_' + (++i); n = base.slice(0, 31 - suf.length) + suf; }
+    pris[n] = 1; nomBloc[c] = n; blocs.push({cle: c, P: b.P, a: f(ec)});
+  });
   g(0, 'SECTION'); g(2, 'BLOCKS');
   blocs.forEach(function(b){
-    var t = b.t, nb = nomBloc[b.cle];
+    var nb = nomBloc[b.cle];
     g(0, 'BLOCK'); g(8, '0'); g(2, nb); g(70, 0); g(10, '0.0'); g(20, '0.0'); g(30, '0.0'); g(3, nb);
-    primitives({k: 'pt', t: t, p: b.p || defautsPt(t)}, [0, 0, 0], 0).forEach(function(q){
+    b.P.forEach(function(q){
       /* masque (infiltration au sol) : il cache le bout du tuyau sur le plan ; dans le bloc, il deviendrait un disque plein */
       if (q.masque) return;
       if (q.k === 'c'){
@@ -12211,7 +12231,7 @@ function ecrireDxf(doc, an, liste){
         for (var i = 0; i < q.pts.length; i += 2){ g(0, 'VERTEX'); g(8, '0'); g(10, f(q.pts[i])); g(20, f(q.pts[i + 1])); g(30, '0.0'); }
         g(0, 'SEQEND'); g(8, '0');
       } else if (q.k === 't' && q.s){
-        g(0, 'TEXT'); g(8, '0'); g(62, 0); g(10, f(q.x)); g(20, f(q.y)); g(30, '0.0'); g(40, f(q.h * .72)); g(1, dxfTxtSortie(q.s)); g(72, 1); g(73, 2); g(11, f(q.x)); g(21, f(q.y)); g(31, '0.0');
+        g(0, 'TEXT'); g(8, '0'); g(62, 0); g(10, f(q.x)); g(20, f(q.y)); g(30, '0.0'); g(40, f(q.h * .72)); g(1, dxfTxtSortie(q.s)); if (b.a) g(50, b.a); g(72, 1); g(73, 2); g(11, f(q.x)); g(21, f(q.y)); g(31, '0.0');
       }
     });
     g(0, 'ENDBLK'); g(8, '0');
@@ -12280,11 +12300,9 @@ function ecrireDxf(doc, an, liste){
     if (e.k !== 'pt') return;
     if (e.t === 'zone'){ g(0, 'CIRCLE'); g(8, 'VEDE-ANNOTATIONS'); g(10, X(e.x)); g(20, Y(e.y)); g(30, '0.0'); g(40, f((num(e.p.r) || 1.5) / u)); return; }
     var rgb = couleurPt(e, an), aci = 7; Object.keys(RES).forEach(function(k){ if (RES[k].rgb === rgb) aci = RES[k].aci; });
-    g(0, 'INSERT'); g(8, e.p.st === 'projet' ? 'VEDE-PROJET' : e.p.st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : 'VEDE-SYMBOLES'); g(62, aci); g(2, nomBloc[cleBloc(e)]);
-    /* angle de l'INSERT : celui de l'objet pour un type orienté ; m154 : pour un type qu'on tourne au disque (pivot), son angle s'il est donné
-       (nombre fini), sinon la rotation du plan, comme avant ; pour les autres, la rotation du plan */
-    var tyD = T[e.t] || {}, angD = tyD.oriente ? (e.p.a || 0) : tyD.pivot && typeof e.p.a === 'number' && isFinite(e.p.a) ? e.p.a : rotDeg;
-    g(10, X(e.x)); g(20, Y(e.y)); g(30, '0.0'); g(41, f(mu)); g(42, f(mu)); g(43, f(mu)); g(50, f(angD));
+    g(0, 'INSERT'); g(8, e.p.st === 'projet' ? 'VEDE-PROJET' : e.p.st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : 'VEDE-SYMBOLES'); g(62, aci); g(2, nomBloc[cleIns(e)]);
+    /* bloc : sa variante si ses lettres doivent rester droites (cleIns, m196) ; angle : angIns (m154) */
+    g(10, X(e.x)); g(20, Y(e.y)); g(30, '0.0'); g(41, f(mu)); g(42, f(mu)); g(43, f(mu)); g(50, f(angIns(e)));
   });
   doc.el.forEach(function(e){
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
