@@ -10745,7 +10745,10 @@ function pdfPlan(doc, fond, o){
      aussi (raccordsCaches) un raccord posé d'office qui ne relie plus deux tracés gardés (un tuyau gardé et un retiré, ou un piquage
      retiré sur le collecteur) et un raccord posé à la main dont tous les tracés sont retirés. Reste la bulle d'un ouvrage retiré, une
      bulle seule : sa description porte R 0 et objHors, vrai quand son emplacement est hors du cadre, même pour un tracé. L'état des
-     lieux ne change pas. */
+     lieux ne change pas. m198 (réponse 13 b du 8 déc.) : la bulle posée d'office d'un tronçon ou d'un collecteur dont l'ancre sort du
+     cadre, mais qui s'y voit sur 2 cm au moins, se pose sur ce morceau, comme son étiquette (leLongDuMorceau), sans toucher une autre
+     bulle ; sa description garde l'ancre (A) et le statut office, et porte le morceau (support) : le gel d'« Espacer » ne la fige pas,
+     le modèle la suit (appliquerEspacer). */
   var mode = o.mode || 'edl', J = global.jspdf.jsPDF, pdf = o.cible || new J({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
   /* o.anomalies : anomalies du dossier (mode intégré), pour des numéros et des textes identiques à ceux du dossier */
   var ext = o.anomalies || null, oL = {telQuel: !!o.telQuel}, an = analyser(doc, mode), liste = anomaliesDoc(doc, an, ext, oL), idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
@@ -10841,6 +10844,22 @@ function pdfPlan(doc, fond, o){
   }
   /* ramener une boîte dans le cadre : dansCadrePage, sortie de pdfPlan pour l'aperçu (A15 ; m169) ; mêmes ordres */
   function dansCadre(cx, cy, w, h){ return dansCadrePage(F, reserve, cx, cy, w, h); }
+  /* place d'une boîte w × h le long du morceau visible mv du tracé e (morceauVisible) : d'un côté du trait, à 1,4 mm de lui, là où elle ne
+     touche ni un autre trait, ni une boîte d'obs ; à égalité, au milieu et du côté du centre du plan. {x, y} : son centre ; {px, py} :
+     le point du trait d'où elle part. Étiquette posée d'office d'un tracé dont l'ancre sort du cadre ; m198 (réponse 13 b du 8 déc.) :
+     aussi sa bulle posée d'office ; mêmes ordres pour l'étiquette */
+  function leLongDuMorceau(e, mv, w, h, obs){
+    var meil = null, sp = segsPapier();
+    [.5, .35, .65, .2, .8].forEach(function(f){ [1, -1].forEach(function(sd){
+      var px = mv.x0 + (mv.x1 - mv.x0) * f, py = mv.y0 + (mv.y1 - mv.y0) * f, nx = -mv.uy * sd, ny = mv.ux * sd, eT = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
+      var q = dansCadre(px + nx * (1.4 + eT), py + ny * (1.4 + eT), w, h), bx = [q.x - w / 2, q.y - h / 2, q.x + w / 2, q.y + h / 2];
+      var sc = Math.abs(f - .5) * .4 + ((F.x + F.w / 2 - px) * nx + (F.y + F.h / 2 - py) * ny < 0 ? .3 : 0);
+      sp.forEach(function(sg){ if (segBoite(sg, bx)) sc += sg[4] === e.id ? 2 : 3; });
+      obs.forEach(function(b){ if (bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1]) sc += 4; });
+      if (!meil || sc < meil.sc) meil = {sc: sc, x: q.x, y: q.y, px: px, py: py};
+    }); });
+    return meil;
+  }
   var titre = mode === 'avp' ? 'Plan d\'avant-projet' : 'Plan de l\'état des lieux';
   pdf.setProperties({title: pdfTxt(titre + (doc.numero ? ' ' + doc.numero : '')), creator: pdfTxt(VC.signature || 'Croquis de terrain')});
   pdf.setLineCap('round'); pdf.setLineJoin('round');
@@ -10967,20 +10986,10 @@ function pdfPlan(doc, fond, o){
     else if (labDedans && L && L.ecart){ /* place posée par « Espacer » : imprimée telle quelle (positions propres, m169) */ }
     else if (!libre && e.k === 'ln'){
       /* ancre et étiquette hors du cadre (collecteur de la rue) : le long du plus long morceau visible, d'un côté du trait, là où elle
-         ne touche ni un autre trait, ni un symbole, ni une étiquette déjà posée ; à égalité, au milieu et du côté du centre du plan */
+         ne touche ni un autre trait, ni un symbole, ni une étiquette déjà posée ; à égalité, au milieu et du côté du centre du plan
+         (leLongDuMorceau, m198) */
       var mv = morceauVisible(e);
-      if (mv){
-        var meil = null, sp = segsPapier(), sy = symbPapier();
-        [.5, .35, .65, .2, .8].forEach(function(f){ [1, -1].forEach(function(sd){
-          var px = mv.x0 + (mv.x1 - mv.x0) * f, py = mv.y0 + (mv.y1 - mv.y0) * f, nx = -mv.uy * sd, ny = mv.ux * sd, eT = Math.abs(nx) * bq.w / 2 + Math.abs(ny) * bq.h / 2;
-          var q = dansCadre(px + nx * (1.4 + eT), py + ny * (1.4 + eT), bq.w, bq.h), bx = [q.x - bq.w / 2, q.y - bq.h / 2, q.x + bq.w / 2, q.y + bq.h / 2];
-          var sc = Math.abs(f - .5) * .4 + ((F.x + F.w / 2 - px) * nx + (F.y + F.h / 2 - py) * ny < 0 ? .3 : 0);
-          sp.forEach(function(sg){ if (segBoite(sg, bx)) sc += sg[4] === e.id ? 2 : 3; });
-          sy.concat(imprimees).forEach(function(b){ if (bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1]) sc += 4; });
-          if (!meil || sc < meil.sc) meil = {sc: sc, x: q.x, y: q.y};
-        }); });
-        cx = meil.x; cy = meil.y;
-      }
+      if (mv){ var meil = leLongDuMorceau(e, mv, bq.w, bq.h, symbPapier().concat(imprimees)); cx = meil.x; cy = meil.y; }
     }
     if (o.marque){ var stM = libre || (L && L.main) ? 'main' : L && L.ecart ? 'ecart' : mv ? 'collecteur' : 'office';
       var mqE = {k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null};
@@ -11004,26 +11013,53 @@ function pdfPlan(doc, fond, o){
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
   /* bulles du plan (positions propres de l'avant-projet, m169) ; nBul (m186) : les bulles dont le cercle touche le cadre du dessin, pour
-     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet */
-  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0;
-  listeB.forEach(function(an2){
-    if (!an2.num || !an2.objId || !idx[an2.objId]) return;
+     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet. m198 : placesB, la place de chaque bulle (placeB), avant
+     la boucle ; autresB, les carrés des bulles qui ne sont pas dans le cas de m198 ; bullesP, ceux des bulles de ce cas déjà posées */
+  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0, bullesP = [], autresB = [];
+  function carreBulle(x, y){ var r = TAILLE_BULLE; return [x - r - .3, y - r - .3, x + r + .3, y + r + .3]; }
+  /* place de la bulle de l'anomalie an2 : null sans bulle, sinon {ob, seule, A, cx, cy, R, bP, mv} ; mv (m198) : le morceau visible d'une
+     bulle qui se pose dessus dans la boucle (cx, cy : sa place d'avant m198, inutilisée) */
+  function placeB(an2){
+    if (!an2.num || !an2.objId || !idx[an2.objId]) return null;
     /* m186 (souhait 5 de la v1.7.0) : sur l'avant-projet, la bulle d'un objet que le plan ne dessine pas (« À supprimer », raccord caché)
        est une bulle seule : même liste, même numéro, même statut, R 0. Posée d'office, elle est centrée sur l'emplacement de l'objet,
        sans trait ; déplacée, un trait de rappel part de l'emplacement. Sur l'état des lieux, un objet non dessiné n'a pas de bulle */
-    var ob = idx[an2.objId], seule = !montrer(ob); if (seule && mode !== 'avp') return;
+    var ob = idx[an2.objId], seule = !montrer(ob); if (seule && mode !== 'avp') return null;
     var P0 = ancreBulle(ob, idx, an), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = seule ? 0 : ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
-    if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; } var dd = Math.hypot(cx - A.x, cy - A.y);
+    /* m198 (réponse 13 b du 8 déc.) : la bulle posée d'office (ni à la main ni par « Espacer » : bullePlan nul) d'un tronçon ou d'un
+       collecteur dont l'ancre sort du cadre, mais qui s'y voit sur 2 cm au moins (morceauVisible), se pose sur ce morceau. L'escalier
+       n'en est pas [p] */
+    var bP = bullePlan(doc, an2, mode), mv = null;
+    if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; }
+    else if (!seule && !bP && ob.k === 'ln' && ob.t !== 'esc') mv = morceauVisible(ob);
+    return {ob: ob, seule: seule, A: A, cx: cx, cy: cy, R: R, bP: bP, mv: mv};
+  }
+  var placesB = listeB.map(placeB);
+  placesB.forEach(function(q){ if (q && !q.mv) autresB.push(carreBulle(q.cx, q.cy)); });
+  listeB.forEach(function(an2, k){
+    var q = placesB[k]; if (!q) return;
+    var ob = q.ob, seule = q.seule, A = q.A, cx = q.cx, cy = q.cy, r = TAILLE_BULLE, R = q.R, bP = q.bP, Ap = A;
+    /* m198 : sur le morceau visible, comme l'étiquette (leLongDuMorceau), sans toucher non plus une autre bulle (autresB, posée avant ou
+       après elle ; bullesP) ; son trait de rappel part du trait (Ap) ; sa description garde l'ancre A et porte le morceau (support).
+       Ailleurs, rien ne change (Ap = A) */
+    if (q.mv){
+      var lm = leLongDuMorceau(ob, q.mv, 2 * r + .6, 2 * r + .6, symbPapier().concat(imprimees, autresB, bullesP)); cx = lm.x; cy = lm.y; Ap = {x: lm.px, y: lm.py};
+      bullesP.push(carreBulle(cx, cy));
+    }
+    var dd = Math.hypot(cx - Ap.x, cy - Ap.y);
     if (cx + r > RC[0] && cx - r < RC[2] && cy + r > RC[1] && cy - r < RC[3]) nBul++;
-    if (o.marque){ var bP = bullePlan(doc, an2, mode); o.marque({k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
+    if (o.marque){ var mqB = {k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
       /* m172 (A7) : l'observation de l'anomalie, titre de la feuille de la bulle */
       obs: String(an2.obs || ''),
       /* m179 (question 13, option a) : objHors, comme pour une étiquette : le centre du point (A) au-delà du bord du cadre, ou aucun
          segment dessiné du tracé avec un morceau de plus de 0,3 mm dans le cadre (traceVu) ; bulle seule (m186) : l'emplacement (A)
          au-delà du bord du cadre, même pour un tracé */
-      objHors: ob.k === 'ln' && !seule ? !traceVu(ob) : !dansRC(A)}); }
+      objHors: ob.k === 'ln' && !seule ? !traceVu(ob) : !dansRC(A)};
+      /* m198 (reprise) : support, le morceau visible où elle est posée (morceauVisible), que le gel d'« Espacer » lit (appliquerEspacer) */
+      if (q.mv) mqB.support = q.mv;
+      o.marque(mqB); }
     pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25);
-    if (dd > R + r + .3) pdf.line(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R, cx - (cx - A.x) / dd * r, cy - (cy - A.y) / dd * r);
+    if (dd > R + r + .3) pdf.line(Ap.x + (cx - Ap.x) / dd * R, Ap.y + (cy - Ap.y) / dd * R, cx - (cx - Ap.x) / dd * r, cy - (cy - Ap.y) / dd * r);
     pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, r, 'FD');
     textePdf(pdf, String(an2.num), cx, cy, r * 1.05, 0, {coul: [212, 101, 10], gras: true});
     if (o.marque) o.marque(null);
@@ -11653,7 +11689,9 @@ function boiteMorceau(f){
    que le plan PDF la dessine, lue dans les ordres de sa marque : avec son angle et son trait (depuis m186, le plan d'avant-projet ne
    dessine plus d'ouvrage « à supprimer », ni sa croix) ; un morceau {p, r} est un cœur convexe (un sommet, deux ou plus) élargi de r. Une marque de symbole sans morceau
    garde l'ancienne forme (disque de rayon R, ou carré ± R si sa forme est 'carre'). m181 (A18) : les règles sont dans moteurChev, qui
-   suit, une seule fois pour chevauchementsPlan et « Espacer » (espacerPlan) ; chevauchementsPlan rend le même objet qu'avant. */
+   suit, une seule fois pour chevauchementsPlan et « Espacer » (espacerPlan) ; chevauchementsPlan rend le même objet qu'avant. m198
+   (réponse 13 b du 8 déc.) : la bulle posée d'office d'un tronçon ou d'un collecteur vu sur 2 cm au moins, ancre hors du cadre, que
+   pdfPlan pose sur ce morceau, se compte comme toute bulle posée d'office dans le cadre ; ces règles ne changent pas. */
 /* m181 (A18) : moteur des chevauchements d'un relevé (corps de chevauchementsPlan avant m181) : {RC, etat, paire, coupe}. RC : le cadre de
    dessin ; etat(m, x, y) : l'état d'une marque, sa forme comptée et ses boîtes, à sa place ou, avec x et y, son centre en (x, y) ;
    paire(a, b) et coupe(a) : les règles des paires et des coupes sur des états */
@@ -12035,11 +12073,14 @@ function espacerPlan(rel, Ech){
    étiquette ou une bulle posée d'office (statut office ou collecteur) que ce rendu met à plus de 1e-3 mm de sa place du modèle (ses
    voisines stockées ont changé : obstaclesPlan, placerBulles, collecteurs) y est figée (ecart, avec l'ancre du relevé) ; on recommence
    jusqu'à l'égalité, au plus (nombre de marques du modèle + 1) relevés. Modèle : les étiquettes, textes et bulles de la page 1 de rel,
-   par clé (k + ':' + cle ou id), à leur place, les déplacés à leur place nouvelle. Toute autre différence (marque manquante ou en trop,
-   marque main, ecart ou texte qui bouge, écriture refusée) est une erreur notée. Rend {figes: [clés, dans l'ordre du gel], tours (les
-   relevés faits), egal (le dernier relevé est le modèle, sans erreur), erreurs} */
+   par clé (k + ':' + cle ou id), à leur place, les déplacés à leur place nouvelle. m198 (reprise) : une bulle posée d'office sur le
+   morceau visible de son tracé, ancre hors du cadre (marque avec support), n'est pas figée (écrite par rapport à son ancre, son trait de
+   rappel partirait de l'ancre et longerait le tracé) : pdfPlan la repose sur le morceau, en évitant les places nouvelles, et le modèle
+   la suit (suivies). Toute autre différence (marque manquante ou en trop, marque main, ecart ou texte qui bouge, écriture refusée) est
+   une erreur notée. Rend {figes: [clés, dans l'ordre du gel], suivies: [clés des bulles suivies, dans l'ordre], tours (les relevés
+   faits), egal (le dernier relevé est le modèle, sans erreur), erreurs} */
 function appliquerEspacer(doc, mode, rel, Ech, res, relever){
-  var m = Ech / 1000, figes = [], erreurs = [], refus = {}, tours = 0, egal = false, mod = {}, cles = [], fin = [];
+  var m = Ech / 1000, figes = [], suivies = [], erreurs = [], refus = {}, tours = 0, egal = false, mod = {}, cles = [], fin = [];
   function cleM(q){ return q.k + ':' + (q.k === 'bulle' ? q.cle : q.id); }
   function vue(q){ return q.page === 1 && (q.k === 'etiq' || q.k === 'tx' || q.k === 'bulle'); }
   rel.marques.forEach(function(q){ if (!vue(q)) return; var c = cleM(q); if (!(c in mod)) cles.push(c); mod[c] = {x: q.cx, y: q.cy}; });
@@ -12058,13 +12099,14 @@ function appliquerEspacer(doc, mode, rel, Ech, res, relever){
       var q = R[c], p = mod[c];
       if (!q){ fin.push('manquante : ' + c); return; }
       if (Math.hypot(q.cx - p.x, q.cy - p.y) <= 1e-3) return;
+      if (q.k === 'bulle' && q.statut === 'office' && q.support){ mod[c] = {x: q.cx, y: q.cy}; if (suivies.indexOf(c) < 0) suivies.push(c); return; }
       if (q.k !== 'tx' && (q.statut === 'office' || q.statut === 'collecteur') && !refus[c]) gel.push(q);
       else fin.push((q.k === 'tx' ? 'texte' : q.statut) + ' qui bouge : ' + c);
     });
     if (!gel.length){ egal = !fin.length && !erreurs.length; break; }
     gel.forEach(function(q){ var c = cleM(q); if (ecrire(q, mod[c].x, mod[c].y) && figes.indexOf(c) < 0) figes.push(c); });
   }
-  return {figes: figes, tours: tours, egal: egal, erreurs: erreurs.concat(fin)};
+  return {figes: figes, suivies: suivies, tours: tours, egal: egal, erreurs: erreurs.concat(fin)};
 }
 /* toast d'« Espacer » (m181 ; A18, 8), d'après le résultat res d'espacerPlan */
 function messageEspacer(res){

@@ -9,7 +9,8 @@
 //     bouton « PDF » ; fraîcheur après un changement du croquis ;
 // d : compteur (aucun, 1, plusieurs chevauchements ; coupés par le cadre ; m178 : une étiquette posée d'office près d'un objet hors du
 //     cadre, que le cadre masque en entier, n'est pas comptée, dessin horsPage ; m179 : la bulle posée d'office d'un tronçon qui se voit
-//     en partie, son ancre hors du cadre, est comptée coupée et « › » la choisit, dessin troncon ; m180 : un regard tourné de 45°, son
+//     en partie, son ancre hors du cadre, est comptée coupée et « › » la choisit, dessin tronconCourt (depuis m198 : vu sur moins de 2 cm ;
+//     vu sur 2 cm au moins, dessin troncon, sa bulle se pose sur ce morceau, « Aucun chevauchement ») ; m180 : un regard tourné de 45°, son
 //     étiquette placée à la main face à un coin, à 2,0 mm de son centre, est compté par sa forme réelle, tournée (« 1 chevauchement ») ;
 //     « › » choisit l'étiquette, le contour de la forme se dessine, sa boîte va à 2,413 mm du centre, dessin regard45) ; « ‹ » et « › »
 //     désactivés sans entrée ;
@@ -124,6 +125,8 @@
 // changement, q10 échoue après m185, « glisser : geste impossible », 138/139 ; il passe sur c94c2e1 avec et sans lui).
 // Sur b029d59 (avant m197) : des neuf contrôles de r, seuls r2 et les deux « aucune erreur dans la console » passent (3/9) ; après,
 // 9/9. Sans l'attente des avis de vcOuvrir (2,9 s après un message de l'aperçu), r5 échoue : l'avis remplace l'astuce 16 ms après.
+// Sur 0df5d14 (avant m198) : des 24 contrôles du groupe du compteur (d et e), seul le cas troncon de d échoue (« 1 coupé par le
+// cadre ») ; le cas tronconCourt, neuf, passe ; après : 24/24.
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -357,8 +360,13 @@ const D = {
   /* m179 (M1 de la relecture de m178 ; question 13, option a) : regards P0, P1, P2 sans étiquette (l'emprise va de -40 à 60 m, le cadre de
      -10,5 à 30,5 m) ; tronçon T de P1 à (5, 0) puis à P2, sans étiquette, qui se voit sur 152,5 mm ; son ancre, le milieu de son plus long
      segment (32,5, 0), est hors du cadre. La bulle de l'anomalie saisie à la main sur T (ANOM.troncon), posée d'office près de cette ancre,
-     sort du cadre et est comptée (« 1 coupé par le cadre ») ; avec m178 seul, elle était ignorée (« Aucun chevauchement ») */
+     sortait du cadre et était comptée (« 1 coupé par le cadre ») ; avec m178 seul, elle était ignorée (« Aucun chevauchement »). m198
+     (réponse 13 b du 8 déc.) : T se voit sur 2 cm au moins, sa bulle se pose sur ce morceau, dans le cadre (« Aucun chevauchement ») */
   troncon: () => { const r = [Rg('P0', -40, 0), Rg('P1', 0, 0), Rg('P2', 60, 0)]; return r.concat([C.L('T', 'tr', ['P1', [5, 0], 'P2'], C.index(r), {res: 'EU'})]); },
+  /* m198 : le cas de m179 garde son compte quand le tronçon se voit sur moins de 2 cm : T de (27,5, 0) à P2, vu sur 15 mm, son ancre
+     (43,75, 0) hors du cadre ; la bulle de l'anomalie saisie à la main sur T (ANOM.tronconCourt), posée d'office près de cette ancre, sort
+     du cadre et est comptée (« 1 coupé par le cadre ») */
+  tronconCourt: () => { const r = [Rg('P0', -40, 0), Rg('P1', 0, 0), Rg('P2', 60, 0)]; return r.concat([C.L('T', 'tr', [[27.5, 0], 'P2'], C.index(r), {res: 'EU'})]); },
   /* m178 : horsPage, ses trois étiquettes placées à la main au-dessus de leur regard : toutes trois sortent du cadre et restent comptées
      (ce qui est placé à la main et sort du cadre est toujours compté coupé) */
   horsPageMain: () => [Rg('A', -5, 0, 'Regard fictif A', {dx: 0, dy: 1.5}), Rg('B', 5, 0, 'Regard fictif B', {dx: 0, dy: 1.5}), Rg('Z', 60, 0, 'Regard fictif Z', {dx: 0, dy: 1.5})],
@@ -667,26 +675,36 @@ async function zoom(){
 }
 
 /* ---------- d, e : compteur et parcours ---------- */
-/* anomalies saisies à la main des dessins du compteur (m179) */
+/* anomalies saisies à la main des dessins du compteur (m179 ; m198 : tronconCourt) */
 const ANOM = {troncon: () => [{id: 'm1', objId: 'T', reseau: 'EU', obs: 'Anomalie fictive', preco: '', nc: true, st: 'retenue'}]};
+ANOM.tronconCourt = ANOM.troncon;
 async function compteur(){
   const A = await croquisNeuf(), p = A.p;
   try {
     const cas = [['aucun', 'Aucun chevauchement'], ['un', '1 chevauchement'], ['trois', /^[2-9] chevauchements$/], ['coupe1', 'Aucun chevauchement · 1 coupé par le cadre'],
       ['coupe2', 'Aucun chevauchement · 2 coupés par le cadre'], ['horsPage', 'Aucun chevauchement · 1 coupé par le cadre'],
-      ['troncon', 'Aucun chevauchement · 1 coupé par le cadre'], ['regard45', '1 chevauchement']];
+      ['troncon', 'Aucun chevauchement'], ['tronconCourt', 'Aucun chevauchement · 1 coupé par le cadre'], ['regard45', '1 chevauchement']];
+    /* m198 : dessins sans entrée, « ‹ » et « › » désactivés */
+    const sansEntree = k => k === 'aucun' || k === 'troncon';
     /* m180 : distance du centre du regard de regard45 au bord de sa forme, en x comme en y : coin du carré de 3,2 mm tourné de 45°, plus
        le demi-trait de 0,3 mm */
     const D45 = 1.6 * Math.SQRT2 + .15;
     for (const [k, att] of cas){
-      await controle('d : compteur, dessin « ' + k + ' » : ' + att + (k === 'aucun' ? ' ; « ‹ » et « › » désactivés' : '')
-        + (k === 'troncon' ? ' ; « › » choisit la bulle, « 1/1 · La bulle 1 sort du cadre. » (m179 : la bulle d\'un tronçon visible, ancre hors du cadre)' : '')
+      await controle('d : compteur, dessin « ' + k + ' » : ' + att + (sansEntree(k) ? ' ; « ‹ » et « › » désactivés' : '')
+        + (k === 'troncon' ? ' ; une bulle, sa forme dans le cadre (m198 : la bulle d\'un tronçon vu sur 2 cm au moins, ancre hors du cadre, se pose sur ce morceau ; avant : « 1 coupé par le cadre »)' : '')
+        + (k === 'tronconCourt' ? ' ; « › » choisit la bulle, « 1/1 · La bulle 1 sort du cadre. » (m179 : la bulle d\'un tronçon visible, ancre hors du cadre ; depuis m198, vu sur moins de 2 cm)' : '')
         + (k === 'regard45' ? ' ; « › » choisit l\'étiquette ; le contour du regard se dessine (orange à son coin gauche) ; la boîte de sa forme va à 1,6 √2 + 0,15 = 2,413 mm de son centre de chaque côté, à 1e-6 (m180 : forme réelle, tournée ; avant : « Aucun chevauchement »)' : ''), async () => {
         await fermerApercu(p); await dessin(p, D[k](), null, ANOM[k] && ANOM[k]()); await ouvrirApercu(p);
         const e = await etat(p), bon = typeof att === 'string' ? e.compte === att : att.test(e.compte);
         let suite = true, dit = '';
-        /* m179 : « › » choisit la bulle coupée ; sa ligne d'info dit qu'elle sort du cadre, et non qu'elle est hors du cadre comme son objet */
+        /* m198 : la bulle de T, posée sur son morceau visible : la boîte de sa forme dans le cadre [7, 7, 212, 199] */
         if (k === 'troncon'){
+          const b = (await marques(p)).filter(m => m.k === 'bulle'), B = b.length === 1 ? b[0].b : null;
+          suite = !!B && B[0] >= 7 && B[1] >= 7 && B[2] <= 212 && B[3] <= 199;
+          dit = ' ; ' + b.length + ' bulle(s)' + (B ? ', forme ' + B.map(f3).join(', ') : '');
+        }
+        /* m179 : « › » choisit la bulle coupée ; sa ligne d'info dit qu'elle sort du cadre, et non qu'elle est hors du cadre comme son objet */
+        if (k === 'tronconCourt'){
           const M = await marques(p), b = M.filter(m => m.k === 'bulle'), ib = b.length === 1 ? b[0].i : -1;
           let e2 = null;
           if (e.suiv === false){ await bouton(p, 'suiv'); await attendreQue(p, () => window.__vcEd.etat.pp.iListe === 0); await attendre(p); e2 = await etat(p); }
@@ -712,7 +730,7 @@ async function compteur(){
             + ' ; orange au coin gauche : ' + px.orange + ' px' : ' ; « › » non pressé') + ' ; boîte de la forme du regard ' + (s && s.b ? s.b.map(f3).join(', ') : 'absente')
             + (px ? ' (centre ' + px.A.map(f3).join(', ') + ' ; écart ' + ecart.toExponential(2) + ')' : '');
         }
-        return [bon && suite && (k !== 'aucun' || (e.prec === true && e.suiv === true)) && (k === 'aucun' || e.prec === false), '« ' + e.compte + ' » ; ‹ ' + e.prec + ', › ' + e.suiv + ' ; ' + e.nPaires + ' paires, ' + e.nCoupes + ' coupes' + dit];
+        return [bon && suite && (!sansEntree(k) || (e.prec === true && e.suiv === true)) && (sansEntree(k) || e.prec === false), '« ' + e.compte + ' » ; ‹ ' + e.prec + ', › ' + e.suiv + ' ; ' + e.nPaires + ' paires, ' + e.nCoupes + ' coupes' + dit];
       });
     }
     /* reprise de m168 (A17) : chaque pas choisit le déplaçable de l'entrée (avant : aucun) et nomme d'abord celui-ci : dans la paire de deux
