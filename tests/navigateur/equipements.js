@@ -130,6 +130,23 @@
 // inchangé, « Modifier le groupe », les deux entrées sans voisin, « rien d'écrit », l'ordre des refus (une garde : les messages
 // d'avant) et la console. De même e3 : ses 4 cas aux attentes changées ou ajouté, puis la suite du cas, en cascade (39 cas en tout :
 // sur la base, les deux touchers qui retirent les voisins les ajoutent).
+// c14 (m195 ; réponses 6 b et 7 b du 8 déc. 2026) : WC porteur P, lavabo L (2 m) et douche D (2,83 m) choisis d'avance, évier E, descente
+//      EP G. Partie libre : sous la barre du haut, à droite des outils, à gauche de la navigation, au-dessus du bandeau. À 400 px/m, L et
+//      D hors d'elle : à l'entrée, la vue se cadre (échelle réduite juste assez : boîte des symboles = partie libre moins 40 px, à 1 %
+//      près ; centrée à 2 px près ; sans tourner), rien d'écrit, vue enregistrée ; Échap : la vue reste. Tout vu (40 px/m) : vue inchangée.
+//      Groupe à 150 m (5 px/m) : vue déplacée, même échelle. Fiche ouverte sur L et D (130 px/m) : fermée, rien ne bouge. Plan tourné
+//      (0,5 rad) : rotation gardée. « Modifier le groupe » : cadrée, aucun message. Message d'entrée effacé par « Terminé », « Annuler » de
+//      la barre et du bandeau, Échap, « Choisir », « Contrôles » ; restent le message de « Terminé » (lavabo) et un refus ; mode ouvert :
+//      encore là à 3 s. Aucune erreur dans la console.
+//      Reprise : plan tourné (0,5 rad) : échelle juste assez et centrage, la boîte prise dans le repère du plan ; 45°, 300 px/m, groupe
+//      hors de l'écran qui y tient : même échelle, centré. Lavabo entier en haut à droite, au-dessus de la navigation : rien ne bouge.
+//      Lavabo porteur au bout droit de son groupe (WC à 2 m à gauche, douche à 2 m au-dessus, 400 px/m) : boîte poussée à gauche dans la
+//      partie libre, le lavabo en deçà de la limite de sa fiche ; « Annuler » du bandeau et « Terminé » la rouvrent sans faire glisser la
+//      vue ; de même en portrait (800 × 1280, fiche en bas, 150 px/m : boîte poussée vers le haut).
+// c14 échoue sur 9ab98d5 : 16 cas sur 26 (le cadrage, l'échelle, le groupe lointain, le plan tourné (deux cas), le plan à 45°,
+// « Modifier le groupe », les deux sorties sans glissement, le portrait, les six sorties du message) ; y passent « rien d'écrit », Échap,
+// tout vu, la fiche ouverte, le lavabo au-dessus de la navigation, les deux messages qui restent, le mode ouvert et la console (deux).
+// Les 6 cas de la reprise échouent sur la première version de m195 (20/26) ; tous passent après (26/26).
 // usage : node tests/navigateur/equipements.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -1109,8 +1126,211 @@ async function voisinsChoisis(){
   } finally { await A.fermer(); }
 }
 
+/* m195 : cadrage et message d'entrée du mode « Réunir » (réponses 6 b et 7 b du 8 déc. 2026). Partie libre du canevas, lue sur les
+   rectangles : sous la barre du haut, à droite de la barre d'outils (en colonne ; au-dessus d'elle en rangée), à gauche de la barre de
+   navigation, au-dessus du bandeau ({x, y, w, h}, px du canevas) */
+const partieLibre = p => p.evaluate(() => {
+  const r0 = document.querySelector('.vc .vc-cv').getBoundingClientRect(), S = window.__vcEd.etat;
+  const r = s => { const e = document.querySelector('.vc ' + s); return e && !e.hidden ? e.getBoundingClientRect() : null; };
+  const b = r('.vc-barre'), o = r('.vc-outils'), n = r('.vc-nav'), a = r('.vc-aide');
+  let x0 = 0, y0 = 0, x1 = S.vue.w, y1 = S.vue.h;
+  if (b) y0 = b.bottom - r0.top;
+  if (o){ if (o.height > o.width) x0 = o.right - r0.left; else y1 = Math.min(y1, o.top - r0.top); }
+  if (n) x1 = n.left - r0.left;
+  if (a && a.height) y1 = Math.min(y1, a.top - r0.top);
+  return {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
+});
+/* hors : objets d'ids que la partie libre ne montre pas entiers (symbole et halo : rayon + 10,5 px), dans l'ordre ; f : part de la place
+   (partie libre moins 40 px de chaque côté) que prend la boîte de leurs symboles à l'écran, dans le sens le plus serré ; ex, ey : écart
+   du centre de cette boîte au centre de la partie libre (px) */
+async function cadreMode(p, ids){
+  const z = await partieLibre(p), d = (await C.docCroquis(p)).el, hors = [];
+  let u = null;
+  for (const id of ids){
+    const e = d.find(x => x.id === id), c = await C.ecranCv(p, e.x, e.y), r = await C.rayonPx(p, e.t), h = r + 10.5;
+    if (c.x - h < z.x || c.x + h > z.x + z.w || c.y - h < z.y || c.y + h > z.y + z.h) hors.push(id);
+    u = u ? [Math.min(u[0], c.x - r), Math.min(u[1], c.y - r), Math.max(u[2], c.x + r), Math.max(u[3], c.y + r)] : [c.x - r, c.y - r, c.x + r, c.y + r];
+  }
+  const arr = (x, n) => Math.round(x * n) / n;
+  return {hors: hors.join(), f: arr(Math.max((u[2] - u[0]) / (z.w - 80), (u[3] - u[1]) / (z.h - 80)), 1000),
+    ex: arr((u[0] + u[2]) / 2 - z.x - z.w / 2, 10), ey: arr((u[1] + u[3]) / 2 - z.y - z.h / 2, 10),
+    mg: arr(Math.min(u[0] - z.x, z.x + z.w - u[2], u[1] - z.y, z.y + z.h - u[3]), 10)};
+}
+/* m195, reprise : limite de rendreVisible pour la fiche ouverte (paysage : son bord gauche - 70 px, en x ; portrait : son haut - 70 px,
+   en y), px du canevas */
+const limiteFiche = p => p.evaluate(() => {
+  const c = document.querySelector('.vc .vc-cv').getBoundingClientRect(), f = document.querySelector('.vc .vc-panneau').getBoundingClientRect();
+  return f.width < c.width * .9 ? {x: f.left - c.left - 70} : {y: f.top - c.top - 70};
+});
+async function cadrageReunir(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    const v0 = await C.vue(p), cx = v0.cx, cy = v0.cy, RDC = {niv: 'rdc'};
+    /* P : WC porteur ; L (lavabo, à 2 m) et D (douche, à 2,83 m), ses voisins choisis d'avance ; E (évier) à 2 m de L et à 4 m de P ;
+       G : descente EP à 1 m de P (refusée) ; tous décalés de (ox, oy) ; lie : D réunie avec P */
+    const plan = (ox, oy, lie) => [C.P('P', 'wc', cx + ox, cy + oy, RDC), C.P('L', 'lavabo', cx + ox + 2, cy + oy, RDC),
+      C.P('D', 'douche', cx + ox + 2, cy + oy + 2, lie ? {niv: 'rdc', etiqAvec: 'P'} : RDC), C.P('E', 'evier', cx + ox + 4, cy + oy, RDC),
+      C.P('G', 'descente', cx + ox, cy + oy + 1, {niv: 'rdc', cote: 'avant', visitable: 'oui'})];
+    const T2 = '2 appareils à moins de 3 m, au même niveau : déjà choisis. Touchez-en un pour le retirer.';
+    const T1 = '1 appareil à moins de 3 m, au même niveau : déjà choisi. Touchez-le pour le retirer.';
+    const REUNIR = FICHE + 'button[data-a="etiqReunir"]', FIN = '.vc .vc-aide button[data-a="reunirFin"]', STOP = '.vc .vc-aide button[data-a="reunirStop"]';
+    /* ce que le cadrage ne doit pas écrire : objets, révision et date du croquis, pas d'annulation ; vue enregistrée (doc.vue) égale à la vue */
+    const ecrit = () => p.evaluate(() => { const S = window.__vcEd.etat; return JSON.stringify([S.doc.el, S.doc.rev, S.doc.modifie, S.undo.length]); });
+    const vueEnr = () => p.evaluate(() => { const S = window.__vcEd.etat, v = S.doc.vue; return !!v && v.cx === S.vue.cx && v.cy === S.vue.cy && v.s === S.vue.s; });
+    const meme = (a, b) => a.cx === b.cx && a.cy === b.cy && a.s === b.s && a.rot === b.rot;
+    const touche = async id => { const e = await elDoc(p, id); await C.toucher(p, e.x, e.y); };
+    const echap = async () => { await p.keyboard.press('Escape'); await C.pause(p, 300); };
+    /* entrée par la fiche de id, ouverte (sel : bouton, « Étiquette commune… » par défaut) : vue et cadre d'ids avant et après */
+    const entrer = async (id, ids, sel) => {
+      await choisir(p, id); await effacerToast(p);
+      const va = await C.vue(p), ka = await cadreMode(p, ids), w = await ecrit(), bt = await bouton(p, sel || REUNIR);
+      return {va, ka, w, bt, m: await modeBrut(p), vb: await C.vue(p), kb: await cadreMode(p, ids)};
+    };
+
+    /* 6 b. Fort zoom (400 px/m), fiche du WC ouverte : le lavabo et la douche hors de l'écran */
+    await C.injecter(p, {el: plan(0, 0)}); await C.regler(p, cx, cy, 400);
+    let r = await entrer('P', ['P', 'L', 'D']);
+    R.ok(r.bt && r.m && r.m.ids.join() === 'L,D' && r.ka.hors === 'L,D' && r.kb.hors === '',
+      'c14 fort zoom (400 px/m), le lavabo et la douche choisis d\'avance hors de l\'écran : à l\'entrée, la vue se cadre, le WC, le lavabo et la douche '
+      + 'entiers dans la partie libre (v1.7.5 : vue inchangée ; ' + JSON.stringify({m: r.m, avant: r.ka.hors, apres: r.kb.hors}) + ')');
+    R.ok(r.vb.s < r.va.s && Math.abs(r.kb.f - 1) <= 0.01 && Math.abs(r.kb.ex) <= 2 && Math.abs(r.kb.ey) <= 2 && r.vb.rot === r.va.rot,
+      'c14 échelle réduite juste assez (la boîte des symboles prend la partie libre moins 40 px de chaque côté, dans le sens le plus serré, à 1 % près), '
+      + 'centrée sur la partie libre à 2 px près (non sur celle que cachait la fiche, fermée par le bouton), sans tourner ('
+      + JSON.stringify({s: [r.va.s, r.vb.s], f: r.kb.f, ex: r.kb.ex, ey: r.kb.ey, rot: [r.va.rot, r.vb.rot]}) + ')');
+    const ve = await vueEnr(), ec = await ecrit() === r.w;
+    R.ok(ec && ve, 'c14 comme un déplacement à la main : rien d\'écrit (objets, révision, date, aucun pas d\'annulation), vue enregistrée (doc.vue ; '
+      + JSON.stringify({rienEcrit: ec, vue: ve}) + ')');
+    await echap(); let m = await modeBrut(p), v = await C.vue(p);
+    R.ok(!m && meme(v, r.vb), 'c14 Échap : mode fermé, la vue reste où elle est (' + JSON.stringify({m, v, cadree: r.vb}) + ')');
+
+    /* tout vu (40 px/m) : vue inchangée */
+    await C.regler(p, cx, cy, 40); r = await entrer('P', ['P', 'L', 'D']);
+    R.ok(r.m && r.ka.hors === '' && r.kb.hors === '' && meme(r.vb, r.va), 'c14 tout vu (40 px/m) : vue inchangée au bit près (' + JSON.stringify({m: r.m, avant: r.va, apres: r.vb}) + ')');
+    await bouton(p, STOP);
+
+    /* 5 px/m, le groupe à 150 m à gauche (le WC, hors de l'écran, n'est pas sous la fiche : elle ne fait pas glisser la vue) : vue déplacée,
+       même échelle */
+    await C.injecter(p, {el: plan(-150, 0)}); await C.regler(p, cx, cy, 5);
+    r = await entrer('P', ['P', 'L', 'D']);
+    R.ok(r.m && r.ka.hors === 'P,L,D' && r.kb.hors === '' && r.vb.s === r.va.s && Math.abs(r.kb.ex) <= 2 && Math.abs(r.kb.ey) <= 2,
+      'c14 5 px/m, le groupe à 150 m hors de l\'écran : vue déplacée sur lui, même échelle (jamais agrandie), tous vus, centrés ('
+      + JSON.stringify({avant: r.ka.hors, apres: r.kb.hors, s: [r.va.s, r.vb.s], ex: r.kb.ex, ey: r.kb.ey}) + ')');
+    await bouton(p, STOP);
+
+    /* fiche du WC ouverte sur le lavabo et la douche (130 px/m) : le bouton la ferme ; tous vus, rien ne bouge */
+    await C.injecter(p, {el: plan(0, 0)}); await C.regler(p, cx, cy, 130); await choisir(p, 'P');
+    const sousFiche = await p.evaluate(() => {
+      const S = window.__vcEd.etat, c = document.querySelector('.vc .vc-cv').getBoundingClientRect(), f = document.querySelector('.vc .vc-panneau').getBoundingClientRect();
+      return ['L', 'D'].filter(id => { const e = S.doc.el.find(x => x.id === id), q = S.vue.ecran(e.x, e.y); return q.x > f.left - c.left && q.y > f.top - c.top; }).join();
+    });
+    r = await entrer('P', ['P', 'L', 'D']);
+    R.ok(sousFiche === 'L,D' && r.m && r.kb.hors === '' && meme(r.vb, r.va), 'c14 fiche du WC ouverte sur le lavabo et la douche (130 px/m) : le bouton la ferme, '
+      + 'tous vus, la vue ne bouge pas (' + JSON.stringify({sousFiche, apres: r.kb.hors, avant: r.va, vue: r.vb}) + ')');
+    await bouton(p, STOP);
+
+    /* plan tourné de 0,5 rad, 400 px/m : rotation gardée */
+    await p.evaluate(() => { window.__vcEd.etat.doc.rot = 0.5; }); await C.regler(p, cx, cy, 400);
+    r = await entrer('P', ['P', 'L', 'D']);
+    R.ok(r.m && r.ka.hors !== '' && r.kb.hors === '' && r.va.rot === 0.5 && r.vb.rot === 0.5 && r.vb.s <= r.va.s,
+      'c14 plan tourné de 0,5 rad, 400 px/m : vue cadrée sans tourner, tous vus (' + JSON.stringify({avant: r.ka.hors, apres: r.kb.hors, rot: [r.va.rot, r.vb.rot], s: [r.va.s, r.vb.s]}) + ')');
+    /* reprise de m195 : la boîte se prend dans le repère du plan (avant : boîte droite du monde, majorée une fois tournée) */
+    R.ok(Math.abs(r.kb.f - 1) <= 0.01 && Math.abs(r.kb.ex) <= 2 && Math.abs(r.kb.ey) <= 2, 'c14 plan tourné de 0,5 rad : échelle réduite juste assez '
+      + '(boîte des symboles = partie libre moins 40 px, à 1 % près), centrée à 2 px près (première version : boîte majorée ; ' + JSON.stringify({s: [r.va.s, r.vb.s], f: r.kb.f, ex: r.kb.ex, ey: r.kb.ey}) + ')');
+    await echap();
+    /* plan tourné de 45°, 300 px/m, le groupe à 8 m à gauche, hors de l'écran : il y tient à cette échelle, simple déplacement */
+    await C.injecter(p, {el: plan(-8, 0)}); await p.evaluate(() => { window.__vcEd.etat.doc.rot = Math.PI / 4; }); await C.regler(p, cx, cy, 300);
+    r = await entrer('P', ['P', 'L', 'D']);
+    R.ok(r.m && r.ka.hors === 'P,L,D' && r.kb.hors === '' && r.vb.s === r.va.s && r.vb.rot === r.va.rot && r.kb.f < 1 && Math.abs(r.kb.ex) <= 2 && Math.abs(r.kb.ey) <= 2,
+      'c14 plan tourné de 45°, 300 px/m, le groupe hors de l\'écran et qui tient dans la partie libre : vue déplacée, même échelle, tous vus, centrés '
+      + '(première version : 174,7 px/m ; ' + JSON.stringify({avant: r.ka.hors, apres: r.kb.hors, s: [r.va.s, r.vb.s], f: r.kb.f, ex: r.kb.ex, ey: r.kb.ey}) + ')');
+    await echap(); await p.evaluate(() => { window.__vcEd.etat.doc.rot = 0; });
+
+    /* « Modifier le groupe » (la douche réunie avec le WC), 400 px/m */
+    await C.injecter(p, {el: plan(0, 0, true)}); await C.regler(p, cx, cy, 400);
+    r = await entrer('P', ['P', 'D'], FICHE + 'button[data-a="etiqModifier"]'); let msg = await toastVu(p);
+    R.ok(r.bt && r.m && r.m.modif === true && r.m.ids.join() === 'D' && r.ka.hors === 'D' && r.kb.hors === '' && msg === '' && r.vb.s <= r.va.s,
+      'c14 « Modifier le groupe » du WC (douche réunie), 400 px/m : la vue se cadre, le WC et la douche vus, aucun message ('
+      + JSON.stringify({m: r.m, avant: r.ka.hors, apres: r.kb.hors, toast: msg}) + ')');
+    await bouton(p, STOP);
+
+    /* reprise de m195 : chaque objet jugé à part, contre chaque barre. 150 px/m, le WC en (790, 180) (sa fiche s'ouvre sans faire glisser
+       la vue), le lavabo à 2,9 m à droite : en haut à droite, au-dessus de la barre de navigation, entier ; la vue ne bouge pas */
+    await C.injecter(p, {el: [C.P('P', 'wc', cx, cy, RDC), C.P('L', 'lavabo', cx + 2.9, cy, RDC)]});
+    await C.regler(p, cx - (790 - v0.w / 2) / 150, cy - (v0.h / 2 - 180) / 150, 150);
+    r = await entrer('P', ['P', 'L']);
+    const nav = await p.evaluate(() => { const c = document.querySelector('.vc .vc-cv').getBoundingClientRect(), n = document.querySelector('.vc .vc-nav').getBoundingClientRect(); return {l: n.left - c.left, t: n.top - c.top}; });
+    const hL = await C.rayonPx(p, 'lavabo') + 10.5, xL = r.va.w / 2 + (cx + 2.9 - r.va.cx) * r.va.s, yL = r.va.h / 2 - (cy - r.va.cy) * r.va.s;
+    R.ok(r.m && r.m.ids.join() === 'L' && xL + hL > nav.l && xL + hL <= r.va.w && yL + hL < nav.t && meme(r.vb, r.va),
+      'c14 lavabo choisi entier en haut à droite, au-dessus de la barre de navigation (150 px/m) : la vue ne bouge pas (première version : '
+      + 'bande de la navigation sur toute la hauteur, vue recentrée ; ' + JSON.stringify({m: r.m, lavabo: [Math.round(xL), Math.round(yL), Math.round(hL)], nav, avant: r.va, apres: r.vb}) + ')');
+    await bouton(p, STOP);
+    /* reprise de m195 : fiche que « Annuler » du bandeau et « Terminé » rouvrent. Lavabo porteur L, WC W à 2 m à sa gauche, douche D à
+       2 m au-dessus de lui, 400 px/m : échelle réduite juste assez (par la hauteur) ; à cette échelle, boîte poussée vers la gauche dans
+       la partie libre, le lavabo en deçà de la limite de la fiche (bord gauche - 70 px) : à la sortie, la vue ne glisse pas */
+    for (const [lib, sel] of [['« Annuler » du bandeau', STOP], ['« Terminé »', FIN]]){
+      await C.injecter(p, {el: [C.P('L', 'lavabo', cx, cy, RDC), C.P('W', 'wc', cx - 2, cy, RDC), C.P('D', 'douche', cx, cy + 2, RDC)]}); await C.regler(p, cx, cy, 400);
+      r = await entrer('L', ['L', 'W', 'D']); const xP = (await C.ecranCv(p, cx, cy)).x;
+      await bouton(p, sel); v = await C.vue(p); const lim = await limiteFiche(p), fiche = await p.evaluate(() => { const S = window.__vcEd.etat; return S.panneau === 'fiche' && S.sel ? S.sel.id : null; });
+      R.ok(r.m && r.m.ids.slice().sort().join() === 'D,W' && r.kb.hors === '' && Math.abs(r.kb.f - 1) <= 0.01 && Math.abs(r.kb.ey) <= 2 && r.kb.mg >= 39 && xP <= lim.x
+        && fiche === 'L' && meme(v, r.vb), 'c14 ' + lib + ', le lavabo porteur au bout droit de son groupe (400 px/m) : échelle réduite juste assez, boîte dans la '
+        + 'partie libre, lavabo en deçà de la limite de sa fiche ; la fiche rouverte ne fait pas glisser la vue (première version : elle glisse ; '
+        + JSON.stringify({m: r.m, f: r.kb.f, ey: r.kb.ey, mg: r.kb.mg, xP: Math.round(xP), lim, fiche, cadree: r.vb, sortie: v}) + ')');
+    }
+
+    /* 7 b. Message d'entrée effacé dès que le mode se ferme (40 px/m, tout vu). « Terminé », le lavabo retiré d'un toucher : WC et douche,
+       aucun message de sortie */
+    await C.injecter(p, {el: plan(0, 0)}); await C.regler(p, cx, cy, 40);
+    r = await entrer('P', ['P']); let avant = await toastVu(p); await touche('L'); await bouton(p, FIN); m = await modeBrut(p); msg = await toastVu(p);
+    R.ok(r.m && avant === T2 && !m && msg === '' && await nUndo(p) === 1, 'c14 « Terminé » (WC et douche, aucun message de sortie) : mode fermé, '
+      + 'le message d\'entrée s\'efface (v1.7.5 : il reste 4 s ; ' + JSON.stringify({avant, m, toast: msg}) + ')');
+    /* « Annuler » de la barre (mode du lavabo : l'évier seul, message au singulier ; le pas de « Terminé » est défait) */
+    r = await entrer('L', ['L']); avant = await toastVu(p); await bouton(p, '.vc .vc-barre [data-a="annuler"]'); m = await modeBrut(p); msg = await toastVu(p);
+    R.ok(r.m && r.m.ids.join() === 'E' && avant === T1 && !m && msg === '' && await nUndo(p) === 0, 'c14 « Annuler » de la barre : mode fermé, '
+      + 'le message d\'entrée s\'efface (' + JSON.stringify({mode: r.m, avant, m, toast: msg}) + ')');
+    for (const [lib, f] of [['« Annuler » du bandeau', () => bouton(p, STOP)], ['Échap', echap], ['autre outil (« Choisir »)', () => bouton(p, '.vc .vc-outils [data-outil="main"]')],
+      ['un panneau qui s\'ouvre (« Contrôles »)', () => bouton(p, '.vc .vc-barre [data-p="controles"]')]]){
+      r = await entrer('P', ['P']); avant = await toastVu(p); await f(); m = await modeBrut(p); msg = await toastVu(p);
+      R.ok(r.m && avant === T2 && !m && msg === '', 'c14 ' + lib + ' : mode fermé, le message d\'entrée s\'efface (' + JSON.stringify({avant, m, toast: msg}) + ')');
+    }
+    /* restent : le message de « Terminé » (lavabo réuni, titre Salle de bain), un refus venu après le message d'entrée */
+    r = await entrer('P', ['P']); await bouton(p, FIN); m = await modeBrut(p); msg = await toastVu(p);
+    R.ok(r.m && !m && /^Lavabo et évier comptent à part \(Évier\)/.test(msg), 'c14 « Terminé » avec le lavabo (titre Salle de bain) : son message reste affiché ('
+      + JSON.stringify(msg) + ')');
+    await annuler(p);
+    r = await entrer('P', ['P']); await touche('G'); const refus = await toastVu(p); await bouton(p, STOP); m = await modeBrut(p); msg = await toastVu(p);
+    R.ok(r.m && /^Étiquette commune : seuls les appareils des eaux usées/.test(refus) && !m && msg === refus, 'c14 refus d\'un toucher (descente EP), puis '
+      + '« Annuler » du bandeau : le refus reste affiché (' + JSON.stringify({refus, m, toast: msg}) + ')');
+    /* mode ouvert : le message d'entrée est encore là près de 3 s après (sa durée de 4 s : c13) */
+    r = await entrer('P', ['P']); await C.pause(p, 2000); msg = await toastVu(p); m = await modeBrut(p);
+    R.ok(r.m && !!m && msg === T2, 'c14 mode ouvert : le message d\'entrée est encore affiché près de 3 s après l\'entrée (' + JSON.stringify(msg) + ')');
+    await bouton(p, STOP);
+    erreurs(A, 'c14');
+  } finally { await A.fermer(); }
+}
+/* reprise de m195, portrait (800 × 1280), fiche en bas : le même groupe à 10 m à gauche, hors de l'écran, 150 px/m. Simple déplacement,
+   la boîte poussée vers le haut dans la partie libre, le lavabo au-dessus de la limite de sa fiche (haut - 70 px) ; « Annuler » du
+   bandeau : la vue ne glisse pas */
+async function cadrageReunirPortrait(){
+  const A = await C.ouvrir({viewport: {width: 800, height: 1280}}), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p);
+    const v0 = await C.vue(p), cx = v0.cx, cy = v0.cy, RDC = {niv: 'rdc'}, ids = ['L', 'W', 'D'];
+    await C.injecter(p, {el: [C.P('L', 'lavabo', cx - 10, cy, RDC), C.P('W', 'wc', cx - 12, cy, RDC), C.P('D', 'douche', cx - 10, cy + 2, RDC)]});
+    await C.regler(p, cx, cy, 150); await choisir(p, 'L');
+    const va = await C.vue(p), ka = await cadreMode(p, ids), bt = await bouton(p, FICHE + 'button[data-a="etiqReunir"]');
+    const m = await modeBrut(p), vb = await C.vue(p), kb = await cadreMode(p, ids), yP = (await C.ecranCv(p, cx - 10, cy)).y;
+    await bouton(p, '.vc .vc-aide button[data-a="reunirStop"]');
+    const v = await C.vue(p), lim = await limiteFiche(p), fiche = await p.evaluate(() => { const S = window.__vcEd.etat; return S.panneau === 'fiche' && S.sel ? S.sel.id : null; });
+    R.ok(bt && m && ka.hors === 'L,W,D' && kb.hors === '' && vb.s === va.s && Math.abs(kb.ex) <= 2 && kb.mg >= 39 && lim.y !== undefined && yP <= lim.y
+      && fiche === 'L' && v.cx === vb.cx && v.cy === vb.cy && v.s === vb.s, 'c14 portrait (800 × 1280), fiche en bas, le groupe hors de l\'écran (150 px/m) : vue '
+      + 'déplacée, même échelle, boîte dans la partie libre, lavabo au-dessus de la limite de sa fiche ; « Annuler » du bandeau : la vue ne glisse pas '
+      + '(première version : elle glisse ; ' + JSON.stringify({m, avant: ka.hors, apres: kb.hors, s: [va.s, vb.s], ex: kb.ex, mg: kb.mg, yP: Math.round(yP), lim, fiche, cadree: vb, sortie: v}) + ')');
+    erreurs(A, 'c14 portrait');
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [niveaux, laveMains, autresAppareils, etiquetteCommune, etiquetteReunie, ordreEtiquette, voisinsChoisis]){
+  for (const f of [niveaux, laveMains, autresAppareils, etiquetteCommune, etiquetteReunie, ordreEtiquette, voisinsChoisis, cadrageReunir, cadrageReunirPortrait]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception ' + (e && e.message || e)); }
   }
   R.fin();

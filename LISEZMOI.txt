@@ -412,6 +412,15 @@ CROQUIS DE TERRAIN (facultatif)
   bouton choisit d'avance les appareils EU voisins (à 3 m au plus de
   l'appareil, au même niveau) : un message le dit, un toucher en retire
   un, et rien n'est réuni avant « Terminé ».
+  Si l'appareil ou un voisin choisi sort de l'écran, ou se cache sous
+  une barre ou sous le bandeau, la vue se cadre sur eux à l'ouverture
+  (« Modifier le groupe » aussi), sans tourner ni grossir, l'appareil
+  si possible à l'écart de la place de sa fiche. La vue n'est pas
+  remise comme avant à la sortie ; la fiche qui se rouvre à « Terminé »
+  ou « Annuler » peut la décaler pour montrer l'appareil, comme
+  toujours. Le message des voisins choisis d'avance s'efface dès que
+  l'on quitte ce choix (« Terminé », « Annuler », un autre outil…) ; un
+  message venu après lui reste.
   « Reprendre du croquis » remplit aussi la section Boîte
   de branchement, réseau par réseau, quand le croquis porte une seule
   boîte existante (ni « projet » ni « à supprimer ») sur ce réseau :

@@ -5157,7 +5157,7 @@ function editeur(racine, opts){
     analyse(); synchroniser(o.forcer);
     if (S.sel && !el(S.sel.id)) S.sel = null;
     /* porteur du mode « Réunir » disparu (m135) : le mode se ferme sans rien écrire */
-    if (S.reunir && !el(S.reunir.porteur)){ S.reunir = null; majAide(); }
+    if (S.reunir && !el(S.reunir.porteur)){ finReunir(); majAide(); }
     /* tuyau du mode « Couper » disparu (m190) : de même */
     if (S.couper && !el(S.couper.id)){ S.couper = null; majAide(); }
     majBarre();
@@ -7012,7 +7012,7 @@ function editeur(racine, opts){
     if (depEsc && S.brouillon && S.brouillon.pts.length) return;
     if (!refsCotes().length){ toast('Aucune ligne de référence affichée : ni façade, ni limite de parcelle, ni complément.', 4000); return; }
     quitterSaisie();
-    S.aligner = null; S.relier = null; S.placer = null; S.apercu = null; S.reunir = null; S.couper = null;
+    S.aligner = null; S.relier = null; S.placer = null; S.apercu = null; finReunir(); S.couper = null;
     /* pose : le modèle de l'outil (destination, m127 ; D10), pour « Poser », l'aperçu et les aides */
     S.cotes = {etape: 'cote', pour: depEsc ? {esc: true} : id ? {id: id, t: o.t, mesure: !!mesure} : o.modele ? {t: o.t, modele: o.modele} : {t: o.t}, cands: null, k: 0, w0: null, ref: null, c: null, essai: null, refus: 0, t0: Date.now()};
     if (S.sel || S.panneau){ S.sel = null; S.panneau = null; majPanneau(); }
@@ -7609,7 +7609,7 @@ function editeur(racine, opts){
     fermerMenu();
     if (S.brouillon && S.brouillon.pts.length >= 2) terminerTrace(); else S.brouillon = null;
     /* l'outil est gardé tel quel : pour une destination, avec son modèle (o.modele, m127 ; D10), que les deux poses copient */
-    S.outil = o; S.aligner = null; S.relier = null; S.apercu = null; S.placer = null; S.reunir = null; S.couper = null;
+    S.outil = o; S.aligner = null; S.relier = null; S.apercu = null; S.placer = null; finReunir(); S.couper = null;
     /* un autre outil met fin à la pose par cotes (m101), panneau « Cotes » compris */
     if (S.cotes){ S.cotes = null; if (S.panneau === 'cotes'){ S.panneau = null; majPanneau(); } }
     R.querySelectorAll('.vc-o').forEach(function(b){ var on = o.k === 'main' ? b.dataset.outil === 'main' : b.dataset.pal === o.pal; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -7801,22 +7801,61 @@ function editeur(racine, opts){
       + (n >= 2 ? '<button type="button" class="vc-b vc-bt vc-prim" data-a="terminerTrace">' + ico('valider', 18) + 'Terminer</button>' : '');
   }
   /* mode « Réunir » (sur le modèle de S.placer) : S.reunir = {porteur, ids : appareils choisis, modif : « Modifier le groupe », dernier :
-     objet du dernier toucher}. Rien n'est écrit avant « Terminé » ; « Annuler », un autre outil, Échap, « Annuler » ou « Rétablir » de la
-     barre, un panneau qui s'ouvre, l'ouverture d'un croquis ou la disparition du porteur le ferment sans rien écrire. Zoom et
-     déplacement du plan restent permis.
+     objet du dernier toucher, toast : numéro (nToast) du message d'entrée, 0 sans message}. Rien n'est écrit avant « Terminé » ;
+     « Annuler », un autre outil, Échap, « Annuler » ou « Rétablir » de la barre, un panneau qui s'ouvre, l'ouverture d'un croquis ou la
+     disparition du porteur le ferment sans rien écrire, tous par finReunir. Zoom et déplacement du plan restent permis.
      À la création (m153 ; réponse e4 du 16 nov. 2026, choix b ; D21 de la conception v1.7.2), ids reçoit les voisins du porteur
-     (voisinsEtiquette : à 3 m au plus, au même niveau), déjà choisis : un toast de 4 s le dit, un toucher en retire un. « Modifier le
-     groupe » reprend le groupe tel qu'il est, sans toast */
+     (voisinsEtiquette : à 3 m au plus, au même niveau), déjà choisis : un toast de 4 s le dit, un toucher en retire un ; ce message
+     s'efface à la fin du mode (m195). « Modifier le groupe » reprend le groupe tel qu'il est, sans toast. À l'entrée, par l'un ou
+     l'autre bouton, la vue se cadre sur le porteur et les appareils choisis si l'un d'eux n'est pas entier à l'écran (cadrerReunir, m195) */
   function entrerReunir(id, ids, modif){
     if (!el(id)) return;
+    /* rectangle de la fiche du porteur, ouverte (ses boutons mènent ici) : « Terminé » et « Annuler » la rouvriront (cadrerReunir) */
+    var rf = S.panneau && !pan.hidden ? pan.getBoundingClientRect() : null;
     fermerPanneau(); choisirOutil({k: 'main'});
-    S.reunir = {porteur: id, ids: (ids || []).slice(), modif: !!modif, dernier: null};
-    majAide(); redessiner();
+    S.reunir = {porteur: id, ids: (ids || []).slice(), modif: !!modif, dernier: null, toast: 0};
+    majAide(); cadrerReunir(rf); redessiner();
     var n = S.reunir.ids.length;
-    if (!modif && n) toast(n > 1 ? n + ' appareils à moins de 3 m, au même niveau : déjà choisis. Touchez-en un pour le retirer.'
-      : '1 appareil à moins de 3 m, au même niveau : déjà choisi. Touchez-le pour le retirer.', 4000);
+    if (!modif && n){ toast(n > 1 ? n + ' appareils à moins de 3 m, au même niveau : déjà choisis. Touchez-en un pour le retirer.'
+      : '1 appareil à moins de 3 m, au même niveau : déjà choisi. Touchez-le pour le retirer.', 4000); S.reunir.toast = nToast; }
   }
-  function fermerReunir(){ if (!S.reunir) return false; S.reunir = null; majAide(); redessiner(); return true; }
+  /* cadrage à l'entrée (m195 ; réponse 6 b du 8 déc. 2026) : si le porteur ou un appareil choisi n'est pas entier (symbole et halo,
+     rayon + 10,5 px) sur le canevas, son disque hors de chacun des couvrants (barres, bandeau, panneau ouvert), la vue se cadre sur eux
+     dans la partie libre (zoneDegagee), sans tourner ni s'animer : boîte prise dans le repère du plan (versPlan, comme emprisePlan) ;
+     même échelle si elle y tient avec la marge de 40 px d'ajusterBoite, sinon réduite juste assez ; jamais agrandie. rf : rectangle de
+     la fiche du porteur à l'entrée ; à la même échelle, la boîte est poussée vers la gauche (vers le haut, fiche en bas) sans sortir de
+     la marge, pour garder le porteur en deçà de la limite de rendreVisible (bord de la fiche - 70 px) : la fiche rouverte par « Terminé »
+     ou « Annuler » ne fait pas glisser la vue, sauf faute de place. Comme un déplacement du plan à la main : vue enregistrée
+     (enregistrerVue), aucun pas d'annulation, rien d'autre d'écrit. Partie libre de 80 px ou moins dans un sens : rien */
+  function cadrerReunir(rf){
+    var zo = zoneDegagee(), k = S.vue.s * E() / 1000, rot = S.vue.rot || 0, b = [Infinity, Infinity, -Infinity, -Infinity], cs = couvrants().filter(Boolean);
+    var os = [S.reunir.porteur].concat(S.reunir.ids).map(el).filter(function(o){ return o && o.k === 'pt'; });
+    if (zo.w <= 80 || zo.h <= 80 || os.every(function(o){
+      var c = S.vue.ecran(o.x, o.y), rs = rayonSymbole(o.t), r = rs * Math.max(k, (o.t === 'jonction' ? 4 : 8.5) / rs) + 10.5;
+      return c.x - r >= 0 && c.x + r <= S.vue.w && c.y - r >= 0 && c.y + r <= S.vue.h && !cs.some(function(q){
+        var dx = Math.max(q.l - c.x, 0, c.x - q.r), dy = Math.max(q.t - c.y, 0, c.y - q.b); return dx * dx + dy * dy < r * r;
+      });
+    })) return;
+    os.forEach(function(o){
+      var q = versPlan(o.x, o.y, rot), m = rayonSymbole(o.t) * E() / 1000;
+      b = [Math.min(b[0], q.x - m), Math.min(b[1], q.y - m), Math.max(b[2], q.x + m), Math.max(b[3], q.y + m)];
+    });
+    var v = new Vue(zo.w, zo.h); v.ajuster(b, 40); v.s = Math.min(v.s, S.vue.s);
+    if (rf && os[0] && os[0].id === S.reunir.porteur){
+      var r0 = R.getBoundingClientRect(), q = versPlan(os[0].x, os[0].y, rot), e = v.ecran(q.x, q.y);
+      if (rf.width < r0.width * .9) v.cx += Math.max(0, Math.min(zo.x + e.x - (rf.left - r0.left - 71), (zo.w - 80 - (b[2] - b[0]) * v.s) / 2)) / v.s;
+      else v.cy -= Math.max(0, Math.min(zo.y + e.y - (rf.top - r0.top - 71), (zo.h - 80 - (b[3] - b[1]) * v.s) / 2)) / v.s;
+    }
+    var c = depuisPlan(v.cx, v.cy, rot);
+    S.vue.cx = c.x; S.vue.cy = c.y; S.vue.s = v.s; recentrerVue(zo); enregistrerVue();
+  }
+  /* fin du mode, quel qu'en soit le chemin (m195 ; réponse 7 b du 8 déc. 2026) : S.reunir vidé ; le message d'entrée effacé s'il est
+     encore le dernier affiché (un message venu après lui, refus d'un toucher ou message de la sortie, reste) */
+  function finReunir(){
+    var Rn = S.reunir; S.reunir = null;
+    if (Rn && Rn.toast && Rn.toast === nToast){ clearTimeout(tToast); R.querySelector('.vc-toast').classList.remove('on'); }
+  }
+  function fermerReunir(){ if (!S.reunir) return false; finReunir(); majAide(); redessiner(); return true; }
   /* « Annuler » du bandeau : rien n'est écrit, la fiche du porteur se rouvre */
   function quitterReunir(){ var id = S.reunir && S.reunir.porteur; fermerReunir(); if (id && el(id)) selectionner(id); }
   /* appareil absent du plan affiché (hors de an.objs) : « Projet » sur l'état des lieux, « À supprimer » sur l'avant-projet */
@@ -7858,7 +7897,7 @@ function editeur(racine, opts){
      Étiquettes du porteur et des membres retirés replacées (sauf à la main ou masquées) ; fiche du porteur */
   function terminerReunir(){
     var Rn = S.reunir; if (!Rn) return;
-    S.reunir = null; majAide();
+    finReunir(); majAide();
     var P = el(Rn.porteur); if (!P){ redessiner(); return; }
     var ids = Rn.ids.filter(function(id){ var o = el(id); return !!o && o.id !== P.id && !refusReunir(o, P); });
     if (!ids.length && !Rn.modif){ selectionner(P.id); return; }
@@ -8046,6 +8085,30 @@ function editeur(racine, opts){
     var z = zoneLibre(S.vue.w, S.vue.h, {x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height});
     return z.x === 0 && z.y === 0 && z.w === S.vue.w && z.h === S.vue.h ? null : z;
   }
+  /* couvrants du canevas (m195) : rectangles {l, t, r, b} (px du canevas) de la barre du haut, de la barre d'outils, de la barre de
+     navigation, de la bulle d'aide (bandeau d'un mode) et du panneau ouvert (S.panneau, comme zoneVue), dans cet ordre ; null si
+     masqué ou vide */
+  function couvrants(){
+    var r0 = R.getBoundingClientRect();
+    return ['.vc-barre', '.vc-outils', '.vc-nav', '.vc-aide', '.vc-panneau'].map(function(sel, i){
+      var e = R.querySelector(sel), r = e && !e.hidden && (i < 4 || S.panneau) ? e.getBoundingClientRect() : null;
+      return r && r.width && r.height ? {l: r.left - r0.left, t: r.top - r0.top, r: r.right - r0.left, b: r.bottom - r0.top} : null;
+    });
+  }
+  /* partie du canevas que ne cachent ni les barres (du haut, d'outils, de navigation), ni la bulle d'aide (bandeau d'un mode), ni un
+     panneau ouvert (zoneVue), lues sur leurs rectangles (couvrants ; m195) : {x, y, w, h} en px du canevas. Rectangle simple, pour le
+     cadrage : la barre de navigation compte comme une bande à droite, la bulle d'aide comme une bande en bas, la barre d'outils comme
+     une bande à gauche (en colonne) ou en bas (en rangée) */
+  function zoneDegagee(){
+    var cs = couvrants(), x0 = 0, y0 = 0, x1 = S.vue.w, y1 = S.vue.h, zp = zoneVue();
+    var b = cs[0], o = cs[1], n = cs[2], a = cs[3];
+    if (b) y0 = Math.max(y0, b.b);
+    if (o){ if (o.b - o.t > o.r - o.l) x0 = Math.max(x0, o.r); else y1 = Math.min(y1, o.t); }
+    if (n) x1 = Math.min(x1, n.l);
+    if (a) y1 = Math.min(y1, a.t);
+    if (zp){ x0 = Math.max(x0, zp.x); y0 = Math.max(y0, zp.y); x1 = Math.min(x1, zp.x + zp.w); y1 = Math.min(y1, zp.y + zp.h); }
+    return {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
+  }
   /* vue recentrée sur la zone zo de zoneVue (m185) : ce que le centre du canevas montrait paraît au centre de la zone ; sans zone, rien */
   function recentrerVue(zo){ if (!zo) return; var q = recentrer(S.vue, zo); S.vue.cx = q.cx; S.vue.cy = q.cy; }
   /* vue sur la boîte b (mètres), marge de 40 px (m185) : sans zone, S.vue.ajuster comme avant ; avec, Vue.ajuster à la taille de la zone,
@@ -8135,8 +8198,9 @@ function editeur(racine, opts){
     ba.hidden = !(nb + na); ba.textContent = na + (nb ? ' · ' + nb : ''); ba.title = na + ' anomalie(s) retenue(s), ' + nb + ' point(s) à compléter';
     R.querySelector('[data-a="annuler"]').disabled = !S.undo.length; R.querySelector('[data-a="refaire"]').disabled = !S.redo.length;
   }
-  var tToast = null;
-  function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
+  /* nToast : numéro du dernier message (m195 : finReunir n'efface que le message d'entrée du mode « Réunir », s'il est le dernier) */
+  var tToast = null, nToast = 0;
+  function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); nToast++; tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
   /* dialogue de l'éditeur. m144 : o.cls, classe de plus ; o.sansAnnuler, sans bouton « Annuler » (le focus va sur o.autre) ; o.annulerFn,
      appelée quand il se ferme sans réponse (Échap, fond, fermerNiveau par d.vcFermer) ; rend le dialogue */
   function demander(titre, val, fn, o){
@@ -8793,7 +8857,7 @@ function editeur(racine, opts){
     quitterSaisie(); panMajAttente = false;
     var n = S.panneau;
     /* mode « Réunir » (m135) : un panneau qui s'ouvre, ou son porteur disparu, le ferme sans rien écrire */
-    if (S.reunir && (n || !el(S.reunir.porteur))){ S.reunir = null; majAide(); redessiner(); }
+    if (S.reunir && (n || !el(S.reunir.porteur))){ finReunir(); majAide(); redessiner(); }
     /* mode « Couper » (m190) : de même */
     if (S.couper && (n || !el(S.couper.id))){ S.couper = null; majAide(); redessiner(); }
     if (n === 'fiche' && !(S.sel && el(S.sel.id))) n = S.panneau = null;
@@ -10344,7 +10408,7 @@ function editeur(racine, opts){
     if (S.palette){ fermerPalette(); return true; }
     if (S.accroches){ fermerAccroches(); return true; }
     if (S.sel || S.panneau){ fermerPanneau(); return true; }
-    if (S.relier || S.aligner || S.placer || S.cotes || S.reunir || S.couper){ S.relier = null; S.aligner = null; S.placer = null; S.cotes = null; S.reunir = null; S.couper = null; majAide(); redessiner(); return true; }
+    if (S.relier || S.aligner || S.placer || S.cotes || S.reunir || S.couper){ S.relier = null; S.aligner = null; S.placer = null; S.cotes = null; finReunir(); S.couper = null; majAide(); redessiner(); return true; }
     if (S.brouillon){ annulerTrace(); return true; }
     return false;
   }
@@ -10355,7 +10419,7 @@ function editeur(racine, opts){
     if (o.aides) S.aides = Object.assign({}, AIDES_DEFAUT, o.aides);
     /* destinations ajoutées de la tablette (m128) : celles de l'hôte à chaque ouverture ; sans elles, celles déjà connues de l'éditeur */
     if (o.exutoires) S.exutoires = modelesDe(o.exutoires);
-    S.placer = null; S.cotes = null; S.reunir = null; S.couper = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
+    S.placer = null; S.cotes = null; finReunir(); S.couper = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
     S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
     /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés ;
