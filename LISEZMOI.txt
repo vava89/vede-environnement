@@ -627,6 +627,19 @@ CROQUIS DE TERRAIN (facultatif)
   ouvre le croquis directement sur l'aperçu ; « Fermer » laisse le
   croquis ouvert, et un constat signé ne change pas.
 
+PHOTO DE LA FAÇADE (facultative)
+- Sur la page du dossier, sous le contact, l'encadré « Façade » :
+  « Prendre la photo de la façade » (appareil photo arrière) ou « Depuis
+  la galerie » (une seule image ; si plusieurs sont choisies, la
+  première). La vignette s'agrandit d'un toucher ; « Remplacer » propose
+  les deux mêmes sources, « Supprimer » demande confirmation. La photo
+  n'est pas exigée : son absence n'ajoute aucun point à compléter.
+- Une image que l'appareil ne sait pas lire (photo HEIC ouverte sur un
+  PC, par exemple) est refusée avec le message « Image illisible » : la
+  photo en place ne change pas.
+- L'export de l'étude la joint dans le dossier de la visite, sous le nom
+  « <numéro>_facade.jpg » ; la sauvegarde la restaure avec le dossier.
+
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface
   aussi les études. Exportez chaque étude régulièrement (menu de l'étude >
