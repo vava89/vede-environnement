@@ -1,5 +1,5 @@
 // m203 (souhait 13, correctif 13.1 ; conception : .claude/conception-bareme.md, D5 et scénarios 13.1) : nature « À arbitrer » d'une anomalie
-// du dossier, croquis désactivé, activé ou absent. Q14 a, en attendant la réponse : sans autre non-conformité, la conclusion proposée reste
+// du dossier, croquis désactivé, activé ou absent. Q14 a (réponse du 12 déc. 2026) : sans autre non-conformité, la conclusion proposée reste
 // vide, la signature reste possible, « … (à arbitrer) » s'imprime aux observations automatiques et issuesOf ne change pas.
 // Le scénario 7 (témoin) relève, sans a.arbitrer, le constat (calcul et écran), le PDF du constat et le plan PDF en empreintes ; relevé sur
 // la version d'avant : node tests/navigateur/arbitrer.js --relever --app=<copie de cette version>. Données fictives seulement.

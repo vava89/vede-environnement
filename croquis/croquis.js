@@ -2623,7 +2623,7 @@ function anomaliesDoc(doc, an, ext, o){
 }
 function conclusion(liste, an){
   var ret = liste.filter(function(a){ return a.st === 'retenue'; });
-  /* m203 : une anomalie du dossier à arbitrer (natArb) n'est pas une non-conformité ; Q14 : sous b ou c, elle compterait ici comme telle */
+  /* m203 : une anomalie du dossier à arbitrer (natArb) n'est pas une non-conformité (Q14 a) */
   if (ret.some(function(a){ return a.nc && !a.natArb; })) return 'non_conformes';
   /* plan PDF hors de l'éditeur : le dessin retient une anomalie que la liste du dossier n'a pas encore (croquis fait avec une version
      précédente, pas encore rouvert) : aucune conformité n'est proposée */
@@ -2734,6 +2734,9 @@ function integEdl(doc, an, ext, forcer, telQuel){
           it.nc = ncJugee(a, it.reseau) ? !!a.nc : nL;
           if (it.nc === nL) it.ncLibre = true;
         }
+        /* m204 : nature venue d'une anomalie type (natType de la copie) : rendue avec la copie, sauf si la nature a été retouchée depuis
+           dans le croquis (choisie : elle ne suit plus le réseau) ; l'application ne la garde que si la nature rendue est celle du type */
+        if (sv.natType && !apres('nc')) it.natType = sv.natType;
       }
       else if (a.manu){ it.obs = a.obs; it.preco = a.preco; it.nc = a.nc; }
       else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; }
@@ -2786,7 +2789,12 @@ function copieRetrait(doc, cle, r){
   doc.seq = (isFinite(doc.seq) ? +doc.seq : 0) + 1;
   doc.sauvegardes[cle] = {id: r.id, createdAt: r.createdAt, observation: r.observation || '', preconisation: r.preconisation || '', localisation: r.localisation || '', installation: r.installation || '',
     reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, arbitrer: r.arbitrer === true ? true : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
-    auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq};
+    auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
+    /* m204 : nature venue d'une anomalie type (r.natType {reseau, nature}, lue seulement valide), rendue avec la copie */
+    natType: natTypeCopie(r.natType)};
+}
+function natTypeCopie(x){
+  return x && typeof x === 'object' && (x.reseau === 'EU' || x.reseau === 'EP') && ['nc', 'reserve', 'arbitrer'].indexOf(x.nature) >= 0 ? {reseau: x.reseau, nature: x.nature} : undefined;
 }
 VC.copieRetrait = copieRetrait;
 /* Opérations qui mettent les anomalies du dossier en accord avec le croquis (état des lieux) :
@@ -2829,6 +2837,7 @@ function reconcilier(doc, an, ext, o){
            quand celle-ci la donne (ncLibre : rien d'écrit) ; m203 : « à arbitrer » rendu par la copie (natArb), sans nc */
         c.nc = a.ncLibre ? null : !!a.nc;
         if (a.natArb){ c.nc = null; c.arbitrer = true; }
+        if (a.natType) c.natType = a.natType;   /* m204 : nature venue d'une anomalie type, gardée par la copie (integEdl) */
         /* valeurs du dessin notées : celles de la copie pour ce qui avait été retouché (la retouche reste reconnue), celles d'aujourd'hui
            pour le reste (elles suivront le dessin) */
         if (sa){ var au0 = c.croquis.auto; c.croquis.auto = {obs: ret.obs ? sa.obs : au0.obs, preco: ret.preco ? sa.preco : au0.preco, reseau: ret.reseau ? sa.reseau : au0.reseau, nc: ret.nc ? sa.nc : au0.nc, installation: ret.installation ? sa.installation : au0.installation}; }

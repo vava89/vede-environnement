@@ -657,6 +657,45 @@ PHOTO DE LA FAÇADE (facultative)
 - L'export de l'étude la joint dans le dossier de la visite, sous le nom
   « <numéro>_facade.jpg » ; la sauvegarde la restaure avec le dossier.
 
+ANOMALIES TYPES ET NATURE DES ANOMALIES
+- Chaque anomalie a une nature : « Non-conformité », « Réserve » ou
+  « À arbitrer ». Choisie dans une anomalie (« Choisir une anomalie
+  type »), une anomalie type lui donne sa nature, que le croquis soit
+  activé, désactivé ou absent. D'origine, ce sont des non-conformités,
+  sauf trois réserves en EP : « Descente EP obstruée », « Grille arrière
+  bouchée (peinture) » et « Réseau secondaire (grille arrière)
+  encombré ».
+- La nature se règle dans les Réglages, carte « Nature des anomalies »,
+  repli « Anomalies types » (par réseau, puis par catégorie) ; une
+  nature différente de l'origine y est marquée « modifiée ». Elle se
+  règle aussi dans la fiche de l'anomalie type (Anomalies types >
+  Modifier), et la liste des anomalies types l'indique par une
+  étiquette « Réserve » ou « À arbitrer ». « Revenir au barème
+  d'origine », après confirmation, rend à toutes les anomalies types
+  leur nature d'origine.
+- Règles imposées (cadenas « Règle imposée ») : une descente non
+  visitable est une non-conformité ; un rejet dans un puits, en EP comme
+  en EU, aussi ; un tampon béton est une non-conformité en EU, une
+  réserve en EP. Un puits perdu, d'infiltration, filtrant ou canadien
+  se règle.
+- Dans l'anomalie, la nature reste modifiable (« Nature de
+  l'anomalie »). Si une nature y a déjà été choisie, choisir une
+  anomalie type ouvre « Remplacer le texte et la nature ? », qui montre
+  le changement (« Nature : Réserve → Non-conformité »). Tant qu'elle
+  n'est pas choisie, la nature venue d'une anomalie type suit le
+  réseau : sur l'autre réseau, l'anomalie suit la règle ; revenue sur le
+  sien, elle reprend la nature du type. Une anomalie reliée au croquis
+  ne reçoit d'une anomalie type « À arbitrer » que son texte : elle
+  s'arbitre dans Contrôles. Un texte qui porte une règle imposée
+  (descente non visitable, rejet dans un puits, tampon béton) donne à
+  l'anomalie, tant qu'il la porte, la nature que la règle impose.
+- Les anomalies déjà saisies gardent leur nature : un réglage ne vaut
+  que pour les choix à venir. « Ajouter à mes anomalies types » garde la
+  nature de l'anomalie. La sauvegarde d'une autre tablette, restaurée,
+  ajoute ses anomalies types nouvelles avec leur nature ; celles déjà
+  présentes (même réseau, même texte) ne sont pas doublées et gardent
+  la leur.
+
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface
   aussi les études. Exportez chaque étude régulièrement (menu de l'étude >
