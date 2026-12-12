@@ -9084,7 +9084,7 @@ function editeur(racine, opts){
       return;
     }
     if (a === 'apercu'){ ouvrirApercu(); return; }
-    if (a === 'pdfEdl' || a === 'pdfAvp' || a === 'dxf' || a === 'json'){ sortieGardee(a); return; }
+    if (a === 'pdfEdl' || a === 'pdfAvp' || a === 'dxf' || a === 'json'){ sortieGardee(a, ev); return; }
     /* m185 : le panneau ouvert, le texte au centre de la partie du canevas qu'il ne cache pas ; l'échelle comme avant */
     if (a === 'resultat'){ var w = {x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y)}, zo = zoneVue(); S.vue.cx = w.x; S.vue.cy = w.y; if (S.vue.s < 30) S.vue.s = 45; recentrerVue(zo); redessiner(); enregistrerVue(); return; }
     if (a === 'dossier'){ allerAuDossier(); return; }
@@ -9377,14 +9377,23 @@ function editeur(racine, opts){
   /* m201 (ID1) : un double toucher n'enregistre qu'un fichier. Un bouton de sortie (Sorties, ou « PDF » de l'aperçu, celle du plan montré)
      ne fait rien, sans message, si la même sortie du même croquis (S.doc) a commencé il y a moins d'une seconde ou n'est pas finie (un
      PDF est souvent fini en 120 ms ; celui d'un gros plan, ou un enregistrement que l'hôte fait confirmer, peut durer plus). Une autre
-     sortie reste libre ; ed.sortie n'est pas gardée. gardeSorties : la dernière commencée de chaque sortie, {doc, t, fin} ; t :
-     tempsApercu() (performance.now), une horloge qui ne recule pas quand l'heure de la tablette est remise, au contraire de Date.now() */
+     sortie reste libre ; ed.sortie n'est pas gardée. gardeSorties : la dernière commencée de chaque sortie, {doc, t, fin, tFin} ; heures
+     de tempsApercu() (performance.now), une horloge qui ne recule pas quand l'heure de la tablette est remise, au contraire de Date.now().
+     m202 : un toucher est daté par heureToucher ; t, le début, est la plus tardive de son heure et de celle de son traitement (la seconde
+     se compte du vrai début, même quand un gel sans rapport retarde le traitement), tFin l'heure de la fin ; un toucher fait avant la fin
+     de la précédente est refusé aussi : la préparation d'un PDF est synchrone, un second toucher fait pendant elle n'est traité qu'après elle */
   var gardeSorties = {};
-  function sortieGardee(a){
-    var g = gardeSorties[a], t = tempsApercu();
-    if (g && g.doc === S.doc && (!g.fin || t - g.t < 1000)) return;
-    g = gardeSorties[a] = {doc: S.doc, t: t, fin: false};
-    sortie(a, function(){ g.fin = true; });
+  /* m202 : l'heure de l'évènement (ev.timeStamp, dans la base de performance.now() [p]) ; celle du traitement si elle est invraisemblable :
+     absente ou nulle, plus tard que maintenant (50 ms de marge), plus vieille de 60 s (navigateur d'une autre base de temps) */
+  function heureToucher(ev){
+    var n = tempsApercu(), t = ev && ev.timeStamp;
+    return typeof t === 'number' && t > 0 && t <= n + 50 && t >= n - 60000 ? t : n;
+  }
+  function sortieGardee(a, ev){
+    var g = gardeSorties[a], t = heureToucher(ev);
+    if (g && g.doc === S.doc && (!g.fin || t < g.tFin || t - g.t < 1000)) return;
+    g = gardeSorties[a] = {doc: S.doc, t: Math.max(t, tempsApercu()), fin: false, tFin: 0};
+    sortie(a, function(){ g.fin = true; g.tFin = tempsApercu(); });
   }
   /* --- aperçu du plan (m168 ; déplacer : m170) ---
      La page 1 du PDF redessinée à l'échelle du livrable, par-dessus l'éditeur (A5, A6) : compteur des chevauchements et des coupés par le
@@ -10144,7 +10153,7 @@ function editeur(racine, opts){
     if (a === 'echelleV' || a === 'echelleEdl'){ agirEchelle(a, b); return; }
     if (a === 'replacerTout' || a === 'reprendreEdl'){ demanderPlus(a); return; }
     if (a === 'prec' || a === 'suiv'){ parcourirApercu(a === 'suiv' ? 1 : -1); return; }
-    if (a === 'pdf'){ sortieGardee(s.mode === 'avp' ? 'pdfAvp' : 'pdfEdl'); return; }
+    if (a === 'pdf'){ sortieGardee(s.mode === 'avp' ? 'pdfAvp' : 'pdfEdl', ev); return; }
     if (a === 'zoom'){ var z = Number(b.dataset.v); if (z === 1){ s.z = 1; bornerApercu(); } else zoomerApercu(z, ppZone.w / 2, ppZone.h / 2); majApercu(); rendreApercu(); return; }
     if (a === 'reperes'){ s.reperes = !s.reperes; majApercu(); rendreApercu(); }
   }

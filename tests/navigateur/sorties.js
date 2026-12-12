@@ -1,4 +1,4 @@
-// Double toucher d'une sortie (m201 ; défaut ID1 de la relecture d'ensemble de la v1.7.4, .claude/conception-v173.md), dans Chromium,
+// Double toucher d'une sortie (m201 ; défaut ID1 de la relecture d'ensemble de la v1.7.4, .claude/conception-v173.md ; m202), dans Chromium,
 // sur des données fictives (« Étude fictive », dossiers « 12 rue Fictive » et « 14 rue Fictive », 99000 Ville-Exemple ; fond fictif et
 // croquis de démonstration). Les fichiers sont comptés par window.__VT_SAVE (commun.js), où aboutit aussi le croquis (son telecharger
 // est saveFile). Double toucher : deux touchers du doigt sur le même bouton, à 120 ms d'écart.
@@ -15,6 +15,20 @@
 // Sur b8ccc5c (avant m201) : 10/19 (échouent a, b, f, h, i trois fois, l, n) ; sur la première version de m201, gardes sur Date.now :
 // 17/19 (o, p) ; après : 19/19. Gardes essayées à la place, sur les 17 autres contrôles : une seconde seule, 15/17 (f, l) ; « en cours »
 // seule, 10/17 (les sept doubles touchers : ici, chaque sortie est finie avant le second toucher).
+// m202 (l'heure d'un toucher est celle de son évènement ; « Plan PDF » de la page du dossier gardé). Préparation lente : attente active
+//   de 1,5 s dans le premier output('blob') de la bibliothèque PDF, enregistrement aussitôt (comme dans la PWA). q « Constat PDF », second
+//   toucher fait 120 ms après le début de l'attente (clic créé alors, distribué une fois le premier fichier enregistré) : un fichier ; r de
+//   même à 1,2 s, avant la fin : un ; s vrais touchers, le second mis en file par le navigateur 120 ms après le début (heures relevées :
+//   fait avant la fin, traité après) : un ; t second toucher 2 s après la fin : deux ; s2 (reprise) vrais touchers, le premier fait
+//   pendant un gel sans rapport de 1,5 s et traité après lui, le second 300 ms après le premier fichier (plus d'une seconde après le
+//   premier toucher, moins d'une seconde après le début de la sortie) : un ; b2 « Fiche PDF » comme q ; u heure d'évènement
+//   invraisemblable (nulle, absente, d'une autre base : heure du jour, ou 2 min de retard) : celle du traitement, comme m201 (un fichier
+//   à chaque temps) ; Sorties : z0 sauvegarde JSON jamais touchée, la page ramenée à 20 s, une sortie puis, 2 s après, un clic d'heure
+//   nulle : deux fichiers (un si 0 était pris pour l'heure du toucher : la règle de l'heure nulle seule) ; « Plan de l'état des lieux » :
+//   w comme q et r, x comme s, y comme t, x2 comme s2 ; z comme u, sur la sauvegarde JSON ; n2 « PDF » de l'aperçu comme q ; « Plan PDF »
+//   du dossier : v1 double toucher : un ; v2 second toucher 2 s après : deux ; v3 comme q. Sur 78b18c9 (avant m202) : 27/37 (échouent q,
+//   r, s, b2, w deux fois, x, n2, v1, v3 : deux fichiers) ; sur la première version de m202 (début gardé : l'heure du toucher) : 35/37
+//   (s2, x2 : deux) ; après : 37/37.
 // usage : node tests/navigateur/sorties.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -107,6 +121,180 @@ async function sansBibliotheque(p, nom, sel){
   R.ok(f0.length === 0 && f.length === 1 && PDF.test(f[0]), nom + ' : bibliothèque PDF absente, aucun fichier (' + f0.length + ') ; remise, un toucher 1,2 s après le premier, un fichier : ' + dit(f));
 }
 
+/* ---------- m202 : l'heure d'un toucher est celle de son évènement, non celle de son traitement ---------- */
+/* préparation lente : le premier output('blob') de la bibliothèque PDF (constat, fiche, plan) fait d'abord une attente active de « ms » ; la
+   préparation d'un PDF est synchrone : un toucher fait pendant elle est mis en file et traité après. window.__prep : début et fin de
+   l'attente (performance.now) ; à son début, la console reçoit « vt-prep » (Playwright la lit pendant la tâche longue) ; « a » : un clic
+   créé pendant l'attente, « a » ms après son début (window.__clic ; son timeStamp est l'heure de sa création), distribué plus tard.
+   L'enregistrement se fait aussitôt (window.__VT_SAVE synchrone, comme dans la PWA) : la sortie est finie avant que le toucher mis en
+   file soit traité. window.__retablir remet la bibliothèque et l'enregistrement d'avant. */
+async function ralentir(p, ms, a){
+  await p.evaluate(([ms, a]) => {
+    const J0 = window.jspdf.jsPDF, S0 = window.__VT_SAVE;
+    window.__prep = null; window.__clic = null;
+    window.__retablir = () => { window.jspdf.jsPDF = J0; window.__VT_SAVE = S0; window.__retablir = null; };
+    window.__VT_SAVE = (b, n) => { window.__fichiers.push({nom: n, taille: b.size, debut: ''}); return true; };
+    const W = function(){
+      const d = new J0(...arguments), o = d.output;
+      d.output = function(type){
+        if (type === 'blob' && !window.__prep){
+          const r = window.__prep = {debut: performance.now(), fin: 0};
+          console.log('vt-prep');
+          for (let t = r.debut; t - r.debut < ms; t = performance.now()) if (a != null && !window.__clic && t - r.debut >= a) window.__clic = new MouseEvent('click', {bubbles: true, cancelable: true});
+          r.fin = performance.now();
+        }
+        return o.apply(d, arguments);
+      };
+      return d;
+    };
+    W.API = J0.API; window.jspdf.jsPDF = W;
+  }, [ms, a == null ? null : a]);
+}
+const retablir = p => p.evaluate(() => { if (window.__retablir) window.__retablir(); });
+/* préparation lente (1,5 s) ; second toucher fait pendant elle, « a » ms après son début : le clic créé alors est distribué une fois le
+   premier fichier enregistré, comme le navigateur le traite après la tâche longue : un fichier (avant m202, l'heure du traitement, plus
+   d'une seconde après le premier toucher, la sortie finie, passait la garde : deux) */
+async function pendantPreparation(p, nom, sel, ext, a){
+  const n0 = await compte(p);
+  let c = null;
+  await ralentir(p, 1500, a);
+  try {
+    await unToucher(p, sel);
+    await p.waitForFunction(n0 => window.__fichiers.length > n0, n0, {timeout: ATT});
+    c = await p.evaluate(s => {
+      const e = window.__clic, r = window.__prep; window.__retablir();
+      if (!e || !r) return null;
+      document.querySelector(s).dispatchEvent(e);
+      return {a: Math.round(e.timeStamp - r.debut), fin: Math.round(r.fin - r.debut)};
+    }, sel);
+  } finally { await retablir(p); }
+  const f = await apres(p, n0, 1);
+  R.ok(!!c && c.a < c.fin && f.length === 1 && ext.test(f[0]), nom + ' : préparation de 1,5 s, second toucher fait ' + a + ' ms après son début ('
+    + (c ? c.a + ' ms ; fin à ' + c.fin + ' ms' : 'clic non créé') + '), traité après le premier fichier, un fichier : ' + dit(f));
+}
+/* vrais touchers du doigt (Playwright) : le second 120 ms après le début de la préparation lente (signal « vt-prep »), mis en file par le
+   navigateur ; l'heure (timeStamp) et le moment du traitement de chaque clic sont relevés : le second est fait avant la fin, traité après */
+async function enFile(p, nom, sel, ext){
+  const n0 = await compte(p);
+  await p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({block: 'nearest'}); }, sel);
+  const a = await place(p, sel); if (!a) throw new Error('bouton absent ou caché : ' + sel);
+  await p.evaluate(s => { window.__vus = []; window.__vu = e => { if (e.target.closest && e.target.closest(s)) window.__vus.push({ts: e.timeStamp, vu: performance.now()}); }; document.addEventListener('click', window.__vu, true); }, sel);
+  let v = null;
+  await ralentir(p, 1500);
+  try {
+    const signal = p.waitForEvent('console', {predicate: m => m.text() === 'vt-prep', timeout: ATT});
+    const t1 = p.touchscreen.tap(a.x, a.y);
+    await signal; await new Promise(f => setTimeout(f, ECART));
+    await Promise.all([t1, p.touchscreen.tap(a.x, a.y)]);
+    await p.waitForFunction(n0 => window.__fichiers.length > n0, n0, {timeout: ATT});
+    v = await p.evaluate(() => { const r = window.__prep, d = x => Math.round(x - r.debut); return {clics: window.__vus.map(c => d(c.ts) + ' → ' + d(c.vu)), ts: window.__vus.map(c => d(c.ts)), vu: window.__vus.map(c => d(c.vu)), fin: d(r.fin)}; });
+  } finally { await p.evaluate(() => { document.removeEventListener('click', window.__vu, true); }); await retablir(p); }
+  const f = await apres(p, n0, 1);
+  const file = !!v && v.ts.length === 2 && v.ts[1] > 0 && v.ts[1] < v.fin && v.vu[1] >= v.fin;
+  R.ok(file && f.length === 1 && ext.test(f[0]), nom + ' : vrais touchers, le second ' + ECART + ' ms après le début d\'une préparation de 1,5 s, mis en file (clics, en ms du début, fait → traité : '
+    + (v ? v.clics.join(', ') + ' ; fin à ' + v.fin : '?') + '), un fichier : ' + dit(f));
+}
+/* préparation lente (1,5 s) ; second toucher 2 s après la fin de la première sortie : deux fichiers (pas de refus abusif) */
+async function apresLaFin(p, nom, sel, ext){
+  const n0 = await compte(p);
+  await ralentir(p, 1500);
+  try {
+    await unToucher(p, sel);
+    await p.waitForFunction(n0 => window.__fichiers.length > n0, n0, {timeout: ATT});
+  } finally { await retablir(p); }
+  await C.pause(p, 2000);
+  await unToucher(p, sel);
+  const f = await apres(p, n0, 2);
+  R.ok(f.length === 2 && f.every(x => ext.test(x)), nom + ' : préparation de 1,5 s, second toucher 2 s après la fin de la sortie, deux fichiers : ' + dit(f));
+}
+/* clic distribué d'heure choisie : 0, 'absente' (sans heure) ou 'jour' (Date.now(), heure d'une autre base, en avance) */
+const clicA = (p, sel, ts) => p.evaluate(([s, ts]) => {
+  const e = new MouseEvent('click', {bubbles: true, cancelable: true});
+  Object.defineProperty(e, 'timeStamp', {value: ts === 'jour' ? Date.now() : ts === 'absente' ? undefined : ts});
+  document.querySelector(s).dispatchEvent(e);
+}, [sel, ts]);
+/* performance.now() de la page décalé de d ms ('jeune' : ramené à 20 s) ; 0 le remet */
+const horloge = (p, d) => p.evaluate(d => {
+  const n = window.__pnow || performance.now.bind(performance), e = d === 'jeune' ? 20000 - n() : d;
+  window.__pnow = e ? n : null; performance.now = e ? () => n() + e : n;
+}, d);
+
+/* heure d'évènement invraisemblable : la garde prend l'heure du traitement, comme m201. Cinq temps, à 1,5 s d'écart : (1) clic distribué
+   d'heure nulle (0), puis 120 ms après un clic sans heure (refusé) ; (2) clic d'une autre base, l'heure du jour (Date.now(), en avance) ;
+   (3) vrai toucher (l'heure du jour n'a pas été gardée comme début) ; (4) performance.now() de la page avancé de 2 min (les heures des
+   évènements, d'une autre base, ont alors 2 min de retard), vrai toucher ; (5) de même, deux vrais touchers à 120 ms (le second refusé).
+   Un fichier à chaque temps. Les heures gardées par la garde restent en avance de 2 min : la sortie touchée ne sert plus ensuite. */
+async function invraisemblable(p, nom, sel, ext){
+  const temps = [
+    ['nulle, puis absente à 120 ms', async () => { await clicA(p, sel, 0); await C.pause(p, ECART); await clicA(p, sel, 'absente'); }],
+    ['heure du jour', () => clicA(p, sel, 'jour')],
+    ['vrai toucher', () => unToucher(p, sel)],
+    ['2 min de retard', async () => { await horloge(p, 120000); await unToucher(p, sel); }],
+    ['2 min de retard, deux touchers à 120 ms', () => deuxTouchers(p, sel, ECART)],
+  ];
+  const n0 = await compte(p), par = [];
+  let n = n0;
+  try {
+    for (const [, fn] of temps){
+      await C.pause(p, 1500); await fn(); await C.pause(p, 600);
+      const m = await compte(p); par.push(m - n); n = m;
+    }
+    await C.pause(p, 900);
+  } finally { await horloge(p, 0); }
+  const f = await noms(p, n0);
+  R.ok(par.join() === '1,1,1,1,1' && f.length === 5 && f.every(x => ext.test(x)), nom + ' : heure d\'évènement invraisemblable, celle du traitement (comme m201), un fichier à chaque temps ('
+    + temps.map((t, i) => t[0] + ' : ' + (par[i] == null ? '?' : par[i])).join(' ; ') + ') : ' + dit(f));
+}
+
+/* heure nulle, sur une sortie rapide encore jamais touchée (rien de gardé), la page ramenée à 20 s, où seule la règle de l'heure nulle
+   écarte 0 (la règle des 60 s le laisse) : une sortie (clic sans heure), puis 2 s après le fichier un clic d'heure nulle, daté de son
+   traitement : deux fichiers (un seul si 0 était pris pour l'heure du toucher : avant la fin de la sortie précédente) */
+async function heureNulle(p, nom, sel, ext){
+  const n0 = await compte(p);
+  await horloge(p, 'jeune');
+  try {
+    await clicA(p, sel, 'absente');
+    await p.waitForFunction(n0 => window.__fichiers.length > n0, n0, {timeout: ATT}).catch(() => {});
+    await C.pause(p, 2000); await clicA(p, sel, 0); await C.pause(p, 600);
+  } finally { await horloge(p, 0); }
+  const f = await apres(p, n0, 2, 600);
+  R.ok(f.length === 2 && f.every(x => ext.test(x)), nom + ' : la page ramenée à 20 s, une sortie, puis 2 s après un clic d\'heure nulle : deux fichiers : ' + dit(f));
+}
+
+/* m202, reprise : premier toucher fait pendant un gel sans rapport (une autre tâche longue : attente active de 1,5 s ; toucher 150 ms
+   après son début), traité après lui ; second toucher 300 ms après le premier fichier : plus d'une seconde après le premier toucher et
+   après la fin de la sortie, mais moins d'une seconde après son vrai début (le traitement du premier) : un fichier (la première version
+   de m202 comptait la seconde depuis le toucher : deux). Heures relevées, en ms du début du gel : chaque clic fait → traité, fin du gel,
+   premier fichier enregistré */
+async function apresGel(p, nom, sel, ext){
+  const n0 = await compte(p);
+  await p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({block: 'nearest'}); }, sel);
+  const a = await place(p, sel); if (!a) throw new Error('bouton absent ou caché : ' + sel);
+  await p.evaluate(s => {
+    const S0 = window.__VT_SAVE;
+    window.__vus = []; window.__tFichier = 0;
+    window.__vu = e => { if (e.target.closest && e.target.closest(s)) window.__vus.push({ts: e.timeStamp, vu: performance.now()}); };
+    document.addEventListener('click', window.__vu, true);
+    window.__VT_SAVE = function(){ return Promise.resolve(S0.apply(this, arguments)).then(r => { if (!window.__tFichier) window.__tFichier = performance.now(); return r; }); };
+    window.__retablir = () => { document.removeEventListener('click', window.__vu, true); window.__VT_SAVE = S0; window.__retablir = null; };
+  }, sel);
+  let v = null;
+  try {
+    const gel = p.evaluate(() => { const g = window.__gel = {debut: performance.now(), fin: 0}; while (performance.now() - g.debut < 1500); g.fin = performance.now(); });
+    await new Promise(f => setTimeout(f, 150));
+    const t1 = p.touchscreen.tap(a.x, a.y);
+    await gel; await t1;
+    await p.waitForFunction(n0 => window.__fichiers.length > n0, n0, {timeout: ATT});
+    await C.pause(p, 300);
+    await p.touchscreen.tap(a.x, a.y); await C.pause(p, 100);
+    v = await p.evaluate(() => { const g = window.__gel, d = x => Math.round(x - g.debut); return {clics: window.__vus.map(c => d(c.ts) + ' → ' + d(c.vu)), ts: window.__vus.map(c => d(c.ts)), vu: window.__vus.map(c => d(c.vu)), fin: d(g.fin), fichier: d(window.__tFichier)}; });
+  } finally { await retablir(p); }
+  const f = await apres(p, n0, 1);
+  const cadre = !!v && v.ts.length === 2 && v.ts[0] < v.fin && v.vu[0] >= v.fin && v.ts[1] > v.fichier && v.ts[1] - v.ts[0] > 1000 && v.ts[1] - v.vu[0] < 1000;
+  R.ok(cadre && f.length === 1 && ext.test(f[0]), nom + ' : premier toucher fait pendant un gel de 1,5 s sans rapport, traité après lui ; second 300 ms après le premier fichier, moins d\'une seconde après le début de la sortie (clics, en ms du début du gel, fait → traité : '
+    + (v ? v.clics.join(', ') + ' ; fin du gel à ' + v.fin + ', fichier à ' + v.fichier : '?') + '), un fichier : ' + dit(f));
+}
+
 (async () => {
   const A = await C.ouvrir(), p = A.p;
   const ids = {};
@@ -124,6 +312,11 @@ async function sansBibliotheque(p, nom, sel){
     await cas('o', () => deuxSecondes(p, 'o « Constat PDF »', CST, PDF, 300000));
     await cas('f', () => pendant(p, 'f « Constat PDF »', CST, PDF, 1800));
     await cas('g', () => sansBibliotheque(p, 'g « Constat PDF »', CST));
+    await cas('q', () => pendantPreparation(p, 'q « Constat PDF »', CST, PDF, ECART));
+    await cas('r', () => pendantPreparation(p, 'r « Constat PDF »', CST, PDF, 1200));
+    await cas('s', () => enFile(p, 's « Constat PDF »', CST, PDF));
+    await cas('t', () => apresLaFin(p, 't « Constat PDF »', CST, PDF));
+    await cas('s2', () => apresGel(p, 's2 « Constat PDF »', CST, PDF));
 
     /* ---------- application : page du dossier ---------- */
     await vers('#/e/' + ids.e + '/v/' + ids.v, FICHE);
@@ -143,6 +336,9 @@ async function sansBibliotheque(p, nom, sel){
       try { await deuxSorties(p, 'd « Constat PDF » de deux dossiers', CST, '#sorties-second [data-act="dl-constat"]', /^Constat 1\b/, /^Constat 2\b/); }
       finally { await p.evaluate(() => { const d = document.getElementById('sorties-second'); if (d) d.remove(); }); }
     });
+    await cas('b2', () => pendantPreparation(p, 'b2 « Fiche PDF »', FICHE, PDF, ECART));
+    /* la garde de « Fiche PDF » garde ensuite des heures en avance de 2 min : plus de fiche après u */
+    await cas('u', () => invraisemblable(p, 'u « Fiche PDF »', FICHE, PDF));
 
     /* ---------- croquis : panneau Sorties ---------- */
     await C.ouvrirCroquis(p);
@@ -155,6 +351,8 @@ async function sansBibliotheque(p, nom, sel){
     await p.click('.vc .vc-barre [data-p="sorties"]');
     await p.waitForSelector('.vc .vc-pcorps [data-a="pdfEdl"]', {timeout: ATT}); await C.pause(p, 500);
     const SO = a => '.vc .vc-pcorps [data-a="' + a + '"]';
+    /* m202 : la sauvegarde JSON, rapide, encore jamais touchée dans ce croquis */
+    await cas('z0', () => heureNulle(p, 'z0 Sorties, « Sauvegarde du croquis » (JSON)', SO('json'), JSN));
     await cas('h', () => double(p, 'h Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF));
     await cas('i1', () => double(p, 'i Sorties, « Plan d\'avant-projet »', SO('pdfAvp'), PDF));
     await cas('i2', () => double(p, 'i Sorties, « Plan pour la DAO » (DXF)', SO('dxf'), DXF));
@@ -164,6 +362,13 @@ async function sansBibliotheque(p, nom, sel){
     await cas('p', () => deuxSecondes(p, 'p Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF, 300000));
     await cas('l', () => pendant(p, 'l Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF, 1800));
     await cas('m', () => sansBibliotheque(p, 'm Sorties, « Plan de l\'état des lieux »', SO('pdfEdl')));
+    await cas('w1', () => pendantPreparation(p, 'w Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF, ECART));
+    await cas('w2', () => pendantPreparation(p, 'w Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF, 1200));
+    await cas('x', () => enFile(p, 'x Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF));
+    await cas('y', () => apresLaFin(p, 'y Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF));
+    await cas('x2', () => apresGel(p, 'x2 Sorties, « Plan de l\'état des lieux »', SO('pdfEdl'), PDF));
+    /* sur la sauvegarde JSON, qui ne sert plus ensuite (heures gardées en avance de 2 min) */
+    await cas('z', () => invraisemblable(p, 'z Sorties, « Sauvegarde du croquis » (JSON)', SO('json'), JSN));
 
     /* ---------- croquis : aperçu du plan ---------- */
     await cas('n', async () => {
@@ -172,6 +377,20 @@ async function sansBibliotheque(p, nom, sel){
       await C.pause(p, 500);
       await double(p, 'n aperçu du plan, « PDF »', '.vc .vc-pp [data-pp="pdf"]', PDF);
     });
+    await cas('n2', () => pendantPreparation(p, 'n2 aperçu du plan, « PDF »', '.vc .vc-pp [data-pp="pdf"]', PDF, ECART));
+
+    /* ---------- m202 : « Plan PDF » de la page du dossier (le croquis enregistré comme après un geste, puis fermé) ---------- */
+    const VCP = '[data-act="vc-pdf"][data-vid="' + ids.v + '"]';
+    let ferme = '';
+    try {
+      if (await p.$('.vc .vc-pp')){ await p.click('.vc .vc-pp [data-pp="fermer"]'); await p.waitForFunction(() => !document.querySelector('.vc .vc-pp'), null, {timeout: ATT}); await C.pause(p, 450); }
+      await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400);
+      await C.fermerCroquis(p); await p.waitForSelector(VCP, {timeout: ATT}); await C.pause(p, 500);
+    } catch (e){ ferme = 'croquis non fermé : ' + String(e && e.message || e).split('\n')[0]; }
+    const plan = fn => async () => { if (ferme) throw new Error(ferme); await fn(); };
+    await cas('v1', plan(() => double(p, 'v1 « Plan PDF » du dossier', VCP, PDF)));
+    await cas('v2', plan(() => deuxSecondes(p, 'v2 « Plan PDF » du dossier', VCP, PDF)));
+    await cas('v3', plan(() => pendantPreparation(p, 'v3 « Plan PDF » du dossier', VCP, PDF, ECART)));
     R.ok(!A.erreurs.length, 'aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 3).join(' | ') : ''));
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   finally { await A.fermer(); R.fin(); }

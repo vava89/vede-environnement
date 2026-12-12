@@ -160,7 +160,7 @@ D9. « Reprendre le barème des Réglages » (reglagesHtml, C:8789 ; 13.4)
   - l'ancien et le nouveau WC d'un même croquis divergeraient ;
   - une boîte manquante réglée NC resterait à arbitrer ;
   - des statuts jamais choisis deviendraient des pseudo-décisions.
-  - Ce choix n'est pas au formulaire d14 [p] (B5).
+  - Ce choix est posé au formulaire le 12 déc. (Q18, d14-q5 ; version 8) ; recommandation a [p] (B5).
 - La confirmation nomme les anomalies qui entrent au dossier, celles qui en sortent et les natures qui changent. Un retrait qui emporte des photos ou une saisie retouchée passe par la confirmation de C:9012-9018 (forcer).
 - Un seul pas d'annulation (instantane, puis changement, C:9021-9024).
   - etatCourant (C:5133-5137) et restaurer (C:5144-5151) gardent bareme, pour « Annuler » comme pour « Rétablir » (S-N6).
@@ -256,7 +256,7 @@ D12. Sauvegarde et restauration
 - Q14 (d14-q1), « à arbitrer » sans autre NC : voir D5. a est appliquée en attendant ; b et c y sont décrites. À trancher avant 13.1.
 - Q15 (d14-q2), eaux usées dans un puits : voir D2. a est appliquée en attendant (verrou ; l. 17 amendée) ; b et c y sont décrites. À trancher avant 13.2.
 - Q16 (d14-q3), ligne d'un rejet en réserve : voir D10. Aucune option n'est appliquée ; a, b, c et d y sont décrites, avec leurs tests en 13.4. À trancher seulement avant 13.4 (Q-N7) : quelle que soit la réponse, 13.3 n'offre aux rejets que NC ou « à arbitrer ».
-- Non posée : D9 (les statuts par défaut suivent « Reprendre ») [p].
+- Posée le 12 déc. : D9 (les statuts par défaut suivent « Reprendre »), Q18 (d14-q5) ; recommandation a [p].
 
 ## Découpage
 
@@ -487,5 +487,5 @@ Relecture de la v2 :
 | S-N6 | Traité : D9 (etatCourant, restaurer) ; 13.4, scénario 1 |
 | S-N7 | Traité : (1) comme Q-N2 ; (2) D2 (le puits passe avant le tampon), D4 ; 13.2, scénario 3 |
 | S-N9 | Traité : D4 (fenêtre « texte et nature ») ; 13.2, scénario 5 |
-| Partiels du suivi (A1, A9, B3 et B4 côté Q ; A4, B2 et B5 côté S) | Traités par les lignes ci-dessus. B5 : la question n'est pas au formulaire d14 ; D9 reste [p], à poser si l'utilisateur le veut |
+| Partiels du suivi (A1, A9, B3 et B4 côté Q ; A4, B2 et B5 côté S) | Traités par les lignes ci-dessus. B5 : posée le 12 déc. (Q18, d14-q5) ; D9 reste [p] jusqu'à la réponse |
 | Constat de la v3 | constatDeduit ne lisait pas la nature écrite sur les enregistrements (decNc, C:9010) : ajout de nat, de resCles et de la relecture par vcReserves (D10) |
