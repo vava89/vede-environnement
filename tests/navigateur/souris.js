@@ -314,8 +314,8 @@ async function menuPause(){
       + (m ? 'ouvert' : 'aucun menu') + (ouv.length ? ', ' + Math.round(dt) + ' ms après le mouvement' : '') + ', ' + ouv.length + ' ouverture)');
     if (m){
       const a = await C.pageCv(p, q1b), d = ecartMenu(m, a);
-      R.ok(libs(m) === 'Retirer le point, Ajouter un point' && !m.items[0].dis, 'p : sommet libre d\'un tracé de trois sommets : « Retirer le point » et'
-        + ' « Ajouter un point », sans « Détacher » (' + libs(m) + (m.items[0] && m.items[0].dis ? ', grisé' : '') + ')');
+      R.ok(libs(m) === 'Retirer le point, Couper ici, Ajouter un point' && !m.items[0].dis && !m.items[1].dis, 'p : sommet libre d\'un tracé de trois sommets :'
+        + ' « Retirer le point », « Couper ici » (m190) et « Ajouter un point », sans « Détacher » (' + libs(m) + (m.items[0] && m.items[0].dis ? ', grisé' : '') + ')');
       R.ok(m.items.every(x => x.h >= 44), 'p : boutons du menu de 44 px de haut au moins (' + m.items.map(x => Math.round(x.h)).join(', ') + ' px)');
       R.ok(m.dedans && d <= 40, 'p : menu dans l\'éditeur, près du pointeur (' + Math.round(d) + ' px du pointeur' + (m.dedans ? '' : ', hors de l\'éditeur') + ')');
       R.ok(m.z > m.zPal && m.z < m.zToast, 'p : menu au-dessus de la palette et sous le toast (z-index ' + m.z + ', palette ' + m.zPal + ', toast ' + m.zToast + ')');
@@ -835,7 +835,7 @@ async function menuPalette(){
     await p.evaluate(() => window.__vcEd.selectionner('A')); await C.pause(p, 250);
     await C.survolerCv(p, loin); await C.pause(p, 100); await C.survolerCv(p, q1); await C.pause(p, 700);
     const m3 = await menu(p);
-    R.ok(!!m3 && libs(m3) === 'Retirer le point, Ajouter un point', 'k : témoin, palette fermée : la même pause ouvre le menu (' + libs(m3) + ')');
+    R.ok(!!m3 && libs(m3) === 'Retirer le point, Couper ici, Ajouter un point', 'k : témoin, palette fermée : la même pause ouvre le menu (' + libs(m3) + ')');
     await echap(p);
     erreurs(A, 'k');
   } finally { await A.fermer(); }

@@ -1167,13 +1167,15 @@ var DEST_CSTS = [['MILIEU', 'Milieu naturel'], ['GARG', 'Gargouille'], ['puisard
 var REFUS_PUITS = 'Pour un puits, posez l\'objet Puits (EP non conformes) ; pour un puits perdu, un Puisard.';
 /* m151 (décision D19 ; réponse puits-venu-fichier du 16 nov. 2026) : un nom de destination qui nomme un puits, une fois normalisé comme la
    clé (nomCle) : « puits » partout, ou « puit » comme mot. Une seule fonction pour le refus de la saisie (champDest) et le jugement
-   (analyser) : 'puits' ; 'perdu' quand chaque puits nommé est suivi de « perdu » (« Puits perdu », « puits perdus », « Puit perdu ») ;
-   sinon ''. Dans le doute, un puits : son rejet des EP n'est jamais conforme (« Puits non perdu » ; « Puits perdu2 » : un chiffre collé
-   fait de « perdu2 » un autre mot) */
+   (analyser) : 'puits' ; 'perdu' quand chaque puits nommé est suivi de « perdu » (« Puits perdu », « puits perdus », « Puit perdu ») ou,
+   depuis m194 (réponse 4 b du 8 déc. 2026), de « d'infiltration » (apostrophe droite ou typographique ; « Puits infiltration » aussi [p]),
+   « filtrant » ou « canadien » ; sinon ''. Dans le doute, un puits : son rejet des EP n'est jamais conforme (« Puits non perdu » ; « Puits
+   perdu2 » : un chiffre collé fait de « perdu2 » un autre mot ; « Puits non filtrant », « Puits et puits d'infiltration », « Puits
+   dinfiltration ») */
 function nomPuits(s){
   var c = nomCle(s), P = /PUIT(S|\b)/;
   if (!P.test(c)) return '';
-  return P.test(c.replace(/PUITS?[^A-Z0-9]*PERDU(E|ES|S)?(?![A-Z0-9])/g, ' ')) ? 'puits' : 'perdu';
+  return P.test(c.replace(/PUITS?[^A-Z0-9]*(PERDU(E|ES|S)?|(D[^A-Z0-9]+)?INFILTRATIONS?|FILTRANT(E|ES|S)?|CANADIEN(NE|NES|S)?)(?![A-Z0-9])/g, ' ')) ? 'puits' : 'perdu';
 }
 /* rappel « À vérifier » (contrôles) et de la fiche d'une destination nommée comme un puits (nom tel qu'écrit sur l'objet, destDe) : un
    puits est jugé comme l'objet Puits ; un puits perdu, d'après sa fiche ; '' pour un autre nom */
@@ -1746,7 +1748,7 @@ function analyser(doc, mode){
      cette clé dans l'ordre des identifiants, pas du dessin. La table n'existe que si le plan porte une destination : un ancien croquis ne
      reçoit aucune clé nouvelle. m151 (D19) : une destination nommée comme un puits (nomPuits 'puits' ; fichier fait à la main, la fiche
      refuse ce nom) se juge comme l'objet Puits : clé PUITS, sans entrée dans an.exu ; ni son jugement ni sa case n'y entrent, l'objet ne
-     change pas. Un puits perdu garde le jugement de sa fiche */
+     change pas. Un puits perdu (aussi d'infiltration, filtrant ou canadien : m194) garde le jugement de sa fiche */
   var cleX = {}, exuX = null;
   Object.keys(objs).sort().forEach(function(id){
     var o = objs[id], x = exuDe(T[o.t].exu); if (!T[o.t].exu || !x || !x.dest) return;
@@ -3711,20 +3713,29 @@ VC.ancre = ancre;
 /* m188 (S30, D6) : points d'ancre d'un tracé avec l'analyse an : pour la tête d'une chaîne de coupe (la référence), ceux du tracé virtuel
    (an.lignes[ref]) sans les sommets insérés par la coupe (ins nomme une partie de la chaîne, S5) encore alignés (aligne, 1 cm) ;
    l'étiquette et les bulles gardent ainsi leur place d'avant la coupe, sans recalcul de décalage. Un sommet d'avant la coupe (regard,
-   raccord, sommet libre, même aligné) compte. Sinon, les points du tracé */
+   raccord, sommet libre, même aligné) compte. Sinon, les points du tracé ; m191 : hors chaîne, sans le sommet d'un raccord de coupe resté
+   après « Rejoindre » (ins nomme le tracé) encore aligné */
 function ptsAncre(e, idx, an){
-  var pc = e && e.k === 'ln' ? placeChaine(e, an) : null, rg = pc && pc.ref === e.id ? rangsAvant(pc.ref, idx, an) : null;
-  if (!rg) return lignePts(e, idx);
-  var P = lignePts(an.lignes[pc.ref], idx);
-  return rg.map(function(i){ return P[i]; });
+  var pc = e && e.k === 'ln' ? placeChaine(e, an) : null, rg = pc && pc.ref === e.id ? rangsAvant(pc.ref, idx, an) : null, P, moi;
+  if (rg){ P = lignePts(an.lignes[pc.ref], idx); return rg.map(function(i){ return P[i]; }); }
+  P = lignePts(e, idx);
+  if (pc || !e || e.k !== 'ln') return P;
+  moi = {}; moi[e.id] = true;
+  return rangsSansIns(e, P, moi, idx).map(function(i){ return P[i]; });
 }
 /* m188 (S30, S31) : rangs, dans le tracé virtuel de la chaîne de coupe ref, des sommets du tuyau d'avant la coupe : tous, sauf les sommets
    insérés par la coupe (ins nomme une partie de la chaîne, S5) encore alignés (aligne, 1 cm). null sans chaîne */
 function rangsAvant(ref, idx, an){
   var lv = an && an.lignes ? an.lignes[ref] : null, c = lv && an.chaines ? an.chaines[ref] : null;
   if (!c) return null;
-  var parts = {}, P = lignePts(lv, idx), out = [];
+  var parts = {};
   c.parts.forEach(function(id){ parts[id] = true; });
+  return rangsSansIns(lv, lignePts(lv, idx), parts, idx);
+}
+/* rangs des sommets de la ligne lv (points P), sauf les sommets intérieurs dont le point porte un ins qui nomme l'un des tracés parts et
+   qui restent alignés (aligne, 1 cm) */
+function rangsSansIns(lv, P, parts, idx){
+  var out = [];
   P.forEach(function(p, i){
     var o = lv.v[i].a ? idx[lv.v[i].a] : null;
     if (i > 0 && i < P.length - 1 && o && o.k === 'pt' && typeof o.ins === 'string' && parts[o.ins] === true && aligne(P[out[out.length - 1]], p, P[i + 1])) return;
@@ -3732,11 +3743,11 @@ function rangsAvant(ref, idx, an){
   });
   return out;
 }
-/* m188 (S30) : ancre d'une étiquette ou d'une bulle avec l'analyse an : celle des points de ptsAncre pour la tête d'une chaîne de coupe ;
-   sinon ancre (VC.ancre garde son sens) */
+/* m188 (S30) : ancre d'une étiquette ou d'une bulle avec l'analyse an : celle des points de ptsAncre pour la tête d'une chaîne de coupe et,
+   m191, pour un tracé hors chaîne ; sinon ancre (VC.ancre garde son sens) */
 function ancreDe(e, idx, an){
   var pc = e && e.k === 'ln' ? placeChaine(e, an) : null;
-  return pc && pc.ref === e.id ? ancrePts(ptsAncre(e, idx, an)) : ancre(e, idx);
+  return e && e.k === 'ln' && (!pc || pc.ref === e.id) ? ancrePts(ptsAncre(e, idx, an)) : ancre(e, idx);
 }
 VC.ancreDe = ancreDe;
 /* point d'attache d'une bulle d'anomalie : le symbole, ou le milieu du plus long segment d'un tronçon (m188 : ancreDe, avec l'analyse an) */
@@ -4214,14 +4225,6 @@ function derniersMorceaux(traces, an, tab){
 /* m188 (S31) : plage des dents d'un morceau dans le peigne d'un tracé : a..b, ses bornes dans le tracé où l'analyse connaît sa pièce
    (le tracé virtuel, pour une partie d'une chaîne) ; un tracé sans morceau : toute la partie (pc), sinon toutes les dents */
 function plageDents(m, pc){ return m.mc ? {i0: m.mc.a, i1: m.mc.b} : pc ? {i0: pc.j0, i1: pc.j1} : m.p; }
-/* m188 (S31, S33, S34) : statut qui règle les tirets d'un tracé (écran, PDF), son type de ligne au DXF et la ligne « Tracé présumé » de la
-   légende : une partie « À supprimer » d'une chaîne de coupe prend celui de sa référence (an.partDe, sinon an.ref.partDe ; le tracé virtuel
-   porte la p de la référence) quand elle est présumée [p] ; une partie existante ou présumée garde le sien */
-function statutTirets(e, an){
-  var st = (e.p && e.p.st) || 'existant'; if (st !== 'supprimer' || e.k !== 'ln') return st;
-  var A = placeChaine(e, an) ? an : an && an.ref && placeChaine(e, an.ref) ? an.ref : null, pc = A ? placeChaine(e, A) : null, R = pc && A.lignes ? A.lignes[pc.ref] : null;
-  return R && R.p && R.p.st === 'presume' ? 'presume' : st;
-}
 /* m188 (S33) : pièces d'un tracé lues par la légende pour m165 : celles de ses morceaux (morceauxDe), réunies sur toute la chaîne pour une
    partie d'une chaîne de coupe [p] (la légende reste celle d'avant la coupe), dans l'ordre de l'analyse. tab : piecesParTrace(an), bâtie
    une fois par légende (sans coût quadratique) */
@@ -4255,7 +4258,7 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
      une flèche par pièce virtuelle, au milieu de la pièce entière, peinte avec la dernière partie peinte qui la porte (derniere) */
   var derniere = derniersMorceaux(traces, an, parLigne);
   traces.forEach(function(e){
-    var W = lignePts(e, idx).map(function(p){ return vue.ecran(p.x, p.y); }), st = e.p.st || 'existant', stT = statutTirets(e, an);
+    var W = lignePts(e, idx).map(function(p){ return vue.ecran(p.x, p.y); }), st = e.p.st || 'existant';
     ctx.globalAlpha = attenue(e) ? .3 : 1;
     if (e.t === 'esc'){ zones.push(escalierEcran(ctx, e, idx, vue, W, px(.3, 1.2, 5))); return; }
     var pc = e.t === 'tr' ? placeChaine(e, an) : null, Wv = pc ? lignePts(an.lignes[pc.ref], idx).map(function(p){ return vue.ecran(p.x, p.y); }) : W;
@@ -4270,7 +4273,9 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
       if (m.pts.length < 2) return;
       var res = neutre ? 'LIM' : st === 'projet' ? 'PRJ' : m.res, col = rgbCss((RES[res] || RES.INC).rgb);
       ctx.strokeStyle = col; ctx.lineWidth = larg;
-      var dash = neutre ? [] : st === 'projet' ? [px(4, 10), px(2.5, 6)] : stT === 'presume' || res === 'INC' ? [px(2.2, 6), px(1.8, 5)] : [];
+      /* m192 (réponse 18 b du 8 déc.) : tirets selon le statut du tracé ; la partie « À supprimer » d'un tuyau présumé coupé est en trait
+         plein, comme un tuyau entier « À supprimer » (de même au PDF, au DXF et à la légende) */
+      var dash = neutre ? [] : st === 'projet' ? [px(4, 10), px(2.5, 6)] : st === 'presume' || res === 'INC' ? [px(2.2, 6), px(1.8, 5)] : [];
       ctx.setLineDash(dash); trace(ctx, m.pts); ctx.stroke(); ctx.setLineDash([]);
       if (st === 'supprimer' && !neutre){ ctx.beginPath(); hachures(ctx, m.pts, px(3, 12), px(2.2, 9)); ctx.lineWidth = Math.max(1.2, larg * .6); ctx.stroke(); }
       /* drain : les dents de cette pièce, de la couleur de son trait */
@@ -4435,7 +4440,23 @@ function coupesCachees(doc, mode){
   doc.el.forEach(function(o){ if (o.k === 'pt' && o.t === 'jonction' && rc[o.id] && jonctionAuto(o) && coupeCachee(u[o.id], mode) && u[o.id].n === 2) c[o.id] = true; });
   return c;
 }
-function emprisePlan(doc, idx, mode){
+/* m191 (relecture de la v1.7.5) : emplacements (ancreBulle, repère du croquis) des bulles seules de l'avant-projet, comme pdfPlan : bulles
+   numérotées de l'état des lieux (an.ref) d'un objet que ce plan ne dessine pas (« À supprimer », ou raccord caché ; porte : les objets qui
+   portent une anomalie de l'avant-projet). Sur une copie (anomaliesDoc étend doc.ordre) ; sans les anomalies du dossier (mode intégré).
+   [] sans objet retiré ni raccord caché */
+function ancresSeules(doc, idx){
+  if (!doc.el.some(function(e){ return !actif(e, 'avp'); }) && !Object.keys(raccordsCaches(doc, 'avp', {})).length) return [];
+  var d2 = Object.assign({}, doc, {ordre: (doc.ordre || []).slice()}), an = analyser(d2, 'avp'), porte = {}, cj, out = [];
+  anomaliesDoc(d2, an).forEach(function(a){ if (a.objId) porte[a.objId] = true; });
+  cj = raccordsCaches(d2, 'avp', porte);
+  anomaliesDoc(d2, an.ref).forEach(function(a){
+    var ob = a.num && a.objId ? idx[a.objId] : null;
+    if (ob && (cj[ob.id] || !actif(ob, 'avp'))) out.push(ancreBulle(ob, idx, an));
+  });
+  return out;
+}
+/* seules : ancresSeules, déjà calculées (pointsPlan) ; facultatif */
+function emprisePlan(doc, idx, mode, seules){
   idx = idx || indexDoc(doc); var rot = doc.rot || 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, rc = raccordsCaches(doc, mode, null);
   function ajoute(x, y){ var p = versPlan(x, y, rot); if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
   /* les collecteurs de la rue ne comptent que par leurs piquages : sinon leur longueur imposerait une petite échelle */
@@ -4446,6 +4467,8 @@ function emprisePlan(doc, idx, mode){
     if (e.k === 'pt' && e.t === 'zone'){ var rz = num(e.p.r) || 1.5; ajoute(e.x - rz, e.y - rz); ajoute(e.x + rz, e.y + rz); ajoute(e.x - rz, e.y + rz); ajoute(e.x + rz, e.y - rz); }
     else if (e.k === 'pt' || e.k === 'tx') ajoute(e.x, e.y); else if (e.k === 'ln') coinsTrace(e, idx).forEach(function(p){ ajoute(p.x, p.y); });
   });
+  /* m191 : sur l'avant-projet, l'emplacement de chaque bulle seule : le plan, centré sur l'emprise, la garde dans son cadre */
+  if (mode === 'avp') (seules || ancresSeules(doc, idx)).forEach(function(q){ ajoute(q.x, q.y); });
   return x0 === Infinity ? null : [x0, y0, x1, y1];
 }
 /* zones du cadre occupées par la rose du nord (en haut à droite) et l'échelle graphique (en bas à gauche), en mm ; Lp : longueur de la barre */
@@ -4454,13 +4477,15 @@ function barreEchelle(m){ var Lm = 1; [1, 2, 5, 10, 20, 50, 100].forEach(functio
 /* points du plan d'un mode (repère du plan, mètres) : objets, avec le rayon de leur symbole (mm) ou de leur zone (m), et sommets des tracés ;
    les collecteurs de la rue débordent du cadre par nature */
 function pointsPlan(doc, mode, idx){
-  idx = idx || indexDoc(doc); var rot = doc.rot || 0, l = [], rc = raccordsCaches(doc, mode, null);
+  idx = idx || indexDoc(doc); var rot = doc.rot || 0, l = [], rc = raccordsCaches(doc, mode, null), seules = mode === 'avp' ? ancresSeules(doc, idx) : null;
   doc.el.forEach(function(e){
     if (!surPlan(e, mode, rc) || e.k === 'tx' || (e.k === 'ln' && e.t === 'col')) return;
     if (e.k === 'pt'){ var p = versPlan(e.x, e.y, rot), z = e.t === 'zone'; l.push({x: p.x, y: p.y, r: z ? 0 : rayonSymbole(e.t) + .3, rm: z ? (num(e.p.r) || 1.5) : 0, masque: !z}); }
     else if (e.k === 'ln') coinsTrace(e, idx).forEach(function(q){ var p2 = versPlan(q.x, q.y, rot); l.push({x: p2.x, y: p2.y, r: .4, rm: 0, masque: false}); });
   });
-  return {l: l, b: emprisePlan(doc, idx, mode)};
+  /* m191 : emplacement de chaque bulle seule de l'avant-projet, rayon 0 (dedans, pdfPlan y ramène la bulle : dansCadre) */
+  if (seules) seules.forEach(function(q){ var p3 = versPlan(q.x, q.y, rot); l.push({x: p3.x, y: p3.y, r: 0, rm: 0, masque: false}); });
+  return {l: l, b: emprisePlan(doc, idx, mode, seules)};
 }
 /* plan d'un mode à l'échelle E, centré sur son emprise comme le PDF : un objet ou un sommet hors du cadre, ou un objet caché sous la rose
    du nord ou l'échelle graphique ? */
@@ -4715,7 +4740,7 @@ function couperTrace(doc, id, o){
   return {ok: true, garde: G, neuve: N, raccord: X, longueurs: L != null};
 }
 /* « Rejoindre » (m189 ; S42, D1, D14) : les deux parties d'un tuyau coupé, reliées par le point xId, redeviennent un seul tracé ; aussi deux
-   tronçons qu'un raccord posé d'office, sans paire, est seul à relier (D1). o.part : id d'une partie, qui choisit la paire ; o.gardes :
+   tronçons qu'un raccord posé d'office, sans paire tenue, est seul à relier (D1). o.part : id d'une partie, qui choisit la paire ; o.gardes :
    anomalies du dossier ({id: true}, comme gardesJ), qui gardent le raccord. Fonction pure (ne lit que doc et o, n'écrit que doc), sans
    instantané ni message affiché ; toutes les vérifications passent avant la première écriture (refus : dossier intact). Une anomalie du
    dossier placée sur l'autre partie et des statuts différents dans une paire sont l'affaire de l'éditeur (m190) ; entre deux tronçons
@@ -4735,7 +4760,9 @@ function rejoindreTrace(doc, xId, o){
   o = o || {};
   var idx = indexDoc(doc), X = propre(idx, xId);
   if (!X || X.k !== 'pt') return refus('absent');
-  var pr = pairesCoupe(X), q = null, A = null, B = null;
+  /* m190 (reprise ; S10, 17 a) : une paire pendante (paireTenue fausse) ne compte ni pour le choix de la voie, ni pour le refus 'choix' ;
+     elle reste sur le point (tout) */
+  var tout = pairesCoupe(X), pr = tout.filter(function(c){ return paireTenue(c, X, idx); }), q = null, A = null, B = null;
   if (pr.length){
     /* (a) la paire de la partie o.part (une seule), sinon la seule paire du point ; ses deux parties : des tronçons distincts qui le
        tiennent chacune une seule fois, à un bout ; accordées. Leurs statuts ne comptent pas */
@@ -4748,7 +4775,7 @@ function rejoindreTrace(doc, xId, o){
     /* (c) survivante : la partie dont le coupeDe ne nomme pas l'autre ; aucune ou les deux : la première de la paire */
     if (A.coupeDe === B.id && B.coupeDe !== A.id){ var t0 = A; A = B; B = t0; }
   } else {
-    /* (b) D1 : raccord posé d'office, sans paire, tenu par exactement deux tronçons (chacun une seule fois, à un bout) et par aucun autre
+    /* (b) D1 : raccord posé d'office, sans paire tenue, tenu par exactement deux tronçons (chacun une seule fois, à un bout) et par aucun autre
        tracé ; accordés, de même statut ; survivant : le premier dans doc.el */
     if (o.part != null || X.t !== 'jonction' || !jonctionAuto(X)) return refus('paire');
     var tenants = [], autre = false;
@@ -4766,8 +4793,8 @@ function rejoindreTrace(doc, xId, o){
   var la = num(A.p && A.p.long), lb = num(B.p && B.p.long), somme = la != null && lb != null;
   /* (g) paires restantes du point, B renommé A ; le point ôté s'il est un raccord posé d'office sans autre paire, sans anomalie (du croquis
      ou du dossier) et qu'aucun autre tracé ne tient ; son sommet devient libre, retiré s'il avait été inséré par la coupe (ins) et reste
-     aligné avec ses voisins */
-  var reste = q ? pr.filter(function(c){ return c !== q; }).map(function(c){ return c.map(function(s){ return s === B.id ? A.id : s; }); }) : null;
+     aligné avec ses voisins. Gardé, il garde ins, renommé vers A (m191) */
+  var reste = q ? tout.filter(function(c){ return c !== q; }).map(function(c){ return c.map(function(s){ return s === B.id ? A.id : s; }); }) : null;
   var insX = X.ins != null && (X.ins === A.id || X.ins === B.id);
   var oteX = X.t === 'jonction' && jonctionAuto(X) && !(reste && reste.length) && !(o.gardes && propre(o.gardes, X.id))
     && !(Array.isArray(doc.anomManu) && doc.anomManu.some(function(m){ return !!m && m.objId === X.id; }))
@@ -4789,13 +4816,68 @@ function rejoindreTrace(doc, xId, o){
   });
   if (!oteX){
     if (q){ if (!reste.length) delete X.coupe; else X.coupe = reste.length === 1 ? reste[0] : reste; }
-    if (insX) delete X.ins;
+    /* m191 : la marque reste, renommée vers A : l'ancre ignore ce sommet tant qu'il est aligné (ptsAncre), et une nouvelle coupe en X
+       suivie de « Rejoindre » le retire, sauf si une coupe entre le début du tracé et X l'a d'abord fait passer dans la partie neuve
+       (S22 ne renomme que l'ins du bout Y : limite de m191) */
+    if (insX) X.ins = A.id;
   }
   menagePlans(doc);
   return {ok: true, trace: A, retire: B.id, raccord: oteX ? null : X, somme: somme};
 }
+/* m190 (S43, S45) : aides pures des gestes de l'éditeur, qui lisent les paires hors mode (comme supprimerElement, S24). paireTenue (reprise ;
+   S10) : la paire q du point X a deux parties qui existent, des tronçons distincts qui le tiennent chacun une seule fois, à un bout (le test
+   « apparie » de supprimerElement) ; sinon elle est pendante */
+function paireTenue(q, X, idx){
+  var A = Object.prototype.hasOwnProperty.call(idx, q[0]) ? idx[q[0]] : null, B = Object.prototype.hasOwnProperty.call(idx, q[1]) ? idx[q[1]] : null;
+  return !!A && !!B && A !== B && A.t === 'tr' && B.t === 'tr' && boutCoupe(A, X.id) >= 0 && boutCoupe(B, X.id) >= 0;
+}
+/* boutDeCoupe : le bout i (premier ou dernier sommet) du tronçon l tenu par un point de coupe X dont une paire le lie à un autre tronçon
+   qui y finit aussi ; {x, autre}, sinon null */
+function boutDeCoupe(doc, l, i, idx){
+  if (!l || l.k !== 'ln' || l.t !== 'tr' || !Array.isArray(l.v) || l.v.length < 2 || (i !== 0 && i !== l.v.length - 1)) return null;
+  idx = idx || indexDoc(doc);
+  var v = l.v[i], X = v && v.a && Object.prototype.hasOwnProperty.call(idx, v.a) ? idx[v.a] : null;
+  if (!X || X.k !== 'pt' || boutCoupe(l, X.id) !== (i === 0 ? 0 : 1)) return null;
+  var pr = pairesCoupe(X);
+  for (var k = 0; k < pr.length; k++){
+    var o = pr[k][0] === l.id ? pr[k][1] : pr[k][1] === l.id ? pr[k][0] : null, m = o != null && Object.prototype.hasOwnProperty.call(idx, o) ? idx[o] : null;
+    if (m && m !== l && m.k === 'ln' && m.t === 'tr' && boutCoupe(m, X.id) >= 0) return {x: X.id, autre: m.id};
+  }
+  return null;
+}
+/* parties de la chaîne du tronçon id, de proche en proche par les bouts de coupe : [{l, rev}], la partie de départ d'abord ; rev : partie
+   dessinée dans l'autre sens que celle de départ. Un tronçon sans coupe rend sa seule partie */
+function partiesCoupe(doc, id){
+  var idx = indexDoc(doc), l0 = Object.prototype.hasOwnProperty.call(idx, id) ? idx[id] : null;
+  if (!l0 || l0.k !== 'ln' || l0.t !== 'tr' || !Array.isArray(l0.v) || !l0.v.length) return [];
+  var r = [{l: l0, rev: false}], vus = {}; vus[l0.id] = true;
+  for (var k = 0; k < r.length; k++){
+    var A = r[k].l, bs = [0, A.v.length - 1];
+    for (var e = 0; e < bs.length; e++){
+      var b = boutDeCoupe(doc, A, bs[e], idx), B = b ? idx[b.autre] : null;
+      if (!B || Object.prototype.hasOwnProperty.call(vus, B.id)) continue;
+      vus[B.id] = true; r.push({l: B, rev: r[k].rev !== (boutCoupe(A, b.x) === boutCoupe(B, b.x))});
+    }
+  }
+  return r;
+}
+/* champs de la partie id recopiés sur les autres parties de sa chaîne (S45) : le sens inversé sur une partie retournée, un champ absent
+   retiré ; rien d'autre n'est écrit. Rend les id des parties écrites */
+function propagerChaine(doc, id, champs){
+  var ps = partiesCoupe(doc, id), src = ps.length ? ps[0].l.p || {} : {}, ids = [];
+  ps.slice(1).forEach(function(q){
+    var p = q.l.p || (q.l.p = {});
+    champs.forEach(function(k){
+      if (!Object.prototype.hasOwnProperty.call(src, k)){ delete p[k]; return; }
+      var v = src[k]; if (k === 'sens' && q.rev && (v === 1 || v === -1)) v = -v;
+      p[k] = Array.isArray(v) ? v.slice() : v;
+    });
+    ids.push(q.l.id);
+  });
+  return ids;
+}
 VC.couper = couperTrace; VC.rejoindre = rejoindreTrace;
-VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner, couper: couperTrace, rejoindre: rejoindreTrace};
+VC.ops = {jonctionSur: jonctionSur, insererDansLigne: insererDansLigne, supprimerElement: supprimerElement, nettoyerJonctions: nettoyerJonctions, garderRaccord: garderRaccord, synchroSommets: synchroSommets, dedoublonner: dedoublonner, couper: couperTrace, rejoindre: rejoindreTrace, partiesCoupe: partiesCoupe, boutDeCoupe: boutDeCoupe, propagerChaine: propagerChaine};
 
 /* ---------- Icônes (traits, 24 × 24) ---------- */
 var ICO = {
@@ -4820,6 +4902,7 @@ var ICO = {
   rotg: '<path d="M4 4v5h5"/><path d="M5.5 15a7 7 0 1 0 1.6-7.3L4 9"/>', rotd: '<path d="M20 4v5h-5"/><path d="M18.5 15a7 7 0 1 1-1.6-7.3L20 9"/>',
   nord: '<path d="M12 3l5 16-5-3.5L7 19z"/>', aligner: '<path d="M3 18l18-12"/><circle cx="3" cy="18" r="1.8"/><circle cx="21" cy="6" r="1.8"/>',
   poubelle: '<path d="M5 7h14M10 11v6M14 11v6M6.5 7l1 13h9l1-13M9 7V4h6v3"/>',
+  ciseaux: '<circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.4L20 17M8.2 15.6L20 7"/>',
   fermer: '<path d="M6 6l12 12M18 6L6 18"/>', valider: '<path d="M4 12.5l5 5L20 6.5"/>', retour: '<path d="M15 5l-7 7 7 7"/>',
   chercher: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>',
   aimant: '<path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 8h4M14 8h4"/>',
@@ -4967,6 +5050,8 @@ function editeur(racine, opts){
     /* étiquette commune (m135 ; D7) : mode « Réunir » (null, ou {porteur, ids, modif, dernier}) ; texte commun noté avant un geste de la
        fiche (M6 : noteEtiq, pris au pas d'annulation nInst) */
     reunir: null, noteEtiq: null, nInst: 0,
+    /* mode « Couper » (m190 ; S37) : null, ou {id, etape : 'toucher' ou 'choix', som ou seg, j, pt, t0, eclaire} */
+    couper: null,
     /* palette d'accrochage ouverte (m111) */
     accroches: false,
     /* aperçu du plan ouvert (m168) : null, ou son état (voir ouvrirApercu) ; S.apercu, lui, est le tracé fantôme du geste en cours */
@@ -5072,7 +5157,9 @@ function editeur(racine, opts){
     analyse(); synchroniser(o.forcer);
     if (S.sel && !el(S.sel.id)) S.sel = null;
     /* porteur du mode « Réunir » disparu (m135) : le mode se ferme sans rien écrire */
-    if (S.reunir && !el(S.reunir.porteur)){ S.reunir = null; majAide(); }
+    if (S.reunir && !el(S.reunir.porteur)){ finReunir(); majAide(); }
+    /* tuyau du mode « Couper » disparu (m190) : de même */
+    if (S.couper && !el(S.couper.id)){ S.couper = null; majAide(); }
     majBarre();
     if (!o.garderPanneau) majPanneau();
     redessiner();
@@ -5088,12 +5175,12 @@ function editeur(racine, opts){
      (sa garde d'identité) ; il ne change ni les éléments, ni leurs id, ni leurs points. L'objet choisi, le tracé en cours et les autres
      saisies restent alors tels quels, comme à la fermeture de l'aperçu : ce qu'ils retiennent vaut encore après restaurer */
   function annuler(garder){
-    fermerMenu(); if (!garder) fermerReunir(); S.noteEtiq = null;
+    fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null;
     if (!S.undo.length) return toast('Rien à annuler');
     if (S.undo[S.undo.length - 1] === BARRIERE){ S.undo.pop(); majBarre(); return toast('Le dernier changement porte sur une anomalie du dossier : « Annuler » ne le défait pas (pour un placement : « Retirer du plan »).' + (S.undo.length ? ' Touchez de nouveau « Annuler » pour revenir sur le dessin.' : ''), 6500); }
     S.redo.push(etatCourant()); restaurer(S.undo.pop()); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide();
   }
-  function refaire(garder){ fermerMenu(); if (!garder) fermerReunir(); S.noteEtiq = null; if (!S.redo.length) return toast('Rien à rétablir'); S.undo.push(etatCourant()); restaurer(S.redo.pop()); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide(); }
+  function refaire(garder){ fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null; if (!S.redo.length) return toast('Rien à rétablir'); S.undo.push(etatCourant()); restaurer(S.redo.pop()); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide(); }
 
   /* --- affichage --- */
   function redim(){
@@ -5190,6 +5277,21 @@ function editeur(racine, opts){
         ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
       });
     }
+    /* mode « Couper » (m190 ; S37, S39) : halo orange en tirets le long du tuyau, repère du point choisi (disque blanc bordé d'orange) ;
+       « À supprimer côté … » appuyé : sa partie en tirets rouges ; à l'écran seulement */
+    if (S.couper){
+      var lc = el(S.couper.id), Cc = S.couper;
+      if (lc && lc.k === 'ln'){
+        var Pc = lignePts(lc, idx()).map(function(p){ return S.vue.ecran(p.x, p.y); });
+        trace(ctx, Pc); ctx.strokeStyle = 'rgba(212,101,10,.5)'; ctx.lineWidth = 14; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
+        if (Cc.pt){
+          var qc = S.vue.ecran(Cc.pt.x, Cc.pt.y), ec = Cc.eclaire;
+          var partC = ec !== 1 && ec !== 2 ? null : Cc.som != null ? (ec === 1 ? Pc.slice(0, Cc.som + 1) : Pc.slice(Cc.som)) : (ec === 1 ? Pc.slice(0, Cc.j).concat([qc]) : [qc].concat(Pc.slice(Cc.j)));
+          if (partC && partC.length > 1){ trace(ctx, partC); ctx.strokeStyle = '#c62828'; ctx.lineWidth = 5; ctx.setLineDash([8, 5]); ctx.stroke(); ctx.setLineDash([]); }
+          ctx.beginPath(); ctx.arc(qc.x, qc.y, 9, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#d4650a'; ctx.lineWidth = 3; ctx.stroke();
+        }
+      }
+    }
     /* « + » de la souris sur le tracé choisi (m110), au pied du segment survolé ; curseur « copie » */
     var pl = plusSurvol(); S.plus = pl; cv.style.cursor = pl ? 'copy' : '';
     if (pl){
@@ -5275,7 +5377,7 @@ function editeur(racine, opts){
      l'objet l'occupe (decalPoignee), 0 sinon. Pendant le geste, appui compris, c'est celui du départ (gardé dans la cible) : la poignée
      reste sous le doigt, même si l'étiquette ou une bulle se replace pendant que l'objet tourne. */
   function disque(){
-    if (S.outil.k !== 'main' || !S.sel || S.accroches || S.relier || S.aligner || S.placer || S.cotes || S.reunir) return null;
+    if (S.outil.k !== 'main' || !S.sel || S.accroches || S.relier || S.aligner || S.placer || S.cotes || S.reunir || S.couper) return null;
     var e = el(S.sel.id); if (!e || e.k !== 'pt' || !pivotant(e.t)) return null;
     var c = S.vue.ecran(e.x, e.y), z = zonePt(e.id), r = (z ? z.r : 12) + 22, t = angleSymbole(e.t, e.p.a, S.doc.rot || 0);
     var g = S.geste, dec = g && g.cible && g.cible.k === 'tourner' && g.cible.id === e.id ? g.cible.dec || 0 : decalPoignee(e.id, c, r, t);
@@ -5754,8 +5856,12 @@ function editeur(racine, opts){
     fermerBullePoint();
     var h;
     if (c.k === 'sommet'){
-      var motif = e.v.length <= 2 ? 'Un tracé garde au moins deux points.' : pointPorteur(S.doc, e, c.i) ? 'Un autre tracé est raccordé à ce point : « Détacher » l\'en sépare.' : '';
-      h = boutonMenu('retirer', 'Retirer le point', motif) + (e.v[c.i].a ? boutonMenu('detacher', 'Détacher') : '') + boutonMenu('ajouter', 'Ajouter un point');
+      /* m190 (S40, S43) : bout de coupe, « Retirer le point » grisé (motif du point de coupe) et « Rejoindre » au lieu de « Détacher » ;
+         sommet intermédiaire d'un tuyau, « Couper ici », grisé avec le motif du refus */
+      var bc = boutDeCoupe(S.doc, e, c.i), ici = e.t === 'tr' && c.i > 0 && c.i < e.v.length - 1 ? couperTrace(copie(S.doc), e.id, {som: c.i, cote: 0}) : null;
+      var motif = bc ? MSG_PC : e.v.length <= 2 ? 'Un tracé garde au moins deux points.' : pointPorteur(S.doc, e, c.i) ? 'Un autre tracé est raccordé à ce point : « Détacher » l\'en sépare.' : '';
+      h = boutonMenu('retirer', 'Retirer le point', motif) + (bc ? boutonMenu('rejoindre', 'Rejoindre') : e.v[c.i].a ? boutonMenu('detacher', 'Détacher') : '')
+        + (ici ? boutonMenu('couper', 'Couper ici', ici.ok ? '' : ici.msg) : '') + boutonMenu('ajouter', 'Ajouter un point');
     } else h = boutonMenu('ajouter', 'Ajouter un point');
     S.menu = {k: c.k, id: e.id, i: c.i};
     menuEl.innerHTML = h; menuEl.hidden = false;
@@ -5798,6 +5904,8 @@ function editeur(racine, opts){
        « Détacher » et « Ajouter un point » choisissent le point concerné, « Retirer le point » n'en laisse aucun */
     if (b.dataset.m === 'retirer' && e.v.length > 2){ S.sel.sommet = m.i; retirerSommet(e); }
     else if (b.dataset.m === 'detacher' && e.v[m.i].a){ S.sel.sommet = m.i; detacherSommet(e); }
+    else if (b.dataset.m === 'rejoindre'){ var bm = boutDeCoupe(S.doc, e, m.i); if (bm) rejoindreCoupe(bm.x, e.id); }
+    else if (b.dataset.m === 'couper') couperIci(e, m.i);
     else if (b.dataset.m === 'ajouter') ajouterSommet(e, m.k === 'milieu' ? m.i : m.i < e.v.length - 1 ? m.i + 1 : m.i);
   });
   /* un appui hors du menu et hors du plan (barres, fiche, boutons) ferme le menu ; un appui sur le plan est traité par le plan (pointerdown) ;
@@ -5917,7 +6025,7 @@ function editeur(racine, opts){
      passerait au suivant ; ni sur un escalier, ni pendant les cotes, l'alignement ou le placement, ni avec le menu de poignée ou la palette
      d'accrochage ouverts (m114 : un clic sur le plan ne ferait que la fermer) */
   function plusSous(e, P, x, y){
-    if (e.t === 'esc' || S.menu || S.accroches || S.cotes || S.aligner || S.placer || S.reunir) return null;
+    if (e.t === 'esc' || S.menu || S.accroches || S.cotes || S.aligner || S.placer || S.reunir || S.couper) return null;
     var s = segmentProche(P, x, y); if (!s || s.q.d > 10 || s.q.t <= 0 || s.q.t >= 1) return null;
     var z = toucher(x, y); if (!z || z.type !== 'ln' || z.id !== e.id) return null;
     if (S.panneau === 'fiche' && tracesSous(x, y).length > 1) return null;
@@ -5965,8 +6073,8 @@ function editeur(racine, opts){
     if (c.k === 'sommet'){
       var v = e.v[c.i], o = v.a && el(v.a);
       /* point intermédiaire posé sur un raccord où arrive un autre tracé (branchement sur le collecteur) : le raccord se déplace et les tracés
-         raccordés suivent ; « Détacher » sépare le point */
-      if (o && o.t === 'jonction' && c.i > 0 && c.i < e.v.length - 1 && S.doc.el.some(function(l){ return l.k === 'ln' && l.id !== e.id && l.v.some(function(w){ return w.a === o.id; }); })){
+         raccordés suivent ; « Détacher » sépare le point. De même au bout d'une partie de tuyau coupé (m190, S43) : le point de coupe suit */
+      if (o && ((o.t === 'jonction' && c.i > 0 && c.i < e.v.length - 1 && S.doc.el.some(function(l){ return l.k === 'ln' && l.id !== e.id && l.v.some(function(w){ return w.a === o.id; }); })) || boutDeCoupe(S.doc, e, c.i))){
         S.sel = {id: e.id, sommet: c.i}; g.cible = {k: 'objet', id: o.id}; g.o0 = {x: o.x, y: o.y}; return;
       }
       if (v.a){ if (o){ v.x = o.x; v.y = o.y; } g.quitte = v.a; v.a = null; }
@@ -6131,6 +6239,8 @@ function editeur(racine, opts){
   /* « Retirer ce point » (ou touche Suppr) : le point aligné qui porte un branchement reste, sans pas d'annulation, en le disant
      (pointPorteur) ; un autre point retiré quitte son raccord (quitterRaccord) */
   function retirerSommet(e){
+    /* bout de coupe (m190, S43) : refusé, « Rejoindre » réunit les parties */
+    if (boutDeCoupe(S.doc, e, S.sel.sommet)){ toast(MSG_PC, 4000); return; }
     if (pointPorteur(S.doc, e, S.sel.sommet)){ toast('Point gardé : un autre tracé y est raccordé. « Détacher » l\'en sépare.', 4000); return; }
     instantane();
     var i = S.sel.sommet, v = e.v[i], jq = v && v.a ? v.a : null;
@@ -6231,6 +6341,8 @@ function editeur(racine, opts){
     }
     /* mode « Réunir » (m135 ; D7) : le toucher choisit ou retire un appareil ; rien d'autre */
     if (S.reunir){ tapReunir(x, y, double); return; }
+    /* mode « Couper » (m190 ; S38) : le toucher choisit le point de coupe ; rien d'autre */
+    if (S.couper){ tapCouper(x, y); return; }
     if (o.k === 'main'){
       var z = toucher(x, y);
       if (!z){ if (S.sel){ S.sel = null; majPanneau(); redessiner(); } return; }
@@ -6900,7 +7012,7 @@ function editeur(racine, opts){
     if (depEsc && S.brouillon && S.brouillon.pts.length) return;
     if (!refsCotes().length){ toast('Aucune ligne de référence affichée : ni façade, ni limite de parcelle, ni complément.', 4000); return; }
     quitterSaisie();
-    S.aligner = null; S.relier = null; S.placer = null; S.apercu = null; S.reunir = null;
+    S.aligner = null; S.relier = null; S.placer = null; S.apercu = null; finReunir(); S.couper = null;
     /* pose : le modèle de l'outil (destination, m127 ; D10), pour « Poser », l'aperçu et les aides */
     S.cotes = {etape: 'cote', pour: depEsc ? {esc: true} : id ? {id: id, t: o.t, mesure: !!mesure} : o.modele ? {t: o.t, modele: o.modele} : {t: o.t}, cands: null, k: 0, w0: null, ref: null, c: null, essai: null, refus: 0, t0: Date.now()};
     if (S.sel || S.panneau){ S.sel = null; S.panneau = null; majPanneau(); }
@@ -7497,7 +7609,7 @@ function editeur(racine, opts){
     fermerMenu();
     if (S.brouillon && S.brouillon.pts.length >= 2) terminerTrace(); else S.brouillon = null;
     /* l'outil est gardé tel quel : pour une destination, avec son modèle (o.modele, m127 ; D10), que les deux poses copient */
-    S.outil = o; S.aligner = null; S.relier = null; S.apercu = null; S.placer = null; S.reunir = null;
+    S.outil = o; S.aligner = null; S.relier = null; S.apercu = null; S.placer = null; finReunir(); S.couper = null;
     /* un autre outil met fin à la pose par cotes (m101), panneau « Cotes » compris */
     if (S.cotes){ S.cotes = null; if (S.panneau === 'cotes'){ S.panneau = null; majPanneau(); } }
     R.querySelectorAll('.vc-o').forEach(function(b){ var on = o.k === 'main' ? b.dataset.outil === 'main' : b.dataset.pal === o.pal; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -7574,23 +7686,176 @@ function editeur(racine, opts){
     var t = texteCommun(e);
     return g ? t.replace(/\n/g, ' — ') : t;
   }
-  /* mode « Réunir » (sur le modèle de S.placer) : S.reunir = {porteur, ids : appareils choisis, modif : « Modifier le groupe », dernier :
-     objet du dernier toucher}. Rien n'est écrit avant « Terminé » ; « Annuler », un autre outil, Échap, « Annuler » ou « Rétablir » de la
-     barre, un panneau qui s'ouvre, l'ouverture d'un croquis ou la disparition du porteur le ferment sans rien écrire. Zoom et
-     déplacement du plan restent permis.
-     À la création (m153 ; réponse e4 du 16 nov. 2026, choix b ; D21 de la conception v1.7.2), ids reçoit les voisins du porteur
-     (voisinsEtiquette : à 3 m au plus, au même niveau), déjà choisis : un toast de 4 s le dit, un toucher en retire un. « Modifier le
-     groupe » reprend le groupe tel qu'il est, sans toast */
-  function entrerReunir(id, ids, modif){
+  /* mode « Couper » (m190 ; S37 à S41, sur le modèle de Réunir) : S.couper = {id, etape, som ou seg, j, pt, t0, eclaire}. Étape « toucher » :
+     le toucher sur le tuyau choisit le point (tapCouper) ; étape « choix » : « À supprimer côté … », « Couper seulement », « Annuler » ; un
+     nouveau toucher déplace le repère. Rien n'est écrit avant le choix, puis un seul pas d'annulation (S26). « Annuler », Échap, « Annuler »
+     et « Rétablir » de la barre, un autre outil, un panneau qui s'ouvre, l'ouverture d'un croquis ou la disparition du tuyau le ferment
+     sans rien écrire */
+  var MSG_PC = 'Point de coupe : « Rejoindre » réunit les deux parties.';
+  var MSG_PRJ = 'Une partie de tuyau coupé ne passe pas en « Projet » : tracez le tuyau projeté depuis le point de coupe.';
+  /* champs d'une partie recopiés sur les autres parties de sa chaîne (S45) ; le drain l'est avec le réseau (puces « Drain ») */
+  var CHAINE = ['res', 'meth', 'sens', 'diam', 'mat', 'pose', 'obs'];
+  function entrerCouper(id){
     if (!el(id)) return;
     fermerPanneau(); choisirOutil({k: 'main'});
-    S.reunir = {porteur: id, ids: (ids || []).slice(), modif: !!modif, dernier: null};
+    S.couper = {id: id, etape: 'toucher', som: null, seg: null, j: 0, pt: null, t0: 0, eclaire: 0};
     majAide(); redessiner();
-    var n = S.reunir.ids.length;
-    if (!modif && n) toast(n > 1 ? n + ' appareils à moins de 3 m, au même niveau : déjà choisis. Touchez-en un pour le retirer.'
-      : '1 appareil à moins de 3 m, au même niveau : déjà choisi. Touchez-le pour le retirer.', 4000);
   }
-  function fermerReunir(){ if (!S.reunir) return false; S.reunir = null; majAide(); redessiner(); return true; }
+  function fermerCouper(){ if (!S.couper) return false; S.couper = null; majAide(); redessiner(); return true; }
+  /* « Annuler » de la barre : rien n'est écrit, la fiche du tuyau se rouvre */
+  function quitterCouper(){ var id = S.couper && S.couper.id; fermerCouper(); if (id && el(id)) selectionner(id); }
+  /* toucher (S38) : un sommet du tuyau à 18 px au plus (le plus proche) ; sinon une intersection ou un milieu de la palette d'accrochage
+     qui tombe sur le tuyau à 1 cm près, montré par le repère ; sinon le pied sur le tuyau, à la distance où un toucher le choisirait. Le
+     point est essayé sur une copie : un refus (extrémité, ouvrage projet ou à supprimer, passage double) fait le message du moteur et
+     l'étape reste */
+  function tapCouper(x, y){
+    var C = S.couper, l = el(C.id); if (!l || l.k !== 'ln'){ fermerCouper(); return; }
+    var W = lignePts(l, idx()), P = W.map(function(q){ return S.vue.ecran(q.x, q.y); }), o = null, k = -1, dk = 0, i;
+    for (i = 0; i < P.length; i++){ var di = Math.hypot(x - P[i].x, y - P[i].y); if (di <= 18 && (k < 0 || di < dk)){ k = i; dk = di; } }
+    if (k >= 0) o = {som: k, cote: 0};
+    else {
+      var a = accrochesNouvelles(S.vue.monde(x, y), null, l.id, false), sa = a && (a.type === 'inter' || a.type === 'milieu') ? segmentProche(W, a.x, a.y) : null;
+      if (sa && sa.q.d <= .01){ montrerAide(a); o = {seg: {x: a.x, y: a.y}, cote: 0}; }
+      else {
+        var z = S.zones.filter(function(zz){ return zz.type === 'ln' && zz.id === l.id; })[0], sp = segmentProche(P, x, y);
+        if (sp && sp.q.d <= (z ? Math.max(11, z.larg / 2 + 7) : 11)) o = {seg: S.vue.monde(sp.q.x, sp.q.y), cote: 0};
+      }
+    }
+    if (!o){ toast('Touchez le tuyau lui-même.'); return; }
+    var r = couperTrace(copie(S.doc), l.id, o);
+    if (!r.ok){ toast(r.msg, 3500); return; }
+    C.etape = 'choix'; C.som = o.som != null ? o.som : null; C.seg = o.seg || null; C.j = o.seg ? segmentProche(W, o.seg.x, o.seg.y).j : o.som;
+    C.pt = {x: r.raccord.x, y: r.raccord.y}; C.t0 = Date.now(); C.eclaire = 0;
+    majAide(); redessiner();
+  }
+  /* « À supprimer côté … » (c = 1 : côté du premier sommet ; 2 : du dernier) ou « Couper seulement » (c = 0), muets 0,5 s après le toucher
+     (S39, contre le double toucher) ; un pas d'annulation (S26) ; après un retrait, l'outil Projet part du point de coupe (S41), sinon la
+     partie gardée reste choisie */
+  function executerCoupe(c){
+    var C = S.couper; if (!C || C.etape !== 'choix' || Date.now() - C.t0 < 500) return;
+    var av = etatCourant(), r = couperTrace(S.doc, C.id, C.som != null ? {som: C.som, cote: c} : {seg: C.seg, cote: c});
+    if (!r.ok){ toast(r.msg, 3500); return; }
+    S.couper = null; instantane(av); changement();
+    var X = r.raccord;
+    if (c){
+      choisirOutil({k: 'ln', id: 'trPrj', pal: 'tr'});
+      ajouterPointTrace({type: 'obj', id: X.id, x: X.x, y: X.y}); if (S.brouillon) S.brouillon.coupe = X.id;
+      majAide(); redessiner();
+    } else selectionner(r.garde.id);
+    toast(r.longueurs ? 'Tuyau coupé : longueurs à vérifier' : 'Tuyau coupé', r.longueurs ? 4000 : 2600);
+  }
+  /* « Couper ici » (S40), dans la fiche du sommet et le menu de sa poignée : l'étape « choix » s'ouvre aussitôt sur le sommet i */
+  function couperIci(e, i){
+    if (!e || e.k !== 'ln' || e.t !== 'tr' || !(i > 0 && i < e.v.length - 1)) return;
+    var r = couperTrace(copie(S.doc), e.id, {som: i, cote: 0});
+    if (!r.ok){ toast(r.msg, 3500); return; }
+    entrerCouper(e.id); var C = S.couper; if (!C) return;
+    C.etape = 'choix'; C.som = i; C.j = i; C.pt = {x: r.raccord.x, y: r.raccord.y}; C.t0 = Date.now();
+    majAide(); redessiner();
+  }
+  /* « Rejoindre » (S42 ; 17 a) au point de coupe xId (part : la partie d'où il est demandé) : essayé sur une copie ; une anomalie du dossier
+     placée sur la partie qui disparaîtrait le refuse (rejoindreTrace ne voit pas le dossier) ; statuts différents : demande ; un pas
+     d'annulation, la partie gardée choisie */
+  function rejoindreCoupe(xId, part){
+    var r = rejoindreTrace(copie(S.doc), xId, {part: part, gardes: gardesJ()});
+    if (!r.ok){ toast(r.msg, 4000); return; }
+    if ((S.liste || []).some(function(a){ return a.dossier && a.objId === r.retire; })){ toast('Une anomalie du dossier est placée sur l\'autre partie : retirez-la du plan, puis « Rejoindre ».', 4000); return; }
+    var A = el(r.trace.id), B = el(r.retire), st = function(l){ return (l && l.p && l.p.st) || 'existant'; };
+    function faire(){
+      var av = etatCourant(), q = rejoindreTrace(S.doc, xId, {part: part, gardes: gardesJ()});
+      if (!q.ok){ toast(q.msg, 4000); return; }
+      instantane(av); changement(); selectionner(q.trace.id); toast('Tuyau rejoint');
+    }
+    if (st(A) !== st(B)) demander('Rejoindre le tuyau', '', function(){ faire(); }, {confirmer: true, texte: 'Les deux parties n\'ont pas le même statut : le tuyau rejoint prend celui de la partie gardée.', ok: 'Rejoindre'});
+    else faire();
+  }
+  /* « Rejoindre » de la fiche : point de coupe ou raccord, sinon le bout de coupe de la partie */
+  function rejoindreDepuis(e){
+    if (e.k === 'pt'){ rejoindreCoupe(e.id, null); return; }
+    var bs = e.t === 'tr' ? boutsCoupe(e) : [];
+    if (bs.length === 1) rejoindreCoupe(bs[0].x, e.id);
+    else if (bs.length > 1) toast('Cette partie tient deux points de coupe : touchez le point à rejoindre.', 4000);
+  }
+  /* barre du mode (S39) : nom de chaque bout (libDe de son objet, ou « extrémité libre ») ; deux noms égaux : « (amont) » et « (aval) » si
+     le sens de l'eau au point est connu (sensEau ; au sommet, le même des deux côtés), sinon « (début) » et « (fin) » */
+  function aideCouper(){
+    var C = S.couper, l = el(C.id), stop = '<button type="button" class="vc-b vc-bt" data-a="couperStop">' + ico('fermer', 18) + 'Annuler</button>';
+    if (C.etape !== 'choix' || !l) return '<span><strong>Touchez le tuyau à l\'endroit de la coupe</strong></span>' + stop;
+    var nom = function(v){ var ob = v && v.a ? el(v.a) : null; return ob && ob.k === 'pt' ? libDe(ob) : 'extrémité libre'; }, n1 = nom(l.v[0]), n2 = nom(l.v[l.v.length - 1]);
+    if (n1 === n2){
+      var s = C.som == null ? sensEau(l, C.j - 1, C.j) : sensEau(l, C.som - 1, C.som), s2 = C.som == null ? s : sensEau(l, C.som, C.som + 1);
+      if (s !== s2) s = 0;
+      n1 += s > 0 ? ' (amont)' : s < 0 ? ' (aval)' : ' (début)'; n2 += s > 0 ? ' (aval)' : s < 0 ? ' (amont)' : ' (fin)';
+    }
+    var cote = function(c, n){ return '<button type="button" class="vc-b vc-bt" data-a="couperCote" data-c="' + c + '">À supprimer côté ' + esc(n) + '</button>'; };
+    return '<span><strong>Couper ici</strong> : choisissez la partie « À supprimer », ou coupez seulement.</span>' + cote(1, n1) + cote(2, n2)
+      + '<button type="button" class="vc-b vc-bt" data-a="couperSeul">' + ico('ciseaux', 18) + 'Couper seulement</button>' + stop;
+  }
+  /* barre du tuyau projeté tracé depuis le point de coupe (S41) : pas de « Point » sur le premier (le point de coupe) ; « Abandonner » quitte
+     l'outil et garde la coupe */
+  function aideCoupeProjet(){
+    var n = S.brouillon.pts.length;
+    return '<span><strong>Tracez le tuyau projeté jusqu\'au regard</strong></span>'
+      + (n >= 2 ? '<button type="button" class="vc-b vc-bt" data-a="retirerPoint">' + ico('annuler', 18) + 'Point</button>' : '')
+      + '<button type="button" class="vc-b vc-bt" data-a="coupeAbandon">' + ico('fermer', 18) + 'Abandonner</button>'
+      + (n >= 2 ? '<button type="button" class="vc-b vc-bt vc-prim" data-a="terminerTrace">' + ico('valider', 18) + 'Terminer</button>' : '');
+  }
+  /* mode « Réunir » (sur le modèle de S.placer) : S.reunir = {porteur, ids : appareils choisis, modif : « Modifier le groupe », dernier :
+     objet du dernier toucher, toast : numéro (nToast) du message d'entrée, 0 sans message}. Rien n'est écrit avant « Terminé » ;
+     « Annuler », un autre outil, Échap, « Annuler » ou « Rétablir » de la barre, un panneau qui s'ouvre, l'ouverture d'un croquis ou la
+     disparition du porteur le ferment sans rien écrire, tous par finReunir. Zoom et déplacement du plan restent permis.
+     À la création (m153 ; réponse e4 du 16 nov. 2026, choix b ; D21 de la conception v1.7.2), ids reçoit les voisins du porteur
+     (voisinsEtiquette : à 3 m au plus, au même niveau), déjà choisis : un toast de 4 s le dit, un toucher en retire un ; ce message
+     s'efface à la fin du mode (m195). « Modifier le groupe » reprend le groupe tel qu'il est, sans toast. À l'entrée, par l'un ou
+     l'autre bouton, la vue se cadre sur le porteur et les appareils choisis si l'un d'eux n'est pas entier à l'écran (cadrerReunir, m195) */
+  function entrerReunir(id, ids, modif){
+    if (!el(id)) return;
+    /* rectangle de la fiche du porteur, ouverte (ses boutons mènent ici) : « Terminé » et « Annuler » la rouvriront (cadrerReunir) */
+    var rf = S.panneau && !pan.hidden ? pan.getBoundingClientRect() : null;
+    fermerPanneau(); choisirOutil({k: 'main'});
+    S.reunir = {porteur: id, ids: (ids || []).slice(), modif: !!modif, dernier: null, toast: 0};
+    majAide(); cadrerReunir(rf); redessiner();
+    var n = S.reunir.ids.length;
+    if (!modif && n){ toast(n > 1 ? n + ' appareils à moins de 3 m, au même niveau : déjà choisis. Touchez-en un pour le retirer.'
+      : '1 appareil à moins de 3 m, au même niveau : déjà choisi. Touchez-le pour le retirer.', 4000); S.reunir.toast = nToast; }
+  }
+  /* cadrage à l'entrée (m195 ; réponse 6 b du 8 déc. 2026) : si le porteur ou un appareil choisi n'est pas entier (symbole et halo,
+     rayon + 10,5 px) sur le canevas, son disque hors de chacun des couvrants (barres, bandeau, panneau ouvert), la vue se cadre sur eux
+     dans la partie libre (zoneDegagee), sans tourner ni s'animer : boîte prise dans le repère du plan (versPlan, comme emprisePlan) ;
+     même échelle si elle y tient avec la marge de 40 px d'ajusterBoite, sinon réduite juste assez ; jamais agrandie. rf : rectangle de
+     la fiche du porteur à l'entrée ; à la même échelle, la boîte est poussée vers la gauche (vers le haut, fiche en bas) sans sortir de
+     la marge, pour garder le porteur en deçà de la limite de rendreVisible (bord de la fiche - 70 px) : la fiche rouverte par « Terminé »
+     ou « Annuler » ne fait pas glisser la vue, sauf faute de place. Comme un déplacement du plan à la main : vue enregistrée
+     (enregistrerVue), aucun pas d'annulation, rien d'autre d'écrit. Partie libre de 80 px ou moins dans un sens : rien */
+  function cadrerReunir(rf){
+    var zo = zoneDegagee(), k = S.vue.s * E() / 1000, rot = S.vue.rot || 0, b = [Infinity, Infinity, -Infinity, -Infinity], cs = couvrants().filter(Boolean);
+    var os = [S.reunir.porteur].concat(S.reunir.ids).map(el).filter(function(o){ return o && o.k === 'pt'; });
+    if (zo.w <= 80 || zo.h <= 80 || os.every(function(o){
+      var c = S.vue.ecran(o.x, o.y), rs = rayonSymbole(o.t), r = rs * Math.max(k, (o.t === 'jonction' ? 4 : 8.5) / rs) + 10.5;
+      return c.x - r >= 0 && c.x + r <= S.vue.w && c.y - r >= 0 && c.y + r <= S.vue.h && !cs.some(function(q){
+        var dx = Math.max(q.l - c.x, 0, c.x - q.r), dy = Math.max(q.t - c.y, 0, c.y - q.b); return dx * dx + dy * dy < r * r;
+      });
+    })) return;
+    os.forEach(function(o){
+      var q = versPlan(o.x, o.y, rot), m = rayonSymbole(o.t) * E() / 1000;
+      b = [Math.min(b[0], q.x - m), Math.min(b[1], q.y - m), Math.max(b[2], q.x + m), Math.max(b[3], q.y + m)];
+    });
+    var v = new Vue(zo.w, zo.h); v.ajuster(b, 40); v.s = Math.min(v.s, S.vue.s);
+    if (rf && os[0] && os[0].id === S.reunir.porteur){
+      var r0 = R.getBoundingClientRect(), q = versPlan(os[0].x, os[0].y, rot), e = v.ecran(q.x, q.y);
+      if (rf.width < r0.width * .9) v.cx += Math.max(0, Math.min(zo.x + e.x - (rf.left - r0.left - 71), (zo.w - 80 - (b[2] - b[0]) * v.s) / 2)) / v.s;
+      else v.cy -= Math.max(0, Math.min(zo.y + e.y - (rf.top - r0.top - 71), (zo.h - 80 - (b[3] - b[1]) * v.s) / 2)) / v.s;
+    }
+    var c = depuisPlan(v.cx, v.cy, rot);
+    S.vue.cx = c.x; S.vue.cy = c.y; S.vue.s = v.s; recentrerVue(zo); enregistrerVue();
+  }
+  /* fin du mode, quel qu'en soit le chemin (m195 ; réponse 7 b du 8 déc. 2026) : S.reunir vidé ; le message d'entrée effacé s'il est
+     encore le dernier affiché (un message venu après lui, refus d'un toucher ou message de la sortie, reste) */
+  function finReunir(){
+    var Rn = S.reunir; S.reunir = null;
+    if (Rn && Rn.toast && Rn.toast === nToast){ clearTimeout(tToast); R.querySelector('.vc-toast').classList.remove('on'); }
+  }
+  function fermerReunir(){ if (!S.reunir) return false; finReunir(); majAide(); redessiner(); return true; }
   /* « Annuler » du bandeau : rien n'est écrit, la fiche du porteur se rouvre */
   function quitterReunir(){ var id = S.reunir && S.reunir.porteur; fermerReunir(); if (id && el(id)) selectionner(id); }
   /* appareil absent du plan affiché (hors de an.objs) : « Projet » sur l'état des lieux, « À supprimer » sur l'avant-projet */
@@ -7632,7 +7897,7 @@ function editeur(racine, opts){
      Étiquettes du porteur et des membres retirés replacées (sauf à la main ou masquées) ; fiche du porteur */
   function terminerReunir(){
     var Rn = S.reunir; if (!Rn) return;
-    S.reunir = null; majAide();
+    finReunir(); majAide();
     var P = el(Rn.porteur); if (!P){ redessiner(); return; }
     var ids = Rn.ids.filter(function(id){ var o = el(id); return !!o && o.id !== P.id && !refusReunir(o, P); });
     if (!ids.length && !Rn.modif){ selectionner(P.id); return; }
@@ -7716,6 +7981,9 @@ function editeur(racine, opts){
       h = '<span><strong>Touchez les appareils à réunir</strong>' + (Pr ? ' avec ' + esc(avecLib(Pr)) : '') + ' · ' + nr + ' choisi' + (nr > 1 ? 's' : '') + '</span>'
         + '<button type="button" class="vc-b vc-bt vc-prim" data-a="reunirFin">' + ico('valider', 18) + 'Terminé</button><button type="button" class="vc-b vc-bt" data-a="reunirStop">' + ico('fermer', 18) + 'Annuler</button>';
     }
+    /* mode « Couper » et tuyau projeté depuis le point de coupe (m190 ; S39, S41) */
+    else if (S.couper) h = aideCouper();
+    else if (o.k === 'ln' && S.brouillon && S.brouillon.coupe) h = aideCoupeProjet();
     else if (S.cotes) h = aideCotes();
     else if (o.k === 'ln' && OUTILS_LN[o.id].relier){
       h = '<span><strong>Relier deux objets</strong> : ' + (S.relier ? 'touchez l\'objet d\'arrivée (regard, boîte, tracé…).' : 'touchez l\'objet de départ puis celui d\'arrivée, ou glissez de l\'un à l\'autre.') + (aideOn('coude') ? ' Le tronçon est tracé d\'équerre avec le bâti.' : '') + '</span>'
@@ -7755,7 +8023,11 @@ function editeur(racine, opts){
       }).join('')
       + '<button type="button" class="vc-b vc-bt" data-a="ouEstTout">' + ico('ajuster', 18) + 'Tout le plan</button>' + fermer;
   }
-  aide.addEventListener('click', function(ev){ var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a; if (a === 'terminerTrace') terminerTrace(); else if (a === 'annulerTrace') abandonnerTrace(); else if (a === 'retirerPoint') retirerPoint(); else if (a === 'alignerStop'){ S.aligner = null; majAide(); redessiner(); } else if (a === 'placerStop'){ S.placer = null; majAide(); } else if (a === 'relierStop'){ S.relier = null; majAide(); redessiner(); } else if (a === 'reunirFin') terminerReunir(); else if (a === 'reunirStop') quitterReunir(); else if (a === 'cotes') boutonCotes(); else if (a === 'cotesAutre') autreCoteCotes(); else if (a === 'cotesDeux') deuxPointsCotes(); else if (a === 'cotesStop') abandonnerCotes(); else if (a === 'ouEst' || a === 'ouEstTout' || a === 'ouEstFermer') clicOuEst(a, b); });
+  aide.addEventListener('click', function(ev){ var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a; if (a === 'terminerTrace') terminerTrace(); else if (a === 'annulerTrace') abandonnerTrace(); else if (a === 'retirerPoint') retirerPoint(); else if (a === 'alignerStop'){ S.aligner = null; majAide(); redessiner(); } else if (a === 'placerStop'){ S.placer = null; majAide(); } else if (a === 'relierStop'){ S.relier = null; majAide(); redessiner(); } else if (a === 'reunirFin') terminerReunir(); else if (a === 'reunirStop') quitterReunir(); else if (a === 'couperStop') quitterCouper(); else if (a === 'couperCote') executerCoupe(+b.dataset.c); else if (a === 'couperSeul') executerCoupe(0); else if (a === 'coupeAbandon'){ abandonnerTrace(); choisirOutil({k: 'main'}); } else if (a === 'cotes') boutonCotes(); else if (a === 'cotesAutre') autreCoteCotes(); else if (a === 'cotesDeux') deuxPointsCotes(); else if (a === 'cotesStop') abandonnerCotes(); else if (a === 'ouEst' || a === 'ouEstTout' || a === 'ouEstFermer') clicOuEst(a, b); });
+  /* « À supprimer côté … » (m190, S39) : sa partie éclairée tant qu'il est appuyé */
+  function eclairerCoupe(c){ if (S.couper && (S.couper.eclaire || 0) !== c){ S.couper.eclaire = c; redessiner(); } }
+  aide.addEventListener('pointerdown', function(ev){ var b = ev.target.closest && ev.target.closest('[data-a="couperCote"]'); if (b) eclairerCoupe(+b.dataset.c); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ aide.addEventListener(t, function(){ eclairerCoupe(0); }); });
   /* barre « Où est la parcelle … ? » (m182) : une pastille cadre le plan sur son endroit ; « Tout le plan » : tout le fond (m183 : même
      sur un croquis commencé ; sur un croquis vide, c'est la vue d'Ajuster), barre gardée */
   function clicOuEst(a, b){
@@ -7812,6 +8084,30 @@ function editeur(racine, opts){
     var r0 = R.getBoundingClientRect(), r = pan.getBoundingClientRect();
     var z = zoneLibre(S.vue.w, S.vue.h, {x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height});
     return z.x === 0 && z.y === 0 && z.w === S.vue.w && z.h === S.vue.h ? null : z;
+  }
+  /* couvrants du canevas (m195) : rectangles {l, t, r, b} (px du canevas) de la barre du haut, de la barre d'outils, de la barre de
+     navigation, de la bulle d'aide (bandeau d'un mode) et du panneau ouvert (S.panneau, comme zoneVue), dans cet ordre ; null si
+     masqué ou vide */
+  function couvrants(){
+    var r0 = R.getBoundingClientRect();
+    return ['.vc-barre', '.vc-outils', '.vc-nav', '.vc-aide', '.vc-panneau'].map(function(sel, i){
+      var e = R.querySelector(sel), r = e && !e.hidden && (i < 4 || S.panneau) ? e.getBoundingClientRect() : null;
+      return r && r.width && r.height ? {l: r.left - r0.left, t: r.top - r0.top, r: r.right - r0.left, b: r.bottom - r0.top} : null;
+    });
+  }
+  /* partie du canevas que ne cachent ni les barres (du haut, d'outils, de navigation), ni la bulle d'aide (bandeau d'un mode), ni un
+     panneau ouvert (zoneVue), lues sur leurs rectangles (couvrants ; m195) : {x, y, w, h} en px du canevas. Rectangle simple, pour le
+     cadrage : la barre de navigation compte comme une bande à droite, la bulle d'aide comme une bande en bas, la barre d'outils comme
+     une bande à gauche (en colonne) ou en bas (en rangée) */
+  function zoneDegagee(){
+    var cs = couvrants(), x0 = 0, y0 = 0, x1 = S.vue.w, y1 = S.vue.h, zp = zoneVue();
+    var b = cs[0], o = cs[1], n = cs[2], a = cs[3];
+    if (b) y0 = Math.max(y0, b.b);
+    if (o){ if (o.b - o.t > o.r - o.l) x0 = Math.max(x0, o.r); else y1 = Math.min(y1, o.t); }
+    if (n) x1 = Math.min(x1, n.l);
+    if (a) y1 = Math.min(y1, a.t);
+    if (zp){ x0 = Math.max(x0, zp.x); y0 = Math.max(y0, zp.y); x1 = Math.min(x1, zp.x + zp.w); y1 = Math.min(y1, zp.y + zp.h); }
+    return {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
   }
   /* vue recentrée sur la zone zo de zoneVue (m185) : ce que le centre du canevas montrait paraît au centre de la zone ; sans zone, rien */
   function recentrerVue(zo){ if (!zo) return; var q = recentrer(S.vue, zo); S.vue.cx = q.cx; S.vue.cy = q.cy; }
@@ -7902,8 +8198,9 @@ function editeur(racine, opts){
     ba.hidden = !(nb + na); ba.textContent = na + (nb ? ' · ' + nb : ''); ba.title = na + ' anomalie(s) retenue(s), ' + nb + ' point(s) à compléter';
     R.querySelector('[data-a="annuler"]').disabled = !S.undo.length; R.querySelector('[data-a="refaire"]').disabled = !S.redo.length;
   }
-  var tToast = null;
-  function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
+  /* nToast : numéro du dernier message (m195 : finReunir n'efface que le message d'entrée du mode « Réunir », s'il est le dernier) */
+  var tToast = null, nToast = 0;
+  function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); nToast++; tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
   /* dialogue de l'éditeur. m144 : o.cls, classe de plus ; o.sansAnnuler, sans bouton « Annuler » (le focus va sur o.autre) ; o.annulerFn,
      appelée quand il se ferme sans réponse (Échap, fond, fermerNiveau par d.vcFermer) ; rend le dialogue */
   function demander(titre, val, fn, o){
@@ -8050,13 +8347,18 @@ function editeur(racine, opts){
   });
   function supprimerSel(){
     if (!S.sel) return; var e = el(S.sel.id); if (!e) return;
+    /* bout de coupe (m190, S43) : refusé avant le test du nombre de sommets (une partie de deux sommets partirait entière) */
+    if (e.k === 'ln' && S.sel.sommet != null && boutDeCoupe(S.doc, e, S.sel.sommet)){ toast(MSG_PC, 4000); return; }
     if (e.k === 'ln' && S.sel.sommet != null && e.v.length > 2){ retirerSommet(e); return; }
     /* étiquette commune (m135 ; D7) : porteur supprimé, ses membres déliés dans le même pas (supprimerElement) et leurs étiquettes
        replacées ; membre supprimé, l'étiquette du porteur replacée (jamais à la main ni masquée) et, pour le dernier, son titre retiré */
     var P = e.k === 'pt' ? porteurEtiq(e, S.an) : null, g = e.k === 'pt' && !P ? groupeEtiquette(e, S.an) : null, mb = g && g.porteur === e.id ? g.objets.slice(1) : [];
+    /* tuyau coupé (m190, reprise ; S29) : les chaînes que la suppression défait, notées avant elle */
+    var ch = chainesTouchees(e);
     instantane();
     supprimerElement(S.doc, e.id, gardesJ()); S.sel = null; oublierTitre(P);
     if (P || mb.length){ analyse(); mb.forEach(replacerEtiq); replacerEtiq(P); }
+    rendreEtiquettes(ch);
     changement(); toast('Supprimé · « Annuler » le rétablit');
   }
   global.addEventListener('resize', redim);
@@ -8256,7 +8558,7 @@ function editeur(racine, opts){
         h += champ('Diamètre', chipsHtml('diam', DIAM.map(function(d){ return [d, 'Ø' + d]; }), e.p.diam) + saisie('diam', e.p.diam, {num: true, ph: 'autre diamètre (mm)', lab: 'Diamètre'}));
         h += champ('Matériau', chipsHtml('mat', MAT, e.p.mat));
         h += champ('Pose', chipsHtml('pose', [['enterre', 'Enterrée'], ['aerien', 'Aérienne'], ['encorbellement', 'En encorbellement']], e.p.pose));
-        h += champ('Longueur mesurée (m)', saisie('long', e.p.long, {num: true, ph: 'sur le plan : ' + frNum(Math.round(L * 10) / 10), lab: 'Longueur mesurée'}), 'prioritaire sur la longueur du plan');
+        h += champ('Longueur mesurée (m)', saisie('long', e.p.long, {num: true, ph: 'sur le plan : ' + frNum(Math.round(L * 10) / 10), lab: 'Longueur mesurée'}), 'prioritaire sur la longueur du plan' + (partiesCoupe(S.doc, e.id).length > 1 ? ' ; tuyau coupé : longueurs à vérifier' : ''));
         if (dr !== 'infiltration') h += champ('Sens d\'écoulement', chipsHtml('sens', [['0', 'Déduit'], ['1', 'Sens du tracé'], ['-1', 'Sens inverse']], String(e.p.sens || 0), {garder: true}), 'la flèche du plan montre le sens retenu');
         if (e.v.length === 3 && !e.v[1].a) h += champ('Coude', '<button type="button" class="vc-chip" data-a="inverserCoude">Inverser le coude</button>', 'le tronçon passe par l\'autre angle');
         h += champ('Observation', zone('obs', e.p.obs, {ph: 'note libre'}));
@@ -8264,7 +8566,9 @@ function editeur(racine, opts){
       if (S.sel.sommet != null && e.v[S.sel.sommet]){
         var v = e.v[S.sel.sommet];
         h += '<div class="vc-sommet"><strong>Point ' + (S.sel.sommet + 1) + ' sur ' + e.v.length + '</strong>' + (v.a ? ' · relié à ' + esc(libObj(el(v.a) || {t: ''})) : '')
-          + '<div class="vc-chips">' + (e.v.length > 2 ? '<button type="button" class="vc-chip" data-a="sommetSuppr">Retirer ce point</button>' : '') + (v.a ? '<button type="button" class="vc-chip" data-a="sommetDetacher">Détacher</button>' : '') + '</div></div>';
+          + '<div class="vc-chips">' + (e.v.length > 2 ? '<button type="button" class="vc-chip" data-a="sommetSuppr">Retirer ce point</button>' : '')
+          + (boutDeCoupe(S.doc, e, S.sel.sommet) ? '<button type="button" class="vc-chip" data-a="sommetRejoindre">Rejoindre</button>' : v.a ? '<button type="button" class="vc-chip" data-a="sommetDetacher">Détacher</button>' : '')
+          + (e.t === 'tr' && S.sel.sommet > 0 && S.sel.sommet < e.v.length - 1 ? '<button type="button" class="vc-chip" data-a="sommetCouper">Couper ici</button>' : '') + '</div></div>';
       }
     } else if (e.k === 'tx'){
       h += '<div class="vc-ftete">' + ico('texte', 34) + '<div><strong>Texte libre</strong></div></div>';
@@ -8284,8 +8588,44 @@ function editeur(racine, opts){
       if (e.k === 'pt' && sourceEU(e)) h += etiqCommuneHtml(e, gEt);
     }
     if ((e.k === 'pt' && T[e.t]) || (e.k === 'ln' && e.t === 'tr')) h += anomsObjet(e);
-    h += '<div class="vc-fact"><button type="button" class="vc-b vc-bt vc-danger" data-a="supprimer">' + ico('poubelle', 18) + 'Supprimer</button></div>';
+    h += '<div class="vc-fact">' + boutonsCoupe(e) + '<button type="button" class="vc-b vc-bt vc-danger" data-a="supprimer">' + ico('poubelle', 18) + 'Supprimer</button></div>';
     return h;
+  }
+  /* rangée d'actions (m190) : « Couper » pour un tronçon, drain compris (S36 ; 15 a) ; « Rejoindre » pour une partie qui tient un point de
+     coupe (S45), pour un point de coupe (une paire tenue : une paire pendante n'y compte pas, S10) et pour un raccord posé d'office entre
+     deux tronçons qui se rejoignent (S42 ; 17 a) */
+  function boutonsCoupe(e){
+    var b = function(a, n, lib){ return '<button type="button" class="vc-b vc-bt" data-a="' + a + '">' + ico(n, 18) + lib + '</button>'; };
+    if (e.k === 'ln') return e.t === 'tr' ? b('couper', 'ciseaux', 'Couper') + (boutsCoupe(e).length ? b('rejoindre', 'relier', 'Rejoindre') : '') : '';
+    if (e.k !== 'pt') return '';
+    var pr = pairesCoupe(e), I = pr.length ? idx() : null;
+    return pr.some(function(q){ return paireTenue(q, e, I); }) || (e.t === 'jonction' && jonctionAuto(e) && rejoindreTrace(copie(S.doc), e.id, {gardes: gardesJ()}).ok) ? b('rejoindre', 'relier', 'Rejoindre') : '';
+  }
+  /* bouts de coupe d'un tronçon : [{x, autre}] */
+  function boutsCoupe(e){
+    if (!e.v || e.v.length < 2) return [];
+    var I = idx(); return [0, e.v.length - 1].map(function(i){ return boutDeCoupe(S.doc, e, i, I); }).filter(Boolean);
+  }
+  /* m190, reprise (S29) : une seule étiquette par tuyau coupé, celle de la tête de sa chaîne ; la coupe masque celle de la partie neuve.
+     Une suppression (corbeille d'une partie ou du point de coupe, 16 c) qui défait une chaîne : chaque partie devenue seule, ou tête de ce
+     qui reste de la chaîne, dont l'étiquette est masquée, reprend l'état de celle du tuyau (sa tête d'avant) : affichée, elle est placée
+     comme celle d'un tuyau tracé (terminerTrace) ; masquée, elle le reste. Même pas d'annulation. Tête : la référence de S12 (pas 5), lue
+     hors mode comme partiesCoupe */
+  function teteDe(ps){
+    var dans = {}; ps.forEach(function(q){ dans[q.l.id] = q.l; });
+    var ids = Object.keys(dans).sort(), ext = ids.filter(function(id){ var c = dans[id].coupeDe; return !(typeof c === 'string' && Object.prototype.hasOwnProperty.call(dans, c)); });
+    return dans[(ext.length ? ext : ids)[0]];
+  }
+  /* chaînes de la partie e, ou des paires du point e : {ids, tete, vue} (vue : l'étiquette de la tête n'est pas masquée) */
+  function chainesTouchees(e){
+    var ch = e.k === 'ln' && e.t === 'tr' ? [partiesCoupe(S.doc, e.id)] : e.k === 'pt' ? pairesCoupe(e).map(function(q){ return partiesCoupe(S.doc, q[0]); }) : [];
+    return ch.filter(function(ps){ return ps.length > 1; }).map(function(ps){ var t = teteDe(ps); return {ids: ps.map(function(q){ return q.l.id; }), tete: t.id, vue: !(t.lab && t.lab.off)}; });
+  }
+  function rendreEtiquettes(ch){
+    var a = [];
+    ch.forEach(function(c){ if (c.vue) c.ids.forEach(function(id){ var l = el(id); if (l && id !== c.tete && l.lab && l.lab.off && a.indexOf(l) < 0 && teteDe(partiesCoupe(S.doc, id)) === l) a.push(l); }); });
+    if (!a.length) return;
+    analyse(); a.forEach(function(l){ l.lab = placerEtiquette(S.doc, S.an, l, E(), idx()); });
   }
   function numLib(a){ return a.num ? (INTEG ? 'A' : '') + a.num : ''; }
   function anomHtml(a, avecObjet){
@@ -8517,7 +8857,9 @@ function editeur(racine, opts){
     quitterSaisie(); panMajAttente = false;
     var n = S.panneau;
     /* mode « Réunir » (m135) : un panneau qui s'ouvre, ou son porteur disparu, le ferme sans rien écrire */
-    if (S.reunir && (n || !el(S.reunir.porteur))){ S.reunir = null; majAide(); redessiner(); }
+    if (S.reunir && (n || !el(S.reunir.porteur))){ finReunir(); majAide(); redessiner(); }
+    /* mode « Couper » (m190) : de même */
+    if (S.couper && (n || !el(S.couper.id))){ S.couper = null; majAide(); redessiner(); }
     if (n === 'fiche' && !(S.sel && el(S.sel.id))) n = S.panneau = null;
     /* objet existant (m102) supprimé, ou un choix fait pendant le mode (S.sel reste vide jusqu'à la fin) : fin du mode, rien n'est changé */
     if (S.cotes && S.cotes.pour.id && (S.sel || !el(S.cotes.pour.id))){ S.cotes = null; majAide(); redessiner(); }
@@ -8561,6 +8903,8 @@ function editeur(racine, opts){
       if (!b.dataset.multi && (k === 'sens' ? (parseInt(v, 10) || 0) === (e.p.sens || 0) : b.dataset.garder && vk === v)){ pucePressee = null; return; }
       /* titre d'une étiquette commune (m135 ; D7) : un code connu, sur la fiche du porteur seulement */
       if (k === 'etiqTitre' && (!aCle(TITRES_ETIQ, v) || !estPorteur(e))){ pucePressee = null; return; }
+      /* partie d'un tuyau coupé (m190, S45) : « Projet » refusé (l'état des lieux changerait) */
+      if (k === 'st' && v === 'projet' && e.k === 'ln' && e.t === 'tr' && partiesCoupe(S.doc, e.id).length > 1){ pucePressee = null; toast(MSG_PRJ, 4000); return; }
       instantane();
       if (b.dataset.multi){ var arr = (e.p[k] || []).slice(), i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); e.p[k] = arr; }
       else if (k === 'sens') e.p.sens = parseInt(v, 10) || 0;
@@ -8572,6 +8916,8 @@ function editeur(racine, opts){
       else if (k === 'etiqTitre'){ var pq = pucePressee, mq = pq && pq.el === b && Date.now() - pq.t < 2000 ? pq.on : e.p.etiqTitre === v; if (mq && e.p.etiqTitre === v) delete e.p.etiqTitre; else e.p.etiqTitre = v; }
       else if (b.dataset.garder) e.p[k] = v;
       else { var pp = pucePressee, montree = pp && pp.el === b && Date.now() - pp.t < 2000 ? pp.on : e.p[k] === v; e.p[k] = montree && e.p[k] === v ? '' : v; }
+      /* partie d'un tuyau coupé (m190, S45) : réseau, méthode, sens, diamètre, matériau et pose recopiés sur les autres parties */
+      if (e.k === 'ln' && e.t === 'tr' && CHAINE.indexOf(k) >= 0) propagerChaine(S.doc, e.id, [k]);
       pucePressee = null; apresProp(e); return;
     }
     /* « Autre… » du Niveau (m130 ; D7) : numéro de 1 à 99 (« 05 » vaut 5), toast sinon et rien ne change ; le même étage ne fait aucun pas
@@ -8628,6 +8974,8 @@ function editeur(racine, opts){
       instantane();
       if (!dv) delete e.p.drain;
       else { e.p.drain = dv; if (dv === 'infiltration') e.p.res = ''; else if (e.p.res !== 'EU' && e.p.res !== 'EP' && e.p.res !== 'UN') e.p.res = 'EP'; }
+      /* partie d'un tuyau coupé (m190, S45 ; 15 a) : drain et réseau recopiés sur les autres parties */
+      propagerChaine(S.doc, e.id, ['drain', 'res']);
       apresProp(e); return;
     }
     if (a === 'tailleTexte' && e){ var tt = parseFloat(b.dataset.v) || 2.5; if ((num(e.taille) || 2.5) === tt) return; instantane(); e.taille = tt; changement(); return; }
@@ -8650,6 +8998,12 @@ function editeur(racine, opts){
     if (a === 'inverserCoude' && e && e.v.length === 3 && !e.v[1].a){ instantane(); var I3 = idx(), A3 = vpos(e.v[0], I3), B3 = vpos(e.v[2], I3); e.v[1] = {x: A3.x + B3.x - e.v[1].x, y: A3.y + B3.y - e.v[1].y, a: null}; changement(); return; }
     if (a === 'sommetSuppr' && e && S.sel.sommet != null){ retirerSommet(e); return; }
     if (a === 'sommetDetacher' && e && S.sel.sommet != null){ detacherSommet(e); return; }
+    /* m190 (S36, S40, S42) : « Couper » (étape « toucher » ; tuyau « Projet » ou « À supprimer » : message du refus), « Couper ici »,
+       « Rejoindre » */
+    if (a === 'couper' && e && e.k === 'ln'){ var rCp = couperTrace(copie(S.doc), e.id, {cote: 0}); if (rCp.code !== 'point'){ toast(rCp.msg, 4000); return; } entrerCouper(e.id); return; }
+    if (a === 'sommetCouper' && e && S.sel.sommet != null){ couperIci(e, S.sel.sommet); return; }
+    if (a === 'sommetRejoindre' && e && S.sel.sommet != null){ var bRj = boutDeCoupe(S.doc, e, S.sel.sommet); if (bRj) rejoindreCoupe(bRj.x, e.id); return; }
+    if (a === 'rejoindre' && e){ rejoindreDepuis(e); return; }
     if (a === 'dec' || a === 'decNc'){
       var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cur = S.liste.filter(function(x){ return x.cle === cle; })[0];
       /* anomalie du dossier : la nature se règle sur l'enregistrement ; un retrait qui emporte des photos se confirme */
@@ -8860,7 +9214,10 @@ function editeur(racine, opts){
     if (a === 'propTxt' && e){
       /* nombres ; la distance à la limite de propriété ne peut pas être négative (0 : en limite) */
       var k = b.dataset.k; if (k === 'prof' || k === 'long' || k === 'diam' || k === 'limDist'){ v = String(v).trim(); if (v && (num(v) == null || k === 'limDist' && num(v) < 0)){ toast('Nombre attendu, par exemple 0,80'); b.value = e.p[k] || ''; if (k === 'limDist') etatPlacer(e, b.value); return; } }
-      if ((e.p[k] || '') === v) return; instantane(); e.p[k] = v; apresProp(e, {garderPanneau: true}); rafraichirFiche(e, k); majPanneauBientot(); return;
+      if ((e.p[k] || '') === v) return; instantane(); e.p[k] = v;
+      /* partie d'un tuyau coupé (m190, S45) : diamètre saisi et observation recopiés sur les autres parties */
+      if (e.k === 'ln' && e.t === 'tr' && CHAINE.indexOf(k) >= 0) propagerChaine(S.doc, e.id, [k]);
+      apresProp(e, {garderPanneau: true}); rafraichirFiche(e, k); majPanneauBientot(); return;
     }
     /* autre destination (m127 ; D3) : nom (40 caractères au plus) et abréviation (2 ou 3). Est refusé un nom vide, qui contient « puits »
        (ou « puit », la faute courante, comme mot [p]) une fois normalisé comme la clé (casse, accents, espaces), ou dont le PDF ne sait pas
@@ -10051,7 +10408,7 @@ function editeur(racine, opts){
     if (S.palette){ fermerPalette(); return true; }
     if (S.accroches){ fermerAccroches(); return true; }
     if (S.sel || S.panneau){ fermerPanneau(); return true; }
-    if (S.relier || S.aligner || S.placer || S.cotes || S.reunir){ S.relier = null; S.aligner = null; S.placer = null; S.cotes = null; S.reunir = null; majAide(); redessiner(); return true; }
+    if (S.relier || S.aligner || S.placer || S.cotes || S.reunir || S.couper){ S.relier = null; S.aligner = null; S.placer = null; S.cotes = null; finReunir(); S.couper = null; majAide(); redessiner(); return true; }
     if (S.brouillon){ annulerTrace(); return true; }
     return false;
   }
@@ -10062,7 +10419,7 @@ function editeur(racine, opts){
     if (o.aides) S.aides = Object.assign({}, AIDES_DEFAUT, o.aides);
     /* destinations ajoutées de la tablette (m128) : celles de l'hôte à chaque ouverture ; sans elles, celles déjà connues de l'éditeur */
     if (o.exutoires) S.exutoires = modelesDe(o.exutoires);
-    S.placer = null; S.cotes = null; S.reunir = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
+    S.placer = null; S.cotes = null; finReunir(); S.couper = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
     S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
     /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés ;
@@ -10388,7 +10745,10 @@ function pdfPlan(doc, fond, o){
      aussi (raccordsCaches) un raccord posé d'office qui ne relie plus deux tracés gardés (un tuyau gardé et un retiré, ou un piquage
      retiré sur le collecteur) et un raccord posé à la main dont tous les tracés sont retirés. Reste la bulle d'un ouvrage retiré, une
      bulle seule : sa description porte R 0 et objHors, vrai quand son emplacement est hors du cadre, même pour un tracé. L'état des
-     lieux ne change pas. */
+     lieux ne change pas. m198 (réponse 13 b du 8 déc.) : la bulle posée d'office d'un tronçon ou d'un collecteur dont l'ancre sort du
+     cadre, mais qui s'y voit sur 2 cm au moins, se pose sur ce morceau, comme son étiquette (leLongDuMorceau), sans toucher une autre
+     bulle ; sa description garde l'ancre (A) et le statut office, et porte le morceau (support) : le gel d'« Espacer » ne la fige pas,
+     le modèle la suit (appliquerEspacer). */
   var mode = o.mode || 'edl', J = global.jspdf.jsPDF, pdf = o.cible || new J({orientation: 'landscape', unit: 'mm', format: 'a4', compress: true});
   /* o.anomalies : anomalies du dossier (mode intégré), pour des numéros et des textes identiques à ceux du dossier */
   var ext = o.anomalies || null, oL = {telQuel: !!o.telQuel}, an = analyser(doc, mode), liste = anomaliesDoc(doc, an, ext, oL), idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
@@ -10484,6 +10844,22 @@ function pdfPlan(doc, fond, o){
   }
   /* ramener une boîte dans le cadre : dansCadrePage, sortie de pdfPlan pour l'aperçu (A15 ; m169) ; mêmes ordres */
   function dansCadre(cx, cy, w, h){ return dansCadrePage(F, reserve, cx, cy, w, h); }
+  /* place d'une boîte w × h le long du morceau visible mv du tracé e (morceauVisible) : d'un côté du trait, à 1,4 mm de lui, là où elle ne
+     touche ni un autre trait, ni une boîte d'obs ; à égalité, au milieu et du côté du centre du plan. {x, y} : son centre ; {px, py} :
+     le point du trait d'où elle part. Étiquette posée d'office d'un tracé dont l'ancre sort du cadre ; m198 (réponse 13 b du 8 déc.) :
+     aussi sa bulle posée d'office ; mêmes ordres pour l'étiquette */
+  function leLongDuMorceau(e, mv, w, h, obs){
+    var meil = null, sp = segsPapier();
+    [.5, .35, .65, .2, .8].forEach(function(f){ [1, -1].forEach(function(sd){
+      var px = mv.x0 + (mv.x1 - mv.x0) * f, py = mv.y0 + (mv.y1 - mv.y0) * f, nx = -mv.uy * sd, ny = mv.ux * sd, eT = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
+      var q = dansCadre(px + nx * (1.4 + eT), py + ny * (1.4 + eT), w, h), bx = [q.x - w / 2, q.y - h / 2, q.x + w / 2, q.y + h / 2];
+      var sc = Math.abs(f - .5) * .4 + ((F.x + F.w / 2 - px) * nx + (F.y + F.h / 2 - py) * ny < 0 ? .3 : 0);
+      sp.forEach(function(sg){ if (segBoite(sg, bx)) sc += sg[4] === e.id ? 2 : 3; });
+      obs.forEach(function(b){ if (bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1]) sc += 4; });
+      if (!meil || sc < meil.sc) meil = {sc: sc, x: q.x, y: q.y, px: px, py: py};
+    }); });
+    return meil;
+  }
   var titre = mode === 'avp' ? 'Plan d\'avant-projet' : 'Plan de l\'état des lieux';
   pdf.setProperties({title: pdfTxt(titre + (doc.numero ? ' ' + doc.numero : '')), creator: pdfTxt(VC.signature || 'Croquis de terrain')});
   pdf.setLineCap('round'); pdf.setLineJoin('round');
@@ -10554,12 +10930,12 @@ function pdfPlan(doc, fond, o){
   });
   /* complément du fond, escalier et tracé d'un type inconnu dessous, puis collecteurs, puis tronçons */
   /* m188 (S32) : comme à l'écran (S31) : morceaux par morceauxDe, dents sur le tracé virtuel (sommets d'avant la coupe), flèche d'une pièce
-     virtuelle émise avec la dernière partie émise, seuil sur la pièce entière ; tirets selon statutTirets */
+     virtuelle émise avec la dernière partie émise, seuil sur la pièce entière ; tirets selon le statut du tracé (m192, 18 b) */
   var tracesP = doc.el.filter(function(e){ return e.k === 'ln' && e.v.length >= 2 && montrer(e); }).sort(function(a, b2){ return rangTrace(a.t) - rangTrace(b2.t); });
   var derniereP = derniersMorceaux(tracesP, an, parLigne);
   tracesP.forEach(function(e){
     if (e.t === 'esc'){ escalierPdf(pdf, geoEscalier(e, idx), papier, m); return; }
-    var W = lignePts(e, idx).map(function(p){ return papier(p.x, p.y); }), st = e.p.st || 'existant', stT = statutTirets(e, an);
+    var W = lignePts(e, idx).map(function(p){ return papier(p.x, p.y); }), st = e.p.st || 'existant';
     var pc = e.t === 'tr' ? placeChaine(e, an) : null, Wv = pc ? lignePts(an.lignes[pc.ref], idx).map(function(p){ return papier(p.x, p.y); }) : W;
     var rg = pc ? rangsAvant(pc.ref, idx, an) : null;
     var morceaux = morceauxDe(e, an, parLigne).map(function(mc){ return {pts: W.slice(mc.i0, mc.i1 + 1), res: resMorceau(mc.q, an), p: mc.q, mc: mc}; });
@@ -10573,7 +10949,7 @@ function pdfPlan(doc, fond, o){
       if (mc.pts.length < 2) return;
       var res = neutre ? 'LIM' : st === 'projet' ? 'PRJ' : mc.res, c = (RES[res] || RES.INC).rgb;
       pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(larg);
-      pdf.setLineDashPattern(neutre ? [] : st === 'projet' ? [3, 1.8] : stT === 'presume' || res === 'INC' ? [1.6, 1.2] : [], 0);
+      pdf.setLineDashPattern(neutre ? [] : st === 'projet' ? [3, 1.8] : st === 'presume' || res === 'INC' ? [1.6, 1.2] : [], 0);
       polyPdf(pdf, mc.pts, 'S', false); pdf.setLineDashPattern([], 0);
       /* drain : les dents de cette pièce, de la couleur de son trait */
       if (dents){ pdf.setLineWidth(.3); dentsPiece(dents, plageDents(mc, pc)).forEach(function(q){ pdf.line(q[0].x, q[0].y, q[1].x, q[1].y); }); }
@@ -10610,20 +10986,10 @@ function pdfPlan(doc, fond, o){
     else if (labDedans && L && L.ecart){ /* place posée par « Espacer » : imprimée telle quelle (positions propres, m169) */ }
     else if (!libre && e.k === 'ln'){
       /* ancre et étiquette hors du cadre (collecteur de la rue) : le long du plus long morceau visible, d'un côté du trait, là où elle
-         ne touche ni un autre trait, ni un symbole, ni une étiquette déjà posée ; à égalité, au milieu et du côté du centre du plan */
+         ne touche ni un autre trait, ni un symbole, ni une étiquette déjà posée ; à égalité, au milieu et du côté du centre du plan
+         (leLongDuMorceau, m198) */
       var mv = morceauVisible(e);
-      if (mv){
-        var meil = null, sp = segsPapier(), sy = symbPapier();
-        [.5, .35, .65, .2, .8].forEach(function(f){ [1, -1].forEach(function(sd){
-          var px = mv.x0 + (mv.x1 - mv.x0) * f, py = mv.y0 + (mv.y1 - mv.y0) * f, nx = -mv.uy * sd, ny = mv.ux * sd, eT = Math.abs(nx) * bq.w / 2 + Math.abs(ny) * bq.h / 2;
-          var q = dansCadre(px + nx * (1.4 + eT), py + ny * (1.4 + eT), bq.w, bq.h), bx = [q.x - bq.w / 2, q.y - bq.h / 2, q.x + bq.w / 2, q.y + bq.h / 2];
-          var sc = Math.abs(f - .5) * .4 + ((F.x + F.w / 2 - px) * nx + (F.y + F.h / 2 - py) * ny < 0 ? .3 : 0);
-          sp.forEach(function(sg){ if (segBoite(sg, bx)) sc += sg[4] === e.id ? 2 : 3; });
-          sy.concat(imprimees).forEach(function(b){ if (bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1]) sc += 4; });
-          if (!meil || sc < meil.sc) meil = {sc: sc, x: q.x, y: q.y};
-        }); });
-        cx = meil.x; cy = meil.y;
-      }
+      if (mv){ var meil = leLongDuMorceau(e, mv, bq.w, bq.h, symbPapier().concat(imprimees)); cx = meil.x; cy = meil.y; }
     }
     if (o.marque){ var stM = libre || (L && L.main) ? 'main' : L && L.ecart ? 'ecart' : mv ? 'collecteur' : 'office';
       var mqE = {k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null};
@@ -10647,26 +11013,53 @@ function pdfPlan(doc, fond, o){
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
   /* bulles du plan (positions propres de l'avant-projet, m169) ; nBul (m186) : les bulles dont le cercle touche le cadre du dessin, pour
-     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet */
-  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0;
-  listeB.forEach(function(an2){
-    if (!an2.num || !an2.objId || !idx[an2.objId]) return;
+     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet. m198 : placesB, la place de chaque bulle (placeB), avant
+     la boucle ; autresB, les carrés des bulles qui ne sont pas dans le cas de m198 ; bullesP, ceux des bulles de ce cas déjà posées */
+  var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0, bullesP = [], autresB = [];
+  function carreBulle(x, y){ var r = TAILLE_BULLE; return [x - r - .3, y - r - .3, x + r + .3, y + r + .3]; }
+  /* place de la bulle de l'anomalie an2 : null sans bulle, sinon {ob, seule, A, cx, cy, R, bP, mv} ; mv (m198) : le morceau visible d'une
+     bulle qui se pose dessus dans la boucle (cx, cy : sa place d'avant m198, inutilisée) */
+  function placeB(an2){
+    if (!an2.num || !an2.objId || !idx[an2.objId]) return null;
     /* m186 (souhait 5 de la v1.7.0) : sur l'avant-projet, la bulle d'un objet que le plan ne dessine pas (« À supprimer », raccord caché)
        est une bulle seule : même liste, même numéro, même statut, R 0. Posée d'office, elle est centrée sur l'emplacement de l'objet,
        sans trait ; déplacée, un trait de rappel part de l'emplacement. Sur l'état des lieux, un objet non dessiné n'a pas de bulle */
-    var ob = idx[an2.objId], seule = !montrer(ob); if (seule && mode !== 'avp') return;
+    var ob = idx[an2.objId], seule = !montrer(ob); if (seule && mode !== 'avp') return null;
     var P0 = ancreBulle(ob, idx, an), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = seule ? 0 : ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
-    if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; } var dd = Math.hypot(cx - A.x, cy - A.y);
+    /* m198 (réponse 13 b du 8 déc.) : la bulle posée d'office (ni à la main ni par « Espacer » : bullePlan nul) d'un tronçon ou d'un
+       collecteur dont l'ancre sort du cadre, mais qui s'y voit sur 2 cm au moins (morceauVisible), se pose sur ce morceau. L'escalier
+       n'en est pas [p] */
+    var bP = bullePlan(doc, an2, mode), mv = null;
+    if (dansRC(A)){ var qb = dansCadre(cx, cy, 2 * r + .6, 2 * r + .6); cx = qb.x; cy = qb.y; }
+    else if (!seule && !bP && ob.k === 'ln' && ob.t !== 'esc') mv = morceauVisible(ob);
+    return {ob: ob, seule: seule, A: A, cx: cx, cy: cy, R: R, bP: bP, mv: mv};
+  }
+  var placesB = listeB.map(placeB);
+  placesB.forEach(function(q){ if (q && !q.mv) autresB.push(carreBulle(q.cx, q.cy)); });
+  listeB.forEach(function(an2, k){
+    var q = placesB[k]; if (!q) return;
+    var ob = q.ob, seule = q.seule, A = q.A, cx = q.cx, cy = q.cy, r = TAILLE_BULLE, R = q.R, bP = q.bP, Ap = A;
+    /* m198 : sur le morceau visible, comme l'étiquette (leLongDuMorceau), sans toucher non plus une autre bulle (autresB, posée avant ou
+       après elle ; bullesP) ; son trait de rappel part du trait (Ap) ; sa description garde l'ancre A et porte le morceau (support).
+       Ailleurs, rien ne change (Ap = A) */
+    if (q.mv){
+      var lm = leLongDuMorceau(ob, q.mv, 2 * r + .6, 2 * r + .6, symbPapier().concat(imprimees, autresB, bullesP)); cx = lm.x; cy = lm.y; Ap = {x: lm.px, y: lm.py};
+      bullesP.push(carreBulle(cx, cy));
+    }
+    var dd = Math.hypot(cx - Ap.x, cy - Ap.y);
     if (cx + r > RC[0] && cx - r < RC[2] && cy + r > RC[1] && cy - r < RC[3]) nBul++;
-    if (o.marque){ var bP = bullePlan(doc, an2, mode); o.marque({k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
+    if (o.marque){ var mqB = {k: 'bulle', cle: an2.cle, id: an2.objId, num: an2.num, A: {x: A.x, y: A.y}, cx: cx, cy: cy, r: r, R: R, statut: bP ? (bP.ecart ? 'ecart' : 'main') : 'office',
       /* m172 (A7) : l'observation de l'anomalie, titre de la feuille de la bulle */
       obs: String(an2.obs || ''),
       /* m179 (question 13, option a) : objHors, comme pour une étiquette : le centre du point (A) au-delà du bord du cadre, ou aucun
          segment dessiné du tracé avec un morceau de plus de 0,3 mm dans le cadre (traceVu) ; bulle seule (m186) : l'emplacement (A)
          au-delà du bord du cadre, même pour un tracé */
-      objHors: ob.k === 'ln' && !seule ? !traceVu(ob) : !dansRC(A)}); }
+      objHors: ob.k === 'ln' && !seule ? !traceVu(ob) : !dansRC(A)};
+      /* m198 (reprise) : support, le morceau visible où elle est posée (morceauVisible), que le gel d'« Espacer » lit (appliquerEspacer) */
+      if (q.mv) mqB.support = q.mv;
+      o.marque(mqB); }
     pdf.setDrawColor(212, 101, 10); pdf.setLineWidth(.25);
-    if (dd > R + r + .3) pdf.line(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R, cx - (cx - A.x) / dd * r, cy - (cy - A.y) / dd * r);
+    if (dd > R + r + .3) pdf.line(Ap.x + (cx - Ap.x) / dd * R, Ap.y + (cy - Ap.y) / dd * R, cx - (cx - Ap.x) / dd * r, cy - (cy - Ap.y) / dd * r);
     pdf.setFillColor(255, 255, 255); pdf.circle(cx, cy, r, 'FD');
     textePdf(pdf, String(an2.num), cx, cy, r * 1.05, 0, {coul: [212, 101, 10], gras: true});
     if (o.marque) o.marque(null);
@@ -10763,8 +11156,8 @@ function legende(doc, an, mode, ext, oL, nBul){
       if (e.t === 'esc'){ if (!vus.esc && geoEscalier(e, indexDoc(doc))){ vus.esc = 1; out.push({k: 'esc', lib: 'Escalier', o: 10}); } return; }
       if (!estCanalisation(e.t)) return;
       var r = e.p.st === 'projet' ? 'PRJ' : resLigne(e, an);
-      /* m188 (S33) : « Tracé présumé (tirets) » selon les tirets vraiment dessinés (statutTirets) */
-      if (statutTirets(e, an) === 'presume') st.presume = 1;
+      /* « Tracé présumé (tirets) » : un tracé présumé (m192, 18 b : la partie « À supprimer » d'un tuyau présumé coupé est en trait plein) */
+      if (e.p.st === 'presume') st.presume = 1;
       /* drain (m121) : sa sorte, s'il est dessiné ; il garde aussi la ligne de son réseau */
       var dr = drainDe(e); if (dr && e.v.length >= 2) st[dr] = 1;
       /* m165 : un tuyau dont une pièce est dessinée en rouge (resMorceau) sans être EU dans l'analyse a aussi la ligne de chaque couleur
@@ -11296,7 +11689,9 @@ function boiteMorceau(f){
    que le plan PDF la dessine, lue dans les ordres de sa marque : avec son angle et son trait (depuis m186, le plan d'avant-projet ne
    dessine plus d'ouvrage « à supprimer », ni sa croix) ; un morceau {p, r} est un cœur convexe (un sommet, deux ou plus) élargi de r. Une marque de symbole sans morceau
    garde l'ancienne forme (disque de rayon R, ou carré ± R si sa forme est 'carre'). m181 (A18) : les règles sont dans moteurChev, qui
-   suit, une seule fois pour chevauchementsPlan et « Espacer » (espacerPlan) ; chevauchementsPlan rend le même objet qu'avant. */
+   suit, une seule fois pour chevauchementsPlan et « Espacer » (espacerPlan) ; chevauchementsPlan rend le même objet qu'avant. m198
+   (réponse 13 b du 8 déc.) : la bulle posée d'office d'un tronçon ou d'un collecteur vu sur 2 cm au moins, ancre hors du cadre, que
+   pdfPlan pose sur ce morceau, se compte comme toute bulle posée d'office dans le cadre ; ces règles ne changent pas. */
 /* m181 (A18) : moteur des chevauchements d'un relevé (corps de chevauchementsPlan avant m181) : {RC, etat, paire, coupe}. RC : le cadre de
    dessin ; etat(m, x, y) : l'état d'une marque, sa forme comptée et ses boîtes, à sa place ou, avec x et y, son centre en (x, y) ;
    paire(a, b) et coupe(a) : les règles des paires et des coupes sur des états */
@@ -11678,11 +12073,14 @@ function espacerPlan(rel, Ech){
    étiquette ou une bulle posée d'office (statut office ou collecteur) que ce rendu met à plus de 1e-3 mm de sa place du modèle (ses
    voisines stockées ont changé : obstaclesPlan, placerBulles, collecteurs) y est figée (ecart, avec l'ancre du relevé) ; on recommence
    jusqu'à l'égalité, au plus (nombre de marques du modèle + 1) relevés. Modèle : les étiquettes, textes et bulles de la page 1 de rel,
-   par clé (k + ':' + cle ou id), à leur place, les déplacés à leur place nouvelle. Toute autre différence (marque manquante ou en trop,
-   marque main, ecart ou texte qui bouge, écriture refusée) est une erreur notée. Rend {figes: [clés, dans l'ordre du gel], tours (les
-   relevés faits), egal (le dernier relevé est le modèle, sans erreur), erreurs} */
+   par clé (k + ':' + cle ou id), à leur place, les déplacés à leur place nouvelle. m198 (reprise) : une bulle posée d'office sur le
+   morceau visible de son tracé, ancre hors du cadre (marque avec support), n'est pas figée (écrite par rapport à son ancre, son trait de
+   rappel partirait de l'ancre et longerait le tracé) : pdfPlan la repose sur le morceau, en évitant les places nouvelles, et le modèle
+   la suit (suivies). Toute autre différence (marque manquante ou en trop, marque main, ecart ou texte qui bouge, écriture refusée) est
+   une erreur notée. Rend {figes: [clés, dans l'ordre du gel], suivies: [clés des bulles suivies, dans l'ordre], tours (les relevés
+   faits), egal (le dernier relevé est le modèle, sans erreur), erreurs} */
 function appliquerEspacer(doc, mode, rel, Ech, res, relever){
-  var m = Ech / 1000, figes = [], erreurs = [], refus = {}, tours = 0, egal = false, mod = {}, cles = [], fin = [];
+  var m = Ech / 1000, figes = [], suivies = [], erreurs = [], refus = {}, tours = 0, egal = false, mod = {}, cles = [], fin = [];
   function cleM(q){ return q.k + ':' + (q.k === 'bulle' ? q.cle : q.id); }
   function vue(q){ return q.page === 1 && (q.k === 'etiq' || q.k === 'tx' || q.k === 'bulle'); }
   rel.marques.forEach(function(q){ if (!vue(q)) return; var c = cleM(q); if (!(c in mod)) cles.push(c); mod[c] = {x: q.cx, y: q.cy}; });
@@ -11701,13 +12099,14 @@ function appliquerEspacer(doc, mode, rel, Ech, res, relever){
       var q = R[c], p = mod[c];
       if (!q){ fin.push('manquante : ' + c); return; }
       if (Math.hypot(q.cx - p.x, q.cy - p.y) <= 1e-3) return;
+      if (q.k === 'bulle' && q.statut === 'office' && q.support){ mod[c] = {x: q.cx, y: q.cy}; if (suivies.indexOf(c) < 0) suivies.push(c); return; }
       if (q.k !== 'tx' && (q.statut === 'office' || q.statut === 'collecteur') && !refus[c]) gel.push(q);
       else fin.push((q.k === 'tx' ? 'texte' : q.statut) + ' qui bouge : ' + c);
     });
     if (!gel.length){ egal = !fin.length && !erreurs.length; break; }
     gel.forEach(function(q){ var c = cleM(q); if (ecrire(q, mod[c].x, mod[c].y) && figes.indexOf(c) < 0) figes.push(c); });
   }
-  return {figes: figes, tours: tours, egal: egal, erreurs: erreurs.concat(fin)};
+  return {figes: figes, suivies: suivies, tours: tours, egal: egal, erreurs: erreurs.concat(fin)};
 }
 /* toast d'« Espacer » (m181 ; A18, 8), d'après le résultat res d'espacerPlan */
 function messageEspacer(res){
@@ -11821,8 +12220,18 @@ function ecrireDxf(doc, an, liste){
      VEDE_EXUTOIRE_ET), 31 caractères au plus (R12) ; deux abréviations qui donnent le même nom : _2, _3… dans l'ordre du dessin */
   /* autre appareil (m132 ; D5) : de même, un bloc par type et lettres du symbole (abObj), VEDE_AUTRE_EU_ + les lettres réduites (« Bi » :
      VEDE_AUTRE_EU_BI ; « bi » ensuite : VEDE_AUTRE_EU_BI_2 [p]) ; celles du type (« ? », sans nom) : VEDE_AUTRE_EU */
-  var blocs = [], nomBloc = Object.create(null), pris = Object.create(null);
+  var blocs = [], nomBloc = Object.create(null), pris = Object.create(null), blocDe = Object.create(null);
   function cleBloc(e){ return estDest(e.t) ? 'dest\n' + destDe(e).ab : T[e.t] && T[e.t].nomLibre ? 'gen\n' + e.t + '\n' + abObj(e) : T[e.t] ? e.t : 'objet'; }
+  /* angle de l'INSERT : celui de l'objet pour un type orienté ; m154 : pour un type qu'on tourne au disque (pivot), son angle s'il est donné
+     (nombre fini), sinon la rotation du plan, comme avant ; pour les autres, la rotation du plan */
+  function angIns(e){ var ty = T[e.t] || {}; return ty.oriente ? (e.p.a || 0) : ty.pivot && typeof e.p.a === 'number' && isFinite(e.p.a) ? e.p.a : rotDeg; }
+  /* m196 (réponse 9 b du 8 déc. 2026) : les lettres d'un symbole (TEXT du bloc : « FS », abréviation d'une destination) restent droites,
+     à la rotation du plan (rotDeg), comme les étiquettes et les numéros d'anomalie. Un symbole inséré à un autre angle (angIns), dont le
+     bloc a des lettres, prend une variante de son bloc : mêmes entités, dans le même ordre, ses TEXT au code 50 = rotDeg − angIns, ramené
+     dans [0, 360) ; une par bloc et par écart écrit (f), nommée comme son bloc, « _R » et l'écart arrondi au degré (31 caractères au plus,
+     rendu unique par pris). Écart nul (à 1e-9 près) ou bloc sans lettres : le bloc d'origine, sortie inchangée ; il reste défini */
+  function ecartLettres(e){ var ec = ((rotDeg - angIns(e)) % 360 + 360) % 360; return blocDe[cleBloc(e)].lettres && ec >= 1e-9 && ec <= 360 - 1e-9 ? ec : null; }
+  function cleIns(e){ var ec = ecartLettres(e); return ec === null ? cleBloc(e) : cleBloc(e) + '\nR' + f(ec); }
   doc.el.forEach(function(e){
     if (e.k !== 'pt' || e.t === 'zone') return;
     var c = cleBloc(e), ty = T[e.t], ag = ty && ty.nomLibre ? abObj(e) : '';
@@ -11835,11 +12244,21 @@ function ecrireDxf(doc, an, liste){
     while (pris[n]){ suf = '_' + (++i); n = base.slice(0, 31 - suf.length) + suf; }
     pris[n] = 1; nomBloc[b.cle] = n;
   });
+  blocs.forEach(function(b){ b.P = primitives({k: 'pt', t: b.t, p: b.p || defautsPt(b.t)}, [0, 0, 0], 0); b.lettres = b.P.some(function(q){ return q.k === 't' && !!q.s; }); blocDe[b.cle] = b; });
+  /* variantes (m196), après les blocs d'origine, dans l'ordre du dessin */
+  doc.el.forEach(function(e){
+    if (e.k !== 'pt' || e.t === 'zone') return;
+    var ec = ecartLettres(e), c = cleIns(e), b = blocDe[cleBloc(e)], suf, base, n, i = 1;
+    if (ec === null || c in nomBloc) return;
+    suf = '_R' + Math.round(ec); base = nomBloc[b.cle].slice(0, 31 - suf.length) + suf; n = base;
+    while (pris[n]){ suf = '_' + (++i); n = base.slice(0, 31 - suf.length) + suf; }
+    pris[n] = 1; nomBloc[c] = n; blocs.push({cle: c, P: b.P, a: f(ec)});
+  });
   g(0, 'SECTION'); g(2, 'BLOCKS');
   blocs.forEach(function(b){
-    var t = b.t, nb = nomBloc[b.cle];
+    var nb = nomBloc[b.cle];
     g(0, 'BLOCK'); g(8, '0'); g(2, nb); g(70, 0); g(10, '0.0'); g(20, '0.0'); g(30, '0.0'); g(3, nb);
-    primitives({k: 'pt', t: t, p: b.p || defautsPt(t)}, [0, 0, 0], 0).forEach(function(q){
+    b.P.forEach(function(q){
       /* masque (infiltration au sol) : il cache le bout du tuyau sur le plan ; dans le bloc, il deviendrait un disque plein */
       if (q.masque) return;
       if (q.k === 'c'){
@@ -11854,7 +12273,7 @@ function ecrireDxf(doc, an, liste){
         for (var i = 0; i < q.pts.length; i += 2){ g(0, 'VERTEX'); g(8, '0'); g(10, f(q.pts[i])); g(20, f(q.pts[i + 1])); g(30, '0.0'); }
         g(0, 'SEQEND'); g(8, '0');
       } else if (q.k === 't' && q.s){
-        g(0, 'TEXT'); g(8, '0'); g(62, 0); g(10, f(q.x)); g(20, f(q.y)); g(30, '0.0'); g(40, f(q.h * .72)); g(1, dxfTxtSortie(q.s)); g(72, 1); g(73, 2); g(11, f(q.x)); g(21, f(q.y)); g(31, '0.0');
+        g(0, 'TEXT'); g(8, '0'); g(62, 0); g(10, f(q.x)); g(20, f(q.y)); g(30, '0.0'); g(40, f(q.h * .72)); g(1, dxfTxtSortie(q.s)); if (b.a) g(50, b.a); g(72, 1); g(73, 2); g(11, f(q.x)); g(21, f(q.y)); g(31, '0.0');
       }
     });
     g(0, 'ENDBLK'); g(8, '0');
@@ -11900,16 +12319,15 @@ function ecrireDxf(doc, an, liste){
        Peigne du tracé entier : une dent de 0,4 m par mètre, à droite (collecte) ou des deux côtés (infiltration), aux mêmes places qu'à
        l'écran (et qu'au PDF jusqu'au 1/500) */
     /* m188 (S34) : une polyligne par partie, à l'aci de son morceau ; dents et flèches sur le tracé virtuel (Pv) d'une partie, sur ses sommets
-       d'avant la coupe (rangsAvant) ; type de ligne
-       présumé selon les tirets de l'écran (statutTirets) */
-    var pc = st !== 'projet' ? placeChaine(e, an) : null, Pv = pc ? lignePts(an.lignes[pc.ref], idx) : P, stT = statutTirets(e, an);
+       d'avant la coupe (rangsAvant) ; type de ligne selon le statut du tracé, comme les tirets de l'écran (m192, 18 b) */
+    var pc = st !== 'projet' ? placeChaine(e, an) : null, Pv = pc ? lignePts(an.lignes[pc.ref], idx) : P;
     var rg = pc ? rangsAvant(pc.ref, idx, an) : null, drain = drainDe(e), dents = drain ? peigneVirtuel(Pv, rg, 1, .4, drain === 'infiltration', false) : [];
     if (st === 'projet'){ poly(P, 'VEDE-PROJET', {lt: 'VEDE_PROJET'}); dentsDxf(dents, 'VEDE-PROJET', null, 'CONTINUOUS'); return; }
     var ms = morceauxDe(e, an, parLigne).map(function(mc){ return {pts: P.slice(mc.i0, mc.i1 + 1), res: resMorceau(mc.q, an), p: mc.q, mc: mc}; });
     if (!ms.length) ms = [{pts: P, res: resLigne(e, an)}];
     ms.forEach(function(mc){
       var cal = st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : drain ? 'VEDE-DRAINS' : calRes(mc.res), aci = (RES[mc.res] || RES.INC).aci;
-      poly(mc.pts, cal, {lt: stT === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain ? aci : null});
+      poly(mc.pts, cal, {lt: st === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain ? aci : null});
       if (mc.pts.length >= 2) dentsDxf(dentsPiece(dents, plageDents(mc, pc)), cal, aci);
       if (mc.p && an.sensPiece[mc.p.id] && (!pc || derniereD[mc.p.id] === e.id)){
         var mi = milieuChemin(pc ? ptsPiece(Pv, rg, mc.p) : mc.pts), sg = an.sensPiece[mc.p.id];
@@ -11924,11 +12342,9 @@ function ecrireDxf(doc, an, liste){
     if (e.k !== 'pt') return;
     if (e.t === 'zone'){ g(0, 'CIRCLE'); g(8, 'VEDE-ANNOTATIONS'); g(10, X(e.x)); g(20, Y(e.y)); g(30, '0.0'); g(40, f((num(e.p.r) || 1.5) / u)); return; }
     var rgb = couleurPt(e, an), aci = 7; Object.keys(RES).forEach(function(k){ if (RES[k].rgb === rgb) aci = RES[k].aci; });
-    g(0, 'INSERT'); g(8, e.p.st === 'projet' ? 'VEDE-PROJET' : e.p.st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : 'VEDE-SYMBOLES'); g(62, aci); g(2, nomBloc[cleBloc(e)]);
-    /* angle de l'INSERT : celui de l'objet pour un type orienté ; m154 : pour un type qu'on tourne au disque (pivot), son angle s'il est donné
-       (nombre fini), sinon la rotation du plan, comme avant ; pour les autres, la rotation du plan */
-    var tyD = T[e.t] || {}, angD = tyD.oriente ? (e.p.a || 0) : tyD.pivot && typeof e.p.a === 'number' && isFinite(e.p.a) ? e.p.a : rotDeg;
-    g(10, X(e.x)); g(20, Y(e.y)); g(30, '0.0'); g(41, f(mu)); g(42, f(mu)); g(43, f(mu)); g(50, f(angD));
+    g(0, 'INSERT'); g(8, e.p.st === 'projet' ? 'VEDE-PROJET' : e.p.st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : 'VEDE-SYMBOLES'); g(62, aci); g(2, nomBloc[cleIns(e)]);
+    /* bloc : sa variante si ses lettres doivent rester droites (cleIns, m196) ; angle : angIns (m154) */
+    g(10, X(e.x)); g(20, Y(e.y)); g(30, '0.0'); g(41, f(mu)); g(42, f(mu)); g(43, f(mu)); g(50, f(angIns(e)));
   });
   doc.el.forEach(function(e){
     var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
@@ -12113,8 +12529,10 @@ function demoCroquis(fond){
   var wc = pt('wc', 66.8, 9, {meth: ['visuel', 'eau'], niv: 'rdc'}), ll = pt('lavelinge', 69.5, 12.5, {meth: ['fluo'], niv: 'rdc'}), dch = pt('douche', 66, 12.6, {meth: ['eau'], niv: 'etage'});
   ln('tr', [wc, R1]); ln('tr', [ll, [69.5, 6], R1]); ln('tr', [dch, [66, 5.6], R1]);
   var ev = pt('evier', 72.8, 11.5, {meth: ['fluo'], niv: 'rdc'});
-  ln('tr', [ev, [72.8, 5.5], bEP], {st: 'supprimer'});
-  ln('tr', [ev, [71, 9.5], [68.6, 4.4], R1], {st: 'projet', diam: '100'});
+  /* m192 (S50) : le tuyau de l'évier, existant, coupé au sommet de son coude (couperTrace) : sa partie côté de la boîte EP « À supprimer »,
+     un tuyau projeté du point de coupe au regard */
+  var cEv = couperTrace(d, ln('tr', [ev, [72.8, 5.5], bEP]).id, {som: 1, cote: 2});
+  ln('tr', [cEv.raccord, R1], {st: 'projet', diam: '100'});
   var d1 = pt('descente', 65.5, 4, {visitable: 'non', cote: 'avant', meth: ['visuel']}), d2 = pt('descente', 74.5, 4, {visitable: 'oui', cote: 'avant', meth: ['visuel']}), d3 = pt('descente', 74.5, 14, {visitable: 'oui', cote: 'arriere'});
   ln('tr', [d1, [65.5, 3], R1], {st: 'supprimer'});
   ln('tr', [d1, [65.2, 2], [65.2, 1.6], [71.2, 1.6], bEP], {st: 'projet', diam: '100'});

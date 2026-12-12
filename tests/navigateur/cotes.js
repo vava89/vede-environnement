@@ -158,6 +158,9 @@ async function croquisDemo(){
     const ed = window.__vcEd, S = ed.etat, d = window.VCroquis.demoCroquis(S.fond), nom = {};
     d.el.forEach((e, i) => { nom[e.id] = 'd' + (i + 1); });
     d.el.forEach(e => { e.id = nom[e.id]; if (e.v) e.v.forEach(v => { if (v.a) v.a = nom[v.a]; }); });
+    /* m192 : marques de la coupe du tuyau de l'évier (paires du point de coupe, ins, coupeDe), renommées de même */
+    const ren = c => Array.isArray(c) ? c.map(ren) : typeof c === 'string' ? nom[c] || c : c;
+    d.el.forEach(e => { ['coupe', 'ins', 'coupeDe'].forEach(k => { if (e[k] != null) e[k] = ren(e[k]); }); });
     S.doc.el = d.el; S.doc.anomManu = []; S.doc.decisions = {}; S.doc.ordre = []; S.doc.rot = d.rot;
     S.undo = []; S.redo = []; S.sel = null; S.panneau = null; S.dernierePose = null; S.dernierTap = null; S.finAuto = null; S.gardeFiche = null;
     ed.synchroniser();

@@ -119,3 +119,8 @@
   - corrections-relecture-v170 (Corrections de la relecture de la v1.7.0) : D'accord
   - pied-commits (Nom du modèle dans le pied des commits) : Retirer la ligne « Co-Authored-By » ; seul reste le lien de la session.
   - remarque-libre (Autre chose ?) : texte libre ; commentaire : « Créer un genre de disque autour d'un objet créé pour pouvoir le pivoter en utilisant ce disque » puis « Ajouter un outil de dessin par cote : intersection de 2 cotes avec choix du point calculé parmi les deux solutions possibles »
+
+## Retiré de l'état le 11 déc. 2026 (mot pour mot)
+- Aperçu du plan (demande du 17 nov. ; réponses du même soir, mot pour mot, et conception : .claude/conception-apercu.md). Conception relue le 18 nov. (A1 à A26) ; ses questions Q1 à Q3 : question 11 (réponses du 8 déc.). P1 : m167, m168. P2 : m169 à m176 (11.1 a) ; m177 : notice sans « Espacer ». 11.5 a : m178 ; sa limite M1 : m179, option a de la question 13, que remplace la réponse b du 8 déc. 11.4 a : m180. P3 : m181.
+- Pause du 29 nov. levée le 3 déc. (« Reprends jusqu'à épuisement et reprise ensuite demain à 10h »).
+- v1.7.5 relue le 11 déc. : un majeur, né de m186 (bulle seule d'un ouvrage retiré éloigné absente du plan d'avant-projet), et un mineur de m189 (ancre après « Rejoindre »), corrigés par m191)

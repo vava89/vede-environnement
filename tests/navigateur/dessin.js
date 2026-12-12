@@ -6,13 +6,18 @@
 // par mètre), aides au dessin par défaut, ni double toucher ni garde de temps entre deux touchers (états remis à zéro).
 // Chaque toucher donne : le point posé (repère de la démonstration, au 0,1 mm) et son genre (coin, façade, parallèle, angle, objet,
 // sommet ou segment d'un tracé, libre), ou le tronçon terminé (ses sommets), ou rien. Les 400 résultats doivent redonner ceux de
-// df95377 : empreinte sha256 de l'ensemble, et une par outil et par rangée de la grille pour situer un écart.
+// df95377 : empreinte sha256 de l'ensemble, et une par outil et par rangée de la grille pour situer un écart. Depuis m192 (souhait 6 de
+// la v1.7.0), la démonstration a son tuyau d'évier coupé : son coude (72,8 ; 5,5) est un point de coupe, d'où part un tuyau projeté
+// vers le regard. Quatre touchers de l'outil Tronçon changent (diff --detail sur m191 et sur m192), tous près de ces tuyaux : le départ
+// et le point de (72,4 ; 8,2) prennent le point de coupe au lieu du sommet, ceux de (69,8 ; 3,7) et (69,8 ; 4,3) finissent le tronçon
+// sur le tuyau projeté. Leurs trois rangées (v 3,7, 4,3 et 8,2) et l'empreinte de l'ensemble sont figées sur m192.
 // Puis les côtés du bâti que suivent les aides (cache de l'éditeur) : les 92 de df95377, mêmes valeurs, même ordre, même grille de cases ;
 // depuis m99, chacun porte le rang de sa polyligne dans fond.L et celui de son premier sommet.
 // Enfin 9 glissés au doigt d'un sommet des deux traits de complément (outil Choisir, trait choisi, même vue) : le trait glissé n'accroche
 // ni ses coins ni ses côtés (trait exclu des aides, « sauf » de segsPres), l'autre trait et le bâti restent des cibles. Les sommets obtenus
 // doivent redonner ceux de df95377.
-// Le test passe sur df95377 et après ; il garde m111 et m112 (palette et nouveaux accrochages décochés : mêmes points).
+// Le test passe sur m192 et après ; de df95377 à m191, il passait avec les valeurs de df95377 (notées avant ATTENDU). Il garde m111
+// et m112 (palette et nouveaux accrochages décochés : mêmes points).
 // usage : node tests/navigateur/dessin.js [-v] [--app=<dossier>] [--detail=<fichier>]
 //   --detail=<fichier> : écrit les 400 résultats en clair ; lancé sur deux versions, « diff » montre l'écart.
 'use strict';
@@ -32,11 +37,13 @@ const GV = [-3.2, -0.4, 0.9, 2.6, 3.7, 4.3, 8.2, 12.9, 13.8, 15.1];
 const OUTILS = [['lim', 'Complément du fond'], ['tr', 'Tronçon']];
 
 /* Valeurs figées sur df95377 (v1.7.0, m100), les mêmes sur 1e27c7b (m97) : empreinte de l'ensemble, puis, par outil, une par rangée de
-   la grille (v de -3,2 à 15,1). */
+   la grille (v de -3,2 à 15,1). Depuis m192 (démonstration coupée, voir l'en-tête), l'ensemble et les rangées v 3,7, 4,3 et 8,2 de
+   l'outil Tronçon sont figés sur m192 ; sur df95377 : '9861fcb24818fe0f', puis '530634135fc6c34c', 'ce75f4cd431dba78' et
+   '232a9c49122844b9'. */
 const ATTENDU = {
-  tout: '9861fcb24818fe0f',
+  tout: 'a9a894e4ed487a34',
   lim: ['100c7c551de0274f', '3b120eb3b2ecd4af', '1deba6b278d3a09b', '2c2a31dd3c513333', 'cf2cb87e1d53ebbc', 'b13d34c74e22388e', 'a4e7fc2f8d663b0e', '7a577970503ef565', '04a9206dd95a4766', '96615e9b58b09156'],
-  tr: ['481ea759011ffdcb', '91cdaf91a9d67cd3', 'e90c47bf0ed1735e', 'dabc0b4a8728ba99', '530634135fc6c34c', 'ce75f4cd431dba78', '232a9c49122844b9', '8a444c7d9931c8b8', '53c2ac22580b12e1', '60f967d9dffd7362']
+  tr: ['481ea759011ffdcb', '91cdaf91a9d67cd3', 'e90c47bf0ed1735e', 'dabc0b4a8728ba99', '61218bbb037955f5', 'cd07a03ea6a3c7ee', '63146a66a8abfa9a', '8a444c7d9931c8b8', '53c2ac22580b12e1', '60f967d9dffd7362']
 };
 
 /* Glissés au doigt : [trait, rang du sommet, point visé (u, v)], puis les sommets du trait après le glissé, figés sur df95377 (les mêmes
@@ -80,6 +87,9 @@ async function grille(){
       const ed = window.__vcEd, S = ed.etat, d = window.VCroquis.demoCroquis(S.fond), nom = {};
       d.el.forEach((e, i) => { nom[e.id] = 'd' + (i + 1); });
       d.el.forEach(e => { e.id = nom[e.id]; if (e.v) e.v.forEach(v => { if (v.a) v.a = nom[v.a]; }); });
+      /* m192 : marques de la coupe du tuyau de l'évier (paires du point de coupe, ins, coupeDe), renommées de même */
+      const ren = c => Array.isArray(c) ? c.map(ren) : typeof c === 'string' ? nom[c] || c : c;
+      d.el.forEach(e => { ['coupe', 'ins', 'coupeDe'].forEach(k => { if (e[k] != null) e[k] = ren(e[k]); }); });
       S.doc.el = d.el.concat(lims); S.doc.anomManu = []; S.doc.decisions = {}; S.doc.ordre = []; S.doc.rot = d.rot;
       S.undo = []; S.redo = []; S.sel = null; S.panneau = null; S.dernierePose = null; S.dernierTap = null; S.finAuto = null; S.gardeFiche = null;
       ed.synchroniser();
@@ -206,7 +216,7 @@ async function grille(){
   if (V) R.info('empreintes : ' + JSON.stringify(obtenu));
   const ecarts = [];
   OUTILS.forEach(([t, lib]) => obtenu[t].forEach((h, j) => { if (h !== ATTENDU[t][j]) ecarts.push(lib + ', rangée v ' + GV[j]); }));
-  R.ok(tout === ATTENDU.tout, 'grille : les 400 résultats redonnent ceux de df95377 (empreinte ' + tout + ', attendue ' + ATTENDU.tout + ')'
+  R.ok(tout === ATTENDU.tout, 'grille : les 400 résultats redonnent ceux de df95377, sauf 4 touchers près du tuyau coupé de la démonstration, figés sur m192 (empreinte ' + tout + ', attendue ' + ATTENDU.tout + ')'
     + (ecarts.length ? ' ; écarts : ' + ecarts.join(' | ') : ''));
   if (tout !== ATTENDU.tout && ecarts.length && !fic) R.info('pour voir les résultats : --detail=<fichier>, sur cette version et sur df95377, puis diff');
   const ar = g.ar;

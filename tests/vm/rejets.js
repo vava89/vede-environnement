@@ -180,6 +180,21 @@
 //   et récupérateur (descente, WC, page 2 du plan PDF).
 // Échouent sur 93bbb5f (VCroquis.nomPuits absente ; destination jugée d'après sa fiche, sans rappel) : f1 à f4, sauf les gardes de f2
 //   et de f3.
+// f5 et f6 (m194, réponse 4 b du 8 déc. 2026 au formulaire du 7 déc. ; M5 de la relecture de m151) : « Puits d'infiltration »,
+//   « Puits filtrant », « Puits canadien » jugés comme un « Puits perdu ».
+// f5 : comme f1, avec le rappel (VCroquis.rappelPuits) : « Puits d'infiltration » (apostrophe droite ou typographique), « PUITS
+//   D'INFILTRATION », « Puit d'infiltration », « puits d'infiltration du jardin », « Puits d infiltration », « Puits infiltration » [p],
+//   « Puits filtrant », « puits filtrants », « Puit filtrant », « PUITS-FILTRANT », « Puits canadien », « puits canadiens », « Puits
+//   Canadien », « le puîts canadien », « PUÏTS D’INFILTRATION », « Puits perdu et puits d'infiltration », « Puits filtrant et puits
+//   canadien » : refusés, nomPuits 'perdu', jugés d'après leur fiche, rappel du puits perdu. Dans le doute, un puits (garde) : « Puits non
+//   filtrant », « Puits filtrant2 », « Puits et puits d'infiltration », « Puits dinfiltration » [p] ; témoins : « Étang », « Filtre à
+//   sable », « Puisard filtrant », acceptés.
+// f6 : de bout en bout, chacun des trois noms aux EP conformes, case « Milieu naturel » : descente et WC comme vers un « Puits perdu »
+//   (anomalies, conclusion, ligne du constat, ouvrages EP, fiche de la source, textes du plan PDF, rappel de Contrôles, au nom près) ;
+//   descente « oui » sous « Milieu naturel », jamais sous « Puits ». Dossier existant (enregistrement « rejet dans un puits » fait sous
+//   l'ancien jugement ; simulé par une destination « Puits » renommée) : retiré à la synchronisation suivante, la fiche suivie (EP
+//   conformes : rien, « conformes » ; réserve : ep-exu en réserve, « reserves »).
+// Échouent sur 6fa0813 (les trois noms jugés comme un puits) : f5 (noms de puits perdu) et f6 ; la garde de f5 y passe.
 // usage : node tests/vm/rejets.js [-v] [--app=<dossier>]
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -1455,6 +1470,62 @@ async function puitsVenuConstat(){
   }
 }
 
+/* ---------- m194 : « Puits d'infiltration », « Puits filtrant », « Puits canadien » (réponse 4 b du 8 déc. 2026 ; M5 de la relecture de m151) ---------- */
+const PERDUS = ['Puits d\'infiltration', 'Puits filtrant', 'Puits canadien'];
+/* f5 : nom, refus, nomPuits, jugement, rappel ; k : 'perdu', 'puits' ou '' */
+function puitsInfiltrationNom(){
+  const lu = ([n, k]) => {
+    const r = fx('champDest', 'nom', n), rf = r && r.refus === PUITS_R ? 'refusé' : r && r.refus ? 'refus « ' + r.refus + ' »' : r && typeof r === 'object' ? 'accepté' : String(r);
+    const res = rejetDest({nom: n, ep: 'conforme'}), j = res === 'PUITS' ? 'puits' : /^X:/.test(res) ? 'fiche' : String(res), np = fx('nomPuits', n), rp = fx('rappelPuits', n);
+    const ok = rf === (k ? 'refusé' : 'accepté') && np === k && j === (k === 'puits' ? 'puits' : 'fiche') && rp === (k === 'puits' ? RAP_PU(n) : k ? RAP_PP(n) : '');
+    return {ok, txt: JSON.stringify(n) + ' : ' + rf + ', ' + JSON.stringify(np) + ', ' + j + ', rappel ' + (rp === RAP_PP(n) ? 'du puits perdu' : rp === RAP_PU(n) ? 'du puits' : JSON.stringify(rp))};
+  };
+  const P = ['Puits d\'infiltration', 'Puits d’infiltration', 'PUITS D\'INFILTRATION', 'Puit d\'infiltration', 'puits d\'infiltration du jardin', 'Puits d infiltration',
+    'Puits infiltration', 'Puits filtrant', 'puits filtrants', 'Puit filtrant', 'PUITS-FILTRANT', 'Puits canadien', 'puits canadiens', 'Puits Canadien',
+    ' le puîts canadien ', 'PUÏTS D’INFILTRATION', 'Puits perdu et puits d\'infiltration', 'Puits filtrant et puits canadien'].map(n => lu([n, 'perdu']));
+  R.ok(P.every(v => v.ok), 'f5 « Puits d\'infiltration », « Puits filtrant », « Puits canadien », leurs variantes (pluriel, « Puit », casse, accents, '
+    + 'apostrophes) : refusés, jugés d\'après leur fiche, rappel du puits perdu (' + (P.filter(v => !v.ok).map(v => v.txt).slice(0, 4).join(' ; ') || P.length + ' noms') + ')');
+  const D = [['Puits non filtrant', 'puits'], ['Puits filtrant2', 'puits'], ['Puits et puits d\'infiltration', 'puits'], ['Puits dinfiltration', 'puits'],
+    ['Étang', ''], ['Filtre à sable', ''], ['Puisard filtrant', '']].map(lu);
+  R.ok(D.every(v => v.ok), 'f5 dans le doute, un puits : « Puits non filtrant », « Puits filtrant2 », « Puits et puits d\'infiltration », « Puits dinfiltration » '
+    + '[p] ; témoins acceptés, d\'après leur fiche (garde) (' + (D.filter(v => !v.ok).map(v => v.txt).slice(0, 4).join(' ; ') || D.length + ' noms') + ')');
+}
+/* f6 : chacun des trois noms, de bout en bout, comme un « Puits perdu » au nom près ; dossier existant */
+async function puitsInfiltrationConstat(){
+  const F = {ep: 'conforme', cst: 'MILIEU'};
+  /* ce qui se lit d'une source de type t reliée à la destination n : bilan et textes du plan PDF, le nom n remplacé par NOM (nom) ;
+     rappels de Contrôles, à part (le rappel nomme le puits perdu) */
+  const lu = async (t, n) => {
+    const d = versDest(t, Object.assign({nom: n}, F)), b = await bilan(d, t === 'wc' ? 'wc' : 'gout_av'), p = await pdf(d, {mode: 'edl'});
+    const sub = s => s.split(n).join('NOM').split(n.toLowerCase()).join('nom');
+    return {o: JSON.parse(sub(JSON.stringify(Object.assign(b, {pdf: p.err.length ? p.err : p.txt})))),
+      ctl: JSON.stringify(sur(() => V.analyser(copie(d), 'edl').controles.filter(x => /^destpuits:/.test(x.cle)).map(x => x.txt)))};
+  };
+  for (const t of ['descente', 'wc']){
+    const P = (await lu(t, 'Puits perdu')).o, att = t === 'wc' ? 'MILIEU | [false] | "non"' : 'MILIEU | [true] | "oui"';
+    for (const n of PERDUS){
+      const {o, ctl} = await lu(t, n), dif = Object.keys(P).filter(k => JSON.stringify(P[k]) !== JSON.stringify(o[k]));
+      R.ok(!dif.length && o.ligne === att && o.st === (t === 'wc' ? 'eu-exu:S retenue' : '') && !o.pdf.some(s => /^puits · |\bPUITS\b/.test(s))
+        && ctl === JSON.stringify([RAP_PP(n)]), 'f6 ' + (t === 'wc' ? 'WC' : 'descente') + ' vers « ' + n + ' » aux EP conformes, case « Milieu naturel » : '
+        + 'comme vers un « Puits perdu », au nom près (anomalies, conclusion, ligne ' + att + ', jamais sous « Puits », ouvrages EP, fiche de la source, '
+        + 'textes du plan PDF) ; rappel du puits perdu dans Contrôles (' + (dif.length ? dif.map(k => k + ' ' + JSON.stringify(o[k]).slice(0, 160)
+        + ' ; « Puits perdu » : ' + JSON.stringify(P[k]).slice(0, 160)).join(' / ') : vu(o, ['st', 'c', 'ligne', 'etat'])) + ' ; ' + ctl.slice(0, 90) + ')');
+    }
+  }
+  /* dossier existant : enregistrement « rejet dans un puits » fait sous l'ancien jugement (simulé : destination « Puits », puis renommée) */
+  for (const [ep, att, c] of [['conforme', '', 'conformes'], ['reserve', 'ep-exu:S réserve', 'reserves']]){
+    const vus = PERDUS.map(n => {
+      const d = versDest('descente', {nom: 'Puits', ep, cst: 'MILIEU'}), E = d.el.find(e => e.id === 'E'), D = dossierSimule();
+      const cles = () => D.ext.map(r => (r.croquis && r.croquis.cle) + ' ' + (D.nature(r) ? 'NC' : 'réserve')).join(', ');
+      D.synchro(d); const avant = cles(); E.p.nom = n; D.synchro(d);
+      const an = V.analyser(copie(d), 'edl'), cc = V.conclusion(V.anomaliesDoc(d, an, D.ext), an);
+      return {ok: avant === 'ep-puits:S NC' && cles() === att && cc === c, txt: n + ' : ' + avant + ' → ' + (cles() || 'rien') + ', ' + cc};
+    });
+    R.ok(vus.every(v => v.ok), 'f6 dossier existant, fiche « ' + ep + ' » : l\'enregistrement « rejet dans un puits » retiré à la synchronisation suivante, '
+      + 'la fiche suivie (' + (att || 'rien') + ', « ' + c + ' ») (' + vus.map(v => v.txt).join(' ; ') + ')');
+  }
+}
+
 (async () => {
   try {
     lignes();
@@ -1494,6 +1565,8 @@ async function puitsVenuConstat(){
     puitsVenuRappels();
     puitsVenuObjet();
     await puitsVenuConstat();
+    puitsInfiltrationNom();
+    await puitsInfiltrationConstat();
   } catch (e){ R.ok(false, 'exception : ' + (e && e.stack || e)); }
   R.fin();
 })();

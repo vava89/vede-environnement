@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.5)
+VÉDÉ Terrain, version installable hors connexion (v1.7.6)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -55,7 +55,8 @@ CROQUIS DE TERRAIN (facultatif)
   a sa ligne « Boîte à l'intérieur ou à l'extérieur de la propriété »
   (sans croquis, vide d'office ; voir plus bas), et le tableau des
   installations a sa colonne « Puits » : une ligne mise à la main sur
-  « Puits » y est non conforme.
+  « Puits » y est non conforme ; décoché, celle que le croquis y avait
+  mise l'est aussi (voir plus bas).
 - Dans un dossier : « Commencer le croquis ». Choisissez le fond de plan :
   un plan cadastral DXF déjà chargé dans l'étude, un DXF de la tablette
   (cadastre.gouv.fr), ou aucun pour l'instant. Le fond de l'étude qui
@@ -90,9 +91,10 @@ CROQUIS DE TERRAIN (facultatif)
   usées comme pour les eaux pluviales. Une ligne d'eaux pluviales que
   le croquis y met suit son anomalie (écartée : conforme ; retenue :
   non conforme, ou conforme si le dossier en fait une réserve ;
-  à arbitrer : conformité laissée vide ; croquis désactivé, seule
-  compte l'anomalie du dossier) ; une ligne mise à la main sur
-  « Puits » est non conforme ; une ligne d'eaux usées l'est
+  à arbitrer : conformité laissée vide) ; croquis désactivé ou absent,
+  elle est non conforme, quelle que soit la décision prise sur son
+  anomalie (un constat déjà signé ne change pas) ; une ligne mise à la
+  main sur « Puits » est non conforme ; une ligne d'eaux usées l'est
   toujours, avec la préconisation « Suppression de(s) rejet(s) EU en
   milieu naturel ». Une ligne dont certains équipements vont dans un puits
   et d'autres vers un rejet que le constat met en « Milieu naturel » prend
@@ -161,11 +163,20 @@ CROQUIS DE TERRAIN (facultatif)
   « À vérifier », et sa fiche aussi : pour un puits, posez l'objet
   « Puits ». Un dossier où elle était jugée conforme devient non
   conforme à son ouverture ; un constat signé ne change pas. Un « Puits
-  perdu » garde le jugement de sa fiche, avec un rappel : un puits perdu
-  se dessine en « Puisard ». Dans la fiche d'une descente, d'une grille,
-  d'un siphon de sol ou d'une autre source d'eaux pluviales qu'aucun
-  tronçon ne relie, le bouton « Rejet au sol » pose d'un toucher une
-  infiltration au sol à 1 m, et le tronçon qui l'y relie.
+  perdu », un « Puits d'infiltration », un « Puits filtrant » ou un
+  « Puits canadien » garde le jugement de sa fiche, avec un rappel : un
+  puits perdu se dessine en « Puisard ». Un dossier fait avant, où un
+  tel nom était jugé comme un puits, suit sa fiche : à l'ouverture, sa
+  ligne quitte la colonne « Puits » du constat, mais reste « non » tant
+  que l'anomalie « rejet dans un puits » est au dossier. Le constat le
+  rappelle ; la réouverture du croquis retire cette anomalie si elle est
+  restée intacte (modifiée, elle est gardée et signalée : vérifiez-la ou
+  supprimez-la) ; supprimée à la main, elle n'est plus rappelée.
+  Croquis désactivé ou absent, la ligne reste sous
+  « Puits », « non ». Un constat signé ne change pas. Dans la fiche d'une
+  descente, d'une grille, d'un siphon de sol ou d'une autre source d'eaux
+  pluviales qu'aucun tronçon ne relie, le bouton « Rejet au sol » pose
+  d'un toucher une infiltration au sol à 1 m, et le tronçon qui l'y relie.
   L'infiltration va à l'opposé de la façade la plus proche (façade du fond
   affiché, à 3 m au plus ; sinon vers le bas de l'écran). Elle n'est posée
   ni dans un bâti ou un trait de complément fermé, ni sur un mur ou un
@@ -291,8 +302,8 @@ CROQUIS DE TERRAIN (facultatif)
   la fiche, les puces « 15° » et « 90° » (Orientation) valent pour les
   mêmes objets. Les symboles ronds, l'infiltration au sol, la zone et
   les textes ne tournent pas. Les lettres d'un symbole (« FS ») restent
-  droites à l'écran et au plan PDF. L'anneau ne paraît qu'à l'écran ; le
-  plan PDF et le DXF montrent l'objet à l'angle donné.
+  droites à l'écran, au plan PDF et au DXF. L'anneau ne paraît qu'à
+  l'écran ; le plan PDF et le DXF montrent l'objet à l'angle donné.
   L'outil « Escalier » des Tracés dessine un escalier en deux touchers (le
   départ, puis la fin) ; sa fiche règle la largeur, les marches, la
   longueur, le côté et le sens de la montée. Son bouton « Cotes » pose le
@@ -305,7 +316,9 @@ CROQUIS DE TERRAIN (facultatif)
   nouveau son premier point.
   À la souris, avec l'outil « Choisir », une pause de 0,4 s ou un clic
   droit sur une poignée du tracé choisi ouvre un petit menu près du
-  pointeur : « Retirer le point », « Détacher » ou « Ajouter un point ».
+  pointeur : « Retirer le point », « Détacher » (« Rejoindre » au bout
+  d'une partie de tuyau coupé), « Couper ici » (sommet intermédiaire
+  d'un tuyau) ou « Ajouter un point ».
   Échap ou un clic ailleurs le ferme ; sur le plan, ce clic ne fait que
   fermer le menu, même sur le point. Survolé à la souris, un segment du
   tracé choisi montre un « + » : un clic y ajoute un point, un glissé
@@ -348,16 +361,20 @@ CROQUIS DE TERRAIN (facultatif)
   Décidez dans le croquis (Contrôles) : retenez l'anomalie ou
   écartez-la. Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
-  arbitrer) » une fois l'anomalie retenue ou écartée ; touchez
-  « Modifier » pour le mettre à jour et le faire signer à nouveau. Sans
-  croquis (désactivé ou absent), rien ne change.
+  arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
+  une mise à jour de l'application juge autrement un croquis que l'on
+  n'a pas modifié depuis la signature) ; touchez « Modifier » pour le
+  mettre à jour et le faire signer à nouveau. Sans croquis (désactivé
+  ou absent), rien ne change.
 - Tant qu'on n'y touche pas, une anomalie déduite suit le dessin (texte mis
   à jour, retirée si le dessin ne la produit plus). Dès qu'on la modifie
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la
   change plus et ne la retire jamais sans demander : si le dessin ne la
   produit plus, le dossier rappelle de la vérifier ; la placer sur le plan
   la confirme. Une anomalie supprimée dans le dossier est écartée sur le
-  croquis.
+  croquis. Quand une mise à jour de l'application juge autrement le
+  dessin, une anomalie qu'il ne produit plus reste au dossier jusqu'à la
+  réouverture du croquis ; le constat le rappelle d'ici là.
 - Supprimer un croquis (Réglages du croquis) : on choisit de retirer aussi
   les anomalies qu'il a créées et que personne n'a modifiées, ou de les
   garder dans la liste du dossier, sans lien avec un plan.
@@ -395,6 +412,15 @@ CROQUIS DE TERRAIN (facultatif)
   bouton choisit d'avance les appareils EU voisins (à 3 m au plus de
   l'appareil, au même niveau) : un message le dit, un toucher en retire
   un, et rien n'est réuni avant « Terminé ».
+  Si l'appareil ou un voisin choisi sort de l'écran, ou se cache sous
+  une barre ou sous le bandeau, la vue se cadre sur eux à l'ouverture
+  (« Modifier le groupe » aussi), sans tourner ni grossir, l'appareil
+  si possible à l'écart de la place de sa fiche. La vue n'est pas
+  remise comme avant à la sortie ; la fiche qui se rouvre à « Terminé »
+  ou « Annuler » peut la décaler pour montrer l'appareil, comme
+  toujours. Le message des voisins choisis d'avance s'efface dès que
+  l'on quitte ce choix (« Terminé », « Annuler », un autre outil…) ; un
+  message venu après lui reste.
   « Reprendre du croquis » remplit aussi la section Boîte
   de branchement, réseau par réseau, quand le croquis porte une seule
   boîte existante (ni « projet » ni « à supprimer ») sur ce réseau :
@@ -502,6 +528,50 @@ CROQUIS DE TERRAIN (facultatif)
   intersection, milieu, perpendiculaire, prolongement (à toute distance
   d'un bout), puis parallèle au bâti et angles, puis façade ou côté
   d'une limite.
+- Couper un tuyau : « Couper », dans la fiche d'un tuyau ou d'un drain,
+  puis un toucher sur le tuyau, là où le couper : sur un sommet tout
+  proche, sinon sur une intersection ou un milieu de la palette
+  d'accrochage qui tombe sur le tuyau, sinon au point du tuyau le plus
+  proche. « Couper ici », dans la fiche d'un sommet ou, à la souris,
+  dans le menu de sa poignée, choisit ce sommet. La barre du bas propose
+  alors « À supprimer côté … » (un bouton pour chaque côté, au nom de
+  l'objet qui le termine), « Couper seulement » et « Annuler ». Le tuyau
+  devient deux parties reliées par un point de coupe. La partie choisie
+  passe « À supprimer », et l'outil « Projet » part aussitôt du point de
+  coupe : tracez le tuyau projeté jusqu'au regard (« Abandonner » garde
+  la coupe). Les deux parties ne portent qu'une étiquette, et l'état des
+  lieux (analyse, anomalies, constat) voit toujours un seul tuyau. Une
+  longueur mesurée se partage entre les parties au prorata du dessin :
+  un message, puis la fiche de chaque partie, disent « longueurs à
+  vérifier ». La fiche d'une partie recopie sur les autres le réseau, le
+  drain, la méthode, le sens, le diamètre, le matériau, la pose et
+  l'observation ; le statut reste propre à chaque partie, mais une
+  partie ne passe pas en « Projet ». Le bout d'une partie tenu par le
+  point de coupe glisse avec lui ; il ne se retire ni ne se détache.
+  « Rejoindre » (fiche d'une partie, du point de coupe ou de ce bout,
+  menu de sa poignée) réunit les deux parties en un seul tuyau,
+  longueurs mesurées additionnées, et son étiquette reprend sa place
+  d'avant la coupe ; quand leurs statuts diffèrent, une question
+  prévient que le tuyau prend celui de la partie gardée. Sur un raccord
+  posé d'office qui ne relie que deux tuyaux bout à bout, « Rejoindre »
+  les réunit aussi, s'ils ont même réseau, même drain, même sens et même
+  statut. La corbeille d'une partie la retire, celle d'un point de coupe
+  qui n'est qu'un raccord sépare les deux parties (un ouvrage mis à la
+  corbeille laisse à sa place un raccord qui les garde reliées) : ni
+  l'une ni l'autre ne pose de question (« Annuler » les défait). Une
+  partie restée seule garde l'étiquette du tuyau si elle la portait ;
+  sinon, elle en reçoit une posée d'office, au texte calculé (un texte
+  saisi à la main est à ressaisir), ou aucune si celle du tuyau était
+  masquée. Ne se coupent pas : un tuyau tout entier « Projet » ou
+  « À supprimer » (pour n'en retirer qu'une partie, repassez-le d'abord
+  en « Existant »), un tuyau à son extrémité ou trop près d'elle, un
+  point tenu par un ouvrage projeté ou à supprimer, un point où le tuyau
+  passe deux fois. La partie « À supprimer » d'un tuyau présumé se
+  dessine comme un tuyau entier « À supprimer », à l'écran, au plan PDF
+  et au DXF : en trait plein, sauf au réseau non déterminé, où elle
+  reste en tirets. Le reste du tuyau garde ses tirets. Au plan PDF, le
+  point de coupe ne paraît pas là où il ne relie que les deux parties ;
+  à l'avant-projet, il marque le départ du tuyau projeté.
 - Sorties : plan de l'état des lieux et plan d'avant-projet en PDF, plan
   DXF pour la DAO (dans le croquis, « Sorties »), « Plan PDF » sur la page
   du dossier. L'export de l'étude joint le plan PDF dans le dossier. Le
@@ -516,8 +586,10 @@ CROQUIS DE TERRAIN (facultatif)
   tuyau retiré, ou un piquage retiré sur le collecteur) ; un raccord
   posé à la main, quand tous ses tracés sont retirés.
   Une préconisation sur un ouvrage retiré y garde sa bulle numérotée,
-  seule, à l'emplacement de l'ouvrage. L'écran du croquis, la page 2 du
-  plan PDF, le DXF et le plan de l'état des lieux gardent ces éléments.
+  seule, à l'emplacement de l'ouvrage ; cet emplacement compte pour
+  l'échelle automatique et pour « Plan coupé ». L'écran du croquis, la
+  page 2 du plan PDF, le DXF et le plan de l'état des lieux gardent ces
+  éléments.
   « Aperçu du plan », premier bouton de Sorties, montre la page 1 du PDF
   à l'échelle du livrable, compte et entoure d'orange les étiquettes,
   textes et bulles qui se chevauchent ou que le cadre coupe,
@@ -551,6 +623,22 @@ CROQUIS DE TERRAIN (facultatif)
   À la fin de l'export de l'étude, « Plan coupé pour … » renvoie aux
   Réglages du croquis, ou à l'aperçu du plan pour un avant-projet qui a
   sa propre échelle.
+  Sur la page du dossier, « Aperçu du plan », à côté de « Plan PDF »,
+  ouvre le croquis directement sur l'aperçu ; « Fermer » laisse le
+  croquis ouvert, et un constat signé ne change pas.
+
+PHOTO DE LA FAÇADE (facultative)
+- Sur la page du dossier, sous le contact, l'encadré « Façade » :
+  « Prendre la photo de la façade » (appareil photo arrière) ou « Depuis
+  la galerie » (une seule image ; si plusieurs sont choisies, la
+  première). La vignette s'agrandit d'un toucher ; « Remplacer » propose
+  les deux mêmes sources, « Supprimer » demande confirmation. La photo
+  n'est pas exigée : son absence n'ajoute aucun point à compléter.
+- Une image que l'appareil ne sait pas lire (photo HEIC ouverte sur un
+  PC, par exemple) est refusée avec le message « Image illisible » : la
+  photo en place ne change pas.
+- L'export de l'étude la joint dans le dossier de la visite, sous le nom
+  « <numéro>_facade.jpg » ; la sauvegarde la restaure avec le dossier.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface
@@ -746,3 +834,39 @@ MISE À JOUR DE L'APPLICATION
   y imprime encore, barrés, avec la mention « à supprimer » dans leur
   étiquette, et les compte pour son échelle automatique. Le dossier ne
   change pas d'une version à l'autre : seul le plan imprimé diffère.
+- Mettez aussi à jour toutes les tablettes avant de couper un tuyau, un
+  drain surtout : une tablette non mise à jour change le constat d'un
+  drain coupé. Une tablette restée en v1.7.4, ou plus ancienne, voit un
+  tuyau coupé comme deux tuyaux reliés par un raccord. Hors drains,
+  seuls des contrôles « info » en changent, sans anomalie, conclusion ni
+  ligne du constat changées. Un drain de collecte coupé y compte pour
+  deux à la ligne « Drain » du constat (dans 690 essais sur 690) ; ses
+  anomalies changent dans 126 de ces essais, et la conclusion dans 4.
+  Or, à la fermeture du croquis, elle met à jour le constat non signé
+  qui suit le croquis : n'y ouvrez pas le croquis d'un dossier où un
+  tuyau est coupé. Une tablette restée en v1.7.5 compte bien un tuyau
+  coupé comme un seul tuyau, mais n'a ni « Couper » ni « Rejoindre » :
+  n'y modifiez pas un tuyau coupé. Elle dessine aussi en tirets la
+  partie « À supprimer » d'un tuyau présumé coupé, à l'écran, au plan
+  PDF et au DXF.
+- Une tablette restée en v1.7.2, v1.7.3, v1.7.4 ou v1.7.5, croquis
+  désactivé ou absent, juge encore conforme une ligne d'eaux pluviales
+  que le croquis a mise sur « Puits » quand son anomalie est écartée, à
+  arbitrer, ou une réserve du dossier : n'y signez pas un tel constat.
+  Un constat signé ainsi sur une tablette à jour peut y paraître changé
+  depuis la signature (installations ou anomalies, parfois aussi
+  conclusion) : il est intact. N'y touchez pas « Modifier », qui efface
+  les signatures : mettez d'abord la tablette à jour.
+- Mettez aussi à jour toutes les tablettes avant de prendre une photo de
+  façade : une tablette restée en v1.7.5, ou plus ancienne, ne la montre
+  pas et ne l'exporte pas. Une sauvegarde faite sur elle, restaurée sur
+  une tablette à jour, efface la photo de la façade ; la restauration le
+  signale avant de remplacer l'étude.
+- Mettez aussi à jour toutes les tablettes avant d'ouvrir le croquis
+  ou le constat d'un dossier où une destination s'appelle « Puits
+  d'infiltration », « Puits filtrant » ou « Puits canadien » : une
+  tablette restée en v1.7.2, v1.7.3, v1.7.4 ou v1.7.5 la juge encore
+  comme un puits (anomalie « rejet dans un puits », non conforme) et
+  met à jour le constat non signé qui suit le croquis, à l'ouverture du
+  constat comme à la fermeture du croquis ; n'y signez pas un tel
+  constat.

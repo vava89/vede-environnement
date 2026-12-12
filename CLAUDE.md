@@ -25,15 +25,21 @@
   ou la salle de bain (texte ou localisation) compte sur la ligne de la pièce, ou seulement sur la ligne « Évier » quand celle-ci est comptée, sauf si
   elle nomme aussi un appareil de la pièce (lave-vaisselle ; douche ou baignoire),
   ligne « Boîte à l'intérieur ou à l'extérieur de la propriété », colonne « Puits » (réponses du 17 nov. 2026) ; le constat délesté
-  de la v1.7.3 y vaut aussi : délesté par défaut, formulaire complet au choix de l'étude, quel que soit le croquis.
+  de la v1.7.3 y vaut aussi : délesté par défaut, formulaire complet au choix de l'étude, quel que soit le croquis ;
+  m171 aussi : un toucher qui suit de près un glissé vif n'est pas avalé (réponse du 8 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
   reproduit le défaut, la batterie verte (`sh tests/tout.sh --navigateur`), un commit en français, l'envoi sur la branche de travail.
 - Pas d'identifiant de modèle dans les commits ni les PR.
 - Relectures économes : deux relecteurs, contre-vérification seulement des défauts majeurs ou bloquants.
-- Tenir à jour `.claude/etat-travaux.md` à chaque envoi : il est remis dans le contexte après chaque résumé du fil (hooks de `.claude/settings.json`).
-- Économie de contexte : sorties courtes (`head`, `cut`, recherche ciblée) ; jamais `croquis/croquis.js` (400 ko) ni `index.html` en entier.
+- Tenir à jour `.claude/etat-travaux.md` à chaque envoi, dans le commit envoyé (pas de commit à part) : il est remis dans le contexte après chaque résumé du fil (hooks de `.claude/settings.json`).
+- Questions à trancher : toutes par l'artefact-formulaire, comme le 16 nov. ; l'utilisateur n'ouvre pas les PR (7 déc. 2026).
+- Le quota hebdomadaire est la limite ; il prime sur le mode « ultracode » (7 déc.). Sans baisse de qualité : écrire le nécessaire
+  (commit de 10 à 15 lignes ; carte « Fait » : fichiers, limites, tests ; ni commit « lancé » ; PR d'un écran ; conception : décisions
+  et scénarios de test) ; peu d'étapes (commandes groupées, aucune attente active : batterie en arrière-plan) ; lecture et mise en œuvre
+  lourdes par des agents à petit contexte, effort réduit pour les seules tâches mécaniques ; quota relevé avant et après chaque correctif.
+- Économie de contexte : sorties courtes (`head`, `cut`, recherche ciblée) ; jamais `croquis/croquis.js` (1 Mo) ni `index.html` en entier.
 
 # Compact instructions
 Garder les consignes ci-dessus, l'état des travaux, la tâche en cours et la prochaine étape, les commits et les défauts en cours ;

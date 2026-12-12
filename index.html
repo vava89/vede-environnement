@@ -216,7 +216,7 @@ textarea{min-height:92px;resize:vertical;line-height:1.4}
 .net button.ep[aria-pressed="true"]{background:var(--ep);border-color:var(--ep);color:var(--on-ep)}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:0 0 10px}
 .ph{position:relative;display:block;aspect-ratio:1/1;padding:0;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface-2);cursor:pointer}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}.facade-ph{width:220px;max-width:100%;aspect-ratio:4/3;margin:0 0 10px}
 .saved-note{font-size:14px;color:var(--muted);margin:8px 0 4px}
 .sticky-actions{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 16px;margin:12px -16px 0;background:var(--surface);border-top:1px solid var(--line)}
 .sticky-actions .sp{flex:1}
@@ -372,7 +372,7 @@ details.xls summary{gap:8px}
 <script>
 (function(){
 'use strict';
-var VERSION = '1.7.5';
+var VERSION = '1.7.6';
 
 /* ---------- Utilitaires ---------- */
 var $ = function(s, r){ return (r || document).querySelector(s); };
@@ -770,6 +770,7 @@ async function detailHtml(r){
 function afterFor(r){
   /* étude que l'on vient de créer à la main : la fenêtre du premier dossier s'ouvre d'elle-même */
   if (r.name === 'etude') return S.autoAjout && S.etude && S.autoAjout === S.etude.id ? function(){ S.autoAjout = null; if (!S.visites.length) ajouterDossiers(); } : null;
+  if (r.name === 'visit') return function(){ return renderFacade(curVisit()); };
   if (r.name === 'constat') return async function(){ var v = curVisit(); if (v && await croquisAJour(v)){ var pv = $('.croq-prev'); if (pv) pv.outerHTML = croqPrevHtml(v.constat, !!v.constat.signeLe); } if (v) await vcConstatApres(v); };
   return r.name === 'anom' ? async function(){ await renderThumbs(curAnom()); var a = curAnom(); if (a && S.autoPick === a.id){ S.autoPick = null; pickType(); } } : null;
 }
@@ -1194,7 +1195,7 @@ async function modifierDossier(){
 }
 async function supprimerDossier(){
   var v = curVisit(), e = S.etude; if (!v || !v.manuel || !e) return;
-  var l = anomsOf(v.id), np = l.reduce(function(n, a){ return n + (a.photos || []).length; }, 0), ob = (await outboxAll()).filter(function(x){ return x.vid === v.id; });
+  var l = anomsOf(v.id), np = l.reduce(function(n, a){ return n + (a.photos || []).length; }, v.facade ? 1 : 0), ob = (await outboxAll()).filter(function(x){ return x.vid === v.id; });
   var quoi = [l.length ? (l.length > 1 ? 'ses ' + l.length + ' anomalies' : 'son anomalie') : '', np ? (np > 1 ? 'ses ' + np + ' photos' : 'sa photo') : '', v.constat ? 'son constat' : '', planDe(v.id) ? 'son croquis de terrain' : ''].filter(Boolean);
   var obEnv = ob.filter(function(x){ return x.etat === 'envoi'; }).length, obAtt = ob.length - obEnv;
   var txt = 'Le dossier ' + v.numero + (v.adresse ? ' (' + v.adresse + ')' : '') + (quoi.length === 1 ? ' et ' + quoi[0] : quoi.length ? ', ' + quoi.join(', ').replace(/, ([^,]*)$/, ' et $1') : '') + ' ' + (quoi.length ? 'seront effacés' : 'sera effacé') + ' de cet appareil.'
@@ -1222,6 +1223,7 @@ async function effacerDossier(v){
   var aids = (await DB.keysByIndex('anomalies', 'visiteId', v.id)).concat(l.map(function(a){ return a.id; })), pids = [];
   aids = aids.filter(function(x, k){ return aids.indexOf(x) === k; });
   l.forEach(function(a){ pids = pids.concat(a.photos || []); });
+  if (v.facade) pids.push(v.facade.pid);   /* photo de la façade : hors de l'index anomalieId */
   for (var j = 0; j < aids.length; j++) pids = pids.concat(await DB.keysByIndex('photos', 'anomalieId', aids[j]));
   await DB.delMany('photos', pids.filter(function(x, k){ return pids.indexOf(x) === k; }));
   await DB.delMany('anomalies', aids);
@@ -1512,6 +1514,7 @@ function visitHtml(){
   h += '<div class="contact-l">' + ch + '<div class="btnrow ct-open"><a class="btn sm" href="#/e/' + esc(e.id) + '/v/' + esc(v.id) + '/contact">' + svg(I.user, 18) + 'Fiche contact</a></div></div>';
   if (v.absentDernierImport) h += '<p class="inline-warn">Ce dossier ne figure plus dans le dernier tableau importé.</p>';
   if (v.manuel) h += '<p class="muted small v-manu">Dossier créé à la main.<button type="button" class="linkbtn" data-act="v-edit">Modifier le numéro ou l\'adresse</button></p>';
+  h += '<section class="card facade" id="facade-box" data-vid="' + esc(v.id) + '" aria-labelledby="lbl-fa">' + facadeHtml(v, '') + '</section>';
   h += '<section class="card"><span class="lbl" id="lbl-st">Statut de la visite</span><div class="seg" role="group" aria-labelledby="lbl-st">'
     + STATUTS.map(function(s){ return '<button type="button" data-act="statut" data-v="' + s[0] + '" aria-pressed="' + (v.statut === s[0]) + '">' + esc(s[1]) + '</button>'; }).join('') + '</div>'
     + '<span class="lbl" id="lbl-dv">Date de visite</span><div class="daterow"><label class="datebox"><span id="date-fr"' + (v.dateVisite ? '' : ' class="date-empty"') + '>' + esc(v.dateVisite ? fmtDateLong(v.dateVisite) : 'Choisir la date') + '</span>'
@@ -1597,6 +1600,7 @@ async function compressImage(file){
     try {
       var img = new Image(), TO = window.__VT_IMG_TIMEOUT || 12000;
       var loaded = new Promise(function(res, rej){ img.onload = res; img.onerror = function(){ rej(new Error('format non lisible')); }; });
+      loaded.catch(function(){});   /* avec img.decode, loaded ne fait pas la course : son échec ne doit pas remonter en erreur non traitée */
       img.src = url;
       await Promise.race([img.decode ? img.decode() : loaded, new Promise(function(res, rej){ setTimeout(function(){ rej(new Error('délai dépassé')); }, TO); })]);
       var w0 = img.naturalWidth, h0 = img.naturalHeight; if (!w0 || !h0) throw new Error('image vide');
@@ -1612,35 +1616,86 @@ async function compressImage(file){
     return {data: await blobToAB(file), type: file.type || 'image/jpeg', w: 0, h: 0};
   }
 }
-async function addPhotos(files){
-  var a = curAnom(); if (!a) return 0;
-  var added = 0;
+/* octets JPEG ou PNG : une photo gardée brute par compressImage (délai dépassé) reste montrable ; un autre format non décodé, non */
+function jpegOuPng(ab){ var u = bytes(ab || new ArrayBuffer(0)); return (u[0] === 0xFF && u[1] === 0xD8 && u[2] === 0xFF) || (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4E && u[3] === 0x47); }
+/* cible : {facade: id du dossier} pour la photo de la façade (une seule, qui remplace la précédente) ; sans cible, l'anomalie affichée */
+async function addPhotos(files, cible){
+  var fa = !!(cible && cible.facade), v = fa ? S.visites.find(function(x){ return x.id === cible.facade; }) : null, a = fa ? null : curAnom(), o = v || a;
+  if (!o) return 0;
+  var vid = fa ? v.id : a.visiteId, added = 0;
+  if (fa) files = files.slice(0, 1);
   for (var i = 0; i < files.length; i++){
     try {
       var c = await compressImage(files[i]);
-      if (VIS_SUPPR.has(a.visiteId)) return added;   /* dossier supprimé pendant l'ajout : rien n'est réécrit */
-      var p = {id: uid(), anomalieId: a.id, visiteId: a.visiteId, etudeId: a.etudeId, data: c.data, type: c.type, w: c.w, h: c.h, createdAt: nowISO()};
+      if (VIS_SUPPR.has(vid)) return added;   /* dossier supprimé pendant l'ajout : rien n'est réécrit */
+      /* façade : une image que le navigateur n'a pas su lire (HEIC sur PC, par exemple) ne remplace pas la photo en place */
+      if (fa && !c.w && !jpegOuPng(c.data)){ toast('Image illisible : la photo de la façade n\'a pas changé', 4500); continue; }
+      var p = {id: uid(), anomalieId: fa ? null : a.id, visiteId: vid, etudeId: o.etudeId, data: c.data, type: c.type, w: c.w, h: c.h, createdAt: nowISO()};
+      if (fa) p.role = 'facade';
       await DB.put('photos', p);
-      if (VIS_SUPPR.has(a.visiteId)){ await DB.del('photos', p.id); return added; }
+      if (VIS_SUPPR.has(vid)){ await DB.del('photos', p.id); return added; }
+      if (fa){
+        /* la nouvelle photo est enregistrée d'abord, l'ancienne retirée ensuite */
+        var old = v.facade && v.facade.pid;
+        v.facade = {pid: p.id, createdAt: p.createdAt}; v.updatedAt = nowISO();
+        await DB.put('visites', v); added++;
+        if (old && old !== p.id) await DB.del('photos', old);
+        continue;
+      }
       a.photos = (a.photos || []).concat(p.id); a.photoNonRequise = false; a.updatedAt = nowISO();
       await DB.put('anomalies', a); added++;
     } catch(e){ reportError(e, 'Photo non enregistrée'); }
   }
   touchEtude();
-  if (added) toast(added > 1 ? added + ' photos ajoutées' : 'Photo ajoutée');
-  await renderThumbs(a);
+  if (added) toast(fa ? 'Photo de la façade enregistrée' : added > 1 ? added + ' photos ajoutées' : 'Photo ajoutée');
+  if (fa) await renderFacade(v); else await renderThumbs(a);
   if (S.wide) refreshListSoon();
   return added;
 }
-async function onPhotoFiles(input){ var files = Array.prototype.slice.call(input.files || []); input.value = ''; if (files.length) await addPhotos(files); }
-async function viewPhoto(pid){
-  var a = curAnom(); if (!a) return;
+/* #in-camera et #in-gallery servent aux anomalies et à la façade : la cible est posée par le bouton qui ouvre le sélecteur */
+var PHOTO_CIBLE = null;
+async function onPhotoFiles(input){ var files = Array.prototype.slice.call(input.files || []), cible = PHOTO_CIBLE; PHOTO_CIBLE = null; input.value = ''; if (files.length) await addPhotos(files, cible); }
+/* photo de la façade (facultative) : un enregistrement « photos » sans anomalie (role 'facade'), relié par v.facade {pid, createdAt} */
+function facadeHtml(v, url){
+  function b(act, ic, label, cls){ return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-act="' + act + '">' + svg(ic) + esc(label) + '</button>'; }
+  return '<span class="lbl" id="lbl-fa">Façade</span>' + (v.facade
+    ? '<button type="button" class="ph facade-ph" data-act="facade-voir" aria-label="Agrandir la photo de la façade">' + (url ? '<img src="' + url + '" alt="">' : '') + '</button>'
+      + '<div class="btnrow">' + b('facade-rempl', I.camera, 'Remplacer') + b('facade-del', I.trash, 'Supprimer', 'ghost danger') + '</div>'
+    : '<div class="btnrow">' + b('facade-cam', I.camera, 'Prendre la photo de la façade') + b('facade-gal', I.image, 'Depuis la galerie') + '</div>');
+}
+async function renderFacade(v){
+  if (!v) return;
+  var p = v.facade ? await DB.get('photos', v.facade.pid) : null, box = $('#facade-box');
+  if (!box || box.dataset.vid !== v.id || curVisit() !== v) return;
+  var url = p ? URL.createObjectURL(photoBlob(p)) : ''; if (url) S.urls.push(url);
+  box.innerHTML = facadeHtml(p ? v : {}, url);
+}
+/* dans le geste du technicien (exigé par certains navigateurs pour ouvrir l'appareil photo) */
+function facadeSource(v, src){ PHOTO_CIBLE = {facade: v.id}; flushSaves(); $(src === 'gal' ? '#in-gallery' : '#in-camera').click(); }
+async function facadeRemplacer(){
+  var v = curVisit(); if (!v) return;
+  function item(val, ic, label){ return '<button type="button" class="btn" data-m="ch" data-v="' + val + '">' + svg(ic) + esc(label) + '</button>'; }
+  await openModal({title: 'Remplacer la photo de la façade', noAutofocus: true, actions: [{label: 'Annuler', value: null}],
+    html: '<div class="sheet-list">' + item('cam', I.camera, 'Prendre la photo de la façade') + item('gal', I.image, 'Depuis la galerie') + '</div>',
+    onMount: function(w, close){ w.addEventListener('click', function(ev){ var b = ev.target.closest('[data-m="ch"]'); if (!b) return; facadeSource(v, b.dataset.v); close(null); }); }});
+}
+async function facadeSupprimer(){
+  var v = curVisit(); if (!v || !v.facade) return;
+  if (!(await confirmModal('Supprimer la photo de la façade ?', 'La photo sera effacée du dossier.', 'Supprimer', true))) return;
+  if (!v.facade || VIS_SUPPR.has(v.id)) return;
+  var pid = v.facade.pid; delete v.facade; v.updatedAt = nowISO();
+  await DB.put('visites', v); await DB.del('photos', pid); touchEtude();
+  await renderFacade(v); toast('Photo de la façade supprimée');
+}
+/* facade : la photo de la façade, sans « Supprimer la photo » (Remplacer et Supprimer sont dans son encadré) */
+async function viewPhoto(pid, facade){
+  var a = facade ? null : curAnom(); if (!a && !facade) return;
   var p = await DB.get('photos', pid); if (!p) return;
-  var url = URL.createObjectURL(photoBlob(p)), idx = (a.photos || []).indexOf(pid) + 1;
-  var r = await openModal({title: 'Photo ' + idx, html: '<img class="photo-full" src="' + url + '" alt="Photo ' + idx + '">', noAutofocus: true,
-    actions: [{label: 'Supprimer la photo', value: 'del', cls: 'danger'}, {label: 'Fermer', value: null, cls: 'primary'}]});
+  var t = a ? 'Photo ' + ((a.photos || []).indexOf(pid) + 1) : 'Photo de la façade', url = URL.createObjectURL(photoBlob(p));
+  var r = await openModal({title: t, html: '<img class="photo-full" src="' + url + '" alt="' + t + '">', noAutofocus: true,
+    actions: (a ? [{label: 'Supprimer la photo', value: 'del', cls: 'danger'}] : []).concat({label: 'Fermer', value: null, cls: 'primary'})});
   URL.revokeObjectURL(url);
-  if (r !== 'del') return;
+  if (r !== 'del' || !a) return;
   if (!(await confirmModal('Supprimer cette photo ?', 'La photo sera effacée de l\'anomalie.', 'Supprimer', true))) return;
   a.photos = (a.photos || []).filter(function(x){ return x !== pid; }); a.updatedAt = nowISO();
   await DB.put('anomalies', a); await DB.del('photos', pid); touchEtude();
@@ -1958,12 +2013,12 @@ function rowActive(r){ var n = String(r.nb == null ? '' : r.nb).trim(); return n
    Puits (PUITS, m150, décision D18) : « non » d'office, en EU comme en EP, croquis activé, désactivé ou absent ; une ligne mise à la main
    sur « Puits » n'est jamais conforme. Seule une ligne EP dont le croquis a posé « Puits » (valeur non retouchée, c.croqAuto) suit son
    anomalie « rejet des EP dans un puits », comme le milieu naturel en m120 : écartée, « oui » ; retenue, « non », ou « oui » si le dossier
-   en fait une réserve ; à arbitrer, ni l'un ni l'autre (constatEval). Croquis désactivé ou absent, l'arbitrage du croquis n'est pas lu
-   (vcArbitrage rend null), comme pour toute autre ligne : seule l'anomalie du dossier compte alors. c : le constat de la ligne (lu, jamais
+   en fait une réserve ; à arbitrer, ni l'un ni l'autre (constatEval) ; cela, seulement quand l'arbitrage du croquis est lu
+   (puitsCroquisLu, m193) : croquis désactivé ou absent, elle est « non », comme mise à la main. c : le constat de la ligne (lu, jamais
    modifié) */
 function raccOk(r, c){
   if (!r.raccord) return null;
-  if (r.raccord === 'PUITS') return r.groupe === 'EP' && puitsDuCroquis(r, c);
+  if (r.raccord === 'PUITS') return r.groupe === 'EP' && puitsDuCroquis(r, c) && puitsCroquisLu(r, c);
   if (r.groupe === 'EU') return /^(EU|UN)_/.test(r.raccord); return /^(EP|UN)_|^GARG$|^MILIEU$/.test(r.raccord);
 }
 /* raccordement « Puits » posé par le croquis et non retouché : la dernière valeur posée (c.croqAuto.rows, forme vérifiée sans rien modifier) */
@@ -1971,6 +2026,16 @@ function puitsDuCroquis(r, c){
   var P = c && c.croqAuto, R = P && typeof P === 'object' && !Array.isArray(P) ? P.rows : null;
   var a = R && typeof R === 'object' && !Array.isArray(R) && Object.prototype.hasOwnProperty.call(R, r.id) ? R[r.id] : null;
   return !!(a && typeof a === 'object' && !Array.isArray(a) && a.raccord === 'PUITS' && r.raccord === 'PUITS');
+}
+/* m193 (réponse 3 b du 8 déc. 2026 ; M2 et M6 de la relecture de m150) : l'exception du croquis pour une ligne EP qu'il a posée sur « Puits »
+   ne vaut que si son arbitrage est lu. Constat non signé : croquis activé et prêt (vcPret) ; désactivé ou absent, vcArbitrage rend null et
+   la ligne est « non », quel que soit l'arbitrage enregistré dans Contrôles (la règle du puits l'emporte). Constat signé : ce que la
+   signature a vu (c.fige.puitsSansCroquis, les lignes jugées sans le croquis), pour qu'il ne paraisse pas changé quand le croquis est
+   activé, désactivé ou absent ; signé sans elles (avant m193, ou croquis prêt), l'exception vaut, comme depuis m150 */
+function puitsCroquisLu(r, c){
+  if (!(c && c.signeLe)) return vcPret();
+  var L = c.fige && c.fige.puitsSansCroquis;
+  return !(Array.isArray(L) && L.indexOf(r.id) >= 0);
 }
 /* Règles du Département : toute anomalie est une non-conformité, sauf le tampon béton en EP (simple réserve) ; le choix fait sur l'anomalie prime */
 var NC_MOTIFS = /non visitable|invisitable|non accessible|inaccessible|absen|sans cunette|pas de cunette|cass|fissur|obstru|bouch|encombr|racine|retention|effondr|fuyard|fuite|ecras|deboit|scell|impossible a ouvrir|rejet|inversion|non conforme|non reglementaire|raccordee?s? (sur|au|a|vers) (le |la |les |l )?(reseau |regard |branchement )?eu\b|vers (le |les )?(reseau )?eu\b/;
@@ -2084,7 +2149,7 @@ function constatEval(v, list){
   var E = {c: c, rows: rows, auto: auto, conclusion: c.conclusion || auto, precos: precos, precosAuto: pa, meth: meth, anoms: L};
   /* constat non signé : nombre d'anomalies à arbitrer (rappels) et état gardé à la signature (constatFigeCalc) */
   E.arbitrer = !c.signeLe && A ? (A.n || 0) : 0;
-  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice()};
+  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice(), rev: A.rev || 0};
   E.obsText = String(c.observations || '').trim() || constatObsAuto(E);
   E.reservesText = String(c.reserves || '').trim() || constatObsAuto(E, true);
   var F = c.signeLe && c.fige;
@@ -2100,10 +2165,10 @@ function constatEval(v, list){
     /* ce qui a changé, dans l'ordre du constat, pour le dire au lieu d'un message général */
     if (dif('statut')) why.push('statut de la visite'); if (dif('dateVisite')) why.push('date de visite'); if (dif('nom')) why.push('nom du propriétaire'); if (dif('adresse') || dif('commune')) why.push('adresse du branchement');
     if (JSON.stringify(liveConf) !== JSON.stringify(F.conf)) why.push('installations ou anomalies'); if (E.conclusion !== F.conclusion) why.push('conclusion');
-    /* signé pendant un arbitrage (m119) : l'arbitrage a changé depuis (anomalie retenue ou écartée, dessin changé). Rien n'est dit tant que
-       le résumé du croquis n'est pas prêt (null), ni pour un constat signé sans rien à arbitrer, ou avant m119 */
+    /* signé pendant un arbitrage (m119) : l'arbitrage a changé depuis (anomalie retenue ou écartée, dessin changé). Rien n'est dit sans
+       résumé du croquis prêt (null), sans rien à arbitrer, avant m119, ni pour un plan intact depuis la signature (vcPlanIntact, m194) */
     var FA = F.arbitrer && typeof F.arbitrer === 'object' ? F.arbitrer : null, Av = FA ? vcArbitrage(v, c, true) : null;
-    if (Av && (Av.n !== (FA.n || 0) || JSON.stringify(Av.lignes) !== JSON.stringify(Array.isArray(FA.lignes) ? FA.lignes : []))) why.push('anomalies à arbitrer');
+    if (Av && !vcPlanIntact(Av, FA, c.signeLe) && (Av.n !== (FA.n || 0) || JSON.stringify(Av.lignes) !== JSON.stringify(Array.isArray(FA.lignes) ? FA.lignes : []))) why.push('anomalies à arbitrer');
     if (JSON.stringify(precos) !== JSON.stringify(F.precos)) why.push('préconisations'); if (E.obsText !== F.observations || E.reservesText !== F.reserves) why.push('observations');
     E.changeWhy = why; E.changed = why.length > 0;
     rows.forEach(function(x){ x.conf = F.conf[x.r.id] || ''; });
@@ -2126,6 +2191,12 @@ function constatFigeCalc(v){
     visite: {statut: w.statut, dateVisite: w.dateVisite, absences: (w.absences || []).slice(), nom: ctc(w, 'nom'), adresse: w.adresse, commune: w.commune, domicile: ctc(w, 'domicile'), domVille: ctc(w, 'domVille'), tel: ctc(w, 'tel'), mail: ctc(w, 'mail')}};
   /* anomalies du croquis à arbitrer vues à la signature (m119) : le constat signé les garde (constatEval), seulement s'il y en a */
   if (E.arbA) fg.arbitrer = E.arbA;
+  /* lignes EP posées sur « Puits » par le croquis, jugées sans lui (croquis désactivé ou absent : « non », m193) : le constat signé les
+     garde (puitsCroquisLu), seulement s'il y en a ; jamais au gel d'un constat déjà signé (constatGeler) */
+  if (!E.c.signeLe && !vcPret()){
+    var ps = E.rows.filter(function(x){ var r = x.r; return rowActive(r) && r.groupe === 'EP' && r.raccord === 'PUITS' && puitsDuCroquis(r, E.c); });
+    if (ps.length) fg.puitsSansCroquis = ps.map(function(x){ return x.r.id; });
+  }
   return fg;
 }
 /* Constat signé en v1.3.0, sans gel : figé tel qu'il s'affiche avant que le croquis puisse changer les anomalies (un constat signé ne bouge jamais) */
@@ -4193,7 +4264,8 @@ async function vcChoisirFond(v){
     });
   }});
 }
-/* Ouverture plein écran : une seule instance de l'éditeur, posée dans la fenêtre ; o.objet : objet à montrer ; o.placer : anomalie du dossier à placer */
+/* Ouverture plein écran : une seule instance de l'éditeur, posée dans la fenêtre ; o.objet : objet à montrer ; o.placer : anomalie du dossier à placer ;
+   o.apercu (m197, « Aperçu du plan » de la fiche) : l'aperçu du plan aussitôt, par la fonction du bouton de Sorties */
 async function vcOuvrir(v, o){
   o = o || {};
   if (!vcPret()){ toast(vcModule() ? 'Le croquis de terrain est désactivé dans les Réglages.' : 'Le module du croquis n\'est pas chargé sur cet appareil.', 4000); return; }
@@ -4215,10 +4287,13 @@ async function vcOuvrir(v, o){
       if (o.objet){ if ((doc.el || []).some(function(e){ return e.id === o.objet; })) ed.selectionner(o.objet); else if (o.anomalie) ed.placerAnomalie(o.anomalie); }
       if (o.placer) ed.placerAnomalie(o.placer);
       var r = VC.hote.querySelector('.vc'); if (r) r.focus();
+      if (o.apercu) ed.ouvrirApercu();
       var avis = [];
       if (doc.fondId && !fond) avis.push('Fond de plan absent de cet appareil : rechargez le DXF depuis « Fond ».');
       if (v.constat && v.constat.signeLe) avis.push('Constat signé : les anomalies modifiées ici n\'y figureront pas sans nouvelle signature.');
-      var rep = ed.etat && ed.etat.reperage, d0 = rep && rep.msg ? rep.ms + 300 : 0; avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, d0 + i * 5800); });
+      /* m197 : les avis attendent aussi la fin du message que l'aperçu vient de montrer (astuce de sa première ouverture, bibliothèque PDF
+         absente : 2,6 s), comme celle du repérage */
+      var rep = ed.etat && ed.etat.reperage, d0 = rep && rep.msg ? rep.ms + 300 : 0; if (o.apercu && VC.hote.querySelector('.vc-toast.on')) d0 = Math.max(d0, 2600 + 300); avis.forEach(function(m, i){ setTimeout(function(){ if (VC.ctx === ctx) ed.toast(m, 5500); }, d0 + i * 5800); });
     },
     onClose: function(){ if (!ctx.erreur) try { ed.enregistrer(); } catch(e){} }
   });
@@ -4315,7 +4390,8 @@ function vcCarteHtml(v){
     : 'Pas encore commencé. Les anomalies déduites du dessin rejoignent la liste ci-dessus, avec les mêmes numéros.';
   return '<section class="sec card vc-card"><div><h2 class="h2">Croquis de terrain</h2><p class="muted small">' + esc(txt) + '</p></div>'
     + '<div class="btnrow"><button type="button" class="btn primary" data-act="vc-ouvrir" data-vid="' + esc(v.id) + '">' + svg(I.plan) + (plan ? 'Ouvrir le croquis' : 'Commencer le croquis') + '</button>'
-    + (plan ? '<button type="button" class="btn" data-act="vc-pdf" data-vid="' + esc(v.id) + '">' + svg(I.download) + 'Plan PDF</button>' : '') + '</div></section>';
+    + (plan ? '<button type="button" class="btn" data-act="vc-apercu" data-vid="' + esc(v.id) + '">' + svg(I.search) + 'Aperçu du plan</button>'
+      + '<button type="button" class="btn" data-act="vc-pdf" data-vid="' + esc(v.id) + '">' + svg(I.download) + 'Plan PDF</button>' : '') + '</div></section>';
 }
 function croqReglagesHtml(){
   var c = S.croq || CROQ_DEF, mod = vcModule(), V = window.VCroquis, ai = Object.assign({}, mod ? V.AIDES_DEFAUT : {}, c.aides || {});
@@ -4412,6 +4488,7 @@ var VC_ACTIONS = {
     await flushSaves(); render();
   },
   'vc-ouvrir': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcOuvrir(v); },
+  'vc-apercu': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcOuvrir(v, {apercu: true}); },
   'vc-pdf': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcPdf(v); },
   'vc-voir': function(){ var v = curVisit(), a = curAnom(); if (!v || !a) return; var oid = a.croquis && a.croquis.objId; return vcOuvrir(v, oid ? {objet: oid, anomalie: a.id} : {placer: a.id}); },
   'vc-actif': async function(el){ if (!S.croq) return; S.croq.actif = !!el.checked; VC_RESUMES.clear(); await croqCfgEcrire(); render(); },
@@ -4429,7 +4506,9 @@ var VC_ACTIONS = {
 var VC_RESUMES = new Map();
 function vcResumeCalc(v, doc){
   var V = window.VCroquis, an = V.analyser(doc, 'edl'), cd = V.constatDeduit(doc, an);
-  var r = {rev: doc.rev || 0, plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; return o; }),
+  /* rev, modifie : révision et date de la dernière modification du plan lu (m194 : pour un constat signé pendant un arbitrage, le plan
+     touché ou non depuis la signature, constatEval) */
+  var r = {rev: doc.rev || 0, modifie: typeof doc.modifie === 'string' ? doc.modifie : '', plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; return o; }),
     puisard: !!(cd.epRecup && cd.epRecup.puisard), sansCote: (cd.sansCote || []).length};
   /* autres cases des ouvrages de récupération des EP d'après le croquis (récupérateur, infiltration diffuse, indéterminé/autres : décision D7
      de .claude/conception-rejets.md), s'il y en a */
@@ -4438,10 +4517,17 @@ function vcResumeCalc(v, doc){
   /* anomalies du dossier restées intactes que le dessin d'aujourd'hui met à jour (texte, réseau, nature, ligne du constat), par exemple un
      dossier commencé avant une mise à jour qui range autrement un lavabo : l'éditeur les reporte à son ouverture. m133 (M2), m143 :
      autresAnom, les anomalies d'un objet compté en « Autres » (autre appareil ; depuis m143, aussi chaudière, attente, drain, siphon de cour,
-     trop-plein ; {id de l'anomalie : id de la ligne du croquis}), que vcRangerAutres range */
-  try { var dc = JSON.parse(JSON.stringify(doc)), ops = V.reconcilier(dc, null, anomsOf(v.id), {});
+     trop-plein ; {id de l'anomalie : id de la ligne du croquis}), que vcRangerAutres range. m194 : anomalies du dossier que le
+     dessin d'aujourd'hui ne retient plus, par exemple après une mise à jour qui juge une destination « Puits filtrant » d'après sa fiche :
+     aRetirer, celles que l'éditeur retirera à sa prochaine ouverture (ops.retirer : restées intactes, ou plus retenues) ; aSignaler,
+     celles qu'il gardera en les signalant (modifiées : croquis.orpheline pas encore posé). Rien n'est retiré hors de l'éditeur : vcEcarts
+     les rappelle */
+  try { var dc = JSON.parse(JSON.stringify(doc)), recs = anomsOf(v.id), ops = V.reconcilier(dc, null, recs, {}), orph = {};
     r.aReporter = (ops.maj || []).filter(function(m){ return ['observation', 'preconisation', 'reseau', 'nc', 'installation'].some(function(k){ return m.champs && m.champs[k] !== undefined; }); }).length;
-    r.autresAnom = ops.autres && typeof ops.autres === 'object' ? ops.autres : {}; } catch(e){ r.aReporter = 0; r.autresAnom = {}; }
+    recs.forEach(function(a){ if (a.croquis && a.croquis.orpheline === true) orph[a.id] = true; });
+    r.aRetirer = (ops.retirer || []).length;
+    r.aSignaler = (ops.maj || []).filter(function(m){ return !!(m.champs && m.champs.croquis && m.champs.croquis.orpheline === true) && !orph[m.id]; }).length;
+    r.autresAnom = ops.autres && typeof ops.autres === 'object' ? ops.autres : {}; } catch(e){ r.aReporter = 0; r.aRetirer = 0; r.aSignaler = 0; r.autresAnom = {}; }
   try { var La = V.anomaliesDoc(doc, an, anomsOf(v.id), {telQuel: true}); r.arbitrer = La.filter(function(a){ return a.st === 'arbitrer'; }).length; r.horsdossier = La.filter(function(a){ return a.st === 'horsdossier'; }).length; } catch(e){ r.arbitrer = 0; r.horsdossier = 0; }
   /* boîte de branchement par réseau : nombre de boîtes existantes, distance à la limite, côté (m149) et profondeur s'il n'y en a qu'une
      (VCroquis.boitesConstat) */
@@ -4496,7 +4582,8 @@ function vcRessemble(c, s){
 }
 /* anomalies du croquis restées « à arbitrer » (m119, consigne du 13 nov. 2026) : leur nombre (résumé du croquis) et les lignes du constat
    qu'elles nomment (rows[].arbitrer du résumé) ; null sans croquis prêt, sans résumé ou sans rien à arbitrer. vide : {n: 0, lignes: []}
-   quand le résumé est prêt et que rien n'est à arbitrer (null veut alors dire : pas prêt) */
+   quand le résumé est prêt et que rien n'est à arbitrer (null veut alors dire : pas prêt). rev, modifie : ceux du plan lu par le résumé
+   (m194) */
 function vcArbitrage(v, c, vide){
   if (!vcPret() || !planDe(v.id)) return null;
   var res = VC_RESUMES.get(v.id); if (!res) return null;
@@ -4506,7 +4593,15 @@ function vcArbitrage(v, c, vide){
      sinon cette ligne serait « oui » d'office, et un constat signé pendant l'arbitrage se dirait changé depuis */
   (res.rows || []).forEach(function(s){ if (!s.arbitrer) return; var r = lien[s.id] || (s.std ? null : vcRessemble(c, s)); if (r && lignes.indexOf(r.id) < 0) lignes.push(r.id); });
   var n = res.arbitrer || 0;
-  return n || lignes.length || vide ? {n: n, lignes: lignes} : null;
+  return n || lignes.length || vide ? {n: n, lignes: lignes, rev: res.rev || 0, modifie: res.modifie || ''} : null;
+}
+/* m194 : plan intact depuis la signature d'un constat signé pendant un arbitrage. Av : vcArbitrage du jour ; FA : c.fige.arbitrer, avec la
+   révision du plan notée à la signature (rev, constatEval ; absente avant m194). Intact : même révision, s'il y en a une notée, et dernière
+   modification du plan datée d'avant la signature (seul repère d'un constat signé avant m194 ; une anomalie effacée dans l'application
+   date le plan sans changer sa révision, vcAnomalieSupprimee). L'arbitrage d'un plan intact n'a pu changer que par une règle nouvelle
+   (une destination « Puits filtrant » jugée comme un puits perdu) : une mise à jour ne fait pas paraître changé un constat signé */
+function vcPlanIntact(Av, FA, signeLe){
+  return !!Av && !!FA && (FA.rev == null || Av.rev === FA.rev) && !!Av.modifie && Av.modifie <= String(signeLe || '');
 }
 /* résumé du croquis calculé s'il manque (m119) : pour un constat non signé (signature, PDF du constat), la conclusion proposée tient compte
    des anomalies à arbitrer ; pour un constat signé pendant un arbitrage (fenêtre d'envoi), il dit si l'arbitrage a changé depuis */
@@ -4762,6 +4857,12 @@ function vcEcarts(v, c){
     : 'Le croquis de terrain retient une anomalie absente de la liste du dossier : ouvrez puis refermez le croquis pour l\'y reprendre.');
   if (res.aReporter) out.push(res.aReporter > 1 ? res.aReporter + ' anomalies du dossier ne suivent pas encore le croquis de terrain (texte, réseau, nature ou ligne du constat) : ouvrez puis refermez le croquis pour les mettre à jour.'
     : 'Une anomalie du dossier ne suit pas encore le croquis de terrain (texte, réseau, nature ou ligne du constat) : ouvrez puis refermez le croquis pour la mettre à jour.');
+  /* m194 : anomalies du dossier que le croquis ne retient plus (vcResumeCalc) ; elles comptent au constat jusqu'à la réouverture
+     du croquis, qui retire les intactes et signale les modifiées */
+  if (res.aRetirer) out.push(res.aRetirer > 1 ? 'Le croquis de terrain ne retient plus ' + res.aRetirer + ' anomalies de la liste du dossier : ouvrez puis refermez le croquis pour les en retirer.'
+    : 'Le croquis de terrain ne retient plus une anomalie de la liste du dossier : ouvrez puis refermez le croquis pour l\'en retirer.');
+  if (res.aSignaler) out.push(res.aSignaler > 1 ? 'Le croquis de terrain ne produit plus ' + res.aSignaler + ' anomalies modifiées du dossier : ouvrez puis refermez le croquis pour les signaler, puis vérifiez-les ou supprimez-les.'
+    : 'Le croquis de terrain ne produit plus une anomalie modifiée du dossier : ouvrez puis refermez le croquis pour la signaler, puis vérifiez-la ou supprimez-la.');
   if (res.sansCote) out.push(res.sansCote > 1 ? res.sansCote + ' descentes EP sans façade sur le croquis de terrain : indiquez avant ou arrière pour les compter au constat.' : 'Descente EP sans façade sur le croquis de terrain : indiquez avant ou arrière pour la compter au constat.');
   return out;
 }
@@ -5159,7 +5260,10 @@ var CONSTAT_ACTIONS = {
   },
   'c-lock': async function(){
     if (curVisit()){ await croquisAJour(curVisit()); await vcResumeSiBesoin(curVisit()); }
-    var v = curVisit(), c = v.constat; if (!c || !c.sigTech) return;
+    /* relu après les attentes (m193, reprise) : un second toucher de « Valider le constat signé », arrivé avant le rendu, trouve le
+       constat signé par le premier et s'arrête ; recalculé, le gel y perdrait les marques de la signature (arbitrer, m119 ;
+       puitsSansCroquis, m193) et le constat paraîtrait changé ; signeLe n'est pas redaté */
+    var v = curVisit(), c = v.constat; if (!c || !c.sigTech || c.signeLe) return;
     c.fige = constatFigeCalc(v);
     /* présentation du constat imprimé notée à la signature (m147, D13), jamais au gel (constatGeler) : m161 (DL4), celle que l'option
        « Constat imprimé » de l'étude donne ce jour-là (constatMepEtude : 3 pour « Délesté » ou sans choix, 2 pour « Formulaire
@@ -5239,6 +5343,7 @@ function busyModal(title){
 function safeNameFr(s, max){ var t = String(s == null ? '' : s).replace(/[\\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim(); t = t.slice(0, max || 100).replace(/[. ]+$/, '').trim(); return t || 'sans-nom'; }
 function uniqueName(fn, used){ var base = fn.replace(/\.pdf$/i, ''), out = fn, k = 2; while (used.has(out.toLowerCase())) out = base + ' (' + (k++) + ').pdf'; used.add(out.toLowerCase()); return out; }
 function photoFileName(v, i, j, type){ return safeName(v.numero, 30) + '_A' + (i + 1) + '_' + (j + 1) + (/png/.test(type || '') ? '.png' : '.jpg'); }
+function facadeFileName(v, type){ return safeName(v.numero, 30) + '_facade' + (/png/.test(type || '') ? '.png' : '.jpg'); }
 function recapXlsx(e, vs, as){
   var by = groupBy(as, 'visiteId'), extra = (e.source && e.source.headers) || [];
   var vHead = ['N° dossier', 'Adresse de la visite', 'Commune', 'Propriétaire', 'Téléphone', 'Mail', 'Adresse du domicile', 'Statut', 'Date de visite', 'Anomalies', 'dont EU', 'dont EP', 'Aucune anomalie constatée', 'Points à compléter', 'Observation EP', 'Observation EU', 'Notes internes'].concat(CTC_EXPORT_HEAD, extra.map(function(h){ return 'Tableau : ' + h; }), ['Dossier créé à la main']);
@@ -5464,7 +5569,10 @@ async function exportEtude(){
     for (var vi = 0; vi < vs.length; vi++){
       var v = vs[vi], list = (by.get(v.id) || []).slice().sort(byCreated);
       done++;
-      if (!list.length && v.statut === 'a_visiter' && !String(v.observations || '').trim() && !v.constat && !(vcPret() && planDe(v.id))) continue;
+      /* dossier « À visiter » resté vide : pas exporté ; s'il n'a que la photo de la façade, elle seule (pas de fiche vierge) */
+      var vide = !list.length && v.statut === 'a_visiter' && !String(v.observations || '').trim() && !v.constat && !(vcPret() && planDe(v.id));
+      var pf = v.facade ? await DB.get('photos', v.facade.pid) : null;
+      if (vide && !pf) continue;
       var base = safeName(v.numero + (v.adresse ? ' - ' + v.adresse : ''), 80), folder = base, k = 2;
       while (used.has(folder.toLowerCase())) folder = base + ' (' + (k++) + ')';
       used.add(folder.toLowerCase());
@@ -5478,7 +5586,9 @@ async function exportEtude(){
           photoIndex.push({id: p.id, anomalieId: list[i].id, visiteId: v.id, path: rootName + '/' + folder + '/' + fname, type: p.type, w: p.w, h: p.h, createdAt: p.createdAt});
         }
       }
-      if (pdfOk){ var d = newPdf(); d.setProperties({title: 'Préco ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); await fichePdfDoc(d, v, {}, true); vf.file(ficheFileName(v), d.output('arraybuffer'), {binary: true}); }
+      if (pf){ var ff = facadeFileName(v, pf.type); vf.file(ff, bytes(pf.data), {binary: true});
+        photoIndex.push({id: pf.id, anomalieId: null, visiteId: v.id, role: 'facade', path: rootName + '/' + folder + '/' + ff, type: pf.type, w: pf.w, h: pf.h, createdAt: pf.createdAt}); }
+      if (pdfOk && !vide){ var d = newPdf(); d.setProperties({title: 'Préco ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); await fichePdfDoc(d, v, {}, true); vf.file(ficheFileName(v), d.output('arraybuffer'), {binary: true}); }
       if (pdfOk && vcPret() && planDe(v.id)){ try { var pls = await vcPlansPdf(v, list); pls.forEach(function(x){ vf.file(x.nom, x.ab, {binary: true}); }); if (pls.coupe) plansCoupes.push({numero: v.numero, apercu: pls.renvoiApercu, reglages: pls.renvoiReglages}); } catch(errP){ plansKo.push(v.numero); if (window.console) console.warn('Plan', v.numero, errP); } }
       if (pdfOk && v.constat && v.constat.signeLe){ var dc = newPdf(); dc.setProperties({title: 'Constat ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); drawConstat(dc, v, list, true); vf.file(constatFileName(v), dc.output('arraybuffer'), {binary: true}); }
       busy.set('Dossiers préparés : ' + done + ' sur ' + vs.length, 0.5 * done / Math.max(1, vs.length));
@@ -5562,6 +5672,19 @@ async function deleteEtudeData(eid){
   lk.forEach(function(k){ pending.delete('plans:' + k); VC_RESUMES.delete(k); }); fk.forEach(function(k){ VC_FONDS.delete(k); });
   await DB.delMany('photos', pk); await DB.delMany('anomalies', ak); await DB.delMany('plans', lk); await DB.delMany('fonds', fk); await DB.delMany('visites', vk); await DB.del('etudes', eid);
 }
+/* m200 : photos de façade de cet appareil que la sauvegarde ne rendra pas, comptées avant « Remplacer l'étude ? », sans rien écrire : celles des
+   dossiers de l'étude (photos que deleteEtudeData effacera) auxquels la règle de restoreZip (facades.get(fc.pid) === v.id) ne relie aucune photo
+   de façade revenue : dossier ou v.facade absent de la sauvegarde (plus ancienne que la photo), ou photo absente (sauvegarde faite sur une
+   tablette restée en v1.7.5, qui garde v.facade sans la photo). Une photo que la sauvegarde remplace par une autre ne compte pas */
+async function facadesPerdues(data, zip){
+  var ici = new Set(await DB.keysByIndex('photos', 'etudeId', data.etude.id)), fa = new Map(), vs = new Map();
+  (data.photos || []).forEach(function(p){ if (p && p.role === 'facade' && p.visiteId && zip.file(p.path)) fa.set(p.id, p.visiteId); });
+  (data.visites || []).forEach(function(v){ if (v) vs.set(v.id, v); });
+  return (await DB.byIndex('visites', 'etudeId', data.etude.id)).filter(function(v){
+    var fc = v.facade, s = vs.get(v.id), sf = s && s.facade;
+    return !!fc && ici.has(fc.pid) && !(sf && typeof sf === 'object' && fa.get(sf.pid) === s.id);
+  }).length;
+}
 async function restoreZip(file){
   if (!libsOk()) return false;
   var busy = busyModal('Lecture de la sauvegarde');
@@ -5575,20 +5698,25 @@ async function restoreZip(file){
     var croq = await lireCroquisSauvegarde(zip, data);
     var exists = await DB.get('etudes', data.etude.id);
     if (exists){
-      var plansIci = (await DB.keysByIndex('plans', 'etudeId', data.etude.id)).length;
+      var plansIci = (await DB.keysByIndex('plans', 'etudeId', data.etude.id)).length, faIci = await facadesPerdues(data, zip);
       if (!(await confirmModal('Remplacer l\'étude ?', 'L\'étude « ' + data.etude.nom + ' » existe déjà sur cet appareil. Sa version actuelle sera remplacée par celle de la sauvegarde du ' + fmtDT(data.exportedAt) + '.'
-        + (plansIci && !croq.plans.length ? ' Ses croquis de terrain (' + plansIci + '), absents de cette sauvegarde, seront effacés.' : plansIci > croq.plans.length ? ' La sauvegarde contient ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain, contre ' + plansIci + ' sur l\'appareil.' : ''), 'Remplacer', true))) return false;
+        + (plansIci && !croq.plans.length ? ' Ses croquis de terrain (' + plansIci + '), absents de cette sauvegarde, seront effacés.' : plansIci > croq.plans.length ? ' La sauvegarde contient ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain, contre ' + plansIci + ' sur l\'appareil.' : '')
+        + (faIci > 1 ? ' ' + faIci + ' photos de façade de cet appareil, absentes de cette sauvegarde, seront effacées.' : faIci ? ' 1 photo de façade de cet appareil, absente de cette sauvegarde, sera effacée.' : ''), 'Remplacer', true))) return false;
       await deleteEtudeData(data.etude.id);
     }
-    var busy2 = busyModal('Restauration en cours'), photos = data.photos || [], restored = new Set(), aIndex = new Map((data.anomalies || []).map(function(a){ return [a.id, a]; }));
+    var busy2 = busyModal('Restauration en cours'), photos = data.photos || [], restored = new Set(), facades = new Map(), aIndex = new Map((data.anomalies || []).map(function(a){ return [a.id, a]; }));
     for (var i = 0; i < photos.length; i++){
-      var p = photos[i], f = zip.file(p.path); if (!f) continue;
-      var ab = await f.async('arraybuffer'), an = aIndex.get(p.anomalieId);
-      await DB.put('photos', {id: p.id, anomalieId: p.anomalieId, visiteId: p.visiteId || (an && an.visiteId), etudeId: data.etude.id, data: ab, type: p.type || 'image/jpeg', w: p.w || 0, h: p.h || 0, createdAt: p.createdAt || nowISO()});
+      var p = photos[i], f = zip.file(p.path), fa = p.role === 'facade'; if (!f || (fa && !p.visiteId)) continue;
+      var ab = await f.async('arraybuffer'), an = fa ? null : aIndex.get(p.anomalieId);
+      var rec = {id: p.id, anomalieId: fa ? null : p.anomalieId, visiteId: p.visiteId || (an && an.visiteId), etudeId: data.etude.id, data: ab, type: p.type || 'image/jpeg', w: p.w || 0, h: p.h || 0, createdAt: p.createdAt || nowISO()};
+      if (fa){ rec.role = 'facade'; facades.set(p.id, p.visiteId); }
+      await DB.put('photos', rec);
       restored.add(p.id);
       busy2.set('Photos restaurées : ' + (i + 1) + ' sur ' + photos.length, (i + 1) / photos.length);
     }
     (data.anomalies || []).forEach(function(a){ a.photos = (a.photos || []).filter(function(id){ return restored.has(id); }); });
+    /* photo de la façade : v.facade gardé seulement si sa photo, celle de ce dossier, est revenue */
+    (data.visites || []).forEach(function(v){ if (!v || !('facade' in v)) return; var fc = v.facade; if (fc && typeof fc === 'object' && facades.get(fc.pid) === v.id) v.facade = {pid: fc.pid, createdAt: typeof fc.createdAt === 'string' ? fc.createdAt : nowISO()}; else delete v.facade; });
     /* images du constat : seules des images intégrées sont reprises (une sauvegarde peut venir d'un autre appareil ou d'un tiers) */
     (data.visites || []).forEach(function(v){ if (v && v.constat != null && (typeof v.constat !== 'object' || Array.isArray(v.constat))) delete v.constat; var c0 = v && v.constat; if (!c0) return; var nc0 = newConstat(v); if (!Array.isArray(c0.rows)) c0.rows = nc0.rows; c0.rows = c0.rows.filter(function(r){ return r && typeof r === 'object' && typeof r.id === 'string'; }); ['methodes', 'epRecup', 'precos', 'boite'].forEach(function(k){ if (!c0[k] || typeof c0[k] !== 'object' || Array.isArray(c0[k])) c0[k] = nc0[k]; }); if (c0.croqAuto != null && (typeof c0.croqAuto !== 'object' || Array.isArray(c0.croqAuto))) delete c0.croqAuto;
       if (c0.croqAuto){ var P0 = vcProvenance(c0); Object.keys(P0.rows).forEach(function(k){ var x = P0.rows[k]; if (!x || typeof x !== 'object' || Array.isArray(x)) delete P0.rows[k]; }); if (P0.plan != null && typeof P0.plan !== 'string') delete P0.plan; if (P0.puisard !== true) delete P0.puisard;
@@ -5808,9 +5936,14 @@ var ACTIONS = {
     $$('[data-act="set-net"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === a.reseau)); });
   },
   'pick-type': function(){ return pickType(); },
-  'photo-cam': function(){ flushSaves(); $('#in-camera').click(); },
-  'photo-gal': function(){ flushSaves(); $('#in-gallery').click(); },
+  'photo-cam': function(){ PHOTO_CIBLE = null; flushSaves(); $('#in-camera').click(); },
+  'photo-gal': function(){ PHOTO_CIBLE = null; flushSaves(); $('#in-gallery').click(); },
   'view-photo': function(el){ return viewPhoto(el.dataset.pid); },
+  'facade-cam': function(){ var v = curVisit(); if (v) facadeSource(v, 'cam'); },
+  'facade-gal': function(){ var v = curVisit(); if (v) facadeSource(v, 'gal'); },
+  'facade-voir': function(){ var v = curVisit(); if (v && v.facade) return viewPhoto(v.facade.pid, true); },
+  'facade-rempl': function(){ return facadeRemplacer(); },
+  'facade-del': function(){ return facadeSupprimer(); },
   'validate-anom': async function(){
     var a = curAnom(), v = curVisit(); if (!a || !v) return;
     if (a.reseau !== 'EU' && a.reseau !== 'EP'){ toast('Précisez le réseau : EU ou EP.'); return; }
@@ -5828,7 +5961,10 @@ var ACTIONS = {
     if (!(await confirmModal('Supprimer l\'anomalie A' + n + ' ?', np ? 'L\'anomalie et ' + (np > 1 ? 'ses ' + np + ' photos' : 'sa photo') + ' seront effacées.' : 'L\'anomalie sera effacée.', 'Supprimer', true))) return;
     pending.delete('anomalies:' + a.id);
     await DB.delMany('photos', a.photos || []); await DB.del('anomalies', a.id);
-    S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); await vcAnomalieSupprimee(v, a); touchEtude(); toast('Anomalie supprimée');
+    S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); await vcAnomalieSupprimee(v, a);
+    /* m194 : le résumé du croquis (rappels des anomalies à retirer, à signaler, à reporter) se refait d'après la liste du dossier sans
+       elle, comme à l'ouverture de l'étude (vcResumeSiBesoin) ; le plan d'abord enregistré (vcAnomalieSupprimee peut l'avoir écartée) */
+    await flushSaves(); VC_RESUMES.delete(v.id); touchEtude(); toast('Anomalie supprimée');
     go('#/e/' + v.etudeId + '/v/' + v.id);
   },
   'dl-fiche': function(el){ return downloadFichePdf(el.dataset.vid); },
