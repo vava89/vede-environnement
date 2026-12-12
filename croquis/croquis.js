@@ -1167,13 +1167,15 @@ var DEST_CSTS = [['MILIEU', 'Milieu naturel'], ['GARG', 'Gargouille'], ['puisard
 var REFUS_PUITS = 'Pour un puits, posez l\'objet Puits (EP non conformes) ; pour un puits perdu, un Puisard.';
 /* m151 (décision D19 ; réponse puits-venu-fichier du 16 nov. 2026) : un nom de destination qui nomme un puits, une fois normalisé comme la
    clé (nomCle) : « puits » partout, ou « puit » comme mot. Une seule fonction pour le refus de la saisie (champDest) et le jugement
-   (analyser) : 'puits' ; 'perdu' quand chaque puits nommé est suivi de « perdu » (« Puits perdu », « puits perdus », « Puit perdu ») ;
-   sinon ''. Dans le doute, un puits : son rejet des EP n'est jamais conforme (« Puits non perdu » ; « Puits perdu2 » : un chiffre collé
-   fait de « perdu2 » un autre mot) */
+   (analyser) : 'puits' ; 'perdu' quand chaque puits nommé est suivi de « perdu » (« Puits perdu », « puits perdus », « Puit perdu ») ou,
+   depuis m194 (réponse 4 b du 8 déc. 2026), de « d'infiltration » (apostrophe droite ou typographique ; « Puits infiltration » aussi [p]),
+   « filtrant » ou « canadien » ; sinon ''. Dans le doute, un puits : son rejet des EP n'est jamais conforme (« Puits non perdu » ; « Puits
+   perdu2 » : un chiffre collé fait de « perdu2 » un autre mot ; « Puits non filtrant », « Puits et puits d'infiltration », « Puits
+   dinfiltration ») */
 function nomPuits(s){
   var c = nomCle(s), P = /PUIT(S|\b)/;
   if (!P.test(c)) return '';
-  return P.test(c.replace(/PUITS?[^A-Z0-9]*PERDU(E|ES|S)?(?![A-Z0-9])/g, ' ')) ? 'puits' : 'perdu';
+  return P.test(c.replace(/PUITS?[^A-Z0-9]*(PERDU(E|ES|S)?|(D[^A-Z0-9]+)?INFILTRATIONS?|FILTRANT(E|ES|S)?|CANADIEN(NE|NES|S)?)(?![A-Z0-9])/g, ' ')) ? 'puits' : 'perdu';
 }
 /* rappel « À vérifier » (contrôles) et de la fiche d'une destination nommée comme un puits (nom tel qu'écrit sur l'objet, destDe) : un
    puits est jugé comme l'objet Puits ; un puits perdu, d'après sa fiche ; '' pour un autre nom */
@@ -1746,7 +1748,7 @@ function analyser(doc, mode){
      cette clé dans l'ordre des identifiants, pas du dessin. La table n'existe que si le plan porte une destination : un ancien croquis ne
      reçoit aucune clé nouvelle. m151 (D19) : une destination nommée comme un puits (nomPuits 'puits' ; fichier fait à la main, la fiche
      refuse ce nom) se juge comme l'objet Puits : clé PUITS, sans entrée dans an.exu ; ni son jugement ni sa case n'y entrent, l'objet ne
-     change pas. Un puits perdu garde le jugement de sa fiche */
+     change pas. Un puits perdu (aussi d'infiltration, filtrant ou canadien : m194) garde le jugement de sa fiche */
   var cleX = {}, exuX = null;
   Object.keys(objs).sort().forEach(function(id){
     var o = objs[id], x = exuDe(T[o.t].exu); if (!T[o.t].exu || !x || !x.dest) return;

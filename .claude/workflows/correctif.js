@@ -128,9 +128,11 @@ log(`${NUM} : ${defauts.length} défaut(s) (${tous.length - defauts.length} en d
 
 const verdicts = await parallel(graves.map((d, i) => () =>
   agent(contre(d), { label: `${NUM}:contre-${i + 1}`, phase: 'Contre-vérification', schema: VERDICT, effort: EFFORT })
-    .then((v) => ({ d, v }), () => ({ d, v: null }))))
+    .then((v) => ({ i, v }), () => ({ i, v: null }))))
 const juges = verdicts.filter(Boolean)
-const verdictDe = new Map(juges.map((x) => [x.d, x.v ? x.v.verdict : 'incertain']))
+/* parallel() rend des copies : le défaut se retrouve par son rang, jamais par l'objet (sinon un majeur confirmé passe pour incertain et la
+   reprise l'ignore : m194, 12 déc. 2026) */
+const verdictDe = new Map(juges.map((x) => [graves[x.i], x.v ? x.v.verdict : 'incertain']))
 const aCorriger = graves.filter((d) => d.ne_du_correctif && verdictDe.get(d) === 'confirme')
 
 let reprise = null

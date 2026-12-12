@@ -220,6 +220,24 @@
 //     « non » attesté, marque gardée, puis croquis réactivé (165) ; rien de « changé ». 164 et 165 échouent sur fe28db7 et sur la
 //     première version de m193 (second gel : marques effacées, « changé »). Sur fe28db7, 259/266 ; première version de m193,
 //     264/266 ; après, 266/266. Dossier fictif (12 rue Fictive, Ville-Exemple).
+// 166 à 171 (m194, réponse 4 b du 8 déc. 2026 ; M5 de la relecture de m151) : descente avant reliée à une autre destination aux EP
+//     conformes, case « Milieu naturel ». « Puits d'infiltration » : jugée d'après sa fiche, « oui », « Conformes », croix sous « Milieu
+//     naturel » et sous « Oui », jamais sous « Puits » (166). Dossier non signé fait quand ce nom était jugé comme un puits (destination
+//     « Puits » renommée dans le plan enregistré) : à l'ouverture, ligne sous « Milieu naturel », encore « non » tant que l'anomalie
+//     « rejet dans un puits » reste au dossier, et rappelée avant la signature et à l'écran (seconde reprise : le croquis ne la retient
+//     plus) ; croquis rouvert, l'anomalie retirée, « oui », « Conformes », plus de rappel (167) ; l'anomalie modifiée (localisation) :
+//     rappel de l'anomalie que le croquis ne produit plus ; croquis rouvert, gardée et signalée (rappel de A1) (170). 167 et 170 échouent
+//     sur la première reprise de m194 (aucun rappel) ; fonction seule : 10/12 sur elle, 8/12 sur la première version, 7/12 sur 6fa0813,
+//     12/12 après. Constat signé :
+//     inchangé, rien de « changé » à l'ouverture ; croquis rouvert, constat inchangé (lignes, conclusion, PDF), le dossier suivant la
+//     fiche (168, garde). 166 et 167 échouent sur 6fa0813 (« rejet dans un puits », croix sous « Puits ») ; fonction seule : 4/6, après 6/6.
+//     169 (première reprise de m194) : fiche « Conforme », puis « Non conforme », constat signé pendant l'arbitrage de l'anomalie
+//     « rejet dans un puits » (décision de Contrôles), puis le nom « Puits filtrant » sans geste au plan : plus rien à arbitrer, constat
+//     inchangé, rien de « changé » ; signé avant m194 (révision du plan non notée, simulé) : de même ; témoin, plan modifié après la
+//     signature : « anomalies à arbitrer ». 169 échoue sur la première version de m194 (« anomalies à arbitrer ») et sur 6fa0813 (encore
+//     à arbitrer) ; fonction seule : 8/10 sur la première version, 6/10 sur 6fa0813, 10/10 après.
+//     171 (fin de m194) : comme 167, l'anomalie supprimée à la main (« Supprimer » de sa fiche) après le rappel : rappel effacé, « oui »,
+//     « Conformes », sans rouvrir le croquis ; échoue sans la correction finale (le rappel restait) ; fonction seule : 13/14 sans elle, 14/14.
 // m163 (DL3 ; réponse du 24 nov. 2026 à Q1 : a) : le constat imprimé est délesté par défaut. Les cas qui lisent le PDF du constat ou
 //     la marque notée à la signature, écrits pour le formulaire complet, le rangent dans leur étude dès sa création (C.formeConstat ;
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
@@ -1933,6 +1951,108 @@ async function puitsSansCroquis(){
     + '« Non conformes » attestés, marque puitsSansCroquis gardée, rien de « changé », croquis désactivé puis réactivé (échoue sur la première version '
     + 'de m193 : marque effacée, « changé » ; sur fe28db7 : « oui ») (' + vu(f.sD) + ' ; ' + JSON.stringify(f.mD) + ' ; ' + vu(f.sR) + ')');
 }
+/* 166 à 168 (m194) : descente avant reliée à une autre destination aux EP conformes, case « Milieu naturel » ; lectures de lirePuits et
+   anomalies du dossier, formulaire complet rangé. renommer : la destination du plan enregistré renommée « Puits d'infiltration » (dossier
+   fait par une version qui jugeait ce nom comme un puits), le constat réaffiché ; rouvrir : le croquis rouvert puis refermé */
+async function puitsInfiltration(){
+  const F = {ab: 'Pu', art: 'le', ep: 'conforme', cst: 'MILIEU'}, L = [['Le', 'd', 'E']];
+  const O = n => [['d', 'descente', 0, 0, {cote: 'avant', visitable: 'oui'}], ['E', 'exutoire', 0, -5, Object.assign({nom: n}, F)]];
+  /* résumé du croquis recalculé (constat signé : il peut ne pas l'être, l'attente cesse au bout de 8 s) */
+  const resume = p => p.waitForFunction(() => window.__VT.VC_RESUMES.has(window.__VT.S.visites[0].id), {timeout: 8000}).catch(() => null).then(() => C.pause(p, 300));
+  const lire = async p => Object.assign(await lirePuits(p), await p.evaluate(() => { const T = window.__VT, v = T.S.visites[0];
+    return {anoms: T.S.anoms.filter(a => a.visiteId === v.id).map(a => (a.croquis && a.croquis.cle) || 'sans lien').join(', '),
+      ecarts: [...document.querySelectorAll('#croq-ecarts li')].map(x => x.textContent)}; }));
+  /* seconde reprise de m194 : rappels d'une anomalie du dossier que le croquis ne retient plus (intacte : l'éditeur la retire) ou ne produit plus
+     (modifiée : il la garde et la signale), avant la signature (constatIssues) ; orph : rappel de l'anomalie A1 signalée par l'éditeur */
+  const RETIRER = 'Le croquis de terrain ne retient plus une anomalie de la liste du dossier : ouvrez puis refermez le croquis pour l\'en retirer.';
+  const SIGNALER = 'Le croquis de terrain ne produit plus une anomalie modifiée du dossier : ouvrez puis refermez le croquis pour la signaler, puis '
+    + 'vérifiez-la ou supprimez-la.';
+  const rappels = e => (e.issues || []).filter(t => /^Le croquis de terrain ne (retient|produit) plus/.test(t));
+  const orph = e => (e.issues || []).filter(t => /^A1 « .* » : le croquis ne la produit plus/.test(t)).length;
+  const renommer = (p, nom) => p.evaluate(async nom => { const T = window.__VT, v = T.S.visites[0]; await T.flushSaves();
+    const d = await T.DB.get('plans', v.id), E = d.el.find(e => e.id === 'E'); E.p.nom = nom; await T.DB.put('plans', d);
+    T.VC_RESUMES.delete(v.id); T.render(); }, nom || 'Puits d\'infiltration').then(() => resume(p));
+  const rouvrir = async p => { await p.evaluate(() => { location.hash = '#/e/' + window.__VT.S.visites[0].etudeId + '/v/' + window.__VT.S.visites[0].id; });
+    await p.waitForSelector('[data-act="vc-ouvrir"]'); await C.ouvrirCroquis(p, {dejaCommence: true}); await p.waitForSelector('#modal-root .vc'); await C.pause(p, 500);
+    await C.fermerCroquis(p); await C.pause(p, 600);
+    await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; }); await p.waitForSelector('.croq-fill'); await resume(p); };
+  const vu = e => JSON.stringify({pret: e.pret, signe: e.signe, conf: e.conf, auto: e.auto, concl: e.concl, why: e.why, gout_av: e.pdf.gout_av, anoms: e.anoms,
+    rappels: rappels(e), orph: orph(e)});
+  /* « oui », « Conformes », croix sous « Milieu naturel » et sous « Oui », aucune anomalie */
+  const oui = e => e.conf === 'gout_av oui' && e.auto === 'conformes' && e.pdf.gout_av === '413.3 505.8' && e.anoms === '' && !e.signe;
+  let f = (await constatVu('166', O('Puits d\'infiltration'), L, '', false, false, {complet: true, fin: lire})).fin;
+  R.ok(f.pret && oui(f), '166 descente avant reliée à une destination « Puits d\'infiltration » aux EP conformes, case « Milieu naturel » : jugée '
+    + 'd\'après sa fiche, « oui », « Conformes », croix sous « Milieu naturel » et sous « Oui », jamais sous « Puits » (échoue sur 6fa0813 : '
+    + '« rejet dans un puits », croix sous « Puits ») (' + vu(f) + ')');
+  /* dossier non signé fait avec une destination « Puits » (anomalie « rejet dans un puits » au dossier), renommée */
+  f = (await constatVu('167', O('Puits'), L, '', false, false, {complet: true, fin: async p => {
+    const r = {avant: await lire(p)}; await renommer(p); r.ouv = await lire(p); await rouvrir(p); r.cro = await lire(p); return r; }})).fin;
+  R.ok(f.avant.conf === 'gout_av non' && f.avant.pdf.gout_av === '445.2 531.3' && f.avant.anoms === 'ep-puits:d' && !rappels(f.avant).length
+    && f.ouv.pdf.gout_av.split(' ')[0] === '413.3' && f.ouv.conf === 'gout_av non' && JSON.stringify(rappels(f.ouv)) === JSON.stringify([RETIRER])
+    && f.ouv.ecarts.indexOf(RETIRER) >= 0 && oui(f.cro) && !rappels(f.cro).length, '167 dossier non signé fait quand le nom était jugé comme un puits '
+    + '(« non », croix sous « Puits ») : à l\'ouverture, ligne sous « Milieu naturel », encore « non », et le rappel de l\'anomalie que le croquis ne '
+    + 'retient plus, avant la signature et à l\'écran (échoue sur la première reprise de m194 : aucun rappel) ; croquis rouvert, l\'anomalie « rejet dans un '
+    + 'puits » retirée, « oui », « Conformes », plus de rappel (échoue sur 6fa0813) (' + vu(f.avant) + ' ; ' + vu(f.ouv) + ' ; ' + vu(f.cro) + ')');
+  /* constat signé : jamais modifié, rien de « changé » à l'ouverture */
+  f = (await constatVu('168', O('Puits'), L, '', false, false, {complet: true, fin: async p => {
+    await signerAffiche(p); const r = {s0: await lire(p)}; await renommer(p); r.s1 = await lire(p); await rouvrir(p); r.s2 = await lire(p); return r; }})).fin;
+  const meme = (a, b, K) => K.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  R.ok(f.s0.signe && f.s0.conf === 'gout_av non' && f.s0.pdf.gout_av === '445.2 531.3' && f.s1.signe && meme(f.s0, f.s1, ['conf', 'auto', 'concl', 'pdf', 'anoms'])
+    && Array.isArray(f.s1.why) && !f.s1.why.length && f.s2.signe && meme(f.s0, f.s2, ['conf', 'concl', 'pdf']), '168 constat signé avec la ligne « non » sous '
+    + '« Puits », puis le nom jugé comme un puits perdu : à l\'ouverture, constat inchangé, rien de « changé » ; croquis rouvert, constat inchangé (lignes, '
+    + 'conclusion, PDF), le dossier, lui, suit la fiche comme toute règle changée (garde) (' + vu(f.s0) + ' ; ' + vu(f.s1) + ' ; ' + vu(f.s2) + ')');
+  /* 169 (première reprise) : signé pendant l'arbitrage de l'anomalie « rejet dans un puits » (décision de Contrôles), fiche « Conforme »,
+     puis « Non conforme » ; le nom jugé ensuite comme un puits perdu sans geste au plan (« Puits filtrant » : comme la mise à jour). arbi :
+     anomalies à arbitrer du résumé du croquis et de la signature. ancien : signé avant m194 (révision du plan non notée, simulé), puis plan
+     modifié après la signature (date de modification du plan enregistré), révision notée remise */
+  const arbi = p => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], r = T.VC_RESUMES.get(v.id), c = v.constat || {};
+    return {arb: r ? r.arbitrer : 'sans résumé', fa: c.fige && c.fige.arbitrer ? c.fige.arbitrer.n + ' ' + JSON.stringify(c.fige.arbitrer.lignes) : 'aucun'}; });
+  const ancien = p => p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0], c = v.constat, FA = c.fige.arbitrer, rev = FA.rev, r = {};
+    const L = T.S.anoms.filter(a => a.visiteId === v.id), why = () => (T.constatEval(v, L).changeWhy || []).join(', ') || 'rien';
+    delete FA.rev; r.sans = why();
+    await T.flushSaves(); const d = await T.DB.get('plans', v.id); d.modifie = new Date(Date.parse(c.signeLe) + 1000).toISOString(); await T.DB.put('plans', d);
+    T.VC_RESUMES.delete(v.id); await T.vcResume(v); r.apres = why(); if (rev !== undefined) FA.rev = rev; r.note = why(); return r; });
+  for (const ep of ['conforme', 'nc']){
+    const Oa = [['d', 'descente', 0, 0, {cote: 'avant', visitable: 'oui'}], ['E', 'exutoire', 0, -5, Object.assign({}, F, {nom: 'Puits', ep})]];
+    f = (await constatVu('169 ' + ep, Oa, L, '', false, false, {complet: true, decisions: {'ep-puits:d': {st: 'arbitrer'}}, fin: async p => {
+      await signerAffiche(p); const r = {s0: Object.assign(await lire(p), await arbi(p))}; await renommer(p, 'Puits filtrant');
+      r.s1 = Object.assign(await lire(p), await arbi(p)); r.anc = await ancien(p); return r; }})).fin;
+    const va = e => vu(e).slice(0, -1) + ',"arb":' + JSON.stringify(e.arb) + ',"fa":' + JSON.stringify(e.fa) + '}';
+    R.ok(f.s0.signe && f.s0.arb === 1 && f.s0.fa === '1 ["gout_av"]' && Array.isArray(f.s0.why) && !f.s0.why.length && f.s1.signe && f.s1.arb === 0
+      && meme(f.s0, f.s1, ['conf', 'auto', 'concl', 'pdf', 'anoms', 'fa']) && Array.isArray(f.s1.why) && !f.s1.why.length && f.anc.sans === 'rien'
+      && f.anc.apres === 'anomalies à arbitrer' && f.anc.note === 'anomalies à arbitrer', '169 fiche « ' + ep + ' », constat signé pendant l\'arbitrage de '
+      + 'l\'anomalie « rejet dans un puits », puis le nom jugé comme un puits perdu sans geste au plan : plus rien à arbitrer, constat inchangé, rien de '
+      + '« changé » (échoue sur la première version de m194 : « anomalies à arbitrer ») ; signé avant m194 : de même ; plan modifié après la signature : '
+      + '« anomalies à arbitrer », révision notée ou non (témoin) (' + va(f.s0) + ' ; ' + va(f.s1) + ' ; ' + JSON.stringify(f.anc) + ')');
+  }
+  /* 170 (seconde reprise de m194) : comme 167, l'anomalie « rejet dans un puits » modifiée (localisation) : à l'ouverture, ligne sous « Milieu
+     naturel », « non », et le rappel de l'anomalie que le croquis ne produit plus ; croquis rouvert, elle reste au dossier, signalée (rappel
+     de A1), sans le rappel d'avant */
+  f = (await constatVu('170', O('Puits'), L, 'if (a) a.localisation = \'Façade avant\';', false, false, {complet: true, fin: async p => {
+    const r = {avant: await lire(p)}; await renommer(p); r.ouv = await lire(p); await rouvrir(p); r.cro = await lire(p); return r; }})).fin;
+  R.ok(f.avant.conf === 'gout_av non' && f.avant.anoms === 'ep-puits:d' && !rappels(f.avant).length && !orph(f.avant) && f.ouv.pdf.gout_av.split(' ')[0] === '413.3'
+    && f.ouv.conf === 'gout_av non' && JSON.stringify(rappels(f.ouv)) === JSON.stringify([SIGNALER]) && f.ouv.ecarts.indexOf(SIGNALER) >= 0 && !orph(f.ouv)
+    && f.cro.conf === 'gout_av non' && f.cro.anoms === 'ep-puits:d' && !rappels(f.cro).length && orph(f.cro) === 1, '170 dossier non signé fait quand le nom '
+    + 'était jugé comme un puits, l\'anomalie « rejet dans un puits » modifiée (localisation) : à l\'ouverture, ligne sous « Milieu naturel », « non », '
+    + 'et le rappel de l\'anomalie que le croquis ne produit plus (échoue sur la première reprise de m194 : aucun rappel) ; croquis rouvert, l\'anomalie gardée '
+    + 'et signalée (rappel de A1), sans le rappel d\'avant (' + vu(f.avant) + ' ; ' + vu(f.ouv) + ' ; ' + vu(f.cro) + ')');
+  /* 171 (m194, après la vérification de la seconde reprise) : comme 167, l'anomalie « rejet dans un puits » supprimée à la main (« Supprimer »
+     de sa fiche) après le rappel : rappel effacé, « oui », « Conformes », sans rouvrir le croquis */
+  f = (await constatVu('171', O('Puits'), L, '', false, false, {complet: true, fin: async p => {
+    const r = {}; await renommer(p); r.ouv = await lire(p);
+    await p.evaluate(() => { const v = window.__VT.S.visites[0], a = window.__VT.S.anoms.find(x => x.visiteId === v.id);
+      location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/a/' + a.id; });
+    await p.waitForSelector('[data-act="del-anom"]'); await C.pause(p, 300); await p.click('[data-act="del-anom"]');
+    await p.waitForSelector('#modal-root .m-foot [data-mi="1"]'); await C.pause(p, 500); await p.click('#modal-root .m-foot [data-mi="1"]');
+    await p.waitForFunction(() => !window.__VT.S.anoms.length, null, {timeout: 8000}); await C.pause(p, 500);
+    await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; });
+    await p.waitForSelector('.croq-fill'); await resume(p); r.sup = await lire(p); return r; }})).fin;
+  R.ok(f.ouv.conf === 'gout_av non' && JSON.stringify(rappels(f.ouv)) === JSON.stringify([RETIRER]) && f.ouv.ecarts.indexOf(RETIRER) >= 0
+    && oui(f.sup) && !rappels(f.sup).length && f.sup.ecarts.indexOf(RETIRER) < 0, '171 dossier non signé fait quand le nom était jugé comme un '
+    + 'puits, l\'anomalie « rejet dans un puits » supprimée à la main après le rappel : plus de rappel, ni avant la signature ni à l\'écran, « oui », '
+    + '« Conformes », sans rouvrir le croquis (échoue avant : le rappel restait jusqu\'à la réouverture du croquis ou de l\'étude) (' + vu(f.ouv)
+    + ' ; ' + vu(f.sup) + ')');
+}
 /* 143 (m157) : rappels « déclarée conforme alors que… » avant la signature (constatIssues), mot pour mot ; dossier fictif visité, lignes
    « WC » et « Gouttière(s) avant » comptées, raccordées au réseau EU départemental et déclarées conformes à la main ; anomalie fictive
    non conforme saisie à la main sur la ligne « WC » */
@@ -2071,6 +2191,7 @@ async function planCoupe(){
     await puitsCroquis();
     await puitsSigne();
     await puitsSansCroquis();
+    await puitsInfiltration();
     await rappelConforme();
     await planCoupe();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }

@@ -163,11 +163,20 @@ CROQUIS DE TERRAIN (facultatif)
   « À vérifier », et sa fiche aussi : pour un puits, posez l'objet
   « Puits ». Un dossier où elle était jugée conforme devient non
   conforme à son ouverture ; un constat signé ne change pas. Un « Puits
-  perdu » garde le jugement de sa fiche, avec un rappel : un puits perdu
-  se dessine en « Puisard ». Dans la fiche d'une descente, d'une grille,
-  d'un siphon de sol ou d'une autre source d'eaux pluviales qu'aucun
-  tronçon ne relie, le bouton « Rejet au sol » pose d'un toucher une
-  infiltration au sol à 1 m, et le tronçon qui l'y relie.
+  perdu », un « Puits d'infiltration », un « Puits filtrant » ou un
+  « Puits canadien » garde le jugement de sa fiche, avec un rappel : un
+  puits perdu se dessine en « Puisard ». Un dossier fait avant, où un
+  tel nom était jugé comme un puits, suit sa fiche : à l'ouverture, sa
+  ligne quitte la colonne « Puits » du constat, mais reste « non » tant
+  que l'anomalie « rejet dans un puits » est au dossier. Le constat le
+  rappelle ; la réouverture du croquis retire cette anomalie si elle est
+  restée intacte (modifiée, elle est gardée et signalée : vérifiez-la ou
+  supprimez-la) ; supprimée à la main, elle n'est plus rappelée.
+  Croquis désactivé ou absent, la ligne reste sous
+  « Puits », « non ». Un constat signé ne change pas. Dans la fiche d'une
+  descente, d'une grille, d'un siphon de sol ou d'une autre source d'eaux
+  pluviales qu'aucun tronçon ne relie, le bouton « Rejet au sol » pose
+  d'un toucher une infiltration au sol à 1 m, et le tronçon qui l'y relie.
   L'infiltration va à l'opposé de la façade la plus proche (façade du fond
   affiché, à 3 m au plus ; sinon vers le bas de l'écran). Elle n'est posée
   ni dans un bâti ou un trait de complément fermé, ni sur un mur ou un
@@ -352,16 +361,20 @@ CROQUIS DE TERRAIN (facultatif)
   Décidez dans le croquis (Contrôles) : retenez l'anomalie ou
   écartez-la. Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
-  arbitrer) » une fois l'anomalie retenue ou écartée ; touchez
-  « Modifier » pour le mettre à jour et le faire signer à nouveau. Sans
-  croquis (désactivé ou absent), rien ne change.
+  arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
+  une mise à jour de l'application juge autrement un croquis que l'on
+  n'a pas modifié depuis la signature) ; touchez « Modifier » pour le
+  mettre à jour et le faire signer à nouveau. Sans croquis (désactivé
+  ou absent), rien ne change.
 - Tant qu'on n'y touche pas, une anomalie déduite suit le dessin (texte mis
   à jour, retirée si le dessin ne la produit plus). Dès qu'on la modifie
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la
   change plus et ne la retire jamais sans demander : si le dessin ne la
   produit plus, le dossier rappelle de la vérifier ; la placer sur le plan
   la confirme. Une anomalie supprimée dans le dossier est écartée sur le
-  croquis.
+  croquis. Quand une mise à jour de l'application juge autrement le
+  dessin, une anomalie qu'il ne produit plus reste au dossier jusqu'à la
+  réouverture du croquis ; le constat le rappelle d'ici là.
 - Supprimer un croquis (Réglages du croquis) : on choisit de retirer aussi
   les anomalies qu'il a créées et que personne n'a modifiées, ou de les
   garder dans la liste du dossier, sans lien avec un plan.

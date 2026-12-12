@@ -2094,7 +2094,7 @@ function constatEval(v, list){
   var E = {c: c, rows: rows, auto: auto, conclusion: c.conclusion || auto, precos: precos, precosAuto: pa, meth: meth, anoms: L};
   /* constat non signé : nombre d'anomalies à arbitrer (rappels) et état gardé à la signature (constatFigeCalc) */
   E.arbitrer = !c.signeLe && A ? (A.n || 0) : 0;
-  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice()};
+  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice(), rev: A.rev || 0};
   E.obsText = String(c.observations || '').trim() || constatObsAuto(E);
   E.reservesText = String(c.reserves || '').trim() || constatObsAuto(E, true);
   var F = c.signeLe && c.fige;
@@ -2110,10 +2110,10 @@ function constatEval(v, list){
     /* ce qui a changé, dans l'ordre du constat, pour le dire au lieu d'un message général */
     if (dif('statut')) why.push('statut de la visite'); if (dif('dateVisite')) why.push('date de visite'); if (dif('nom')) why.push('nom du propriétaire'); if (dif('adresse') || dif('commune')) why.push('adresse du branchement');
     if (JSON.stringify(liveConf) !== JSON.stringify(F.conf)) why.push('installations ou anomalies'); if (E.conclusion !== F.conclusion) why.push('conclusion');
-    /* signé pendant un arbitrage (m119) : l'arbitrage a changé depuis (anomalie retenue ou écartée, dessin changé). Rien n'est dit tant que
-       le résumé du croquis n'est pas prêt (null), ni pour un constat signé sans rien à arbitrer, ou avant m119 */
+    /* signé pendant un arbitrage (m119) : l'arbitrage a changé depuis (anomalie retenue ou écartée, dessin changé). Rien n'est dit sans
+       résumé du croquis prêt (null), sans rien à arbitrer, avant m119, ni pour un plan intact depuis la signature (vcPlanIntact, m194) */
     var FA = F.arbitrer && typeof F.arbitrer === 'object' ? F.arbitrer : null, Av = FA ? vcArbitrage(v, c, true) : null;
-    if (Av && (Av.n !== (FA.n || 0) || JSON.stringify(Av.lignes) !== JSON.stringify(Array.isArray(FA.lignes) ? FA.lignes : []))) why.push('anomalies à arbitrer');
+    if (Av && !vcPlanIntact(Av, FA, c.signeLe) && (Av.n !== (FA.n || 0) || JSON.stringify(Av.lignes) !== JSON.stringify(Array.isArray(FA.lignes) ? FA.lignes : []))) why.push('anomalies à arbitrer');
     if (JSON.stringify(precos) !== JSON.stringify(F.precos)) why.push('préconisations'); if (E.obsText !== F.observations || E.reservesText !== F.reserves) why.push('observations');
     E.changeWhy = why; E.changed = why.length > 0;
     rows.forEach(function(x){ x.conf = F.conf[x.r.id] || ''; });
@@ -4445,7 +4445,9 @@ var VC_ACTIONS = {
 var VC_RESUMES = new Map();
 function vcResumeCalc(v, doc){
   var V = window.VCroquis, an = V.analyser(doc, 'edl'), cd = V.constatDeduit(doc, an);
-  var r = {rev: doc.rev || 0, plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; return o; }),
+  /* rev, modifie : révision et date de la dernière modification du plan lu (m194 : pour un constat signé pendant un arbitrage, le plan
+     touché ou non depuis la signature, constatEval) */
+  var r = {rev: doc.rev || 0, modifie: typeof doc.modifie === 'string' ? doc.modifie : '', plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; return o; }),
     puisard: !!(cd.epRecup && cd.epRecup.puisard), sansCote: (cd.sansCote || []).length};
   /* autres cases des ouvrages de récupération des EP d'après le croquis (récupérateur, infiltration diffuse, indéterminé/autres : décision D7
      de .claude/conception-rejets.md), s'il y en a */
@@ -4454,10 +4456,17 @@ function vcResumeCalc(v, doc){
   /* anomalies du dossier restées intactes que le dessin d'aujourd'hui met à jour (texte, réseau, nature, ligne du constat), par exemple un
      dossier commencé avant une mise à jour qui range autrement un lavabo : l'éditeur les reporte à son ouverture. m133 (M2), m143 :
      autresAnom, les anomalies d'un objet compté en « Autres » (autre appareil ; depuis m143, aussi chaudière, attente, drain, siphon de cour,
-     trop-plein ; {id de l'anomalie : id de la ligne du croquis}), que vcRangerAutres range */
-  try { var dc = JSON.parse(JSON.stringify(doc)), ops = V.reconcilier(dc, null, anomsOf(v.id), {});
+     trop-plein ; {id de l'anomalie : id de la ligne du croquis}), que vcRangerAutres range. m194 : anomalies du dossier que le
+     dessin d'aujourd'hui ne retient plus, par exemple après une mise à jour qui juge une destination « Puits filtrant » d'après sa fiche :
+     aRetirer, celles que l'éditeur retirera à sa prochaine ouverture (ops.retirer : restées intactes, ou plus retenues) ; aSignaler,
+     celles qu'il gardera en les signalant (modifiées : croquis.orpheline pas encore posé). Rien n'est retiré hors de l'éditeur : vcEcarts
+     les rappelle */
+  try { var dc = JSON.parse(JSON.stringify(doc)), recs = anomsOf(v.id), ops = V.reconcilier(dc, null, recs, {}), orph = {};
     r.aReporter = (ops.maj || []).filter(function(m){ return ['observation', 'preconisation', 'reseau', 'nc', 'installation'].some(function(k){ return m.champs && m.champs[k] !== undefined; }); }).length;
-    r.autresAnom = ops.autres && typeof ops.autres === 'object' ? ops.autres : {}; } catch(e){ r.aReporter = 0; r.autresAnom = {}; }
+    recs.forEach(function(a){ if (a.croquis && a.croquis.orpheline === true) orph[a.id] = true; });
+    r.aRetirer = (ops.retirer || []).length;
+    r.aSignaler = (ops.maj || []).filter(function(m){ return !!(m.champs && m.champs.croquis && m.champs.croquis.orpheline === true) && !orph[m.id]; }).length;
+    r.autresAnom = ops.autres && typeof ops.autres === 'object' ? ops.autres : {}; } catch(e){ r.aReporter = 0; r.aRetirer = 0; r.aSignaler = 0; r.autresAnom = {}; }
   try { var La = V.anomaliesDoc(doc, an, anomsOf(v.id), {telQuel: true}); r.arbitrer = La.filter(function(a){ return a.st === 'arbitrer'; }).length; r.horsdossier = La.filter(function(a){ return a.st === 'horsdossier'; }).length; } catch(e){ r.arbitrer = 0; r.horsdossier = 0; }
   /* boîte de branchement par réseau : nombre de boîtes existantes, distance à la limite, côté (m149) et profondeur s'il n'y en a qu'une
      (VCroquis.boitesConstat) */
@@ -4512,7 +4521,8 @@ function vcRessemble(c, s){
 }
 /* anomalies du croquis restées « à arbitrer » (m119, consigne du 13 nov. 2026) : leur nombre (résumé du croquis) et les lignes du constat
    qu'elles nomment (rows[].arbitrer du résumé) ; null sans croquis prêt, sans résumé ou sans rien à arbitrer. vide : {n: 0, lignes: []}
-   quand le résumé est prêt et que rien n'est à arbitrer (null veut alors dire : pas prêt) */
+   quand le résumé est prêt et que rien n'est à arbitrer (null veut alors dire : pas prêt). rev, modifie : ceux du plan lu par le résumé
+   (m194) */
 function vcArbitrage(v, c, vide){
   if (!vcPret() || !planDe(v.id)) return null;
   var res = VC_RESUMES.get(v.id); if (!res) return null;
@@ -4522,7 +4532,15 @@ function vcArbitrage(v, c, vide){
      sinon cette ligne serait « oui » d'office, et un constat signé pendant l'arbitrage se dirait changé depuis */
   (res.rows || []).forEach(function(s){ if (!s.arbitrer) return; var r = lien[s.id] || (s.std ? null : vcRessemble(c, s)); if (r && lignes.indexOf(r.id) < 0) lignes.push(r.id); });
   var n = res.arbitrer || 0;
-  return n || lignes.length || vide ? {n: n, lignes: lignes} : null;
+  return n || lignes.length || vide ? {n: n, lignes: lignes, rev: res.rev || 0, modifie: res.modifie || ''} : null;
+}
+/* m194 : plan intact depuis la signature d'un constat signé pendant un arbitrage. Av : vcArbitrage du jour ; FA : c.fige.arbitrer, avec la
+   révision du plan notée à la signature (rev, constatEval ; absente avant m194). Intact : même révision, s'il y en a une notée, et dernière
+   modification du plan datée d'avant la signature (seul repère d'un constat signé avant m194 ; une anomalie effacée dans l'application
+   date le plan sans changer sa révision, vcAnomalieSupprimee). L'arbitrage d'un plan intact n'a pu changer que par une règle nouvelle
+   (une destination « Puits filtrant » jugée comme un puits perdu) : une mise à jour ne fait pas paraître changé un constat signé */
+function vcPlanIntact(Av, FA, signeLe){
+  return !!Av && !!FA && (FA.rev == null || Av.rev === FA.rev) && !!Av.modifie && Av.modifie <= String(signeLe || '');
 }
 /* résumé du croquis calculé s'il manque (m119) : pour un constat non signé (signature, PDF du constat), la conclusion proposée tient compte
    des anomalies à arbitrer ; pour un constat signé pendant un arbitrage (fenêtre d'envoi), il dit si l'arbitrage a changé depuis */
@@ -4778,6 +4796,12 @@ function vcEcarts(v, c){
     : 'Le croquis de terrain retient une anomalie absente de la liste du dossier : ouvrez puis refermez le croquis pour l\'y reprendre.');
   if (res.aReporter) out.push(res.aReporter > 1 ? res.aReporter + ' anomalies du dossier ne suivent pas encore le croquis de terrain (texte, réseau, nature ou ligne du constat) : ouvrez puis refermez le croquis pour les mettre à jour.'
     : 'Une anomalie du dossier ne suit pas encore le croquis de terrain (texte, réseau, nature ou ligne du constat) : ouvrez puis refermez le croquis pour la mettre à jour.');
+  /* m194 : anomalies du dossier que le croquis ne retient plus (vcResumeCalc) ; elles comptent au constat jusqu'à la réouverture
+     du croquis, qui retire les intactes et signale les modifiées */
+  if (res.aRetirer) out.push(res.aRetirer > 1 ? 'Le croquis de terrain ne retient plus ' + res.aRetirer + ' anomalies de la liste du dossier : ouvrez puis refermez le croquis pour les en retirer.'
+    : 'Le croquis de terrain ne retient plus une anomalie de la liste du dossier : ouvrez puis refermez le croquis pour l\'en retirer.');
+  if (res.aSignaler) out.push(res.aSignaler > 1 ? 'Le croquis de terrain ne produit plus ' + res.aSignaler + ' anomalies modifiées du dossier : ouvrez puis refermez le croquis pour les signaler, puis vérifiez-les ou supprimez-les.'
+    : 'Le croquis de terrain ne produit plus une anomalie modifiée du dossier : ouvrez puis refermez le croquis pour la signaler, puis vérifiez-la ou supprimez-la.');
   if (res.sansCote) out.push(res.sansCote > 1 ? res.sansCote + ' descentes EP sans façade sur le croquis de terrain : indiquez avant ou arrière pour les compter au constat.' : 'Descente EP sans façade sur le croquis de terrain : indiquez avant ou arrière pour la compter au constat.');
   return out;
 }
@@ -5847,7 +5871,10 @@ var ACTIONS = {
     if (!(await confirmModal('Supprimer l\'anomalie A' + n + ' ?', np ? 'L\'anomalie et ' + (np > 1 ? 'ses ' + np + ' photos' : 'sa photo') + ' seront effacées.' : 'L\'anomalie sera effacée.', 'Supprimer', true))) return;
     pending.delete('anomalies:' + a.id);
     await DB.delMany('photos', a.photos || []); await DB.del('anomalies', a.id);
-    S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); await vcAnomalieSupprimee(v, a); touchEtude(); toast('Anomalie supprimée');
+    S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); await vcAnomalieSupprimee(v, a);
+    /* m194 : le résumé du croquis (rappels des anomalies à retirer, à signaler, à reporter) se refait d'après la liste du dossier sans
+       elle, comme à l'ouverture de l'étude (vcResumeSiBesoin) ; le plan d'abord enregistré (vcAnomalieSupprimee peut l'avoir écartée) */
+    await flushSaves(); VC_RESUMES.delete(v.id); touchEtude(); toast('Anomalie supprimée');
     go('#/e/' + v.etudeId + '/v/' + v.id);
   },
   'dl-fiche': function(el){ return downloadFichePdf(el.dataset.vid); },
