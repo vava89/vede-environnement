@@ -1,5 +1,5 @@
 /* VÉDÉ Terrain : garde l'application disponible sans connexion */
-const CACHE = 'vede-terrain-1.7.5';
+const CACHE = 'vede-terrain-1.7.6';
 const ASSETS = [
   "./",
   "./index.html",
