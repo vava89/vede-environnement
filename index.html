@@ -4133,6 +4133,24 @@ async function croqCfgLire(){ var r = null; try { r = await DB.get('meta', 'croq
 function croqCfgEcrire(){ return DB.put('meta', {k: 'croquisConfig', v: {actif: !!S.croq.actif, aides: S.croq.aides || null, exutoires: Array.isArray(S.croq.exutoires) ? S.croq.exutoires : null}}).catch(function(e){ reportError(e, 'Réglage du croquis'); }); }
 function vcModule(){ return !!(window.VCroquis && window.VCroquis.editeur && window.VCroquis.reconcilier); }
 function vcPret(){ return !!(S.croq && S.croq.actif && vcModule()); }
+/* m206 (souhait 13, correctif 13.3 ; D3, D11 de .claude/conception-bareme.md) : barème du croquis réglé sur cette tablette (replis « Liste
+   rapide du croquis » et « Règles du croquis » des Réglages) : meta anomBareme = {regles: {préfixe: valeur}, manu: {clé de ligne: valeur}},
+   écarts à l'origine seulement, hors sauvegarde comme croquisConfig. Libellés, origines et verrous : VCroquis.BAREME. Chaque croquis garde
+   le barème de sa création (doc.bareme, copie complète posée par vcPreparer) ; sans lui, le module lit l'origine */
+function barTable(t){ var o = {}; if (t && typeof t === 'object' && !Array.isArray(t)) Object.keys(t).forEach(function(k){ if (natureValide(t[k])) o[k] = t[k]; }); return o; }
+async function barLire(){ var r = null; try { r = await DB.get('meta', 'anomBareme'); } catch(e){} var v = r && r.v && typeof r.v === 'object' ? r.v : {}; return {regles: barTable(v.regles), manu: barTable(v.manu)}; }
+function barEcrire(b){ return DB.put('meta', {k: 'anomBareme', v: {regles: b.regles, manu: b.manu}}).catch(function(e){ reportError(e, 'Barème du croquis'); }); }
+/* valeur d'une ligne (q : 'regles' ou 'manu') : celle réglée si elle est valide (la réserve n'est pas offerte aux règles de rejet avant 13.4),
+   sinon l'origine ; une règle imposée n'a pas de valeur */
+function barValeur(b, q, l){ var v = (b && b[q] || {})[l.cle]; return l.verrou ? '' : natureValide(v) && !(l.rejet && v === 'reserve') ? v : l.origine; }
+/* barème complet posé sur un nouveau croquis : chaque ligne réglable, sa valeur réglée sur cette tablette, sinon l'origine */
+function barCroquis(b){
+  var B = window.VCroquis && window.VCroquis.BAREME; if (!B) return null;
+  var o = {v: 1, regles: {}, manu: {}};
+  B.regles.forEach(function(g){ if (!g.verrou) o.regles[g.cle] = barValeur(b, 'regles', g); });
+  B.manu.forEach(function(l){ o.manu[l.cle] = barValeur(b, 'manu', l); });
+  return o;
+}
 function planDe(vid){ return !!(S.plansV && S.plansV.has(vid)); }
 function vcCtxOk(){ var c = VC.ctx; return !!(c && S.etude && S.etude.id === c.v.etudeId && S.visites.indexOf(c.v) >= 0 && !VIS_SUPPR.has(c.v.id)); }
 function anomLiee(a){ return !!(a && a.croquis && typeof a.croquis.objId === 'string' && a.croquis.objId); }
@@ -4471,7 +4489,10 @@ async function vcPreparer(v){
       choix = await vcChoisirFond(v);
     }
     if (!choix || curVisit() !== v) return null;
+    /* m206 (D3) : le croquis garde le barème de sa création (Réglages de cette tablette au moment du « Nouveau croquis ») */
+    var barC = await barLire(); if (curVisit() !== v) return null;
     doc = window.VCroquis.nouveauDoc({nom: 'Croquis de terrain'});
+    var bc = barCroquis(barC); if (bc) doc.bareme = bc;
     var amb = vcAmbigus(anomsOf(v.id).filter(vcLienPlan));
     anomsOf(v.id).forEach(function(a){ if (vcLienPlan(a)){ vcDelier(a, amb); a.updatedAt = nowISO(); saveLater('anomalies', a); } });
     if (choix.fond){ doc.fondId = choix.fond.id; doc.origine = {x: choix.fond.origine.x, y: choix.fond.origine.y}; doc.u = choix.fond.u || 1; }
@@ -4551,8 +4572,8 @@ function croqReglagesHtml(){
   }
   return h + '</section>';
 }
-/* m204 (souhait 13, D11) : carte « Nature des anomalies » des Réglages ; en 13.2, son seul repli « Anomalies types », groupé EU / EP puis
-   par catégorie. Une ligne par type : trois puces (inactives et cadenas « Règle imposée » pour un type verrouillé), marque « modifiée »
+/* m204 (souhait 13, D11) : carte « Nature des anomalies » des Réglages ; repli « Anomalies types », groupé EU / EP puis par catégorie
+   (m206 : puis « Liste rapide du croquis » et « Règles du croquis »). Une ligne par type : trois puces (inactives et cadenas « Règle imposée » pour un type verrouillé), marque « modifiée »
    quand la nature réglée diffère de l'origine */
 function natLigneHtml(b){
   var v = verrouType(b), n = natureType(b), mod = !v && natureValide(b.nature) && b.nature !== natureOrigine(b);
@@ -4560,7 +4581,21 @@ function natLigneHtml(b){
     + '<div class="seg" role="group" aria-label="Nature">' + NATURES.map(function(o){ return '<button type="button" data-act="nat-type" data-id="' + esc(b.id) + '" data-v="' + o[0] + '" aria-pressed="' + (n === o[0]) + '"' + (v ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'
     + (v ? '<p class="nat-lock">' + svg(I.lock, 18) + 'Règle imposée</p>' : '') + '</div></div>';
 }
-function natReglagesHtml(bib){
+/* m206 (D11) : ligne d'une règle ou d'une entrée de la liste rapide du croquis (q : 'regles' ou 'manu' ; l : ligne de VCroquis.BAREME) : texte,
+   réseau, puces (deux pour une règle de rejet : NC ou à arbitrer), marque « modifiée » ; règle imposée : cadenas et nature imposée */
+var BAR_IMPOSE = {nc: 'Non-conformité', arbitrer: 'À arbitrer', tampon: 'Non-conformité en EU, réserve en EP', aucune: 'Pas d\'anomalie'};
+function barLigneHtml(q, l, b){
+  /* ligne propre au réseau EP (règle EP ; ligne EP d'une entrée ou famille « Ouvrages EP » de la liste rapide) : bande EP, « ouvrage EP » */
+  var v = barValeur(b, q, l), ep = l.res === 'EP' || l.ligne === 'EP' || l.fam === 'ep';
+  var net = q === 'manu' ? (ep ? 'ouvrage EP' : l.ligne === 'autres' ? 'autres réseaux' : '') : l.res || 'EU et EP';
+  var nats = l.rejet ? NATURES.filter(function(o){ return o[0] !== 'reserve'; }) : NATURES;
+  return '<div class="bitem nat-row ' + (ep ? 'ep' : 'eu') + '" data-bar="' + q + '|' + esc(l.cle) + '"><div><div class="bo">' + esc(l.lib)
+    + (net ? ' <span class="muted small">(' + esc(net) + ')</span>' : '') + (v && v !== l.origine ? ' <span class="tag-auto nat-mod">modifiée</span>' : '') + '</div>'
+    + (l.verrou ? '<p class="nat-lock">' + svg(I.lock, 18) + 'Règle imposée : ' + esc(BAR_IMPOSE[l.verrou] || '') + '</p>'
+      : '<div class="seg" role="group" aria-label="Nature">' + nats.map(function(o){ return '<button type="button" data-act="bar-nat" data-q="' + q + '" data-k="' + esc(l.cle) + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>')
+    + '</div></div>';
+}
+function natReglagesHtml(bib, bar){
   bib.forEach(function(x){ if (!x.categorie) x.categorie = autoCat(x.reseau, x.observation); });
   bib.sort(function(x, y){ return natCmp(x.observation, y.observation); });
   var h = '<section class="card"><h2 class="h2">Nature des anomalies</h2><p class="muted">Nature donnée à une anomalie quand vous choisissez une anomalie type : non-conformité, réserve ou à arbitrer. Les anomalies déjà saisies ne changent pas.</p>'
@@ -4570,7 +4605,19 @@ function natReglagesHtml(bib){
     h += '<h3 class="h3">Réseau ' + net + '</h3>';
     CATS.forEach(function(c){ var gc = g.filter(function(x){ return x.categorie === c[0]; }); if (gc.length) h += '<div class="pick-cat">' + esc(c[1]) + '</div>' + gc.map(natLigneHtml).join(''); });
   });
-  return h + '</details><div class="btnrow"><button type="button" class="btn" data-act="nat-origine">' + svg(I.restore) + 'Revenir au barème d\'origine</button></div></section>';
+  h += '</details>';
+  /* m206 (D11) : liste rapide et règles du croquis, seulement module chargé et croquis actif */
+  var B = vcPret() && window.VCroquis.BAREME;
+  if (B){
+    var nouv = ' Un croquis garde le barème de sa création : un réglage changé ensuite vaut pour les croquis commencés après.';
+    h += '<details class="aide" id="nat-manu"><summary>Liste rapide du croquis</summary><p class="muted small">Nature d\'une anomalie posée sur un objet du croquis par la liste rapide ; une observation saisie à la main est une non-conformité. « Obstrué ou encombré » et « racines » ont une ligne pour un ouvrage EP et une pour les autres réseaux.' + nouv + '</p>';
+    B.familles.forEach(function(f){ var g = B.manu.filter(function(l){ return l.fam === f.fam; }); if (g.length) h += '<div class="pick-cat">' + esc(f.titre) + '</div>' + g.map(function(l){ return barLigneHtml('manu', l, bar); }).join(''); });
+    h += '</details><details class="aide" id="nat-regles"><summary>Règles du croquis</summary><p class="muted small">Nature d\'une anomalie que le croquis relève de lui-même. Une règle de rejet est une non-conformité ou reste à arbitrer.' + nouv + '</p>';
+    var grp = []; B.regles.forEach(function(g){ if (grp.indexOf(g.grp) < 0) grp.push(g.grp); });
+    grp.forEach(function(t){ h += '<div class="pick-cat">' + esc(t) + '</div>' + B.regles.filter(function(g){ return g.grp === t; }).map(function(g){ return barLigneHtml('regles', g, bar); }).join(''); });
+    h += '</details>';
+  }
+  return h + '<div class="btnrow"><button type="button" class="btn" data-act="nat-origine">' + svg(I.restore) + 'Revenir au barème d\'origine</button></div></section>';
 }
 /* destinations ajoutées (m128) : modèle modifié dans les Réglages, avec les refus de la fiche du croquis (VCroquis.destSaisie) ; seules les
    poses suivantes en tiennent compte. m144 (D10, S6 b, S7 a) : un nom changé est comparé aux autres modèles de la liste et aux objets de la
@@ -5349,7 +5396,7 @@ async function viewReglages(){
   function ta(k, label, rows){ return '<label class="field"><span class="lbl">' + esc(label) + '</span><textarea data-mc="' + k + '" rows="' + (rows || 3) + '">' + esc(cfg[k] || '') + '</textarea></label>'; }
   var b = '<div class="page narrow"><h1 class="h1">Réglages</h1>';
   b += croqReglagesHtml();
-  b += natReglagesHtml(await DB.all('biblio'));
+  b += natReglagesHtml(await DB.all('biblio'), await barLire());
   b += '<section class="card"><h2 class="h2">Envoi des constats par mail</h2><p class="muted">Ces réglages restent sur cet appareil ; ils ne figurent ni dans le code de l\'application ni dans les sauvegardes.</p>'
     + f('nom', 'Votre nom (expéditeur affiché)', 'text', 'Prénom Nom, VÉDÉ Environnement') + ta('signature', 'Signature des mails', 3) + f('copie', 'Recevoir une copie de chaque envoi à', 'email', 'votre adresse')
     + f('objet', 'Objet') + ta('message', 'Message', 7)
@@ -5651,6 +5698,8 @@ function planValide(pl, visIds){
   });
   if (pl.seq != null && !vcNombre(pl.seq)) delete pl.seq;
   ['ordre', 'anomManu'].forEach(function(k){ if (!Array.isArray(pl[k])) pl[k] = []; });
+  /* m206 (D12) : barème du croquis gardé s'il est un objet, sinon retiré ; une valeur inconnue s'y lit comme l'origine (VCroquis) */
+  if ('bareme' in pl && (!pl.bareme || typeof pl.bareme !== 'object' || Array.isArray(pl.bareme))) delete pl.bareme;
   return true;
 }
 function fondValide(f, nPts){
@@ -6214,8 +6263,19 @@ var ACTIONS = {
     b.updatedAt = nowISO(); await DB.put('biblio', b);
     var row = el.closest('[data-nat-id]'); if (row) row.outerHTML = natLigneHtml(b);
   },
+  /* m206 (D11) : nature d'une ligne de la liste rapide ou d'une règle du croquis (écart seul gardé ; règle imposée, réserve d'une règle de
+     rejet : rien), ligne remplacée sur place ; les croquis déjà commencés gardent leur barème */
+  'bar-nat': async function(el){
+    var B = window.VCroquis && window.VCroquis.BAREME, q = el.dataset.q, nv = el.dataset.v; if (!B || (q !== 'regles' && q !== 'manu') || !natureValide(nv)) return;
+    var l = B[q].filter(function(x){ return x.cle === el.dataset.k; })[0]; if (!l || l.verrou || (l.rejet && nv === 'reserve')) return;
+    var bar = await barLire(); if (barValeur(bar, q, l) === nv) return;
+    if (nv === l.origine) delete bar[q][l.cle]; else bar[q][l.cle] = nv;
+    await barEcrire(bar);
+    var row = el.closest('[data-bar]'); if (row) row.outerHTML = barLigneHtml(q, l, bar);
+  },
   'nat-origine': async function(){
-    if (!(await confirmModal('Revenir au barème d\'origine ?', 'Toutes les anomalies types reprennent leur nature d\'origine. Les anomalies déjà saisies ne changent pas.', 'Revenir'))) return;
+    if (!(await confirmModal('Revenir au barème d\'origine ?', 'Les anomalies types, la liste rapide et les règles du croquis reprennent leur nature d\'origine. Les anomalies déjà saisies et les croquis déjà commencés ne changent pas.', 'Revenir'))) return;
+    try { await DB.del('meta', 'anomBareme'); } catch(e){ reportError(e, 'Barème du croquis'); }   /* m206 (D11) */
     var L = (await DB.all('biblio')).filter(function(b){ return 'nature' in b; }), t = nowISO();
     L.forEach(function(b){ delete b.nature; b.updatedAt = t; });
     if (L.length) await DB.putMany('biblio', L);

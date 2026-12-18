@@ -8,6 +8,11 @@
 // estompage des seules puces de nature inactives (R6). R2 à R4 aussi sur un plan fictif réconcilié par VCroquis.reconcilier (page B).
 // Seconde reprise : la règle imposée suit le texte du moment, a.natType gardé : texte tapé au clavier (R7) ; enregistrement relié au
 // croquis, tampon béton et réseau (R8) ; texte changé par le croquis, maj {observation} seul (R9).
+// m206 (correctif 13.3, scénarios 13.3 n° 6 à 8), page C : replis « Liste rapide du croquis » et « Règles du croquis » des Réglages (C7) ;
+// nouveau croquis : doc.bareme, barème complet de la tablette, gardé quand les Réglages changent ensuite ; liste rapide posée par le
+// panneau (C6) ; sauvegarde restaurée : doc.bareme gardé, retiré s'il n'est pas un objet, valeurs inconnues lues comme l'origine (C8) ;
+// « Revenir au barème d'origine » (C10). Avant m206 : exception (#nat-regles absent). Reprise : bande EP et « (ouvrage EP) » sur les lignes
+// de la liste rapide propres aux ouvrages EP (C7b ; avant : bande EU et aucune mention pour la famille « Ouvrages EP »).
 'use strict';
 const C = require('./commun');
 const R = C.rapport('bareme');
@@ -463,8 +468,185 @@ async function pageB(){
   } finally { R.ok(!A.erreurs.length, 'B : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- C (m206) : liste rapide et règles du croquis dans les Réglages (scénario 7), nouveau croquis (6), restauration (8) ---------- */
+const PAN = '.vc .vc-panneau:not([hidden]) .vc-pcorps', OE = 'reg|obstrué ou encombré:autres';
+/* ligne d'un réglage du croquis (q : 'regles' ou 'manu') : puces (« * » pressée), « modifiée », « imposée » (cadenas) */
+const ligneBar = (p, q, k) => p.evaluate(([q, k]) => { const r = document.querySelector('[data-bar="' + q + '|' + k + '"]'); if (!r) return 'absente';
+  return [...r.querySelectorAll('[data-act="bar-nat"]')].map(b => b.dataset.v + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' ')
+    + (r.querySelector('.nat-mod') ? ' modifiée' : '') + (/Règle imposée/.test(r.textContent) && r.querySelector('.nat-lock svg') ? ' imposée' : ''); }, [q, k]);
+const barNat = async (p, q, k, v) => { await p.click('[data-bar="' + q + '|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 300); };
+/* Réglages ouverts, replis du croquis dépliés */
+const reglagesBar = async p => {
+  await aller(p, '#/reglages'); await p.waitForSelector('#nat-regles', {state: 'attached', timeout: 5000});
+  await p.evaluate(() => ['nat-manu', 'nat-regles'].forEach(id => { document.getElementById(id).open = true; })); await C.pause(p, 150);
+};
+/* écarts gardés sur la tablette (meta anomBareme) ; replis des Réglages présents ou non */
+const metaBar = p => p.evaluate(async () => { const r = await window.__VT.DB.get('meta', 'anomBareme'); return r ? JSON.stringify(r.v) : 'absente'; });
+const replis = p => p.evaluate(() => ['nat-types', 'nat-manu', 'nat-regles'].map(id => id + (document.getElementById(id) ? '' : ' absent')).join(', '));
+/* plan rangé du dossier vid (vid '' : croquis de l'éditeur ouvert) : forme de doc.bareme et son texte ; anomalies du croquis (préfixe de la
+   clé, « manu » pour la liste rapide ; NC ou R ; « bar » : natBareme ; statut) et conclusion ; les mêmes pour ce plan sans doc.bareme */
+const sigPlan = (p, vid) => p.evaluate(async vid => {
+  const T = window.__VT, V = window.VCroquis, cp = x => JSON.parse(JSON.stringify(x)); await T.flushSaves();
+  const d = vid ? await T.DB.get('plans', vid) : window.__vcEd.doc(); if (!d) return {bareme: 'plan absent'};
+  const sig = x => { const an = V.analyser(cp(x), 'edl'), L = V.anomaliesDoc(cp(x), an);
+    return L.map(a => (a.auto === false ? 'manu' : a.cle.replace(/:.*/, '')) + ':' + (a.nc ? 'NC' : 'R') + (a.natBareme ? ':bar' : '') + ':' + a.st).sort().join(',') + ' | ' + V.conclusion(L, an); };
+  const o = cp(d); delete o.bareme;
+  return {bareme: !('bareme' in d) ? 'absent' : Array.isArray(d.bareme) ? 'tableau' : typeof d.bareme, b: JSON.stringify(d.bareme), sig: sig(d), origine: sig(o)};
+}, vid || '');
+/* anomalies du dossier vid (le premier par défaut), dans la base : clé du croquis (préfixe ; « manu » : liste rapide), nc écrit, nature */
+const natDossier = (p, vid) => p.evaluate(async vid => {
+  const T = window.__VT; await T.flushSaves(); const id = vid || T.S.visites[0].id;
+  return (await T.DB.all('anomalies')).filter(a => a.visiteId === id).map(a => (!a.croquis ? 'saisie' : /^[a-z-]+:/.test(a.croquis.cle) ? a.croquis.cle.replace(/:.*/, '') : 'manu')
+    + ':' + ('nc' in a ? a.nc : 'absente') + ':' + T.natureAnom(a)).sort().join(', ');
+}, vid || '');
+/* export de l'étude affichée : le zip, capté au crochet __VT_SAVE, en base 64 (comme facade.js) */
+const exporter = p => p.evaluate(async () => {
+  const T = window.__VT, S0 = window.__VT_SAVE; let blob = null;
+  window.__VT_SAVE = async b => { blob = b; return true; };
+  try { await T.exportEtude(); } finally { window.__VT_SAVE = S0; }
+  if (!blob) return null;
+  const u = new Uint8Array(await blob.arrayBuffer()); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(u.subarray(i, i + 0x8000)));
+  return btoa(s);
+});
+/* sauvegarde refaite : un dossier de plus par forme f de doc.bareme, copie du premier dossier et de son plan, qui porte bareme = f */
+const refaire = (p, b64, formes) => p.evaluate(async ([b64, formes]) => {
+  const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  const z = await window.JSZip.loadAsync(u), nj = Object.keys(z.files).find(n => /_sauvegarde\/vede-terrain-sauvegarde\.json$/.test(n)), js = JSON.parse(await z.file(nj).async('string'));
+  const v0 = js.visites[0], pl0 = (js.plans || []).find(x => x.visiteId === v0.id), cp = x => JSON.parse(JSON.stringify(x));
+  if (!pl0) return null;
+  formes.forEach((f, k) => { const id = 'visite-bareme-' + k; js.visites.push(Object.assign(cp(v0), {id, numero: String(k + 2)})); js.plans.push(Object.assign(cp(pl0), {visiteId: id, bareme: f})); });
+  z.file(nj, JSON.stringify(js));
+  const b = await z.generateAsync({type: 'uint8array'}); let t = '';
+  for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, Array.from(b.subarray(i, i + 0x8000)));
+  return btoa(t);
+}, [b64, formes]);
+/* sauvegarde restaurée, « Remplacer l'étude ? » confirmé ; rend le résultat de restoreZip */
+const remplacer = async (p, b64) => {
+  await p.evaluate(b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    window.__m206 = window.__VT.restoreZip(new Blob([u], {type: 'application/zip'})); }, b64);
+  await p.waitForFunction(() => [...document.querySelectorAll('#modal-root .modal .m-title')].some(t => t.textContent === 'Remplacer l\'étude ?'), null, {timeout: 10000});
+  await C.pause(p, 400); await p.click('#modal-root .danger-solid');
+  const ok = await p.evaluate(() => window.__m206); await C.pause(p, 800);
+  return ok;
+};
+async function pageC(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p);
+
+    /* 7 : Réglages, croquis activé : replis, cadenas des règles imposées, règles de rejet à deux puces, réserves d'origine de la liste rapide */
+    await reglagesBar(p);
+    const r7 = await p.evaluate(() => {
+      const M = document.getElementById('nat-manu'), G = document.getElementById('nat-regles'), rows = q => [...document.querySelectorAll('[data-bar^="' + q + '|"]')];
+      const nb = r => r.querySelectorAll('[data-act="bar-nat"]').length, cle = r => r.dataset.bar.replace(/^[a-z]+\|/, '');
+      return {resumes: M.querySelector('summary').textContent + ' | ' + G.querySelector('summary').textContent, regles: rows('regles').length,
+        imposees: rows('regles').filter(r => !nb(r) && !!r.querySelector('.nat-lock svg') && /Règle imposée/.test(r.textContent)).map(cle).sort().join(','),
+        deux: rows('regles').filter(r => nb(r) === 2 && !r.querySelector('[data-v="reserve"]')).map(cle).sort().join(','),
+        trois: rows('regles').filter(r => nb(r) === 3).map(cle).sort().join(','),
+        manu: rows('manu').length + ' lignes, ' + rows('manu').filter(r => nb(r) === 3).length + ' à trois puces',
+        reserves: rows('manu').filter(r => r.querySelector('[data-v="reserve"][aria-pressed="true"]')).map(cle).join(','),
+        h: Math.min(...[...document.querySelectorAll('[data-act="bar-nat"]')].map(b => Math.round(b.getBoundingClientRect().height)))};
+    });
+    R.ok(r7.resumes === 'Liste rapide du croquis | Règles du croquis' && r7.regles === 21 && r7.imposees === 'by-pass,dep-nv,ep-fosse-douteuse,ep-puits,eu-puits,fosse-douteuse,tampon'
+      && r7.deux === 'ep-eu,ep-fosse,eu-ep,eu-exu,eu-garg,eu-inf,eu-milieu,eu-sol,fosse' && r7.trois === 'acces,boite-col,cunette,sansboite,sanstampon'
+      && r7.manu === '18 lignes, 18 à trois puces' && r7.reserves === 'reg|obstrué ou encombré:EP,tr|racines:EP' && r7.h >= 44,
+      'C7 Réglages, croquis activé : replis « Liste rapide du croquis » (18 lignes) et « Règles du croquis » (21) ; cadenas « Règle imposée » sans puce ; règles de rejet '
+      + 'à deux puces, sans « Réserve » ; réserves d\'origine de la liste rapide ; puces de 44 px (' + JS(r7) + ')');
+    /* C7b (reprise) : liste rapide, bande EP et mention « (ouvrage EP) » sur chaque ligne propre aux ouvrages EP, famille « Ouvrages EP »
+       comprise ; ni l'une ni l'autre ailleurs. Avant : les deux lignes de cette famille avaient la bande EU, sans mention */
+    const r7b = await p.evaluate(() => [...document.querySelectorAll('[data-bar^="manu|"]')].map(r => ({r, ep: r.classList.contains('ep'), m: /\(ouvrage EP\)/.test(r.querySelector('.bo').textContent)}))
+      .filter(x => x.ep || x.m).map(x => x.r.dataset.bar.slice(5) + (x.ep ? ' ep' : ' eu') + (x.m ? ' (ouvrage EP)' : '')).join(', '));
+    R.ok(r7b === 'reg|obstrué ou encombré:EP ep (ouvrage EP), tr|racines:EP ep (ouvrage EP), ep|té de visite cassé ep (ouvrage EP), ep|rejet en pied de façade ep (ouvrage EP)',
+      'C7b liste rapide : bande EP et « (ouvrage EP) » sur les lignes des ouvrages EP, famille « Ouvrages EP » comprise ; bande EU ailleurs (' + r7b + ')');
+    await barNat(p, 'regles', 'cunette', 'reserve'); await barNat(p, 'manu', OE, 'reserve'); await barNat(p, 'regles', 'eu-ep', 'arbitrer');
+    const m1 = await metaBar(p), l1 = [await ligneBar(p, 'regles', 'cunette'), await ligneBar(p, 'manu', OE), await ligneBar(p, 'regles', 'eu-ep')].join(' / ');
+    await barNat(p, 'regles', 'eu-ep', 'nc'); const m2 = await metaBar(p), l2 = await ligneBar(p, 'regles', 'eu-ep');
+    /* gardes du geste, appelé sans puce : règle imposée, réserve d'une règle de rejet, ligne, table ou nature inconnue : rien d'écrit */
+    const m3 = await p.evaluate(async () => { const T = window.__VT;
+      for (const d of [{q: 'regles', k: 'eu-puits', v: 'reserve'}, {q: 'regles', k: 'tampon', v: 'arbitrer'}, {q: 'regles', k: 'eu-ep', v: 'reserve'}, {q: 'manu', k: 'reg|inconnue', v: 'reserve'},
+        {q: 'biblio', k: 'cunette', v: 'nc'}, {q: 'regles', k: 'cunette', v: 'aucune'}]) await T.ACTIONS['bar-nat']({dataset: d, closest: () => null});
+      const r = await T.DB.get('meta', 'anomBareme'); return r ? JSON.stringify(r.v) : 'absente'; });
+    R.ok(m1 === '{"regles":{"cunette":"reserve","eu-ep":"arbitrer"},"manu":{"' + OE + '":"reserve"}}' && l1 === 'nc reserve* arbitrer modifiée / nc reserve* arbitrer modifiée / nc arbitrer* modifiée'
+      && m2 === '{"regles":{"cunette":"reserve"},"manu":{"' + OE + '":"reserve"}}' && l2 === 'nc* arbitrer' && m3 === m2,
+      'C7 puce touchée : écart seul gardé (meta anomBareme), ligne « modifiée » ; retour à l\'origine : écart retiré ; geste sur une règle imposée, la réserve d\'une règle '
+      + 'de rejet, une ligne inconnue : rien d\'écrit (' + JS({m1, l1, m2, l2, m3}) + ')');
+    await p.evaluate(async () => { await window.__VT.ACTIONS['vc-actif']({checked: false}); }); await C.pause(p, 400); const rd = await replis(p);
+    await p.evaluate(async () => { await window.__VT.ACTIONS['vc-actif']({checked: true}); }); await C.pause(p, 400); const ra = await replis(p);
+    const rm = await p.evaluate(async () => { const T = window.__VT, M = Object.getOwnPropertyDescriptor(window, 'VCroquis');
+      Object.defineProperty(window, 'VCroquis', {value: undefined, configurable: true, writable: true});
+      try { await T.render(); return ['nat-types', 'nat-manu', 'nat-regles'].map(id => id + (document.getElementById(id) ? '' : ' absent')).join(', '); }
+      finally { if (M) Object.defineProperty(window, 'VCroquis', M); else delete window.VCroquis; await T.render(); } });
+    R.ok(rd === 'nat-types, nat-manu absent, nat-regles absent' && ra === 'nat-types, nat-manu, nat-regles' && rm === rd,
+      'C7 replis du croquis absents, croquis désactivé ou module absent ; « Anomalies types » reste (' + JS({rd, ra, rm}) + ')');
+
+    /* 6 : nouveau croquis : doc.bareme, copie complète du barème de la tablette, posée à sa création */
+    await aller(p, ''); await C.ouvrirCroquis(p);
+    const b6 = await p.evaluate(() => JSON.stringify(window.__vcEd.doc().bareme || null));
+    const att6 = await p.evaluate(OE => { const B = window.VCroquis.BAREME, o = {v: 1, regles: {}, manu: {}};
+      B.regles.forEach(g => { if (!g.verrou) o.regles[g.cle] = g.cle === 'cunette' ? 'reserve' : g.origine; });
+      B.manu.forEach(l => { o.manu[l.cle] = l.cle === OE ? 'reserve' : l.origine; }); return JSON.stringify(o); }, OE);
+    const d6 = JSON.parse(b6) || {}, g6 = d6.regles || {}, u6 = d6.manu || {};
+    const r6 = {regles: Object.keys(g6).length, manu: Object.keys(u6).length, cunette: g6.cunette, 'eu-ep': g6['eu-ep'], sansboite: g6.sansboite, autres: u6[OE],
+      ep: u6['reg|obstrué ou encombré:EP'], verrous: ['eu-puits', 'ep-puits', 'dep-nv', 'tampon', 'by-pass', 'fosse-douteuse'].filter(k => k in g6).join(',')};
+    R.ok(b6 === att6 && JS(r6) === JS({regles: 14, manu: 18, cunette: 'reserve', 'eu-ep': 'nc', sansboite: 'arbitrer', autres: 'reserve', ep: 'reserve', verrous: ''}),
+      'C6 nouveau croquis : doc.bareme = barème complet de la tablette (14 règles réglables, 18 lignes ; cunette et « obstrué ou encombré » des autres réseaux réglés '
+      + 'en réserve ; aucune règle imposée) (' + JS(r6) + (b6 === att6 ? '' : ' ; doc.bareme ' + b6) + ')');
+    /* WC, regard sans cunette, boîte EU ; puis « obstrué ou encombré » posé sur le regard par la liste rapide du panneau (réseau EU : ligne
+       « autres réseaux », réglée en réserve) */
+    const Pv = (id, t, x, y, q) => C.P(id, t, x, y, Object.assign({meth: ['eau'], visitable: 'oui', cote: 'avant', tampon: 'fonte'}, q || {}));
+    const ws = Pv('s', 'wc', 0, 8), rr = Pv('R', 'regard', 0, 4, {cunette: 'non'}), bb = Pv('B', 'boite', 0, 0, {res: 'EU'}), I = C.index([ws, rr, bb]);
+    await C.injecter(p, {el: [ws, rr, bb, C.L('L1', 'tr', ['s', 'R'], I), C.L('L2', 'tr', ['R', 'B'], I)]});
+    await p.evaluate(() => window.__vcEd.selectionner('R')); await C.pause(p, 250);
+    const k1 = await p.$(PAN + ' button[data-a="anomAjout"]'); if (k1){ await k1.click(); await C.pause(p, 250); }
+    const k2 = await p.$(PAN + ' button[data-a="anomLib"][data-i="1"]'); if (k2){ await k2.click(); await C.pause(p, 500); }
+    const m6 = await p.evaluate(() => JSON.stringify((window.__vcEd.doc().anomManu || []).map(m => ({objId: m.objId, reseau: m.reseau, obs: m.obs, nc: m.nc, st: m.st, natBareme: m.natBareme}))));
+    await p.waitForFunction(() => window.__VT.S.anoms.filter(a => a.croquis).length >= 2, null, {timeout: 8000}).catch(() => {});
+    const s6 = await sigPlan(p, ''), n6 = await natDossier(p);
+    await C.fermerCroquis(p);
+    R.ok(m6 === JS([{objId: 'R', reseau: 'EU', obs: 'Regard : obstrué ou encombré', nc: false, st: 'retenue', natBareme: true}]) && s6.sig === 'cunette:R:bar:retenue,manu:R:bar:retenue | reserves'
+      && s6.origine === 'cunette:NC:retenue,manu:R:bar:retenue | non_conformes' && n6 === 'cunette:false:reserve, manu:false:reserve',
+      'C6 cunette réglée en réserve : réserve au croquis (natBareme) et au dossier ; « obstrué ou encombré » posé sur un regard EU : réserve (nc false, natBareme), au croquis '
+      + 'et au dossier ; sans doc.bareme, la cunette serait NC (' + JS({m6, s6, n6}) + ')');
+    /* Réglages changés ensuite : le croquis rouvert garde son barème */
+    await reglagesBar(p); await barNat(p, 'regles', 'cunette', 'nc'); await barNat(p, 'regles', 'sansboite', 'nc'); const m6b = await metaBar(p);
+    await aller(p, ''); await C.ouvrirCroquis(p, {dejaCommence: true});
+    const b6b = await p.evaluate(() => JSON.stringify(window.__vcEd.doc().bareme || null)), s6b = await sigPlan(p, '');
+    await C.fermerCroquis(p); const n6b = await natDossier(p);
+    R.ok(m6b === '{"regles":{"sansboite":"nc"},"manu":{"' + OE + '":"reserve"}}' && b6b === b6 && s6b.sig === s6.sig && n6b === n6,
+      'C6 Réglages changés ensuite (cunette d\'origine, boîte manquante NC), croquis rouvert : doc.bareme inchangé, mêmes anomalies au croquis et au dossier ('
+      + JS({m6b, bareme: b6b === b6 ? 'inchangé' : b6b, s6b: s6b.sig, n6b}) + ')');
+
+    /* 8 : sauvegarde de l'étude restaurée (« Remplacer ») ; elle porte trois dossiers de plus, copies du premier, dont le plan a doc.bareme en
+       tableau, en chaîne ou à valeurs inconnues */
+    const vid = await p.evaluate(() => window.__VT.S.visites[0].id), pdf0 = await C.relevePdf(p, {plan: true}), s8 = await sigPlan(p, vid), n8 = await natDossier(p, vid);
+    const INC = {v: 1, regles: {cunette: 'peut-être', 'eu-ep': 'reserve', sansboite: 7}, manu: {[OE]: 'zz'}};
+    const z0 = await exporter(p), z1 = z0 ? await refaire(p, z0, [[], 'nc', INC]) : null;
+    if (!R.ok(!!z1, 'C8 étude exportée, sauvegarde refaite avec trois dossiers de plus')) return;
+    const ok8 = await remplacer(p, z1);
+    await p.waitForFunction(() => window.__VT.S.visites.length === 4, null, {timeout: 10000}).catch(() => {});
+    const i0 = await p.evaluate(vid => window.__VT.S.visites.findIndex(v => v.id === vid), vid), pdf1 = i0 >= 0 ? await C.relevePdf(p, {plan: true, i: i0}) : [];
+    const s8b = await sigPlan(p, vid), n8b = await natDossier(p, vid), ecart = C.premierEcart(pdf1, pdf0);
+    const sT = await sigPlan(p, 'visite-bareme-0'), sC = await sigPlan(p, 'visite-bareme-1'), sI = await sigPlan(p, 'visite-bareme-2');
+    R.ok(ok8 === true && s8.bareme === 'object' && s8b.bareme === 'object' && s8b.b === s8.b && s8b.sig === s8.sig && n8b === n8 && pdf0.length > 0 && !ecart,
+      'C8 sauvegarde restaurée : doc.bareme revient tel quel, mêmes anomalies au croquis et au dossier, même plan PDF (' + JS({ok8, s8b: s8b.sig, n8b, appels: pdf0.length})
+      + (ecart ? ' ; ' + ecart : '') + ')');
+    R.ok(sT.bareme === 'absent' && sC.bareme === 'absent' && sI.bareme === 'object' && sI.b === JS(INC) && sT.sig === s8.origine && sC.sig === s8.origine && sI.sig === s8.origine
+      && /^cunette:NC:retenue,.* \| non_conformes$/.test(sI.sig),
+      'C8 doc.bareme en tableau ou en chaîne : retiré ; à valeurs inconnues : gardé, lu comme l\'origine (cunette NC, « Non conformes ») (' + JS({sT, sC, sI}) + ')');
+
+    /* « Revenir au barème d'origine » : écarts effacés ; un croquis déjà commencé garde son barème */
+    await aller(p, '#/reglages'); await p.waitForSelector('[data-act="nat-origine"]');
+    await p.click('[data-act="nat-origine"]'); await C.pause(p, 300); const fo = await fenetre(p); await bouton(p, 'Revenir');
+    const m9 = await metaBar(p), s9 = await sigPlan(p, vid);
+    R.ok(m9 === 'absente' && s9.b === s8.b && /la liste rapide et les règles du croquis reprennent leur nature d'origine/.test(fo),
+      'C10 « Revenir au barème d\'origine » : écarts de la liste rapide et des règles effacés ; le croquis déjà commencé garde son barème (' + JS({m9, fo}) + ')');
+  } finally { R.ok(!A.erreurs.length, 'C : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try { await pageA(); } catch (e){ R.ok(false, 'pageA : exception : ' + (e && e.message || e)); }
   try { await pageB(); } catch (e){ R.ok(false, 'pageB : exception : ' + (e && e.message || e)); }
+  try { await pageC(); } catch (e){ R.ok(false, 'pageC : exception : ' + (e && e.message || e)); }
   R.fin();
 })();

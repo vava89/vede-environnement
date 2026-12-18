@@ -18,7 +18,8 @@
   réserve ou à arbitrer, jamais « pas d'anomalie ») et valent partout. D'origine, trois réserves : « Descente EP obstruée », « Grille arrière
   bouchée (peinture) », « Réseau secondaire (grille arrière) encombré ». Restent imposés : descente non visitable, tampon béton, rejet dans un
   puits. La nature est écrite quand on choisit le type ; elle suit le réseau, et la règle imposée que porte le texte, tant que l'opérateur ne
-  l'a pas choisie lui-même.
+  l'a pas choisie lui-même. La liste rapide et les règles du croquis se règlent aussi (réserves d'origine : « obstrué ou encombré » et
+  « racines » sur un ouvrage EP) ; restent imposés en plus : by-pass, fosse douteuse. Un croquis garde le barème de sa création.
 - Rejet dans un puits (EP ou EU ; Q15 a du 12 déc. 2026) = NC, non modifiable dans la fiche ni les Réglages, sans exception aux gestes généraux de Contrôles ; un puits perdu
   se dessine en puisard. Une anomalie à arbitrer n'est jamais comptée conforme, au croquis comme au dossier (ni non-conformité ni réserve tant que sa nature n'est pas choisie ; Q14 a du 12 déc. 2026). Un drain qui reçoit un équipement EP disperse dans le sol (gestion
   des EP à la parcelle, aucun exutoire attendu, étiquette « dispersion dans le sol ») (décisions du 13 nov. 2026).

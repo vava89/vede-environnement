@@ -681,6 +681,25 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   en EU, aussi ; un tampon béton est une non-conformité en EU, une
   réserve en EP. Un puits perdu, d'infiltration, filtrant ou canadien
   se règle.
+- Croquis activé, la carte a deux replis de plus. « Liste rapide du
+  croquis » règle la nature d'une anomalie posée sur un objet du croquis
+  par sa liste rapide (une observation écrite à la main reste une
+  non-conformité). D'origine, ce sont des non-conformités, sauf
+  « obstrué ou encombré » d'un regard et « racines » d'un tronçon sur un
+  ouvrage EP, des réserves : ces deux lignes se règlent à part pour l'EP
+  et pour les autres réseaux. « Règles du croquis » règle la nature des
+  anomalies que le croquis relève de lui-même (rejets, fosse septique,
+  boîte de branchement, regards). Une règle de rejet n'offre que
+  « Non-conformité » ou « À arbitrer ». Restent imposés (cadenas) : le
+  rejet dans un puits, la descente non visitable, le tampon béton, la
+  fosse septique peut-être traversée (à arbitrer) et la fosse évitée par
+  un by-pass (pas d'anomalie).
+- Un croquis garde le barème de sa création : un réglage changé ensuite
+  vaut pour les croquis commencés après ; un croquis commencé avant
+  cette version suit le barème d'origine. Ce barème part avec le plan
+  dans la sauvegarde ; les réglages de la tablette n'y sont pas.
+  « Revenir au barème d'origine » vaut aussi pour la liste rapide et les
+  règles du croquis, sans changer les croquis déjà commencés.
 - Dans l'anomalie, la nature reste modifiable (« Nature de
   l'anomalie »). Si une nature y a déjà été choisie, choisir une
   anomalie type ouvre « Remplacer le texte et la nature ? », qui montre

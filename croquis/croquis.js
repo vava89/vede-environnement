@@ -2530,7 +2530,8 @@ function reglesAnomalies(doc, an){
       });
     }
   });
-  return out;
+  /* m206 (D8) : nature réglée dans doc.bareme, passe finale */
+  return baremeRegles(doc, out);
 }
 /* Contrôles de complétude : « manque » à compléter avant de rendre le plan, « info » à vérifier */
 /* fosse à arbitrer d'une source : '' sans doute ; sinon la décision de l'opérateur sur l'anomalie de la fosse (retenue : la fosse compte ;
@@ -2677,13 +2678,16 @@ function reglesInteg(doc, an, idx){
   var out = an.anomalies.slice();
   (doc.anomManu || []).forEach(function(m){
     if (m.objId && !an.objs[m.objId] && !idx[m.objId]) return;
-    out.push({cle: m.id, objId: m.objId || null, reseau: m.reseau === 'EP' ? 'EP' : 'EU', obs: m.obs || '', preco: m.preco || '', nc: m.nc !== false, auto: false, manu: true, stManu: m.st, cat: 'autre', codes: [], bulle: m.bulle || null, mCopie: m.surCopie || null});
+    var x = {cle: m.id, objId: m.objId || null, reseau: m.reseau === 'EP' ? 'EP' : 'EU', obs: m.obs || '', preco: m.preco || '', nc: m.nc !== false, auto: false, manu: true, stManu: m.st, cat: 'autre', codes: [], bulle: m.bulle || null, mCopie: m.surCopie || null};
+    if (m.natBareme === true) x.natBareme = true;   /* m206 (D7, S-N3) : nature de la liste rapide venue de doc.bareme */
+    out.push(x);
   });
   return out;
 }
 /* nature du dessin d (obs, reseau, nc) qui est un jugement : la règle de l'application ne la donne pas sur le texte du dessin (jugement des
-   EP d'une destination : m127) ; jamais une réserve hors EP (res : réseau de l'enregistrement) */
-function ncJugee(d, res){ return VC.ncAnomalie({reseau: d.reseau, observation: d.obs}) !== !!d.nc && (!!d.nc || res === 'EP'); }
+   EP d'une destination : m127) ; jamais une réserve hors EP (res : réseau de l'enregistrement), sauf celle que doc.bareme donne
+   (natBareme, m206 ; D4), tant que l'enregistrement garde le réseau de l'anomalie */
+function ncJugee(d, res){ return VC.ncAnomalie({reseau: d.reseau, observation: d.obs}) !== !!d.nc && (!!d.nc || res === 'EP' || (d.natBareme === true && res === d.reseau)); }
 /* État voulu sur l'état des lieux : liste numérotée comme le dossier, enregistrements à retirer */
 function integEdl(doc, an, ext, forcer, telQuel){
   forcer = forcer || {};
@@ -2701,6 +2705,7 @@ function integEdl(doc, an, ext, forcer, telQuel){
   regles.forEach(function(a){
     var d = doc.decisions[a.cle] || {}, st = d.st || a.stManu || (a.arbitrer ? 'arbitrer' : 'retenue'), r = parCle[a.cle];
     var it = Object.assign({}, a, {st: st, bulle: d.bulle || a.bulle || null, r0: {obs: a.obs, preco: a.preco || '', reseau: a.reseau, nc: !!a.nc}});
+    if (a.natBareme === true) it.r0.natBareme = true;   /* m206 (D4, S-N3) : le suivi lit la nature réglée comme un jugement (ncJugee) */
     delete it.stManu;
     if (r && st !== 'retenue'){
       /* un enregistrement qui a des photos n'est retiré qu'après confirmation (forcer) ; hors de l'éditeur, rien n'est retiré */
@@ -5034,6 +5039,93 @@ var BIBLIO_MANU = {
   equ: [['hors service', 'Remise en état ou remplacement'], ['sans clapet anti-retour', 'Pose d\'un clapet anti-retour']]
 };
 function famDe(e){ if (e.k === 'ln') return 'tr'; var ty = T[e.t] || {}; if (ty.regard) return 'reg'; return ty.fam || 'equ'; }
+/* ---------- m206 (souhait 13, correctif 13.3 ; .claude/conception-bareme.md, D2, D6 à D8) : barème du croquis ----------
+   VC.BAREME : libellés, préfixes, origines et verrous des règles (reglesAnomalies) et des lignes de la liste rapide (BIBLIO_MANU), que les
+   Réglages de l'application lisent (replis « Règles du croquis » et « Liste rapide du croquis »). Une règle se règle par le préfixe de sa
+   clé ; une ligne de la liste rapide par « famille|libellé », suivi de « :EP » ou de « :autres » pour les deux entrées qui ont une ligne par
+   réseau (S16 b ; réserve d'origine sur un ouvrage EP, D6). Valeurs : 'nc', 'reserve', 'arbitrer'. Chaque croquis garde le barème de sa
+   création : doc.bareme = {v: 1, regles: {préfixe: valeur}, manu: {clé: valeur}}, copie complète posée par l'application au « Nouveau
+   croquis » ; sans lui (plans existants, module seul), ou pour une valeur inconnue, l'origine. Les neuf règles de rejet (rejet) n'offrent
+   que NC ou « à arbitrer » (la réserve n'arrive qu'avec 13.4) : une réserve s'y lit comme l'origine. Une règle imposée (verrou : 'nc',
+   'arbitrer', 'tampon' : NC en EU, réserve en EP, ou 'aucune' : pas d'anomalie) ne se règle pas : une valeur de doc.bareme y est ignorée.
+   Le barème n'agit qu'au moment du choix : règles du dessin, pose d'une entrée de la liste rapide */
+var BAREME = (function(){
+  var RJ = 'Rejets', FS = 'Fosse septique', RG = 'Regards, boîte de branchement et descentes';
+  function r(cle, res, lib, origine, grp, o){ return Object.assign({cle: cle, res: res, lib: lib, origine: origine, grp: grp}, o || {}); }
+  var regles = [
+    r('eu-ep', 'EU', 'Appareil EU : rejet au réseau EP', 'nc', RJ, {rejet: true}),
+    r('eu-inf', 'EU', 'Appareil EU : rejet dans un puisard', 'nc', RJ, {rejet: true}),
+    r('eu-sol', 'EU', 'Appareil EU : rejet au sol (infiltration au sol, drain d\'infiltration)', 'nc', RJ, {rejet: true}),
+    r('eu-garg', 'EU', 'Appareil EU : rejet à la gargouille', 'nc', RJ, {rejet: true}),
+    r('eu-milieu', 'EU', 'Appareil EU : rejet en milieu naturel', 'nc', RJ, {rejet: true}),
+    r('eu-exu', 'EU', 'Appareil EU : rejet dans une destination ajoutée (étang, fossé…)', 'nc', RJ, {rejet: true}),
+    r('eu-puits', 'EU', 'Appareil EU : rejet dans un puits', 'nc', RJ, {verrou: 'nc'}),
+    r('ep-eu', 'EP', 'Ouvrage EP : rejet au réseau EU', 'nc', RJ, {rejet: true}),
+    r('ep-puits', 'EP', 'Ouvrage EP : rejet dans un puits', 'nc', RJ, {verrou: 'nc'}),
+    r('fosse', 'EU', 'Fosse septique : eaux usées traversant la fosse', 'nc', FS, {rejet: true}),
+    r('fosse-douteuse', 'EU', 'Fosse septique peut-être traversée (évitée seulement vers une extrémité laissée libre)', 'arbitrer', FS, {verrou: 'arbitrer'}),
+    r('ep-fosse', 'EP', 'Ouvrage EP : rejet dans la fosse septique', 'nc', FS, {rejet: true}),
+    r('ep-fosse-douteuse', 'EP', 'Ouvrage EP : rejet peut-être dans la fosse septique (évitée seulement vers une extrémité laissée libre)', 'arbitrer', FS, {verrou: 'arbitrer'}),
+    r('by-pass', 'EU', 'Fosse septique hors fonction grâce à un by-pass', '', FS, {verrou: 'aucune'}),
+    r('sansboite', '', 'Branchement : pas de boîte de branchement en limite de propriété', 'arbitrer', RG),
+    r('boite-col', '', 'Boîte de branchement : rejet au collecteur de l\'autre réseau', 'nc', RG),
+    r('sanstampon', '', 'Regard : sans tampon', 'arbitrer', RG),
+    r('tampon', '', 'Regard : tampon béton', '', RG, {verrou: 'tampon'}),
+    r('cunette', 'EU', 'Regard : sans cunette', 'nc', RG),
+    r('acces', '', 'Regard : non accessible', 'nc', RG),
+    r('dep-nv', 'EP', 'Descente EP : non visitable', 'nc', RG, {verrou: 'nc'})
+  ];
+  /* liste rapide : 16 entrées, 18 lignes, dans l'ordre du panneau du croquis */
+  var FAM = [['reg', 'Regards', 'Regard'], ['tr', 'Tronçons', 'Tronçon'], ['ep', 'Ouvrages EP', 'Ouvrage EP'], ['eu', 'Appareils EU', 'Appareil EU'], ['equ', 'Équipements et exutoires', 'Équipement']];
+  var DEUX = {'reg|obstrué ou encombré': true, 'tr|racines': true}, manu = [];
+  FAM.forEach(function(f){
+    (BIBLIO_MANU[f[0]] || []).forEach(function(b, i){
+      var k = f[0] + '|' + b[0], l = {fam: f[0], i: i, lib: f[2] + ' : ' + b[0]};
+      if (DEUX[k]){ manu.push(Object.assign({cle: k + ':EP', ligne: 'EP', origine: 'reserve'}, l)); manu.push(Object.assign({cle: k + ':autres', ligne: 'autres', origine: 'nc'}, l)); }
+      else manu.push(Object.assign({cle: k, ligne: '', origine: 'nc'}, l));
+    });
+  });
+  return {v: 1, valeurs: ['nc', 'reserve', 'arbitrer'], regles: regles, manu: manu, familles: FAM.map(function(f){ return {fam: f[0], titre: f[1]}; })};
+})();
+var REGLE_BAREME = {}, LIGNE_BAREME = {};
+BAREME.regles.forEach(function(g){ if (!g.verrou) REGLE_BAREME[g.cle] = g; });
+BAREME.manu.forEach(function(l){ LIGNE_BAREME[l.cle] = l; });
+/* valeur réglée dans doc.bareme (quoi : 'regles' ou 'manu') pour la clé k, si elle est valide ; '' sinon : l'origine. Règle de rejet : la
+   réserve n'est pas encore offerte, elle se lit comme l'origine */
+function valeurBareme(doc, quoi, k, rejet){
+  var b = doc && doc.bareme, t = b && typeof b === 'object' && !Array.isArray(b) ? b[quoi] : null;
+  if (!t || typeof t !== 'object' || Array.isArray(t) || !Object.prototype.hasOwnProperty.call(t, k)) return '';
+  var v = t[k];
+  return v === 'nc' || v === 'arbitrer' || (v === 'reserve' && !rejet) ? v : '';
+}
+/* passe finale de reglesAnomalies (D8), après le dédoublonnage d'ajoute : la nature réglée dans doc.bareme, par préfixe de clé. 'nc' ou
+   'reserve' : a.nc, a.arbitrer retiré ; 'arbitrer' : a.arbitrer, a.nc d'origine (celle de l'anomalie si elle est retenue ensuite). Règles
+   imposées et fosse douteuse (drapeau douteuse) : ignorées, même forcées ; une fosse douteuse qu'ajoute a fusionnée à une fosse sûre
+   (drapeau effacé) suit 'fosse'. natBareme : nature finale différente de celle de la règle (ncJugee). Les décisions de Contrôles priment */
+function baremeRegles(doc, out){
+  out.forEach(function(a){
+    var g = REGLE_BAREME[String(a.cle).split(':')[0]]; if (!g || a.douteuse) return;
+    var v = valeurBareme(doc, 'regles', g.cle, g.rejet); if (!v) return;
+    var o0 = a.arbitrer ? 'arbitrer' : a.nc ? 'nc' : 'reserve';
+    if (v === 'arbitrer') a.arbitrer = true;
+    else { delete a.arbitrer; a.nc = v === 'nc'; }
+    if (v !== o0) a.natBareme = true;
+  });
+  return out;
+}
+/* pose d'une entrée de la liste rapide (D7) : entrée i de BIBLIO_MANU[fam] (i null : saisie libre, NC) sur le réseau net, ligne EP si net
+   est EP, sinon « autres réseaux » : la nature de doc.bareme, sinon l'origine. {nc, st}, et natBareme quand elle diffère de l'origine
+   (reglesInteg le recopie) ; à arbitrer : st 'arbitrer', nc d'origine */
+function natureManu(doc, fam, i, net){
+  var o = {nc: true, st: 'retenue'}, b = i == null ? null : (BIBLIO_MANU[fam] || [])[i], k = b ? fam + '|' + b[0] : '';
+  var l = !b ? null : LIGNE_BAREME[k] || LIGNE_BAREME[k + (net === 'EP' ? ':EP' : ':autres')]; if (!l) return o;
+  var v = valeurBareme(doc, 'manu', l.cle, false) || l.origine;
+  o.nc = (v === 'arbitrer' ? l.origine : v) === 'nc';
+  if (v === 'arbitrer') o.st = 'arbitrer';
+  if (v !== l.origine) o.natBareme = true;
+  return o;
+}
+VC.BAREME = BAREME; VC.natureManu = natureManu;
 
 /* m171 : un glissé au doigt levé en mouvement lance dans Chromium (vu en test ; [p] sur la tablette, même moteur) une glissade
    (défilement par inertie). Sur une surface en touch-action: none, rien ne défile et on ne la voit pas ; mais le toucher suivant, tant
@@ -9078,7 +9170,8 @@ function editeur(racine, opts){
       else { obs = (pcorps.querySelector('#vc-aobs') || {}).value || ''; preco = (pcorps.querySelector('#vc-apreco') || {}).value || ''; if (!obs.trim()) { toast('Écrivez l\'observation'); return; } obs = obs.trim(); preco = preco.trim(); }
       instantane();
       var ty = e.k === 'pt' ? T[e.t] : null, net = ty && ty.nat ? ty.nat : (/^(EU|EP)$/.test(e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) ? (e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) : 'EU');
-      (S.doc.anomManu = S.doc.anomManu || []).push({id: uid(), objId: e.id, reseau: net, obs: obs, preco: preco, nc: true, st: 'retenue'});
+      /* m206 (D7) : nature et statut de la liste rapide d'après doc.bareme (ligne EP ou « autres réseaux ») ; saisie libre : NC */
+      (S.doc.anomManu = S.doc.anomManu || []).push(Object.assign({id: uid(), objId: e.id, reseau: net, obs: obs, preco: preco}, natureManu(S.doc, famDe(e), a === 'anomLib' ? +b.dataset.i : null, net)));
       S.ajoutAnom = null; changement(); return;
     }
     if (a === 'voir'){ centrerSur(b.dataset.id); return; }

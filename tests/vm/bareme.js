@@ -14,10 +14,12 @@
 // b6 : nomPuitsApp (copie de nomCle et nomPuits de croquis/croquis.js) : même texte, au nom près, et même résultat que VCroquis.nomPuits
 //      sur les noms des tests de m151 et m194 (rejets.js, f1 et f5) et sur les textes de b2 à b5.
 // Échouent sur b0720f2 (aucune de ces fonctions dans index.html) : tous.
+// m206 (correctif 13.3 ; D2, D3, D4, D6 à D8, scénarios 13.3 n° 1 à 5 et 9) : barème du croquis (doc.bareme), sur des croquis fictifs.
+// c1 (qui reproduit) : cunette réglée en réserve dans doc.bareme : nature réserve (nc false, natBareme), conclusion « reserves » ; avant : NC.
 // usage : node tests/vm/bareme.js [-v] [--app=<dossier>]
 'use strict';
 const fs = require('fs'), path = require('path');
-const {charger, rapport} = require('./charger.js');
+const {charger, doc, copie, reordonne, rendus, rapport} = require('./charger.js');
 const ch = charger(), V = ch.V, R = rapport('bareme');
 const JS = x => JSON.stringify(x);
 
@@ -127,4 +129,195 @@ if (!R.ok(!!A, 'b0 index.html porte nomCleApp, nomPuitsApp, natureOrigine, verro
     + (ec.slice(0, 4).join(' ; ') || JS({puits: nb('puits'), perdu: nb('perdu'), aucun: nb('')})) + ')');
 })();
 
-R.fin();
+/* ---------- m206 (13.3) : barème du croquis ---------- */
+/* doc.bareme (v 1) ; croquis jugé : analyse, anomalies (ext : dossier simulé, mode intégré), conclusion proposée */
+const BAR = (regles, manu) => ({v: 1, regles: regles || {}, manu: manu || {}});
+const avec = (d, b) => { if (b !== undefined) d.bareme = b; return d; };
+const juger = (d, ext, mode) => { const an = V.analyser(copie(d), mode || 'edl'), L = V.anomaliesDoc(copie(d), an, ext); return {an, L, c: V.conclusion(L, an)}; };
+const vuA = a => a ? a.cle + ' ' + (a.nc ? 'NC' : 'réserve') + (a.arbitrer ? ' arbitrer' : '') + (a.natBareme ? ' natBareme' : '') + ' st ' + a.st : 'absente';
+/* WC vers la boîte EU par un regard R sans cunette (règle « cunette », NC d'origine) */
+const parCunette = b => avec(doc({o: [['s', 'wc', 0, 8], ['R', 'regard', 0, 4, {cunette: 'non'}], ['B', 'boite', 0, 0, {res: 'EU'}]],
+  l: [['L1', 'tr', '', '', ['s', 'R']], ['L2', 'tr', '', '', ['R', 'B']]]}), b);
+
+/* c1 (qui reproduit) : cunette réglée en réserve */
+(function(){
+  const j = juger(parCunette(BAR({cunette: 'reserve'}))), a = j.L.find(x => /^cunette:/.test(x.cle));
+  const ji = juger(parCunette(BAR({cunette: 'reserve'})), []), ai = ji.L.find(x => /^cunette:/.test(x.cle));
+  R.ok(!!a && a.nc === false && a.natBareme === true && !a.arbitrer && a.st === 'retenue' && j.c === 'reserves' && !!ai && ai.nc === false && ai.creer === true && ji.c === 'reserves',
+    'c1 cunette réglée en réserve dans doc.bareme : nature réserve (nc false, natBareme), conclusion « reserves », aussi en mode intégré (obtenu ' + vuA(a) + ', ' + j.c
+    + ' ; intégré : ' + vuA(ai) + ', ' + ji.c + ')');
+})();
+
+/* barème d'origine complet, que l'application pose au « Nouveau croquis » quand les Réglages n'ont rien changé (D3) */
+const ORIG = () => { const b = BAR(); V.BAREME.regles.forEach(g => { if (!g.verrou) b.regles[g.cle] = g.origine; }); V.BAREME.manu.forEach(l => { b.manu[l.cle] = l.origine; }); return b; };
+/* signature triée des anomalies (clé, NC ou réserve R, arb : à arbitrer, bar : natBareme, statut, creer : à créer au dossier), puis la conclusion */
+const sig = (d, ext, mode) => { const j = juger(d, ext, mode); return j.L.map(a => [a.cle, a.nc ? 'NC' : 'R', a.arbitrer ? 'arb' : '', a.natBareme ? 'bar' : '', a.st, a.creer ? 'creer' : ''].filter(Boolean).join(':')).sort().join(',') + ' | ' + j.c; };
+const vers = (s, t, p, b, ps) => avec(doc({o: [['s', s, 0, 8, ps], ['X', t, 0, 0, p]], l: [['L', 'tr', '', '', ['s', 'X']]]}), b);
+const ETANG = {nom: 'Étang', ab: 'Ét', art: 'l\'', ep: 'conforme', cst: 'autre'};
+const verifie = (nom, obtenu, attendu) => R.ok(obtenu === attendu, nom + ' : ' + obtenu + (obtenu === attendu ? '' : '  (attendu : ' + attendu + ')'));
+const parRegard = (s, rp, bres, b) => avec(doc({o: [['s', s, 0, 8], ['R', 'regard', 0, 4, rp], ['B', 'boite', 0, 0, {res: bres}]], l: [['L1', 'tr', '', '', ['s', 'R']], ['L2', 'tr', '', '', ['R', 'B']]]}), b);
+/* fosse en série (comme vm/fosse-contournee.js) : source -> R1 -> F -> R3 -> sortie laissée libre, arrivée laissée libre dans R1 : fosse douteuse */
+function serie(arr, so, src, plus){
+  const r = src === 'd1' ? 'EP' : 'EU', o = [[src || 'wc', src === 'd1' ? 'descente' : 'wc', 0, 12], ['R1', 'regard', 0, 8], ['F', 'fosse', 0, 5], ['R3', 'regard', 0, 2]];
+  const l = [['L1', 'tr', r, '', [src || 'wc', 'R1']], ['A', 'tr', r, '', ['R1', 'F']], ['B', 'tr', r, '', ['F', 'R3']], ['S', 'tr', so, '', ['R3', [0, -2]]]];
+  if (arr) l.push(['Arr', 'tr', arr[0], '', [[-5, 8], 'R1'], arr[1] || 0]);
+  return doc({o: o.concat(plus && plus.o || []), l: l.concat(plus && plus.l || [])});
+}
+const WC2 = {o: [['wc2', 'wc', 4, 5]], l: [['L2', 'tr', 'EU', '', ['wc2', 'F']]]};
+
+/* c2 (scénario 2) : sansboite réglée NC : retenue et créée au dossier (d'origine : à arbitrer, pas créée) ; eu-ep et eu-exu à arbitrer ;
+   eu-sol à arbitrer, pour l'infiltration au sol comme pour le drain ; eu-ep réglée en réserve (pas offerte aux règles de rejet) : l'origine */
+(function(){
+  const sb = b => avec(doc({o: [['s', 'wc', 0, 8], ['j', 'jonction', 0, 0, {}]], l: [['L1', 'tr', '', '', ['s', 'j']], ['C', 'col', 'EU', '', [[-10, 0], 'j', [10, 0]]]]}), b);
+  verifie('c2 sansboite d\'origine (mode intégré)', sig(sb(), []), 'sansboite:C:EU:NC:arb:arbitrer | boite');
+  verifie('c2 sansboite réglée NC (mode intégré)', sig(sb(BAR({sansboite: 'nc'})), []), 'sansboite:C:EU:NC:bar:retenue:creer | non_conformes');
+  verifie('c2 eu-ep à arbitrer', sig(vers('wc', 'boite', {res: 'EP'}, BAR({'eu-ep': 'arbitrer'}))), 'eu-ep:s:NC:arb:bar:arbitrer | arbitrer');
+  verifie('c2 eu-exu à arbitrer', sig(vers('wc', 'exutoire', ETANG, BAR({'eu-exu': 'arbitrer'}))), 'eu-exu:s:NC:arb:bar:arbitrer | arbitrer');
+  verifie('c2 eu-sol à arbitrer, infiltration au sol', sig(vers('wc', 'infiltration', {}, BAR({'eu-sol': 'arbitrer'}))), 'eu-sol:s:NC:arb:bar:arbitrer | arbitrer');
+  verifie('c2 eu-sol à arbitrer, drain d\'infiltration', sig(avec(doc({o: [['s', 'wc', 0, 8], ['J', 'jonction', 0, 0]], l: [['L', 'tr', '', '', ['s', 'J']], ['T', 'tr', '', '', [[-5, 0], 'J', [5, 0]], 0, {drain: 'infiltration'}]]}),
+    BAR({'eu-sol': 'arbitrer'}))), 'eu-sol:s:NC:arb:bar:arbitrer | arbitrer');
+  verifie('c2 eu-ep réglée en réserve, lue comme l\'origine', sig(vers('wc', 'boite', {res: 'EP'}, BAR({'eu-ep': 'reserve'}))), sig(vers('wc', 'boite', {res: 'EP'})));
+})();
+
+/* c3 (scénario 3) : règles imposées forcées dans doc.bareme (descente non visitable, tampon béton en EU et en EP, puits des EP et des EU,
+   fosse douteuse par sa ligne et par « fosse », by-pass) : mêmes anomalies et même conclusion que sans barème, aussi en mode intégré */
+(function(){
+  const FORCE = BAR({'dep-nv': 'reserve', tampon: 'arbitrer', 'ep-puits': 'arbitrer', 'eu-puits': 'reserve', 'fosse-douteuse': 'nc', 'ep-fosse-douteuse': 'nc', 'by-pass': 'nc', fosse: 'nc', 'ep-fosse': 'nc'});
+  const scenes = [
+    ['descente non visitable', () => vers('descente', 'boite', {res: 'EP'}, undefined, {visitable: 'non'}), /dep-nv:s:NC/],
+    ['regard EU au tampon béton', () => parRegard('wc', {tampon: 'beton'}, 'EU'), /tampon:R:NC/],
+    ['regard EP au tampon béton', () => parRegard('descente', {tampon: 'beton'}, 'EP'), /tampon:R:R/],
+    ['descente vers un puits', () => vers('descente', 'puits', {}), /ep-puits:s:NC/],
+    ['WC vers un puits', () => vers('wc', 'puits', {}), /eu-puits:s:NC/],
+    ['fosse douteuse', () => serie(['EU'], 'EU'), /fosse:F:NC:arb:arbitrer/],
+    ['descente, fosse douteuse', () => serie(['EP'], 'EP', 'd1'), /ep-fosse:d1:NC:arb:arbitrer/],
+    ['fosse hors fonction grâce à un by-pass', () => doc({o: [['s', 'wc', 0, 10], ['R1', 'regard', 0, 7], ['F', 'fosse', -3, 4], ['R3', 'regard', 0, 2], ['B', 'boite', 0, 0, {res: 'EU'}]],
+      l: [['L1', 'tr', '', '', ['s', 'R1']], ['Lf1', 'tr', '', '', ['R1', 'F']], ['Lf2', 'tr', '', '', ['F', 'R3']], ['Lb', 'tr', '', '', ['R1', [2, 4.5], 'R3']], ['L2', 'tr', '', '', ['R3', 'B']]]}), /^ \| conformes$/]
+  ];
+  scenes.forEach(([n, f, re]) => {
+    const s0 = sig(f()), sF = sig(avec(f(), FORCE)), s0i = sig(f(), []), sFi = sig(avec(f(), FORCE), []);
+    R.ok(re.test(s0) && sF === s0 && sFi === s0i, 'c3 ' + n + ', règles imposées forcées : sans effet (' + sF + (sF === s0 ? '' : ' ; sans barème : ' + s0) + (sFi === s0i ? '' : ' ; intégré : ' + sFi + ' / ' + s0i) + ')');
+  });
+})();
+
+/* c4 (scénario 3) : fosse sûre, fosse douteuse, fosse douteuse fusionnée à une fosse sûre (second WC dont l'eau la traverse sûrement),
+   descente vers une fosse sûre, dans les quatre ordres du dessin : mêmes anomalies ; la fosse douteuse garde sa règle imposée, la fusionnée
+   suit « fosse » */
+(function(){
+  const sure = () => doc({o: [['s', 'wc', 0, 8], ['F', 'fosse', 0, 4], ['B', 'boite', 0, 0, {res: 'EU'}]], l: [['L1', 'tr', '', '', ['s', 'F']], ['L2', 'tr', '', '', ['F', 'B']]]});
+  const desc = () => doc({o: [['s', 'descente', 0, 8], ['F', 'fosse', 0, 4], ['B', 'boite', 0, 0, {res: 'EU'}]], l: [['L1', 'tr', '', '', ['s', 'F']], ['L2', 'tr', '', '', ['F', 'B']]]});
+  const cas = [
+    ['fosse sûre, « fosse » à arbitrer', sure, BAR({fosse: 'arbitrer'}), 'fosse:F:NC:arb:bar:arbitrer | arbitrer'],
+    ['fosse douteuse, « fosse » réglée NC', () => serie(['EU'], 'EU'), BAR({fosse: 'nc'}), 'fosse:F:NC:arb:arbitrer | fosse'],
+    ['fosse douteuse fusionnée, « fosse » à arbitrer', () => serie(['EU'], 'EU', 'wc', WC2), BAR({fosse: 'arbitrer'}), 'fosse:F:NC:arb:bar:arbitrer | arbitrer'],
+    ['descente vers une fosse sûre, « ep-fosse » à arbitrer', desc, BAR({'ep-fosse': 'arbitrer'}), 'ep-eu:s:NC:retenue,ep-fosse:s:NC:arb:bar:arbitrer | non_conformes']
+  ];
+  cas.forEach(([n, f, b, att]) => {
+    const s = [0, 1, 2, 3].map(k => sig(avec(k ? reordonne(f(), k) : f(), b))), autres = s.filter(x => x !== s[0]);
+    R.ok(s[0] === att && !autres.length, 'c4 ' + n + ', quatre ordres : ' + s[0] + (s[0] === att ? '' : '  (attendu : ' + att + ')') + (autres.length ? ' ; autre ordre : ' + autres[0] : ''));
+  });
+})();
+
+/* dossier simulé (comme vm/copie.js) : opérations de reconcilier appliquées à une liste d'enregistrements ; à la création, la nature n'est
+   écrite que si elle diffère de la règle de l'application (V.ncAnomalie) ou du dessin noté (comme vcAppliquer d'index.html) */
+let nRec = 0;
+function synchroApp(d, ext){
+  const ops = V.reconcilier(d, null, ext);
+  ops.retirer.forEach(id => { const i = ext.findIndex(r => r.id === id); if (i >= 0) ext.splice(i, 1); });
+  ops.maj.forEach(m => { const r = ext.find(x => x.id === m.id); if (r) Object.assign(r, m.champs); });
+  ops.creer.forEach(c => {
+    const r = Object.assign({id: c.id || ('r' + (++nRec)), createdAt: c.createdAt || '2026-11-02'}, c), au = c.croquis && c.croquis.auto;
+    if (typeof c.nc !== 'boolean' || (c.nc === V.ncAnomalie({reseau: c.reseau, observation: c.observation}) && !(au && typeof au.nc === 'boolean' && c.nc !== au.nc))) delete r.nc;
+    ext.push(r);
+  });
+  return ops;
+}
+const rec = (ext, cle) => ext.find(r => r.croquis && r.croquis.cle === cle);
+/* nature de l'enregistrement dans l'application (écrite, sinon la règle), réseau */
+const natRec = r => r ? (V.ncAnomalie({reseau: r.reseau, observation: r.observation, nc: r.nc}) ? 'NC' : 'réserve') + (typeof r.nc === 'boolean' ? ' écrite' : '') + ' ' + r.reseau : 'absent';
+
+/* c5 (scénario 4 ; D4, S-N3) : cunette EU réglée en réserve. Créée : réserve écrite (elle diffère de la règle de l'application).
+   Enregistrement intact créé sans nature (cunette NC d'origine), puis doc.bareme réglé en réserve (« Reprendre » de 13.4, simulé) : le suivi
+   écrit la réserve (r0 porte natBareme : un jugement pour ncJugee). Regard passé en EP (règle sans objet : l'enregistrement intact est
+   retiré, sa copie gardée), puis revenu en EU : de nouveau créé, en réserve */
+(function(){
+  const d = parCunette(BAR({cunette: 'reserve'})), ext = []; synchroApp(d, ext); const n1 = natRec(rec(ext, 'cunette:R'));
+  const d2 = parCunette(), ext2 = []; synchroApp(d2, ext2); const n0 = natRec(rec(ext2, 'cunette:R'));
+  d2.bareme = BAR({cunette: 'reserve'}); synchroApp(d2, ext2); const r2 = rec(ext2, 'cunette:R'), n2 = natRec(r2), au = r2 && r2.croquis.auto.nc;
+  const o = id => d2.el.find(e => e.id === id);
+  o('s').t = 'descente'; o('B').p.res = 'EP'; synchroApp(d2, ext2); const n3 = natRec(rec(ext2, 'cunette:R'));
+  o('s').t = 'wc'; o('B').p.res = 'EU'; synchroApp(d2, ext2); const n4 = natRec(rec(ext2, 'cunette:R'));
+  R.ok(n1 === 'réserve écrite EU' && n0 === 'NC EU' && n2 === 'réserve écrite EU' && au === false && n3 === 'absent' && n4 === 'réserve écrite EU',
+    'c5 cunette EU réglée en réserve : créée « réserve écrite EU » (obtenu ' + n1 + ') ; intacte créée NC (' + n0 + '), barème réglé ensuite : ' + n2
+    + ' (nature notée ' + au + ') ; regard passé en EP : ' + n3 + ' (retirée) ; revenu en EU : ' + n4);
+})();
+
+/* c6 (scénario 5 ; D6, D7) : nature d'une entrée de la liste rapide posée (VC.natureManu) ; « obstrué ou encombré » et « racines » ont une
+   ligne EP (réserve d'origine) et une ligne « autres réseaux » (NC) ; les autres entrées une ligne (NC) ; saisie libre : NC */
+(function(){
+  if (!V.BAREME || !V.natureManu){ R.ok(false, 'c6 VCroquis.BAREME et VCroquis.natureManu (m206) : absents'); return; }
+  const iM = (fam, lib) => V.BAREME.manu.find(l => l.cle.indexOf(fam + '|' + lib) === 0).i, OB = 'obstrué ou encombré';
+  const nm = (b, fam, lib, net) => { const o = V.natureManu(b === undefined ? {} : {bareme: b}, fam, lib == null ? null : iM(fam, lib), net); return (o.nc ? 'NC' : 'R') + ' ' + o.st + (o.natBareme ? ' bar' : ''); };
+  const ligne = (k, v) => BAR({}, {[k]: v});
+  R.ok(V.BAREME.manu.length === 18 && V.BAREME.manu.filter(l => l.origine === 'reserve').map(l => l.cle).join(',') === 'reg|' + OB + ':EP,tr|racines:EP',
+    'c6 liste rapide : 18 lignes, réserves d\'origine « obstrué ou encombré » et « racines » sur un ouvrage EP (obtenu ' + V.BAREME.manu.length + ' : '
+    + V.BAREME.manu.filter(l => l.origine === 'reserve').map(l => l.cle).join(',') + ')');
+  [['« ' + OB + ' » sur un regard EP', nm(undefined, 'reg', OB, 'EP'), 'R retenue'],
+   ['« ' + OB + ' » sur un regard EU', nm(undefined, 'reg', OB, 'EU'), 'NC retenue'],
+   ['« ' + OB + ' » sur un regard unitaire', nm(undefined, 'reg', OB, 'UN'), 'NC retenue'],
+   ['« racines » sur un tronçon EP', nm(undefined, 'tr', 'racines', 'EP'), 'R retenue'],
+   ['« racines » sur un tronçon EU', nm(undefined, 'tr', 'racines', 'EU'), 'NC retenue'],
+   ['barème d\'origine complet, « ' + OB + ' » sur un regard EP', nm(ORIG(), 'reg', OB, 'EP'), 'R retenue'],
+   ['ligne « autres réseaux » réglée en réserve, regard EU', nm(ligne('reg|' + OB + ':autres', 'reserve'), 'reg', OB, 'EU'), 'R retenue bar'],
+   ['ligne « autres réseaux » réglée en réserve, regard EP (ligne EP)', nm(ligne('reg|' + OB + ':autres', 'reserve'), 'reg', OB, 'EP'), 'R retenue'],
+   ['ligne EP réglée NC, regard EP', nm(ligne('reg|' + OB + ':EP', 'nc'), 'reg', OB, 'EP'), 'NC retenue bar'],
+   ['ligne EP à arbitrer', nm(ligne('reg|' + OB + ':EP', 'arbitrer'), 'reg', OB, 'EP'), 'R arbitrer bar'],
+   ['« cassé ou fissuré » à arbitrer', nm(ligne('reg|cassé ou fissuré', 'arbitrer'), 'reg', 'cassé ou fissuré', 'EU'), 'NC arbitrer bar'],
+   ['« hors service » réglé en réserve', nm(ligne('equ|hors service', 'reserve'), 'equ', 'hors service', 'EU'), 'R retenue bar'],
+   ['valeur inconnue : l\'origine', nm(ligne('reg|' + OB + ':EP', 'conforme'), 'reg', OB, 'EP'), 'R retenue'],
+   ['saisie libre, même ligne réglée', nm(ligne('reg|' + OB + ':EP', 'reserve'), 'reg', null, 'EP'), 'NC retenue']
+  ].forEach(([n, o, att]) => verifie('c6 ' + n, o, att));
+  /* recréation d'une saisie posée sur le regard EU, retenue de nouveau depuis une copie sans nature écrite (enregistrement sans nc) ;
+     A7 (sans barème) : mise en réserve dans Contrôles, elle revient NC ; copie passée en EP : la réserve reste */
+  const OBS = 'Regard EU : ' + OB, recree = (m, resCopie) => {
+    const d = parRegard('wc', {}, 'EU'), ext = [];
+    d.anomManu = [Object.assign({id: 'm1', objId: 'R', reseau: 'EU', obs: OBS, preco: 'Curage du regard', st: 'retenue'}, m)];
+    V.copieRetrait(d, 'm1', {id: 'r9', createdAt: '2026-11-02', observation: OBS, preconisation: 'Curage du regard', reseau: resCopie,
+      croquis: {cle: 'm1', objId: 'R', auto: {obs: OBS, preco: 'Curage du regard', reseau: 'EU', nc: true, installation: ''}}});
+    synchroApp(d, ext); return natRec(rec(ext, 'm1')) + (ext.length === 1 && ext[0].id === 'r9' ? '' : ' (' + ext.length + ' enregistrements)');
+  };
+  const reglee = V.natureManu({bareme: ligne('reg|' + OB + ':autres', 'reserve')}, 'reg', iM('reg', OB), 'EU');
+  verifie('c6 ligne « autres réseaux » en réserve, recréée depuis une copie sans nature', recree(reglee, 'EU'), 'réserve écrite EU');
+  verifie('c6 la même, copie passée en EP', recree(reglee, 'EP'), 'réserve écrite EP');
+  verifie('c6 A7 sans barème : saisie EU mise en réserve dans Contrôles, recréée depuis une copie sans nature', recree({nc: false}, 'EU'), 'NC EU');
+  verifie('c6 A7 sans barème : la même, copie passée en EP', recree({nc: false}, 'EP'), 'réserve écrite EP');
+  const dR = parRegard('wc', {}, 'EU'); dR.anomManu = [Object.assign({id: 'm1', objId: 'R', reseau: 'EU', obs: OBS, preco: 'Curage du regard'}, reglee)];
+  verifie('c6 croquis avec la saisie réglée en réserve : anomalies et conclusion', sig(dR), 'm1:R:bar:retenue | reserves');
+})();
+
+/* c7 (scénarios 1 et 9 ; D3) : sans doc.bareme, ou avec le barème d'origine complet, vide, en tableau, en chaîne, de valeurs inconnues ou à
+   tables en tableau : mêmes anomalies et même conclusion (état des lieux et avant-projet, mode intégré compris) sur la démonstration et 30
+   croquis du générateur (exutoires, drains) ; même plan PDF pour la démonstration (état des lieux et avant-projet) */
+async function c7(){
+  if (!V.BAREME) return;
+  const Gen = require('./generateur.js'), TOUS = Gen.EXUTOIRES.concat(['infiltration', 'puits', 'exutoire']);
+  const demo = copie(V.demoCroquis(null)), croquis = [['démonstration', demo]];
+  for (let g = 1; g <= 30; g++) croquis.push(['graine ' + g, doc(Gen.gen(g, {avp: g % 3 === 0, pLoop: (g % 10) / 10, maxN: 2 + g % 7, maxS: 1 + g % 4, maxC: g % 3, exutoires: TOUS, drains: true, sources: Gen.SOURCES}))]);
+  const INC = BAR(); V.BAREME.regles.forEach(g => { INC.regles[g.cle] = 'conforme'; }); V.BAREME.manu.forEach(l => { INC.manu[l.cle] = 'NC'; });
+  const formes = [['d\'origine', ORIG()], ['vide', {}], ['en tableau', []], ['en chaîne', 'nc'], ['de valeurs inconnues', INC], ['à tables en tableau', {v: 1, regles: ['nc'], manu: 'nc'}]];
+  const ecarts = []; let n = 0;
+  croquis.forEach(([nom, d]) => ['edl', 'avp'].forEach(mode => [undefined, []].forEach(ext => {
+    const s0 = sig(d, ext, mode);
+    formes.forEach(([f, b]) => { n++; const s = sig(avec(copie(d), copie(b)), ext, mode); if (s !== s0) ecarts.push(nom + ' ' + mode + (ext ? ' intégré' : '') + ', barème ' + f + ' : ' + s + ' / ' + s0); });
+  })));
+  R.ok(!ecarts.length, 'c7 ' + croquis.length + ' croquis, ' + n + ' comparaisons : barème d\'origine, vide, en tableau, en chaîne, de valeurs inconnues, à tables en tableau : mêmes anomalies et même conclusion que sans doc.bareme'
+    + (ecarts.length ? ' (' + ecarts.length + ' écarts ; ' + ecarts.slice(0, 2).join(' ; ') + ')' : ''));
+  const P = rendus(charger({pdf: true})), pe = [];
+  for (const mode of ['edl', 'avp']){
+    const a = JS(await P.pdf(demo, {mode})), b = JS(await P.pdf(avec(copie(demo), ORIG()), {mode}));
+    if (a !== b || /ERR/.test(a)) pe.push(mode + (/ERR/.test(a) ? ' (exception)' : ''));
+  }
+  R.ok(!pe.length, 'c7 démonstration, plan PDF en état des lieux et en avant-projet : le même avec le barème d\'origine que sans doc.bareme' + (pe.length ? ' (écart : ' + pe.join(', ') + ')' : ''));
+}
+
+c7().then(() => R.fin(), e => { R.ok(false, 'c7 exception : ' + (e && e.stack || e)); R.fin(); });
