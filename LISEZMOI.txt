@@ -700,6 +700,21 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   dans la sauvegarde ; les réglages de la tablette n'y sont pas.
   « Revenir au barème d'origine » vaut aussi pour la liste rapide et les
   règles du croquis, sans changer les croquis déjà commencés.
+- « Reprendre le barème des Réglages », dans les Réglages du croquis
+  (rubrique « Nature des anomalies »), donne au croquis le barème réglé
+  sur la tablette. Les anomalies que Contrôles n'a pas décidées en
+  suivent la nature et le statut. Une anomalie de la liste rapide suit
+  aussi, tant que son texte est celui de sa ligne et que sa nature et
+  son statut sont ceux que donnait le barème du croquis ; pour un
+  croquis commencé avant cette version, ceux d'origine ou ceux que
+  posait alors la liste rapide (non-conformité retenue). Un choix égal
+  à ces valeurs ne s'en distingue pas et suit aussi. Les décisions de
+  Contrôles et les natures choisies dans le dossier sont gardées.
+  Avant d'agir, une fenêtre nomme les anomalies qui entrent au dossier,
+  celles qui en sortent (leurs photos sont supprimées avec elles) et
+  les natures qui changent. « Annuler » rend le barème d'avant, mais
+  pas les photos supprimées. Le bouton reste inactif quand le croquis
+  suit déjà le barème des Réglages.
 - Dans l'anomalie, la nature reste modifiable (« Nature de
   l'anomalie »). Si une nature y a déjà été choisie, choisir une
   anomalie type ouvre « Remplacer le texte et la nature ? », qui montre

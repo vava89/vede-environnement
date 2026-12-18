@@ -4436,7 +4436,7 @@ async function vcOuvrir(v, o){
     onMount: function(w, close){
       ctx.close = close;
       w.querySelector('.m-body').appendChild(VC.hote);
-      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || [], cible: {refCad: (v.constat && v.constat.refCad) || vRefCad(v) || ''}}); }
+      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || [], cible: {refCad: (v.constat && v.constat.refCad) || vRefCad(v) || ''}, bareme: prep.bareme}); }
       catch(e){ reportError(e, 'Croquis illisible'); ctx.erreur = true; setTimeout(function(){ close('erreur'); }, 0); return; }
       if (o.objet){ if ((doc.el || []).some(function(e){ return e.id === o.objet; })) ed.selectionner(o.objet); else if (o.anomalie) ed.placerAnomalie(o.anomalie); }
       if (o.placer) ed.placerAnomalie(o.placer);
@@ -4506,8 +4506,11 @@ async function vcPreparer(v){
   if (fond && fond.etudeId && fond.etudeId !== v.etudeId) fond = null;
   if (reseau && reseau.etudeId && reseau.etudeId !== v.etudeId) reseau = null;
   await vcLogoPret();
+  /* m207 (souhait 13, 13.4 ; D9) : barème réglé sur cette tablette, complet, pour « Reprendre le barème des Réglages » ; lu avant la
+     dernière garde, qui reste la dernière attente avant l'ouverture du croquis */
+  var barA = barCroquis(await barLire());
   if (curVisit() !== v) return null;
-  return {doc: doc, fond: fond, reseau: reseau};
+  return {doc: doc, fond: fond, reseau: reseau, bareme: barA};
 }
 /* Plan de l'état des lieux en PDF, depuis la page du dossier */
 /* Conclusion que le technicien a choisie dans le constat (vide s'il suit la conclusion proposée ; visite non effectuée : aucune) : le plan PDF

@@ -5125,6 +5125,36 @@ function natureManu(doc, fam, i, net){
   if (v !== l.origine) o.natBareme = true;
   return o;
 }
+/* m207 (souhait 13, 13.4 ; D9) : barème complet de doc, chaque ligne réglable à sa valeur valide, sinon à l'origine (comme barCroquis de
+   l'application) : il compare deux barèmes, et c'est lui que « Reprendre le barème des Réglages » pose */
+function baremeComplet(doc){
+  var o = {v: 1, regles: {}, manu: {}};
+  BAREME.regles.forEach(function(g){ if (!g.verrou) o.regles[g.cle] = valeurBareme(doc, 'regles', g.cle, g.rejet) || g.origine; });
+  BAREME.manu.forEach(function(l){ o.manu[l.cle] = valeurBareme(doc, 'manu', l.cle, false) || l.origine; });
+  return o;
+}
+/* m207 (D9, B5) : liste rapide déjà posée, doc.bareme remplacé (ancien : le barème d'avant ; recs : les enregistrements du dossier). Une
+   entrée suit le nouveau barème si son texte est encore celui de sa ligne (nom de l'objet, « : », libellé), si sa nature et son statut sont
+   ceux que donnait l'ancien et si sa nature n'a pas été choisie au dossier (son enregistrement : « À arbitrer », ou une nature écrite autre
+   que celle que le croquis y a notée : decNc de Contrôles, ou l'anomalie) ; les autres gardent les leurs. Croquis sans barème (d'avant
+   m206) : la pose de la v1.7.6, NC et retenue, est intacte aussi, comme l'origine. Un choix égal à ces valeurs ne s'en distingue pas : il
+   suit aussi [p] */
+function suivreListeRapide(doc, ancien, recs){
+  var I = indexDoc(doc), d0 = {bareme: ancien}, sans = !ancien || typeof ancien !== 'object' || Array.isArray(ancien), lien = {};
+  (recs || []).forEach(function(r){ var c = lienCle(r); if (c && !lien[c]) lien[c] = r; });
+  (doc.anomManu || []).forEach(function(m){
+    var e = m && m.objId ? I[m.objId] : null; if (!e) return;
+    var fam = famDe(e), nom = e.k === 'ln' ? 'Tronçon' : libObj(e), i = -1;
+    (BIBLIO_MANU[fam] || []).forEach(function(b, k){ if (i < 0 && nom + ' : ' + b[0] === m.obs) i = k; });
+    if (i < 0) return;
+    var r = lien[m.id], au = r && r.croquis && r.croquis.auto;
+    if (r && (r.arbitrer === true || (r.nc != null && !(au && r.nc === au.nc)))) return;
+    var nc = m.nc !== false, st = m.st || 'retenue', o0 = natureManu(d0, fam, i, m.reseau);
+    if ((nc !== o0.nc || st !== o0.st) && !(sans && nc && st === 'retenue')) return;
+    var o1 = natureManu(doc, fam, i, m.reseau); m.nc = o1.nc; m.st = o1.st;
+    if (o1.natBareme) m.natBareme = true; else delete m.natBareme;
+  });
+}
 VC.BAREME = BAREME; VC.natureManu = natureManu;
 
 /* m171 : un glissé au doigt levé en mouvement lance dans Chromium (vu en test ; [p] sur la tablette, même moteur) une glissade
@@ -5243,8 +5273,9 @@ function editeur(racine, opts){
   function textesDoc(){ return opts.cartoucheHote ? ['nom', 'technicien'] : TEXTES_DOC; }
   function etatCourant(){
     var t = {}; textesDoc().forEach(function(k){ if (S.doc[k] != null) t[k] = S.doc[k]; });
-    /* plans : positions propres de l'avant-projet (m169), remises par Annuler et Rétablir (restaurer) */
-    return JSON.stringify({el: S.doc.el, decisions: S.doc.decisions, ordre: S.doc.ordre, anomManu: S.doc.anomManu, rot: S.doc.rot, echelle: S.doc.echelle || 0, gest: S.doc.gest || null, plans: S.doc.plans || null, txt: t});
+    /* plans : positions propres de l'avant-projet (m169), remises par Annuler et Rétablir (restaurer) ; bareme : celui que « Reprendre le
+       barème des Réglages » remplace (m207, S-N6) */
+    return JSON.stringify({el: S.doc.el, decisions: S.doc.decisions, ordre: S.doc.ordre, anomManu: S.doc.anomManu, rot: S.doc.rot, echelle: S.doc.echelle || 0, gest: S.doc.gest || null, plans: S.doc.plans || null, bareme: S.doc.bareme || null, txt: t});
   }
   /* etat (m170, A19) : l'état d'avant, noté par l'aperçu avant d'écrire, poussé à la place de l'état courant ; sans argument, comme avant */
   function instantane(etat){
@@ -5258,7 +5289,40 @@ function editeur(racine, opts){
     if ('gest' in o) S.doc.gest = o.gest || {EU: 'D', EP: 'D', UN: 'D'};
     /* positions propres de l'avant-projet (m169) */
     if ('plans' in o){ if (o.plans) S.doc.plans = o.plans; else delete S.doc.plans; }
+    /* barème du croquis (m207) : un croquis d'avant m206 le perd de nouveau */
+    if ('bareme' in o){ if (o.bareme) S.doc.bareme = o.bareme; else delete S.doc.bareme; }
     if (o.txt) textesDoc().forEach(function(k){ if (o.txt[k] != null) S.doc[k] = o.txt[k]; else delete S.doc[k]; });
+  }
+  /* m207 (souhait 13, 13.4 ; D9) : « Reprendre le barème des Réglages ». S.baremeApp : barème de l'appareil, donné par l'hôte (option
+     bareme d'ouvrir) ; sans lui (croquis/index.html), pas de bouton. memeBareme : le croquis juge déjà comme l'appareil */
+  function memeBareme(){ return !S.baremeApp || JSON.stringify(baremeComplet(S.doc)) === JSON.stringify(baremeComplet({bareme: S.baremeApp})); }
+  /* ce que « Reprendre » change au dossier, d2 : le croquis au nouveau barème. lignes : entrées, sorties (photos, saisie complétée), natures
+     qui changent, dans l'ordre du dossier. forcer : les enregistrements à photos que le nouveau barème retire, la confirmation les nommant ;
+     ceux que le croquis d'aujourd'hui retirerait déjà sans leurs photos restent gardés, jusqu'à leur propre confirmation (Contrôles).
+     Calcul impossible (comme synchroniser) : inconnu, rien de forcé */
+  function bilanBareme(d2){
+    var recs = ext(), o = {lignes: [], forcer: [], photos: 0}; if (!INTEG || !recs) return o;
+    try {
+      var tous = {}, parId = {}, rang = {}, num = {}; recs.forEach(function(r){ tous[r.id] = true; parId[r.id] = r; });
+      S.liste.forEach(function(a){ if (a.appId){ rang[a.appId] = a.num || 1e9; num[a.appId] = numLib(a); } });
+      var c0 = copie(S.doc), c1 = copie(d2), deja = integEdl(c0, analyser(c0, 'edl'), recs, tous).retirer, re1 = integEdl(c1, analyser(c1, 'edl'), recs, tous).retirer;
+      o.forcer = Object.keys(re1).filter(function(id){ return !deja[id] && (parId[id].photos || []).length; });
+      var ops = reconcilier(copie(d2), null, recs, {forcer: o.forcer});
+      var nat = function(r){ return r.arbitrer === true ? 'à arbitrer' : VC.ncAnomalie(r) ? 'non-conformité' : 'réserve'; };
+      var par = function(x, y){ return (rang[x] || 1e9) - (rang[y] || 1e9); };
+      var nom = function(id){ return (num[id] ? num[id] + ' ' : '') + (parId[id].observation || ''); };
+      ops.creer.forEach(function(c){ o.lignes.push('Entre au dossier : ' + (c.observation || '') + ' (' + nat(c) + ')'); });
+      ops.retirer.filter(function(id){ return parId[id]; }).sort(par).forEach(function(id){
+        var r = parId[id], n = (r.photos || []).length; o.photos += n;
+        o.lignes.push('Sort du dossier : ' + nom(id) + (n > 1 ? ' ; ses ' + n + ' photos, dans le dossier, seront supprimées avec elle' : n ? ' ; sa photo, dans le dossier, sera supprimée avec elle'
+          : !recIntact(r) ? ' ; complétée dans le dossier, sa saisie est gardée dans le croquis' : ''));
+      });
+      ops.maj.filter(function(m){ return parId[m.id] && m.champs && 'nc' in m.champs; }).sort(function(x, y){ return par(x.id, y.id); }).forEach(function(m){
+        var r = parId[m.id], r1 = Object.assign({}, r, m.champs); if (typeof m.champs.nc === 'boolean') delete r1.arbitrer;
+        var n0 = nat(r), n1 = nat(r1); if (n0 !== n1) o.lignes.push('Change de nature : ' + nom(m.id) + ', ' + n0 + ' → ' + n1);
+      });
+    } catch(e){ return {lignes: [], forcer: [], photos: 0, inconnu: true}; }
+    return o;
   }
   var tEnr = null;
   function changement(o){
@@ -8313,11 +8377,12 @@ function editeur(racine, opts){
   var tToast = null, nToast = 0;
   function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); nToast++; tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
   /* dialogue de l'éditeur. m144 : o.cls, classe de plus ; o.sansAnnuler, sans bouton « Annuler » (le focus va sur o.autre) ; o.annulerFn,
-     appelée quand il se ferme sans réponse (Échap, fond, fermerNiveau par d.vcFermer) ; rend le dialogue */
+     appelée quand il se ferme sans réponse (Échap, fond, fermerNiveau par d.vcFermer) ; m207 : o.liste, lignes sous le texte ; rend le dialogue */
   function demander(titre, val, fn, o){
     o = o || {};
     var d = document.createElement('div'); d.className = 'vc-modal' + (o.cls ? ' ' + o.cls : '');
     d.innerHTML = '<div class="vc-mboite" role="dialog" aria-modal="true" aria-label="' + esc(titre) + '"><h3>' + esc(titre) + '</h3>' + (o.texte ? '<p>' + esc(o.texte) + '</p>' : '')
+      + (o.liste && o.liste.length ? '<ul class="vc-mliste">' + o.liste.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '')
       + (o.confirmer ? '' : (o.long ? '<textarea rows="3"></textarea>' : '<input type="text" autocomplete="off"' + (o.num ? ' inputmode="numeric"' : '') + '>'))
       + '<div class="vc-mact">' + (o.sansAnnuler ? '' : '<button type="button" class="vc-b vc-bt" data-r="0">Annuler</button>') + (o.autre ? '<button type="button" class="vc-b vc-bt" data-r="2">' + esc(o.autre) + '</button>' : '')
       + '<button type="button" class="vc-b vc-bt vc-prim' + (o.danger ? ' vc-danger' : '') + '" data-r="1">' + esc(o.ok || 'Valider') + '</button></div></div>';
@@ -8921,6 +8986,9 @@ function editeur(racine, opts){
     h += champ('Geste de tracé', '<div class="vc-aides">' + AIDES_LIB.filter(function(a){ return a[0] === 'glisser'; }).map(chAide).join('') + '</div>');
     h += champ('Aides au dessin', '<div class="vc-chips"><button type="button" class="vc-chip" data-a="aide" data-k="actives" aria-pressed="' + (S.aides.actives !== false) + '">' + (S.aides.actives !== false ? 'Activées' : 'Désactivées : tracé libre') + '</button></div>'
       + '<div class="vc-aides"' + (S.aides.actives === false ? ' hidden' : '') + '>' + AIDES_LIB.filter(function(a){ return a[0] !== 'glisser'; }).map(chAide).join('') + '</div>', 'aussi par le bouton aimant et la palette d\'accrochage, à droite du plan');
+    /* m207 (D9) : barème de l'appareil donné par l'hôte ; bouton inactif quand le croquis le suit déjà */
+    if (S.baremeApp){ var bm = memeBareme(); h += champ('Nature des anomalies', '<button type="button" class="vc-b vc-bt" data-a="baremeReprendre"' + (bm ? ' disabled' : '') + '>Reprendre le barème des Réglages</button>'
+      + (bm ? '<p class="vc-muet">Le croquis suit déjà le barème des Réglages.</p>' : ''), 'chaque croquis garde le barème de sa création'); }
     if (opts.supprimer) h += '<div class="vc-fact"><button type="button" class="vc-b vc-bt vc-danger" data-a="docSuppr">' + ico('poubelle', 18) + 'Supprimer ce croquis</button></div>';
     return h;
   }
@@ -9188,6 +9256,20 @@ function editeur(racine, opts){
     if (a === 'aide'){ var k = b.dataset.k; S.aides[k] = !accrocheOn(k); majAides(); return; }
     if (a === 'docEchelle'){ var ve = parseInt(b.dataset.v, 10) || 0; if ((S.doc.echelle || 0) === ve) return; instantane(); S.doc.echelle = ve; changement(); return; }
     if (a === 'docGest'){ var g0 = Object.assign({EU: 'D', EP: 'D', UN: 'D'}, S.doc.gest); if (g0[b.dataset.k] === b.dataset.v) return; instantane(); S.doc.gest = g0; S.doc.gest[b.dataset.k] = b.dataset.v; changement(); return; }
+    /* m207 (D9) : « Reprendre le barème des Réglages » : doc.bareme remplacé par celui de l'appareil ; les anomalies non décidées et la liste
+       rapide (B5) suivent ; un seul pas d'annulation ; les retraits à photos que la confirmation nomme sont forcés */
+    if (a === 'baremeReprendre'){
+      if (memeBareme()) return;
+      var nb = baremeComplet({bareme: S.baremeApp}), d2 = copie(S.doc); d2.bareme = copie(nb); suivreListeRapide(d2, S.doc.bareme, ext());
+      var bil = bilanBareme(d2);
+      demander('Reprendre le barème des Réglages ?', '', function(){
+        if (memeBareme()) return;
+        var b0 = S.doc.bareme; instantane(); S.doc.bareme = nb; suivreListeRapide(S.doc, b0, ext()); changement({forcer: bil.forcer}); toast('Barème des Réglages repris');
+      }, {confirmer: true, danger: !!bil.photos, ok: 'Reprendre', liste: bil.lignes,
+        texte: 'Le croquis prend le barème des Réglages de cette tablette : les anomalies non décidées en suivent la nature et le statut ; les décisions de Contrôles et les natures choisies dans le dossier sont gardées.'
+          + (INTEG && !bil.inconnu && !bil.lignes.length ? ' Aucune anomalie du dossier ne change.' : '') + (bil.photos ? ' « Annuler » ne rend pas les photos supprimées.' : '')});
+      return;
+    }
     if (a === 'docSuppr'){
       /* texteSupprimer : texte, ou fonction qui rend un texte ou {texte, ok, autre} ; « ok » : opts.supprimer(doc, {anomalies: true}), « autre » : {anomalies: false} */
       var ts = typeof opts.texteSupprimer === 'function' ? opts.texteSupprimer(S.doc) : opts.texteSupprimer;
@@ -10555,6 +10637,8 @@ function editeur(racine, opts){
     if (o.aides) S.aides = Object.assign({}, AIDES_DEFAUT, o.aides);
     /* destinations ajoutées de la tablette (m128) : celles de l'hôte à chaque ouverture ; sans elles, celles déjà connues de l'éditeur */
     if (o.exutoires) S.exutoires = modelesDe(o.exutoires);
+    /* barème de l'appareil (m207, D9) : donné par l'hôte à chaque ouverture ; sans lui, pas de « Reprendre le barème des Réglages » */
+    S.baremeApp = o.bareme && typeof o.bareme === 'object' && !Array.isArray(o.bareme) ? o.bareme : null;
     S.placer = null; S.cotes = null; finReunir(); S.couper = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
     S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
@@ -10713,6 +10797,8 @@ var CSS = [
 '.vc-mboite h3{margin:0 0 8px;font-size:18px}',
 '.vc-mboite input,.vc-mboite textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line,#C7D1D8);border-radius:10px;font:inherit;font-size:16px;background:var(--surface,#fff);color:inherit}',
 '.vc-mact{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}',
+/* lignes d'un dialogue (m207 : ce que « Reprendre le barème des Réglages » change au dossier) */
+'.vc-mliste{margin:8px 0 0;padding-left:20px;max-height:40vh;overflow:auto}',
 '.vc-mdest .vc-mboite{width:min(520px,100%);max-height:100%;overflow:auto}',
 '.vc-mdest .vc-mboite p{margin:8px 0 0;font-size:13.5px;color:var(--muted,#5C6C78)}',
 '.vc-bulle-point{position:absolute;left:0;top:0;z-index:8;min-width:44px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--brand,#0F5C63);color:var(--on-brand,#fff);font:inherit;font-size:16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;box-shadow:var(--shadow,0 18px 50px -22px rgba(9,18,24,.55))}',
