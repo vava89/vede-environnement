@@ -1801,7 +1801,8 @@ var FICHE_CSS = '.fiche{font-family:"Century Gothic","Jost","Futura","Avenir Nex
   + '.fiche .f-fields td{width:50%;padding:1mm 0;vertical-align:top}.fiche .f-fields .v{color:#3333FF}.fiche .f-fields .g td{color:#808080}'
   + '.fiche .f-tab{margin-top:5mm;border:3px double #D4650A}.fiche .f-tab th,.fiche .f-tab td{width:50%;border:1px solid #D4650A;padding:1mm 1.5mm;vertical-align:top;text-align:left}'
   + '.fiche .f-tab th{color:#0070C0;font-style:italic;font-weight:700;text-align:center}.fiche .f-tab .sec td{text-align:center;font-weight:700}'
-  + '.fiche .f-tab .sec.ep td{color:#00B050}.fiche .f-tab .sec.eu td{color:#FF0000}.fiche .f-tab td.vide{height:4.5mm}.fiche .f-tab .pl + .pl{margin-top:1mm}';
+  + '.fiche .f-tab .sec.ep td{color:#00B050}.fiche .f-tab .sec.eu td{color:#FF0000}.fiche .f-tab td.vide{height:4.5mm}.fiche .f-tab .pl + .pl{margin-top:1mm}'
+  + '.fiche .f-facade{margin-top:3mm}.fiche .f-facade img{display:block;margin:0 auto;max-width:100%;max-height:150pt}';
 function ficheDomicile(v){ return [ctc(v, 'domicile'), ctc(v, 'domVille')].filter(Boolean).join(' - '); }
 /* Lignes de la fiche sans puce : les marques de liste saisies en début de ligne (*, -, •, ->, →, ▪…) sont retirées,
    sauf un tiret collé à un chiffre (cote négative) ; « + » et « > » sont gardés (+0,30 m, >= 3 %).
@@ -1819,7 +1820,7 @@ function sansPuce(s, siPuce){
 function lignesSansPuce(s, obs){ return String(s || '').split(/\r?\n/).map(function(x, i){ return sansPuce(x, obs && i > 0); }).filter(Boolean); }
 function obsLine(a){ var loc = String(a.localisation || '').trim(), o = lignesSansPuce(a.observation, true).join('\n'); return o + (loc ? (o ? ' ' : '') + '(' + loc + ')' : ''); }
 function precoLines(s){ return lignesSansPuce(s); }
-function ficheInner(e, v, list){
+function ficheInner(e, v, list, fa){
   var hd = ficheHeader(e, v), A = window.VEDE_ASSETS || {};
   var h = '<div class="f-head">' + (A.logo ? '<img class="f-logo" src="' + A.logo + '" alt="VÉDÉ Environnement">' : '') + '<div class="f-dep">' + esc(hd.dep) + '<br>' + esc(hd.com) + '</div></div>'
     + '<div class="f-titles"><div class="t-bleu">Assainissement collectif</div><div><span class="t-rouge">Eaux Usées</span> &amp; <span class="t-vert">Eaux Pluviales</span></div>'
@@ -1829,6 +1830,7 @@ function ficheInner(e, v, list){
     + '<tr class="g"><td>Adresse du domicile :</td><td><em>' + esc(ficheDomicile(v)) + '</em></td></tr>'
     + '<tr><td>Téléphone : ' + esc(fmtTel(fixTel(ctc(v, 'tel')))) + '</td><td>Mail : ' + esc(ctc(v, 'mail')) + '</td></tr>'
     + '<tr><td>Visite de la propriété réalisée le :</td><td>' + esc(fmtDate(v.dateVisite)) + '</td></tr></tbody></table>';
+  if (fa) h += '<div class="f-facade"><img src="' + esc(fa) + '" alt="Photo de la façade"></div>';   /* m205 : photo de la façade, sous l'identification */
   h += '<table class="f-tab"><thead><tr><th>Anomalies observées</th><th>Préconisations de travaux</th></tr></thead><tbody>';
   ['EP', 'EU'].forEach(function(net){
     var items = list.filter(function(a){ return a.reseau === net; }), obs = String(net === 'EP' ? (v.obsEP || '') : (v.obsEU || '')).trim();
@@ -1840,9 +1842,32 @@ function ficheInner(e, v, list){
   return h + '</tbody></table>';
 }
 async function ficheViewHtml(){
-  var v = curVisit();
+  var v = curVisit(), fa = await facadeApercu(v);
   return '<div class="btnrow"><button type="button" class="btn primary" data-act="dl-fiche" data-vid="' + esc(v.id) + '">' + svg(I.download) + 'Télécharger la fiche PDF</button></div>'
-    + '<div class="fiche-wrap"><article class="fiche">' + ficheInner(S.etude, v, anomsOf(v.id)) + '</article></div>';
+    + '<div class="fiche-wrap"><article class="fiche">' + ficheInner(S.etude, v, anomsOf(v.id), fa) + '</article></div>';
+}
+/* Photo de la façade sur la fiche Préco (m205 ; D6 de .claude/conception-facade.md) : l'enregistrement, s'il a des octets JPEG ou PNG ;
+   sinon null (photo absente ou illisible : la fiche reste celle d'avant, sans erreur) */
+async function facadeFiche(v){
+  if (!v || !v.facade) return null;
+  try { var p = await DB.get('photos', v.facade.pid); return p && p.data && jpegOuPng(p.data) ? p : null; } catch(e){ return null; }
+}
+/* aperçu : adresse de la photo si le navigateur la lit ; au-delà de 3 s, montrée sans attendre davantage */
+async function facadeApercu(v){
+  var p = await facadeFiche(v); if (!p) return '';
+  var url = URL.createObjectURL(photoBlob(p)); S.urls.push(url);
+  var lue = await new Promise(function(res){ var im = new Image(), t = setTimeout(function(){ res(true); }, 3000);
+    im.onload = function(){ clearTimeout(t); res(im.naturalWidth > 0); }; im.onerror = function(){ clearTimeout(t); res(false); }; im.src = url; });
+  return lue ? url : '';
+}
+/* PDF : la photo telle qu'enregistrée, mesurée par la bibliothèque PDF (une photo gardée brute a w = h = 0) ; alias propre à la photo :
+   un seul exemplaire par PDF ; illisible : null */
+async function facadePdf(doc, v){
+  var p = await facadeFiche(v); if (!p) return null;
+  try {
+    var png = bytes(p.data)[0] === 0x89, url = await abToDataUrl(p.data, png ? 'image/png' : 'image/jpeg'), ip = doc.getImageProperties(url);
+    return ip.width > 0 && ip.height > 0 ? {url: url, fmt: png ? 'PNG' : 'JPEG', w: ip.width, h: ip.height, alias: 'facade-' + p.id} : null;
+  } catch(e){ return null; }
 }
 var PDFC = {violet: [153, 51, 255], bleu: [0, 102, 255], bleuVal: [51, 51, 255], bleuTitre: [0, 112, 192], rouge: [255, 0, 0], vert: [0, 176, 80], orange: [212, 101, 10], gris: [128, 128, 128], noir: [0, 0, 0]};
 function pdfLibOk(){ if (!(window.jspdf && window.jspdf.jsPDF)){ toast('Le module PDF n\'est pas chargé. Rouvrez l\'application avec une connexion.', 5000); return false; } return true; }
@@ -1869,7 +1894,7 @@ function newPdf(){
 }
 function setF(doc, style, size, color){ doc.setFont(doc.__font, style); doc.setFontSize(size || 9.5); var c = color || PDFC.noir; doc.setTextColor(c[0], c[1], c[2]); }
 function ficheFileName(v){ var hd = ficheHeader(S.etude, v); return safeNameFr('Préco ' + v.numero + (hd.ville ? ' - ' + hd.ville : ''), 120) + '.pdf'; }
-function drawTable(doc, y0, v, list){
+function drawTable(doc, y0, v, list, photo){
   var PW = 595.28, L = 28, R = PW - 28, MID = PW / 2, BOTTOM = 806, pad = 4, fs = 9.5, lh = fs * 1.2, wL = MID - L - 2 - 2 * pad, wR = R - 2 - MID - 2 * pad, O = PDFC.orange;
   var y = y0, segTop = y0;
   function pen(){ doc.setLineWidth(0.6); doc.setDrawColor(O[0], O[1], O[2]); }
@@ -1896,6 +1921,13 @@ function drawTable(doc, y0, v, list){
     var rh = right.reduce(function(t, bl){ return t + bl.length * lh; }, 0) + Math.max(right.length - 1, 0) * gap;
     return {left: left, right: right, gap: gap, hh: Math.max(left.length * lh, rh, lh) + 2 * pad - 1};
   }
+  // Sous la photo de la façade (m205) : si l'en-tête des colonnes et le début des eaux pluviales (la mesure du premier ensure) ne tiennent
+  // plus sur la page, le tableau commence à la page suivante, au lieu d'y laisser son en-tête seul ; sans photo, rien ne change
+  if (photo){
+    var ep = list.filter(function(a){ return a.reseau === 'EP'; }), o0 = String(v.obsEP || '').trim(), h0 = 14;
+    if (ep.length) h0 = rowOf(ep[0]).hh; else if (o0){ setF(doc, 'normal', fs); h0 += doc.splitTextToSize(pdfText('Observation : ' + o0), R - L - 4 - 2 * pad).length * lh + 2 * pad - 1; }
+    if (y0 + 19 + Math.min(16 + h0, BOTTOM - 75) > BOTTOM){ doc.addPage(); y = segTop = 40; }
+  }
   frameTop(); colHead();
   ['EP', 'EU'].forEach(function(net){
     var items = list.filter(function(a){ return a.reseau === net; }), obs = String(net === 'EP' ? (v.obsEP || '') : (v.obsEU || '')).trim();
@@ -1918,7 +1950,7 @@ function drawTable(doc, y0, v, list){
   closeSeg();
   return y;
 }
-function drawFiche(doc, e, v, list){
+function drawFiche(doc, e, v, list, fa){
   var PW = 595.28, L = 28, R = PW - 28, MID = PW / 2, hd = ficheHeader(e, v), A = window.VEDE_ASSETS || {};
   // En-tête : logo en haut à gauche, département et commune à droite, centrés sur la hauteur du logo ; les titres passent sous le logo
   var lw = 170, lh = 85.5, ly = 16;
@@ -1946,7 +1978,11 @@ function drawFiche(doc, e, v, list){
   field('Adresse du domicile :', ficheDomicile(v), PDFC.gris, PDFC.gris, 'italic');
   setF(doc, 'normal', 9.5); doc.text(pdfText('Téléphone : ' + fmtTel(fixTel(ctc(v, 'tel')))), L + 2, y); doc.text(doc.splitTextToSize(pdfText('Mail : ' + ctc(v, 'mail')), R - MID)[0], MID, y); y += 16;
   field('Visite de la propriété réalisée le :', fmtDate(v.dateVisite), PDFC.noir, PDFC.noir);
-  return drawTable(doc, y + 8, v, list);
+  // Photo de la façade (m205) : sous l'identification, cadre de 150 pt de haut au plus (largeur de la page au plus), proportions gardées,
+  // centrée ; le tableau descend de sa hauteur et de 10 pt, ou commence à la page suivante si son début n'y tient plus (drawTable)
+  var posee = false;
+  if (fa){ try { var fk = Math.min((R - L) / fa.w, 150 / fa.h), fw = fa.w * fk, fh = fa.h * fk; doc.addImage(fa.url, fa.fmt, MID - fw / 2, y + 8, fw, fh, fa.alias); y += fh + 10; posee = true; } catch(err){} }
+  return drawTable(doc, y + 8, v, list, posee);
 }
 async function drawPhotos(doc, v, list){
   var ph = [];
@@ -1970,10 +2006,10 @@ async function drawPhotos(doc, v, list){
   }
 }
 async function fichePdfDoc(doc, v, opts, first){
-  var list = anomsOf(v.id);
+  var list = anomsOf(v.id), fa = await facadePdf(doc, v);
   if (opts && opts.constat && v.constat && v.constat.signeLe){ drawConstat(doc, v, list, first); first = false; }
   if (!first) doc.addPage();
-  drawFiche(doc, S.etude, v, list);
+  drawFiche(doc, S.etude, v, list, fa);
   if (opts && opts.photos) await drawPhotos(doc, v, list);
 }
 async function fichePdfBlob(v, opts){

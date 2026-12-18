@@ -656,6 +656,9 @@ PHOTO DE LA FAÇADE (facultative)
   photo en place ne change pas.
 - L'export de l'étude la joint dans le dossier de la visite, sous le nom
   « <numéro>_facade.jpg » ; la sauvegarde la restaure avec le dossier.
+- La fiche Préco la montre sur sa première page, sous l'identification,
+  avant le tableau, au PDF comme dans l'aperçu ; la photo ne figure ni
+  sur les constats ni sur les plans.
 
 ANOMALIES TYPES ET NATURE DES ANOMALIES
 - Chaque anomalie a une nature : « Non-conformité », « Réserve » ou
