@@ -1781,10 +1781,10 @@ async function pickType(){
     actions: [{label: 'Annuler', value: false}, {label: 'Remplacer', value: true, cls: 'primary'}]}))) return;
   if (!texteSeul){
     delete a.nc; delete a.arbitrer; delete a.natType;
-    if (n !== nr || relie){ if (n === 'arbitrer') a.arbitrer = true; else a.nc = n === 'nc'; a.natType = {reseau: it.reseau, nature: n}; }
+    if (n !== nr || relie){ if (n === 'arbitrer') a.arbitrer = true; else { a.nc = n === 'nc'; if (!a.nc) a.natChoix = true; } a.natType = {reseau: it.reseau, nature: n}; }   /* m208 : réserve marquée */
   }
   a.observation = it.observation; a.preconisation = it.preconisation; a.reseau = it.reseau; a.categorie = it.categorie; a.updatedAt = nowISO();
-  await DB.put('anomalies', a); touchEtude();
+  await DB.put('anomalies', a); touchEtude(); if (relie) VC_RESUMES.delete(a.visiteId);
   it.usage = (it.usage || 0) + 1; it.lastUsed = nowISO(); await DB.put('biblio', it);
   var o = $('[data-af="observation"]'); if (o) o.value = a.observation;
   var p = $('[data-af="preconisation"]'); if (p) p.value = a.preconisation;
@@ -2091,12 +2091,8 @@ function raccOk(r, c){
   if (r.raccord === 'PUITS') return r.groupe === 'EP' && puitsDuCroquis(r, c) && puitsCroquisLu(r, c);
   if (r.groupe === 'EU') return /^(EU|UN)_/.test(r.raccord); return /^(EP|UN)_|^GARG$|^MILIEU$/.test(r.raccord);
 }
-/* raccordement « Puits » posé par le croquis et non retouché : la dernière valeur posée (c.croqAuto.rows, forme vérifiée sans rien modifier) */
-function puitsDuCroquis(r, c){
-  var P = c && c.croqAuto, R = P && typeof P === 'object' && !Array.isArray(P) ? P.rows : null;
-  var a = R && typeof R === 'object' && !Array.isArray(R) && Object.prototype.hasOwnProperty.call(R, r.id) ? R[r.id] : null;
-  return !!(a && typeof a === 'object' && !Array.isArray(a) && a.raccord === 'PUITS' && r.raccord === 'PUITS');
-}
+/* raccordement « Puits » posé par le croquis et non retouché (m208 : raccDuCroquis, pour tout raccordement) */
+function puitsDuCroquis(r, c){ return r.raccord === 'PUITS' && raccDuCroquis(r, c); }
 /* m193 (réponse 3 b du 8 déc. 2026 ; M2 et M6 de la relecture de m150) : l'exception du croquis pour une ligne EP qu'il a posée sur « Puits »
    ne vaut que si son arbitrage est lu. Constat non signé : croquis activé et prêt (vcPret) ; désactivé ou absent, vcArbitrage rend null et
    la ligne est « non », quel que soit l'arbitrage enregistré dans Contrôles (la règle du puits l'emporte). Constat signé : ce que la
@@ -2244,15 +2240,18 @@ function constatEval(v, list){
      changé depuis ; signé sans elles (avant m119, ou rien à arbitrer), rien ne change */
   var F0 = c.signeLe && c.fige, A = c.signeLe ? (F0 && F0.arbitrer && typeof F0.arbitrer === 'object' ? F0.arbitrer : null) : vcArbitrage(v, c);
   var AL = A && Array.isArray(A.lignes) ? A.lignes : [];
+  /* m208 (D10 ; Q16 a) : ligne d'un rejet en réserve comptée (vcReserves), raccordement posé par le croquis et non retouché : conforme ;
+     constat signé : les lignes que la signature a vues (c.fige.resLignes ; signé sans elles, avant 13.4 : aucune) */
+  var RL = c.signeLe ? (F0 && Array.isArray(F0.resLignes) ? F0.resLignes : []) : (vcReserves(v, c) || []);
   var rows = c.rows.map(function(r){
-    var la = link.get(r.id) || [], ok = raccOk(r, c), auto = '', arb = AL.indexOf(r.id) >= 0;
+    var la = link.get(r.id) || [], ok = RL.indexOf(r.id) >= 0 && raccDuCroquis(r, c) ? true : raccOk(r, c), auto = '', arb = AL.indexOf(r.id) >= 0;
     /* m203 (D5) : anomalies du dossier « à arbitrer » de la ligne (lad) : ni non-conformité ni réserve */
     var lad = la.filter(function(a){ return natureAnom(a) === 'arbitrer'; });
     if (la.some(function(a){ return natureAnom(a) === 'nc'; })) auto = 'non'; else if (rowActive(r) && ok !== null) auto = ok ? 'oui' : 'non';
     /* une anomalie de la ligne reste à arbitrer, au croquis ou au dossier : jamais « oui » d'office, même raccordement ressaisi ; « non »
        reste (Q14 a) */
     if ((arb || lad.length) && auto === 'oui') auto = '';
-    var x = {r: r, auto: auto, conf: (r.conforme === 'oui' || r.conforme === 'non') ? r.conforme : auto, anoms: la};
+    var x = {r: r, ok: ok, auto: auto, conf: (r.conforme === 'oui' || r.conforme === 'non') ? r.conforme : auto, anoms: la};   /* ok : raccordement jugé, réserve comptée comprise (rappels de constatIssues) */
     if (arb && !c.signeLe) x.arbitrer = true;
     if (lad.length && !c.signeLe) x.arbD = lad;
     return x;
@@ -2269,7 +2268,7 @@ function constatEval(v, list){
   var E = {c: c, rows: rows, auto: auto, conclusion: c.conclusion || auto, precos: precos, precosAuto: pa, meth: meth, anoms: L};
   /* constat non signé : nombre d'anomalies à arbitrer (rappels) et état gardé à la signature (constatFigeCalc) */
   E.arbitrer = !c.signeLe && A ? (A.n || 0) : 0;
-  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice(), rev: A.rev || 0};
+  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice(), rev: A.rev || 0}; if (!c.signeLe && RL.length) E.resL = RL.slice();
   /* m203 : anomalies du dossier à arbitrer (rappels de constatIssues) ; rien n'est gardé à la signature : elles restent dans le dossier */
   E.arbD = !c.signeLe ? arbD : 0;
   E.obsText = String(c.observations || '').trim() || constatObsAuto(E);
@@ -2314,6 +2313,7 @@ function constatFigeCalc(v){
     visite: {statut: w.statut, dateVisite: w.dateVisite, absences: (w.absences || []).slice(), nom: ctc(w, 'nom'), adresse: w.adresse, commune: w.commune, domicile: ctc(w, 'domicile'), domVille: ctc(w, 'domVille'), tel: ctc(w, 'tel'), mail: ctc(w, 'mail')}};
   /* anomalies du croquis à arbitrer vues à la signature (m119) : le constat signé les garde (constatEval), seulement s'il y en a */
   if (E.arbA) fg.arbitrer = E.arbA;
+  if (E.resL) fg.resLignes = E.resL;   /* m208 : lignes d'un rejet en réserve vues à la signature, s'il y en a (fg.reserves : texte des réserves) */
   /* lignes EP posées sur « Puits » par le croquis, jugées sans lui (croquis désactivé ou absent : « non », m193) : le constat signé les
      garde (puitsCroquisLu), seulement s'il y en a ; jamais au gel d'un constat déjà signé (constatGeler) */
   if (!E.c.signeLe && !vcPret()){
@@ -2349,7 +2349,7 @@ function constatIssues(v, list){
     if (rowActive(r) && !r.raccord) out.push(lab + ' : raccordement non précisé.');
     if (rowActive(r) && !(r.methodes || []).length) out.push(lab + ' : méthode de contrôle non précisée.');
     if (!rowActive(r) && (r.raccord || x.anoms.length)) out.push(lab + ' : nombre non précisé.');
-    if (r.conforme === 'oui' && x.auto === 'non') out.push(lab + ' : déclarée conforme alors ' + (raccOk(r, c) === false ? 'que son raccordement (' + raccLabel(r.raccord).toLowerCase() + ') ne l\'est pas.' : 'qu\'une anomalie liée est une non-conformité.'));
+    if (r.conforme === 'oui' && x.auto === 'non') out.push(lab + ' : déclarée conforme alors ' + (x.ok === false ? 'que son raccordement (' + raccLabel(r.raccord).toLowerCase() + ') ne l\'est pas.' : 'qu\'une anomalie liée est une non-conformité.'));
     else if (r.conforme === 'oui' && x.arbitrer) out.push(lab + ' : déclarée conforme alors qu\'une anomalie reste à arbitrer : décidez dans le croquis (Contrôles).');
     /* m203 (D5) : anomalie du dossier à arbitrer, en plus de celles du croquis */
     if (r.conforme === 'oui' && x.auto !== 'non' && x.arbD) x.arbD.forEach(function(a){ out.push(lab + ' : déclarée conforme alors que l\'anomalie A' + (list.indexOf(a) + 1) + ' reste à arbitrer : choisissez sa nature dans l\'anomalie.'); });
@@ -4140,9 +4140,9 @@ function vcPret(){ return !!(S.croq && S.croq.actif && vcModule()); }
 function barTable(t){ var o = {}; if (t && typeof t === 'object' && !Array.isArray(t)) Object.keys(t).forEach(function(k){ if (natureValide(t[k])) o[k] = t[k]; }); return o; }
 async function barLire(){ var r = null; try { r = await DB.get('meta', 'anomBareme'); } catch(e){} var v = r && r.v && typeof r.v === 'object' ? r.v : {}; return {regles: barTable(v.regles), manu: barTable(v.manu)}; }
 function barEcrire(b){ return DB.put('meta', {k: 'anomBareme', v: {regles: b.regles, manu: b.manu}}).catch(function(e){ reportError(e, 'Barème du croquis'); }); }
-/* valeur d'une ligne (q : 'regles' ou 'manu') : celle réglée si elle est valide (la réserve n'est pas offerte aux règles de rejet avant 13.4),
-   sinon l'origine ; une règle imposée n'a pas de valeur */
-function barValeur(b, q, l){ var v = (b && b[q] || {})[l.cle]; return l.verrou ? '' : natureValide(v) && !(l.rejet && v === 'reserve') ? v : l.origine; }
+/* valeur d'une ligne (q : 'regles' ou 'manu') : celle réglée si elle est valide (m208, D10 ; Q16 a : la réserve aussi pour une règle de
+   rejet), sinon l'origine ; une règle imposée n'a pas de valeur */
+function barValeur(b, q, l){ var v = (b && b[q] || {})[l.cle]; return l.verrou ? '' : natureValide(v) ? v : l.origine; }
 /* barème complet posé sur un nouveau croquis : chaque ligne réglable, sa valeur réglée sur cette tablette, sinon l'origine */
 function barCroquis(b){
   var B = window.VCroquis && window.VCroquis.BAREME; if (!B) return null;
@@ -4225,6 +4225,7 @@ function vcAppliquer(v, ops){
     if ((c.nc === true || c.nc === false) && (c.nc !== anomNC(a) || (c.croquis && c.croquis.auto && typeof c.croquis.auto.nc === 'boolean' && c.nc !== c.croquis.auto.nc))) a.nc = c.nc;
     /* m203 (D3) : anomalie revenue « à arbitrer » (copie d'une anomalie mise à arbitrer dans le dossier, retenue de nouveau ou retrait annulé) */
     if (c.arbitrer === true){ a.arbitrer = true; delete a.nc; }
+    if (c.natChoix === true) a.natChoix = true;   /* m208 (D10) : nature choisie à partir de 13.4, rendue par la copie ou Contrôles */
     /* m204 (D4) : nature venue d'un type, gardée par la copie (natType, que le croquis ne rend pas si la nature a été retouchée depuis) :
        rendue quand la nature rendue est celle que le type donne sur ce réseau (natSuitReseau) ; elle suit de nouveau le réseau */
     var nt = natTypeValide(c.natType), na = nt && Object.assign({}, a, {natType: nt});
@@ -4585,17 +4586,16 @@ function natLigneHtml(b){
     + (v ? '<p class="nat-lock">' + svg(I.lock, 18) + 'Règle imposée</p>' : '') + '</div></div>';
 }
 /* m206 (D11) : ligne d'une règle ou d'une entrée de la liste rapide du croquis (q : 'regles' ou 'manu' ; l : ligne de VCroquis.BAREME) : texte,
-   réseau, puces (deux pour une règle de rejet : NC ou à arbitrer), marque « modifiée » ; règle imposée : cadenas et nature imposée */
+   réseau, puces (trois ; m208 : la réserve aussi pour une règle de rejet), marque « modifiée » ; règle imposée : cadenas et nature imposée */
 var BAR_IMPOSE = {nc: 'Non-conformité', arbitrer: 'À arbitrer', tampon: 'Non-conformité en EU, réserve en EP', aucune: 'Pas d\'anomalie'};
 function barLigneHtml(q, l, b){
   /* ligne propre au réseau EP (règle EP ; ligne EP d'une entrée ou famille « Ouvrages EP » de la liste rapide) : bande EP, « ouvrage EP » */
   var v = barValeur(b, q, l), ep = l.res === 'EP' || l.ligne === 'EP' || l.fam === 'ep';
   var net = q === 'manu' ? (ep ? 'ouvrage EP' : l.ligne === 'autres' ? 'autres réseaux' : '') : l.res || 'EU et EP';
-  var nats = l.rejet ? NATURES.filter(function(o){ return o[0] !== 'reserve'; }) : NATURES;
   return '<div class="bitem nat-row ' + (ep ? 'ep' : 'eu') + '" data-bar="' + q + '|' + esc(l.cle) + '"><div><div class="bo">' + esc(l.lib)
     + (net ? ' <span class="muted small">(' + esc(net) + ')</span>' : '') + (v && v !== l.origine ? ' <span class="tag-auto nat-mod">modifiée</span>' : '') + '</div>'
     + (l.verrou ? '<p class="nat-lock">' + svg(I.lock, 18) + 'Règle imposée : ' + esc(BAR_IMPOSE[l.verrou] || '') + '</p>'
-      : '<div class="seg" role="group" aria-label="Nature">' + nats.map(function(o){ return '<button type="button" data-act="bar-nat" data-q="' + q + '" data-k="' + esc(l.cle) + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>')
+      : '<div class="seg" role="group" aria-label="Nature">' + NATURES.map(function(o){ return '<button type="button" data-act="bar-nat" data-q="' + q + '" data-k="' + esc(l.cle) + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>')
     + '</div></div>';
 }
 function natReglagesHtml(bib, bar){
@@ -4615,7 +4615,7 @@ function natReglagesHtml(bib, bar){
     var nouv = ' Un croquis garde le barème de sa création : un réglage changé ensuite vaut pour les croquis commencés après.';
     h += '<details class="aide" id="nat-manu"><summary>Liste rapide du croquis</summary><p class="muted small">Nature d\'une anomalie posée sur un objet du croquis par la liste rapide ; une observation saisie à la main est une non-conformité. « Obstrué ou encombré » et « racines » ont une ligne pour un ouvrage EP et une pour les autres réseaux.' + nouv + '</p>';
     B.familles.forEach(function(f){ var g = B.manu.filter(function(l){ return l.fam === f.fam; }); if (g.length) h += '<div class="pick-cat">' + esc(f.titre) + '</div>' + g.map(function(l){ return barLigneHtml('manu', l, bar); }).join(''); });
-    h += '</details><details class="aide" id="nat-regles"><summary>Règles du croquis</summary><p class="muted small">Nature d\'une anomalie que le croquis relève de lui-même. Une règle de rejet est une non-conformité ou reste à arbitrer.' + nouv + '</p>';
+    h += '</details><details class="aide" id="nat-regles"><summary>Règles du croquis</summary><p class="muted small">Nature d\'une anomalie que le croquis relève de lui-même. Un rejet mis en réserve laisse sa ligne du constat conforme, avec réserve, tant que la ligne garde le raccordement posé par le croquis.' + nouv + '</p>';
     var grp = []; B.regles.forEach(function(g){ if (grp.indexOf(g.grp) < 0) grp.push(g.grp); });
     grp.forEach(function(t){ h += '<div class="pick-cat">' + esc(t) + '</div>' + B.regles.filter(function(g){ return g.grp === t; }).map(function(g){ return barLigneHtml('regles', g, bar); }).join(''); });
     h += '</details>';
@@ -4713,10 +4713,11 @@ var VC_ACTIONS = {
    c.croqAuto) ; jamais la conformité, la conclusion ni les préconisations, jamais un constat signé, rien quand le croquis est désactivé. */
 var VC_RESUMES = new Map();
 function vcResumeCalc(v, doc){
-  var V = window.VCroquis, an = V.analyser(doc, 'edl'), cd = V.constatDeduit(doc, an);
+  /* m208 (D10) : nature au dossier des anomalies reliées (rejet en réserve : rows[].resB et resCles, que vcReserves relit) */
+  var V = window.VCroquis, an = V.analyser(doc, 'edl'), cd = V.constatDeduit(doc, an, V.natDossier ? V.natDossier(anomsOf(v.id)) : undefined);
   /* rev, modifie : révision et date de la dernière modification du plan lu (m194 : pour un constat signé pendant un arbitrage, le plan
      touché ou non depuis la signature, constatEval) */
-  var r = {rev: doc.rev || 0, modifie: typeof doc.modifie === 'string' ? doc.modifie : '', plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; return o; }),
+  var r = {rev: doc.rev || 0, modifie: typeof doc.modifie === 'string' ? doc.modifie : '', plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; if (x.resB){ o.resB = true; o.resCles = (x.resCles || []).slice(); } return o; }),
     puisard: !!(cd.epRecup && cd.epRecup.puisard), sansCote: (cd.sansCote || []).length};
   /* autres cases des ouvrages de récupération des EP d'après le croquis (récupérateur, infiltration diffuse, indéterminé/autres : décision D7
      de .claude/conception-rejets.md), s'il y en a */
@@ -4802,6 +4803,32 @@ function vcArbitrage(v, c, vide){
   (res.rows || []).forEach(function(s){ if (!s.arbitrer) return; var r = lien[s.id] || (s.std ? null : vcRessemble(c, s)); if (r && lignes.indexOf(r.id) < 0) lignes.push(r.id); });
   var n = res.arbitrer || 0;
   return n || lignes.length || vide ? {n: n, lignes: lignes, rev: res.rev || 0, modifie: res.modifie || ''} : null;
+}
+/* m208 (souhait 13, 13.4 ; D10 de .claude/conception-bareme.md, Q16 a du 12 déc. 2026) : lignes du constat que remplit (vcApparier) une
+   ligne du croquis d'un rejet en réserve (rows[].resB du résumé), quand chacune de ses anomalies de rejet (resCles) a au dossier un
+   enregistrement en réserve comptée, relu ici : réserve écrite par le croquis et jamais retouchée (a.nc et croquis.auto.nc false), ou
+   choisie à partir de 13.4 (a.natChoix). Une anomalie remise en NC ou à arbitrer fait sortir la ligne, même avec un résumé ancien. null
+   sans croquis prêt ou sans résumé, comme vcArbitrage */
+function vcReserves(v, c){
+  if (!vcPret() || !planDe(v.id)) return null;
+  var res = VC_RESUMES.get(v.id); if (!res) return null;
+  var recs = anomsOf(v.id), lien = vcApparier(c, res), lignes = [];
+  function comptee(k){
+    var a = recs.filter(function(x){ return !!x.croquis && x.croquis.cle === k; })[0], au = a && a.croquis.auto;
+    return !!a && natureAnom(a) === 'reserve' && (a.natChoix === true || (a.nc === false && !!au && au.nc === false));
+  }
+  (res.rows || []).forEach(function(s){
+    if (!s.resB || !Array.isArray(s.resCles) || !s.resCles.length || !s.resCles.every(comptee)) return;
+    var r = lien[s.id]; if (r && lignes.indexOf(r.id) < 0) lignes.push(r.id);
+  });
+  return lignes;
+}
+/* raccordement de la ligne posé par le croquis et non retouché : la dernière valeur posée (c.croqAuto.rows, forme vérifiée sans rien
+   modifier), non vide, est celle de la ligne (puitsDuCroquis avant m208, pour le puits seul) */
+function raccDuCroquis(r, c){
+  var P = c && c.croqAuto, R = P && typeof P === 'object' && !Array.isArray(P) ? P.rows : null;
+  var a = R && typeof R === 'object' && !Array.isArray(R) && Object.prototype.hasOwnProperty.call(R, r.id) ? R[r.id] : null;
+  return !!(a && typeof a === 'object' && !Array.isArray(a) && typeof a.raccord === 'string' && a.raccord !== '' && a.raccord === r.raccord);
 }
 /* m194 : plan intact depuis la signature d'un constat signé pendant un arbitrage. Av : vcArbitrage du jour ; FA : c.fige.arbitrer, avec la
    révision du plan notée à la signature (rev, constatEval ; absente avant m194). Intact : même révision, s'il y en a une notée, et dernière
@@ -5094,6 +5121,8 @@ async function vcConstatApres(v){
   if (!neuf) return;
   /* constat signé pendant un arbitrage (m119) : le résumé arrivé dit si l'arbitrage a changé depuis (« Le dossier a changé ») */
   var c0 = v.constat; if (c0 && c0.signeLe && c0.fige && c0.fige.arbitrer && S.route && S.route.name === 'constat' && (constatEval(v, anomsOf(v.id)).changeWhy || []).indexOf('anomalies à arbitrer') >= 0){ render(); return; }
+  /* m208 : constat non signé, le résumé arrivé donne une ligne d'un rejet en réserve (vcReserves) : elle passe à « oui » */
+  if (c0 && !c0.signeLe && S.route && S.route.name === 'constat' && (vcReserves(v, c0) || []).length){ render(); return; }
   var box = $('#croq-ecarts'); if (!box) return;
   var ec = vcEcarts(v, v.constat || newConstat(v));
   if (ec.length && S.route && S.route.name === 'constat'){ render(); return; }
@@ -6194,10 +6223,11 @@ var ACTIONS = {
        (a.natType), touchée, est écrite et choisie : elle ne suit plus le réseau */
     if (!natTypeValide(a.natType) && ((el.getAttribute('aria-pressed') === 'true' && natureAnom(a) === nv) || (nv === 'arbitrer' ? a.arbitrer === true : a.arbitrer !== true && a.nc === (nv === 'nc')))){ pucesNat(a); return; }
     if (nv === 'arbitrer'){ if (a.croquis && a.croquis.cle) return; a.arbitrer = true; delete a.nc; }
-    else if (nv === 'nc' || nv === 'reserve'){ a.nc = nv === 'nc'; delete a.arbitrer; }
+    else if (nv === 'nc' || nv === 'reserve'){ a.nc = nv === 'nc'; delete a.arbitrer; a.natChoix = true; }   /* m208 (D10) : nature choisie à partir de 13.4 */
     else return;
     delete a.natType;   /* m204 (D4) : nature choisie, elle ne suit plus le réseau */
     a.updatedAt = nowISO(); saveLater('anomalies', a); touchEtude();
+    if (a.croquis && a.croquis.cle) VC_RESUMES.delete(a.visiteId);   /* m208 : ligne d'un rejet en réserve relue au prochain résumé */
     pucesNat(a);
     var n = $('#saved-note'); if (n) n.textContent = a.brouillon ? 'Brouillon enregistré automatiquement, à valider.' : 'Modifications enregistrées automatiquement.';
     if (S.wide) refreshListSoon();
@@ -6206,6 +6236,7 @@ var ACTIONS = {
     var a = curAnom(); if (!a) return;
     a.reseau = el.dataset.v === 'EP' ? 'EP' : 'EU'; a.updatedAt = nowISO();
     natSuitReseau(a);   /* m204 (D4) : la nature venue d'un type suit le réseau */
+    if (a.croquis && a.croquis.cle) VC_RESUMES.delete(a.visiteId);   /* m208 : nature changée, résumé du croquis recalculé */
     var vv = curVisit(), cr = vv && vv.constat ? rowById(vv.constat, a.installation) : null;
     if (a.installation && a.installation !== 'aucune' && (!cr || cr.groupe !== a.reseau)) a.installation = '';
     saveLater('anomalies', a); touchEtude();
@@ -6266,11 +6297,11 @@ var ACTIONS = {
     b.updatedAt = nowISO(); await DB.put('biblio', b);
     var row = el.closest('[data-nat-id]'); if (row) row.outerHTML = natLigneHtml(b);
   },
-  /* m206 (D11) : nature d'une ligne de la liste rapide ou d'une règle du croquis (écart seul gardé ; règle imposée, réserve d'une règle de
-     rejet : rien), ligne remplacée sur place ; les croquis déjà commencés gardent leur barème */
+  /* m206 (D11) : nature d'une ligne de la liste rapide ou d'une règle du croquis (écart seul gardé ; règle imposée : rien ; m208 : la
+     réserve d'une règle de rejet est offerte), ligne remplacée sur place ; les croquis déjà commencés gardent leur barème */
   'bar-nat': async function(el){
     var B = window.VCroquis && window.VCroquis.BAREME, q = el.dataset.q, nv = el.dataset.v; if (!B || (q !== 'regles' && q !== 'manu') || !natureValide(nv)) return;
-    var l = B[q].filter(function(x){ return x.cle === el.dataset.k; })[0]; if (!l || l.verrou || (l.rejet && nv === 'reserve')) return;
+    var l = B[q].filter(function(x){ return x.cle === el.dataset.k; })[0]; if (!l || l.verrou) return;
     var bar = await barLire(); if (barValeur(bar, q, l) === nv) return;
     if (nv === l.origine) delete bar[q][l.cle]; else bar[q][l.cle] = nv;
     await barEcrire(bar);

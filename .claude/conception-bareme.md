@@ -220,7 +220,7 @@ D10. Ligne d'un rejet en réserve (13.4 ; Q16 a, réponse du 12 déc.)
     - Elle est alors « oui », et la conclusion est « Conformes avec réserves » s'il n'y a pas d'autre NC.
     - Une ligne hors de la liste ne change pas, avec ou sans anomalie liée. Une anomalie de rejet retouchée fait déjà sortir la ligne de la liste (Q-N8, S-N8) ;
   - vcEcarts : la ligne du croquis ne vaut plus 'non', donc le rappel de I:4820-4823 n'apparaît pas ;
-  - signature : la liste vue est figée dans fige.reserves (constatFigeCalc, I:2187-2200), comme fige.arbitrer (I:2193) et puitsSansCroquis (I:2196-2199). Un constat signé sans elle, donc avant 13.4, ne change pas (liveConf contre F.conf, I:2161-2167).
+  - signature : la liste vue est figée dans fige.resLignes (constatFigeCalc, I:2187-2200), comme fige.arbitrer (I:2193) et puitsSansCroquis (I:2196-2199). Un constat signé sans elle, donc avant 13.4, ne change pas (liveConf contre F.conf, I:2161-2167).
 - Option c : raccInfo, constatEval et vcEcarts ne changent pas.
   - conclusion() (C:2624) reçoit les lignes de constatDeduit de ses trois appelants (C:8665, C:8724, C:11271) : une ligne 'non' donne 'non_conformes'.
   - Cela change aussi la conclusion proposée d'un rejet écarté sans autre NC : aujourd'hui, « Conformes » au croquis et « Non conformes » au constat. Les témoins concernés sont à mettre à jour [p].
@@ -329,6 +329,13 @@ Quatre correctifs, livrables chacun seul. Les numéros sont donnés au lancement
   - Lignes fixes du constat inchangées (ajouts en I:4509-4511) : 370-371, 3238, 3804-3806, 3810, 3858-3859, 3862-3863.
   - Tests : navigateur/reprendre.js 2/4 avant (cas 0, qui reproduit, et cas 5 : pas de bouton), 11/11 après (scénarios 13.4 n° 1 et 2) ; reprise (page B) : le fichier entier 13/17 sur la première version (KO : 7, défaut 1 ; 8, défaut 2 ; « 7 et 8 » ; 9, défauts 4 et 5), 17/17 après ; vm bareme 55/55, analyse 68/68, copie 7/7 ; navigateur bareme 54/54, arbitrer 46/46, fumee 10/10, dossier 280/280 ; gestes 123/123, accroches 221/221, equipements 180/180, coupe 108/108 sur la première version, non relancés.
   - Limites [p] : (1) CLAUDE.md amendé par le fil principal, au commit ; (2) suivi champ par champ inchangé (D4) : un enregistrement au texte retouché, nature non choisie, voit sa nature suivre ; (3) un choix égal à l'ancien barème (croquis sans barème : à l'origine ou à la pose de la v1.7.6, NC et retenue) suit (B5) ; (4) un enregistrement à photos que le croquis retirerait déjà reste gardé jusqu'à sa propre confirmation ; (5) « Annuler » ne rend pas les photos supprimées ; (6) bilan impossible : rien de forcé, ni « Aucune anomalie du dossier ne change. » ; (7) croquis d'avant m206, tablette à l'origine : bouton inactif, ses entrées EP posées NC en v1.7.6 restent NC.
+- **m208 Ligne d'un rejet en réserve (13.4, seconde moitié : D10 ; Q16 a)**. Fait : 18 déc. ; batterie complète verte (18 déc.).
+  - Fichiers : croquis.js (valeurBareme accepte 'reserve' ; reserveComptee, REJETS_E, resBareme, natDossier et VC.natDossier ; raccInfo(…, resB) ; constatDeduit(doc, an, nat) : row.resB, row.resCles ; marque natChoix : depuisRec, copieRetrait, integEdl, reconcilier, anomaliesInteg, decNc ; panneau Constat) ; index.html (barValeur, barLigneHtml à trois puces, bar-nat, aide des Règles du croquis ; vcReserves, raccDuCroquis, constatEval (x.ok), constatIssues, constatFigeCalc ; vcResumeCalc, effacé par set-nat, set-net et pickType ; marque : set-nat, pickType, vcAppliquer ; vcConstatApres) ; LISEZMOI.txt ; tests/tout.sh, tests/LISEZMOI.md.
+  - Écart de la conception (D10, B2) : la liste vue à la signature est figée dans fige.resLignes, non dans fige.reserves, qui porte déjà le texte imprimé des réserves (défaut vu par le cas 5 de navigateur/reserves.js).
+  - Reprise (relecture, mineur) : le rappel « déclarée conforme alors… » d'une ligne en réserve comptée accusait le raccordement (raccOk) ; constatIssues lit l'ok ajusté de constatEval (x.ok) et nomme l'anomalie liée non conforme.
+  - Lignes fixes du constat inchangées (empreintes) : 370-371, 3238, 3804-3806, 3810, 3858-3859, 3862-3863.
+  - Tests : vm/bareme.js 69/85 avant (d1, qui reproduit : ligne « WC » sans resB ; c2, d2, d3, d4), 85/85 après ; navigateur/reserves.js (nouveau ; scénarios 13.4 n° 3 à 6) 7/10 avant (KO : cas 0, 7, 8), 17/17 après ; cas 4b de la reprise (anomalie NC manuelle, conformité « Oui ») : 17/18 sur la première version, 18/18 après, avec arbitrer 46/46, dossier 280/280, facade 43/43, vm drain 194/194 ; reprendre.js 19/19 (page C : « Reprendre », non-conformité → réserve, ligne « oui ») ; navigateur/bareme.js 54/54 (C7, C8 mis à jour) ; vm rejets 217/217, boite 203/203, analyse 68/68, les autres verts ; navigateur arbitrer 46/46, rejets 116/116, constat-deleste 668/668, constat-boite 119/119, dossier 280/280, sorties 37/37, fiche-facade 26/26, fumee 10/10.
+  - Limites [p] : (1) CLAUDE.md amendé par le fil principal, au commit ; (2) c2 de vm/bareme.js et C7, C8 de navigateur/bareme.js (m206) changent : la réserve d'un rejet est lue ; (3) panneau Constat du croquis : case vide, sans phrase ; (4) fosse douteuse : dans E seulement retenue (fosseArbitrage) ; à arbitrer, sa ligne n'est pas conforme tant que sa nature n'est pas choisie (Q14 a) ; (5) constat signé : seule la liste figée compte, une réserve devenue comptée ensuite n'y est pas signalée ; (6) option a seule : une réserve choisie avant 13.4, sans marque, ne compte pas ; la marque n'est jamais retirée.
 
 ## Scénarios de test
 
@@ -447,7 +454,7 @@ Données fictives (« 12 rue Fictive », « Ville-Exemple ») ; fond de plan VCr
 6. Témoins :
    - dossier v1.7.6 avec une réserve mise à la main sur eu-ep : ligne et conclusion inchangées ;
    - constat signé avant 13.4 : aucun « changé depuis la signature » ;
-   - constat signé après (fige.reserves), puis croquis désactivé : inchangé.
+   - constat signé après (fige.resLignes), puis croquis désactivé : inchangé.
 7. Options c et d :
    - c : eu-ep en réserve → ligne « non », « Non conformes » au constat comme au croquis, « (réserve) » aux observations. Rejet écarté sans autre NC : le croquis propose « Non conformes » ;
    - d : règles de rejet à deux puces ; 'reserve' forcé dans doc.bareme est lu comme l'origine.
@@ -485,7 +492,7 @@ Contre-lecture de la v1 :
 | A8 | D2 (nomPuitsApp, test d'égalité) ; D12 (doublons) ; 13.2, scénarios 1, 2 et 11 |
 | A9 | D10 (rejet écarté, ligne hors liste) ; D3 (famille dans la clé) |
 | B0 | D2 (eu-exu) ; amendements de CLAUDE.md |
-| B2 | D10 (réserve comptée, relue sur le dossier, fige.reserves) ; 13.4, scénarios 3 à 6 |
+| B2 | D10 (réserve comptée, relue sur le dossier, fige.resLignes) ; 13.4, scénarios 3 à 6 |
 | B3 | Découpage (réserve des rejets avec 13.4) ; Q16 |
 | B4 | D2 (motifs, nomPuitsApp) ; 13.2, scénarios 1 et 2 |
 | B5 | D9 (statuts qui suivent, liste rapide, Annuler) ; 13.4, scénario 1 |

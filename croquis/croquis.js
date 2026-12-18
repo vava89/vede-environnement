@@ -2672,7 +2672,7 @@ function copieRetouchee(sv){
 }
 /* m203 (souhait 13, D5) : natArb, anomalie du dossier mise « À arbitrer » dans son éditeur (r.arbitrer === true, r.nc retirée) : ni
    non-conformité ni réserve tant que sa nature n'est pas choisie (Contrôles : decNc) */
-function depuisRec(r){ var o = {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; if (r.arbitrer === true) o.natArb = true; return o; }
+function depuisRec(r){ var o = {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; if (r.arbitrer === true) o.natArb = true; if (r.natChoix === true) o.natChoix = true; return o; }
 /* anomalies du dessin : déduites, plus celles ajoutées sur un objet du croquis (doc.anomManu) */
 function reglesInteg(doc, an, idx){
   var out = an.anomalies.slice();
@@ -2745,6 +2745,8 @@ function integEdl(doc, an, ext, forcer, telQuel){
       }
       else if (a.manu){ it.obs = a.obs; it.preco = a.preco; it.nc = a.nc; }
       else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; }
+      /* m208 (D10) : marque d'une nature choisie à partir de 13.4 (Contrôles, ou la copie d'un enregistrement), rendue à la création */
+      if (d.natChoix === true || (sv && sv.natChoix === true)) it.natChoix = true;
       /* hors de l'éditeur (plans PDF) : seulement ce qui est dans le dossier */
       if (telQuel && st === 'retenue') it.st = st = 'horsdossier';
       it.creer = st === 'retenue';
@@ -2777,7 +2779,7 @@ function anomaliesInteg(doc, an, ext, forcer, telQuel){
   base.forEach(function(a){ parCle[a.cle] = a; if (a.num) k = Math.max(k, a.num); });
   an.anomalies.forEach(function(a){
     var b = parCle[a.cle], d = doc.decisions[a.cle] || {}, st = b ? b.st : d.st || (a.arbitrer ? 'arbitrer' : 'retenue'), it = Object.assign({}, a, {st: st, bulle: d.bulle || null});
-    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
+    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'natChoix', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
     /* produite par le seul projet : contrôle de l'avant-projet, hors du dossier, sans numéro du dossier */
     else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; it.projet = true; it.num = null; }
     if (st !== 'retenue') it.num = null;
@@ -2794,6 +2796,7 @@ function copieRetrait(doc, cle, r){
   doc.seq = (isFinite(doc.seq) ? +doc.seq : 0) + 1;
   doc.sauvegardes[cle] = {id: r.id, createdAt: r.createdAt, observation: r.observation || '', preconisation: r.preconisation || '', localisation: r.localisation || '', installation: r.installation || '',
     reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, arbitrer: r.arbitrer === true ? true : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
+    natChoix: r.natChoix === true ? true : undefined,   /* m208 (D10) : nature choisie à partir de 13.4, gardée avec elle */
     auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
     /* m204 : nature venue d'une anomalie type (r.natType {reseau, nature}, lue seulement valide), rendue avec la copie */
     natType: natTypeCopie(r.natType)};
@@ -2832,6 +2835,7 @@ function reconcilier(doc, an, ext, o){
     if (a.creer){
       var li0 = ligneDe(a), inst = li0 === null ? '' : li0, sv = sauv[a.cle], c = {reseau: a.reseau, observation: a.obs, preconisation: a.preco || '', nc: !!a.nc, installation: inst, categorie: a.cat || 'autre',
         croquis: {cle: a.cle, objId: a.objId || null, codes: (a.codes || []).slice(), auto: {obs: a.r0.obs, preco: a.r0.preco, reseau: a.r0.reseau, nc: a.r0.nc, installation: inst}}};
+      if (a.natChoix === true) c.natChoix = true;   /* m208 (D10) : marque de la nature choisie (integEdl) */
       if (sv){
         /* retenue de nouveau (ou retrait annulé) : l'anomalie revient telle qu'elle était dans le dossier */
         var ret = copieRetouchee(sv), sa = sv.auto && typeof sv.auto === 'object' ? sv.auto : null;
@@ -2982,6 +2986,39 @@ var ROWS_STD = [['wc', 'EU', 'WC'], ['lavelinge', 'EU', 'Lave-linge'], ['evier',
 var RACC_LIB = {EU_D: 'Réseau EU départemental', EU_T: 'Réseau EU territorial', EP_D: 'Réseau EP départemental', EP_T: 'Réseau EP territorial', UN_D: 'Réseau unitaire départemental', UN_T: 'Réseau unitaire territorial', FOSSE: 'Fosse septique', MILIEU: 'Milieu naturel', PUITS: 'Puits', GARG: 'Gargouille', INF: 'Puisard (infiltration)'};
 /* cases des ouvrages de récupération des EP du constat (EP_RECUP de l'application), dans l'ordre du formulaire : texte du panneau */
 var RECUP_LIB = [['puisard', 'puisard'], ['recup', 'récupérateur'], ['infil', 'infiltration diffuse'], ['autre', 'indéterminé/autres']];
+/* m208 (souhait 13, 13.4 ; D10 de .claude/conception-bareme.md, option a de Q16 du 12 déc. 2026) : rejet en réserve. Réserve comptée d'une
+   anomalie a (an.anomalies) : retenue, en réserve, et réserve du barème (natBareme, nature non retouchée) ou marquée (natChoix : nature
+   choisie à partir de 13.4, dans Contrôles, l'éditeur de l'anomalie ou par son type). nat : nature au dossier par clé (natDossier) ; sans
+   elle, ou sans entrée pour la clé, la nature du dessin et de doc.decisions. Le rejet des EU dans un puits ne compte jamais (Q15 a) */
+function reserveComptee(doc, an, a, nat){
+  if (/^eu-puits:/.test(a.cle) || etatAnomalie(doc, an, a.cle) !== 'retenue') return false;
+  var d = (doc.decisions || {})[a.cle] || {}, bar = a.natBareme === true && a.nc === false && !a.arbitrer && d.nc == null;
+  var n = nat && typeof nat === 'object' && Object.prototype.hasOwnProperty.call(nat, a.cle) ? nat[a.cle] : null;
+  if (n) return !n.arb && n.nc === false && (n.choix === true || (bar && n.bar === true));
+  return d.nc == null ? bar : d.nc === false && d.natChoix === true;
+}
+/* ensemble E de la source id : ses anomalies de rejet (celles d'au-delà d'un drain ou d'un trop-plein comprises) et, pour une source EU, la
+   fosse de son raccordement (sûre, ou douteuse retenue : fosseArbitrage) ; ni dep-nv ni ep-exu, qui ne rendent pas la ligne non conforme.
+   {ok : E non vide, chacune réserve comptée ; cles : les clés de E} */
+var REJETS_E = /^(eu-ep|eu-inf|eu-sol|eu-garg|eu-milieu|eu-exu|eu-puits|ep-eu|ep-fosse|ep-puits):/;
+function resBareme(doc, an, id, nat){
+  var r = an.resObj[id], o = srcObj(an, id), f = '';
+  if (r && o && T[o.t].nat === 'EU') f = r.fosse && an.objs[r.fosse] ? 'fosse:' + r.fosse : !r.fosse && r.fosseDouteuse && fosseArbitrage(doc, an, id) === 'retenue' ? 'fosse:' + r.fosseDouteuse : '';
+  var E = (an.anomalies || []).filter(function(a){ return (a.objId === id && REJETS_E.test(a.cle)) || (f && a.cle === f); });
+  return {ok: E.length > 0 && E.every(function(a){ return reserveComptee(doc, an, a, nat); }), cles: E.map(function(a){ return a.cle; })};
+}
+/* nature au dossier des anomalies reliées (enregistrements de l'application, croquis.cle ; le premier par clé), pour constatDeduit : nc
+   (écrite, sinon la règle de l'application), arb (à arbitrer), choix (marque natChoix), bar (réserve écrite par le croquis, jamais
+   retouchée : r.nc et croquis.auto.nc false) */
+function natDossier(recs){
+  var o = {};
+  (Array.isArray(recs) ? recs : []).forEach(function(r){
+    var k = lienCle(r), au = k && r.croquis.auto, arb = !!k && r.arbitrer === true; if (!k || Object.prototype.hasOwnProperty.call(o, k)) return;
+    o[k] = {nc: arb ? null : VC.ncAnomalie(r), arb: arb, choix: r.natChoix === true, bar: !arb && r.nc === false && !!au && au.nc === false};
+  });
+  return o;
+}
+VC.natDossier = natDossier;
 /* Raccordement d'un équipement pour le constat : code de l'application (vide si le formulaire n'en a pas), libellé, conformité d'après le réseau atteint.
    arbL : une anomalie de sa ligne reste à arbitrer (ligneArbitrer) : code, libellé et case gardés, mais pas de conformité (ok true devient null ;
    ok false reste, m119).
@@ -2991,11 +3028,12 @@ var RECUP_LIB = [['puisard', 'puisard'], ['recup', 'récupérateur'], ['infil', 
    la conformité reste à cocher à la main). Le code du raccordement n'entre pas ici : le puits (PUITS) suit cette règle comme le milieu
    naturel avant m150 ;
    de même pour l'anomalie EP d'une autre destination (m125, décision D7 : jamais d'après son jugement).
-   an : l'analyse, qui porte les champs d'une autre destination (an.exu) */
-function raccInfo(r, groupe, arb, arbL, etEP, an){
+   an : l'analyse, qui porte les champs d'une autre destination (an.exu).
+   resB (m208, D10) : les rejets de la source sont des réserves comptées (resBareme) : ok false devient null (fosse, exutoire, réseau) */
+function raccInfo(r, groupe, arb, arbL, etEP, an, resB){
   if (!r || r.etat !== 'ok') return {code: '', lib: '', ok: null};
-  var conf = function(ok){ return ok && arbL ? null : ok; };
-  if (r.fosse || arb === 'retenue') return {code: 'FOSSE', lib: RACC_LIB.FOSSE, ok: false};
+  var conf = function(ok){ return ok === false && resB ? null : ok && arbL ? null : ok; };
+  if (r.fosse || arb === 'retenue') return {code: 'FOSSE', lib: RACC_LIB.FOSSE, ok: conf(false)};
   /* fosse à arbitrer (fosseArbitrage) : raccordement et conformité laissés à l'opérateur tant qu'il ne l'a ni retenue ni écartée */
   if (arb === 'arbitrer') return {code: '', lib: 'Fosse septique à arbitrer (extrémité laissée libre à orienter)', ok: null};
   var res = r.res, ep = groupe !== 'EU';
@@ -3016,7 +3054,9 @@ function raccInfo(r, groupe, arb, arbL, etEP, an){
   }
   return {code: '', lib: '', ok: null};
 }
-function constatDeduit(doc, an){
+function constatDeduit(doc, an, nat){
+  /* m208 : par ligne, les clés des ensembles E de ses sources, et b : une source a resBareme */
+  var resL = {};
   var rows = ROWS_STD.map(function(s){ return {id: s[0], groupe: s[1], label: s[2], std: true, nb: 0, codes: [], libs: [], non: [], oks: [], meth: [], objets: [], types: []}; }), autres = {}, recup = {}, sansCote = [];
   function ligne(o){
     var ty = T[o.t];
@@ -3041,16 +3081,17 @@ function constatDeduit(doc, an){
     /* exutoire à règle EP fixe (puits) : l'état de l'anomalie de cette règle pour cette source (décision D7, m120) */
     var rs = an.resObj[id], xe = rs && rs.etat === 'ok' ? ligneExu(rs.res, an) : null, etEP = xe && xe.ep ? etatAnomalie(doc, an, xe.ep.cle + ':' + id) : '';
     /* un drain de collecte compté (m123) se lit comme un point « Drain » : ligne « Drain », méthodes de son tracé */
-    var o = srcObj(an, id), row = ligne(o), arbL = ligneArbitrer(doc, an, id), ri = raccInfo(rs, row ? row.groupe : T[o.t].nat || 'EP', fosseArbitrage(doc, an, id), arbL, etEP, an);
+    var o = srcObj(an, id), row = ligne(o), arbL = ligneArbitrer(doc, an, id), rb = resBareme(doc, an, id, nat), ri = raccInfo(rs, row ? row.groupe : T[o.t].nat || 'EP', fosseArbitrage(doc, an, id), arbL, etEP, an, rb.ok);
     /* m129 (Q7 a) : chaque exutoire que le drain d'infiltration ou le trop-plein (m145) atteint au-delà de lui compte aussi sur la ligne
        (code, conformité, case des ouvrages EP), sauf quand la fosse septique fait le raccordement (retenue ou à arbitrer) */
     var ra = rs && rs.etat === 'ok' && rs.apres && ri.code !== 'FOSSE' && fosseArbitrage(doc, an, id) !== 'arbitrer' ? rs.apres.map(function(x){
       var xa = ligneExu(x.res, an), ea = xa && xa.ep ? etatAnomalie(doc, an, xa.ep.cle + ':' + id) : '';
-      return raccInfo({etat: 'ok', res: x.res, gest: x.gest, presume: false}, row ? row.groupe : T[o.t].nat || 'EP', '', arbL, ea, an);
+      return raccInfo({etat: 'ok', res: x.res, gest: x.gest, presume: false}, row ? row.groupe : T[o.t].nat || 'EP', '', arbL, ea, an, rb.ok);
     }) : [];
     if (ri.recup) recup[ri.recup] = true;
     ra.forEach(function(x){ if (x.recup) recup[x.recup] = true; });
     if (!row){ sansCote.push(id); return; }
+    if (rb.cles.length){ var q = resL[row.id] || (resL[row.id] = {b: false, cles: []}); if (rb.ok) q.b = true; rb.cles.forEach(function(k){ if (q.cles.indexOf(k) < 0) q.cles.push(k); }); }
     row.objets.push(id); row.codes.push(ri.code); row.oks.push(ri.ok);
     /* ligne marquée seulement quand une anomalie y reste à arbitrer : l'application ne la déclare pas conforme (m119) */
     if (arbL) row.arbitrer = true;
@@ -3073,6 +3114,10 @@ function constatDeduit(doc, an){
     if (uniq.length === 2 && uniq.indexOf('PUITS') >= 0 && uniq.indexOf('MILIEU') >= 0) uniq = ['PUITS'];
     r.raccord = uniq.length > 1 ? 'plusieurs' : uniq.length === 1 && c.length === r.codes.length ? uniq[0] : '';
     r.conforme = !r.objets.length ? '' : r.oks.some(function(x){ return x === false; }) ? 'non' : r.oks.length && r.oks.every(function(x){ return x === true; }) ? 'oui' : '';
+    /* m208 (D10) : rejet en réserve comptée d'une de ses sources, sans raccordement non conforme : ni « non » ni « oui » (resB, resCles :
+       seulement sur cette ligne) ; l'application la dit conforme, avec réserve, quand son raccordement vient du croquis (vcReserves) */
+    var q = Object.prototype.hasOwnProperty.call(resL, r.id) ? resL[r.id] : null;
+    if (q && q.b && r.conforme !== 'non'){ r.resB = true; r.resCles = q.cles.slice(); }
     r.meth.sort(function(a, b){ return METH.map(function(m){ return m[0]; }).indexOf(a) - METH.map(function(m){ return m[0]; }).indexOf(b); });
   });
   var meth = {}; rows.forEach(function(r){ r.meth.forEach(function(m){ meth[m] = true; }); });
@@ -5045,8 +5090,8 @@ function famDe(e){ if (e.k === 'ln') return 'tr'; var ty = T[e.t] || {}; if (ty.
    clé ; une ligne de la liste rapide par « famille|libellé », suivi de « :EP » ou de « :autres » pour les deux entrées qui ont une ligne par
    réseau (S16 b ; réserve d'origine sur un ouvrage EP, D6). Valeurs : 'nc', 'reserve', 'arbitrer'. Chaque croquis garde le barème de sa
    création : doc.bareme = {v: 1, regles: {préfixe: valeur}, manu: {clé: valeur}}, copie complète posée par l'application au « Nouveau
-   croquis » ; sans lui (plans existants, module seul), ou pour une valeur inconnue, l'origine. Les neuf règles de rejet (rejet) n'offrent
-   que NC ou « à arbitrer » (la réserve n'arrive qu'avec 13.4) : une réserve s'y lit comme l'origine. Une règle imposée (verrou : 'nc',
+   croquis » ; sans lui (plans existants, module seul), ou pour une valeur inconnue, l'origine. Les neuf règles de rejet (rejet) offrent
+   aussi la réserve depuis m208 (D10 ; Q16 a) : sa ligne du constat est conforme, avec réserve (constatDeduit). Une règle imposée (verrou : 'nc',
    'arbitrer', 'tampon' : NC en EU, réserve en EP, ou 'aucune' : pas d'anomalie) ne se règle pas : une valeur de doc.bareme y est ignorée.
    Le barème n'agit qu'au moment du choix : règles du dessin, pose d'une entrée de la liste rapide */
 var BAREME = (function(){
@@ -5090,13 +5135,13 @@ var BAREME = (function(){
 var REGLE_BAREME = {}, LIGNE_BAREME = {};
 BAREME.regles.forEach(function(g){ if (!g.verrou) REGLE_BAREME[g.cle] = g; });
 BAREME.manu.forEach(function(l){ LIGNE_BAREME[l.cle] = l; });
-/* valeur réglée dans doc.bareme (quoi : 'regles' ou 'manu') pour la clé k, si elle est valide ; '' sinon : l'origine. Règle de rejet : la
-   réserve n'est pas encore offerte, elle se lit comme l'origine */
-function valeurBareme(doc, quoi, k, rejet){
+/* valeur réglée dans doc.bareme (quoi : 'regles' ou 'manu') pour la clé k, si elle est valide ; '' sinon : l'origine. m208 (D10 ; Q16 a) :
+   la réserve est offerte aussi aux règles de rejet */
+function valeurBareme(doc, quoi, k){
   var b = doc && doc.bareme, t = b && typeof b === 'object' && !Array.isArray(b) ? b[quoi] : null;
   if (!t || typeof t !== 'object' || Array.isArray(t) || !Object.prototype.hasOwnProperty.call(t, k)) return '';
   var v = t[k];
-  return v === 'nc' || v === 'arbitrer' || (v === 'reserve' && !rejet) ? v : '';
+  return v === 'nc' || v === 'arbitrer' || v === 'reserve' ? v : '';
 }
 /* passe finale de reglesAnomalies (D8), après le dédoublonnage d'ajoute : la nature réglée dans doc.bareme, par préfixe de clé. 'nc' ou
    'reserve' : a.nc, a.arbitrer retiré ; 'arbitrer' : a.arbitrer, a.nc d'origine (celle de l'anomalie si elle est retenue ensuite). Règles
@@ -5105,7 +5150,7 @@ function valeurBareme(doc, quoi, k, rejet){
 function baremeRegles(doc, out){
   out.forEach(function(a){
     var g = REGLE_BAREME[String(a.cle).split(':')[0]]; if (!g || a.douteuse) return;
-    var v = valeurBareme(doc, 'regles', g.cle, g.rejet); if (!v) return;
+    var v = valeurBareme(doc, 'regles', g.cle); if (!v) return;
     var o0 = a.arbitrer ? 'arbitrer' : a.nc ? 'nc' : 'reserve';
     if (v === 'arbitrer') a.arbitrer = true;
     else { delete a.arbitrer; a.nc = v === 'nc'; }
@@ -5119,7 +5164,7 @@ function baremeRegles(doc, out){
 function natureManu(doc, fam, i, net){
   var o = {nc: true, st: 'retenue'}, b = i == null ? null : (BIBLIO_MANU[fam] || [])[i], k = b ? fam + '|' + b[0] : '';
   var l = !b ? null : LIGNE_BAREME[k] || LIGNE_BAREME[k + (net === 'EP' ? ':EP' : ':autres')]; if (!l) return o;
-  var v = valeurBareme(doc, 'manu', l.cle, false) || l.origine;
+  var v = valeurBareme(doc, 'manu', l.cle) || l.origine;
   o.nc = (v === 'arbitrer' ? l.origine : v) === 'nc';
   if (v === 'arbitrer') o.st = 'arbitrer';
   if (v !== l.origine) o.natBareme = true;
@@ -5129,8 +5174,8 @@ function natureManu(doc, fam, i, net){
    l'application) : il compare deux barèmes, et c'est lui que « Reprendre le barème des Réglages » pose */
 function baremeComplet(doc){
   var o = {v: 1, regles: {}, manu: {}};
-  BAREME.regles.forEach(function(g){ if (!g.verrou) o.regles[g.cle] = valeurBareme(doc, 'regles', g.cle, g.rejet) || g.origine; });
-  BAREME.manu.forEach(function(l){ o.manu[l.cle] = valeurBareme(doc, 'manu', l.cle, false) || l.origine; });
+  BAREME.regles.forEach(function(g){ if (!g.verrou) o.regles[g.cle] = valeurBareme(doc, 'regles', g.cle) || g.origine; });
+  BAREME.manu.forEach(function(l){ o.manu[l.cle] = valeurBareme(doc, 'manu', l.cle) || l.origine; });
   return o;
 }
 /* m207 (D9, B5) : liste rapide déjà posée, doc.bareme remplacé (ancien : le barème d'avant ; recs : les enregistrements du dossier). Une
@@ -8859,7 +8904,7 @@ function editeur(racine, opts){
   function constatHtml(){
     /* m162 (DL21) : seules les installations dessinées (rangées qui ont un nombre) ; sans rangée, une phrase à la place du tableau,
        juste aussi quand une installation dessinée ne compte sur aucune ligne (descente EP sans façade, WC en projet) */
-    var cd = constatDeduit(S.doc, S.an), rows = cd.rows.filter(function(r){ return r.nb; });
+    var cd = constatDeduit(S.doc, S.an, INTEG ? natDossier(ext()) : null), rows = cd.rows.filter(function(r){ return r.nb; });   /* m208 : nature au dossier */
     var h = '<p class="vc-muet">Ce que le croquis permet de remplir dans le constat : nombre d\'installations, raccordement, conformité et méthodes. Seules les installations dessinées sont listées.</p>';
     if (!rows.length) h += '<p class="vc-muet">Aucune installation dessinée n\'est comptée au constat.</p>';
     else h += '<table class="vc-tab"><thead><tr><th>Installation</th><th>Nb</th><th>Raccordement</th><th>Conf.</th><th>Méthodes</th></tr></thead><tbody>' + rows.map(function(r){
@@ -9186,7 +9231,8 @@ function editeur(racine, opts){
     if (a === 'dec' || a === 'decNc'){
       var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cur = S.liste.filter(function(x){ return x.cle === cle; })[0];
       /* anomalie du dossier : la nature se règle sur l'enregistrement ; un retrait qui emporte des photos se confirme */
-      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1'; if (cur.natArb || !!cur.nc !== nv0){ majDossier({maj: [{id: cur.appId, champs: {nc: nv0}}]}); barriere(); apresDossier(); } return; }
+      /* m208 (D10) : natChoix marque une nature choisie à partir de 13.4 (une réserve d'un rejet compte alors au constat) */
+      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1'; if (cur.natArb || !!cur.nc !== nv0){ majDossier({maj: [{id: cur.appId, champs: {nc: nv0, natChoix: true}}]}); barriere(); apresDossier(); } return; }
       var rec0 = a === 'dec' && INTEG && cur && cur.appId && b.dataset.v !== 'retenue' ? recDe(cur.appId) : null;
       if (rec0 && (cur.photos || !recIntact(rec0))){
         var v0 = b.dataset.v, id0 = cur.appId;
@@ -9200,7 +9246,7 @@ function editeur(racine, opts){
       if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1'))) return;
       instantane();
       if (a === 'dec'){ if (m) m.st = b.dataset.v; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = b.dataset.v; }
-      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
+      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
       changement(); return;
     }
     if (a === 'anomSuppr'){

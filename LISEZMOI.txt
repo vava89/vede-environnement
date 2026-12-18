@@ -689,11 +689,10 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   ouvrage EP, des réserves : ces deux lignes se règlent à part pour l'EP
   et pour les autres réseaux. « Règles du croquis » règle la nature des
   anomalies que le croquis relève de lui-même (rejets, fosse septique,
-  boîte de branchement, regards). Une règle de rejet n'offre que
-  « Non-conformité » ou « À arbitrer ». Restent imposés (cadenas) : le
-  rejet dans un puits, la descente non visitable, le tampon béton, la
-  fosse septique peut-être traversée (à arbitrer) et la fosse évitée par
-  un by-pass (pas d'anomalie).
+  boîte de branchement, regards). Restent imposés (cadenas) : le rejet
+  dans un puits, la descente non visitable, le tampon béton, la fosse
+  septique peut-être traversée (à arbitrer) et la fosse évitée par un
+  by-pass (pas d'anomalie).
 - Un croquis garde le barème de sa création : un réglage changé ensuite
   vaut pour les croquis commencés après ; un croquis commencé avant
   cette version suit le barème d'origine. Ce barème part avec le plan
@@ -715,6 +714,16 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   les natures qui changent. « Annuler » rend le barème d'avant, mais
   pas les photos supprimées. Le bouton reste inactif quand le croquis
   suit déjà le barème des Réglages.
+- Un rejet trouvé par le croquis et mis en réserve (règle du croquis
+  réglée « Réserve », ou « Réserve » choisie dans Contrôles ou dans
+  l'anomalie depuis cette version) rend sa ligne du constat conforme,
+  avec réserve, tant que la ligne garde le raccordement posé par le
+  croquis : la conclusion proposée est « Conformes avec réserves ». La
+  ligne redevient non conforme si une de ses anomalies de rejet repasse
+  en non-conformité ou à arbitrer, si son raccordement est retouché, ou
+  si le croquis est désactivé ou absent. Une réserve choisie avant cette
+  version ne change rien ; un constat signé garde ce qu'il a signé. Le
+  rejet dans un puits reste une non-conformité.
 - Dans l'anomalie, la nature reste modifiable (« Nature de
   l'anomalie »). Si une nature y a déjà été choisie, choisir une
   anomalie type ouvre « Remplacer le texte et la nature ? », qui montre

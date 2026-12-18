@@ -12,6 +12,8 @@
 // Contrôles ; « À arbitrer » dans l'anomalie du dossier) la gardent et restent au dossier ; l'entrée intacte suit et en sort. Cas 8
 // (défaut 2) : « obstrué ou encombré » posé sur un regard EP en v1.7.6 suit le barème (réserve), et la confirmation le nomme. Cas 9
 // (défauts 4 et 5) : retour à l'étude pendant la lecture du barème de la tablette : le croquis ne s'ouvre pas.
+// m208 (13.4, D10 ; Q16 a), page C, cas 10 : « Reprendre » vers un barème où le rejet au réseau EP est en réserve : la confirmation dit
+// « Change de nature : …, non-conformité → réserve », puis la ligne « WC » du constat passe de « non » à « oui », « Conformes avec réserves ».
 // Plan fictif injecté ; données fictives seulement.
 'use strict';
 const C = require('./commun');
@@ -239,8 +241,37 @@ async function pageB(){
   } finally { R.ok(!A.erreurs.length, 'B : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- C (m208, D10 ; Q16 a) : « Reprendre » vers un barème où le rejet au réseau EP est en réserve ---------- */
+async function pageC(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
+    const w = C.P('w', 'wc', 0, 10), b = C.P('BP', 'boite', 0, 4, {res: 'EP'}), I = C.index([w, b]);
+    await C.injecter(p, {el: [w, b, C.L('t1', 'tr', ['w', 'BP'], I)]});
+    await p.waitForFunction(() => window.__VT.S.anoms.some(a => a.croquis && a.croquis.cle === 'eu-ep:w'), null, {timeout: 8000}).catch(() => {});
+    await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 500);
+    await C.fermerCroquis(p);
+    /* constat repris du croquis ; puis conformité de la ligne « WC » et conclusion proposée, résumé du croquis recalculé */
+    await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; Object.assign(v, {statut: 'visitee', dateVisite: '2026-11-18', nom: 'Nom Fictif'}); delete v.constat;
+      T.constatDepuisCroquis(v, await T.vcResume(v), false); await T.DB.put('visites', v); await T.flushSaves(); });
+    const ligne = () => p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; await T.flushSaves(); await T.vcResume(v);
+      const E = T.constatEval(v, T.S.anoms.filter(a => a.visiteId === v.id)), x = E.rows.find(r => r.r.id === 'wc'); return (x ? x.conf : 'sans ligne') + ' ' + E.auto; });
+    const l0 = await ligne();
+    await reglerTablette(p, [['regles', 'eu-ep', 'reserve']]);
+    await rouvrir(p);
+    const b0 = await bouton(p), nm = await p.evaluate(() => { const a = window.__vcEd.liste().find(x => x.cle === 'eu-ep:w') || {}; return (a.num ? 'A' + a.num : '') + ' ' + a.obs; });
+    await p.click(BTN); await C.pause(p, 300); const d = await dialogue(p); await repondre(p, '1');
+    const e = await etat(p); await C.fermerCroquis(p); const l1 = await ligne();
+    R.ok(l0 === 'non non_conformes' && b0 === 'actif' && !!d && JS(d.lignes) === JS(['Change de nature : ' + nm + ', non-conformité → réserve']) && /eu-ep:w:reserve/.test(e.dossier)
+      && l1 === 'oui reserves',
+      '10 (m208) « Reprendre » vers un barème où le rejet au réseau EP est en réserve : « Change de nature : …, non-conformité → réserve » ; ligne « WC » : '
+      + '« non » puis « oui », « Conformes avec réserves » (' + JS({l0, b0, lignes: d && d.lignes, dossier: e.dossier, l1}) + ')');
+  } finally { R.ok(!A.erreurs.length, 'C : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try { await pageA(); } catch (e){ R.ok(false, 'pageA : exception : ' + (e && e.message || e)); }
   try { await pageB(); } catch (e){ R.ok(false, 'pageB : exception : ' + (e && e.message || e)); }
+  try { await pageC(); } catch (e){ R.ok(false, 'pageC : exception : ' + (e && e.message || e)); }
   R.fin();
 })();

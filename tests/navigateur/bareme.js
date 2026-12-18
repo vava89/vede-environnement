@@ -12,7 +12,9 @@
 // nouveau croquis : doc.bareme, barème complet de la tablette, gardé quand les Réglages changent ensuite ; liste rapide posée par le
 // panneau (C6) ; sauvegarde restaurée : doc.bareme gardé, retiré s'il n'est pas un objet, valeurs inconnues lues comme l'origine (C8) ;
 // « Revenir au barème d'origine » (C10). Avant m206 : exception (#nat-regles absent). Reprise : bande EP et « (ouvrage EP) » sur les lignes
-// de la liste rapide propres aux ouvrages EP (C7b ; avant : bande EU et aucune mention pour la famille « Ouvrages EP »).
+// de la liste rapide propres aux ouvrages EP (C7b ; avant : bande EU et aucune mention pour la famille « Ouvrages EP »). Depuis m208 (13.4,
+// D10 ; Q16 a) : les règles de rejet offrent « Réserve » (C7 : trois puces, réserve écrite puis retirée) ; « reserve » n'est plus une
+// valeur inconnue pour elles (C8 : « aucune » à la place).
 'use strict';
 const C = require('./commun');
 const R = C.rapport('bareme');
@@ -535,7 +537,7 @@ async function pageC(){
   try {
     await C.etudeEtDossier(p);
 
-    /* 7 : Réglages, croquis activé : replis, cadenas des règles imposées, règles de rejet à deux puces, réserves d'origine de la liste rapide */
+    /* 7 : Réglages, croquis activé : replis, cadenas des règles imposées, règles de rejet à trois puces (m208), réserves d'origine de la liste rapide */
     await reglagesBar(p);
     const r7 = await p.evaluate(() => {
       const M = document.getElementById('nat-manu'), G = document.getElementById('nat-regles'), rows = q => [...document.querySelectorAll('[data-bar^="' + q + '|"]')];
@@ -549,10 +551,10 @@ async function pageC(){
         h: Math.min(...[...document.querySelectorAll('[data-act="bar-nat"]')].map(b => Math.round(b.getBoundingClientRect().height)))};
     });
     R.ok(r7.resumes === 'Liste rapide du croquis | Règles du croquis' && r7.regles === 21 && r7.imposees === 'by-pass,dep-nv,ep-fosse-douteuse,ep-puits,eu-puits,fosse-douteuse,tampon'
-      && r7.deux === 'ep-eu,ep-fosse,eu-ep,eu-exu,eu-garg,eu-inf,eu-milieu,eu-sol,fosse' && r7.trois === 'acces,boite-col,cunette,sansboite,sanstampon'
+      && r7.deux === '' && r7.trois === 'acces,boite-col,cunette,ep-eu,ep-fosse,eu-ep,eu-exu,eu-garg,eu-inf,eu-milieu,eu-sol,fosse,sansboite,sanstampon'
       && r7.manu === '18 lignes, 18 à trois puces' && r7.reserves === 'reg|obstrué ou encombré:EP,tr|racines:EP' && r7.h >= 44,
       'C7 Réglages, croquis activé : replis « Liste rapide du croquis » (18 lignes) et « Règles du croquis » (21) ; cadenas « Règle imposée » sans puce ; règles de rejet '
-      + 'à deux puces, sans « Réserve » ; réserves d\'origine de la liste rapide ; puces de 44 px (' + JS(r7) + ')');
+      + 'à trois puces, « Réserve » comprise (m208) ; réserves d\'origine de la liste rapide ; puces de 44 px (' + JS(r7) + ')');
     /* C7b (reprise) : liste rapide, bande EP et mention « (ouvrage EP) » sur chaque ligne propre aux ouvrages EP, famille « Ouvrages EP »
        comprise ; ni l'une ni l'autre ailleurs. Avant : les deux lignes de cette famille avaient la bande EU, sans mention */
     const r7b = await p.evaluate(() => [...document.querySelectorAll('[data-bar^="manu|"]')].map(r => ({r, ep: r.classList.contains('ep'), m: /\(ouvrage EP\)/.test(r.querySelector('.bo').textContent)}))
@@ -562,15 +564,19 @@ async function pageC(){
     await barNat(p, 'regles', 'cunette', 'reserve'); await barNat(p, 'manu', OE, 'reserve'); await barNat(p, 'regles', 'eu-ep', 'arbitrer');
     const m1 = await metaBar(p), l1 = [await ligneBar(p, 'regles', 'cunette'), await ligneBar(p, 'manu', OE), await ligneBar(p, 'regles', 'eu-ep')].join(' / ');
     await barNat(p, 'regles', 'eu-ep', 'nc'); const m2 = await metaBar(p), l2 = await ligneBar(p, 'regles', 'eu-ep');
-    /* gardes du geste, appelé sans puce : règle imposée, réserve d'une règle de rejet, ligne, table ou nature inconnue : rien d'écrit */
+    /* gardes du geste, appelé sans puce : règle imposée, ligne, table ou nature inconnue : rien d'écrit */
     const m3 = await p.evaluate(async () => { const T = window.__VT;
-      for (const d of [{q: 'regles', k: 'eu-puits', v: 'reserve'}, {q: 'regles', k: 'tampon', v: 'arbitrer'}, {q: 'regles', k: 'eu-ep', v: 'reserve'}, {q: 'manu', k: 'reg|inconnue', v: 'reserve'},
+      for (const d of [{q: 'regles', k: 'eu-puits', v: 'reserve'}, {q: 'regles', k: 'tampon', v: 'arbitrer'}, {q: 'manu', k: 'reg|inconnue', v: 'reserve'},
         {q: 'biblio', k: 'cunette', v: 'nc'}, {q: 'regles', k: 'cunette', v: 'aucune'}]) await T.ACTIONS['bar-nat']({dataset: d, closest: () => null});
       const r = await T.DB.get('meta', 'anomBareme'); return r ? JSON.stringify(r.v) : 'absente'; });
-    R.ok(m1 === '{"regles":{"cunette":"reserve","eu-ep":"arbitrer"},"manu":{"' + OE + '":"reserve"}}' && l1 === 'nc reserve* arbitrer modifiée / nc reserve* arbitrer modifiée / nc arbitrer* modifiée'
-      && m2 === '{"regles":{"cunette":"reserve"},"manu":{"' + OE + '":"reserve"}}' && l2 === 'nc* arbitrer' && m3 === m2,
-      'C7 puce touchée : écart seul gardé (meta anomBareme), ligne « modifiée » ; retour à l\'origine : écart retiré ; geste sur une règle imposée, la réserve d\'une règle '
-      + 'de rejet, une ligne inconnue : rien d\'écrit (' + JS({m1, l1, m2, l2, m3}) + ')');
+    /* m208 : la réserve d'une règle de rejet s'écrit ; revenue à l'origine, elle est retirée */
+    await barNat(p, 'regles', 'eu-ep', 'reserve'); const m4 = await metaBar(p), l4 = await ligneBar(p, 'regles', 'eu-ep');
+    await barNat(p, 'regles', 'eu-ep', 'nc'); const m5 = await metaBar(p);
+    R.ok(m1 === '{"regles":{"cunette":"reserve","eu-ep":"arbitrer"},"manu":{"' + OE + '":"reserve"}}' && l1 === 'nc reserve* arbitrer modifiée / nc reserve* arbitrer modifiée / nc reserve arbitrer* modifiée'
+      && m2 === '{"regles":{"cunette":"reserve"},"manu":{"' + OE + '":"reserve"}}' && l2 === 'nc* reserve arbitrer' && m3 === m2
+      && m4 === '{"regles":{"cunette":"reserve","eu-ep":"reserve"},"manu":{"' + OE + '":"reserve"}}' && l4 === 'nc reserve* arbitrer modifiée' && m5 === m2,
+      'C7 puce touchée : écart seul gardé (meta anomBareme), ligne « modifiée » ; retour à l\'origine : écart retiré ; geste sur une règle imposée, '
+      + 'une ligne inconnue : rien d\'écrit ; réserve d\'une règle de rejet écrite, puis retirée (m208) (' + JS({m1, l1, m2, l2, m3, m4, l4, m5}) + ')');
     await p.evaluate(async () => { await window.__VT.ACTIONS['vc-actif']({checked: false}); }); await C.pause(p, 400); const rd = await replis(p);
     await p.evaluate(async () => { await window.__VT.ACTIONS['vc-actif']({checked: true}); }); await C.pause(p, 400); const ra = await replis(p);
     const rm = await p.evaluate(async () => { const T = window.__VT, M = Object.getOwnPropertyDescriptor(window, 'VCroquis');
@@ -620,7 +626,7 @@ async function pageC(){
     /* 8 : sauvegarde de l'étude restaurée (« Remplacer ») ; elle porte trois dossiers de plus, copies du premier, dont le plan a doc.bareme en
        tableau, en chaîne ou à valeurs inconnues */
     const vid = await p.evaluate(() => window.__VT.S.visites[0].id), pdf0 = await C.relevePdf(p, {plan: true}), s8 = await sigPlan(p, vid), n8 = await natDossier(p, vid);
-    const INC = {v: 1, regles: {cunette: 'peut-être', 'eu-ep': 'reserve', sansboite: 7}, manu: {[OE]: 'zz'}};
+    const INC = {v: 1, regles: {cunette: 'peut-être', 'eu-ep': 'aucune', sansboite: 7}, manu: {[OE]: 'zz'}};
     const z0 = await exporter(p), z1 = z0 ? await refaire(p, z0, [[], 'nc', INC]) : null;
     if (!R.ok(!!z1, 'C8 étude exportée, sauvegarde refaite avec trois dossiers de plus')) return;
     const ok8 = await remplacer(p, z1);

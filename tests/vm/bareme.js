@@ -16,6 +16,9 @@
 // Échouent sur b0720f2 (aucune de ces fonctions dans index.html) : tous.
 // m206 (correctif 13.3 ; D2, D3, D4, D6 à D8, scénarios 13.3 n° 1 à 5 et 9) : barème du croquis (doc.bareme), sur des croquis fictifs.
 // c1 (qui reproduit) : cunette réglée en réserve dans doc.bareme : nature réserve (nc false, natBareme), conclusion « reserves » ; avant : NC.
+// m208 (correctif 13.4, seconde moitié ; D10, scénarios 13.4 n° 3 à 6 ; Q16 a) : ligne du constat déduit d'un rejet en réserve (row.resB).
+// d1 (qui reproduit) : WC vers le réseau EP, eu-ep réglée en réserve : ligne resB, ni « non » ni « oui » ; avant : réserve lue comme l'origine,
+// ligne « non ». d2 à d4 : autres rejets, ligne qui reste « non », réserve marquée (natChoix) ou nature au dossier ; d5 : témoins sans resB.
 // usage : node tests/vm/bareme.js [-v] [--app=<dossier>]
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -166,7 +169,7 @@ function serie(arr, so, src, plus){
 const WC2 = {o: [['wc2', 'wc', 4, 5]], l: [['L2', 'tr', 'EU', '', ['wc2', 'F']]]};
 
 /* c2 (scénario 2) : sansboite réglée NC : retenue et créée au dossier (d'origine : à arbitrer, pas créée) ; eu-ep et eu-exu à arbitrer ;
-   eu-sol à arbitrer, pour l'infiltration au sol comme pour le drain ; eu-ep réglée en réserve (pas offerte aux règles de rejet) : l'origine */
+   eu-sol à arbitrer, pour l'infiltration au sol comme pour le drain ; eu-ep réglée en réserve : l'origine jusqu'à m208, qui la lit (D10) */
 (function(){
   const sb = b => avec(doc({o: [['s', 'wc', 0, 8], ['j', 'jonction', 0, 0, {}]], l: [['L1', 'tr', '', '', ['s', 'j']], ['C', 'col', 'EU', '', [[-10, 0], 'j', [10, 0]]]]}), b);
   verifie('c2 sansboite d\'origine (mode intégré)', sig(sb(), []), 'sansboite:C:EU:NC:arb:arbitrer | boite');
@@ -176,7 +179,7 @@ const WC2 = {o: [['wc2', 'wc', 4, 5]], l: [['L2', 'tr', 'EU', '', ['wc2', 'F']]]
   verifie('c2 eu-sol à arbitrer, infiltration au sol', sig(vers('wc', 'infiltration', {}, BAR({'eu-sol': 'arbitrer'}))), 'eu-sol:s:NC:arb:bar:arbitrer | arbitrer');
   verifie('c2 eu-sol à arbitrer, drain d\'infiltration', sig(avec(doc({o: [['s', 'wc', 0, 8], ['J', 'jonction', 0, 0]], l: [['L', 'tr', '', '', ['s', 'J']], ['T', 'tr', '', '', [[-5, 0], 'J', [5, 0]], 0, {drain: 'infiltration'}]]}),
     BAR({'eu-sol': 'arbitrer'}))), 'eu-sol:s:NC:arb:bar:arbitrer | arbitrer');
-  verifie('c2 eu-ep réglée en réserve, lue comme l\'origine', sig(vers('wc', 'boite', {res: 'EP'}, BAR({'eu-ep': 'reserve'}))), sig(vers('wc', 'boite', {res: 'EP'})));
+  verifie('c2 eu-ep réglée en réserve (lue depuis m208)', sig(vers('wc', 'boite', {res: 'EP'}, BAR({'eu-ep': 'reserve'}))), 'eu-ep:s:R:bar:retenue | reserves');
 })();
 
 /* c3 (scénario 3) : règles imposées forcées dans doc.bareme (descente non visitable, tampon béton en EU et en EP, puits des EP et des EU,
@@ -293,6 +296,94 @@ const natRec = r => r ? (V.ncAnomalie({reseau: r.reseau, observation: r.observat
   verifie('c6 A7 sans barème : la même, copie passée en EP', recree({nc: false}, 'EP'), 'réserve écrite EP');
   const dR = parRegard('wc', {}, 'EU'); dR.anomManu = [Object.assign({id: 'm1', objId: 'R', reseau: 'EU', obs: OBS, preco: 'Curage du regard'}, reglee)];
   verifie('c6 croquis avec la saisie réglée en réserve : anomalies et conclusion', sig(dR), 'm1:R:bar:retenue | reserves');
+})();
+
+/* ---------- m208 (13.4, D10 ; Q16 a) : ligne d'un rejet en réserve ---------- */
+/* ligne du constat déduit (état des lieux) qui compte l'objet id : sa conformité, resB et les clés resCles triées, les raccordements
+   rappelés (row.non) ; « champs resB » : resB ou resCles posés sur une ligne qui n'est pas resB. nat : nature au dossier (3e paramètre) */
+const lig = (d, id, nat) => {
+  const r = V.constatDeduit(copie(d), V.analyser(copie(d), 'edl'), nat).rows.find(x => x.objets.indexOf(id) >= 0);
+  if (!r) return 'sans ligne';
+  return JS(r.conforme) + (r.resB === true ? ' resB ' + (r.resCles || []).slice().sort().join('+') : '') + (r.resB !== true && ('resB' in r || 'resCles' in r) ? ' champs resB' : '')
+    + (r.non.length ? ' non=' + r.non.join('+') : '');
+};
+const dec = (d, o) => { d.decisions = Object.assign(d.decisions || {}, o); return d; };
+const LL = {o: [['ll', 'lavelinge', 4, 5]], l: [['L2', 'tr', 'EU', '', ['ll', 'F']]]};
+/* WC vers une fosse sûre puis la boîte EU ; WC vers un drain d'infiltration dont le dernier sommet est un rejet en milieu naturel ; WC vers
+   un puisard dont le trop-plein orienté va au milieu naturel */
+const sureF = b => avec(doc({o: [['s', 'wc', 0, 8], ['F', 'fosse', 0, 4], ['B', 'boite', 0, 0, {res: 'EU'}]], l: [['L1', 'tr', '', '', ['s', 'F']], ['L2', 'tr', '', '', ['F', 'B']]]}), b);
+const drainMil = b => avec(doc({o: [['s', 'wc', 0, 8], ['J', 'jonction', 0, 0], ['M', 'milieu', 10, 0]], l: [['L', 'tr', '', '', ['s', 'J']], ['T', 'tr', '', '', ['J', [5, 0], 'M'], 0, {drain: 'infiltration'}]]}), b);
+const puisTP = b => avec(doc({o: [['s', 'wc', 0, 8], ['P', 'puisard', 0, 0], ['M', 'milieu', 8, 0]], l: [['L', 'tr', '', '', ['s', 'P']], ['Q', 'tr', '', '', ['P', 'M'], 1]]}), b);
+const wcEP = b => vers('wc', 'boite', {res: 'EP'}, b), RES = cles => { const o = {}; cles.forEach(k => { o[k] = 'reserve'; }); return BAR(o); };
+
+/* d1 (qui reproduit ; scénario 3) : WC vers le réseau EP, eu-ep réglée en réserve : réserve du barème, conclusion « reserves » ; la ligne
+   du WC porte resB (ni « non » ni « oui »), resCles eu-ep:s, aucun raccordement rappelé. Avant : la réserve se lit comme l'origine, « non » */
+(function(){
+  verifie('d1 WC vers le réseau EP, eu-ep réglée en réserve : anomalies et conclusion', sig(wcEP(RES(['eu-ep']))), 'eu-ep:s:R:bar:retenue | reserves');
+  verifie('d1 la même : ligne du WC au constat déduit', lig(wcEP(RES(['eu-ep'])), 's'), '"" resB eu-ep:s');
+})();
+
+/* d2 (scénario 3) : les autres rejets réglés en réserve, au-delà d'un drain ou d'un trop-plein compris (S-N2) ; fosse retenue d'office par
+   fusion avec la fosse sûre d'un lave-linge (S-N1) : les deux lignes */
+(function(){
+  [['ep-eu, descente EP avant vers le réseau EU', vers('descente', 'boite', {res: 'EU'}, RES(['ep-eu'])), 's', '"" resB ep-eu:s'],
+   ['eu-exu, WC vers une destination ajoutée', vers('wc', 'exutoire', ETANG, RES(['eu-exu'])), 's', '"" resB eu-exu:s'],
+   ['fosse sûre, WC par la fosse vers le réseau EU', sureF(RES(['fosse'])), 's', '"" resB fosse:F'],
+   ['eu-sol et eu-milieu, WC vers un drain d\'infiltration, au-delà le milieu naturel', drainMil(RES(['eu-sol', 'eu-milieu'])), 's', '"" resB eu-milieu:s+eu-sol:s'],
+   ['eu-inf et eu-milieu, WC vers un puisard, trop-plein vers le milieu naturel', puisTP(RES(['eu-inf', 'eu-milieu'])), 's', '"" resB eu-inf:s+eu-milieu:s'],
+   ['fosse et eu-ep, fosse retenue d\'office par fusion : le WC', avec(serie(['EP'], 'EP', 'wc', LL), RES(['eu-ep', 'fosse'])), 'wc', '"" resB eu-ep:wc+fosse:F'],
+   ['la même : le lave-linge', avec(serie(['EP'], 'EP', 'wc', LL), RES(['eu-ep', 'fosse'])), 'll', '"" resB eu-ep:ll+fosse:F']
+  ].forEach(([n, d, id, att]) => verifie('d2 ' + n, lig(d, id), att));
+})();
+
+/* d3 (scénario 4) : la ligne reste « non » : rejet NC, écarté, à arbitrer, retouché en NC dans Contrôles, mis en réserve sans marque (avant
+   13.4) ; eu-sol en réserve et eu-milieu NC ; fosse douteuse retenue dans Contrôles avec eu-ep présumée en réserve ; fosse fusionnée NC ;
+   eu-puits forcé en réserve, ou marqué (Q15 a) ; deux WC sur la ligne, l'un en réserve, l'autre vers un puits */
+(function(){
+  const deuxWC = avec(doc({o: [['s', 'wc', 0, 8], ['X', 'boite', 0, 0, {res: 'EP'}], ['s2', 'wc', 6, 8], ['P', 'puits', 6, 0]], l: [['L', 'tr', '', '', ['s', 'X']], ['L2', 'tr', '', '', ['s2', 'P']]]}), RES(['eu-ep']));
+  [['eu-ep d\'origine (NC)', wcEP(), 's', '"non" non=Réseau EP départemental'],
+   ['eu-ep en réserve, écartée', dec(wcEP(RES(['eu-ep'])), {'eu-ep:s': {st: 'ecartee'}}), 's', '"non" non=Réseau EP départemental'],
+   ['eu-ep à arbitrer', wcEP(BAR({'eu-ep': 'arbitrer'})), 's', '"non" non=Réseau EP départemental'],
+   ['eu-ep en réserve, retouchée en NC', dec(wcEP(RES(['eu-ep'])), {'eu-ep:s': {nc: true}}), 's', '"non" non=Réseau EP départemental'],
+   ['eu-ep mise en réserve dans Contrôles avant 13.4 (sans marque)', dec(wcEP(), {'eu-ep:s': {nc: false}}), 's', '"non" non=Réseau EP départemental'],
+   ['eu-sol en réserve, eu-milieu NC', drainMil(RES(['eu-sol'])), 's', '"non" non=Drain d\'infiltration : rejet au sol (milieu naturel)+Milieu naturel'],
+   ['fosse douteuse retenue dans Contrôles, eu-ep présumée et « fosse » en réserve', dec(avec(serie(['EP'], 'EP'), RES(['eu-ep', 'fosse'])), {'fosse:F': {st: 'retenue'}}), 'wc', '"non" non=Fosse septique'],
+   ['fosse fusionnée NC, eu-ep en réserve : le WC', avec(serie(['EP'], 'EP', 'wc', LL), RES(['eu-ep'])), 'wc', '"non" non=Fosse septique'],
+   ['la même : le lave-linge', avec(serie(['EP'], 'EP', 'wc', LL), RES(['eu-ep'])), 'll', '"non" non=Fosse septique'],
+   ['WC vers un puits, eu-puits forcé en réserve', vers('wc', 'puits', {}, RES(['eu-puits'])), 's', '"non" non=Puits : rejet dans un puits'],
+   ['WC vers un puits, eu-puits mis en réserve dans Contrôles (marqué)', dec(vers('wc', 'puits', {}), {'eu-puits:s': {nc: false, natChoix: true}}), 's', '"non" non=Puits : rejet dans un puits'],
+   ['deux WC, l\'un vers le réseau EP (eu-ep en réserve), l\'autre vers un puits', deuxWC, 's', '"non" non=Puits : rejet dans un puits']
+  ].forEach(([n, d, id, att]) => verifie('d3 ' + n, lig(d, id), att));
+})();
+
+/* d4 (scénario 5, option a) : réserve marquée (natChoix : choisie à partir de 13.4) dans doc.decisions, sans barème ; nature au dossier (nat,
+   tirée des enregistrements reliés par VCroquis.natDossier) : réserve marquée, réserve du barème non retouchée (auto.nc false), réserve
+   choisie avant 13.4, NC, à arbitrer ; ep-puits marqué (la règle du puits de m150) */
+(function(){
+  const recEP = (champs, auto) => [Object.assign({id: 'r1', reseau: 'EU', observation: 'WC : rejet au réseau EP', croquis: {cle: 'eu-ep:s', objId: 's', auto: {obs: 'WC : rejet au réseau EP', reseau: 'EU', nc: auto}}}, champs)];
+  const nd = recs => typeof V.natDossier === 'function' ? V.natDossier(recs) : undefined;
+  verifie('d4 natDossier : nature au dossier par clé', JS(nd(recEP({nc: false, natChoix: true}, true))), '{"eu-ep:s":{"nc":false,"arb":false,"choix":true,"bar":false}}');
+  [['réserve marquée dans doc.decisions', lig(dec(wcEP(), {'eu-ep:s': {nc: false, natChoix: true}}), 's'), '"" resB eu-ep:s'],
+   ['réserve marquée au dossier', lig(wcEP(), 's', nd(recEP({nc: false, natChoix: true}, true))), '"" resB eu-ep:s'],
+   ['réserve du barème au dossier, non retouchée', lig(wcEP(RES(['eu-ep'])), 's', nd(recEP({nc: false}, false))), '"" resB eu-ep:s'],
+   ['réserve choisie au dossier avant 13.4 (sans marque)', lig(wcEP(), 's', nd(recEP({nc: false}, true))), '"non" non=Réseau EP départemental'],
+   ['réserve du barème retouchée en NC au dossier', lig(wcEP(RES(['eu-ep'])), 's', nd(recEP({nc: true}, false))), '"non" non=Réseau EP départemental'],
+   ['réserve du barème mise à arbitrer au dossier', lig(wcEP(RES(['eu-ep'])), 's', nd(recEP({arbitrer: true}, false))), '"non" non=Réseau EP départemental'],
+   ['descente vers un puits, ep-puits marqué en réserve', lig(dec(vers('descente', 'puits', {}), {'ep-puits:s': {nc: false, natChoix: true}}), 's'), '"" resB ep-puits:s']
+  ].forEach(([n, o, att]) => verifie('d4 ' + n, o, att));
+})();
+
+/* d5 (témoins) : sans réserve de rejet comptée, aucune ligne ne porte resB ni resCles (sorties de constatDeduit inchangées) : les croquis de
+   d1 à d4 sans barème, ou avec le barème d'origine */
+(function(){
+  const scenes = [wcEP, b => vers('descente', 'boite', {res: 'EU'}, b), b => vers('wc', 'exutoire', ETANG, b), sureF, drainMil, puisTP, b => avec(serie(['EP'], 'EP', 'wc', LL), b),
+    b => avec(serie(['EP'], 'EP'), b), b => vers('wc', 'puits', {}, b), b => vers('descente', 'puits', {}, b)];
+  const ec = [];
+  scenes.forEach((f, i) => [undefined, ORIG()].forEach(b => {
+    const d = f(b), rows = V.constatDeduit(copie(d), V.analyser(copie(d), 'edl')).rows.filter(r => 'resB' in r || 'resCles' in r);
+    if (rows.length) ec.push(i + (b ? ' (barème d\'origine)' : '') + ' : ' + rows.map(r => r.id).join(','));
+  }));
+  R.ok(!ec.length, 'd5 ' + scenes.length + ' croquis sans barème ou au barème d\'origine : aucune ligne ne porte resB ni resCles' + (ec.length ? ' (' + ec.join(' ; ') + ')' : ''));
 })();
 
 /* c7 (scénarios 1 et 9 ; D3) : sans doc.bareme, ou avec le barème d'origine complet, vide, en tableau, en chaîne, de valeurs inconnues ou à
