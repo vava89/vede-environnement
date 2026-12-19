@@ -115,7 +115,16 @@
 // n32 (reprise de m213, D5 ; dans la suite de n30) : le regard choisi, à 70 px du bord de sa fiche : « + » le garde à 70 px du bord
 //      (rendreVisible après le zoom), l'autre coordonnée écartée du centre × 1,5 ; « − » : rien ne glisse ; ramené sous la fiche, « + »
 //      garde le centre de la partie libre sans aller le chercher.
-// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n32 passent avant n10).
+// n33 (m214) : mêmes tailles, panneau ouvert, le plan tourne autour du centre de la partie libre : fiche du WC ouverte (« Voir »), « ↺ » :
+//      le WC reste au centre (à 1e-3 px) ; le regard choisi à 70 px du bord de sa fiche, que « ↺ » pousserait sous elle : ramené à 70 px
+//      du bord (D5 de m213), l'autre coordonnée tournée ; ramené sous la fiche, « Nord » ne va pas le chercher ; Réglages ouverts, « ↻ »
+//      puis « Nord en haut » : le point au centre y reste ; « ↺ » puis Annuler : la vue d'avant, Rétablir : celle d'après ; panneau
+//      fermé, « ↻ » puis Annuler : centre du canevas gardé, exactement (===), comme avant.
+// n34 (reprise de m214) : mêmes tailles, fiche du regard ouverte ; Annuler la ferme, le pas suivant rend tout de même la vue exacte de
+//      son pas (vue gardée dans l'historique) : « ↺ », Annuler, Rétablir ; « ↺ » deux fois, Annuler deux fois ; le regard poussé sous sa
+//      fiche par « ↺ » (glissé de D5), Annuler : la vue d'avant ; la vue déplacée après « ↺ », Annuler tourne autour du centre de la
+//      partie libre.
+// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n34 passent avant n10).
 // Sur a3b9c90 (avant m182) : 6/27 (seules les gardes passent : l'« aucune erreur » de n1, n3, le champ vide de n4, n5, l'« aucun
 // message » de n6 et n10) ; après m182 : 27/27.
 // Sur 52dfdf1 (avant m183) : 32/52 ; échouent n11 (4 sur 4), n12 (5 sur 5), n13 (3 sur 5 : Ajuster de nouveau ; le geste depuis le
@@ -145,6 +154,13 @@
 // le panneau refermé, rendreVisible et n31 ; après : 129/129.
 // Reprise de m213 (n32) : sur le premier jet, 133/135 ; échoue le « + » de n32 aux deux tailles (le regard choisi passe sous sa fiche :
 // x = 982,5 > 870 en 1280 × 800, y = 695 > 640 en 820 × 1180) ; après : 135/135.
+// Sur 9106af4 (avant m214) : 139/147 ; échouent quatre contrôles de n33 à chaque taille (« ↺ » fiche ouverte, le regard choisi,
+// « Nord », Réglages : le point au centre de la partie libre s'écarte de 53,5 px en 1280 × 800, de 70,5 px en 820 × 1180) ; passent
+// « ↺ » puis Annuler et le panneau fermé. n33 seul : 11/13 sans la retouche de restaurer (« ↺ » puis Annuler, aux deux tailles), 11/13
+// sans le glissé de D5 (le regard passe sous sa fiche : x = 880,7 > 870, y = 657 > 640) ; après : 147/147.
+// Reprise de m214 (n34) : n34 seul, sur le premier jet, 3/9 ; échouent à chaque taille « ↺ », Annuler, Rétablir et « ↺ » deux fois,
+// Annuler deux fois (53,5 px d'écart en 1280 × 800, 70,5 px en 820 × 1180), le glissé de D5 puis Annuler (80,7 px, 87 px) ; sur
+// 9106af4, 7/9 (la vue déplacée, aux deux tailles) ; après : 155/155.
 // Ni capture ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/cadrage.js [-v] [--app=<dossier>]
 'use strict';
@@ -1481,10 +1497,151 @@ async function sansZone(){
       + J({ok, sel, panneau: z.panneau, rect: z.rect, e: z.pt && z.pt.e, att, vue: z.vue}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
 }
+/* n33 (m214) : 1280 × 800 et 820 × 1180, panneau ouvert, « ↺ », « ↻ », « Nord » et « Nord en haut » (Réglages) tournent le plan autour
+   du centre de la partie libre : le point du plan qu'on y voit y reste (à 1e-3 px), échelle gardée (avant m214 : autour du centre du
+   canevas entier, le point s'en écartait à chaque appui). Fiche ouverte (D5 de m213) : le regard choisi, dans la partie libre à 70 px du
+   bord de sa fiche, que « ↺ » pousserait sous elle, est ramené à 70 px du bord (rendreVisible), l'autre coordonnée tournée ; ramené sous
+   la fiche, « Nord » ne va pas le chercher. « ↺ » puis Annuler, Réglages ouverts : la vue d'avant (cx, cy à 1e-9 m ; rotation et
+   échelle exactes) ; Rétablir : celle d'après « ↺ ». Panneau fermé, « ↻ » puis Annuler : centre du canevas gardé, exactement (===), comme
+   avant. tourne(q, c, d) : le point q du canevas après une rotation d de la vue (sens de Vue.ecran) autour du point c du canevas. */
+const ROT = Math.PI / 12;
+const tourne = (q, c, d) => ({x: c.x + (q.x - c.x) * Math.cos(d) - (q.y - c.y) * Math.sin(d), y: c.y + (q.x - c.x) * Math.sin(d) + (q.y - c.y) * Math.cos(d)});
+const ecranPt = (p, w) => p.evaluate(w => window.__vcEd.etat.vue.ecran(w.x, w.y), w);
+const mondePt = (p, q) => p.evaluate(q => window.__vcEd.etat.vue.monde(q.x, q.y), q);
+const proche = (a, b) => !!a && !!b && Math.abs(a.cx - b.cx) <= 1e-9 && Math.abs(a.cy - b.cy) <= 1e-9 && a.s === b.s && a.rot === b.rot;
+async function tournerZone(){
+  for (const vp of [PAYSAGE, DEBOUT]){
+    const A = await C.ouvrir({viewport: vp}), p = A.p, t = dims(vp);
+    try {
+      await C.etudeEtDossier(p, {});
+      await C.ouvrirCroquis(p, {fond: false});
+      await C.injecter(p, {el: [C.P('w1', 'wc', 30, 20, {meth: []}), C.P('r1', 'regard', 0, 0)]});
+      await C.regler(p, 0, 0, 20);
+      await clic(p, '.vc [data-p="controles"]', 400);
+      const ok = await clic(p, '.vc .vc-pcorps [data-a="voir"][data-id="w1"]', 400);
+      /* fiche du WC ouverte, le WC au centre de la partie libre (« Voir », m213) ; « ↺ » : il y reste */
+      const z0 = await vueZone(p, {pt: {x: 30, y: 20}});
+      await clic(p, '.vc [data-a="rotg"]', 300);
+      const z1 = await vueZone(p, {pt: {x: 30, y: 20}}), sel = await p.evaluate(() => window.__vcEd.etat.sel && window.__vcEd.etat.sel.id);
+      R.ok(ok && sel === 'w1' && z0.panneau === 'fiche' && auCentre(z0, 'pt') && z1.panneau === 'fiche' && !!z1.zone && !!z1.pt && pres(z1.pt.e, z1.centre, 1e-3)
+        && Math.abs(z1.vue.rot - z0.vue.rot - ROT) <= 1e-12 && z1.vue.s === z0.vue.s,
+        'n33 : ' + t + ', fiche du WC ouverte, le WC au centre de la partie libre, « ↺ » : il y reste (à 1e-3 px), plan tourné de 15°, échelle gardée ('
+        + J({e0: z0.pt && z0.pt.e, e1: z1.pt && z1.pt.e, centre: z1.centre, zone: z1.zone, rot: [z0.vue.rot, z1.vue.rot], s: [z0.vue.s, z1.vue.s]}) + ')');
+      /* D5 : le regard choisi, dans la partie libre à 70 px du bord de sa fiche, décalé le long de ce bord (90 % de la demi-longueur) du
+         côté que « ↺ » tourne vers la fiche : sans D5, il passerait sous elle ; il est ramené à 70 px du bord, l'autre coordonnée tournée */
+      await p.evaluate(() => window.__vcEd.selectionner('r1')); await C.pause(p, 200);
+      const zf = await vueZone(p, {}), c = zf.centre, bas = zf.cote === 'bas', Z = zf.zone || {x: NaN, y: NaN, w: NaN, h: NaN};
+      const q0 = bas ? {x: c.x + .45 * Z.w, y: Z.y + Z.h - 70} : {x: Z.x + Z.w - 70, y: c.y - .45 * Z.h};
+      await amenerEl(p, 'r1', q0.x, q0.y);
+      const r0 = (await C.vue(p)).rot;
+      await clic(p, '.vc [data-a="rotg"]', 300);
+      const z2 = await vueZone(p, {}), e2 = await ecranEl(p, 'r1'), libre = tourne(q0, c, ROT);
+      const sousFiche = bas ? libre.y > Z.y + Z.h : libre.x > Z.x + Z.w;
+      const att2 = bas ? {x: libre.x, y: Math.min(libre.y, Z.y + Z.h - 70)} : {x: Math.min(libre.x, Z.x + Z.w - 70), y: libre.y};
+      R.ok(z2.panneau === 'fiche' && sousFiche && pres(e2, att2, 1e-3) && Math.abs(z2.vue.rot - r0 - ROT) <= 1e-12,
+        'n33 : ' + t + ', regard choisi à 70 px du bord de sa fiche, que « ↺ » pousserait sous elle (' + J(libre) + ') : ramené à 70 px du bord, l\'autre '
+        + 'coordonnée tournée (à 1e-3 px ; D5 de m213) (' + J({q0, e2, att2, zone: zf.zone}) + ')');
+      /* le regard choisi ramené sous sa fiche : « Nord » tourne autour du centre de la partie libre, la vue ne va pas le chercher */
+      const sous = zf.rect ? {x: zf.rect.x + zf.rect.w / 2, y: zf.rect.y + zf.rect.h / 2} : {x: NaN, y: NaN};
+      await amenerEl(p, 'r1', sous.x, sous.y);
+      const v3 = await C.vue(p), w3 = await mondePt(p, c);
+      await clic(p, '.vc [data-a="nord"]', 300);
+      const z3 = await vueZone(p, {}), e3 = await ecranEl(p, 'r1'), c3 = await ecranPt(p, w3), att3 = tourne(sous, c, -v3.rot);
+      R.ok(z3.panneau === 'fiche' && z3.vue.rot === 0 && z3.vue.s === v3.s && pres(c3, c, 1e-3) && pres(e3, att3, 1e-3),
+        'n33 : ' + t + ', le regard choisi ramené sous sa fiche, « Nord » : plan droit, le centre de la partie libre reste en place, la vue ne va pas '
+        + 'chercher le regard (à 1e-3 px) (' + J({c3, e3, att3, rot: [v3.rot, z3.vue.rot]}) + ')');
+      /* Réglages ouverts : « ↻ », puis « Nord en haut » du panneau : le point au centre de la partie libre y reste, à chaque fois */
+      await clic(p, '.vc [data-p="reglages"]', 400);
+      const z4 = await vueZone(p, {}), w4 = await mondePt(p, z4.centre);
+      await clic(p, '.vc [data-a="rotd"]', 300);
+      const z5 = await vueZone(p, {}), c5 = await ecranPt(p, w4), w5 = await mondePt(p, z5.centre);
+      const okN = await clic(p, '.vc .vc-pcorps [data-a="nordHaut"]', 300);
+      const z6 = await vueZone(p, {}), c6 = await ecranPt(p, w5);
+      R.ok(okN && z4.panneau === 'reglages' && !!z4.zone && z6.panneau === 'reglages' && pres(c5, z4.centre, 1e-3) && Math.abs(z5.vue.rot + ROT) <= 1e-12
+        && pres(c6, z5.centre, 1e-3) && z6.vue.rot === 0 && z6.vue.s === z4.vue.s,
+        'n33 : ' + t + ', Réglages ouverts, « ↻ » puis « Nord en haut » du panneau : le point au centre de la partie libre y reste (à 1e-3 px), plan tourné '
+        + 'de −15° puis droit, échelle gardée (' + J({centre: z4.centre, c5, c6, zone: z4.zone, rot: [z4.vue.rot, z5.vue.rot, z6.vue.rot]}) + ')');
+      /* « ↺ » puis Annuler, Réglages ouverts : la vue d'avant ; Rétablir : celle d'après « ↺ » */
+      const v7 = await C.vue(p);
+      await clic(p, '.vc [data-a="rotg"]', 300);
+      const v8 = await C.vue(p);
+      await clic(p, '.vc .vc-barre [data-a="annuler"]', 300);
+      const v9 = await C.vue(p);
+      await clic(p, '.vc .vc-barre [data-a="refaire"]', 300);
+      const v10 = await C.vue(p), pan10 = await p.evaluate(() => window.__vcEd.etat.panneau);
+      R.ok(pan10 === 'reglages' && Math.abs(v8.rot - v7.rot - ROT) <= 1e-12 && proche(v9, v7) && proche(v10, v8),
+        'n33 : ' + t + ', Réglages ouverts, « ↺ » puis Annuler : la vue d\'avant (cx, cy à 1e-9 m ; rotation et échelle exactes) ; Rétablir : celle '
+        + 'd\'après « ↺ » (' + J({v7, v8, v9, v10}) + ')');
+      /* panneau fermé : « ↻ » garde le centre du canevas, puis Annuler rend la vue d'avant, exactement (===), comme avant m214 */
+      await clic(p, '.vc [data-p="reglages"]', 400);
+      const z11 = await vueZone(p, {}), r12 = z11.vue.rot - ROT;
+      await clic(p, '.vc [data-a="rotd"]', 300);
+      const v12 = await C.vue(p);
+      await clic(p, '.vc .vc-barre [data-a="annuler"]', 300);
+      const v13 = await C.vue(p), V = z11.vue;
+      R.ok(z11.cache && !z11.zone && v12.cx === V.cx && v12.cy === V.cy && v12.s === V.s && v12.rot === (Math.abs(r12) < 1e-9 ? 0 : r12)
+        && v13.cx === V.cx && v13.cy === V.cy && v13.s === V.s && v13.rot === V.rot,
+        'n33 : ' + t + ', panneau fermé, « ↻ » : le centre du canevas gardé, puis Annuler : la vue d\'avant, exactement (===), comme avant m214 ('
+        + J({V, v12, v13}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
+/* n34 (reprise de m214) : mêmes tailles, sans fond, un regard au centre du canevas, 20 px/m, sa fiche ouverte. Chaque pas de rotation
+   garde sa vue dans l'historique : Annuler ferme la fiche, le pas suivant rend tout de même la vue exacte (cx, cy à 1e-9 m ; rotation et
+   échelle exactes). « ↺ », Annuler, Rétablir : la vue d'après « ↺ » ; « ↺ » deux fois, Annuler deux fois : la vue d'avant, et celle
+   d'après le premier « ↺ » entre les deux (premier jet : le deuxième pas tournait autour du centre du canevas). Le regard poussé sous sa
+   fiche par « ↺ » (glissé de D5 de m213), Annuler : la vue d'avant, glissé compris. La vue déplacée après « ↺ » : Annuler tourne autour
+   du centre de la partie libre (D1 de m214), le point qu'on y voit y reste (à 1e-3 px). */
+async function tournerHistorique(){
+  for (const vp of [PAYSAGE, DEBOUT]){
+    const A = await C.ouvrir({viewport: vp}), p = A.p, t = dims(vp);
+    try {
+      await C.etudeEtDossier(p, {});
+      await C.ouvrirCroquis(p, {fond: false});
+      await C.injecter(p, {el: [C.P('r1', 'regard', 0, 0)]});
+      await C.regler(p, 0, 0, 20);
+      const choisir = async () => { await p.evaluate(() => window.__vcEd.selectionner('r1')); await C.pause(p, 200); };
+      const appui = async a => { await clic(p, (a === 'annuler' || a === 'refaire' ? '.vc .vc-barre' : '.vc') + ' [data-a="' + a + '"]', 300); return C.vue(p); };
+      const panneau = () => p.evaluate(() => window.__vcEd.etat.panneau);
+      /* « ↺ », Annuler (la fiche se ferme), Rétablir */
+      await choisir();
+      const pan0 = await panneau(), v0 = await C.vue(p), v1 = await appui('rotg'), v2 = await appui('annuler'), pan2 = await panneau(), v3 = await appui('refaire');
+      R.ok(pan0 === 'fiche' && pan2 === null && Math.abs(v1.rot - v0.rot - ROT) <= 1e-12 && proche(v2, v0) && proche(v3, v1),
+        'n34 : ' + t + ', fiche du regard ouverte, « ↺ », Annuler (la fiche se ferme) : la vue d\'avant ; Rétablir : celle d\'après « ↺ » (cx, cy à 1e-9 m ; '
+        + 'rotation et échelle exactes) (' + J({pan0, pan2, v0, v1, v2, v3}) + ')');
+      /* revenu à la vue d'avant, fiche rouverte : « ↺ » deux fois, Annuler deux fois */
+      await appui('annuler'); await choisir();
+      const v4 = await C.vue(p), v5 = await appui('rotg'), v6 = await appui('rotg'), v7 = await appui('annuler'), pan7 = await panneau(), v8 = await appui('annuler');
+      R.ok(pan7 === null && Math.abs(v6.rot - v4.rot - 2 * ROT) <= 1e-12 && proche(v7, v5) && proche(v8, v4),
+        'n34 : ' + t + ', fiche ouverte, « ↺ » deux fois, Annuler (la fiche se ferme) : la vue d\'après le premier « ↺ » ; Annuler de nouveau : la vue '
+        + 'd\'avant (cx, cy à 1e-9 m ; rotation et échelle exactes) (' + J({pan7, v4, v5, v6, v7, v8}) + ')');
+      /* le regard choisi à 70 px du bord de sa fiche, que « ↺ » pousserait sous elle (comme n33) : la vue glisse (D3) ; Annuler */
+      await choisir();
+      const zf = await vueZone(p, {}), c = zf.centre, bas = zf.cote === 'bas', Z = zf.zone || {x: NaN, y: NaN, w: NaN, h: NaN};
+      const q0 = bas ? {x: c.x + .45 * Z.w, y: Z.y + Z.h - 70} : {x: Z.x + Z.w - 70, y: c.y - .45 * Z.h};
+      await amenerEl(p, 'r1', q0.x, q0.y);
+      const v9 = await C.vue(p), w9 = await mondePt(p, c), v10 = await appui('rotg'), w10 = await mondePt(p, c), v11 = await appui('annuler');
+      R.ok(zf.panneau === 'fiche' && !!zf.zone && !pres(w10, w9, 1e-3) && proche(v11, v9),
+        'n34 : ' + t + ', le regard choisi poussé sous sa fiche par « ↺ » (la vue glisse, D5 de m213 : le point au centre de la partie libre change), Annuler : '
+        + 'la vue d\'avant, glissé compris (cx, cy à 1e-9 m ; rotation et échelle exactes) (' + J({q0, w9, w10, v9, v10, v11}) + ')');
+      /* la vue déplacée après « ↺ » : Annuler tourne autour du centre de la partie libre (D1) */
+      await choisir();
+      const v12 = await C.vue(p);
+      await appui('rotg');
+      const v13 = await C.vue(p);
+      await C.regler(p, v13.cx + 3, v13.cy - 2);
+      const z14 = await vueZone(p, {}), w14 = await mondePt(p, z14.centre), v15 = await appui('annuler'), c15 = await ecranPt(p, w14);
+      R.ok(z14.panneau === 'fiche' && !!z14.zone && pres(c15, z14.centre, 1e-3) && v15.rot === v12.rot && v15.s === v12.s,
+        'n34 : ' + t + ', fiche ouverte, la vue déplacée après « ↺ », Annuler : le point au centre de la partie libre y reste (à 1e-3 px ; D1), plan '
+        + 'rendu (' + J({centre: z14.centre, c15, rot: [v12.rot, v13.rot, v15.rot]}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
 (async () => {
   for (const f of [premiereOuverture, constatAutre, absente, sansReference, doute, cinqEndroits, fondCharge, fondChargeIntrouvable, fondRemplace, constatSigne,
     panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote, zonePaysage, zonePortrait, zoneOuverture, zonePetite,
-    repliAdresse, repliParcelleManquante, repliIntrouvableOuDouteux, repliFondCharge, repliDefait, zoomZone, voirZone, sansZone]){
+    repliAdresse, repliParcelleManquante, repliIntrouvableOuDouteux, repliFondCharge, repliDefait, zoomZone, voirZone, sansZone, tournerZone,
+    tournerHistorique]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.ok(!erreursToutes.length, 'n10 : aucune erreur dans la console, toutes sections comprises (' + erreursToutes.slice(0, 3).join(' | ') + ')');

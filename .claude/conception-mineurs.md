@@ -12,13 +12,13 @@ ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrag
 4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186) : m212 pour le disque. 5. Étiquette
 longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
 dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
-au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1). 9. « e.p.st » d'un tracé
+au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1) : écarté le 19 déc. (compressImage redessine toute photo sur un canevas, qui applique l'orientation ; seule une photo gardée brute, décodage au-delà de 12 s, reste tournée). 9. « e.p.st » d'un tracé
 sans p. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
 son réseau ; la seconde : avec avis, Q26). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
 pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
-« Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213).
+« Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5) ; Q25, nature choisie égale
@@ -26,7 +26,7 @@ au barème, non gardée (m204 lim. 12, m207 lim. 3) ; Q26, texte gris de « Rés
 qui rejoint les EU (pièce MIX, m166) ; Q28, étiquette d'une partie coupée (m190 lim. 8). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
-6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; D6
+6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; D6
 de m210 : Q22.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
@@ -181,3 +181,45 @@ Scénarios de test (navigateur ; mesures sur la vue, sans capture) :
   - Fichiers : croquis/croquis.js (« + » et « − » : le point au centre de zoneVue reste en place, par monde puis recentrerVue ; reprise (D5) : fiche ouverte, l'élément choisi qui était dans la partie libre, rendreVisible après le zoom ; centrerSur : recentrerVue(zoneVue()) ; rendreVisible : limite au bord de zoneVue qui touche le panneau, moins 70 px, l'ancienne règle sans zone) ; tests/navigateur/cadrage.js (n29 à n32, en-tête) ; tests adaptés : equipements.js e3 (« Voir » : la douche au centre de la partie libre), gestes.js c (coude amené au centre de la partie libre après le zoom, non plus avant), un commentaire d'apercu.js ; notices : LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
   - Tests : cadrage 135/135 (125/129 sur 0973d5a : n29 et « Voir » de n30, aux deux tailles ; 133/135 sur le premier jet : le « + » de n32, aux deux tailles) ; equipements 180/180 (179/180 avant l'adaptation de e3) ; gestes 123/123 (reprise : 121/122 avec le c du premier jet, le coude sorti du plan) ; souris 113/113 ; fumee 10/10 ; vm cadrage 257/257.
   - Limites [p] : D5 choisie seule (autres choix possibles : zoomer autour de l'élément choisi, ou du centre du canevas, comme avant m213) ; D5 garde l'ancre (tuyau : milieu de son plus long segment) à 70 px de la fiche, de ce seul côté : un autre point du tuyau choisi s'écarte au zoom (gestes c), un élément choisi loin de la fiche peut sortir du plan par l'autre côté (comme avant m213), et au zoom maximal « + » ne fait que le glisser hors de la bande de 70 px ; pincement non mesuré (code non touché ; molette mesurée, n29) ; « Voir » n'existe que dans le panneau : sans partie libre, témoin n31 (667 × 350) ; rendreVisible lit la zone de m185 mais rend les mêmes nombres qu'avant dans les dispositions de l'éditeur (bord du panneau − 70 px ; rien ne glisse aux bords du canevas ; cadrerReunir de m195 inchangé) ; « Voir » n'enregistre pas la vue sur-le-champ (comme avant en paysage ; en portrait, le glissé de rendreVisible l'enregistrait) : elle l'est à la modification suivante ou au retour au dossier (enregistrer) ; limites 2 à 4 de m185 inchangées (D3) ; antérieur relevé à la relecture : la rotation, panneau ouvert, tourne encore autour du centre du canevas entier (point 18 de la liste).
+
+## m214 : panneau ouvert, le plan tourne autour du centre de la partie libre (point 18)
+
+Défaut (point 18 de la liste ; antérieur, relevé à la relecture de m213) : panneau ouvert, « ↺ », « ↻ », « Nord », « Nord en haut »
+des Réglages, Annuler et Rétablir d'une rotation tournent le plan autour du point montré au centre du canevas entier, qui peut être
+caché sous le panneau : la partie libre saute (le point vu en son centre s'écarte de 53,5 px en 1280 × 800, fiche à droite, de 70,5 px
+en 820 × 1180, fiche en bas) et l'élément choisi peut passer sous sa fiche. Même mécanisme que le zoom corrigé par m213.
+
+Décisions :
+- D1. Panneau ouvert, « ↺ », « ↻ », « Nord » et « Nord en haut » (Réglages) gardent en place le point du plan montré au centre de la
+  partie libre (zoneVue de m185, comme le zoom de m213 ; tournerVue). Panneau fermé ou sans partie libre : autour du centre du
+  canevas, comme avant.
+- D2. Annuler et Rétablir (restaurer) : même pivot quand la rotation change et qu'un panneau est ouvert, pour que « ↺ » puis Annuler
+  rende la vue d'avant (centre, rotation, échelle). Rotation inchangée : la vue ne bouge pas. Reprise : Annuler ferme la fiche, le pas
+  suivant (Annuler, Rétablir) tournait autour du centre du canevas (53,5 px, 70,5 px d'écart). Chaque pas de rotation garde donc dans
+  l'historique la vue d'avant et celle d'après (« vues » de l'état, notées par « ↺ », « ↻ », « Nord », « Nord en haut », puis par
+  Annuler et Rétablir quand ils tournent le plan : rendrePas) ; la vue n'a pas bougé depuis : rendue telle quelle, quel que soit le
+  panneau ; sinon (vue déplacée, premier Annuler d'« Aligner »), pivot de D1 au moment d'Annuler. Sans rotation, historique inchangé.
+- D3. Fiche ouverte, l'élément choisi qui était dans la partie libre avant « ↺ », « ↻ » ou « Nord » n'est pas poussé sous la fiche :
+  après la rotation, la vue glisse juste assez (rendreVisible, à 70 px du bord de la fiche), comme D5 de m213 (choisiLibre, partagé
+  avec le zoom). Élément choisi sous la fiche ou hors du plan, autre panneau, rien de choisi : D1 seul. Choix fait seul [p] ; autre
+  choix possible : aucun glissé.
+- D4. Inchangés : « Aligner », replacerTraces, l'ouverture d'un croquis, le rendu PDF, le disque de rotation d'un objet (m154), la vue
+  enregistrée. croquis/croquis.js seul ; index.html inchangé.
+
+Scénarios de test (navigateur, tests/navigateur/cadrage.js n33, en 1280 × 800 et 820 × 1180 ; mesures sur la vue, sans capture) :
+- T1. Fiche du WC ouverte (« Voir »), « ↺ » : le WC reste au centre de la partie libre (à 1e-3 px) ; plan tourné de 15°, échelle
+  gardée. Avant : écart de 53,5 px, de 70,5 px.
+- T2 (D3). Regard choisi à 70 px du bord de sa fiche, que « ↺ » pousserait sous elle : ramené à 70 px du bord, l'autre coordonnée
+  tournée. Ramené sous la fiche, « Nord » : le centre de la partie libre reste en place, la vue ne va pas le chercher.
+- T3. Réglages ouverts, « ↻ » puis « Nord en haut » : le point au centre de la partie libre y reste à chaque fois.
+- T4 (D2). Réglages ouverts, « ↺ » puis Annuler : la vue d'avant ; Rétablir : celle d'après ; le panneau reste ouvert.
+- T5. Panneau fermé, « ↻ » puis Annuler : le centre du canevas gardé exactement (===), comme avant.
+- T6 (D2, reprise ; n34). Fiche du regard ouverte : « ↺ », Annuler (la fiche se ferme), Rétablir : la vue d'après « ↺ » ; « ↺ » deux
+  fois, Annuler deux fois : la vue d'après le premier « ↺ », puis celle d'avant ; regard poussé sous sa fiche par « ↺ » (glissé de D3),
+  Annuler : la vue d'avant, glissé compris ; vue déplacée après « ↺ », Annuler : le point au centre de la partie libre y reste.
+
+### Carte « Fait » de m214
+- **m214 Panneau ouvert, le plan tourne autour du centre de la partie libre (point 18)**. Fait : 19 déc., par le gabarit (test qui reproduit, correction ; reprise : vue gardée avec chaque pas de rotation) ; relecture, batterie, commit et envoi au fil principal. index.html inchangé.
+  - Fichiers : croquis/croquis.js (tournerVue : rotation changée, panneau ouvert, le point au centre de zoneVue reste en place, par monde puis recentrerVue ; « ↺ », « ↻ », « Nord », « Nord en haut » passent par elle ; choisiLibre : la condition de D5 de m213, partagée par le zoom et la rotation ; D3 : rendreVisible après « ↺ », « ↻ », « Nord » ; reprise (D2) : vueDe, memeVue, avecVues, l'état d'un pas de rotation porte « vues », [sa vue, celle de l'état suivant] ; rendrePas pour Annuler et Rétablir ; restaurer rend la vue gardée si la vue n'a pas bougé, sinon tournerVue ; sans rotation, historique inchangé) ; tests/navigateur/cadrage.js (n33, n34, en-tête) ; notices : LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : cadrage 155/155 (139/147 sur 9106af4 : quatre contrôles de n33 à chaque taille ; n33 seul, 11/13 sans la retouche de restaurer, 11/13 sans D3 ; n34 seul, 3/9 sur le premier jet : « ↺ », Annuler, Rétablir et deux « ↺ », deux Annuler, 53,5 px et 70,5 px d'écart, glissé de D3 puis Annuler, 80,7 px et 87 px ; 7/9 sur 9106af4 : la vue déplacée ; 9/9 après) ; gestes 123/123 ; equipements 180/180 ; apercu 149/149 ; souris 113/113 ; cotes 162/162 ; coupe 108/108 ; rejets 116/116 ; vm cadrage 257/257, apercu 181/181, boite 203/203.
+  - Limites [p] : D3 choisie seule (autre choix : aucun glissé) ; vue déplacée entre un pas de rotation et son Annuler ou Rétablir (glissé, zoom, « Voir », fiche ouverte qui fait glisser le plan) : pivot de D1 au moment d'Annuler, vue non exacte ; « Aligner » ne garde pas ses vues (D4) : son premier Annuler tourne par D1, les pas suivants sont exacts ; sans partie libre (témoin n31, 667 × 350), rotation non mesurée (autour du centre du canevas, comme avant) ; D3 ne regarde que l'ancre (tuyau : milieu de son plus long segment), comme D5 de m213 ; Aligner, m154, ouverture et PDF inchangés (D4) ; point 18 marqué « : m214 », comme le point 13 (« : m213 »).

@@ -5624,8 +5624,18 @@ function editeur(racine, opts){
     if (S.undo.length > 100) S.undo.shift(); S.redo = [];
     S.nInst++; noterCommun();
   }
+  /* vue gardée avec un pas de rotation (reprise de m214) : l'état de l'historique (chaîne d'etatCourant, complétée avant son accolade
+     finale) porte « vues » : [sa vue, celle de l'état qui le suivait], notées par « ↺ », « ↻ », « Nord » et « Nord en haut », puis par
+     Annuler et Rétablir quand ils tournent le plan */
+  function vueDe(){ return {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s, rot: S.vue.rot || 0}; }
+  function memeVue(a, b){ return !!a && !!b && a.cx === b.cx && a.cy === b.cy && a.s === b.s && a.rot === b.rot; }
+  function avecVues(etat, v0, v1){ return etat.slice(0, -1) + ',"vues":' + JSON.stringify([v0, v1]) + '}'; }
+  /* orientation rendue (m214) : la vue n'a pas bougé depuis ce pas de rotation : sa vue gardée, telle quelle, quel que soit le panneau
+     (Annuler ferme la fiche ; reprise) ; sinon, panneau ouvert, le plan tourne autour du centre de la partie libre (tournerVue), comme par
+     « ↺ », « ↻ » ou « Nord » */
   function restaurer(json){
-    var o = JSON.parse(json); S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0; S.vue.rot = S.doc.rot;
+    var o = JSON.parse(json), vs = o.vues; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
+    if (vs && vs[0] && vs[0].rot === S.doc.rot && memeVue(vs[1], vueDe())){ S.vue.cx = vs[0].cx; S.vue.cy = vs[0].cy; S.vue.s = vs[0].s; S.vue.rot = S.doc.rot; } else tournerVue(S.doc.rot);
     if ('echelle' in o) S.doc.echelle = o.echelle || 0;
     if ('gest' in o) S.doc.gest = o.gest || {EU: 'D', EP: 'D', UN: 'D'};
     /* positions propres de l'avant-projet (m169) */
@@ -5690,13 +5700,16 @@ function editeur(racine, opts){
      et au mode « Réunir » (m135 : rien n'y est écrit). garder (aperçu, m170) : le pas défait ou refait n'est qu'un déplacement de l'aperçu
      (sa garde d'identité) ; il ne change ni les éléments, ni leurs id, ni leurs points. L'objet choisi, le tracé en cours et les autres
      saisies restent alors tels quels, comme à la fermeture de l'aperçu : ce qu'ils retiennent vaut encore après restaurer */
+  /* pas pris sur la pile de, état courant poussé sur la pile vers ; quand le plan tourne, avec la vue d'avant et celle d'après (avecVues,
+     reprise de m214) : le pas inverse la rend telle quelle */
+  function rendrePas(de, vers){ var c = etatCourant(), v = vueDe(); restaurer(de.pop()); vers.push(memeVue(v, vueDe()) ? c : avecVues(c, v, vueDe())); }
   function annuler(garder){
     fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null;
     if (!S.undo.length) return toast('Rien à annuler');
     if (S.undo[S.undo.length - 1] === BARRIERE){ S.undo.pop(); majBarre(); return toast('Le dernier changement porte sur une anomalie du dossier : « Annuler » ne le défait pas (pour un placement : « Retirer du plan »).' + (S.undo.length ? ' Touchez de nouveau « Annuler » pour revenir sur le dessin.' : ''), 6500); }
-    S.redo.push(etatCourant()); restaurer(S.undo.pop()); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide();
+    rendrePas(S.undo, S.redo); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide();
   }
-  function refaire(garder){ fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null; if (!S.redo.length) return toast('Rien à rétablir'); S.undo.push(etatCourant()); restaurer(S.redo.pop()); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide(); }
+  function refaire(garder){ fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null; if (!S.redo.length) return toast('Rien à rétablir'); rendrePas(S.redo, S.undo); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide(); }
 
   /* --- affichage --- */
   function redim(){
@@ -8573,12 +8586,14 @@ function editeur(racine, opts){
        fiche ouverte (D5 de m213), l'élément choisi qui était dans la partie libre n'est pas poussé sous la fiche : la vue glisse juste assez
        (rendreVisible) ; sinon (choisi hors de cette partie, autre panneau, rien de choisi), rien ne glisse */
     if (a === 'zoomp' || a === 'zoomm'){
-      var zo = zoneVue(), q = zo && S.vue.monde(zo.x + zo.w / 2, zo.y + zo.h / 2), ch = zo && S.sel && S.panneau === 'fiche' ? el(S.sel.id) : null;
-      var ac = ch && (ch.k === 'ln' ? ancreDe(ch, idx(), S.an) : ch), pc = ac && S.vue.ecran(ac.x, ac.y), garder = !!pc && pc.x >= zo.x && pc.x <= zo.x + zo.w && pc.y >= zo.y && pc.y <= zo.y + zo.h;
-      S.vue.s = clamp(S.vue.s * (a === 'zoomp' ? 1.5 : 1 / 1.5), .02, 2000); if (zo){ S.vue.cx = q.x; S.vue.cy = q.y; recentrerVue(zo); if (garder) rendreVisible(ch.id); } redessiner(); enregistrerVue();
+      var zo = zoneVue(), q = zo && S.vue.monde(zo.x + zo.w / 2, zo.y + zo.h / 2), ch = choisiLibre(zo);
+      S.vue.s = clamp(S.vue.s * (a === 'zoomp' ? 1.5 : 1 / 1.5), .02, 2000); if (zo){ S.vue.cx = q.x; S.vue.cy = q.y; recentrerVue(zo); if (ch) rendreVisible(ch.id); } redessiner(); enregistrerVue();
     }
     else if (a === 'ajuster') boutonAjuster();
-    else if (a === 'rotg' || a === 'rotd' || a === 'nord'){ if (a === 'nord' && Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0, r1 = a === 'nord' ? 0 : r0 + (a === 'rotg' ? 1 : -1) * Math.PI / 12; S.doc.rot = Math.abs(r1) < 1e-9 ? 0 : r1; S.vue.rot = S.doc.rot; replacerTraces(r0); changement({garderPanneau: S.panneau !== 'reglages'}); }
+    /* plan tourné de 15° ou remis nord en haut, de même (m214) : panneau ouvert, autour du centre de la partie libre (tournerVue) ; fiche
+       ouverte, l'élément choisi qui était dans la partie libre n'est pas poussé sous la fiche (rendreVisible, D5 de m213) ; le pas garde la
+       vue d'avant et celle d'après (avecVues, reprise de m214) */
+    else if (a === 'rotg' || a === 'rotd' || a === 'nord'){ if (a === 'nord' && Math.abs(S.doc.rot || 0) < 1e-9) return; var av = etatCourant(), v0 = vueDe(), r0 = S.doc.rot || 0, r1 = a === 'nord' ? 0 : r0 + (a === 'rotg' ? 1 : -1) * Math.PI / 12, choisi = choisiLibre(zoneVue()); S.doc.rot = Math.abs(r1) < 1e-9 ? 0 : r1; tournerVue(S.doc.rot); if (choisi) rendreVisible(choisi.id); instantane(avecVues(av, v0, vueDe())); replacerTraces(r0); changement({garderPanneau: S.panneau !== 'reglages'}); }
     else if (a === 'accroches'){ if (S.accroches) fermerAccroches(); else ouvrirAccroches(); }
     else if (a === 'aides'){ S.aides.actives = S.aides.actives === false; majAides(); toast(S.aides.actives ? 'Aides au dessin activées' : 'Aides au dessin désactivées : tracé libre'); }
   });
@@ -8643,6 +8658,19 @@ function editeur(racine, opts){
   }
   /* vue recentrée sur la zone zo de zoneVue (m185) : ce que le centre du canevas montrait paraît au centre de la zone ; sans zone, rien */
   function recentrerVue(zo){ if (!zo) return; var q = recentrer(S.vue, zo); S.vue.cx = q.cx; S.vue.cy = q.cy; }
+  /* plan tourné en r : autour du centre du canevas ; panneau ouvert (m214), autour du centre de la partie libre (zoneVue), comme le zoom de
+     m213 : le point du plan qu'on y voit y reste. Rotation inchangée : la vue ne bouge pas */
+  function tournerVue(r){
+    var zo = r !== (S.vue.rot || 0) && zoneVue(), q = zo && S.vue.monde(zo.x + zo.w / 2, zo.y + zo.h / 2);
+    S.vue.rot = r; if (zo){ S.vue.cx = q.x; S.vue.cy = q.y; recentrerVue(zo); }
+  }
+  /* D5 de m213 (zoom ; m214 : rotation) : fiche ouverte, l'élément choisi dont l'ancre (tuyau : ancreDe) est dans la partie libre zo, que
+     la vue ne doit pas pousser sous la fiche ; null sinon (choisi sous la fiche ou hors du plan, autre panneau, rien de choisi, zo null) */
+  function choisiLibre(zo){
+    var ch = zo && S.sel && S.panneau === 'fiche' ? el(S.sel.id) : null;
+    var ac = ch && (ch.k === 'ln' ? ancreDe(ch, idx(), S.an) : ch), pc = ac && S.vue.ecran(ac.x, ac.y);
+    return pc && pc.x >= zo.x && pc.x <= zo.x + zo.w && pc.y >= zo.y && pc.y <= zo.y + zo.h ? ch : null;
+  }
   /* vue sur la boîte b (mètres), marge de 40 px (m185) : sans zone, S.vue.ajuster comme avant ; avec, Vue.ajuster à la taille de la zone,
      même rotation, puis recentrée sur elle */
   function ajusterBoite(b, zo){
@@ -9618,7 +9646,9 @@ function editeur(racine, opts){
     if (a === 'fondRetirer'){ demander('Retirer le fond de plan ?', '', function(){ S.fond = null; S.doc.fondId = null; oublierDossier(); if (opts.fondRetire) opts.fondRetire(S.doc); changement(); majAide(); }, {confirmer: true, ok: 'Retirer', texte: 'Le croquis reste en place ; le fond peut être rechargé.'}); return; }
     if (a === 'reseauRetirer'){ S.reseau = null; S.doc.reseauId = null; changement(); return; }
     if (a === 'aligner'){ S.aligner = []; fermerPanneau(); choisirOutil({k: 'main'}); S.aligner = []; majAide(); return; }
-    if (a === 'nordHaut'){ if (Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0; S.doc.rot = 0; S.vue.rot = 0; replacerTraces(r0); changement(); return; }
+    /* panneau Réglages ouvert : le plan tourne autour du centre de la partie libre (tournerVue, m214) ; le pas garde la vue d'avant et
+       celle d'après (avecVues) */
+    if (a === 'nordHaut'){ if (Math.abs(S.doc.rot || 0) < 1e-9) return; var av = etatCourant(), v0 = vueDe(), r0 = S.doc.rot || 0; S.doc.rot = 0; tournerVue(0); instantane(avecVues(av, v0, vueDe())); replacerTraces(r0); changement(); return; }
     /* m170 (A7, A13) : les étiquettes placées dans l'aperçu de l'avant-projet (positions propres) ne sont pas replacées ; le toast le dit.
        m181 (M5 de sa seconde relecture) : la place posée par « Espacer » de l'étiquette d'un élément « Projet » (placeEspacer) en est une */
     if (a === 'replacerTout'){ instantane(); var I = idx(); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && !(x.lab && x.lab.off)) x.lab = null; }); S.doc.el.forEach(function(x){ if (x.k !== 'tx' && x.lab === null && texteEtiquette(x, S.an)) x.lab = placerEtiquette(S.doc, S.an, x, E(), I); }); changement(); toast(S.doc.el.some(function(x){ if (!x || x.k === 'tx') return false; var v = propreAvp(S.doc, 'lab', x.id); return seulProjet(x) ? placeEspacer(v) : posOk(v); }) ? 'Étiquettes replacées ; celles réglées dans l\'aperçu de l\'avant-projet gardent leur place sur ce plan.' : 'Étiquettes replacées'); return; }

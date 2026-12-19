@@ -79,7 +79,8 @@ CROQUIS DE TERRAIN (facultatif)
   parcelle … ? », qui paraît quand la parcelle figure à plusieurs
   endroits du fond. De même, les boutons « + » et « − » zooment
   autour du centre de cette partie (l'objet choisi, fiche ouverte,
-  ne passe pas sous elle), et « Voir » y amène l'objet.
+  ne passe pas sous elle), et « Voir » y amène l'objet. Le plan
+  tourne autour du même centre (« ↺ », « ↻ », « Nord », Annuler).
   Quand la parcelle manque (pas de référence,
   référence illisible ou numéro absent du fond), le plan se centre sur
   l'adresse du dossier si le fond porte des n° de voirie (voir

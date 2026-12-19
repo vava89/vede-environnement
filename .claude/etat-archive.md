@@ -126,3 +126,4 @@
 - v1.7.5 relue le 11 déc. : un majeur, né de m186 (bulle seule d'un ouvrage retiré éloigné absente du plan d'avant-projet), et un mineur de m189 (ancre après « Rejoindre »), corrigés par m191)
 - Contenu des versions, retiré de l'état le 19 déc. : v1.7.3 (constat délesté, boîte « mêlée », WC vers un drain rouge, aperçu en lecture seule), v1.7.4 (P2 de l'aperçu, notice), v1.7.5 (11.5 a, M1, 11.4 a, P3 : m178 à m181 ; souhaits 14 : m182 à m185, 5 : m186, moteur du 6 : m187 à m189).
 - Retiré de l'état le 19 déc. : Souhait 6 : fait (conception : .claude/conception-coupe.md ; m187 à m190, m192).
+- Retiré de l'état le 19 déc. : Aperçu du plan (17 nov. ; .claude/conception-apercu.md ; question 11 du 7 déc.) : P1 à P3 (m167 à m181), 11.3 b (m197), 13 b (m198, remplace l'option a de m179).
