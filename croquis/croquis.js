@@ -4711,8 +4711,9 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
    bulles et les étiquettes placées sont lues (positions propres de l'avant-projet, m169) ; une bulle placée est ramenée à l'échelle E.
    m186 (souhait 5 de la v1.7.0) : caches, les raccords que le plan ne montre pas (raccordsCaches ; facultatif ; m188 : obstaclesPlan
    aussi). Sur l'avant-projet seulement, la bulle d'un objet que le plan ne dessine pas (« À supprimer », ou raccord caché) est une bulle
-   seule : sans place enregistrée, elle se pose sur l'emplacement de l'objet ({dx: 0, dy: 0}) et devient un obstacle ; une place
-   enregistrée, propre ou héritée, est gardée telle quelle. Sans mode et sur l'état des lieux, rien ne change */
+   seule : sans place enregistrée, elle se pose sur l'emplacement de l'objet ({dx: 0, dy: 0}) et devient un obstacle (m212 : pdfPlan
+   l'écarte du tuyau dessiné que son disque toucherait ; l'obstacle reste au centre [p]) ; une place enregistrée, propre ou héritée, est
+   gardée telle quelle. Sans mode et sur l'état des lieux, rien ne change */
 function placerBulles(doc, an, liste, E, idx, mode, caches){
   var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode, caches), res = {}, r = TAILLE_BULLE * m;
   function boite(q){ return [q.x - r, q.y - r, q.x + r, q.y + r]; }
@@ -11320,7 +11321,8 @@ function pdfPlan(doc, fond, o){
      ne comptent ni pour l'emprise ni pour l'échelle, et ne sont des obstacles ni pour les étiquettes ni pour les bulles. Sont cachés
      aussi (raccordsCaches) un raccord posé d'office qui ne relie plus deux tracés gardés (un tuyau gardé et un retiré, ou un piquage
      retiré sur le collecteur) et un raccord posé à la main dont tous les tracés sont retirés. Reste la bulle d'un ouvrage retiré, une
-     bulle seule : sa description porte R 0 et objHors, vrai quand son emplacement est hors du cadre, même pour un tracé. L'état des
+     bulle seule : sa description porte R 0 et objHors, vrai quand son emplacement est hors du cadre, même pour un tracé ; posée d'office,
+     elle se pose à côté de l'emplacement quand un tuyau dessiné toucherait son disque (m212, après placesB). L'état des
      lieux ne change pas. m198 (réponse 13 b du 8 déc.) : la bulle posée d'office d'un tronçon ou d'un collecteur dont l'ancre sort du
      cadre, mais qui s'y voit sur 2 cm au moins, se pose sur ce morceau, comme son étiquette (leLongDuMorceau), sans toucher une autre
      bulle ; sa description garde l'ancre (A) et le statut office, et porte le morceau (support) : le gel d'« Espacer » ne la fige pas,
@@ -11599,7 +11601,8 @@ function pdfPlan(doc, fond, o){
     if (!an2.num || !an2.objId || !idx[an2.objId]) return null;
     /* m186 (souhait 5 de la v1.7.0) : sur l'avant-projet, la bulle d'un objet que le plan ne dessine pas (« À supprimer », raccord caché)
        est une bulle seule : même liste, même numéro, même statut, R 0. Posée d'office, elle est centrée sur l'emplacement de l'objet,
-       sans trait ; déplacée, un trait de rappel part de l'emplacement. Sur l'état des lieux, un objet non dessiné n'a pas de bulle */
+       sans trait (m212 : à côté quand un tuyau dessiné toucherait son disque, ci-dessous) ; déplacée, un trait de rappel part de
+       l'emplacement. Sur l'état des lieux, un objet non dessiné n'a pas de bulle */
     var ob = idx[an2.objId], seule = !montrer(ob); if (seule && mode !== 'avp') return null;
     var P0 = ancreBulle(ob, idx, an), A = papier(P0.x, P0.y), d = posB[an2.cle] || bulleDefaut(ob, Ech), cx = A.x + d.dx / m, cy = A.y - d.dy / m, r = TAILLE_BULLE, R = seule ? 0 : ob.k === 'pt' ? rayonSymbole(ob.t) : 1;
     /* m198 (réponse 13 b du 8 déc.) : la bulle posée d'office (ni à la main ni par « Espacer » : bullePlan nul) d'un tronçon ou d'un
@@ -11611,6 +11614,30 @@ function pdfPlan(doc, fond, o){
     return {ob: ob, seule: seule, A: A, cx: cx, cy: cy, R: R, bP: bP, mv: mv};
   }
   var placesB = listeB.map(placeB);
+  /* m212 (D1, D2 ; limite 3 de m186) : la bulle seule posée d'office (bullePlan nul), emplacement dans le cadre, dont le disque, son trait
+     compris, toucherait le trait d'un tuyau ou d'un collecteur dessiné (gardé ou « Projet ») se pose à côté : parmi les places
+     d'« Espacer » (placesMarque : autour de l'emplacement, dans le cadre, hors de la rose et de l'échelle) où il n'en touche aucun, la plus
+     proche de l'emplacement parmi celles qui ne touchent ni étiquette, ni texte, ni symbole, ni bulle (carreBulle ; reprise de m212 [p]) ;
+     à défaut, la plus proche, puis celle qui en touche le moins ; puis la première. Son trait de rappel part de l'emplacement (R 0).
+     Sans place libre, elle reste au centre. Une seule fois, ici : l'aperçu lit sa marque ;
+     l'emprise et l'échelle gardent l'emplacement (m191). Le fond, l'escalier et les dents d'un drain ne comptent pas [p] */
+  function toucheTuyau(x, y){
+    return segsPapier().some(function(sg){ var e = idx[sg[4]];
+      return !!e && estCanalisation(e.t) && projSeg({x: x, y: y}, {x: sg[0], y: sg[1]}, {x: sg[2], y: sg[3]}).d < TAILLE_BULLE + .125 + (e.t === 'col' ? .35 : .225); });
+  }
+  placesB.forEach(function(q, k){
+    if (!q || !q.seule || q.bP || !dansRC(q.A) || !toucheTuyau(q.cx, q.cy)) return;
+    var obs = symbPapier().concat(imprimees), meil = null;
+    placesB.forEach(function(q2, j){ if (q2 && j !== k && !q2.mv) obs.push(carreBulle(q2.cx, q2.cy)); });
+    placesMarque({k: 'bulle', A: q.A, R: 0, r: TAILLE_BULLE}, q.cx, q.cy, Ech).forEach(function(p){
+      if (toucheTuyau(p.x, p.y)) return;
+      var dA = Math.hypot(p.x - q.A.x, p.y - q.A.y), bx = carreBulle(p.x, p.y), n = 0;
+      obs.forEach(function(b2){ if (bx[0] < b2[2] && bx[2] > b2[0] && bx[1] < b2[3] && bx[3] > b2[1]) n++; });
+      var vide = !n, videM = !!meil && !meil.n;
+      if (!meil || (vide && !videM) || (vide === videM && (dA < meil.d - 1e-9 || (dA <= meil.d + 1e-9 && n < meil.n)))) meil = {x: p.x, y: p.y, d: dA, n: n};
+    });
+    if (meil){ q.cx = meil.x; q.cy = meil.y; }
+  });
   placesB.forEach(function(q){ if (q && !q.mv) autresB.push(carreBulle(q.cx, q.cy)); });
   listeB.forEach(function(an2, k){
     var q = placesB[k]; if (!q) return;

@@ -7,20 +7,24 @@ formulaire ; les choix faits seul y vont ensuite (groupe « Choix faits seul »)
 ## Liste triée (19 déc.)
 
 Sans avis, par impact : 1. « SDB », « salle d'eau », pluriels (m148) : m210. 2. Flèche à l'envers sur un tuyau qui part d'un exutoire
-ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrage-v170.md:157). 3. Étiquette « Projet » de l'aperçu ou
-« Replacer toutes les étiquettes » : e.lab écrit, étiquettes de l'état des lieux déplacées (m181 lim. 2 ; conception-v173.md:460).
-4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186). 5. Étiquette
-longue « Infiltration au sol » hors du cadre du PDF (m117). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3). 7. « Rejet
+ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrage-v170.md:157) : m211. 3. Étiquette « Projet » de l'aperçu ou
+« Replacer toutes les étiquettes » : e.lab écrit, étiquettes de l'état des lieux déplacées (m181 lim. 2 ; conception-v173.md:460) : avec avis, Q23.
+4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186) : m212 pour le disque. 5. Étiquette
+longue « Infiltration au sol » hors du cadre du PDF (m117). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
 au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1). 9. « e.p.st » d'un tracé
 sans p. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
-lim. 9 et 10). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185). 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
-pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210).
+lim. 9 et 10 ; la seconde : avec avis, Q26). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185). 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
+pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue).
 
-Avec avis (formulaire) : étiquette d'une partie coupée (m190 lim. 8) ; M1 de m136 ; noms de puits (m194 lim. 1) ; choix égal à la
-valeur calculée, non gardé (m204 lim. 12, m207 lim. 3) ; croquis désactivé : EP « à arbitrer » restée « oui » (m193 lim. 5) ; égalité
-dans resLigne ; pièce MIX ne portant que des EU ; M7 ; M8 ; limites du repli de m209 (résidences, lots, tranches). Choix faits seul :
-m210 D1 (salle d'eau = salle de bain), D4, D6 (WC ou lave-linge nommé avec la pièce : uniformiser ?).
+Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
+de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5) ; Q25, nature choisie égale
+au barème, non gardée (m204 lim. 12, m207 lim. 3) ; Q26, texte gris de « Réserves » (point 12) ; Q27, tuyau de WC brun vers un drain
+qui rejoint les EU (pièce MIX, m166) ; Q28, étiquette d'une partie coupée (m190 lim. 8). Écartés : M1 de m136 (page autonome du
+croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
+lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
+6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; D6
+de m210 : Q22.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -102,3 +106,39 @@ Scénarios de test :
   - Fichiers : croquis/croquis.js (parcours : predsP, la pièce prise avec chaque prédécesseur, seulement avec traverserInf ; analyser : sensTp, marche à rebours sur rx depuis chaque exutoire que seul le trop-plein atteint, arrêtée à l'ouvrage traversé ; noterSens : sensVu, sens de l'eau de chaque source sur ses plus courts chemins vers ses cibles, même sur une partie d'entre eux, aussi celle d'un drain de collecte compté (vuSeul : sans sensSource) ; sensPiece : p.sens, sensSource, puis sensTp sauf contre sensVu (alors aucune flèche), puis la distance ; sensEau : commentaire) ; tests/vm/sens.js (7 cas « m211 T1 » à « m211 T3 », contrôle T4 du DXF ; reprise : 4 cas et un témoin) ; tests/vm/drain.js (d13 : fixe() laisse aussi de côté les pièces du chemin du trop-plein, de l'ouvrage à ce que seul le trop-plein atteint, pas le chemin ordinaire) ; tests/vm/avant-projet.js (p12 : empreinte relevée, 7350558e681887e7, inchangée par la reprise).
   - Tests : sens 23/30 sur le code d'avant (5 cas T1 et T2, 2 contrôles du DXF), 30/30 après ; reprise : sens 36/40 sur la première version (grille et WC qui ont deux cibles, eau au-delà d'un drain d'infiltration, source « multiple ») et 29/40 avant m211, 40/40 après ; drain 194/194 (sans l'exclusion de d13 : 193/194 ; elle écarte 2 pièces au lieu de 5) ; tropplein 48/48, analyse 68/68, avant-projet 105/105, aleatoire 8/8, apercu 181/181, boite 203/203, compat 280/280, dessin 229/229, equipements 300/300, coupe 140/140, coupe-rendu 66/66 ; navigateur au fil principal. Sonde de 4 500 analyses tirées (réglages des relecteurs) : 48 flèches changées depuis avant m211 (34 retournées, 6 ajoutées, 8 ôtées), aucune contre l'eau d'une source vers ses cibles ; par rapport à la première version, 9 flèches ôtées, rien d'autre ; résultats, anomalies et sensSource identiques (2 400 analyses). Au fil principal : témoin p12, ordres identiques à ceux de 430046f hors triangles (empreinte sans eux : fc5b6e192a20dbd6).
   - Limites [p] : le chemin du trop-plein = ses plus courts chemins (un détour plus long garde la flèche de la distance) ; sensSource prime ; aucune flèche entre l'ouvrage et une boîte sans collecteur, ni là où deux trop-pleins, ou le trop-plein et l'eau d'une source, vont en sens contraires ; cette eau ne compte que sur ses plus courts chemins vers ses cibles : une branche sans issue ou un détour garde la flèche du trop-plein (2 cas sur 4 500 : 4/212 L4, 2/146 L16), une source sans cible établie n'y compte pas ; l'eau d'une source qui gagne l'ouvrage au-delà d'un drain d'infiltration compte, même « multiple » : dans le cas Q3 de la relecture, Q reste aussi sans flèche (attendu : du puisard vers R1 ; le test admet les deux) ; la flèche suit aussi le trop-plein d'une source déjà « multiple » (rx gardé sans cheminTp ; graine 544, avant-projet) ; clapet (sensEau) : « bord » inchangé, sur une pièce intérieure du trop-plein il suit le nouveau sens ; témoins mis à jour : p12 (seul l'ordre « triangle » de la flèche du trop-plein d'une infiltration change, graines 31, 89, 93) et d13 ; une source qui atteint aussi directement ce qu'atteint le trop-plein (rx n'apporte aucun exutoire : pas de marche) garde la flèche de la distance, vers l'ouvrage (antérieur, relecture ; réseau ramifié, rare).
+
+## m212 : bulle seule de l'avant-projet qui cache le tuyau gardé
+
+Défaut (m186, limite 3 ; .claude/conception-v173.md:494) : sur l'avant-projet, un ouvrage retiré (« À supprimer ») qui porte une
+préconisation garde une bulle seule, posée d'office au centre de son emplacement (rayon 0 ; croquis.js vers 11601). Quand un tuyau
+gardé traverse cet emplacement (regard supprimé sur un tuyau gardé, cas courant), le disque blanc de la bulle cache le tuyau : le plan
+PDF et l'aperçu le montrent coupé. Le point 3 de la liste (étiquette « Projet ») et le point 16 (« W.C. ») attendent l'avis de
+l'utilisateur (formulaire, Q21 et Q22 pour le point 16).
+
+Décisions :
+- D1. Une bulle seule posée d'office dont le disque toucherait un tracé dessiné sur l'avant-projet (tuyau gardé ou « Projet ») est
+  posée à côté de l'emplacement, sans toucher de tracé, avec le trait de rappel déjà prévu pour une bulle déplacée (m186, limite 6) :
+  parmi les places libres, dans le cadre, la plus proche qui ne touche ni étiquette, ni texte, ni symbole, ni bulle (reprise : choix
+  fait seul [p], après la relecture, défaut 2) ; à défaut, la plus proche, puis celle qui en touche le moins ; sans place libre, au
+  centre comme avant.
+- D2. Rien ne change ailleurs : bulle placée à la main, bulle d'un objet dessiné, bulle seule qu'aucun tracé ne touche, état des lieux.
+  L'aperçu, le plan PDF, l'emprise et l'échelle automatique (m191) lisent la même place (un seul calcul, déterministe).
+- D3. croquis.js seul ; index.html inchangé. Choix fait seul [p] : la bulle décalée plutôt que le tuyau dessiné sur le disque.
+
+Scénarios de test :
+- T1. Regard « À supprimer » avec préconisation au milieu d'un tuyau gardé : le disque ne touche plus le tuyau, trait de rappel
+  jusqu'à l'emplacement ; même place dans le modèle de l'aperçu et dans les ordres du PDF ; échoue avant la correction.
+- T2. Deux tuyaux gardés en croix sur l'emplacement ; emplacement près du cadre (bulle dans le cadre) ; tuyau « Projet » qui passe.
+- T3. Témoins : bulle seule sans tracé (au centre, sans trait), bulle placée à la main, bulle d'un objet dessiné, état des lieux ;
+  empreintes de l'avant-projet (tests/vm/avant-projet.js, p12, p13) : seules changent les bulles seules touchées ; « Espacer »
+  et le compteur de chevauchements de l'aperçu cohérents.
+- T4 (reprise). Deux textes libres « Cuisine » de part et d'autre de l'emplacement, à 1/100 et à 1/200 : tout le premier anneau sans
+  tuyau (4,41 mm) touche un texte ; bulle à la place la plus proche qui ne touche rien (6,51 mm), aucun chevauchement compté par
+  l'aperçu ; échoue sur la première version de m212.
+
+### Carte « Fait » de m212
+- **m212 Bulle seule de l'avant-projet qui cache le tuyau gardé (limite 3 de m186)**. Fait : 19 déc., par le gabarit (test qui reproduit, correction, une reprise) ; relecture, batterie, commit et envoi au fil principal. index.html inchangé ; DXF et écran non touchés (ni l'un ni l'autre n'a de bulle seule).
+  - Fichiers : croquis/croquis.js (pdfPlan, passe après placesB : une bulle seule posée d'office, emplacement dans le cadre, dont le disque, traits compris, toucherait un tuyau ou un collecteur montré (segsPapier, toucheTuyau) prend, parmi les places d'« Espacer » (placesMarque) sans tuyau, la plus proche qui ne touche ni symbole, ni étiquette, ni texte, ni bulle (carreBulle), à défaut la plus proche puis celle qui en touche le moins ; trait de rappel déjà prévu (R 0) ; commentaires de placerBulles, de placeB et de l'en-tête) ; tests/vm/avant-projet.js (fauteD1, nRecD1, empreinteHors ; p8 (a), p12, p13, p14 ; en-tête) ; notices croquis/LISEZMOI.txt et tests/LISEZMOI.md.
+  - Reprise (relecture) : défaut 2, la bulle se posait sur un texte quand tout le premier anneau sans tuyau en touchait un : ordre de D1 changé [p] (d'abord la place qui ne touche rien ; T4) ; défaut 1 : notices à jour.
+  - Tests : avant-projet 124/124 (112/124 sur b62a3a0 : p8 (a), p12, p14 sauf témoins ; 122/124 sur la première version : les deux textes libres de p14) ; empreintes relevées sur b62a3a0 et retrouvées (hors bulles touchées : p12 9c29126fd9bfdeb1, p14 72a4226ebf63ac7b, deux textes 04b07e390a59beb6 (neuve) ; p13 entier 3b65d214486361ac ; état des lieux p14 87b40a2391bfac57), aucune ancienne relevée de nouveau ; apercu 181/181, aleatoire 8/8, coupe 140/140, coupe-rendu 66/66, compat 280/280, dessin 229/229, drain 194/194, escalier 75/75 ; navigateur au fil principal. Générateur (réglages de p12, graines 1 à 400, échelle automatique, 1/200, 1/500) : 70 bulles touchées, 1 touche encore une marque (11 avec la première version ; 19 au centre sur b62a3a0) ; « Espacer » puis le gel sans faute ; avant-projet espacé et gelé sur b62a3a0, relu : aucun chevauchement de plus (8 plans sur 1 200 avec la première version).
+  - Limites [p] : « tracé » = tuyau ou collecteur (ni fond, ni escalier, ni dents d'un drain ; tirets d'un « Projet » comptés pleins) ; emplacement hors du cadre : inchangé ; le premier anneau d'« Espacer » (2,4 mm) touche toujours un tuyau qui passe par l'emplacement : bulle à 4,4 mm au moins, trait de 2,3 mm ; « ne touche rien » se lit sur des carrés et des boîtes (carreBulle, boîte du texte), plus larges que les formes du compteur : sans telle place (plan encombré), la plus proche peut toucher une étiquette alors qu'une place aussi proche n'en touche aucune pour le compteur (graine 201 à 1/500) : « Espacer » y pourvoit ; l'obstacle du moteur (placerBulles) reste au centre : une bulle ordinaire posée d'office n'est évitée que si une place libre ne la touche pas ; une bulle de m198 n'est pas comptée (elle évite ensuite la place nouvelle : autresB) ; « Espacer » ignore les tracés, comme pour toute bulle ; emprise et échelle (m191) gardent l'emplacement ; l'ordre changé de D1 est à porter au formulaire (« Choix faits seul »).
