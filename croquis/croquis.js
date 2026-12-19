@@ -845,6 +845,66 @@ function centreTexteFond(t, off){
   var x = t.x + cx * Math.cos(r) - cy * Math.sin(r) + off.x, y = t.y + cx * Math.sin(r) + cy * Math.cos(r) + off.y;
   return isFinite(x) && isFinite(y) ? {x: x, y: y} : null;
 }
+/* Contours de parcelle d'un fond décalé de off (m182 ; partagés avec l'adresse, m209) : rend une fonction qui donne, pour un point, la
+   plus petite limite de parcelle fermée, d'aire non nulle, qui le contient ({P, a : son aire, b : sa boîte}), ou null ; les limites sont
+   lues une fois, au premier besoin */
+function chercheContour(fond, off){
+  var C = null;
+  return function(p){
+    if (!C){
+      C = [];
+      (lignesRef(null, fond, off, ['limite']) || []).forEach(function(l){
+        if (!l.ferme || !l.aire) return;
+        var b = [Infinity, Infinity, -Infinity, -Infinity];
+        l.P.forEach(function(q){ if (q.x < b[0]) b[0] = q.x; if (q.y < b[1]) b[1] = q.y; if (q.x > b[2]) b[2] = q.x; if (q.y > b[3]) b[3] = q.y; });
+        C.push({P: l.P, a: Math.abs(l.aire), b: b});
+      });
+    }
+    var best = null;
+    for (var i = 0; i < C.length; i++){
+      var c = C[i];
+      if (p.x < c.b[0] || p.x > c.b[2] || p.y < c.b[1] || p.y > c.b[3] || (best && c.a >= best.a)) continue;
+      if (dansPolygone(p, c.P) === true) best = c;
+    }
+    return best;
+  };
+}
+/* Endroits d'un numéro n écrit dans les textes donnés (m182 ; partagés, m209) : un par contour, puis les occurrences sans contour,
+   chacune avec le premier endroit dont la marque est à moins de 10 m, sinon un endroit nouveau ; la marque d'un endroit est le centre
+   de sa première occurrence. [{num, k : contour, cadre : sa boîte (copie) ou null, marque}] */
+function endroitsDe(textes, n, contourDe, off){
+  var avec = [], sans = [], E = [];
+  textes.forEach(function(t){
+    var c = centreTexteFond(t, off); if (!c) return;
+    var k = contourDe(c) || contourDe({x: t.x + off.x, y: t.y + off.y});
+    (k ? avec : sans).push({c: c, k: k});
+  });
+  avec.forEach(function(o){
+    for (var i = 0; i < E.length; i++) if (E[i].k === o.k) return;
+    E.push({num: n, k: o.k, cadre: o.k.b.slice(), marque: o.c});
+  });
+  sans.forEach(function(o){
+    for (var i = 0; i < E.length; i++) if (Math.hypot(E[i].marque.x - o.c.x, E[i].marque.y - o.c.y) < 10) return;
+    E.push({num: n, k: null, cadre: null, marque: o.c});
+  });
+  return E;
+}
+/* Textes des calques de noms de voie (visibles ou non) avec leur centre ({c, t}) ; voie la plus proche d'une marque, à 150 m au plus,
+   coupée à 30 caractères ('' sans voie) ; endroits triés du nord au sud, puis d'ouest en est (au mètre), dans l'ordre reçu à égalité */
+function voiesFond(T, styles, off){
+  var voies = [];
+  T.forEach(function(t){ var c = t && styles[t.c] === 'voie' ? centreTexteFond(t, off) : null; if (c) voies.push({c: c, t: t.t}); });
+  return voies;
+}
+function voieProche(voies, m){
+  var best = null, dmin = Infinity;
+  voies.forEach(function(v){ var d = Math.hypot(v.c.x - m.x, v.c.y - m.y); if (d <= 150 && d < dmin){ dmin = d; best = v; } });
+  return best ? coupe(best.t, 30) : '';
+}
+function trierEndroits(tous){
+  tous.forEach(function(e, i){ e.rang = i; });
+  return tous.sort(function(p, q){ return Math.round(-p.marque.y) - Math.round(-q.marque.y) || Math.round(p.marque.x) - Math.round(q.marque.x) || p.rang - q.rang; });
+}
 /* Repérage de la parcelle de la cible {refCad} sur un fond préparé, décalé de off (offFond ; {0, 0} s'il manque). Rien n'est modifié.
    Rend {etat: 'rien', raison: 'vide' | 'illisible' | 'sansNumeros' | 'absente', items, libelle ou ref}, {etat: 'trouve', items, libelle,
    cadre, marques, manquants} quand chaque numéro a au plus un endroit, ou {etat: 'doute', items, libelle, candidats} sinon. Les numéros
@@ -868,60 +928,15 @@ function reperer(fond, cible, off){
     var vu = {};
     (String(t.t).match(/\d+/g) || []).forEach(function(d){ d = d.replace(/^0+/, ''); if (d && a.call(occ, d) && !vu[d]){ vu[d] = 1; occ[d].push(t); } });
   });
-  /* limites de parcelle fermées, d'aire non nulle, avec leur boîte ; lues une fois, au premier besoin */
-  var C = null;
-  function contourDe(p){
-    if (!C){
-      C = [];
-      (lignesRef(null, fond, off, ['limite']) || []).forEach(function(l){
-        if (!l.ferme || !l.aire) return;
-        var b = [Infinity, Infinity, -Infinity, -Infinity];
-        l.P.forEach(function(q){ if (q.x < b[0]) b[0] = q.x; if (q.y < b[1]) b[1] = q.y; if (q.x > b[2]) b[2] = q.x; if (q.y > b[3]) b[3] = q.y; });
-        C.push({P: l.P, a: Math.abs(l.aire), b: b});
-      });
-    }
-    var best = null;
-    for (var i = 0; i < C.length; i++){
-      var c = C[i];
-      if (p.x < c.b[0] || p.x > c.b[2] || p.y < c.b[1] || p.y > c.b[3] || (best && c.a >= best.a)) continue;
-      if (dansPolygone(p, c.P) === true) best = c;
-    }
-    return best;
-  }
-  /* endroits d'un numéro : un par contour, puis les occurrences sans contour, chacune avec le premier endroit dont la marque est à moins
-     de 10 m, sinon un endroit nouveau ; la marque d'un endroit est le centre de sa première occurrence */
-  var tous = [], parNum = {};
-  nums.forEach(function(n){
-    var avec = [], sans = [], E = [];
-    occ[n].forEach(function(t){
-      var c = centreTexteFond(t, off); if (!c) return;
-      var k = contourDe(c) || contourDe({x: t.x + off.x, y: t.y + off.y});
-      (k ? avec : sans).push({c: c, k: k});
-    });
-    avec.forEach(function(o){
-      for (var i = 0; i < E.length; i++) if (E[i].k === o.k) return;
-      E.push({num: n, k: o.k, cadre: o.k.b.slice(), marque: o.c});
-    });
-    sans.forEach(function(o){
-      for (var i = 0; i < E.length; i++) if (Math.hypot(E[i].marque.x - o.c.x, E[i].marque.y - o.c.y) < 10) return;
-      E.push({num: n, k: null, cadre: null, marque: o.c});
-    });
-    parNum[n] = E; tous = tous.concat(E);
-  });
+  /* endroits de chaque numéro (contours lus une fois, au premier besoin) */
+  var contourDe = chercheContour(fond, off), tous = [], parNum = {};
+  nums.forEach(function(n){ var E = endroitsDe(occ[n], n, contourDe, off); parNum[n] = E; tous = tous.concat(E); });
   if (!tous.length) return {etat: 'rien', raison: 'absente', items: items, libelle: libelle};
   if (nums.some(function(n){ return parNum[n].length > 1; })){
     /* doute : tous les endroits, du nord au sud, puis d'ouest en est ; voie : le texte de voie le plus proche, à 150 m au plus */
-    var voies = [];
-    T.forEach(function(t){ var c = t && styles[t.c] === 'voie' ? centreTexteFond(t, off) : null; if (c) voies.push({c: c, t: t.t}); });
-    var voieDe = function(m){
-      var best = null, dmin = Infinity;
-      voies.forEach(function(v){ var d = Math.hypot(v.c.x - m.x, v.c.y - m.y); if (d <= 150 && d < dmin){ dmin = d; best = v; } });
-      return best ? coupe(best.t, 30) : '';
-    };
-    tous.forEach(function(e, i){ e.rang = i; });
-    tous.sort(function(p, q){ return Math.round(-p.marque.y) - Math.round(-q.marque.y) || Math.round(p.marque.x) - Math.round(q.marque.x) || p.rang - q.rang; });
-    return {etat: 'doute', items: items, libelle: libelle, candidats: tous.map(function(e){
-      return {num: e.num, section: sectionDe[e.num], cadre: e.cadre, x: e.marque.x, y: e.marque.y, voie: voieDe(e.marque)};
+    var voies = voiesFond(T, styles, off);
+    return {etat: 'doute', items: items, libelle: libelle, candidats: trierEndroits(tous).map(function(e){
+      return {num: e.num, section: sectionDe[e.num], cadre: e.cadre, x: e.marque.x, y: e.marque.y, voie: voieProche(voies, e.marque)};
     })};
   }
   var marques = [], b = null, manquants = [];
@@ -953,6 +968,7 @@ function parcellesTrouvees(r){
 /* Message d'un repérage : {msg, ms} ; rien pour une référence vide ou un doute (la barre « Où est … ? » parle) */
 function messageRepere(r){
   var PL = 'Fond > Chercher sur le plan', items = r && Array.isArray(r.items) ? r.items : [], plus = items.length > 1;
+  if (r && r.source === 'adresse') return messageAdresse(r, PL);
   if (!r || r.etat === 'doute') return {msg: '', ms: 0};
   if (r.etat === 'trouve'){
     var manq = Array.isArray(r.manquants) ? r.manquants : [];
@@ -1008,6 +1024,264 @@ function chercherFond(fond, q){
   });
   return out;
 }
+/* ---------- Adresse du dossier (m209, repli du souhait 14) : fonctions pures, sans DOM ----------
+   Quand la parcelle du dossier manque, le plan se cadre sur son adresse : n° de voirie et nom de la rue lus dans les textes du fond. */
+/* types de voie, abréviations comprises (développées) : un type ne compte que juste après le numéro (plus loin, c'est un mot du nom) */
+var TYPES_VOIE = {RUE: 'RUE', R: 'RUE', AVENUE: 'AVENUE', AV: 'AVENUE', AVE: 'AVENUE', BOULEVARD: 'BOULEVARD', BD: 'BOULEVARD', BLD: 'BOULEVARD',
+  BVD: 'BOULEVARD', PLACE: 'PLACE', PL: 'PLACE', ALLEE: 'ALLEE', ALL: 'ALLEE', IMPASSE: 'IMPASSE', IMP: 'IMPASSE', CHEMIN: 'CHEMIN', CH: 'CHEMIN',
+  CHE: 'CHEMIN', CHEM: 'CHEMIN', ROUTE: 'ROUTE', RTE: 'ROUTE', QUAI: 'QUAI', COURS: 'COURS', CRS: 'COURS', PASSAGE: 'PASSAGE', PASS: 'PASSAGE',
+  SQUARE: 'SQUARE', SQ: 'SQUARE', SENTIER: 'SENTIER', SENTE: 'SENTE', RUELLE: 'RUELLE', VENELLE: 'VENELLE', FAUBOURG: 'FAUBOURG', FG: 'FAUBOURG',
+  FBG: 'FAUBOURG', HAMEAU: 'HAMEAU', HAM: 'HAMEAU', LOTISSEMENT: 'LOTISSEMENT', RESIDENCE: 'RESIDENCE', RES: 'RESIDENCE', CITE: 'CITE',
+  CLOS: 'CLOS', COUR: 'COUR', PROMENADE: 'PROMENADE', ESPLANADE: 'ESPLANADE', CHAUSSEE: 'CHAUSSEE', TRAVERSE: 'TRAVERSE', MONTEE: 'MONTEE',
+  RAMPE: 'RAMPE', PARVIS: 'PARVIS', VOIE: 'VOIE', VILLA: 'VILLA', DOMAINE: 'DOMAINE'};
+/* mots hors du nom (articles) ; abréviations développées ; titres (hors de la clé s'il reste un autre mot) ; compléments (fin du nom,
+   après un mot ; ceux de COMPLEMENTS_NUM, seulement suivis d'un nombre, d'une lettre seule ou d'un « n° » : « 12 rue du Grand Pavillon »,
+   « 12 rue Fictive Pavillon 4 ») ; étages et ordinaux (« 3e étage ») ; mots qui précèdent le n° d'une route (« RN 7 », « Route
+   départementale 12 ») ou d'une parcelle (« Parcelle AB 12 ») ; indices ; signes de tranche (« 12-14 », « 12 à 14 ») */
+var ARTICLES_VOIE = {DE: 1, DU: 1, DES: 1, D: 1, LA: 1, LE: 1, LES: 1, L: 1, AU: 1, AUX: 1, A: 1, EN: 1, ET: 1};
+var ABREV_VOIE = {ST: 'SAINT', STE: 'SAINTE', STS: 'SAINTS', STES: 'SAINTES', GAL: 'GENERAL', GEN: 'GENERAL', MAL: 'MARECHAL', DR: 'DOCTEUR',
+  PDT: 'PRESIDENT', PROF: 'PROFESSEUR', CDT: 'COMMANDANT', CNE: 'CAPITAINE', COL: 'COLONEL', LT: 'LIEUTENANT', MGR: 'MONSEIGNEUR'};
+var TITRES_VOIE = {SAINT: 1, SAINTE: 1, SAINTS: 1, SAINTES: 1, GENERAL: 1, MARECHAL: 1, DOCTEUR: 1, PRESIDENT: 1, PROFESSEUR: 1, COMMANDANT: 1,
+  CAPITAINE: 1, COLONEL: 1, LIEUTENANT: 1, AMIRAL: 1, ABBE: 1, CHANOINE: 1, MONSEIGNEUR: 1, PERE: 1};
+var COMPLEMENTS_VOIE = {BATIMENT: 1, BAT: 1, APPARTEMENT: 1, APPT: 1, APT: 1, APP: 1, ETAGE: 1, ESCALIER: 1, ESC: 1, LOGEMENT: 1, LOGT: 1,
+  IMMEUBLE: 1, IMM: 1, ENTREE: 1, RESIDENCE: 1, RES: 1, CEDEX: 1, CIDEX: 1, BP: 1, CS: 1, TSA: 1, CHEZ: 1};
+var COMPLEMENTS_NUM = {BT: 1, ETG: 1, NIVEAU: 1, NIV: 1, CAGE: 1, LOG: 1, LGT: 1, ENT: 1, HALL: 1, BLOC: 1, PAVILLON: 1, PAV: 1, PORTE: 1, LOT: 1};
+var ETAGES_VOIE = {ETAGE: 1, ETG: 1, NIVEAU: 1, NIV: 1}, ORDINAUX_VOIE = {E: 1, EME: 1, IEME: 1, ER: 1, ERE: 1, ND: 1, NDE: 1};
+var ROUTES_NUM = {RN: 1, RD: 1, CD: 1, VC: 1, CR: 1, NATIONALE: 1, DEPARTEMENTALE: 1, DEPARTEMENTAL: 1, COMMUNALE: 1, COMMUNAL: 1, VICINAL: 1,
+  RURAL: 1}, CADASTRE_VOIE = {PARCELLE: 1, PARCELLES: 1, SECTION: 1, CADASTRE: 1, CAD: 1};
+var INDICES_VOIE = {BIS: 'B', TER: 'T', QUATER: 'Q'}, TRANCHE_VOIE = {'-': 1, '/': 1, '&': 1, ET: 1, A: 1, AU: 1};
+/* jetons d'une adresse ou d'un texte du fond : nombres, mots (sans accents, en majuscules ; Œ, Æ en deux lettres), virgules et signes de
+   tranche (tirets typographiques, « – » compris, ramenés à « - »), jusqu'au code postal (nombre de 5 chiffres) exclu ; d : nombre ; k : son
+   rang parmi les nombres ; g : nombre collé au mot qui le précède (« A2 », « C14 ») */
+function jetonsVoie(s){
+  var N = norm(s).toUpperCase().replace(/Œ/g, 'OE').replace(/Æ/g, 'AE').replace(/[\u2010-\u2015\u2212]/g, '-'), re = /\d+|[A-Z]+|[,\-\/&]/g, m, L = [], k = 0, fin = -1;
+  while ((m = re.exec(N))){
+    var d = /^\d/.test(m[0]), x;
+    if (d && m[0].length === 5) break;
+    x = {t: m[0], d: d, k: d ? k++ : -1};
+    if (d && L.length && /^[A-Z]/.test(L[L.length - 1].t) && fin === m.index) x.g = true;
+    L.push(x); fin = m.index + m[0].length;
+  }
+  return L;
+}
+/* indice d'un nombre (jeton suivant) : BIS, TER, QUATER (B, T, Q) ou lettre seule sauf R ; '' sinon, ou si ce jeton ouvre une tranche */
+function indiceVoie(L, j){
+  var x = L[j], o = Object.prototype.hasOwnProperty;
+  if (!x || x.d || (o.call(TRANCHE_VOIE, x.t) && L[j + 1] && L[j + 1].d)) return '';
+  return o.call(INDICES_VOIE, x.t) ? INDICES_VOIE[x.t] : /^[A-QS-Z]$/.test(x.t) ? x.t : '';
+}
+/* après le nombre du jeton i : la fin d'une tranche (ses n° : fin), l'indice, des virgules ou tirets ; {j : le jeton suivant, indice,
+   fin, type : ce jeton est un type de voie} */
+function suiteVoie(L, i){
+  var j = i + 1, ind, fin = [], o = Object.prototype.hasOwnProperty;
+  while (L[j] && L[j + 1] && o.call(TRANCHE_VOIE, L[j].t) && L[j + 1].d){ fin.push(L[j + 1].t.replace(/^0+/, '')); j += 2; }
+  ind = indiceVoie(L, j); if (ind) j++;
+  while (L[j] && (L[j].t === ',' || L[j].t === '-')) j++;
+  return {j: j, indice: ind, fin: fin, type: !!L[j] && !L[j].d && o.call(TYPES_VOIE, L[j].t)};
+}
+/* nom d'une voie lu depuis le jeton j : type (s'il est au jeton j), puis mots jusqu'à une virgule, un complément ou, dans l'adresse du
+   dossier (adr), un n° suivi d'un type (« Les Pins 12 rue … ») qui suit un mot ; sans articles, nombres ni lettres seules, abréviations
+   développées. Clé : le mot le plus long (le premier à égalité), hors titres s'il en reste un autre, pris jusqu'au premier mot de
+   COMPLEMENTS_NUM qui suit un mot, compris (« 12 rue Neuve Lot Les Acacias » : NEUVE ; « 12 rue du Grand Pavillon » : PAVILLON) ; les
+   textes de voie du plan se lisent en entier (« RD 12 ROUTE DE FICTIF »). {type, mots, cle} */
+function nomVoie(L, j, adr){
+  var type = '', mots = [], cle = '', kc = 0, o = Object.prototype.hasOwnProperty;
+  if (L[j] && !L[j].d && o.call(TYPES_VOIE, L[j].t)){ type = TYPES_VOIE[L[j].t]; j++; }
+  for (; j < L.length; j++){
+    var x = L[j].t, s = L[j + 1];
+    if (mots.length && (x === ',' || o.call(COMPLEMENTS_VOIE, x) || (o.call(COMPLEMENTS_NUM, x) && s && (s.d || /^([A-Z]|NO|NUM|NUMERO)$/.test(s.t)))
+      || (adr && L[j].d && suiteVoie(L, j).type))) break;
+    if (L[j].d || x.length < 2 || o.call(ARTICLES_VOIE, x)) continue;
+    if (!kc && mots.length && o.call(COMPLEMENTS_NUM, x)) kc = mots.length + 1;
+    mots.push(o.call(ABREV_VOIE, x) ? ABREV_VOIE[x] : x);
+  }
+  var pris = kc ? mots.slice(0, kc) : mots, hors = pris.filter(function(w){ return !o.call(TITRES_VOIE, w); });
+  (hors.length ? hors : pris).forEach(function(w){ if (w.length > cle.length) cle = w; });
+  return {type: type, mots: mots, cle: cle};
+}
+/* Lecture de l'adresse du dossier (R3 de la conception) : {num, indice, type, mots, cle, libelle}, ou null sans numéro (valeur vide, ni
+   texte ni nombre). Numéro : le premier nombre de 1 à 4 chiffres (ni 0, ni la fin d'une tranche, ni celui d'un complément, d'une route
+   ou d'un étage, ni un nombre du nom de la voie : « rue du 8 Mai 1945 ») suivi, après sa tranche et son indice, d'un type de voie,
+   sinon d'un nom (un mot, pas un autre nombre : « Maison 3 12 Grande Rue », le 12), sinon le premier ; libellé : l'adresse depuis ce
+   numéro, sans code postal, coupée à 40 caractères. Exemples : « 12 rue Fictive », « 12B r. Fictive », « Bâtiment B, 12-14 av. du Gal
+   Fictif 99000 Ville-Exemple » (12, AVENUE, GENERAL FICTIF, clé FICTIF), « Appt 3 - 12 rue Fictive », « Bât. A2 - 12 rue Fictive »,
+   « 3e étage 12 rue Fictive », « Appt 3 étage 2 12 Grande Rue », « RN 7, 26 Grande Rue » (26). Lecture douteuse (reprises du 18 déc.) : doute: true, autres (les autres n°) et
+   indices (celui de chaque n°) ; le repérage propose les endroits de chacun, jamais « trouvé ». Elle vient d'une tranche qui ne suit ni
+   le début, ni une virgule, ni un « n° » placé ainsi (« Machin 2 - 12 », « Appt 3-4 - 12 », « Résidence Les Pins 12-14 » : le n° d'un
+   complément suivi de l'adresse, peut-être ; l'indice lu après la tranche va à son dernier n°), ou de plusieurs n° suivis d'un type
+   (« Maison 3 Résidence Les Pins 12 rue Fictive ») ou, sans type, d'un nom (« Maison 3 Les Pins 12 Grande Rue ») : alors ni type, ni
+   mots, ni clé ; il faut deux n° différents au moins. */
+function lireAdresse(s){
+  if (typeof s === 'number') s = String(s);
+  if (typeof s !== 'string') return null;
+  /* au-delà de 300 caractères, ce n'est plus une adresse : lue sur ses 300 premiers, la lecture reste rapide */
+  if (s.length > 300) s = s.slice(0, 300);
+  var L = jetonsVoie(s), o = Object.prototype.hasOwnProperty, nm = /^(N|NO|NUM|NUMERO)$/, cands = [], i;
+  /* le jeton i est un mot (pas un nombre) de la table T */
+  function mot(i, T){ return i >= 0 && !!L[i] && !L[i].d && o.call(T, L[i].t); }
+  /* le type de voie qui suit le nombre du jeton i (après sa tranche et son indice) le suit sans virgule ni tiret (« 12 rue », « 12-14 bis
+     rue » ; pas « 12, rue ») */
+  function typeColle(i){ var b = suiteVoie(L, i); return b.type && !/^[,\-]$/.test(L[b.j - 1].t); }
+  /* le nombre du jeton i est celui d'un complément (« Appt 3 », « Bât. n° 2 »), d'une route (« RN 7 », « Route départementale 12 »), d'une
+     parcelle (« Parcelle AB 12 », « Section AB n° 12 ») ou un identifiant collé à une lettre (« A2 », « C14 » ; un n° de voirie porte son
+     indice après lui) : ni le numéro, ni le début d'une tranche (« Appt 3 - 12 » : le 12 n'en est pas la fin) ; un étage qui a déjà son
+     n° (« 3e étage 12 », mais pas « Appt 3 étage 2 12 », où le 3 est celui de l'appartement) ne prend pas le nombre qui le suit ; après un
+     complément qui est aussi un type (« Résidence »), un nombre suivi aussitôt d'un type peut être le n° de voirie (« Résidence 12 rue
+     Fictive » : le 12 ; « Maison 3 Résidence 12 rue Fictive » : deux n° suivis d'un type, doute) */
+  function compl(i){
+    var j = i - 1, k;
+    if (L[i].g && j >= 0 && !nm.test(L[j].t)) return true;
+    if (j > 0 && nm.test(L[j].t)) j--;
+    if (mot(j, ROUTES_NUM) || mot(j, CADASTRE_VOIE) || (/^[A-Z]{1,2}$/.test(L[j] ? L[j].t : '') && mot(j - 1, CADASTRE_VOIE))) return true;
+    if (!mot(j, COMPLEMENTS_VOIE) && !mot(j, COMPLEMENTS_NUM)) return false;
+    if (mot(j, TYPES_VOIE) && typeColle(i)) return false;
+    if (!mot(j, ETAGES_VOIE)) return true;
+    k = mot(j - 1, ORDINAUX_VOIE) ? j - 2 : j - 1;
+    return !(k >= 0 && L[k].d && (k < j - 1 || !compl(k)));
+  }
+  /* n° d'un étage : suivi d'un mot d'étage, un ordinal entre eux ou non (« 3e étage », « 1er niveau », « 3 étage ») */
+  function etage(i){ return mot(i + 1, ETAGES_VOIE) || (mot(i + 1, ORDINAUX_VOIE) && mot(i + 2, ETAGES_VOIE)); }
+  /* nombre du nom de la voie (« rue du 8 Mai 1945 ») : après un type, sans virgule ni complément entre eux, et non suivi aussitôt d'un
+     type (« rue du 8 Mai 1945, Résidence Les Pins » : 1945 en est) */
+  function dansNom(i){
+    if (typeColle(i)) return false;
+    for (var j = i - 1; j >= 0; j--){
+      if (L[j].t === ',') return false;
+      if (mot(j, TYPES_VOIE)) return true;
+      if (mot(j, COMPLEMENTS_VOIE) || mot(j, COMPLEMENTS_NUM)) return false;
+    }
+    return false;
+  }
+  /* début de tranche sûr : en tête, après une virgule, ou après un « n° » lui-même placé ainsi (« N° 12-14 », « Bât. A, n° 12-14 ») */
+  function net(i){ var p = L[i - 1]; return !p || p.t === ',' || (nm.test(p.t) && net(i - 1)); }
+  for (i = 0; i < L.length; i++)
+    if (L[i].d && L[i].t.length <= 4 && !/^0+$/.test(L[i].t) && !compl(i) && !etage(i) && !dansNom(i)
+      && !(i >= 2 && o.call(TRANCHE_VOIE, L[i - 1].t) && L[i - 2].d && !compl(i - 2))) cands.push(i);
+  if (!cands.length) return null;
+  /* n° retenus : ceux suivis d'un type de voie, sinon ceux suivis d'un nom (un mot, pas un autre nombre) */
+  var typ = cands.filter(function(i){ return suiteVoie(L, i).type; });
+  if (!typ.length) typ = cands.filter(function(i){ var b = suiteVoie(L, i); return !!L[b.j] && !L[b.j].d; });
+  var ch = typ.length ? typ[0] : cands[0], a = suiteVoie(L, ch);
+  /* libellé : depuis le k-ième nombre du texte jusqu'au code postal */
+  var nom = nomVoie(L, a.j, true), k = L[ch].k, re = /\d+/g, m, n = 0, deb = 0, fin = s.length;
+  while ((m = re.exec(s))){ if (m[0].length === 5){ fin = m.index; break; } if (n++ === k) deb = m.index; }
+  /* l'indice lu après une tranche va à son dernier n° (« 12-14 bis » : le 12, sans indice) */
+  var res = {num: L[ch].t.replace(/^0+/, ''), indice: a.fin.length ? '' : a.indice, type: nom.type, mots: nom.mots, cle: nom.cle,
+    libelle: coupe(s.slice(deb, fin).replace(/[\s,;\-\u2010-\u2015\u2212]+$/, ''), 40)};
+  /* lecture douteuse : les n° de chaque lecture, chacun avec son indice (celui lu après une tranche va à son dernier n°) */
+  var deux = typ.length > 1, alt = [];
+  if (deux || (a.fin.length && !net(ch)))
+    (deux ? typ : [ch]).forEach(function(i){
+      var b = suiteVoie(L, i), N = [L[i].t.replace(/^0+/, '')].concat(b.fin);
+      N.forEach(function(x, q){ if (x && !alt.some(function(y){ return y.num === x; })) alt.push({num: x, indice: q === N.length - 1 ? b.indice : ''}); });
+    });
+  if (alt.length > 1){
+    res.indice = alt[0].indice; res.doute = true; res.autres = []; res.indices = {};
+    alt.forEach(function(x, q){ if (q) res.autres.push(x.num); res.indices[x.num] = x.indice; });
+    if (deux){ res.type = ''; res.mots = []; res.cle = ''; }
+  }
+  return res;
+}
+/* numéros d'un texte de n° de voirie, chacun avec son indice : « 12 » ; « 12B », « 12 bis » (12, B) ; « 12-14 » (12 et 14) */
+function numerosVoirie(s){
+  var L = jetonsVoie(s), out = [];
+  L.forEach(function(x, i){ var n = x.d ? x.t.replace(/^0+/, '') : ''; if (n && n.length <= 4) out.push({num: n, indice: indiceVoie(L, i + 1)}); });
+  return out;
+}
+/* deux mots s'accordent : égaux, ou l'un est le début de l'autre sur 4 lettres au moins (« EXEMPL », « EXEMPLAIRES ») */
+function accordVoie(a, b){ return a === b || Math.min(a.length, b.length) >= 4 && (a.indexOf(b) === 0 || b.indexOf(a) === 0); }
+/* Repérage de l'adresse du dossier (m209) sur un fond préparé, décalé de off. Rien n'est modifié. De la forme de reperer, items vides,
+   plus source 'adresse', num, indice et libelle : {etat: 'rien', raison: 'vide' (pas de numéro) | 'sansNumeros' (aucun texte de n° de
+   voirie) | 'absente'}, {etat: 'trouve', raison: '', cadre, marques, manquants: []} ou {etat: 'doute', raison: '', candidats}. Le numéro
+   se lit dans les textes de n° de voirie (avec l'indice du dossier s'il y en a un, sinon sans) ; ses endroits, comme ceux d'une parcelle.
+   La rue les départage (R5) : V+, les voies qui portent la clé, au meilleur score (mots du dossier accordés, + 1 si même type) ; V-, les
+   autres voies à mots ; un endroit est retenu s'il est à moins de 1,5 fois plus loin de V+ que de V- ; un seul retenu, ou le plus proche
+   de V+ si le suivant en est au-delà de 2 × sa distance + 20 m : trouvé ; sinon doute (les retenus, ou tous si aucun ne l'est). Dossier
+   sans nom, plan sans voie à mots ou aucune voie qui porte la clé : doute, même pour un seul endroit. */
+function repererAdresse(fond, adresse, off){
+  if (!estPt(off)) off = {x: 0, y: 0};
+  var A = lireAdresse(adresse);
+  if (!A) return {etat: 'rien', source: 'adresse', raison: 'vide', items: []};
+  var base = function(etat, raison){ return {etat: etat, source: 'adresse', raison: raison, items: [], libelle: A.libelle, num: A.num, indice: A.indice}; };
+  var T = fond && Array.isArray(fond.T) ? fond.T : [], styles = stylesFond(fond);
+  var nv = T.filter(function(t){ return !!t && styles[t.c] === 'numvoie'; });
+  if (!nv.length) return base('rien', 'sansNumeros');
+  var lu = nv.map(function(t){ return numerosVoirie(t.t); }), porte = function(n, ind){ return nv.filter(function(t, i){ return lu[i].some(function(x){ return x.num === n && x.indice === ind; }); }); };
+  /* lecture douteuse : aussi les endroits des autres n°, chacun avec son indice, sauf sur un contour déjà vu ou, sans contour, au même
+     centre (même texte « 12-14 ») ; chaque endroit garde son n° */
+  var E = [], contours = chercheContour(fond, off);
+  [A.num].concat(A.doute && Array.isArray(A.autres) ? A.autres : []).forEach(function(n, q){
+    var ind = A.doute && A.indices ? A.indices[n] || '' : q ? '' : A.indice, occ = ind ? porte(n, ind) : [];
+    if (!occ.length) occ = porte(n, '');
+    endroitsDe(occ, n, contours, off).forEach(function(e){
+      if (q && E.some(function(f){ return e.k ? f.k === e.k : !f.k && f.marque.x === e.marque.x && f.marque.y === e.marque.y; })) return;
+      e.num = n; E.push(e);
+    });
+  });
+  if (!E.length) return base('rien', 'absente');
+  var voies = voiesFond(T, styles, off), choisi = null, retenus = E, vp = [], vm = [], best = 0;
+  if (A.mots.length){
+    voies.forEach(function(v){
+      var w = nomVoie(jetonsVoie(v.t), 0); if (!w.mots.length) return;
+      var cle = w.mots.some(function(x){ return accordVoie(x, A.cle); });
+      var sc = A.mots.filter(function(x){ return w.mots.some(function(y){ return accordVoie(x, y); }); }).length + (A.type && A.type === w.type ? 1 : 0);
+      vm.push({c: v.c, sc: cle ? sc : 0}); if (cle && sc > best) best = sc;
+    });
+    vp = vm.filter(function(v){ return best && v.sc === best; }); vm = vm.filter(function(v){ return vp.indexOf(v) < 0; });
+  }
+  if (vp.length){
+    var dist = function(e, V){ var d = Infinity; V.forEach(function(v){ d = Math.min(d, Math.hypot(v.c.x - e.marque.x, v.c.y - e.marque.y)); }); return d; };
+    var R = [];
+    E.forEach(function(e, i){ var dp = dist(e, vp); if (dp <= 1.5 * dist(e, vm)) R.push({e: e, d: dp, i: i}); });
+    R.sort(function(p, q){ return p.d - q.d || p.i - q.i; });
+    if (!A.doute && (R.length === 1 || (R.length > 1 && R[1].d > 2 * R[0].d + 20))) choisi = R[0].e;
+    else if (R.length) retenus = E.filter(function(e){ return R.some(function(q){ return q.e === e; }); });
+  }
+  if (choisi){
+    var r = base('trouve', '');
+    r.cadre = choisi.cadre ? choisi.cadre.slice() : null; r.marques = [{x: choisi.marque.x, y: choisi.marque.y}]; r.manquants = [];
+    return r;
+  }
+  var d = base('doute', '');
+  if (A.doute) d.douteuse = true;
+  d.candidats = trierEndroits(retenus.slice()).map(function(e){ return {num: e.num || A.num, section: '', cadre: e.cadre, x: e.marque.x, y: e.marque.y, voie: voieProche(voies, e.marque)}; });
+  return d;
+}
+/* repli sur l'adresse possible (R2) : une cible, un numéro dans l'adresse, un texte de n° de voirie au moins sur le fond (visible ou non) */
+function repliPossible(fond, cible, adresse){
+  if (!cible || typeof cible !== 'object' || !lireAdresse(adresse)) return false;
+  var T = fond && Array.isArray(fond.T) ? fond.T : [], st = stylesFond(fond);
+  return T.some(function(t){ return !!t && st[t.c] === 'numvoie'; });
+}
+/* Repérage du dossier (m209) : celui de la parcelle (reperer, tel quel), sauf s'il ne trouve rien et que le repli est possible : alors
+   celui de l'adresse quand il trouve, doute, ou ne trouve rien sans référence, la parcelle jointe (parcelle : le résultat de reperer,
+   sa raison comprise). Rien n'est modifié. */
+function repererDossier(fond, cible, adresse, off){
+  var p = reperer(fond, cible, off);
+  if (p.etat !== 'rien' || !repliPossible(fond, cible, adresse)) return p;
+  var a = repererAdresse(fond, adresse, off);
+  if (a.etat === 'rien' && p.raison !== 'vide') return p;
+  a.parcelle = p;
+  return a;
+}
+/* message d'un repérage par l'adresse (R6) : trouvé, « Plan centré sur le 12 rue Fictive » (4 s), suivi au besoin de ce qui manque à la
+   parcelle (6 s) ; doute, rien au-delà de 4 endroits (la barre parle), sinon le message de la parcelle ; introuvable, « 99 rue Fictive
+   introuvable sur ce plan : Fond > Chercher sur le plan » (6 s) */
+function messageAdresse(r, PL){
+  var p = r.parcelle && typeof r.parcelle === 'object' ? r.parcelle : null, pi = p && Array.isArray(p.items) ? p.items : [], pl = pi.length > 1, suite = '';
+  if (r.etat === 'trouve'){
+    if (p && p.raison === 'absente') suite = (pl ? 'parcelles ' : 'parcelle ') + listeRefCad(pi) + (pl ? ' introuvables' : ' introuvable') + ' sur ce plan';
+    else if (p && p.raison === 'illisible') suite = 'référence cadastrale « ' + p.ref + ' » non reconnue';
+    else if (p && p.raison === 'sansNumeros') suite = 'aucun n° de parcelle reconnu sur ce plan';
+    return suite ? {msg: 'Plan centré sur le ' + r.libelle + ' ; ' + suite, ms: 6000} : {msg: 'Plan centré sur le ' + r.libelle, ms: 4000};
+  }
+  if (r.etat === 'doute') return p && !(Array.isArray(r.candidats) && r.candidats.length > 4) ? messageRepere(p) : {msg: '', ms: 0};
+  if (r.raison === 'absente') return {msg: r.libelle + ' introuvable sur ce plan : ' + PL, ms: 6000};
+  return {msg: '', ms: 0};
+}
+VC.lireAdresse = lireAdresse;
+VC.repererAdresse = repererAdresse;
+VC.repererDossier = repererDossier;
 VC.lireRefCad = lireRefCad;
 VC.reperer = reperer;
 VC.vueRepere = vueRepere;
@@ -8231,15 +8505,18 @@ function editeur(racine, opts){
   /* Barre « Où est la parcelle … ? » (m182) : la parcelle du dossier figure à plusieurs endroits du fond. Jusqu'à 4 endroits, une pastille
      par endroit (du nord au sud), qui y cadre le plan, puis « Tout le plan » et « Fermer » ; au-delà, « Fond > Chercher sur le plan ». */
   function aideOuEst(){
-    var r = S.ouEst.r, C = r.candidats, nums = [];
+    /* m209 : adresse du dossier (source 'adresse') : « Où est le 12 rue Fictive ? », « Le 12 rue Fictive figure à N endroits… » ; « n° 12 »
+       sur chaque pastille quand les n° diffèrent ou que la lecture est douteuse (on ne sait pas lequel est sur le plan) */
+    var r = S.ouEst.r, C = r.candidats, nums = [], adr = r.source === 'adresse';
     r.items.forEach(function(i){ if (nums.indexOf(i.num) < 0) nums.push(i.num); });
-    var plusieurs = nums.length > 1, lib = listeRefCad(plusieurs ? r.items : [r.items[0]]);
+    var plusieurs = nums.length > 1, lib = adr ? r.libelle : listeRefCad(plusieurs ? r.items : [r.items[0]]), nC = [];
+    if (adr) C.forEach(function(c){ if (nC.indexOf(c.num) < 0) nC.push(c.num); });
     var fermer = '<button type="button" class="vc-b vc-bt" data-a="ouEstFermer">' + ico('fermer', 18) + 'Fermer</button>';
-    if (C.length > 4) return '<span>' + esc((plusieurs ? 'Les parcelles ' + lib + ' figurent' : 'La parcelle ' + lib + ' figure') + ' à ' + C.length + ' endroits du plan : Fond > Chercher sur le plan') + '</span>' + fermer;
-    return '<span><strong>' + esc(plusieurs ? 'Où sont les parcelles ' + lib + ' ?' : 'Où est la parcelle ' + lib + ' ?') + '</strong></span>'
+    if (C.length > 4) return '<span>' + esc((adr ? 'Le ' + lib + ' figure' : plusieurs ? 'Les parcelles ' + lib + ' figurent' : 'La parcelle ' + lib + ' figure') + ' à ' + C.length + ' endroits du plan : Fond > Chercher sur le plan') + '</span>' + fermer;
+    return '<span><strong>' + esc(adr ? 'Où est le ' + lib + ' ?' : plusieurs ? 'Où sont les parcelles ' + lib + ' ?' : 'Où est la parcelle ' + lib + ' ?') + '</strong></span>'
       + C.map(function(c, i){
         return '<button type="button" class="vc-b vc-bt" data-a="ouEst" data-i="' + i + '" aria-pressed="' + (S.ouEst.choisi === i ? 'true' : 'false') + '">'
-          + esc((i + 1) + (plusieurs ? ' · ' + listeRefCad([c]) : '') + (c.voie ? ' · près de ' + c.voie : '')) + '</button>';
+          + esc((i + 1) + (plusieurs ? ' · ' + listeRefCad([c]) : nC.length > 1 || r.douteuse ? ' · n° ' + c.num : '') + (c.voie ? ' · près de ' + c.voie : '')) + '</button>';
       }).join('')
       + '<button type="button" class="vc-b vc-bt" data-a="ouEstTout">' + ico('ajuster', 18) + 'Tout le plan</button>' + fermer;
   }
@@ -8352,15 +8629,22 @@ function editeur(racine, opts){
   /* Parcelle du dossier (m182) : plan cadré sur elle si elle est trouvée sur le fond (vue notée dans S.vueDossier, m183) ; sinon, sur un
      croquis vide, la vue d'Ajuster ; sur un croquis commencé (« Aller au dossier », m183), tout le fond pour un doute, vue inchangée
      quand rien n'est trouvé. À plusieurs endroits, la barre « Où est … ? » ; introuvable, « Chercher sur le plan » prérempli de son
-     numéro. Message sauf sansToast. Rend S.reperage ({etat, raison, msg, ms}) ; n'appelle pas majAide. */
+     numéro. Message sauf sansToast. Rend S.reperage ({etat, raison, source, msg, ms}) ; n'appelle pas majAide.
+     m209 : quand la parcelle manque, repli sur l'adresse du dossier (repererDossier ; source 'adresse') : « Chercher » prérempli de son
+     n° au-delà de 4 endroits ou s'il est introuvable, sinon comme pour la parcelle (introuvable ou plan sans n° de parcelle). */
   function reperage(sansToast){
     S.ouEst = null; S.chercheInit = null; S.repere = null; clearTimeout(tRepere);
-    var r = reperer(S.fond, S.cible, offFond(S.fond)), m = messageRepere(r);
-    S.reperage = {etat: r.etat, raison: r.raison || '', msg: m.msg, ms: m.ms};
+    var r = repererDossier(S.fond, S.cible, S.doc.adresse, offFond(S.fond)), m = messageRepere(r), adr = r.source === 'adresse', p = r.parcelle;
+    S.reperage = {etat: r.etat, raison: r.raison || '', source: adr ? 'adresse' : 'parcelle', msg: m.msg, ms: m.ms};
     if (r.etat === 'trouve'){ cadrerSur(r); S.vueDossier = {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s, rot: S.vue.rot || 0}; }
     else if (!S.doc.el.length) ajusterVue();
     else if (r.etat === 'doute') vueFond();
-    if (r.etat === 'doute'){
+    if (adr){
+      if (r.etat === 'doute') S.ouEst = {r: r, choisi: -1};
+      if (r.etat === 'rien' || (r.etat === 'doute' && r.candidats.length > 4)) S.chercheInit = r.num;
+      else if (r.etat === 'doute' && (p.raison === 'absente' || p.raison === 'sansNumeros')) S.chercheInit = p.items[0].num;
+    }
+    else if (r.etat === 'doute'){
       S.ouEst = {r: r, choisi: -1};
       if (r.candidats.length > 4){
         var n = {}; r.candidats.forEach(function(c){ n[c.num] = (n[c.num] || 0) + 1; });
@@ -8396,17 +8680,20 @@ function editeur(racine, opts){
   /* bouton Ajuster (m183) : sur un croquis vide où la parcelle du dossier est trouvée, le plan va au dossier (vue cadrée, cercle de 3 s,
      message), sauf si la vue est celle de ce cadrage : alors tout le plan, sans message. Partout ailleurs, la vue d'Ajuster. */
   function boutonAjuster(){
-    if (!S.doc.el.length && S.fond && reperer(S.fond, S.cible, offFond(S.fond)).etat === 'trouve' && !vueSurDossier()){ reperage(); majAide(); return; }
+    /* m209 : le dossier trouvé par son adresse vaut de même */
+    if (!S.doc.el.length && S.fond && repererDossier(S.fond, S.cible, S.doc.adresse, offFond(S.fond)).etat === 'trouve' && !vueSurDossier()){ reperage(); majAide(); return; }
     ajusterVue();
   }
   /* « Aller au dossier » du panneau Fond (m183) : repérage de la parcelle du dossier, croquis vide ou non, message compris ; seule la
-     vue change ; le panneau Fond reste ouvert, reconstruit (« Chercher sur le plan » prérempli ou vidé) */
+     vue change ; le panneau Fond reste ouvert, reconstruit (« Chercher sur le plan » prérempli ou vidé). m209 : aussi quand le repli sur
+     l'adresse est possible, même sans référence lisible */
   function allerAuDossier(){
-    if (!S.fond || !S.cible || !lireRefCad(S.cible.refCad).length) return;
+    if (!S.fond || !S.cible || !(lireRefCad(S.cible.refCad).length || repliPossible(S.fond, S.cible, S.doc.adresse))) return;
     reperage(); majAide(); majPanneau();
   }
   /* parcelle du dossier oubliée (m183 ; fond chargé dans un croquis commencé, fond retiré) : ni « Chercher » prérempli, ni barre
-     « Où est … ? », ni cercle, ni cadrage noté. L'appelant appelle majAide. */
+     « Où est … ? », ni cercle, ni cadrage noté. L'appelant appelle majAide. Exposée (m209) : les tests d'avant y défont le repli sur
+     l'adresse, minuterie du cercle comprise. */
   function oublierDossier(){ S.chercheInit = null; S.ouEst = null; S.repere = null; S.vueDossier = null; clearTimeout(tRepere); }
 
   /* --- barre, panneaux, fenêtres --- */
@@ -8950,12 +9237,12 @@ function editeur(racine, opts){
     if (f){
       h += '<p><strong>' + esc(f.nom) + '</strong><br><span class="vc-muet">' + esc(f.stats.lignes) + ' traits, ' + esc(f.stats.textes) + ' textes · DXF ' + esc(f.version || '') + (f.u !== 1 ? ' · unités converties en mètres' : '') + '</span></p>';
       /* parcelle du dossier (m183) : adresse et référence cadastrale, puce « Aller au dossier » quand la référence se lit ; puis le
-         nombre de textes reconnus du fond */
-      var rc = S.cible ? String(S.cible.refCad == null ? '' : S.cible.refCad).trim() : '';
-      if (rc){
+         nombre de textes reconnus du fond. m209 : repli sur l'adresse possible, la ligne même sans référence, et la puce */
+      var rc = S.cible ? String(S.cible.refCad == null ? '' : S.cible.refCad).trim() : '', rp = repliPossible(f, S.cible, S.doc.adresse);
+      if (rc || rp){
         var its = lireRefCad(rc), adr = String(S.doc.adresse == null ? '' : S.doc.adresse).trim();
-        h += '<p data-k="dossier">Dossier : ' + esc((adr ? adr + ' · ' : '') + (its.length ? listeRefCad(its) : coupe(rc, 40) + ' (référence non reconnue)')) + '</p>';
-        if (its.length) h += '<div class="vc-chips"><button type="button" class="vc-chip" data-a="dossier">Aller au dossier</button></div>';
+        h += '<p data-k="dossier">Dossier : ' + esc(rc ? (adr ? adr + ' · ' : '') + (its.length ? listeRefCad(its) : coupe(rc, 40) + ' (référence non reconnue)') : adr) + '</p>';
+        if (its.length || rp) h += '<div class="vc-chips"><button type="button" class="vc-chip" data-a="dossier">Aller au dossier</button></div>';
       }
       var tr = textesReconnus(f);
       h += '<p class="vc-muet" data-k="reconnus">Textes reconnus : ' + esc(tr.parcelles) + ' n° de parcelle, ' + esc(tr.numeros) + ' n° de voirie, ' + esc(tr.voies) + (tr.voies > 1 ? ' noms de voie' : ' nom de voie') + '</p>';
@@ -10711,7 +10998,7 @@ function editeur(racine, opts){
     choisirOutil({k: 'main'}); majBarre(); majPanneau(); majAides(true); redessiner();
   }
   return {ouvrir: ouvrir, etat: S, redessiner: redessiner, redim: redim, doc: function(){ return S.doc; }, choisirOutil: choisirOutil, toast: toast, enregistrer: enregistrer,
-    tap: tap, terminerTrace: function(m){ terminerTrace(m === 'discret' ? m : undefined); }, selectionner: selectionner, ouvrirPanneau: ouvrirPanneau, annuler: function(){ annuler(); }, refaire: function(){ refaire(); }, ajusterVue: ajusterVue, sortie: sortie,
+    tap: tap, terminerTrace: function(m){ terminerTrace(m === 'discret' ? m : undefined); }, selectionner: selectionner, ouvrirPanneau: ouvrirPanneau, annuler: function(){ annuler(); }, refaire: function(){ refaire(); }, ajusterVue: ajusterVue, oublierDossier: oublierDossier, sortie: sortie,
     fermerNiveau: fermerNiveau, optsPlan: optsPlan, ouvrirApercu: ouvrirApercu, fermerApercu: fermerApercu, placerAnomalie: function(id){ if (!INTEG || !recDe(id)) return; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = id; majAide(); }, synchroniser: function(){ if (S.doc){ analyse(); synchroniser(); majBarre(); majPanneau(); redessiner(); } }, liste: function(){ return S.liste; }};
 }
 VC.editeur = editeur;

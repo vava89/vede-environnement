@@ -86,7 +86,26 @@
 //      237,6 px de haut), puis un toucher sur le bouton Ajuster : marge d'Ajuster ramenée à la moitié de la partie dans le sens où elle a
 //      moins de 320 px, centre du dessin au centre de la partie (à 1e-6 px), sa boîte (marge de 4 m comprise) en occupe au moins la
 //      moitié, les deux regards dedans, à 40 px au moins de ses bords, sans message.
-// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n23 passent avant n10).
+// n24 à n27 (m209) : repli sur l'adresse du dossier quand la parcelle manque (C.ouvrirCroquis avec o.repli : rien défait) ;
+// n24 : sans référence, « 12 rue Fictive », première ouverture : vue de la parcelle AB 106 (vueRepere calculé dans la page), marque du
+//      12 dans le canevas, message exact « Plan centré sur le 12 rue Fictive » (4 s), cercle orange, « Chercher » vide ; Ajuster : tout
+//      le plan, sans message, puis de nouveau l'adresse ;
+// n25 : « AB 999 », « AB 998, AB 999 », « x » : vue de la 106, message de l'adresse suivi de ce qui manque (6 s), « Chercher » vide,
+//      ligne « Dossier » et puce ; « AB 101 » : la parcelle l'emporte (témoin) ;
+// n26 : « 99 rue Fictive », sans référence : vue d'ajusterVue, « 99 rue Fictive introuvable sur ce plan : Fond > Chercher sur le plan »,
+//      « Chercher » vaut « 99 » ; « 12 allée des Essais », « 12 avenue Inconnue », « 12 » : doute, barre « Où est le … ? » à une pastille
+//      « 1 · près de RUE FICTIVE », qui cadre la 106 ; « Machin 2 - 12 rue Fictive » (lecture douteuse, reprise du 18 déc.) : doute,
+//      pastilles « n° 2 » et « n° 12 » près de RUE FICTIVE, aucune choisie, celle du 12 cadre la 106 ; le même sur le fond SEUL2 (seconde
+//      reprise du 18 déc.), où seul le 2 figure : doute, une pastille « 1 · n° 2 » ; cinq « 12 » sans voie : barre
+//      de renvoi, « Chercher » prérempli « 12 » ; fond sans n° de voirie (DOUTE) : ni repli, ni ligne « Dossier », ni puce (témoin) ;
+// n27 : « Sans fond », sans référence, la démonstration chargée par le panneau Fond : « Fond chargé : … textes. Plan centré sur le 12
+//      rue Fictive », la 106 cadrée sur la partie libre ; ligne « Dossier : 12 rue Fictive », puce « Aller au dossier » qui y revient.
+// n28 : dossier sans référence ouvert par C.ouvrirCroquis sans o.repli (tests d'avant) : aucun dessin du canevas dans les 4 s qui
+//      suivent, la minuterie du cercle du repli (3 s) annulée (elle redessinait le plan après coup : equipements c8 comptait deux
+//      dessins dans sa fenêtre de 300 ms).
+// m209, tests d'avant : C.ouvrirCroquis défait le repli (sauf o.repli) ; n4, n8 bis, n12 et n15 (« AB 999 ») prennent l'adresse
+// « 99 rue Fictive », n5 et n11 sans référence « rue Fictive » (o.repli), n11 « voir plan » le fond DOUTE ; attendus inchangés.
+// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n28 passent avant n10).
 // Sur a3b9c90 (avant m182) : 6/27 (seules les gardes passent : l'« aucune erreur » de n1, n3, le champ vide de n4, n5, l'« aucun
 // message » de n6 et n10) ; après m182 : 27/27.
 // Sur 52dfdf1 (avant m183) : 32/52 ; échouent n11 (4 sur 4), n12 (5 sur 5), n13 (3 sur 5 : Ajuster de nouveau ; le geste depuis le
@@ -102,6 +121,15 @@
 // 12 : passent les deux contrôles panneau refermé), n21 (4 sur 4), n23 (2 sur 4 : passent les deux contrôles panneau fermé) ; n22 passe
 // (il échoue sur une version qui ne regarde que le panneau affiché, sans S.panneau) ; avant la correction de C1 (marge de 160 px gardée
 // dans la partie libre) : 97/99, échouent les deux contrôles de n23 panneau ouvert (le dessin réduit à un point) ; après : 99/99.
+// Sur c08d4a0 (avant m209) : 101/114 ; échouent n24 (3 sur 3), n25 (3 sur 4 : passe « AB 101 »), n26 (5 sur 6 : passe le fond sans
+// n° de voirie) et n27 (2 sur 2) ; les tests d'avant, adaptés, passent ; après : 114/114. Reprise du 18 déc. (complément avant
+// l'adresse, lecture douteuse) : sur c08d4a0, 101/115 (14 contrôles de n24 à n27) ; avant la reprise, le cas « Machin 2 - 12 » de n26
+// échoue (trouvé sur le 2, sans barre ; essai par --app sur une copie partielle, où n1 et n10 relèvent aussi des 404) ; après : 115/115.
+// Seconde reprise du 18 déc. : sur c08d4a0, 101/116 (15 contrôles de n24 à n27) ; avant elle (copie complète), 115/116, seul le cas
+// SEUL2 de n26 échoue (pastille « 1 », sans « n° 2 ») ; après : 116/116.
+// Batterie de la relecture de la seconde reprise : equipements c8 échoue (deux dessins dans sa fenêtre de 300 ms : la minuterie du
+// cercle du repli, laissée par sansRepli) ; n28 ajouté : avant sa correction (copie complète), 116/117, seul n28 échoue (un dessin à
+// 2,6 s) ; après : 117/117 (sur c08d4a0, la même sonde ne relève aucun dessin).
 // Ni capture ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/cadrage.js [-v] [--app=<dossier>]
 'use strict';
@@ -315,7 +343,8 @@ async function constatAutre(){
 async function absente(){
   const A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'}); await journal(p);
+    /* m209 : adresse absente du plan (« 99 rue Fictive ») : le repli ne trouve rien, la parcelle parle comme avant */
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'}); await journal(p);
     await C.ouvrirCroquis(p);
     const e = await etat(p, null), m = await msgs(p);
     R.ok(memeVue(e.vue, e.base) && m.length === 1 && m[0].msg === 'Parcelle AB 999 introuvable sur ce plan : Fond > Chercher sur le plan',
@@ -333,8 +362,9 @@ async function absente(){
 async function sansReference(){
   const A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p); await journal(p);
-    await C.ouvrirCroquis(p); await C.pause(p, 600);
+    /* m209 : adresse sans numéro : pas de repli, sans rien défaire (o.repli) */
+    await C.etudeEtDossier(p, {adresse: 'rue Fictive'}); await journal(p);
+    await C.ouvrirCroquis(p, {repli: true}); await C.pause(p, 600);
     const e = await etat(p, null), m = await msgs(p);
     R.ok(memeVue(e.vue, e.base) && !m.length && !e.repere && !e.ouEst, 'n5 : dossier sans référence : vue d\'ajusterVue, aucun message (' + J({vue: e.vue, base: e.base, msgs: m.map(x => x.msg)}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
@@ -427,7 +457,7 @@ async function fondCharge(){
 async function fondChargeIntrouvable(){
   const A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'});
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'});
     await C.ouvrirCroquis(p, {fond: false}); await journal(p);
     await clic(p, '.vc [data-p="calques"]', 400);
     await chargerParPanneau(p, await demoDxf(p));
@@ -482,6 +512,11 @@ const refDossier = (p, rc) => p.evaluate(async rc => {
   const T = window.__VT, v = T.S.visites.find(x => x.id === T.S.route.vid);
   v.refCad = rc; v.updatedAt = new Date().toISOString(); await T.DB.put('visites', v); await T.flushSaves();
 }, rc);
+/* m209 : adresse du dossier changée de même (lue par l'hôte à chaque ouverture du croquis) */
+const adresseDossier = (p, a) => p.evaluate(async a => {
+  const T = window.__VT, v = T.S.visites.find(x => x.id === T.S.route.vid);
+  v.adresse = a; v.updatedAt = new Date().toISOString(); await T.DB.put('visites', v); await T.flushSaves();
+}, a);
 /* panneau Fond : lignes « Dossier » et « Textes reconnus », puce « Aller au dossier » ; texte attendu de « Textes reconnus » d'après les
    textes du fond comptés dans la page ; ordre : nom du fond, Dossier, puce, Textes reconnus, Afficher, Retirer, Chercher */
 const panneauFond = p => p.evaluate(() => {
@@ -514,13 +549,15 @@ async function panneauDossier(){
       'n11 : dossier « AB 106 » : panneau Fond, ligne « Dossier : 12 rue Fictive · AB 106 » et puce « Aller au dossier » (' + J({dossier: a.dossier, puce: a.puce}) + ')');
     R.ok(a.reconnus === a.attendu && a.gris && a.comptes.parcelles > 0 && a.comptes.numeros > 0 && a.comptes.voies > 0 && a.ordre,
       'n11 : « ' + a.attendu + ' » (comptés dans la page), en gris ; ordre : nom du fond, Dossier, puce, Textes reconnus, Afficher, Retirer, Chercher (' + J({reconnus: a.reconnus, ordre: a.ordre}) + ')');
-    await C.fermerCroquis(p); await refDossier(p, '');
-    await C.ouvrirCroquis(p); await clic(p, '.vc [data-p="calques"]', 400);
+    /* m209 : sans référence, adresse sans numéro (pas de repli), rien défait (o.repli) */
+    await C.fermerCroquis(p); await refDossier(p, ''); await adresseDossier(p, 'rue Fictive');
+    await C.ouvrirCroquis(p, {repli: true}); await clic(p, '.vc [data-p="calques"]', 400);
     const b = await panneauFond(p);
     R.ok(b.dossier === null && b.puce === null && b.reconnus === b.attendu && b.ordre,
       'n11 : dossier sans référence : ni ligne « Dossier » ni puce ; « Textes reconnus » gardé (' + J({dossier: b.dossier, puce: b.puce, reconnus: b.reconnus}) + ')');
-    await C.fermerCroquis(p); await refDossier(p, 'voir plan');
-    await C.ouvrirCroquis(p); await clic(p, '.vc [data-p="calques"]', 400);
+    /* m209 : « 12 rue Fictive » sur un fond sans n° de voirie (DOUTE) : pas de repli possible, donc pas de puce */
+    await C.fermerCroquis(p); await refDossier(p, 'voir plan'); await adresseDossier(p, '12 rue Fictive');
+    await ouvrirSur(p, DOUTE); await clic(p, '.vc [data-p="calques"]', 400);
     const c = await panneauFond(p);
     R.ok(c.dossier === 'Dossier : 12 rue Fictive · voir plan (référence non reconnue)' && c.puce === null && c.reconnus === c.attendu && c.ordre,
       'n11 : « voir plan » : « Dossier : 12 rue Fictive · voir plan (référence non reconnue) », sans puce (' + J({dossier: c.dossier, puce: c.puce}) + ')');
@@ -550,7 +587,7 @@ async function allerAuDossier(){
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
   A = await C.ouvrir(); p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'}); await journal(p);
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'}); await journal(p);
     await C.ouvrirCroquis(p);
     const v = await C.vue(p);
     await C.injecter(p, {el: [C.P('r1', 'regard', v.cx + 150, v.cy)]});
@@ -670,7 +707,7 @@ async function chercherReference(){
 async function rechargerFond(){
   let A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'}); await journal(p);
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'}); await journal(p);
     await C.ouvrirCroquis(p);
     const v = await C.vue(p);
     await C.injecter(p, {el: [C.P('r1', 'regard', v.cx, v.cy)]});
@@ -1137,9 +1174,173 @@ async function zonePetite(){
   }
 }
 
+/* ---------- n24 à n27 (m209) : repli sur l'adresse du dossier quand la parcelle manque ; ouvrirCroquis avec o.repli (rien défait) ---------- */
+/* cinq « 12 » (n° de voirie), chacun dans sa parcelle, aucune voie */
+const CINQ12 = dxf([[0, 0], [200, 0], [400, 0], [0, 200], [200, 200]].map(([x, y]) => parc(x, y, x + 20, y + 30) + texte('NUMVOIE', '12', x + 8, y + 15, 2)));
+/* un seul n° de voirie, le 2, dans sa parcelle, aucune voie (lecture douteuse « 2 - 12 » : seul le 2 est sur le plan) */
+const SEUL2 = dxf([parc(0, 0, 20, 30) + texte('NUMVOIE', '2', 8, 15, 2)]);
+/* repérage du dossier calculé dans la page (VCroquis.repererDossier sur la cible et l'adresse du croquis) : ses marques à l'écran ;
+   avant m209, sans repererDossier, aucune */
+const marquesAdr = p => p.evaluate(() => {
+  const S = window.__vcEd.etat, VC = window.VCroquis; if (!VC.repererDossier) return {etat: 'absent', source: '', ecran: []};
+  const r = VC.repererDossier(S.fond, S.cible, S.doc.adresse, VC.decalageFond(S.fond, S.doc) || {x: 0, y: 0});
+  return {etat: r.etat, source: r.source || '', ecran: (r.marques || []).map(m => S.vue.ecran(m.x, m.y))};
+});
+/* n24 (T1, T12) : sans référence, « 12 rue Fictive » ; puis Ajuster */
+async function repliAdresse(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await journal(p);
+    await C.ouvrirCroquis(p, {repli: true});
+    const e = await etat(p, 'AB 106'), a = await marquesAdr(p), m = (await msgs(p)).map(x => x.msg), q = a.ecran[0];
+    R.ok(!!e.rep && e.rep.etat === 'trouve' && e.rep.source === 'adresse' && e.rep.ms === 4000 && memeVue(e.vue, e.attendue) && dansCanevas(q, e) && J(m) === J(['Plan centré sur le 12 rue Fictive']),
+      'n24 : dossier sans référence (« 12 rue Fictive »), première ouverture : plan centré sur l\'adresse, vue de la parcelle AB 106 (vueRepere calculé dans la page), '
+      + 'marque du 12 dans le canevas, message exact « Plan centré sur le 12 rue Fictive » (4 s) (' + J({rep: e.rep, vue: e.vue, attendue: e.attendue || e.err, q, msgs: m}) + ')');
+    const o1 = q ? await orange(p, q) : 0, ci = await p.evaluate(() => window.__vcEd.etat.chercheInit);
+    await clic(p, '.vc [data-p="calques"]', 400); const ch = await champ(p); await clic(p, '.vc [data-p="calques"]', 300);
+    R.ok(e.repere && o1 >= 6 && ci === null && ch.val === '', 'n24 : cercle orange autour du 12 (' + o1 + ' points sur 8), « Chercher sur le plan » vide (' + J({chercheInit: ci, champ: ch.val}) + ')');
+    /* T12 : Ajuster d'un croquis vide cadré sur l'adresse : tout le plan, sans message ; de nouveau : l'adresse */
+    const ajuste = async () => { await viderMsgs(p); await clic(p, '.vc [data-a="ajuster"]', 400); return {e: await etat(p, 'AB 106'), m: (await msgs(p)).map(x => x.msg)}; };
+    const t1 = await ajuste(), t2 = await ajuste();
+    R.ok(memeVue(t1.e.vue, t1.e.base) && !t1.m.length && memeVue(t2.e.vue, t2.e.attendue) && t2.e.repere && J(t2.m) === J(['Plan centré sur le 12 rue Fictive']),
+      'n24 : Ajuster : tout le plan, sans message ; de nouveau : l\'adresse (vue de la parcelle AB 106, cercle, message exact) ('
+      + J({t1: {vue: t1.e.vue, base: t1.e.base, msgs: t1.m}, t2: {vue: t2.e.vue, attendue: t2.e.attendue, repere: t2.e.repere, msgs: t2.m}}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n25 (T2 à T4) : parcelle introuvable ou référence illisible : l'adresse, suivie de ce qui manque ; parcelle trouvée : elle l'emporte */
+async function repliParcelleManquante(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await journal(p);
+    const cas = [
+      {ref: 'AB 999', vise: 'AB 106', src: 'adresse', ms: 6000, msg: 'Plan centré sur le 12 rue Fictive ; parcelle AB 999 introuvable sur ce plan', dossier: 'Dossier : 12 rue Fictive · AB 999'},
+      {ref: 'AB 998, AB 999', vise: 'AB 106', src: 'adresse', ms: 6000, msg: 'Plan centré sur le 12 rue Fictive ; parcelles AB 998 et AB 999 introuvables sur ce plan', dossier: 'Dossier : 12 rue Fictive · AB 998 et AB 999'},
+      {ref: 'x', vise: 'AB 106', src: 'adresse', ms: 6000, msg: 'Plan centré sur le 12 rue Fictive ; référence cadastrale « x » non reconnue', dossier: 'Dossier : 12 rue Fictive · x (référence non reconnue)'},
+      {ref: 'AB 101', vise: 'AB 101', src: 'parcelle', ms: 4000, msg: 'Plan centré sur la parcelle AB 101', dossier: 'Dossier : 12 rue Fictive · AB 101'}];
+    for (const k of cas){
+      await refDossier(p, k.ref); await viderMsgs(p);
+      await C.ouvrirCroquis(p, {repli: true});
+      const e = await etat(p, k.vise), m = (await msgs(p)).map(x => x.msg);
+      await clic(p, '.vc [data-p="calques"]', 400); const ch = await champ(p), f = await panneauFond(p);
+      R.ok(!!e.rep && e.rep.etat === 'trouve' && (e.rep.source || 'parcelle') === k.src && e.rep.ms === k.ms && memeVue(e.vue, e.attendue) && J(m) === J([k.msg]) && ch.val === '' && f.dossier === k.dossier && f.puce === 'Aller au dossier',
+        'n25 : « ' + k.ref + ' » : vue de la parcelle ' + k.vise + ', message exact « ' + k.msg + ' » (' + k.ms / 1000 + ' s), « Chercher » vide ; panneau Fond : « ' + k.dossier + ' » et la puce ('
+        + J({rep: e.rep, vue: e.vue, attendue: e.attendue || e.err, msgs: m, champ: ch.val, dossier: f.dossier, puce: f.puce}) + ')');
+      await C.fermerCroquis(p);
+    }
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n26 (T5, T8, T9, T11) : adresse introuvable, douteuse, à plus de 4 endroits ; fond sans n° de voirie */
+async function repliIntrouvableOuDouteux(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p, {adresse: '99 rue Fictive'}); await journal(p);
+    await C.ouvrirCroquis(p, {repli: true});
+    const e = await etat(p, null), m = (await msgs(p)).map(x => x.msg);
+    await clic(p, '.vc [data-p="calques"]', 400); const ch1 = await champ(p); await frappe(p, '99'); const ch2 = await champ(p);
+    R.ok(!!e.rep && e.rep.etat === 'rien' && e.rep.source === 'adresse' && e.rep.ms === 6000 && memeVue(e.vue, e.base) && J(m) === J(['99 rue Fictive introuvable sur ce plan : Fond > Chercher sur le plan'])
+      && ch1.val === '99' && ch1.html === ch2.html && !!ch2.html,
+      'n26 : « 99 rue Fictive », sans référence : vue d\'ajusterVue, message exact (6 s) ; « Chercher sur le plan » vaut « 99 », sa liste est celle d\'une frappe ('
+      + J({rep: e.rep, vue: e.vue, base: e.base, msgs: m, ch1, ch2}) + ')');
+    await C.fermerCroquis(p);
+    for (const adr of ['12 allée des Essais', '12 avenue Inconnue', '12']){
+      await adresseDossier(p, adr); await viderMsgs(p);
+      await C.ouvrirCroquis(p, {repli: true});
+      const e1 = await etat(p, 'AB 106'), b = await barre(p), m1 = (await msgs(p)).map(x => x.msg);
+      await clic(p, '.vc .vc-aide [data-a="ouEst"][data-i="0"]', 400);
+      const e2 = await etat(p, 'AB 106'), b2 = await barre(p);
+      R.ok(!!e1.rep && e1.rep.etat === 'doute' && e1.rep.source === 'adresse' && memeVue(e1.vue, e1.base) && !m1.length && b.visible && b.titre === 'Où est le ' + adr + ' ?'
+        && J(b.pastilles) === J([{t: '1 · près de RUE FICTIVE', pressed: 'false'}]) && b.tout === 'Tout le plan' && b.fermer === 'Fermer'
+        && memeVue(e2.vue, e2.attendue) && b2.pastilles.length === 1 && b2.pastilles[0].pressed === 'true',
+        'n26 : « ' + adr + ' » : doute, vue d\'ajusterVue, aucun message, barre « Où est le ' + adr + ' ? » (une pastille « 1 · près de RUE FICTIVE », « Tout le plan », « Fermer ») ; '
+        + 'la pastille touchée : vue de la parcelle AB 106 (' + J({rep: e1.rep, vue: e1.vue, base: e1.base, msgs: m1, barre: b, apres: {vue: e2.vue, attendue: e2.attendue, pastilles: b2.pastilles}}) + ')');
+      await C.fermerCroquis(p);
+    }
+    /* lecture douteuse (reprise du 18 déc.) : « Machin 2 - 12 », un complément inconnu ; le 2 et le 12, deux pastilles, aucune choisie */
+    await adresseDossier(p, 'Machin 2 - 12 rue Fictive'); await viderMsgs(p);
+    await C.ouvrirCroquis(p, {repli: true});
+    const e6 = await etat(p, null), b6 = await barre(p), m6 = (await msgs(p)).map(x => x.msg);
+    const i12 = b6.pastilles.findIndex(x => / · n° 12 · /.test(x.t)), libs6 = b6.pastilles.map(x => x.t.replace(/^\d+ · /, '')).sort();
+    if (i12 >= 0) await clic(p, '.vc .vc-aide [data-a="ouEst"][data-i="' + i12 + '"]', 400);
+    const e7 = await etat(p, 'AB 106'), b7 = await barre(p);
+    R.ok(!!e6.rep && e6.rep.etat === 'doute' && e6.rep.source === 'adresse' && memeVue(e6.vue, e6.base) && !m6.length && b6.visible && b6.titre === 'Où est le 2 - 12 rue Fictive ?'
+      && J(libs6) === J(['n° 12 · près de RUE FICTIVE', 'n° 2 · près de RUE FICTIVE']) && J(b6.pastilles.map(x => x.t.split(' · ')[0])) === J(['1', '2'])
+      && b6.pastilles.every(x => x.pressed === 'false') && i12 >= 0 && memeVue(e7.vue, e7.attendue) && !!b7.pastilles[i12] && b7.pastilles[i12].pressed === 'true',
+      'n26 : « Machin 2 - 12 rue Fictive » (lecture douteuse) : doute, vue d\'ajusterVue, aucun message, barre « Où est le 2 - 12 rue Fictive ? », pastilles 1 et 2, '
+      + '« n° 2 » et « n° 12 » près de RUE FICTIVE, aucune choisie ; celle du 12 touchée : vue de la parcelle AB 106 ('
+      + J({rep: e6.rep, vue: e6.vue, base: e6.base, msgs: m6, barre: b6, apres: {vue: e7.vue, attendue: e7.attendue, pastilles: b7.pastilles}}) + ')');
+    await C.fermerCroquis(p);
+    /* lecture douteuse, un seul de ses n° sur le plan (seconde reprise du 18 déc.) : la pastille dit lequel, « 1 · n° 2 » */
+    await adresseDossier(p, 'Machin 2 - 12 rue Fictive'); await viderMsgs(p);
+    await ouvrirSur(p, SEUL2);
+    const e8 = await etat(p, null), b8 = await barre(p);
+    R.ok(!!e8.rep && e8.rep.etat === 'doute' && e8.rep.source === 'adresse' && b8.visible && b8.titre === 'Où est le 2 - 12 rue Fictive ?'
+      && J(b8.pastilles.map(x => x.t)) === J(['1 · n° 2']),
+      'n26 : « Machin 2 - 12 rue Fictive », le seul 2 sur le plan : doute, barre « Où est le 2 - 12 rue Fictive ? », une pastille « 1 · n° 2 » ('
+      + J({rep: e8.rep, barre: b8}) + ')');
+    await C.fermerCroquis(p);
+    /* cinq « 12 », aucune voie : barre de renvoi, « Chercher » prérempli « 12 » */
+    await adresseDossier(p, '12 rue Fictive'); await viderMsgs(p);
+    await ouvrirSur(p, CINQ12);
+    const e3 = await etat(p, null), b3 = await barre(p), m3 = (await msgs(p)).map(x => x.msg);
+    await clic(p, '.vc [data-p="calques"]', 400); const ch3 = await champ(p); await frappe(p, '12'); const ch4 = await champ(p);
+    R.ok(!!e3.rep && e3.rep.etat === 'doute' && e3.rep.source === 'adresse' && memeVue(e3.vue, e3.base) && !m3.length && b3.visible
+      && b3.texte === 'Le 12 rue Fictive figure à 5 endroits du plan : Fond > Chercher sur le plan' && !b3.pastilles.length && b3.fermer === 'Fermer'
+      && ch3.val === '12' && ch3.html === ch4.html && nbResultats(ch4.html) === 5,
+      'n26 : cinq « 12 », aucune voie : barre « Le 12 rue Fictive figure à 5 endroits du plan : Fond > Chercher sur le plan » et « Fermer », aucun message ; « Chercher » prérempli « 12 » (cinq résultats) ('
+      + J({rep: e3.rep, vue: e3.vue, base: e3.base, msgs: m3, barre: b3, ch3: ch3.val, n: nbResultats(ch4.html)}) + ')');
+    await C.fermerCroquis(p);
+    /* fond sans n° de voirie (DOUTE) : ni repli, ni ligne « Dossier », ni puce */
+    await viderMsgs(p);
+    await ouvrirSur(p, DOUTE);
+    const e5 = await etat(p, null), m5 = (await msgs(p)).map(x => x.msg);
+    await clic(p, '.vc [data-p="calques"]', 400); const f5 = await panneauFond(p);
+    R.ok(!!e5.rep && e5.rep.etat === 'rien' && (e5.rep.source || 'parcelle') === 'parcelle' && memeVue(e5.vue, e5.base) && !m5.length && !e5.ouEst && f5.dossier === null && f5.puce === null,
+      'n26 : fond sans n° de voirie, sans référence : pas de repli (vue d\'ajusterVue, aucun message, ni barre), ni ligne « Dossier » ni puce ('
+      + J({rep: e5.rep, vue: e5.vue, base: e5.base, msgs: m5, dossier: f5.dossier, puce: f5.puce}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n27 (T13, T11) : « Sans fond », sans référence, la démonstration chargée par le panneau Fond ; puis « Aller au dossier » */
+async function repliFondCharge(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p);
+    await C.ouvrirCroquis(p, {fond: false, repli: true}); await journal(p);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    await chargerParPanneau(p, await demoDxf(p));
+    const e = await etat(p, 'AB 106'), z = await vueZone(p, {ref: 'AB 106'}), der = dernier(await msgs(p)), att = await msgFond(p, '. Plan centré sur le 12 rue Fictive');
+    R.ok(der === att && !!e.rep && e.rep.etat === 'trouve' && e.rep.source === 'adresse' && !!z.zone && bienCadre(z, 'ref'),
+      'n27 : « Sans fond », sans référence, fond chargé par le panneau Fond : message « ' + att + ' », la parcelle AB 106 cadrée sur la partie du canevas que le panneau ne cache pas ('
+      + J({der, rep: e.rep, vue: z.vue, zone: z.zone, vise: z.ref, centre: z.centre}) + ')');
+    const a = await panneauFond(p);
+    await ajusterVueEd(p); const v0 = await C.vue(p); await viderMsgs(p);
+    const ok = await clic(p, '.vc [data-a="dossier"]', 400);
+    const z2 = await vueZone(p, {ref: 'AB 106'}), m2 = (await msgs(p)).map(x => x.msg), e2 = await etat(p, null);
+    R.ok(a.dossier === 'Dossier : 12 rue Fictive' && a.puce === 'Aller au dossier' && a.puceBouton && a.ordre && ok && !!z2.zone && bienCadre(z2, 'ref') && !memeVue(v0, z2.vue)
+      && e2.repere && J(m2) === J(['Plan centré sur le 12 rue Fictive']) && z2.panneau === 'calques',
+      'n27 : panneau Fond : ligne « Dossier : 12 rue Fictive » et puce « Aller au dossier » ; après Ajuster, la puce : la parcelle AB 106 cadrée sur la partie libre, cercle, message exact, '
+      + 'panneau gardé (' + J({dossier: a.dossier, puce: a.puce, ordre: a.ordre, vue: z2.vue, zone: z2.zone, vise: z2.ref, msgs: m2, panneau: z2.panneau}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+
+/* n28 (m209, garde des tests d'avant) : dossier sans référence ouvert par C.ouvrirCroquis sans o.repli (repli défait par sansRepli) :
+   plus aucun dessin du canevas ensuite, comme sur c08d4a0 où rien ne se repère ; la minuterie du cercle du repli (3 s) redessinait le
+   plan après coup, et equipements c8 comptait deux dessins dans sa fenêtre de 300 ms */
+async function repliDefait(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p);
+    await p.evaluate(() => { window.__dessinsN28 = []; window.__t0N28 = performance.now(); const f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(){ window.__dessinsN28.push(Math.round(performance.now() - window.__t0N28)); return f.apply(this, arguments); }; });
+    await C.pause(p, 4000);
+    const d = await p.evaluate(() => window.__dessinsN28.slice()), e = await p.evaluate(() => { const S = window.__vcEd.etat; return {reperage: S.reperage, repere: S.repere}; });
+    R.ok(!d.length && !e.reperage && !e.repere, 'n28 : dossier sans référence ouvert par C.ouvrirCroquis (repli défait pour les tests d\'avant m209) : aucun dessin '
+      + 'du canevas dans les 4 s qui suivent, la minuterie du cercle annulée (' + J({dessins: d.length, premiers: d.slice(0, 3), reperage: e.reperage, repere: e.repere}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
 (async () => {
   for (const f of [premiereOuverture, constatAutre, absente, sansReference, doute, cinqEndroits, fondCharge, fondChargeIntrouvable, fondRemplace, constatSigne,
-    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote, zonePaysage, zonePortrait, zoneOuverture, zonePetite]){
+    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote, zonePaysage, zonePortrait, zoneOuverture, zonePetite,
+    repliAdresse, repliParcelleManquante, repliIntrouvableOuDouteux, repliFondCharge, repliDefait]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.ok(!erreursToutes.length, 'n10 : aucune erreur dans la console, toutes sections comprises (' + erreursToutes.slice(0, 3).join(' | ') + ')');

@@ -31,12 +31,40 @@
 //     un bord, couvrant tout : le canevas entier ; débordement : comme le panneau coupé ; objet neuf, panneau inchangé ; VCroquis.recentrer,
 //     centre qui fait paraître le centre d'une vue au centre de la zone (quatre rotations, quatre zones, à 1e-6 px ; canevas entier : centre
 //     exactement inchangé ; rotation absente : nulle ; ni la vue ni la zone ne changent).
+// l (m209 ; souhait 14, Q17 d) : repli sur l'adresse du dossier quand la parcelle manque. VCroquis.repererDossier (l1, le test qui
+//     reproduit : démonstration, sans référence, « 12 rue Fictive » : trouvé par l'adresse, cadre de la 106, marque dedans ; champs exacts,
+//     message « Plan centré sur le 12 rue Fictive ») ; parcelle trouvée ou en doute : reperer tel quel ; « AB 999 », deux absentes,
+//     « x », plan sans n° de parcelle : l'adresse, la parcelle jointe, messages de 6 s ; « 99 rue Fictive » : introuvable (sans
+//     référence) ou la parcelle (avec) ; deux rues, deux « 12 » à 30/40 ou 10/100 m, un troisième près d'une autre voie ; autre voie,
+//     voie inconnue, « 12 » ou « 12 rue » seuls, plan sans voie à mots : doute ; VCroquis.lireAdresse (39 lectures, accords de voie,
+//     indices, tranches, tirets typographiques, complément numéroté avant l'adresse : « Appt 3 - 12 rue Fictive » vaut le 12, sur la
+//     démonstration aussi, l17 bis ; reprise du 18 déc. : un n° collé à une lettre ou après un mot de complément (« Bât. A2 », « Log. 10 »,
+//     « Hall 3 ») ne vaut pas le n° de voirie, 25 lectures, l17 ter, et sept adresses sur la démonstration, l17 quater ; tranche après
+//     un mot inconnu, « Machin 2 - 12 », « Bâtiment B 12-14 » : lecture douteuse, doute entre les n°, l17 quinquies ; seconde reprise :
+//     « n° » après un mot inconnu, tranche après le n° d'un complément, deux n° suivis d'un type : douteuses ; n° d'étage écarté ; mot
+//     de complément sans n° gardé dans le nom de voie, 36 lectures, l17 sexies ; sur la démonstration, l17 septies ; « rue du Grand
+//     Pavillon », l17 octies ; maisons de 6 m, indice de chaque n°, lecture douteuse dont un seul n° est sur le plan, l17 nonies ;
+//     troisième passe : compléments répétés (« Appt 3 étage 2 12 Grande Rue »), routes (« RN 7 », « RD 12 »), Cidex, parcelles, tranche
+//     à indice, nom sans type (« Maison 3 12 Grande Rue »), adresse de 6 000 caractères, 27 lectures, l17 decies ; repérage (« rue Neuve
+//     Lot Les Acacias », voie du plan « RD 12 ROUTE DE FICTIF »), l17 undecies) ;
+//     repli impossible (cible absente, adresse sans numéro, fond sans n° de voirie ou absent) ; décalage
+//     du fond ; messageRepere des résultats de l'adresse ; fond et cible intacts ; fond de 3 000 parcelles : médiane de 5 appels sous 100 ms.
 // Sur a3b9c90 (avant m182) : 0/105, chaque contrôle échoue (fonctions absentes), sans plantage ; après m182 : 105/105.
 // Sur 52dfdf1 (avant m183) : 105/187, h et i échouent (fonctions absentes), sans plantage ; après : 187/187 (avec le repli qui
 // compare des mots entiers, première version de m183 : 178/187, neuf contrôles des n° « 0104 » et « AB105 » échouent).
 // Sur 65962a6 (avant m184) : 187/196, j échoue (fonction absente : « V.classerFonds is not a function »), sans plantage ; après : 196/196.
 // Sur c94c2e1 (avant m185) : 196/213, k échoue (fonctions absentes : « V.zoneLibre is not a function », « V.recentrer is not a function »),
 // sans plantage ; après : 213/213.
+// Sur c08d4a0 (avant m209) : 215/248, l échoue (33 sur 35 : « V.repererDossier is not a function », « V.lireAdresse is not a function »,
+// « V.repererAdresse is not a function », messages de l'adresse ; passent les deux doutes au message vide), sans plantage ; avec la
+// reprise du 18 déc. : 215/251 ; après : 251/251 (première version de m209 : 246/248, l17 et l17 bis échouent : « Appt 3 - 12 rue
+// Fictive » lu au n° 3, « 12–14 » au n° 14 ; seconde, avant la reprise du 18 déc. : 248/251, l17 ter à quinquies échouent : « Bât. A2
+// - 12 rue Fictive » lu au n° 2, trouvé sur le 2). Seconde reprise du 18 déc. : sur c08d4a0, 215/255 (l : 40 échecs sur 42) ; avant elle,
+// 249/255 : l17 et l17 ter (attendus changés : « Bâtiment 2 - 12-14 » et « Appt 3 - 12-14 » douteux, le 14 proposé aussi), l17 sexies
+// à nonies (« 3e étage 12 » trouvé sur le 3, « 12 rue du Grand Pavillon » coupé à GRAND, maison de 6 m écartée…) ; après : 255/255.
+// Relecture de la seconde reprise : sur c08d4a0, 215/257 ; avant la seconde reprise, 249/257 ; avant ses corrections, 254/257 (l17 nonies :
+// « Maison 3 Résidence 12 rue Fictive » trouvé sur le 3 ; l17 decies et undecies : « Appt 3 étage 2 12 » lu au 2, « Cidex 45 » trouvé
+// sur le 45, « rue Neuve Lot Les Acacias » sur l'allée des Acacias…) ; après : 257/257.
 // usage : node tests/vm/cadrage.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, rapport} = require('./charger.js');
@@ -674,6 +702,410 @@ function zone(){
   });
 }
 
+/* ---------- l : repli sur l'adresse du dossier (m209) ---------- */
+/* n° de voirie et noms de voie centrés sur leur point écrit (leur centre est ce point) */
+const C2 = {ha: 1, va: 2};
+const voieT = (s, x, y) => texteDxf('VOIETEX', s, x, y, 2, C2), nvT = (s, x, y) => texteDxf('NUMVOIE', s, x, y, 1.5, C2);
+const adr = (num, indice, type, mots, cle, libelle) => ({num, indice, type, mots, cle, libelle});
+const D12 = '12 rue Fictive', SANS = {refCad: ''}, PL = 'Fond > Chercher sur le plan';
+/* candidat d'un doute d'adresse : n° 12, sans section, contour (boîte écrite) ou aucun, centre écrit, voie la plus proche */
+const cand12 = (f, b, x, y, voie) => ({num: '12', section: '', cadre: b ? boiteR(f, ...b) : null, x: loc(f, x, y).x, y: loc(f, x, y).y, voie});
+const RIEN_VIDE = {etat: 'rien', raison: 'vide', items: []};
+function adresse(fDoute){
+  controle('l1 (T1) : « 12 rue Fictive », sans référence, démonstration : trouvé par l\'adresse ; cadre = boîte du contour de la 106 ; une marque, dans ce contour ; « 12 rue Fictive »', () => {
+    const r = V.repererDossier(demo, SANS, D12, O0);
+    if (!r || r.source !== 'adresse') return 'source ' + J(r && r.source) + ', état ' + J(r && r.etat);
+    return trouvee(r, {items: [], libelle: D12, cadre: boiteDemo(64, 76), dans: [m => dansDemo(m, 64, 76)]});
+  });
+  controle('l2 (T1) : ses champs exacts : raison vide, n° 12 sans indice, aucun manquant, la parcelle (vide) jointe', () => {
+    const r = V.repererDossier(demo, SANS, D12, O0);
+    return attendu(r, {etat: 'trouve', source: 'adresse', raison: '', items: [], libelle: D12, num: '12', indice: '', cadre: r.cadre, marques: r.marques, manquants: [], parcelle: RIEN_VIDE});
+  });
+  controle('l3 (T1) : message « Plan centré sur le 12 rue Fictive » (4 s)', () => attendu(V.messageRepere(V.repererDossier(demo, SANS, D12, O0)), {msg: 'Plan centré sur le 12 rue Fictive', ms: 4000}));
+  controle('l4 (T2) : « AB 101 » trouvée, une parcelle en doute : la parcelle l\'emporte (repererDossier rend reperer tel quel)', () => {
+    for (const [f, c] of [[demo, {refCad: 'AB 101'}], [fDoute, {refCad: 'AB 106'}]]){
+      const r = V.repererDossier(f, c, D12, O0), p = V.reperer(f, c, O0);
+      if (!egal(r, p)) return c.refCad + ' : obtenu ' + J(r) + ' au lieu de ' + J(p);
+    }
+    return true;
+  });
+  /* plan sans n° de parcelle, avec n° de voirie et voie */
+  const fSN = fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 5), voieT('RUE FICTIVE', 10, -5)]);
+  const MSG = [
+    ['l5 (T3) : « AB 999 »', demo, 'AB 999', {etat: 'rien', raison: 'absente', items: [it('AB', '999')], libelle: 'parcelle AB 999'}, 'Plan centré sur le 12 rue Fictive ; parcelle AB 999 introuvable sur ce plan'],
+    ['l6 (T3) : « AB 998, AB 999 »', demo, 'AB 998, AB 999', {etat: 'rien', raison: 'absente', items: [it('AB', '998'), it('AB', '999')], libelle: 'parcelles AB 998 et AB 999'}, 'Plan centré sur le 12 rue Fictive ; parcelles AB 998 et AB 999 introuvables sur ce plan'],
+    ['l7 (T4) : « x » (illisible)', demo, 'x', {etat: 'rien', raison: 'illisible', items: [], ref: 'x'}, 'Plan centré sur le 12 rue Fictive ; référence cadastrale « x » non reconnue'],
+    ['l8 : « AB 106 », plan sans n° de parcelle', fSN, 'AB 106', {etat: 'rien', raison: 'sansNumeros', items: AB106, libelle: 'parcelle AB 106'}, 'Plan centré sur le 12 rue Fictive ; aucun n° de parcelle reconnu sur ce plan'],
+  ];
+  MSG.forEach(([nom, f, rc, p, msg]) => controle(nom + ' : trouvé par l\'adresse, la parcelle jointe (sa raison) ; « ' + msg + ' » (6 s)', () => {
+    const r = V.repererDossier(f, {refCad: rc}, D12, O0);
+    if (!r || r.source !== 'adresse' || r.etat !== 'trouve' || r.raison !== '') return 'obtenu ' + J(r && [r.source, r.etat, r.raison]);
+    if (!egal(r.parcelle, p)) return 'parcelle ' + J(r.parcelle);
+    if (f === demo ? !egal(r.cadre, boiteDemo(64, 76), TOL) : !egal(r.cadre, boiteR(f, 0, 0, 20, 30), 1e-4)) return 'cadre ' + J(r.cadre);
+    return attendu(V.messageRepere(r), {msg, ms: 6000});
+  }));
+  controle('l9 (T5) : « 99 rue Fictive », sans référence : rien par l\'adresse (absente), « 99 rue Fictive introuvable sur ce plan : Fond > Chercher sur le plan » (6 s)', () => {
+    const r = V.repererDossier(demo, SANS, '99 rue Fictive', O0);
+    if (!egal(r, {etat: 'rien', source: 'adresse', raison: 'absente', items: [], num: '99', indice: '', libelle: '99 rue Fictive', parcelle: RIEN_VIDE})) return 'obtenu ' + J(r);
+    return attendu(V.messageRepere(r), {msg: '99 rue Fictive introuvable sur ce plan : ' + PL, ms: 6000});
+  });
+  controle('l10 (T5) : « 99 rue Fictive » et « AB 999 » : la parcelle telle quelle, son message', () => {
+    const r = V.repererDossier(demo, {refCad: 'AB 999'}, '99 rue Fictive', O0);
+    if (!egal(r, V.reperer(demo, {refCad: 'AB 999'}, O0))) return 'obtenu ' + J(r);
+    return attendu(V.messageRepere(r), {msg: 'Parcelle AB 999 introuvable sur ce plan : ' + PL, ms: 6000});
+  });
+  /* T6 : deux rues à 230 m l'une de l'autre, un « 12 » à 10 m de chacune */
+  const f6 = fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 5), voieT('RUE FICTIVE', 10, -5), parc(0, 200, 20, 230), nvT('12', 10, 225), voieT('RUE DES ESSAIS', 10, 235)]);
+  controle('l11 (T6) : deux rues, un « 12 » près de chacune : « 12 rue Fictive » et « 12 rue des Essais » cadrent chacune le sien', () => {
+    for (const [a, b, x, y] of [[D12, [0, 0, 20, 30], 10, 5], ['12 rue des Essais', [0, 200, 20, 230], 10, 225]]){
+      const t = trouvee(V.repererDossier(f6, SANS, a, O0), {items: [], libelle: a, cadre: boiteR(f6, ...b), tol: 1e-4, dans: [m => pres(m, centreAttendu(f6, '12', x, y, 1.5, C2), 1e-4)]});
+      if (t !== true) return a + ' : ' + t;
+    }
+    return true;
+  });
+  /* T7 : deux « 12 » à 30 et 40 m de « RUE FICTIVE », aucune autre voie ; puis à 10 et 100 m */
+  const f7 = fondFictif([voieT('RUE FICTIVE', 0, 0), parc(-10, 20, 10, 40), nvT('12', 0, 30), parc(30, -10, 50, 10), nvT('12', 40, 0)]);
+  controle('l12 (T7) : deux « 12 » à 30 et 40 m de la rue : doute, deux candidats (nord puis sud, contours, voie)', () => {
+    const r = V.repererDossier(f7, SANS, D12, O0);
+    return attendu(r, {etat: 'doute', source: 'adresse', raison: '', items: [], libelle: D12, num: '12', indice: '', parcelle: RIEN_VIDE,
+      candidats: [cand12(f7, [-10, 20, 10, 40], 0, 30, 'RUE FICTIVE'), cand12(f7, [30, -10, 50, 10], 40, 0, 'RUE FICTIVE')]}, 1e-4);
+  });
+  const f7b = fondFictif([voieT('RUE FICTIVE', 0, 0), parc(-10, 0, 10, 20), nvT('12', 0, 10), parc(90, -10, 110, 10), nvT('12', 100, 0)]);
+  controle('l13 (T7) : à 10 et 100 m (au-delà de 2 × 10 + 20 m) : le plus proche est trouvé', () => trouvee(V.repererDossier(f7b, SANS, D12, O0),
+    {items: [], libelle: D12, cadre: boiteR(f7b, -10, 0, 10, 20), tol: 1e-4, dans: [m => pres(m, centreAttendu(f7b, '12', 0, 10, 1.5, C2), 1e-4)]}));
+  /* un troisième « 12 », à 20 m d'une autre rue : écarté (plus près d'elle) ; le doute ne propose que les deux retenus [p] */
+  const f7c = fondFictif([voieT('RUE FICTIVE', 0, 0), parc(-10, 20, 10, 40), nvT('12', 0, 30), parc(30, -10, 50, 10), nvT('12', 40, 0),
+    voieT('RUE DES ESSAIS', 200, 0), parc(190, 10, 210, 30), nvT('12', 200, 20)]);
+  controle('l14 (T7) : un troisième « 12 » près d\'une autre rue : doute à deux candidats, celui-là écarté', () => {
+    const r = V.repererDossier(f7c, SANS, D12, O0);
+    return r && r.etat === 'doute' && egal(r.candidats, [cand12(f7c, [-10, 20, 10, 40], 0, 30, 'RUE FICTIVE'), cand12(f7c, [30, -10, 50, 10], 40, 0, 'RUE FICTIVE')], 1e-4) || 'obtenu ' + J(r);
+  });
+  /* T8 et T9 : démonstration (le « 12 » de la 106 est à 31 m de « RUE FICTIVE », à 57 m de « ALLÉE DES ESSAIS ») et fonds sans voie */
+  const doute1 = (r, voie) => {
+    if (!r || r.etat !== 'doute' || r.source !== 'adresse' || !Array.isArray(r.candidats) || r.candidats.length !== 1) return 'obtenu ' + J(r);
+    const c = r.candidats[0];
+    return c.num === '12' && c.section === '' && egal(c.cadre, boiteDemo(64, 76), TOL) && dansDemo(c, 64, 76) && c.voie === voie || 'candidat ' + J(c);
+  };
+  for (const a of ['12 allée des Essais', '12 avenue Inconnue', '12', '12 rue'])
+    controle('l15 (T8, T9) : démonstration, « ' + a + ' » : doute, un candidat (le 12 de la 106, « près de RUE FICTIVE »), aucun message', () => {
+      const r = V.repererDossier(demo, SANS, a, O0), d = doute1(r, 'RUE FICTIVE');
+      return d === true ? attendu(V.messageRepere(r), {msg: '', ms: 0}) : d;
+    });
+  const f9 = fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 15)]), f9b = fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 15), parc(0, 100, 20, 130), nvT('12', 10, 115)]);
+  const f9c = fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 15), voieT('RUE', 10, -5)]);
+  controle('l16 (T9) : plan sans voie, un « 12 » : doute, un candidat sans voie ; deux « 12 » : doute à deux ; seule voie sans nom (« RUE ») : doute', () => {
+    const r = V.repererDossier(f9, SANS, D12, O0), r2 = V.repererDossier(f9b, SANS, D12, O0), r3 = V.repererDossier(f9c, SANS, D12, O0);
+    if (!r || r.etat !== 'doute' || !egal(r.candidats, [cand12(f9, [0, 0, 20, 30], 10, 15, '')], 1e-4)) return 'un : ' + J(r);
+    if (!r2 || r2.etat !== 'doute' || !egal(r2.candidats, [cand12(f9b, [0, 100, 20, 130], 10, 115, ''), cand12(f9b, [0, 0, 20, 30], 10, 15, '')], 1e-4)) return 'deux : ' + J(r2);
+    return r3 && r3.etat === 'doute' && egal(r3.candidats, [cand12(f9c, [0, 0, 20, 30], 10, 15, 'RUE')], 1e-4) || 'sans nom : ' + J(r3);
+  });
+  /* T10 : lectures de l'adresse ; lecture douteuse (doute, autres n°, indice de chacun : seconde reprise du 18 déc.) */
+  const douteuse = (num, libelle, autres, ind) => Object.assign(adr(num, (ind && ind[num]) || '', 'RUE', ['FICTIVE'], 'FICTIVE', libelle),
+    {doute: true, autres, indices: Object.fromEntries([num].concat(autres).map(n => [n, (ind && ind[n]) || '']))});
+  const LONG = '12 rue de la Très Longue Avenue Fictive des Essais';
+  const LECTURES = [
+    [D12, adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    ['12 bis rue Fictive', adr('12', 'B', 'RUE', ['FICTIVE'], 'FICTIVE', '12 bis rue Fictive')],
+    ['12B r. Fictive', adr('12', 'B', 'RUE', ['FICTIVE'], 'FICTIVE', '12B r. Fictive')],
+    ['12 ter rue Fictive', adr('12', 'T', 'RUE', ['FICTIVE'], 'FICTIVE', '12 ter rue Fictive')],
+    ['12 C rue Fictive', adr('12', 'C', 'RUE', ['FICTIVE'], 'FICTIVE', '12 C rue Fictive')],
+    ['12 R Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', '12 R Fictive')],
+    ['12-14 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', '12-14 rue Fictive')],
+    ['12–14 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', '12–14 rue Fictive')],
+    ['12 rue Fictive — 99000 Ville-Exemple', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    ['12 à 14 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', '12 à 14 rue Fictive')],
+    ['N° 12, av. du Gal Fictif', adr('12', '', 'AVENUE', ['GENERAL', 'FICTIF'], 'FICTIF', '12, av. du Gal Fictif')],
+    ['8 rue du 8 Mai 1945', adr('8', '', 'RUE', ['MAI'], 'MAI', '8 rue du 8 Mai 1945')],
+    ['4 rue de la Place', adr('4', '', 'RUE', ['PLACE'], 'PLACE', '4 rue de la Place')],
+    ['Bâtiment B, 12 rue Fictive 99000 Ville-Exemple', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    ['Bât. 2, 12 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    /* complément numéroté avant l'adresse, séparé par un signe de tranche : le n° de la voie, pas celui du complément */
+    ['Appt 3 - 12 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    ['Bât 2 - 12 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    ['Bâtiment 2 - 12-14 rue Fictive', douteuse('12', '12-14 rue Fictive', ['14'])],
+    ['Escalier 5 / 12 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    ['Appt n° 3 - 12 rue Fictive', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12)],
+    ['12 rue du Maréchal Exemple', adr('12', '', 'RUE', ['MARECHAL', 'EXEMPLE'], 'EXEMPLE', '12 rue du Maréchal Exemple')],
+    ['12 rue du Général', adr('12', '', 'RUE', ['GENERAL'], 'GENERAL', '12 rue du Général')],
+    ['12 rue Fictive, appartement 3', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', '12 rue Fictive, appartement 3')],
+    ['12 rue des Œillets', adr('12', '', 'RUE', ['OEILLETS'], 'OEILLETS', '12 rue des Œillets')],
+    ['12 Grande Rue', adr('12', '', '', ['GRANDE', 'RUE'], 'GRANDE', '12 Grande Rue')],
+    ['  012   rue   Fictive  ', adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', '012 rue Fictive')],
+    [LONG, adr('12', '', 'RUE', ['TRES', 'LONGUE', 'AVENUE', 'FICTIVE', 'ESSAIS'], 'FICTIVE', LONG.slice(0, 39) + '…')],
+    ['12', adr('12', '', '', [], '', '12')],
+    [12, adr('12', '', '', [], '', '12')],
+    ['rue Fictive', null], ['0 rue Fictive', null], ['99000 Ville-Exemple', null], ['', null], ['   ', null], [null, null], [undefined, null], [{}, null], [[12], null],
+    ['Lot 12 rue Fictive', null],
+  ];
+  controle('l17 (T10) : VCroquis.lireAdresse, ' + LECTURES.length + ' lectures (n°, indice, type, mots, clé, libellé)', () => {
+    const faux = LECTURES.filter(([s, att]) => !egal(V.lireAdresse(s), att)).map(([s]) => J(s) + ' → ' + J(V.lireAdresse(s)));
+    return !faux.length || faux.slice(0, 3).join(' ; ');
+  });
+  /* première version de m209 : le n° d'un complément (« Appt 3 - 12 … »), ou la fin d'une tranche au tiret typographique (« 12–14 »),
+     cadrait une autre maison (Q2) ; démonstration : le 12, sur la 106 */
+  controle('l17 bis (T10) : démonstration, sans référence, « Appt 3 - 12 rue Fictive », « Bât 2 - … », « Escalier 5 / … », « 12–14 rue Fictive » : trouvé sur le 12 (cadre de la 106), « Plan centré sur le 12 … » (4 s)', () => {
+    for (const [a, lib] of [['Appt 3 - 12 rue Fictive', D12], ['Bât 2 - 12 rue Fictive', D12], ['Escalier 5 / 12 rue Fictive', D12], ['12–14 rue Fictive', '12–14 rue Fictive']]){
+      const r = V.repererDossier(demo, SANS, a, O0);
+      if (!r || r.source !== 'adresse' || r.num !== '12') return a + ' : source ' + J(r && r.source) + ', n° ' + J(r && r.num) + ', état ' + J(r && r.etat);
+      const t = trouvee(r, {items: [], libelle: lib, cadre: boiteDemo(64, 76), dans: [m => dansDemo(m, 64, 76)]});
+      if (t !== true) return a + ' : ' + t;
+      const m = V.messageRepere(r);
+      if (!egal(m, {msg: 'Plan centré sur le ' + lib, ms: 4000})) return a + ' : message ' + J(m);
+    }
+    return true;
+  });
+  /* reprise au fil principal de m209 (18 déc.) : le n° d'un complément à lettre collée (« Bât. A2 », « Appt C14 », « Esc C3 ») ou absent de
+     la liste (« Log. », « Lgt », « Bt », « Hall », « Bloc », « Etg », « Ent. », « Pavillon ») était lu comme n° de voirie, la vraie adresse
+     prise pour la fin d'une tranche : plan centré sur une autre maison, sans barre de doute (Q2). Une tranche qui suit un mot inconnu reste
+     douteuse (doute: true, autres) : le repérage propose les endroits de chacun de ses n°, jamais « trouvé ». */
+  const SUR12 = adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', D12), T1214 = adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', '12-14 rue Fictive');
+  const LECTURES2 = [
+    ['Bât. A2 - 12 rue Fictive', SUR12], ['Appt C14 / 12 rue Fictive', SUR12], ['Esc C3 - 12 rue Fictive', SUR12], ['A2 - 12 rue Fictive', SUR12],
+    ['Bât. n° A2 - 12 rue Fictive', SUR12], ['Log. 10 - 12 rue Fictive', SUR12], ['Lgt 4 - 12 rue Fictive', SUR12], ['Bt 2 - 12 rue Fictive', SUR12],
+    ['Hall 3 - 12 rue Fictive', SUR12], ['Bloc 2 - 12 rue Fictive', SUR12], ['Etg 2 - 12 rue Fictive', SUR12], ['Ent. 2 - 12 rue Fictive', SUR12],
+    ['Pavillon 4 - 12 rue Fictive', SUR12], ['Cage 2 - 12 rue Fictive', SUR12], ['Niv 2 - 12 rue Fictive', SUR12], ['Escalier B 12 rue Fictive', SUR12],
+    ['No12 rue Fictive', SUR12], ['N° 12-14 rue Fictive', T1214], ['Bâtiment B, 12-14 rue Fictive', T1214], ['Appt 3 - 12-14 rue Fictive', douteuse('12', '12-14 rue Fictive', ['14'])],
+    ['Machin 2 - 12 rue Fictive', douteuse('2', '2 - 12 rue Fictive', ['12'])], ['Machin 3 - 12 rue Fictive', douteuse('3', '3 - 12 rue Fictive', ['12'])],
+    ['Bât. A 2 - 12 rue Fictive', douteuse('2', '2 - 12 rue Fictive', ['12'])], ['Bâtiment B 12-14 rue Fictive', douteuse('12', '12-14 rue Fictive', ['14'])],
+    ['Résidence Les Pins 12-14 rue Fictive', douteuse('12', '12-14 rue Fictive', ['14'])],
+  ];
+  controle('l17 ter : VCroquis.lireAdresse, ' + LECTURES2.length + ' lectures : n° d\'un complément à lettre collée ou de la liste étendue écarté ; tranche après un mot inconnu ou après le n° d\'un complément : douteuse', () => {
+    const faux = LECTURES2.filter(([s, att]) => !egal(V.lireAdresse(s), att)).map(([s]) => J(s) + ' → ' + J(V.lireAdresse(s)));
+    return !faux.length || faux.slice(0, 3).join(' ; ') + (faux.length > 3 ? ' (' + faux.length + ' en tout)' : '');
+  });
+  controle('l17 quater : démonstration, sans référence, « Bât. A2 - 12 », « Appt C14 / 12 », « Esc C3 - 12 », « Log. 10 - 12 », « Hall 3 - 12 », « Pavillon 4 - 12 », « N° 12-14 rue Fictive » : trouvé sur le 12 (cadre de la 106)', () => {
+    for (const [a, lib] of [['Bât. A2 - 12 rue Fictive', D12], ['Appt C14 / 12 rue Fictive', D12], ['Esc C3 - 12 rue Fictive', D12], ['Log. 10 - 12 rue Fictive', D12],
+      ['Hall 3 - 12 rue Fictive', D12], ['Pavillon 4 - 12 rue Fictive', D12], ['N° 12-14 rue Fictive', '12-14 rue Fictive']]){
+      const r = V.repererDossier(demo, SANS, a, O0);
+      if (!r || r.source !== 'adresse' || r.num !== '12') return a + ' : source ' + J(r && r.source) + ', n° ' + J(r && r.num) + ', état ' + J(r && r.etat);
+      const t = trouvee(r, {items: [], libelle: lib, cadre: boiteDemo(64, 76), dans: [m => dansDemo(m, 64, 76)]});
+      if (t !== true) return a + ' : ' + t;
+    }
+    return true;
+  });
+  const fP1214 = fondFictif([parc(0, 0, 20, 30), nvT('12-14', 10, 15), voieT('RUE FICTIVE', 10, -5)]);
+  controle('l17 quinquies : lecture douteuse : « Machin 2 - 12 rue Fictive » (démonstration) : doute, endroits du 2 (101) et du 12 (106) près de RUE FICTIVE, aucun message ; « Bâtiment B 12-14 » : du 12 et du 14 (107) ; « Résidence Les Pins 12-14 » sur un plan à « 12-14 » : un seul endroit', () => {
+    const parcDe = {'2': [0, 13], '12': [64, 76], '14': [76, 91]};
+    for (const [a, nums, lib] of [['Machin 2 - 12 rue Fictive', ['12', '2'], '2 - 12 rue Fictive'], ['Bâtiment B 12-14 rue Fictive', ['12', '14'], '12-14 rue Fictive']]){
+      const r = V.repererDossier(demo, SANS, a, O0);
+      if (!r || r.etat !== 'doute' || r.source !== 'adresse' || r.libelle !== lib || !Array.isArray(r.candidats)) return a + ' : ' + J(r && {etat: r.etat, source: r.source, num: r.num, libelle: r.libelle});
+      const n = r.candidats.map(c => c.num).sort();
+      if (J(n) !== J(nums)) return a + ' : n° ' + J(n);
+      const hors = r.candidats.filter(c => c.voie !== 'RUE FICTIVE' || !dansDemo(c, ...parcDe[c.num]));
+      if (hors.length) return a + ' : ' + J(hors);
+      const m = V.messageRepere(r);
+      if (!egal(m, {msg: '', ms: 0})) return a + ' : message ' + J(m);
+    }
+    const r2 = V.repererDossier(fP1214, SANS, 'Résidence Les Pins 12-14 rue Fictive', O0);
+    return r2 && r2.etat === 'doute' && Array.isArray(r2.candidats) && r2.candidats.length === 1 && r2.candidats[0].num === '12' || '« 12-14 » : ' + J(r2 && {etat: r2.etat, candidats: r2.candidats});
+  });
+  /* seconde reprise de m209 (18 déc., deux relecteurs) : lues sûres, des adresses centraient le plan sur une autre maison (Q2) : « n° »
+     après un mot inconnu (« Maison n° 2 - 12 »), tranche après le n° d'un complément (« Appt 3-4 - 12 »), n° d'étage (« 3e étage 12 »),
+     n° d'un complément inconnu suivi d'un type (« Maison 3 Résidence Les Pins 12 »), nombre du nom de voie (« rue du 8 Mai 1945 ») ; un
+     mot de complément sans n° coupait le nom (« rue du Grand Pavillon ») ; l'endroit d'un autre n° à moins de 10 m était écarté (maisons
+     de 6 m) ; l'indice lu après une tranche douteuse allait à son premier n° ; doute sans autre n° (« Machin 12-12 ») */
+  const deux = (num, libelle, autres) => ({num, indice: '', type: '', mots: [], cle: '', libelle, doute: true, autres,
+    indices: Object.fromEntries([num].concat(autres).map(n => [n, '']))});
+  const adrF = libelle => adr('12', '', 'RUE', ['FICTIVE'], 'FICTIVE', libelle);
+  const LECTURES3 = [
+    ['Maison n° 2 - 12 rue Fictive', douteuse('2', '2 - 12 rue Fictive', ['12'])], ['Villa n° 2 - 12 rue Fictive', douteuse('2', '2 - 12 rue Fictive', ['12'])],
+    ['Bât. A n° 2 - 12 rue Fictive', douteuse('2', '2 - 12 rue Fictive', ['12'])], ['Maison N3 / 12 rue Fictive', douteuse('3', '3 / 12 rue Fictive', ['12'])],
+    ['Bât. A, n° 12-14 rue Fictive', T1214], ['Appt 3-4 - 12 rue Fictive', douteuse('4', '4 - 12 rue Fictive', ['12'])],
+    ['Appt 3 et 4 - 12 rue Fictive', douteuse('4', '4 - 12 rue Fictive', ['12'])], ['Appt 3 12-14 rue Fictive', douteuse('12', '12-14 rue Fictive', ['14'])],
+    ['3e étage 12 rue Fictive', SUR12], ['3è étage 12 rue Fictive', SUR12], ['3° étage 12 rue Fictive', SUR12], ['3ème étage 12 rue Fictive', SUR12],
+    ['1er étage 12 rue Fictive', SUR12], ['Bât A 3e étage 12 rue Fictive', SUR12], ['2e étage, 12 rue Fictive', SUR12], ['3 étage 12 rue Fictive', SUR12],
+    ['APPT 3 2E ETAGE 12 RUE FICTIVE', adrF('12 RUE FICTIVE')],
+    ['Maison 3 Résidence Les Pins 12 rue Fictive', deux('3', '3 Résidence Les Pins 12 rue Fictive', ['12'])],
+    ['Chalet 3 Hameau des Pins 12 rue Fictive', deux('3', '3 Hameau des Pins 12 rue Fictive', ['12'])],
+    ['Maison 3 Allée B 12 rue Fictive', deux('3', '3 Allée B 12 rue Fictive', ['12'])],
+    ['rue du 8 Mai 1945', null], ['Lot 3 rue du 8 Mai 1945', null], ['avenue du 14 Juillet', null], ['chemin des 3 Fontaines', null], ['Rue Fictive 12', null],
+    ['12 rue du 8 Mai 1945', adr('12', '', 'RUE', ['MAI'], 'MAI', '12 rue du 8 Mai 1945')], ['Le Clos 3, 12 rue Fictive', SUR12],
+    ['12 rue du Grand Pavillon', adr('12', '', 'RUE', ['GRAND', 'PAVILLON'], 'PAVILLON', '12 rue du Grand Pavillon')],
+    ['12 rue Neuve du Pavillon', adr('12', '', 'RUE', ['NEUVE', 'PAVILLON'], 'PAVILLON', '12 rue Neuve du Pavillon')],
+    ['12 rue Neuve de la Porte', adr('12', '', 'RUE', ['NEUVE', 'PORTE'], 'NEUVE', '12 rue Neuve de la Porte')],
+    ['12 rue Fictive Pavillon 4', adrF('12 rue Fictive Pavillon 4')], ['12 rue Fictive Hall B', adrF('12 rue Fictive Hall B')],
+    ['12 rue Fictive Lot 4 Résidence Les Pins', adrF('12 rue Fictive Lot 4 Résidence Les Pins')],
+    ['Machin 12-12 rue Fictive', adrF('12-12 rue Fictive')], ['Machin 2 - 02 rue Fictive', adr('2', '', 'RUE', ['FICTIVE'], 'FICTIVE', '2 - 02 rue Fictive')],
+    ['Machin 2 - 12 bis rue Fictive', douteuse('2', '2 - 12 bis rue Fictive', ['12'], {'12': 'B'})],
+  ];
+  controle('l17 sexies : VCroquis.lireAdresse, ' + LECTURES3.length + ' lectures : « n° » après un mot inconnu, tranche après le n° d\'un complément : douteuses ; n° d\'étage écarté ; deux n° suivis d\'un type : doute, sans nom ; nombre du nom de voie écarté ; mot de complément sans n° gardé dans le nom ; indice du dernier n° d\'une tranche ; pas de doute sans autre n°', () => {
+    const faux = LECTURES3.filter(([s, att]) => !egal(V.lireAdresse(s), att)).map(([s]) => J(s) + ' → ' + J(V.lireAdresse(s)));
+    return !faux.length || faux.slice(0, 3).join(' ; ') + (faux.length > 3 ? ' (' + faux.length + ' en tout)' : '');
+  });
+  controle('l17 septies : démonstration, sans référence : « Maison n° 2 - 12 », « Bât. A n° 2 - 12 », « Appt 3-4 - 12 rue Fictive » : doute, le 12 (106) proposé ; « 3e étage 12 », « 1er étage 12 », « APPT 3 2E ETAGE 12 » : trouvé sur le 12 (cadre de la 106) ; « rue du 8 Mai 1945 », « Lot 3 rue du 8 Mai 1945 » : pas de repli', () => {
+    for (const a of ['Maison n° 2 - 12 rue Fictive', 'Bât. A n° 2 - 12 rue Fictive', 'Appt 3-4 - 12 rue Fictive']){
+      const r = V.repererDossier(demo, SANS, a, O0);
+      if (!r || r.etat !== 'doute' || r.source !== 'adresse' || !Array.isArray(r.candidats) || !r.candidats.some(c => c.num === '12' && dansDemo(c, 64, 76)))
+        return a + ' : ' + J(r && {etat: r.etat, num: r.num, candidats: r.candidats && r.candidats.map(c => c.num)});
+    }
+    for (const [a, lib] of [['3e étage 12 rue Fictive', D12], ['1er étage 12 rue Fictive', D12], ['APPT 3 2E ETAGE 12 RUE FICTIVE', '12 RUE FICTIVE']]){
+      const r = V.repererDossier(demo, SANS, a, O0);
+      if (!r || r.source !== 'adresse' || r.num !== '12') return a + ' : source ' + J(r && r.source) + ', n° ' + J(r && r.num) + ', état ' + J(r && r.etat);
+      const t = trouvee(r, {items: [], libelle: lib, cadre: boiteDemo(64, 76), dans: [m => dansDemo(m, 64, 76)]});
+      if (t !== true) return a + ' : ' + t;
+    }
+    for (const a of ['rue du 8 Mai 1945', 'Lot 3 rue du 8 Mai 1945']){ const r = V.repererDossier(demo, SANS, a, O0); if (!egal(r, RIEN_VIDE)) return a + ' : ' + J(r); }
+    return true;
+  });
+  /* un 12 à 8 m d'une voie au nom voisin, un autre à 40 m de la sienne */
+  const fRue = (a, b) => fondFictif([parc(0, 0, 10, 20), nvT('12', 5, 10), voieT(a, 5, 2), parc(300, 0, 310, 20), nvT('12', 305, 10), voieT(b, 305, 50)]);
+  controle('l17 octies : mot de complément sans n° gardé dans le nom : « 12 rue du Grand Pavillon » (RUE DE LA GRANDE FONTAINE à 8 m d\'un 12, RUE DU GRAND PAVILLON à 40 m d\'un autre), « 12 rue Neuve du Pavillon » (RUE NEUVE, RUE NEUVE DU PAVILLON) : trouvé sur le 12 de sa rue', () => {
+    for (const [a, v1, v2] of [['12 rue du Grand Pavillon', 'RUE DE LA GRANDE FONTAINE', 'RUE DU GRAND PAVILLON'], ['12 rue Neuve du Pavillon', 'RUE NEUVE', 'RUE NEUVE DU PAVILLON']]){
+      const f = fRue(v1, v2), r = V.repererDossier(f, SANS, a, O0);
+      if (!r || r.etat !== 'trouve' || !egal(r.cadre, boiteR(f, 300, 0, 310, 20), 1e-4)) return a + ' : ' + J(r && {etat: r.etat, cadre: r.cadre, attendu: boiteR(f, 300, 0, 310, 20)});
+    }
+    return true;
+  });
+  /* maisons de 6 m de façade (10, 12, 14, 16), chacune son contour ; 2, 2 bis, 12, 12 bis ; un 3 et un 12 à 100 m ; le seul 2 */
+  const fM6 = fondFictif([[10, 0], [12, 6], [14, 12], [16, 18]].map(([n, x]) => parc(x, 0, x + 6, 20) + nvT(String(n), x + 3, 10)).concat([voieT('RUE FICTIVE', 12, 25)]));
+  const fBis = fondFictif([['2', 0], ['2 BIS', 10], ['12', 60], ['12 BIS', 70]].map(([n, x]) => parc(x, 0, x + 10, 20) + nvT(n, x + 5, 10)).concat([voieT('RUE FICTIVE', 40, 25)]));
+  const f312 = fondFictif([parc(0, 0, 20, 30), nvT('3', 10, 15), parc(100, 0, 120, 30), nvT('12', 110, 15), voieT('RUE FICTIVE', 110, -5)]);
+  const fSeul2 = fondFictif([parc(0, 0, 20, 30), nvT('2', 10, 15), voieT('RUE FICTIVE', 10, -5)]);
+  const fSansC = fondFictif([nvT('12-14', 10, 15), voieT('RUE FICTIVE', 10, -5)]);
+  const parNum = r => r && Array.isArray(r.candidats) ? r.candidats.map(c => ({num: c.num, cadre: c.cadre})).sort((p, q) => p.num.localeCompare(q.num)) : r && r.etat;
+  controle('l17 nonies : maisons de 6 m, « Gîte 12 - 14 », « Résidence Les Pins 12-14 » : le 12 et le 14 proposés ; « Machin 2 - 12 bis » : le 2 et le 12 bis ; « Maison 3 Résidence Les Pins 12 rue Fictive », « Maison 3 Résidence 12 rue Fictive » : doute, le 3 et le 12 ; « 12-14 » sans contour : un seul endroit ; repérage d\'une lecture douteuse : douteuse: true, même pour un seul endroit', () => {
+    for (const a of ['Gîte 12 - 14 rue Fictive', 'Résidence Les Pins 12-14 rue Fictive']){
+      const r = V.repererDossier(fM6, SANS, a, O0);
+      if (!r || r.etat !== 'doute' || !egal(parNum(r), [{num: '12', cadre: boiteR(fM6, 6, 0, 12, 20)}, {num: '14', cadre: boiteR(fM6, 12, 0, 18, 20)}], 1e-4)) return a + ' : ' + J(parNum(r));
+    }
+    const rb = V.repererDossier(fBis, SANS, 'Machin 2 - 12 bis rue Fictive', O0);
+    if (!rb || rb.etat !== 'doute' || !egal(parNum(rb), [{num: '12', cadre: boiteR(fBis, 70, 0, 80, 20)}, {num: '2', cadre: boiteR(fBis, 0, 0, 10, 20)}], 1e-4)) return '« 2 - 12 bis » : ' + J(parNum(rb));
+    for (const a of ['Maison 3 Résidence Les Pins 12 rue Fictive', 'Maison 3 Résidence 12 rue Fictive']){
+      const r3 = V.repererDossier(f312, SANS, a, O0);
+      if (!r3 || r3.etat !== 'doute' || !egal(parNum(r3), [{num: '12', cadre: boiteR(f312, 100, 0, 120, 30)}, {num: '3', cadre: boiteR(f312, 0, 0, 20, 30)}], 1e-4)) return a + ' : ' + J(r3 && {etat: r3.etat, c: parNum(r3)});
+    }
+    const rs = V.repererDossier(fSansC, SANS, 'Résidence Les Pins 12-14 rue Fictive', O0);
+    if (!rs || rs.etat !== 'doute' || !Array.isArray(rs.candidats) || rs.candidats.length !== 1 || rs.candidats[0].num !== '12') return '« 12-14 » sans contour : ' + J(rs && {etat: rs.etat, c: rs.candidats && rs.candidats.map(c => c.num)});
+    const r2 = V.repererDossier(fSeul2, SANS, 'Machin 2 - 12 rue Fictive', O0);
+    return r2 && r2.etat === 'doute' && r2.douteuse === true && Array.isArray(r2.candidats) && r2.candidats.length === 1 && r2.candidats[0].num === '2' || 'le seul 2 : ' + J(r2);
+  });
+  /* relecture de la seconde reprise (18 déc.) : n° d'un complément suivi d'un étage et de son n°, CIDEX, n° d'une route (RN, RD…), indice
+     d'une tranche (il va à son dernier n°), n° du nom d'une voie suivi d'une virgule et d'un type ; clé avant un complément sans n° ;
+     sans type de voie, le n° suivi d'un nom (pas d'un autre n°), et doute s'il y en a plusieurs ; n° d'une parcelle (« Parcelle AB 12 ») */
+  const LECTURES4 = [['APPT 3 ETAGE 2 12 GRANDE RUE', '12'], ['Bât 3 étage 2, 12 Grande Rue', '12'], ['Appt 4 Etg 2 12 Grande Rue', '12'],
+    ['Bât 3 Esc 2 Etage 1 12 Grande Rue', '12'], ['Escalier 3 étage 2 12 Le Bourg', '12'], ['Bât 2e étage 12 rue Fictive', '12'],
+    ['26 RN 7, Résidence Les Pins', '26'], ['RN 7, 26 Grande Rue', '26'], ['12-14 bis rue Fictive', '12'], ['12 à 14 bis rue Fictive', '12'],
+    ['N° 12-14 bis rue Fictive', '12'], ['Bât. A, 12-14 bis rue Fictive', '12'], ['12 rue du 8 Mai 1945, Résidence Les Pins', '12'],
+    ['12 rue du 8 Mai 1945 - Lotissement Les Pins', '12'], ['Cidex 45, Le Bourg', null], ['RD 12, Hameau des Pins', null],
+    ['Route départementale 12, Hameau des Pins', null], ['Maison 3 12 Grande Rue', '12'], ['Maison 3, 12 Grande Rue', '12'], ['Gîte 2 12 Le Bourg', '12'],
+    ['Parcelle AB 12, lieu-dit Fictif', null], ['Section AB n° 12 lieu-dit Fictif', null], ['Parcelle 12, Le Bourg', null]];
+  controle('l17 decies : « Appt 3 étage 2 12 Grande Rue », « Bât 3 Esc 2 Etage 1 12 » : le 12 ; « 26 RN 7, Résidence… », « RN 7, 26 … » : le 26 ; « 12-14 bis » : le 12 sans indice ; « 12 rue du 8 Mai 1945, Résidence… » : le 12, sans doute ; « Cidex 45, Le Bourg », « RD 12, Hameau des Pins », « Parcelle AB 12, lieu-dit Fictif » : pas de numéro ; « 12 rue Neuve Lot Les Acacias », « … porte droite » : clé NEUVE ; sans type de voie, le n° suivi d\'un nom : « Maison 3 12 Grande Rue », « Maison 3, 12 … » : le 12 ; « Maison 3 Les Pins 12 Grande Rue » : doute, le 3 et le 12 ; adresse de 6 001 caractères lue en moins de 200 ms', () => {
+    for (const [a, n] of LECTURES4){
+      const r = V.lireAdresse(a);
+      if (n === null ? r !== null : !r || r.num !== n || r.indice !== '' || r.doute) return a + ' : ' + J(r);
+    }
+    for (const a of ['12 rue Neuve Lot Les Acacias', '12 rue Neuve porte droite']){ const r = V.lireAdresse(a); if (!r || r.num !== '12' || r.cle !== 'NEUVE' || r.doute) return a + ' : ' + J(r); }
+    const r = V.lireAdresse('Maison 3 Les Pins 12 Grande Rue');
+    if (!r || r.doute !== true || r.num !== '3' || !egal(r.autres, ['12'])) return 'Maison 3 Les Pins 12 Grande Rue : ' + J(r);
+    const t0 = Date.now(), rl = V.lireAdresse(Array(3001).fill('1').join('-')), dt = Date.now() - t0;
+    return dt < 200 && rl && rl.num === '1' || '« 1-1-1-… » (6 001 caractères) : ' + dt + ' ms, ' + J(rl && rl.num);
+  });
+  /* un 2 et un 12 de part et d'autre de la Grande Rue ; deux 12, chacun près de sa voie ; un 45 au Bourg ; un 12 au Hameau des Pins ; 12, 12 BIS, 14 */
+  const fEt = fondFictif([parc(0, 0, 10, 20), nvT('2', 5, 10), parc(100, 0, 110, 20), nvT('12', 105, 10), voieT('GRANDE RUE', 55, -5)]);
+  const fDeux12 = (v1, v2) => fondFictif([parc(0, 0, 10, 20), nvT('12', 5, 10), voieT(v1, 5, -6), parc(300, 0, 310, 20), nvT('12', 305, 10), voieT(v2, 305, -6)]);
+  const f45 = fondFictif([parc(0, 0, 10, 20), nvT('45', 5, 10), voieT('LE BOURG', 5, -6)]);
+  const fHam = fondFictif([parc(0, 0, 10, 20), nvT('12', 5, 10), voieT('HAMEAU DES PINS', 5, -6)]);
+  const f12B14 = fondFictif([parc(0, 0, 10, 20), nvT('12', 5, 10), parc(10, 0, 20, 20), nvT('12 BIS', 15, 10), parc(20, 0, 30, 20), nvT('14', 25, 10), voieT('RUE FICTIVE', 15, -6)]);
+  controle('l17 undecies : jamais trouvé sur une autre maison : « Appt 3 étage 2 12 Grande Rue » (un 2 et un 12) : le 12 ; « 12 rue Neuve Lot Les Acacias » : le 12 de la RUE NEUVE, pas celui de l\'ALLEE DES ACACIAS ; « 12 route de Fictif » près de « RD 12 ROUTE DE FICTIF » et d\'une IMPASSE DE FICTIF, ou de « VC 3 ROUTE DE FICTIF » et d\'un CHEMIN DE FICTIF : doute, les deux 12 ; « Cidex 45, Le Bourg », « RD 12, Hameau des Pins » : pas de repli ; « 12-14 bis » : le 12, pas le 12 BIS', () => {
+    const t = [[fEt, 'APPT 3 ETAGE 2 12 GRANDE RUE', [100, 0, 110, 20]], [fDeux12('RUE NEUVE', 'ALLEE DES ACACIAS'), '12 rue Neuve Lot Les Acacias', [0, 0, 10, 20]],
+      [f12B14, '12-14 bis rue Fictive', [0, 0, 10, 20]]];
+    for (const [f, a, b] of t){ const r = V.repererDossier(f, SANS, a, O0); if (!r || r.etat !== 'trouve' || !egal(r.cadre, boiteR(f, ...b), 1e-4)) return a + ' : ' + J(r && {etat: r.etat, cadre: r.cadre, attendu: boiteR(f, ...b)}); }
+    for (const [v1, v2] of [['RD 12 ROUTE DE FICTIF', 'IMPASSE DE FICTIF'], ['VC 3 ROUTE DE FICTIF', 'CHEMIN DE FICTIF']]){
+      const f = fDeux12(v1, v2), r = V.repererDossier(f, SANS, '12 route de Fictif', O0);
+      if (!r || r.etat !== 'doute' || !Array.isArray(r.candidats) || r.candidats.length !== 2) return v1 + ' : ' + J(r && {etat: r.etat, cadre: r.cadre, c: r.candidats && r.candidats.length});
+    }
+    for (const [f, a] of [[f45, 'Cidex 45, Le Bourg'], [fHam, 'RD 12, Hameau des Pins']]){ const r = V.repererDossier(f, SANS, a, O0); if (!egal(r, RIEN_VIDE)) return a + ' : ' + J(r); }
+    return true;
+  });
+  /* T10 : accord des mots, « R DES EXEMPL » pour « rue des Exemplaires » (début commun de 6 lettres), pas « R DES EXE » (3) */
+  const fAcc = s => fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 15), voieT(s, 10, -5), voieT('RUE FICTIVE', 10, 60)]);
+  controle('l18 (T10) : « R DES EXEMPL » vaut « rue des Exemplaires » : trouvé ; « R DES EXE » ne la vaut pas : doute', () => {
+    const r = V.repererDossier(fAcc('R DES EXEMPL'), SANS, '12 rue des Exemplaires', O0), r2 = V.repererDossier(fAcc('R DES EXE'), SANS, '12 rue des Exemplaires', O0);
+    return r && r.etat === 'trouve' && r2 && r2.etat === 'doute' || 'obtenu ' + J([r && r.etat, r2 && r2.etat]);
+  });
+  /* R4 : indices, tranches, calque masqué */
+  const fB = fondFictif([parc(0, 0, 20, 30), nvT('12B', 10, 15), voieT('RUE FICTIVE', 10, -5)]);
+  const f12 = (m) => fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 15), voieT('RUE FICTIVE', 10, -5)], m);
+  const fBB = fondFictif([parc(0, 0, 20, 30), nvT('12', 10, 15), parc(30, 0, 50, 30), nvT('12 BIS', 40, 15), voieT('RUE FICTIVE', 25, -5)]);
+  const f1214 = fondFictif([parc(0, 0, 20, 30), nvT('12-14', 10, 15), voieT('RUE FICTIVE', 10, -5)]);
+  const cadreDe = r => r && r.etat === 'trouve' ? r.cadre : r && r.etat;
+  controle('l19 : n° de voirie : « 12B » seul ne vaut pas « 12 » ; « 12 bis » prend « 12 » s\'il n\'y a pas de « 12 BIS », sinon lui ; « 12-14 » vaut 12 et 14 ; calque masqué compris', () => {
+    const r = V.repererDossier(fB, SANS, D12, O0);
+    if (!r || r.etat !== 'rien' || r.raison !== 'absente' || r.source !== 'adresse') return '« 12B » : ' + J(r);
+    const cas = [[f12(), '12 bis rue Fictive', boiteR(f12(), 0, 0, 20, 30)], [fBB, '12 bis rue Fictive', boiteR(fBB, 30, 0, 50, 30)], [fBB, D12, boiteR(fBB, 0, 0, 20, 30)],
+      [f1214, '14 rue Fictive', boiteR(f1214, 0, 0, 20, 30)], [f1214, D12, boiteR(f1214, 0, 0, 20, 30)], [f12(['NUMVOIE']), D12, boiteR(f12(['NUMVOIE']), 0, 0, 20, 30)]];
+    for (const [f, a, b] of cas){ const c = cadreDe(V.repererDossier(f, SANS, a, O0)); if (!egal(c, b, 1e-4)) return a + ' : ' + J(c); }
+    const r3 = V.repererDossier(f1214, SANS, '13 rue Fictive', O0);
+    return r3 && r3.etat === 'rien' && r3.raison === 'absente' || '« 13 » : ' + J(r3);
+  });
+  /* R2 : sans cible, sans n° dans l'adresse ou sans n° de voirie sur le plan, reperer tel quel */
+  const fNoNV = fondFictif([parc(0, 0, 20, 30), num('106', 8, 15), voieT('RUE FICTIVE', 10, -5)]);
+  controle('l20 (R2) : sans cible, adresse sans n° (vide, absente, autre qu\'un texte) ou plan sans n° de voirie : reperer tel quel', () => {
+    const cas = [[demo, null, D12], [demo, undefined, D12], [demo, SANS, 'rue Fictive'], [demo, SANS, ''], [demo, SANS, null], [demo, SANS, undefined], [demo, SANS, {}],
+      [demo, {refCad: 'AB 999'}, 'rue Fictive'], [fNoNV, SANS, D12], [fNoNV, {refCad: 'AB 999'}, D12], [null, SANS, D12], [undefined, SANS, D12]];
+    for (const [f, c, a] of cas){
+      const r = V.repererDossier(f, c, a, O0), p = V.reperer(f, c, O0);
+      if (!egal(r, p)) return J([c, a]) + ' : obtenu ' + J(r) + ' au lieu de ' + J(p);
+    }
+    return true;
+  });
+  controle('l21 (R9) : VCroquis.repererAdresse : trouvé (sans parcelle jointe) ; adresse sans n° : rien, vide ; plan sans n° de voirie : rien, sansNumeros', () => {
+    const r = V.repererAdresse(demo, D12, O0);
+    if (!egal(r, {etat: 'trouve', source: 'adresse', raison: '', items: [], libelle: D12, num: '12', indice: '', cadre: r.cadre, marques: r.marques, manquants: []})) return 'trouvé : ' + J(r);
+    const v = V.repererAdresse(demo, 'rue Fictive', O0), s = V.repererAdresse(fNoNV, '12 bis rue Fictive', O0);
+    if (!egal(v, {etat: 'rien', source: 'adresse', raison: 'vide', items: []})) return 'vide : ' + J(v);
+    return attendu(s, {etat: 'rien', source: 'adresse', raison: 'sansNumeros', items: [], num: '12', indice: 'B', libelle: '12 bis rue Fictive'});
+  });
+  controle('l22 (R9) : fond décalé (off non nul) : cadre et marque décalés d\'autant ; off absent : comme {0, 0}', () => {
+    const off = {x: 250.5, y: -120.25}, r0 = V.repererDossier(demo, SANS, D12, O0), r1 = V.repererDossier(demo, SANS, D12, off);
+    if (!r0 || !r1 || r0.etat !== 'trouve' || r1.etat !== 'trouve') return 'états ' + J([r0 && r0.etat, r1 && r1.etat]);
+    const c = r0.cadre, m = r0.marques[0];
+    if (!egal(r1.cadre, [c[0] + off.x, c[1] + off.y, c[2] + off.x, c[3] + off.y], 1e-6) || !egal(r1.marques, [{x: m.x + off.x, y: m.y + off.y}], 1e-6)) return 'obtenu ' + J([r1.cadre, r1.marques]);
+    return attendu(V.repererDossier(demo, SANS, D12), r0);
+  });
+  /* messages d'un repérage par l'adresse (résultats écrits ici) */
+  const i999 = it('AB', '999'), P999 = {etat: 'rien', raison: 'absente', items: [i999], libelle: 'parcelle AB 999'};
+  const Da = (n, parcelle) => ({etat: 'doute', source: 'adresse', raison: '', items: [], libelle: D12, num: '12', indice: '', parcelle,
+    candidats: Array.from({length: n}, (_, k) => ({num: '12', section: '', cadre: null, x: k * 100, y: 0, voie: ''}))});
+  const MESSAGES = [
+    ['trouvé, sans parcelle jointe', {etat: 'trouve', source: 'adresse', raison: '', items: [], libelle: D12, num: '12', indice: '', cadre: null, marques: [{x: 0, y: 0}], manquants: []}, 'Plan centré sur le 12 rue Fictive', 4000],
+    ['doute à deux endroits, sans référence', Da(2, RIEN_VIDE), '', 0],
+    ['doute à deux endroits, « AB 999 » : le message de la parcelle', Da(2, P999), 'Parcelle AB 999 introuvable sur ce plan : ' + PL, 6000],
+    ['doute à deux endroits, « x » : le message de la parcelle', Da(2, {etat: 'rien', raison: 'illisible', items: [], ref: 'x'}), 'Référence cadastrale « x » non reconnue : le plan n\'est pas centré sur la parcelle', 5000],
+    ['doute à cinq endroits, « AB 999 » : aucun (la barre parle)', Da(5, P999), '', 0],
+  ];
+  MESSAGES.forEach(([nom, r, msg, ms]) => controle('l23 : messageRepere, ' + nom + ' : ' + J({msg, ms}), () => attendu(V.messageRepere(r), {msg, ms})));
+  /* T15 : pureté et temps */
+  for (const [nom, f, c] of [['démonstration, « AB 999 »', demo, {refCad: 'AB 999'}], ['démonstration, sans référence', demo, SANS], ['doute', f7, SANS]]){
+    controle('l24 (T15) : repererDossier (' + nom + ') ne change ni le fond (xy compris) ni la cible', () => {
+      const a = instantFond(f), ac = JSON.stringify(c), r = V.repererDossier(f, c, D12, {x: 1, y: 2});
+      if (!r || !r.etat) return 'résultat ' + J(r);
+      return instantFond(f) === a && JSON.stringify(c) === ac || 'fond ou cible modifiés';
+    });
+  }
+  const ents = [], NOMS = ['RUE DES ESSAIS', 'AVENUE EXEMPLE', 'ALLEE DES TESTS', 'IMPASSE MODELE'];
+  for (let j = 0; j < 50; j++){
+    for (let i = 0; i < 60; i++){
+      const x = i * 20, y = j * 30, n = 1 + j * 60 + i;
+      ents.push(parc(x, y, x + 20, y + 30), num(String(n), x + 8, y + 15), texteDxf('TEXTES', 'BAT ' + n, x + 3, y + 5, 1), nvT(String(i + 1), x + 10, y + 5));
+    }
+    ents.push(voieT(j === 25 ? 'RUE FICTIVE' : NOMS[j % 4], 230, j * 30 + 15));
+  }
+  const f = sur(() => fondFictif(ents));
+  controle('l25 (T15) : fond de f plus 3 000 n° de voirie (un « 12 » par rangée) et 50 voies, parcelle absente : médiane de 5 appels sous 100 ms, résultat juste', () => {
+    if (typeof f === 'string') return f;
+    if (f.L.length !== 3000 || f.T.length !== 9050) return 'fond : ' + f.L.length + ' traits, ' + f.T.length + ' textes';
+    const c = {refCad: 'AB 9999'};
+    V.repererDossier(f, c, D12, O0);
+    const t = [], res = [];
+    for (let k = 0; k < 5; k++){ const t0 = process.hrtime.bigint(); res.push(V.repererDossier(f, c, D12, O0)); t.push(Number(process.hrtime.bigint() - t0) / 1e6); }
+    t.sort((a, b) => a - b);
+    const r = res[0], ok = r && r.etat === 'trouve' && r.source === 'adresse' && egal(r.cadre, boiteR(f, 220, 750, 240, 780), 1e-3) && pres(r.marques[0], centreAttendu(f, '12', 230, 755, 1.5, C2), 1e-3);
+    R.info('l25 : médiane ' + t[2].toFixed(1) + ' ms (5 appels : ' + t.map(x => x.toFixed(1)).join(', ') + ')');
+    return ok && t[2] < 100 || 'médiane ' + t[2].toFixed(1) + ' ms ; résultat ' + J(r && [r.etat, r.cadre, r.marques]);
+  });
+}
+
 (async () => {
   lecture();
   demonstration();
@@ -686,5 +1118,6 @@ function zone(){
   chercher();
   classement(fDoute);
   zone();
+  adresse(fDoute);
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });

@@ -64,7 +64,8 @@ const pause = (p, ms) => p.waitForTimeout(ms);
 
 /* Étude « Étude fictive » et dossier n° 1, « 12 rue Fictive », « 99000 Ville-Exemple » ; rend la page sur le dossier. o.refCad
    (m182) : référence cadastrale du dossier, posée comme l'import la pose (v.refCad, que le formulaire d'un dossier créé à la main n'a
-   pas), puis le dossier enregistré comme à sa création (DB.put) ; sans o, rien ne change. */
+   pas), puis le dossier enregistré comme à sa création (DB.put) ; o.adresse (m209) : adresse du dossier, fictive (« 12 rue Fictive »
+   d'origine) ; sans o, rien ne change. */
 async function etudeEtDossier(p, o){
   await p.click('[data-act="etude-new"]');
   await p.fill('#m-nom', 'Étude fictive'); await p.click('#modal-root button.primary');
@@ -72,7 +73,7 @@ async function etudeEtDossier(p, o){
   /* l'application donne le focus à l'adresse 30 ms après l'ouverture de la fenêtre (data-autofocus) : attendu avant de remplir, sinon
      la commune, tapée pendant ce temps, pouvait finir dans l'adresse (« 12 rue Fictive99000 Ville-Exemple », m183) */
   await p.waitForFunction(() => !!document.activeElement && document.activeElement.id === 'm-adr', null, {timeout: 5000});
-  await p.fill('#m-adr', '12 rue Fictive'); await p.fill('#m-com', '99000 Ville-Exemple');
+  await p.fill('#m-adr', o && o.adresse != null ? o.adresse : '12 rue Fictive'); await p.fill('#m-com', '99000 Ville-Exemple');
   await p.click('#modal-root button.primary');
   await p.waitForSelector('[data-act="vc-ouvrir"]');
   if (o && o.refCad != null) await p.evaluate(async rc => {
@@ -81,11 +82,29 @@ async function etudeEtDossier(p, o){
   }, o.refCad);
 }
 
-/* Croquis du dossier ouvert, sur le fond fictif (o.fond !== false) ou sans fond. */
+/* m209 : repli sur l'adresse du dossier (le plan centré sur le « 12 rue Fictive » quand la parcelle manque) défait après l'ouverture,
+   pour les tests d'avant lui : repérage, cercle et sa minuterie (n28), vue du dossier, barre et « Chercher » oubliés, message éteint et
+   vidé, vue d'Ajuster ;
+   puis la cible sans référence ôtée (inerte avant m209 : elle ne donnait rien), pour qu'Ajuster, « Aller au dossier », un fond chargé
+   et le panneau Fond restent ceux d'avant. */
+async function sansRepli(p){
+  await p.evaluate(() => {
+    const ed = window.__vcEd, S = ed && ed.etat; if (!S) return;
+    if (S.reperage && S.reperage.source === 'adresse'){
+      const barre = !!S.ouEst;
+      S.reperage = null; if (ed.oublierDossier) ed.oublierDossier(); else { S.repere = null; S.vueDossier = null; S.ouEst = null; S.chercheInit = null; }
+      const t = document.querySelector('.vc .vc-toast'); if (t){ t.classList.remove('on'); t.textContent = ''; }
+      ed.ajusterVue(); if (barre) ed.choisirOutil({k: 'main'}); ed.redessiner();
+    }
+    if (S.cible && !String(S.cible.refCad == null ? '' : S.cible.refCad).trim()) S.cible = null;
+  });
+}
+
+/* Croquis du dossier ouvert, sur le fond fictif (o.fond !== false) ou sans fond. m209 : sauf o.repli, sansRepli à chaque ouverture. */
 async function ouvrirCroquis(p, o){
   o = o || {};
   await p.click('[data-act="vc-ouvrir"]');
-  if (o.dejaCommence) { await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc()); await pause(p, 300); return; }
+  if (o.dejaCommence) { await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc()); await pause(p, 300); if (!o.repli) await sansRepli(p); return; }
   await p.waitForSelector('#modal-root input[data-m="dxf"]', {state: 'attached'});
   if (o.fond === false) await p.click('#modal-root button[data-m="sans"]');
   else {
@@ -94,6 +113,7 @@ async function ouvrirCroquis(p, o){
   }
   await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc());
   await pause(p, 400);
+  if (!o.repli) await sansRepli(p);
 }
 
 /* Point du plan (mètres, repère du croquis) vers la page ; et l'inverse. */
@@ -316,7 +336,7 @@ function rapport(nom){
   };
 }
 
-module.exports = {RACINE, dossierApp, serveur, ouvrir, pause, etudeEtDossier, ouvrirCroquis, versPage, toucher, toucherPage, outil, docCroquis, vue, rayonPx, zoomerJusqua, fermerCroquis, rapport,
+module.exports = {RACINE, dossierApp, serveur, ouvrir, pause, etudeEtDossier, ouvrirCroquis, sansRepli, versPage, toucher, toucherPage, outil, docCroquis, vue, rayonPx, zoomerJusqua, fermerCroquis, rapport,
   injecter, P, J, L, index, regler, ecranCv, toucherCv, aCote, analyseCroquis, dossierAnomalies,
   surLePlan, pageCv, cliquerCv, glisserSourisCv, survolerCv, titreBarre, sortirDuPlan, glisserSourisHorsPlan, survolerStyletCv, glisserDoigtCv,
   formeConstat, relevePdf, premierEcart};

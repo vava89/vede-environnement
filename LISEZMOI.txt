@@ -77,7 +77,20 @@ CROQUIS DE TERRAIN (facultatif)
   se font sur la partie du plan qu'il ne cache pas : parcelle du
   dossier, Ajuster, « Chercher sur le plan », et la barre « Où est la
   parcelle … ? », qui paraît quand la parcelle figure à plusieurs
-  endroits du fond.
+  endroits du fond. Quand la parcelle manque (pas de référence,
+  référence illisible ou numéro absent du fond), le plan se centre sur
+  l'adresse du dossier si le fond porte des n° de voirie (voir
+  « Textes reconnus ») : le numéro près de la rue du dossier ; s'il y a
+  un doute (rue absente de l'adresse ou du plan, rue non reconnue,
+  plusieurs endroits), la barre « Où est le … ? ». Un complément mis
+  avant l'adresse (« Bât. A2 - », « Appt 3 - », « 3e étage ») est
+  sauté, comme le n° d'une route (« RN 7 »), d'une parcelle ou d'un
+  Cidex ; si l'on ne sait pas lequel des nombres est le n° de voirie
+  (« Machin 2 - 12 »), la barre propose les endroits de chacun
+  (« n° 2 », « n° 12 »). Le panneau Fond rappelle alors l'adresse,
+  avec « Aller au dossier ». Sans n° de voirie sur le fond, ou sans
+  numéro dans l'adresse, tout le plan, comme avant. Rien ne quitte la
+  tablette.
 - On pose les équipements (WC, évier, descentes…), les regards, la boîte
   de branchement et les collecteurs, puis on les relie par des tronçons.
   L'application en déduit où chaque eau se rejette. Un rejet dans un
