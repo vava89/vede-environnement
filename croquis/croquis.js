@@ -8091,11 +8091,17 @@ function editeur(racine, opts){
 
   /* --- sélection et outils --- */
   function selectionner(id){ S.sel = id ? {id: id, sommet: null} : null; if (id) S.panneau = 'fiche'; majPanneau(); if (id) rendreVisible(id); redessiner(); }
-  /* l'élément choisi ne doit pas rester caché sous la fiche : la vue glisse juste assez */
+  /* l'élément choisi ne doit pas rester caché sous la fiche : la vue glisse juste assez, jusqu'à 70 px en deçà du bord du panneau. Panneau
+     ouvert (m213) : bord de la partie libre de m185 (zoneVue) qui touche le panneau ; sans elle, bord gauche du panneau, ou son haut quand
+     il prend presque toute la largeur. Ailleurs (bords du canevas), rien ne glisse */
   function rendreVisible(id){
     var e = el(id); if (!e || pan.hidden) return;
-    var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}, p = S.vue.ecran(a.x, a.y), r = pan.getBoundingClientRect(), r0 = R.getBoundingClientRect(), dx = 0, dy = 0;
-    if (r.width < r0.width * .9){ var lim = r.left - r0.left - 70; if (p.x > lim) dx = p.x - lim; }
+    var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}, p = S.vue.ecran(a.x, a.y), r = pan.getBoundingClientRect(), r0 = R.getBoundingClientRect(), dx = 0, dy = 0, zo = zoneVue();
+    if (zo){
+      if (zo.x > 0) dx = Math.min(0, p.x - zo.x - 70); else if (zo.w < S.vue.w) dx = Math.max(0, p.x - (zo.w - 70));
+      if (zo.y > 0) dy = Math.min(0, p.y - zo.y - 70); else if (zo.h < S.vue.h) dy = Math.max(0, p.y - (zo.h - 70));
+    }
+    else if (r.width < r0.width * .9){ var lim = r.left - r0.left - 70; if (p.x > lim) dx = p.x - lim; }
     else { var limy = r.top - r0.top - 70; if (p.y > limy) dy = p.y - limy; }
     if (!dx && !dy) return;
     var c0 = S.vue.monde(S.vue.w / 2, S.vue.h / 2), c1 = S.vue.monde(S.vue.w / 2 + dx, S.vue.h / 2 + dy);
@@ -8563,7 +8569,14 @@ function editeur(racine, opts){
   });
   R.querySelector('.vc-nav').addEventListener('click', function(ev){
     var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
-    if (a === 'zoomp' || a === 'zoomm'){ S.vue.s = clamp(S.vue.s * (a === 'zoomp' ? 1.5 : 1 / 1.5), .02, 2000); redessiner(); enregistrerVue(); }
+    /* zoom autour du centre du canevas ; panneau ouvert (m213), autour du centre de la partie libre (zoneVue), comme les cadrages de m185 ;
+       fiche ouverte (D5 de m213), l'élément choisi qui était dans la partie libre n'est pas poussé sous la fiche : la vue glisse juste assez
+       (rendreVisible) ; sinon (choisi hors de cette partie, autre panneau, rien de choisi), rien ne glisse */
+    if (a === 'zoomp' || a === 'zoomm'){
+      var zo = zoneVue(), q = zo && S.vue.monde(zo.x + zo.w / 2, zo.y + zo.h / 2), ch = zo && S.sel && S.panneau === 'fiche' ? el(S.sel.id) : null;
+      var ac = ch && (ch.k === 'ln' ? ancreDe(ch, idx(), S.an) : ch), pc = ac && S.vue.ecran(ac.x, ac.y), garder = !!pc && pc.x >= zo.x && pc.x <= zo.x + zo.w && pc.y >= zo.y && pc.y <= zo.y + zo.h;
+      S.vue.s = clamp(S.vue.s * (a === 'zoomp' ? 1.5 : 1 / 1.5), .02, 2000); if (zo){ S.vue.cx = q.x; S.vue.cy = q.y; recentrerVue(zo); if (garder) rendreVisible(ch.id); } redessiner(); enregistrerVue();
+    }
     else if (a === 'ajuster') boutonAjuster();
     else if (a === 'rotg' || a === 'rotd' || a === 'nord'){ if (a === 'nord' && Math.abs(S.doc.rot || 0) < 1e-9) return; instantane(); var r0 = S.doc.rot || 0, r1 = a === 'nord' ? 0 : r0 + (a === 'rotg' ? 1 : -1) * Math.PI / 12; S.doc.rot = Math.abs(r1) < 1e-9 ? 0 : r1; S.vue.rot = S.doc.rot; replacerTraces(r0); changement({garderPanneau: S.panneau !== 'reglages'}); }
     else if (a === 'accroches'){ if (S.accroches) fermerAccroches(); else ouvrirAccroches(); }
@@ -9419,7 +9432,8 @@ function editeur(racine, opts){
   }
   function centrerSur(id){
     var e = el(id); if (!e) return;
-    var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}; S.vue.cx = a.x; S.vue.cy = a.y; if (S.vue.s < 25) S.vue.s = 40;
+    /* au centre du canevas ; panneau ouvert (m213), au centre de la partie libre (zoneVue) : la fiche qui s'ouvre prend la place du panneau */
+    var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}; S.vue.cx = a.x; S.vue.cy = a.y; if (S.vue.s < 25) S.vue.s = 40; recentrerVue(zoneVue());
     selectionner(id);
   }
   pcorps.addEventListener('click', function(ev){

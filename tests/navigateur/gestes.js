@@ -99,10 +99,18 @@ async function coude(){
     const d1 = await C.docCroquis(p), l1 = lns(d1)[0];
     R.ok(!!l1 && l1.v.length === 3 && !l1.v[1].a, 'c : tuyau tracé avec un coude libre (' + (l1 ? l1.v.length + ' sommets' : 'absent') + ')');
     if (!l1 || l1.v.length !== 3) return;
-    /* plan amené sur le coude, puis zoom avant jusqu'à ce que le symbole du regard (à l'échelle du croquis dessiné) dépasse nettement la
-       zone d'accroche des sommets (16 px) */
-    await p.evaluate(([x, y]) => { const S = window.__vcEd.etat; S.vue.cx = x; S.vue.cy = y; window.__vcEd.redessiner(); }, [l1.v[1].x, l1.v[1].y]);
+    /* zoom avant jusqu'à ce que le symbole du regard (à l'échelle du croquis dessiné) dépasse nettement la zone d'accroche des sommets
+       (16 px), puis plan amené sur le coude. m213 : la fiche du tuyau tracé reste ouverte ; le zoom garde fixe le centre de la partie du plan
+       qu'elle ne cache pas, et la vue glisse pour que l'ancre du tuyau choisi (milieu de son plus long segment) ne passe pas sous la fiche
+       (D5) : le coude, à l'écart de l'ancre, sort du plan ; il est amené après le zoom au centre de cette partie (VCroquis.zoneLibre, comme
+       l'éditeur ; sans panneau, au centre du canevas) */
     await C.zoomerJusqua(p, async () => (await C.rayonPx(p, 'regard')) * 0.6 > 30);
+    await p.evaluate(([x, y]) => {
+      const S = window.__vcEd.etat, v = S.vue, pan = document.querySelector('.vc .vc-panneau'), r0 = document.querySelector('.vc .vc-cv').getBoundingClientRect();
+      const r = S.panneau && pan && !pan.hidden ? pan.getBoundingClientRect() : null;
+      const z = r ? window.VCroquis.zoneLibre(v.w, v.h, {x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height}) : {x: 0, y: 0, w: v.w, h: v.h};
+      const q = v.monde(z.x + z.w / 2, z.y + z.h / 2); v.cx += x - q.x; v.cy += y - q.y; window.__vcEd.redessiner(); }, [l1.v[1].x, l1.v[1].y]);
+    await C.pause(p, 120);
     /* regard touché en dehors du coin : au-delà de l'accroche des sommets et des segments, sous le symbole dessiné */
     const rN = await C.rayonPx(p, 'regard'), s = (await C.vue(p)).s, D = (16 + rN * 0.6) / 2, dd = D / s / Math.SQRT2;
     if (V) R.info('c : vue ' + s.toFixed(1) + ' px/m, symbole du regard ' + rN.toFixed(1) + ' px, toucher à ' + D.toFixed(1) + ' px du coude');

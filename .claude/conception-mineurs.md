@@ -10,12 +10,15 @@ Sans avis, par impact : 1. « SDB », « salle d'eau », pluriels (m148) : m210.
 ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrage-v170.md:157) : m211. 3. Étiquette « Projet » de l'aperçu ou
 « Replacer toutes les étiquettes » : e.lab écrit, étiquettes de l'état des lieux déplacées (m181 lim. 2 ; conception-v173.md:460) : avec avis, Q23.
 4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186) : m212 pour le disque. 5. Étiquette
-longue « Infiltration au sol » hors du cadre du PDF (m117). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
+longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
+dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
 au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1). 9. « e.p.st » d'un tracé
 sans p. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
-lim. 9 et 10 ; la seconde : avec avis, Q26). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185). 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
-pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue).
+lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
+son réseau ; la seconde : avec avis, Q26). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
+pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
+« Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213).
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5) ; Q25, nature choisie égale
@@ -23,7 +26,7 @@ au barème, non gardée (m204 lim. 12, m207 lim. 3) ; Q26, texte gris de « Rés
 qui rejoint les EU (pièce MIX, m166) ; Q28, étiquette d'une partie coupée (m190 lim. 8). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
-6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; D6
+6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; D6
 de m210 : Q22.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
@@ -142,3 +145,39 @@ Scénarios de test :
   - Reprise (relecture) : défaut 2, la bulle se posait sur un texte quand tout le premier anneau sans tuyau en touchait un : ordre de D1 changé [p] (d'abord la place qui ne touche rien ; T4) ; défaut 1 : notices à jour.
   - Tests : avant-projet 124/124 (112/124 sur b62a3a0 : p8 (a), p12, p14 sauf témoins ; 122/124 sur la première version : les deux textes libres de p14) ; empreintes relevées sur b62a3a0 et retrouvées (hors bulles touchées : p12 9c29126fd9bfdeb1, p14 72a4226ebf63ac7b, deux textes 04b07e390a59beb6 (neuve) ; p13 entier 3b65d214486361ac ; état des lieux p14 87b40a2391bfac57), aucune ancienne relevée de nouveau ; apercu 181/181, aleatoire 8/8, coupe 140/140, coupe-rendu 66/66, compat 280/280, dessin 229/229, drain 194/194, escalier 75/75 ; navigateur au fil principal. Générateur (réglages de p12, graines 1 à 400, échelle automatique, 1/200, 1/500) : 70 bulles touchées, 1 touche encore une marque (11 avec la première version ; 19 au centre sur b62a3a0) ; « Espacer » puis le gel sans faute ; avant-projet espacé et gelé sur b62a3a0, relu : aucun chevauchement de plus (8 plans sur 1 200 avec la première version).
   - Limites [p] : « tracé » = tuyau ou collecteur (ni fond, ni escalier, ni dents d'un drain ; tirets d'un « Projet » comptés pleins) ; emplacement hors du cadre : inchangé ; le premier anneau d'« Espacer » (2,4 mm) touche toujours un tuyau qui passe par l'emplacement : bulle à 4,4 mm au moins, trait de 2,3 mm ; « ne touche rien » se lit sur des carrés et des boîtes (carreBulle, boîte du texte), plus larges que les formes du compteur : sans telle place (plan encombré), la plus proche peut toucher une étiquette alors qu'une place aussi proche n'en touche aucune pour le compteur (graine 201 à 1/500) : « Espacer » y pourvoit ; l'obstacle du moteur (placerBulles) reste au centre : une bulle ordinaire posée d'office n'est évitée que si une place libre ne la touche pas ; une bulle de m198 n'est pas comptée (elle évite ensuite la place nouvelle : autresB) ; « Espacer » ignore les tracés, comme pour toute bulle ; emprise et échelle (m191) gardent l'emplacement ; l'ordre changé de D1 est à porter au formulaire (« Choix faits seul »).
+
+## m213 : panneau ouvert, le zoom et « Voir » visent la partie libre du canevas (limites 1 et 5 de m185)
+
+Défaut (limites 1 et 5 de m185, .claude/conception-v173.md:492) : panneau ouvert, m185 cadre le dessin sur la partie du canevas que le
+panneau ne cache pas, mais les boutons « + » et « − » gardent fixe le centre du canevas entier : « + » éloigne la cible du côté opposé
+au panneau (× 1,5 par appui ; hors du plan au 3e appui en 1280 × 800, au 2e en 820 × 1180), « − » la ramène vers le panneau et peut la
+faire passer dessous. « Voir » (centrerSur) et rendreVisible visent eux aussi le canevas entier : l'objet visé peut rester sous le panneau.
+
+Décisions :
+- D1. Panneau ouvert, « + » et « − » gardent fixe le centre de la partie libre, celle que m185 calcule pour le cadrage. Panneau fermé :
+  rien ne change.
+- D2. « Voir » (centrerSur) place l'objet au centre de la partie libre ; rendreVisible le ramène dans la partie libre. Panneau fermé :
+  rien ne change.
+- D3. Restent comme à m185 : pincement et molette (autour du doigt ou du pointeur), barres et bulle d'aide hors du calcul (limite 2),
+  aucun recadrage quand un panneau s'ouvre ou se ferme (limite 3), vue enregistrée (limite 4).
+- D4. croquis/croquis.js seul ; index.html inchangé ; avec le croquis seulement. Choix fait seul [p] : la carte de m185 laissait
+  « zoomer autour du centre de la partie libre » à décider ; c'est ce qu'on attend d'un bouton de zoom.
+- D5 (reprise). Fiche ouverte, l'élément choisi qui était dans la partie libre avant l'appui sur « + » ou « − » n'est pas poussé sous
+  la fiche : après le zoom de D1, la vue glisse juste assez (rendreVisible, à 70 px du bord de la fiche). Élément choisi hors de la
+  partie libre (sous la fiche, hors du plan), autre panneau ou rien de choisi : D1 seul. Choix fait seul [p] ; autres choix
+  possibles : zoomer autour de l'élément choisi, ou du centre du canevas entier, comme avant m213.
+
+Scénarios de test (navigateur ; mesures sur la vue, sans capture) :
+- T1. 1280 × 800, panneau ouvert, cible cadrée : trois appuis sur « + » ; la cible reste au centre de la partie libre (à 1 px près).
+  Avant : hors du plan au 3e appui.
+- T2. 820 × 1180 (portrait), panneau ouvert : « + » deux fois puis « − » trois fois ; la cible reste dans la partie libre.
+- T3. « Voir » sur un objet, panneau ouvert : l'objet au centre de la partie libre ; panneau fermé : au centre du canevas, comme avant.
+- T4. Panneau fermé : « + », « − », « Voir » et rendreVisible donnent la même vue qu'avant ; pincement et molette inchangés.
+- T5 (D5). 1280 × 800 et 820 × 1180 : regard choisi, à 70 px du bord de sa fiche ; « + » : il y reste (avant la reprise : sous la
+  fiche, x = 982,5 > 870 ; y = 695 > 640) ; « − » : rien ne glisse ; ramené sous la fiche, « + » ne va pas le chercher.
+
+### Carte « Fait » de m213
+- **m213 Panneau ouvert, le zoom et « Voir » visent la partie libre (limites 1 et 5 de m185)**. Fait : 19 déc., par le gabarit (test qui reproduit, correction, une reprise) ; relecture, batterie, commit et envoi au fil principal. index.html inchangé.
+  - Fichiers : croquis/croquis.js (« + » et « − » : le point au centre de zoneVue reste en place, par monde puis recentrerVue ; reprise (D5) : fiche ouverte, l'élément choisi qui était dans la partie libre, rendreVisible après le zoom ; centrerSur : recentrerVue(zoneVue()) ; rendreVisible : limite au bord de zoneVue qui touche le panneau, moins 70 px, l'ancienne règle sans zone) ; tests/navigateur/cadrage.js (n29 à n32, en-tête) ; tests adaptés : equipements.js e3 (« Voir » : la douche au centre de la partie libre), gestes.js c (coude amené au centre de la partie libre après le zoom, non plus avant), un commentaire d'apercu.js ; notices : LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : cadrage 135/135 (125/129 sur 0973d5a : n29 et « Voir » de n30, aux deux tailles ; 133/135 sur le premier jet : le « + » de n32, aux deux tailles) ; equipements 180/180 (179/180 avant l'adaptation de e3) ; gestes 123/123 (reprise : 121/122 avec le c du premier jet, le coude sorti du plan) ; souris 113/113 ; fumee 10/10 ; vm cadrage 257/257.
+  - Limites [p] : D5 choisie seule (autres choix possibles : zoomer autour de l'élément choisi, ou du centre du canevas, comme avant m213) ; D5 garde l'ancre (tuyau : milieu de son plus long segment) à 70 px de la fiche, de ce seul côté : un autre point du tuyau choisi s'écarte au zoom (gestes c), un élément choisi loin de la fiche peut sortir du plan par l'autre côté (comme avant m213), et au zoom maximal « + » ne fait que le glisser hors de la bande de 70 px ; pincement non mesuré (code non touché ; molette mesurée, n29) ; « Voir » n'existe que dans le panneau : sans partie libre, témoin n31 (667 × 350) ; rendreVisible lit la zone de m185 mais rend les mêmes nombres qu'avant dans les dispositions de l'éditeur (bord du panneau − 70 px ; rien ne glisse aux bords du canevas ; cadrerReunir de m195 inchangé) ; « Voir » n'enregistre pas la vue sur-le-champ (comme avant en paysage ; en portrait, le glissé de rendreVisible l'enregistrait) : elle l'est à la modification suivante ou au retour au dossier (enregistrer) ; limites 2 à 4 de m185 inchangées (D3) ; antérieur relevé à la relecture : la rotation, panneau ouvert, tourne encore autour du centre du canevas entier (point 18 de la liste).

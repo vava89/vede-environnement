@@ -761,8 +761,13 @@ async function etiquetteReunie(){
     R.ok(ft.indexOf('Étiquette réunie avec la Douche') >= 0 && gris.champ && gris.onOff && gris.replacer && gris.voir && gris.separer, 'e3 fiche du lavabo (membre) : « Étiquette réunie avec la Douche », '
       + 'champ Étiquette, « Affichée » et « Replacer » grisés, « Voir » et « Séparer » (' + JSON.stringify(gris) + ')');
     await C.regler(p, cx + 9, cy + 6); await bouton(p, FICHE + 'button[data-a="voir"][data-id="D"]');
-    eD = await elDoc(p, 'D'); let vv = await C.vue(p), sel = await p.evaluate(() => window.__vcEd.etat.sel && window.__vcEd.etat.sel.id);
-    R.ok(sel === 'D' && Math.abs(vv.cx - eD.x) < 0.5 && Math.abs(vv.cy - eD.y) < 0.5, 'e3 « Voir » : la douche choisie, la vue centrée sur elle (' + JSON.stringify({sel, cx: vv.cx - eD.x, cy: vv.cy - eD.y}) + ')');
+    /* m213 : la fiche reste ouverte, la douche vient au centre de la partie du plan qu'elle ne cache pas (à gauche de la fiche, ou au-dessus) */
+    const sel = await p.evaluate(() => window.__vcEd.etat.sel && window.__vcEd.etat.sel.id), pD = await p.evaluate(() => {
+      const S = window.__vcEd.etat, e = S.doc.el.find(x => x.id === 'D'), q = S.vue.ecran(e.x, e.y);
+      const r = document.querySelector('.vc .vc-panneau').getBoundingClientRect(), r0 = document.querySelector('.vc .vc-cv').getBoundingClientRect();
+      return {x: q.x, y: q.y, cx: r.width < r0.width * .9 ? (r.left - r0.left) / 2 : S.vue.w / 2, cy: r.width < r0.width * .9 ? S.vue.h / 2 : (r.top - r0.top) / 2}; });
+    R.ok(sel === 'D' && Math.abs(pD.x - pD.cx) < 1 && Math.abs(pD.y - pD.cy) < 1, 'e3 « Voir » : la douche choisie, au centre de la partie du plan que la fiche ne cache pas (m213) ('
+      + JSON.stringify({sel, pD}) + ')');
     await C.regler(p, cx, cy, 40);
 
     /* « Séparer » ; puis de même après « Replacer toutes les étiquettes » (étiquette du membre vide) */

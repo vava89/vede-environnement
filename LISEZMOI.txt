@@ -77,7 +77,10 @@ CROQUIS DE TERRAIN (facultatif)
   se font sur la partie du plan qu'il ne cache pas : parcelle du
   dossier, Ajuster, « Chercher sur le plan », et la barre « Où est la
   parcelle … ? », qui paraît quand la parcelle figure à plusieurs
-  endroits du fond. Quand la parcelle manque (pas de référence,
+  endroits du fond. De même, les boutons « + » et « − » zooment
+  autour du centre de cette partie (l'objet choisi, fiche ouverte,
+  ne passe pas sous elle), et « Voir » y amène l'objet.
+  Quand la parcelle manque (pas de référence,
   référence illisible ou numéro absent du fond), le plan se centre sur
   l'adresse du dossier si le fond porte des n° de voirie (voir
   « Textes reconnus ») : le numéro près de la rue du dossier ; s'il y a
