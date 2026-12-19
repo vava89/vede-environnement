@@ -65,7 +65,9 @@
 // sans bulle qui touche le cadre. Témoin : l'empreinte des plans de l'état des lieux.
 // Échouent sur eebfaf3 (avant m186 : 56/98) : p7, p8, p9 (un tuyau gardé et un retiré, deux retirés, piquage retiré, un seul tuyau
 // retiré), p10, p11 (bulle seule, WC « Projet », bulle hors du cadre) et p12, sauf leurs témoins. Les empreintes des témoins ont été
-// relevées sur eebfaf3 ; --empreintes les affiche.
+// relevées sur eebfaf3 ; --empreintes les affiche. m211 : celle du témoin de p12 a été relevée de nouveau ; seul change, sur les plans des
+// graines 31, 89 et 93, l'ordre « triangle » de la flèche du trop-plein d'une infiltration au sol, qui va désormais de l'ouvrage vers ce
+// que le trop-plein atteint (elle allait vers l'ouvrage).
 // p13 (m191, relecture de la v1.7.5) : l'emplacement d'une bulle seule (objet retiré qui porte une préconisation, rayon 0) compte pour
 // l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. Regard « À supprimer » à 25 m, échelle automatique : sa
 // bulle entière dans le cadre, la ligne « Préconisation, voir la page 2 », comptée par l'aperçu ; l'emprise sans le puisard retiré sans
@@ -149,9 +151,9 @@ function releve(d, mode){
   return rel;
 }
 const empreinte = rels => crypto.createHash('sha256').update(JSON.stringify([].concat(rels).map(r => r.pages.map(p => p.ordres.map(o => [o.m, o.a]))))).digest('hex').slice(0, 16);
-function temoin(nom, rels, attendue){
+function temoin(nom, rels, attendue, ref){
   const e = empreinte(rels); if (EMPREINTES) R.info(nom + ' : ' + e);
-  return R.ok(e === attendue, nom + ' (témoin : mêmes ordres que sur eebfaf3 ; empreinte ' + e + (e === attendue ? '' : ', attendue ' + attendue) + ')');
+  return R.ok(e === attendue, nom + ' (témoin : mêmes ordres que sur ' + (ref || 'eebfaf3') + ' ; empreinte ' + e + (e === attendue ? '' : ', attendue ' + attendue) + ')');
 }
 /* textes de la page 1 (une entrée par ligne imprimée) ; traits : segments des ordres line et lines de la page 1 (d'une courbe, de son
    départ à son arrivée) ; dSeg : distance d'un point à un segment */
@@ -480,7 +482,7 @@ function propre(xc){
     R.ok(nSeules > 0 && !fautes.bulle.length, 'p12 générateur, avant-projet : bulles des objets non dessinés de rayon R 0, centrées si posées d\'office (' + nSeules + ' bulles ; fautes ' + dit(fautes.bulle) + ')');
     R.ok(!fautes.legende.length, 'p12 générateur, avant-projet : ni « Tracé barré » ni ligne « ' + LB + ' » sans bulle qui touche le cadre (graines en faute ' + dit(fautes.legende) + ')');
     R.ok(!fautes.cadre.length, 'p12 générateur, avant-projet (m191, garde) : chaque bulle touche le cadre, sinon le plan est dit coupé (coupeAvp ; graines en faute ' + dit(fautes.cadre) + ')');
-    temoin('p12 générateur, plans de l\'état des lieux', rels, '4e59ef6d23ea212f');
+    temoin('p12 générateur, plans de l\'état des lieux', rels, '7350558e681887e7', 'eebfaf3, sauf la flèche du trop-plein (m211)');
   }
   /* p13 (m191, relecture de la v1.7.5 : défaut majeur né de m186) : l'emplacement d'une bulle seule (ancreBulle de l'objet retiré, rayon 0)
      compte pour l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. WC W > regard R « À supprimer » (tampon béton :

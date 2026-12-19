@@ -2094,10 +2094,10 @@ function analyser(doc, mode){
      Les parents gardés permettent de suivre le chemin de l'eau jusqu'à chaque exutoire atteint, sans les branches voisines. m156 (AC1) :
      avec o.traverserInf, preds garde aussi, pour chaque nœud atteint, tous les nœuds d'où la marche l'atteint par un plus court chemin
      (graphe des plus courts chemins de ce parcours, tel qu'il a marché : sens, garde-fou, liens du drain, exutoires non traversés) ;
-     sans elle, preds est null */
+     sans elle, preds est null. m211 : predsP, les mêmes avec la pièce prise ({n, p}), pour le sens de l'eau sur le chemin du trop-plein */
   function parcours(departs, o){
     o = o || {}; var estTerm = o.terminal || terminal;
-    var vus = {}, parent = {}, dist = {}, file = [], term = [], tvus = {}, pcs = {}, trav = {}, preds = o.traverserInf ? {} : null;
+    var vus = {}, parent = {}, dist = {}, file = [], term = [], tvus = {}, pcs = {}, trav = {}, preds = o.traverserInf ? {} : null, predsP = o.traverserInf ? {} : null;
     departs.forEach(function(d){
       if (vus[d]) return; vus[d] = true; parent[d] = null; dist[d] = 0;
       var t = !o.traverserDepart && estTerm(d);
@@ -2112,7 +2112,7 @@ function analyser(doc, mode){
         if (p.sens === -1 && p.a === n && p.b !== n) return;
         if (tp && !p.sens && !p.lien && (srcs.indexOf(p.l.id) >= 0 || arriveeVers(autre, n))) return;
         pcs[p.id] = p;
-        if (preds && !(o.sauf && o.sauf[autre]) && (!vus[autre] || dist[autre] === dist[n] + 1)){ var pq = preds[autre] || (preds[autre] = []); if (pq.indexOf(n) < 0) pq.push(n); }
+        if (preds && !(o.sauf && o.sauf[autre]) && (!vus[autre] || dist[autre] === dist[n] + 1)){ var pq = preds[autre] || (preds[autre] = []); if (pq.indexOf(n) < 0) pq.push(n); (predsP[autre] || (predsP[autre] = [])).push({n: n, p: p}); }
         if (vus[autre] || (o.sauf && o.sauf[autre])) return;
         vus[autre] = true; parent[autre] = {n: n, p: p}; dist[autre] = dist[n] + 1;
         var t = estTerm(autre);
@@ -2121,7 +2121,7 @@ function analyser(doc, mode){
         file.push(autre);
       });
     }
-    return {term: term, pieces: pcs, parent: parent, vus: vus, dist: dist, preds: preds};
+    return {term: term, pieces: pcs, parent: parent, vus: vus, dist: dist, preds: preds, predsP: predsP};
   }
   /* m145 (D11) : l'eau d'un appareil peut-elle arriver au nœud k (puisard ou infiltration au sol traversé) par son voisin u ? Marche à
      rebours depuis u par les pièces où l'eau peut venir vers chaque nœud (sans sens, ou orientées vers lui), sans repasser par k, sans
@@ -2298,16 +2298,19 @@ function analyser(doc, mode){
   /* sens de l'eau de chaque pièce que l'eau d'une source parcourt sûrement : celles que ses plus courts chemins vers chacune de ses cibles
      empruntent toutes ; +1 dans le sens du tracé, -1 à l'inverse, 0 si deux sources la parcourent en sens contraires. Une pièce qui ne mène
      qu'à certaines cibles n'en a pas : l'eau peut aller ailleurs (bout libre qui peut être une arrivée, tuyau après une boîte au réseau
-     indiqué, queue au-delà d'un raccord, trop-plein d'un puisard) ; le sens y vient du tracé indiqué ou de la distance aux exutoires */
-  var sensSource = {};
-  function noterSens(pr, cibles){
+     indiqué, queue au-delà d'un raccord, trop-plein d'un puisard) ; le sens y vient du tracé indiqué, du chemin du trop-plein (sensTp,
+     m211) ou de la distance aux exutoires. m211 (reprise) : sensVu garde les sens que l'eau des sources prend sur ces plus courts chemins,
+     même sur une partie d'entre eux (1 : dans le sens du tracé, 2 : à l'inverse), aussi celle d'un drain de collecte compté (vuSeul) */
+  var sensSource = {}, sensTp = {}, sensVu = {};
+  function noterSens(pr, cibles, vuSeul){
     var compte = {}, sg = {}, nc = 0;
     cibles.forEach(function(n, i){
       if (cibles.indexOf(n) !== i) return; nc++;
       var vers = {}, vu = {}, file = [n]; vers[n] = true;
       while (file.length){ var v = file.shift(); (pr[v] || []).forEach(function(q){ if (!vu[q.p.id]){ vu[q.p.id] = true; compte[q.p.id] = (compte[q.p.id] || 0) + 1; sg[q.p.id] = q.p.a === q.n ? 1 : -1; } if (!vers[q.n]){ vers[q.n] = true; file.push(q.n); } }); }
     });
-    Object.keys(compte).forEach(function(id){ if (compte[id] !== nc) return; var o = sensSource[id]; sensSource[id] = o == null || o === sg[id] ? sg[id] : 0; });
+    Object.keys(sg).forEach(function(id){ sensVu[id] |= sg[id] > 0 ? 1 : 2; });
+    if (!vuSeul) Object.keys(compte).forEach(function(id){ if (compte[id] !== nc) return; var o = sensSource[id]; sensSource[id] = o == null || o === sg[id] ? sg[id] : 0; });
   }
   var lieHorsPlan = {}, lignesDe = {};
   doc.el.forEach(function(e){ if (e.k === 'ln') e.v.forEach(function(v){ if (!v.a) return; if (e.t === 'tr' || e.t === 'col') (lignesDe[v.a] = lignesDe[v.a] || {})[e.id] = true; if (mode !== 'avp' && !actif(e, mode)) lieHorsPlan[v.a] = true; }); });
@@ -2361,7 +2364,8 @@ function analyser(doc, mode){
      par des liens (pièces virt, orientées vers le nœud) à chacun de ses nœuds (bouts, regards, raccords), sauf son bout amont si son sens
      est indiqué : l'eau qu'il recueille sur toute sa longueur peut sortir par chacun. Avec un sens, c'est le nœud aval de chacune de ses
      pièces ; sans sens, les deux. Ces liens ne servent qu'à son analyse ; ils sont retirés ensuite. Son résultat est rangé sous l'id du
-     tracé. Le sens de ses pièces n'est pas relevé (noterSens) : les flèches et le sens d'un clapet restent ceux d'avant */
+     tracé. Le sens de ses pièces n'est pas relevé (noterSens, sauf sensVu : m211, reprise) : les flèches et le sens d'un clapet restent
+     ceux d'avant */
   var resObj = {}, srcs = [];
   Object.keys(objs).forEach(function(id){ if (T[objs[id].t].role === 'source') srcs.push(id); });
   Object.keys(lignes).forEach(function(id){ if (drainSource(lignes[id], objs)) srcs.push(id); });
@@ -2405,6 +2409,18 @@ function analyser(doc, mode){
        en zone unitaire) suit aussi le trop-plein quand ce qu'il atteint compte (bloc ci-dessous : cheminTp) ; resObj.boite, non */
     var rx = r.term.some(function(t){ return /^(INF|SOL)$/.test(t.res); }) ? parcours([s], {traverserInf: true}) : null, rxp = rx;
     if (rx && rx.term.length > r.term.length) rx.term.sort(function(a, b){ return a.dist - b.dist || (a.noeud < b.noeud ? -1 : a.noeud > b.noeud ? 1 : 0); }); else rx = null;
+    /* m211 (D1) : rx sert aussi au sens de l'eau sur le chemin du trop-plein : de l'ouvrage à chaque exutoire que seul rx atteint, par ses
+       plus courts chemins tels qu'il a marché (predsP : sens, garde-fou, liens du drain), l'eau va de l'ouvrage vers ce qu'il atteint
+       (sensTp : +1 dans le sens du tracé, -1 à l'inverse, 0 si deux sources y passent en sens contraires). La marche à rebours s'arrête à
+       l'ouvrage traversé : avant lui, le sens reste celui du parcours ordinaire (noterSens) */
+    if (rx) rx.term.forEach(function(t){
+      if (r.vus[t.noeud]) return;
+      var vers = {}, file = [t.noeud]; vers[t.noeud] = true;
+      while (file.length) (rx.predsP[file.shift()] || []).forEach(function(q){
+        var sg = q.p.a === q.n ? 1 : -1, o = sensTp[q.p.id], tq = terminal(q.n); sensTp[q.p.id] = o == null || o === sg ? sg : 0;
+        if (!(tq && /^(INF|SOL)$/.test(tq.res)) && !vers[q.n]){ vers[q.n] = true; file.push(q.n); }
+      });
+    });
     /* m142 (décision D8 ; réponse drain-infiltration-dessin du 16 nov. 2026) : eaux reçues par chaque drain d'infiltration que la source
        atteint (an.eauxDrains) : une de plus à sa nature, EU ou EP ; un drain de collecte compté apporte des EP. Elles donnent sa couleur au
        drain (resLigne). Le sens du drain et son réseau saisi ne sont pas lus. Aussi un drain que le trop-plein atteint (rx, m145).
@@ -2428,7 +2444,7 @@ function analyser(doc, mode){
       if (p.sens && !p.col && !p.virt){ vusP[k] = true; avalDrain(p).forEach(function(k2){ vusP[k2] = true; }); }
     });
     Object.keys(vusP).forEach(function(k){ var q = Object.prototype.hasOwnProperty.call(eauxP, k) ? eauxP[k] : (eauxP[k] = {EU: 0, EP: 0}); q[nat]++; });
-    if (r.term.length){ fosse = fosseDe(s, r, pr, r.term.map(function(t){ return t.noeud; })); if (!ld) noterSens(pr, r.term.map(function(t){ return t.noeud; })); }
+    if (r.term.length){ fosse = fosseDe(s, r, pr, r.term.map(function(t){ return t.noeud; })); noterSens(pr, r.term.map(function(t){ return t.noeud; }), !!ld); }
     /* m129 (Q7 a) : drain d'infiltration qui atteint aussi un autre exutoire (ouvrage qu'il tient, tuyau parti d'un de ses sommets) : les
        exutoires que la source atteint sans ses liens sont avant lui ; s'il est le seul, elle disperse dans le sol (le drain compte pour un)
        et chaque exutoire atteint au-delà garde sa règle et sa case du constat (apres) ; si elle en atteint un autre avant lui
@@ -2489,7 +2505,7 @@ function analyser(doc, mode){
         /* fosse septique ou boîte de l'exutoire présumé : comme pour un exutoire dessiné, vers chaque extrémité libre qui porte ce réseau ; une
            autre extrémité libre peut être une arrivée (fosse en amont du regard, son entrée venant de la maison, appareils non dessinés) */
         var porte = parBoutsDisp ? disp : versLibres.filter(function(ch){ return ch.res === exl[0]; });
-        fosse = fosseDe(s, r, pr, porte.map(function(ch){ return ch.nodes[0]; })); if (!ld) noterSens(pr, porte.map(function(ch){ return ch.nodes[0]; }));
+        fosse = fosseDe(s, r, pr, porte.map(function(ch){ return ch.nodes[0]; })); noterSens(pr, porte.map(function(ch){ return ch.nodes[0]; }), !!ld);
         /* fosse évitée seulement vers des extrémités libres qui peuvent être des arrivées (entrée de la maison laissée libre) : l'eau la traverse
            si ce sont des arrivées. L'analyse ne le sait pas : la fosse est « à arbitrer » et aucune conformité n'est proposée tant que
            l'opérateur ne l'a ni retenue ni écartée (ou n'a pas indiqué le sens du tracé, ou dessiné l'exutoire) */
@@ -2503,7 +2519,7 @@ function analyser(doc, mode){
           .sort(function(a, b){ return (r.dist[b] - r.dist[a]) || (a < b ? -1 : a > b ? 1 : 0); })[0] || null;
       }
       /* sans réseau établi, une seule extrémité libre : l'eau y va (sens de ses pièces, pour un clapet posé dessus) */
-      if (!presume && !parBoutsDisp && versLibres.length === 1 && !ld) noterSens(pr, [versLibres[0].nodes[0]]);
+      if (!presume && !parBoutsDisp && versLibres.length === 1) noterSens(pr, [versLibres[0].nodes[0]], !!ld);
     }
     /* m129 : drains où l'eau de l'équipement disperse (dispE) et drains qu'elle atteint (dispA) ; drain qui disperse : son étiquette, s'il
        est lui-même un de ces drains (drs) : pas celui dont la sortie est dessinée vers un autre drain, qui disperse (il en suit le rejet) */
@@ -2574,10 +2590,15 @@ function analyser(doc, mode){
   var sensPiece = {};
   pieces.forEach(function(p){
     if (p.sens) { sensPiece[p.id] = p.sens; return; }
-    /* sens que l'eau d'une source y suit jusqu'à son exutoire, sinon d'après la distance aux exutoires (un trop-plein qui part d'un puisard,
-       un tuyau qui part d'une boîte au réseau indiqué : vers l'aval) */
+    /* sens que l'eau d'une source y suit jusqu'à son exutoire, sinon, sur le chemin d'un trop-plein, celui du trop-plein (sensTp, m211),
+       sinon d'après la distance aux exutoires (un tuyau qui part d'une boîte au réseau indiqué : vers l'aval). m211 (D1) : la distance
+       compte l'ouvrage d'où part le trop-plein comme exutoire final et mettrait la flèche vers lui, à l'envers de l'eau ; sur ce chemin,
+       aucune flèche quand le sens n'est pas sûr (deux trop-pleins en sens contraires, ou l'eau d'une source qui y passe à l'inverse du
+       trop-plein : sensVu, reprise) ni sur un tuyau entre deux exutoires dessinés (l'ouvrage et une boîte au réseau indiqué sans
+       collecteur : un trop-plein peut partir de l'un ou de l'autre), comme avant */
     if (sensSource[p.id]) { sensPiece[p.id] = sensSource[p.id]; return; }
     var da = dist[p.a], db = dist[p.b];
+    if (Object.prototype.hasOwnProperty.call(sensTp, p.id)){ if (sensTp[p.id] && !(da === 0 && db === 0) && !(sensVu[p.id] & (sensTp[p.id] > 0 ? 2 : 1))) sensPiece[p.id] = sensTp[p.id]; return; }
     if (da != null && db != null && da !== db) sensPiece[p.id] = da > db ? 1 : -1;
   });
   /* Réseau des regards et des objets traversés */
@@ -7289,8 +7310,8 @@ function editeur(racine, opts){
   }
   /* sens de l'eau sur le segment k0-k1 du tuyau l : celui indiqué sur le tuyau, sinon celui que l'eau d'une source y suit sûrement (analyse
      d'avant la pose) ; avec parDistance (clapet), sinon celui de la flèche du plan d'après la distance aux exutoires (branchement d'une
-     boîte, tuyau entre deux boîtes), sauf sur une pièce qui touche un exutoire dessiné ou une boîte au réseau indiqué sans collecteur :
-     un trop-plein peut en partir ; 0 s'il n'est pas connu */
+     boîte, tuyau entre deux boîtes) ou le chemin d'un trop-plein (m211), sauf sur une pièce qui touche un exutoire dessiné ou une boîte
+     au réseau indiqué sans collecteur : un trop-plein peut en partir ; 0 s'il n'est pas connu */
   function sensEau(l, k0, k1, parDistance){
     var sf = l.p && (l.p.sens === 1 || l.p.sens === -1) ? l.p.sens : 0, an = S.an;
     if (sf || !an) return sf;
