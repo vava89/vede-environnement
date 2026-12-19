@@ -238,6 +238,31 @@
 //     à arbitrer) ; fonction seule : 8/10 sur la première version, 6/10 sur 6fa0813, 10/10 après.
 //     171 (fin de m194) : comme 167, l'anomalie supprimée à la main (« Supprimer » de sa fiche) après le rappel : rappel effacé, « oui »,
 //     « Conformes », sans rouvrir le croquis ; échoue sans la correction finale (le rappel restait) ; fonction seule : 13/14 sans elle, 14/14.
+// 172 à 179 (m210 ; section m210 de `.claude/conception-mineurs.md`, D1 à D5, T1 à T6) : anomalie saisie à la main dont le texte ou la
+//     localisation nomme la pièce autrement : « SDB » (« S.D.B. », « sdb »), « salle(s) d'eau » (apostrophe droite ou celle de l'iPad),
+//     « salles de bain(s) », « cuisines ». Rangement (anomRows) : ligne de la pièce (172, T1 et T2) ; nommée avec un lavabo ou un évier,
+//     la pièce le situe seulement quand la ligne « Évier » est comptée, sinon ligne de la pièce (173, T3 ; témoin : une douche nommée
+//     avec lui lie sa ligne) ; témoins : « Bain », « Eau stagnante », « Salle », « Salle d'attente » seuls, anomalie EP qui nomme la
+//     salle d'eau ou la salle de bain : aucune ligne (174, T5). Constat, Salle de bain comptée sans ligne « Évier », « Siphon fuyard »
+//     localisé « SDB » : ligne « Salle de bain » non conforme, avec l'anomalie liée, à l'écran et au PDF du constat, croquis activé (175,
+//     T1), désactivé dans les Réglages, absent (176, T6) ; éditeur de l'anomalie : « Automatique : Salle de bain (…) » (177, D2). Signé
+//     par cette version : marque des mots notée (c.fige.mots : 1), gel « non », rien de « changé », même option (178, T4). Signé avant
+//     m210 (simulé : marque des mots retirée, « Salle de bain » « oui ») : les mots d'avant, ligne conforme sans anomalie liée, rien de
+//     « changé » (constatEval, issuesOf, écran, page du dossier), « Automatique, aucune trouvée » (179, T4, D3 ; témoin). Sur fd9ecd2,
+//     172, 173 sans évier compté, 175 à 178 échouent (13/31 pour cette fonction seule) ; 174, 173 avec évier compté et 179 y passent ;
+//     sans la marque des mots lue (constatEval et éditeur), 179 échoue (30/31) ; après, 31/31.
+// 180 (reprise de m210, D6, T7 ; majeur 1 de la relecture) : nommée avec un WC (toilettes) ou un lave-linge (machine à laver) dont la
+//     ligne est comptée, la pièce nommée par les seuls mots de m210 le situe seulement (seconde reprise : avec ceux d'avant, « salle de
+//     bain » ou « cuisine », l'appareil et la pièce, comme la v1.5.1) : « Lave-linge : rejet au réseau EP » localisé « SDB » :
+//     ligne « Lave-linge » seule (la première version de m210 rangeait aussi l'anomalie sur « Salle de bain ») ; « WC : rejet au réseau
+//     EP » localisé « SDB » ou « Salle d'eau », « Lave-linge… » localisé « Cuisines » : ligne de l'appareil seule ; « Toilettes de la salle
+//     de bain… », « Machine à laver… » localisée « Cuisine », « WC… » localisé « Salle de bain » ou « Salle de bain (SDB) » : l'appareil et
+//     la pièce (v1.5.1). Témoins : « Douche et WC de la SDB » (wc+sdb), lave-vaisselle nommé avec un lave-linge (sa ligne) ; un lavabo ou
+//     un évier nommé avec eux, sans ligne « Évier » comptée, garde la ligne de sa pièce ; WC ou lave-linge non compté : ligne de la pièce ;
+//     signé sans la marque des mots, ou en v1.7.1 : rangement d'avant (wc+sdb pour « Salle de bain » en entier). Au constat (constatEval,
+//     copie de la visite) : WC, Lave-linge et Salle de bain comptés, « Lave-linge : rejet au réseau EP » localisé « SDB » : « Lave-linge »
+//     seule non conforme, « Salle de bain » et « WC » conformes sans anomalie liée ; signé avec la marque des mots, « WC : rejet au réseau
+//     EP » localisé « SDB » : liée au WC seul ; localisé « Salle de bain » : au WC et à la salle de bain, signé avec ou sans elle (D3, v1.5.1).
 // m163 (DL3 ; réponse du 24 nov. 2026 à Q1 : a) : le constat imprimé est délesté par défaut. Les cas qui lisent le PDF du constat ou
 //     la marque notée à la signature, écrits pour le formulaire complet, le rangent dans leur étude dès sa création (C.formeConstat ;
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
@@ -568,7 +593,7 @@ async function lavaboPiece(){
 
 /* m148 : constat de l'écran et PDF du constat lus ensemble. constatEval : lignes non conformes, conformité des lignes comptées, conclusion,
    ce qui a changé depuis la signature (change), et ce qui serait dit changé si l'anomalie était supprimée (sansAnom : constatEval sans
-   anomalie) ; rappels « changé depuis la signature » d'issuesOf et de l'écran ; marque de présentation du gel (mep) ; écran : boutons Oui
+   anomalie) ; rappels « changé depuis la signature » d'issuesOf et de l'écran ; marques du gel (mep : présentation ; mots : m210) ; écran : boutons Oui
    et Non pressés et anomalie liée des lignes lues, conclusion pressée, bandeau du constat signé ; PDF : croix de leurs rangées (bandes
    entre les traits du tableau, comme tablePdf ; croix sous « Oui », sous « Non » ou de raccordement). sansModule : croquis absent, le
    module retiré le temps de la lecture (écran non lu). lignes : les lignes lues, [id, début de leur libellé au PDF, sans accents] :
@@ -603,7 +628,7 @@ const lireEvier = (p, sansModule, lignes) => p.evaluate(async ([sm, LG]) => {
     return !el ? 'absente' : ([...el.querySelectorAll('[data-act="c-conf"][aria-pressed="true"]')].map(x => x.dataset.v).join('') || '-') + (a ? ' (' + a.textContent.trim() + ')' : ''); };
   const F = v.constat.fige;
   return {pret, non: E.rows.filter(x => x.conf === 'non').map(x => x.r.id).join('+') || 'aucune', concl: E.conclusion, change: E.changeWhy || [], signe: !!v.constat.signeLe,
-    sansAnom: E0.changeWhy || [], rappels, mep: !F ? 'sans gel' : F.mep === undefined ? 'absente' : F.mep,
+    sansAnom: E0.changeWhy || [], rappels, mep: !F ? 'sans gel' : F.mep === undefined ? 'absente' : F.mep, mots: !F ? 'sans gel' : F.mots === undefined ? 'absente' : F.mots,
     conf: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => x.r.id + ' ' + (x.conf || '-')).join(', '),
     lignes: v.constat.rows.filter(x => String(x.nb || '').trim()).map(x => x.id + ' ×' + x.nb + ' ' + (x.raccord || '-') + ' ' + (x.conforme || '-')).join(', '),
     ecran: sm ? null : Object.assign(Object.fromEntries(LG.map(l => [l[0], ligne(l[0])])), {verrou: !!document.querySelector('.lockbar'),
@@ -629,7 +654,7 @@ const signeVu = (e, conf, ecran) => { const ids = Object.keys(conf);
     && e.concl === 'non_conformes' && !e.change.length && !e.rappels.length && !!e.ecran && e.ecran.verrou && e.ecran.concl === 'non_conformes'
     && Object.keys(e.pdf).every(id => conf[id] ? e.ecran[id] === ecran[id] && croixOk(e.pdf[id], conf[id] === 'oui' ? 'Oui' : 'Non')
       : e.ecran[id] === '-' && e.pdf[id] === 'aucune'); };
-const vuEvier = e => JSON.stringify({non: e.non, conf: e.conf, concl: e.concl, change: e.change, rappels: e.rappels, mep: e.mep, ecran: e.ecran, pdf: e.pdf});
+const vuEvier = e => JSON.stringify({non: e.non, conf: e.conf, concl: e.concl, change: e.change, rappels: e.rappels, mep: e.mep, mots: e.mots, ecran: e.ecran, pdf: e.pdf});
 /* dossier visité, les lignes ids comptées une fois et raccordées en EU direct, l'anomalie a saisie à la main (EU, sans installation
    choisie), puis le constat affiché (109, 124) */
 const constatAnomalie = (p, ids, a) => p.evaluate(([ids, a]) => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; v.constat = T.constatEval(v, []).c;
@@ -786,6 +811,142 @@ async function lavaboConstat(){
       + 'la règle de la v1.7.1 dans l\'éditeur : « ' + SB + ' »)' + (o131 === AUCUNE ? '' : ' (attendu « ' + AUCUNE + ' »)'));
   } catch (err){ R.ok(false, '124 à 131 exception du test : ' + (err && err.stack || err)); }
   finally { R.ok(!A.erreurs.length, '124 à 131 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m210 (section m210 de `.claude/conception-mineurs.md`, décisions D1 à D5, scénarios T1 à T6) : anomalie saisie à la main dont le texte
+   ou la localisation nomme la pièce autrement : « SDB » (« S.D.B. », « sdb »), « salle(s) d'eau » (apostrophe droite ou celle du clavier
+   de l'iPad), « salles de bain(s) », « cuisines ». Rangement seul (anomRows, constat non signé) : ligne de la pièce (172, T1 et T2) ;
+   nommée avec un lavabo ou un évier, la pièce le situe seulement quand la ligne « Évier » est comptée, sinon ligne de la pièce, comme pour
+   « salle de bain » et « cuisine » (m115, m148 : 173, T3 ; témoin : une douche nommée avec lui lie sa ligne) ; témoins inchangés :
+   « Bain », « Eau stagnante », « Salle », « Salle d'attente » seuls, une anomalie EP qui nomme la salle d'eau ou la salle de bain : aucune
+   ligne (174, T5). Constat (Salle de bain comptée sans ligne « Évier ») et l'anomalie « Siphon fuyard » localisée « SDB » : la ligne
+   « Salle de bain » est non conforme, avec l'anomalie liée, à l'écran comme au PDF du constat, croquis activé (175, T1), désactivé dans
+   les Réglages, puis absent (176, T6 ; D4) ; l'éditeur de l'anomalie propose « Automatique : Salle de bain (…) » (177, D2). Constat signé
+   par cette version (geste « c-lock ») : marque des mots notée (c.fige.mots : 1), gel de la ligne « Salle de bain » « non », rien de
+   « changé », même option dans l'éditeur (178, T4). Constat signé avant m210 (gel d'alors simulé sur celui de 178 : marque des mots
+   retirée, présentation de la v1.7.2 gardée, « Salle de bain » « oui » comme le code d'avant la gelait) : les mots d'avant, ligne conforme
+   sans anomalie liée, croix sous « Oui », rien de « changé » (constatEval, issuesOf, écran du constat, page du dossier), « Automatique,
+   aucune trouvée » dans l'éditeur (179, T4, D3 ; témoin). Reprise (D6, T7) : nommée avec un WC ou un lave-linge dont la ligne est comptée,
+   la pièce le situe seulement quand les seuls mots de m210 la nomment (ceux d'avant : les deux lignes, v1.5.1), au rangement comme au constat (constatEval) ; signé sans la marque des mots : rangement d'avant (180).
+   Dossier fictif (12 rue Fictive, Ville-Exemple) ; formulaire complet rangé (m163) */
+const SF = 'Siphon fuyard';
+async function pieceAutrement(){
+  const A = await C.ouvrir(), p = A.p, lire = sm => lireEvier(p, sm, LIGNES_LA), LIEE = lieeA(SF);
+  const SB = 'Automatique : Salle de bain (douche ou baignoire et lavabo)', AUCUNE = 'Automatique, aucune trouvée';
+  /* éditeur de l'anomalie a-sdb1 ouvert : texte de l'option « Automatique » de son installation du constat (177 à 179) */
+  const optionAuto = () => p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/a/a-sdb1'; })
+    .then(() => p.waitForSelector('select[data-af="installation"]', {timeout: 10000})).then(() => C.pause(p, 300))
+    .then(() => p.evaluate(() => { const o = document.querySelector('select[data-af="installation"] option'); return o ? o.textContent : 'aucune option'; }));
+  /* retour au constat de l'écran (lireEvier en lit les lignes) */
+  const auConstat = () => p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; })
+    .then(() => p.waitForSelector('[data-act="c-conf"][data-row="sdb"]')).then(() => C.pause(p, 600));
+  try {
+    /* [cas, observation, localisation, ligne « Évier » comptée, réseau, lignes attendues(, options de 180)] ; APO : apostrophe du clavier de l'iPad */
+    const APO = 'Fuite en salle d\u2019eau', LA = 'Lavabo : siphon fuyard', EV = 'Évier : siphon fuyard', LLR = 'Lave-linge : rejet au réseau EP', WCR = 'WC : rejet au réseau EP';
+    const cas = [['172 (T1) « ' + SF + ' », localisation « SDB », évier compté', SF, 'SDB', '1', 'EU', 'sdb'],
+      ['172 (T1) « ' + SF + ' », localisation « SDB », aucun évier compté', SF, 'SDB', '0', 'EU', 'sdb'],
+      ['172 (T2) « Fuite en salle d\'eau »', 'Fuite en salle d\'eau', '', '1', 'EU', 'sdb'],
+      ['172 (T2) « ' + APO + ' » (apostrophe de l\'iPad)', APO, '', '1', 'EU', 'sdb'],
+      ['172 (T2) « Écoulement lent », localisation « S.D.B. étage »', 'Écoulement lent', 'S.D.B. étage', '1', 'EU', 'sdb'],
+      ['172 (T2) « Salles de bain : écoulement lent »', 'Salles de bain : écoulement lent', '', '1', 'EU', 'sdb'],
+      ['172 (T2) « Salles de bains : écoulement lent », aucun évier compté', 'Salles de bains : écoulement lent', '', '0', 'EU', 'sdb'],
+      ['172 (T2) « ' + SF + ' », localisation « Cuisines »', SF, 'Cuisines', '1', 'EU', 'cuisine'],
+      ['172 (T2) « ' + SF + ' », localisation « sdb », aucun évier compté', SF, 'sdb', '0', 'EU', 'sdb'],
+      ['172 (T2) « ' + SF + ' », localisation « Salles d\'eau », aucun évier compté', SF, 'Salles d\'eau', '0', 'EU', 'sdb'],
+      ['173 (T3) « Lavabo de la SDB », évier compté', 'Lavabo de la SDB', '', '1', 'EU', 'evier'],
+      ['173 (T3) « Lavabo de la SDB », aucun évier compté', 'Lavabo de la SDB', '', '0', 'EU', 'sdb'],
+      ['173 (T3) « ' + LA + ' », localisation « Salle d\'eau », évier compté', LA, 'Salle d\'eau', '1', 'EU', 'evier'],
+      ['173 (T3) « ' + LA + ' », localisation « Salle d\'eau », aucun évier compté', LA, 'Salle d\'eau', '0', 'EU', 'sdb'],
+      ['173 (T3) « ' + EV + ' », localisation « Cuisines », évier compté', EV, 'Cuisines', '1', 'EU', 'evier'],
+      ['173 (T3) « ' + EV + ' », localisation « Cuisines », aucun évier compté', EV, 'Cuisines', '0', 'EU', 'cuisine'],
+      ['173 (T3, témoin) « Lavabo et douche de la SDB », évier compté : la douche lie sa ligne', 'Lavabo et douche de la SDB', '', '1', 'EU', 'evier+sdb'],
+      ['174 (T5, témoin) « Bain »', 'Bain', '', '0', 'EU', 'aucune'],
+      ['174 (T5, témoin) « Eau stagnante »', 'Eau stagnante', '', '0', 'EU', 'aucune'],
+      ['174 (T5, témoin) « Salle »', 'Salle', '', '0', 'EU', 'aucune'],
+      ['174 (T5, témoin) « ' + SF + ' », localisation « Salle »', SF, 'Salle', '0', 'EU', 'aucune'],
+      ['174 (T5, témoin) « ' + SF + ' », localisation « Salle d\'attente »', SF, 'Salle d\'attente', '0', 'EU', 'aucune'],
+      ['174 (T5, témoin) EP « Fuite en salle d\'eau »', 'Fuite en salle d\'eau', '', '1', 'EP', 'aucune'],
+      ['174 (T5, témoin) EP « Fuite en salle de bain »', 'Fuite en salle de bain', '', '1', 'EP', 'aucune'],
+      /* 180 (T7, D6) : WC ou lave-linge dont la ligne est comptée : la pièce nommée avec lui par les seuls mots de m210 le situe seulement ; mots d'avant : les deux lignes (v1.5.1). Septième terme : lignes non
+         comptées (nc), constat signé sans la marque des mots (av : anomRows(c, a, false, true)) ou en v1.7.1 (v171) */
+      ['180 (T7) « ' + LLR + ' », localisation « SDB »', LLR, 'SDB', '1', 'EU', 'lavelinge'],
+      ['180 (T7) « ' + LLR + ' », localisation « SDB », aucun évier compté', LLR, 'SDB', '0', 'EU', 'lavelinge'],
+      ['180 (T7) « ' + WCR + ' », localisation « SDB »', WCR, 'SDB', '1', 'EU', 'wc'],
+      ['180 (T7) « ' + WCR + ' », localisation « Salle d\'eau », aucun évier compté', WCR, 'Salle d\'eau', '0', 'EU', 'wc'],
+      ['180 (T7, v1.5.1) « Toilettes de la salle de bain : rejet au réseau EP » : mots d\'avant, les deux lignes', 'Toilettes de la salle de bain : rejet au réseau EP', '', '1', 'EU', 'wc+sdb'],
+      ['180 (T7, v1.5.1) « Machine à laver : rejet au réseau EP », localisation « Cuisine » : mots d\'avant, les deux lignes', 'Machine à laver : rejet au réseau EP', 'Cuisine', '1', 'EU', 'lavelinge+cuisine'],
+      ['180 (T7, v1.5.1) « ' + WCR + ' », localisation « Salle de bain »', WCR, 'Salle de bain', '1', 'EU', 'wc+sdb'],
+      ['180 (T7, v1.5.1) « ' + WCR + ' », localisation « Salle de bain (SDB) » : mots d\'avant et de m210', WCR, 'Salle de bain (SDB)', '1', 'EU', 'wc+sdb'],
+      ['180 (T7) « ' + LLR + ' », localisation « Cuisines »', LLR, 'Cuisines', '1', 'EU', 'lavelinge'],
+      ['180 (T7, témoin) « Douche et WC de la SDB » : la douche lie sa ligne', 'Douche et WC de la SDB', '', '1', 'EU', 'wc+sdb'],
+      ['180 (T7, témoin) « Lave-linge et lave-vaisselle de la cuisine » : le lave-vaisselle lie sa ligne', 'Lave-linge et lave-vaisselle de la cuisine', '', '1', 'EU', 'lavelinge+cuisine'],
+      ['180 (T7, témoin) « Lave-linge et lavabo de la SDB », évier compté', 'Lave-linge et lavabo de la SDB', '', '1', 'EU', 'lavelinge+evier'],
+      ['180 (T7, témoin) « Lave-linge et lavabo de la SDB », aucun évier compté : le lavabo garde la ligne de sa pièce', 'Lave-linge et lavabo de la SDB', '', '0', 'EU', 'lavelinge+sdb'],
+      ['180 (T7, témoin) « Évier et lave-linge de la cuisine », aucun évier compté : l\'évier garde la ligne de sa pièce', 'Évier et lave-linge de la cuisine', '', '0', 'EU', 'lavelinge+cuisine'],
+      ['180 (T7, témoin) « ' + WCR + ' », localisation « SDB », aucun WC compté : ligne de la pièce', WCR, 'SDB', '1', 'EU', 'sdb', {nc: ['wc']}],
+      ['180 (T7, témoin) « ' + LLR + ' », localisation « Cuisine », aucun lave-linge compté : ligne de la pièce', LLR, 'Cuisine', '1', 'EU', 'cuisine', {nc: ['lavelinge']}],
+      ['180 (T7, D3, témoin) signé sans la marque des mots : « ' + WCR + ' », localisation « Salle de bain »', WCR, 'Salle de bain', '1', 'EU', 'wc+sdb', {av: true}],
+      ['180 (T7, D3, témoin) signé sans la marque des mots : « ' + LLR + ' », localisation « SDB »', LLR, 'SDB', '1', 'EU', 'lavelinge', {av: true}],
+      ['180 (T7, témoin) signé en v1.7.1 : « ' + WCR + ' », localisation « Salle de bain »', WCR, 'Salle de bain', '1', 'EU', 'wc+sdb', {v171: true, av: true}]];
+    const vu = await p.evaluate(cas => { const T = window.__VT;
+      const rows = (ev, nc) => [['wc', 'EU', 'WC', '1'], ['lavelinge', 'EU', 'Lave-linge', '1'], ['evier', 'EU', 'Évier', ev], ['sdb', 'EU', 'Salle de bain (douche ou baignoire et lavabo)', '1'],
+        ['cuisine', 'EU', 'Cuisine (évier, lave-vaisselle)', '1'], ['gout_av', 'EP', 'Gouttière(s) avant', '1'], ['grilles', 'EP', 'Grilles', '1']]
+        .map(([id, groupe, label, nb]) => ({id, groupe, label, std: true, nb: (nc || []).indexOf(id) >= 0 ? '0' : nb, raccord: '', conforme: '', methodes: []}));
+      return cas.map(k => { const o = k[6] || {};
+        return T.anomRows({rows: rows(k[3], o.nc)}, {reseau: k[4], observation: k[1], localisation: k[2], installation: ''}, !!o.v171, !!o.av).map(r => r.id).join('+') || 'aucune'; }); }, cas);
+    cas.forEach((k, i) => R.ok(vu[i] === k[5], k[0] + ' : ' + vu[i] + (vu[i] === k[5] ? '' : ' (attendu ' + k[5] + ')')));
+    await C.etudeEtDossier(p);
+    await C.formeConstat(p, 'complet'); /* m163 : formulaire complet rangé, le défaut étant le délesté */
+    /* 180 (T7, D6, D3) au constat (constatEval), sur une copie de la visite (le dossier reste tel quel) : WC, Lave-linge et Salle de bain
+       comptés une fois, raccordés en EU direct ; par ligne : réponse (« - » : constat signé, le gel en décide) et nombre d'anomalies liées */
+    const lies = (obs, loc, fige) => p.evaluate(([obs, loc, fige]) => { const T = window.__VT, v = Object.assign({}, T.S.visites[0], {constat: null});
+      v.constat = T.constatEval(v, []).c;
+      v.constat.rows.forEach(x => { if (['wc', 'lavelinge', 'sdb'].indexOf(x.id) >= 0){ x.nb = '1'; x.raccord = 'EU_D'; } });
+      if (fige){ v.constat.signeLe = '2026-12-01T08:00:00.000Z'; v.constat.fige = fige; }
+      const E = T.constatEval(v, [{id: 'a-t7', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: obs, localisation: loc, installation: '', categorie: 'autre'}]);
+      return E.rows.filter(x => ['wc', 'lavelinge', 'sdb'].indexOf(x.r.id) >= 0).map(x => x.r.id + ' ' + (x.conf || '-') + ' ' + x.anoms.length).join(', '); }, [obs, loc, fige || null]);
+    const e180 = await lies(LLR, 'SDB'), e180m = await lies(WCR, 'SDB', {mep: 2, mots: 1, conf: {}}), e180e = await lies(WCR, 'Salle de bain', {mep: 2, mots: 1, conf: {}}), e180a = await lies(WCR, 'Salle de bain', {mep: 2, conf: {}});
+    R.ok(e180 === 'wc oui 0, lavelinge non 1, sdb oui 0', '180 (T7) constat non signé, WC, Lave-linge et Salle de bain comptés, « ' + LLR + ' » localisé « SDB » : '
+      + 'seule la ligne « Lave-linge » est non conforme ; « Salle de bain » et « WC » conformes, sans anomalie liée (obtenu ' + e180 + ')');
+    R.ok(e180m === 'wc - 1, lavelinge - 0, sdb - 0', '180 (T7, D3) constat signé avec la marque des mots, « ' + WCR + ' » localisé « SDB » : '
+      + 'anomalie liée au WC seul (obtenu ' + e180m + ')');
+    R.ok(e180e === 'wc - 1, lavelinge - 0, sdb - 1', '180 (T7, v1.5.1) constat signé avec la marque des mots, « ' + WCR + ' » localisé « Salle de bain » : '
+      + 'mots d\'avant, anomalie liée au WC et à la salle de bain (obtenu ' + e180e + ')');
+    R.ok(e180a === 'wc - 1, lavelinge - 0, sdb - 1', '180 (T7, D3, témoin) constat signé sans la marque des mots, même anomalie : liée au WC et à la '
+      + 'salle de bain, comme avant m210 (obtenu ' + e180a + ')');
+    await constatAnomalie(p, ['sdb'], {id: 'a-sdb1', observation: SF, preconisation: 'Remplacer le siphon', localisation: 'SDB'});
+    const e175 = await lire();
+    R.ok(e175.pret && pieceSeule(e175, 'sdb', SF), '175 (T1) « ' + SF + ' », localisation « SDB », Salle de bain comptée sans ligne « Évier », croquis activé : '
+      + 'la ligne « Salle de bain » est non conforme, avec l\'anomalie liée, au constat de l\'écran et au PDF du constat (' + vuEvier(e175) + ')');
+    await reglageCroquis(p, false);
+    const e176 = await lire();
+    R.ok(!e176.pret && pieceSeule(e176, 'sdb', SF), '176 (T6) croquis désactivé dans les Réglages : la même chose (' + vuEvier(e176) + ')');
+    await reglageCroquis(p, true);
+    const e176b = await lire(true);
+    R.ok(!e176b.pret && pieceSeule(e176b, 'sdb', SF), '176 (T6) croquis absent (module du croquis retiré le temps de la lecture, croquis activé dans les '
+      + 'Réglages) : la même chose, par constatEval et au PDF du constat (' + vuEvier(e176b) + ')');
+    const o177 = await optionAuto();
+    R.ok(o177 === SB, '177 (D2) éditeur de l\'anomalie, constat non signé : ' + JSON.stringify(o177) + (o177 === SB ? '' : ' (attendu « ' + SB + ' »)'));
+    await auConstat();
+    /* 178 (T4) : constat signé par cette version : la marque des mots notée, le gel range l'anomalie comme le constat non signé */
+    await signerAffiche(p);
+    const e178 = await lire(), o178 = await optionAuto();
+    R.ok(e178.mep === 2 && e178.mots === 1 && signeVu(e178, {sdb: 'non'}, {sdb: LIEE}) && o178 === SB, '178 (T4) constat signé par cette version, « ' + SF + ' » '
+      + 'localisée « SDB » : marque des mots notée (c.fige.mots 1), gel de la ligne « Salle de bain » « non », avec l\'anomalie liée, rien n\'est dit changé '
+      + 'depuis la signature ; éditeur de l\'anomalie : ' + JSON.stringify(o178) + ' (' + vuEvier(e178) + ')');
+    await auConstat();
+    /* 179 (T4, D3) : constat signé avant m210 : gel d'alors simulé sur celui de 178, marque des mots retirée (présentation de la v1.7.2
+       gardée : la règle de m148), la ligne « Salle de bain » « oui », comme le code d'avant la gelait */
+    await p.evaluate(async () => { const T = window.__VT, c = T.S.visites[0].constat; delete c.fige.mots; c.fige.conf.sdb = 'oui'; await T.flushSaves(); T.render(); });
+    await C.pause(p, 600);
+    const e179 = await lire(), page179 = await pageSigneLe(p), o179 = await optionAuto();
+    R.ok(e179.mep === 2 && e179.mots === 'absente' && signeVu(e179, {sdb: 'oui'}, {sdb: 'oui'}) && /^Signé le /.test(page179) && !/changé depuis la signature/.test(page179)
+      && o179 === AUCUNE, '179 (T4, D3) constat signé avant m210 (simulé : marque des mots retirée, présentation de la v1.7.2 gardée, « Salle de bain » « oui ») : '
+      + 'les mots d\'avant, ligne conforme sans anomalie liée, croix du PDF sous « Oui », conclusion « Non conformes » ; rien n\'est dit changé depuis la '
+      + 'signature (constatEval, issuesOf, écran du constat, page du dossier) ; éditeur de l\'anomalie : ' + JSON.stringify(o179) + ' (témoin) (' + vuEvier(e179)
+      + ' ; page du dossier : ' + JSON.stringify(page179) + ')');
+  } catch (err){ R.ok(false, '172 à 180 exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, '172 à 180 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
 /* Plan PDF de l'état des lieux : ligne de conclusion imprimée (texte capté à l'appel de la bibliothèque PDF ; enregistrement simulé) */
@@ -2167,6 +2328,7 @@ async function planCoupe(){
     await lavaboPiece();
     await evierPiece();
     await lavaboConstat();
+    await pieceAutrement();
     await cas('1 NC choisie en EP, dessin changé pendant le retrait puis rétabli', 'relier();', 'true', false, {nature: 'NC', constat: 'non_conformes'});
     await cas('2 réserve choisie en EU, dessin changé pendant le retrait puis rétabli', '', 'false', true, {nature: 'réserve', constat: 'reserves'});
     await lavabo();

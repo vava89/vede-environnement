@@ -2666,9 +2666,9 @@ VC.abObj = abObj;
    ignorés, typographiques compris : « ’ » du clavier de l'iPad, trait d'union insécable ; s final de chaque mot [p]) au libellé d'un type
    du catalogue, génériques compris, ou à celui de sa ligne « Autres », avec ou sans
    ses parenthèses (« Chaudière ») ; un nom qui contient un mot d'un appareil que le formulaire range déjà (ceux de l'application, ROW_KW et
-   rowSides), plus lave-mains, vasque, salle d'eau, bac à laver [p] et puits */
+   rowSides, « SDB » compris : m210), plus lave-mains, vasque, salle d'eau, bac à laver [p] et puits */
 var NOM_MOTS = [[/\b(lavabos?|vasques?|lave mains?)\b/, 'lavabo'], [/\b(wc|toilettes?)\b/, 'wc'], [/\beviers?\b/, 'evier'], [/\bdouches?\b/, 'douche'],
-  [/\bbaignoires?\b/, 'baignoire'], [/\bsalles? (de bains?|d eau)\b/, 'sdb'], [/\bcuisines?\b/, 'cuisine'], [/\b(lave linges?|machines? a laver)\b/, 'lavelinge'],
+  [/\bbaignoires?\b/, 'baignoire'], [/\bsalles? (de bains?|d eau)\b|\bs\.? ?d\.? ?b\b/, 'sdb'], [/\bcuisines?\b/, 'cuisine'], [/\b(lave linges?|machines? a laver)\b/, 'lavelinge'],
   [/\bbacs? a laver\b/, 'evier'], [/\blave vaisselles?\b/, 'lavevaisselle'], [/\bsiphons? (de |du )?garage\b/, 'siphon_garage'], [/\bsiphons? de sol\b/, 'siphon_sol'],
   [/\bgrilles?\b/, 'grille'], [/\bcaniveaux?\b/, 'caniveau'], [/\b(descentes?|gouttieres?)\b/, 'descente'], [/\bpuits\b/, 'puits']];
 function nomRefuse(nom){

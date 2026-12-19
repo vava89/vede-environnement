@@ -73,7 +73,9 @@
 //   laver »… refusés, de même « Salle d’eau » et « Lave’linge » (apostrophe typographique, celle du clavier de l'iPad) et
 //   « Lave‑mains » (trait d'union insécable) ; « Bidet », « Urinoir », « Avaloir de terrasse », « Climatisation », '' et null permis ;
 //   textes du refus de « Douche italienne » et de « Puits perdu » ; un nom refusé venu d'un fichier est lu tel quel (« Douche
-//   italienne »).
+//   italienne »). Reprise de m210 (mineur 2 de la relecture) : « Bidet SDB », « Bidet S.D.B. », « Bidet (sdb étage) » refusés, comme
+//   « salle d'eau », l'application rangeant « SDB » sur la ligne « Salle de bain » (texte du refus de « Bidet SDB ») ; « Bidet » reste
+//   permis ; échoue sur la première version de m210 (« Bidet SDB » accepté).
 // g8 : 200 croquis du générateur avec des génériques (option sources, D10 ; nom, abréviation et ligne tirés d'une suite à part) :
 //   la moitié au moins des génériques analysés (une source a un résultat, reliée ou non : seuls ceux « Projet » de l'état des lieux n'en
 //   ont pas) ; aucune exception (analyse, anomalies, conclusion, constat, étiquettes, DXF), aucun « undefined » ; chaque générique compté sur une
@@ -614,7 +616,9 @@ function g7(){
   const REFUS = ['Douche italienne', 'WC suspendu', 'Évier double', 'Puits perdu', 'Chaudière', 'Lavabos', 'Chaudière (purge, condensat)', 'Autre appareil', 'autre ouvrage ep',
     'Lave-mains', 'Salle d\'eau', 'Siphon de cour', 'Trop-pleins', 'Vasque', 'Bac à laver', 'Toilettes du jardin', 'Gouttière', 'Grille', 'Regard', '  wc  ',
     /* signes typographiques (relecture de m132) : apostrophe du clavier de l'iPad, trait d'union insécable */
-    'Salle d\u2019eau', 'Lave\u2019linge', 'Lave\u2011mains'];
+    'Salle d\u2019eau', 'Lave\u2019linge', 'Lave\u2011mains',
+    /* reprise de m210 : « SDB », que l'application range sur la ligne « Salle de bain » (ROW_KW) */
+    'Bidet SDB', 'Bidet S.D.B.', 'Bidet (sdb étage)'];
   const PERMIS = ['Bidet', 'Urinoir', 'Avaloir de terrasse', 'Climatisation', 'Pompe à chaleur', '', '   ', null, undefined, 12];
   const refuse = n => { const r = nomRefuse(n); return typeof r === 'string' && r !== '' && !/^exception|absente$/.test(r); };
   const malR = REFUS.filter(n => !refuse(n)), malP = PERMIS.filter(n => nomRefuse(n) !== '');
@@ -624,6 +628,7 @@ function g7(){
     + JSON.stringify(malP.map(n => [n, nomRefuse(n)]).slice(0, 4)) : ''));
   for (const [n, att] of [['Douche italienne', 'Douche italienne : posez une Douche, comptée en Salle de bain.'],
     ['Puits perdu', 'Pour un puits, posez l\'objet Puits (EP non conformes) ; pour un puits perdu, un Puisard.'],
+    ['Bidet SDB', 'Bidet SDB : posez une Salle de bain.'],
     ['Vasque', 'Vasque : se dessine en Lavabo, compté Évier ; le lave-mains d\'un WC est sa puce « + lave-mains ».']])
     R.ok(nomRefuse(n) === att, 'g7 refus de « ' + n + ' » : « ' + att + ' » (obtenu ' + JSON.stringify(nomRefuse(n)) + ')');
   const d = deuxReseaux([['G', 'autre_eu', {nom: 'Douche italienne'}, 'Bu']]), cd = constatDe(d);
