@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.6)
+VÉDÉ Terrain, version installable hors connexion (v1.7.7)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la

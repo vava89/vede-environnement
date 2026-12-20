@@ -127,3 +127,20 @@
 - Contenu des versions, retiré de l'état le 19 déc. : v1.7.3 (constat délesté, boîte « mêlée », WC vers un drain rouge, aperçu en lecture seule), v1.7.4 (P2 de l'aperçu, notice), v1.7.5 (11.5 a, M1, 11.4 a, P3 : m178 à m181 ; souhaits 14 : m182 à m185, 5 : m186, moteur du 6 : m187 à m189).
 - Retiré de l'état le 19 déc. : Souhait 6 : fait (conception : .claude/conception-coupe.md ; m187 à m190, m192).
 - Retiré de l'état le 19 déc. : Aperçu du plan (17 nov. ; .claude/conception-apercu.md ; question 11 du 7 déc.) : P1 à P3 (m167 à m181), 11.3 b (m197), 13 b (m198, remplace l'option a de m179).
+
+## Retiré de l'état le 20 déc. 2026 (mot pour mot)
+- Contenu : En v1.7.6 : m190 à m200 (3 b, 4 b, 6 b, 7 b, 9 b, 11.3 b, 13 b ; m199 : photo de la façade dans le dossier ; m200 : deux mineurs de la relecture d'ensemble).
+- formulaire des 11 et 12 déc. (identifiants d11- à d14-, Q1 à Q18) ; réponses du 12 déc. : Q1 à Q5 et Q10 à Q16 a, Q18 a, Q6 a (relecture d'ensemble, puis v1.7.6), Q7 a ; Q8 et Q9 : « La photo est intégrée au dossier mais n'est pas publiée sur les constats et plans » (remplace S13 c). Suite : 13 (.claude/conception-bareme.md ; Q14 a : m203 ; 13.2 : m204 ; 13.3 : m206 ; 13.4 : m207 et m208) et le repli du 14, m209 (.claude/conception-repli.md, où est la réponse Q17 d ; essai sur le plan de démonstration), faits ;
+- formulaire du 19 déc. (d15 à d17 ; version 13) : Q19 (v1.7.7 ; en attendant : non), Q20 (a jusqu'à m214 ; en attendant, b : rien, quota et places gardés pour la liste ; mineurs : .claude/conception-mineurs.md), Q21 et Q22 (« W.C. », WC de la salle de bain), Q23 à Q28 (petits défauts, facultatif) : en attendant, rien ;
+
+## Réponses des 19 et 20 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 13 ; choix mot pour mot)
+- Q19 (d15-q1, « Publier la v1.7.7 ») : a, « Oui : publier la v1.7.7 maintenant (la relecture d'ensemble est faite) » (2026-12-19 16:21 UTC)
+- Q20 (d15-q2, « En attendant votre liste ») : a, « Les cas rares aussi, un correctif chacun » (2026-12-19 16:22 UTC)
+- Q21 (d16-q1, « « W.C. », « lave-linges » ») : a, « Oui, avec ou sans croquis » (2026-12-20 19:49 UTC)
+- Q22 (d16-q2, « Pièce écrite avec un WC ou un lave-linge ») : a, « Oui : la pièce situe le WC ou le lave-linge, avec ou sans croquis » (2026-12-20 19:50 UTC)
+- Q23 (d17-q1, « Étiquette d'un élément « Projet » déplacée dans l'aperçu ») : a, « L'état des lieux ne tient plus compte des éléments « Projet », qu'il ne dessine pas » (2026-12-20 19:55 UTC)
+- Q24 (d17-q2, « Croquis désactivé : anomalie « à arbitrer » oubliée ») : a, « Oui : ne rien déclarer conforme d'office tant qu'une anomalie du croquis reste à arbitrer, même croquis désactivé » (2026-12-20 19:57 UTC)
+- Q25 (d17-q3, « Nature choisie identique à celle du barème ») : a, « Oui, pour les choix faits à partir de la prochaine version » (2026-12-20 19:57 UTC)
+- Q26 (d17-q4, « Texte gris du champ « Réserves » ») : a, « Exactement ce qui s'imprimera : les seules réserves, avec ou sans croquis » (2026-12-20 19:57 UTC)
+- Q27 (d17-q5, « Tuyau d'un WC vers un drain qui rejoint les EU ») : a, « Oui, rouge comme les autres tuyaux de WC » (2026-12-20 19:58 UTC)
+- Q28 (d17-q6, « Étiquette d'une partie de tuyau coupé ») : b, « Non, laisser l'étiquette calculée » (2026-12-20 19:58 UTC)

@@ -139,8 +139,9 @@ jamais les relever pour faire passer un autre changement : un écart sur un cons
 Le témoin de m203 (`navigateur/temoins/arbitrer.json`, scénario 7 de `navigateur/arbitrer.js`) garde, pour un dossier fictif sans
 anomalie à arbitrer, en deux variantes, le calcul et l'écran du constat, le PDF du constat (croquis activé, désactivé ou absent) et le
 plan PDF : pour chacun, un nombre d'appels et une empreinte ; les identifiants et la date du jour y sont remplacés par « ID », le fuseau
-horaire est fixé. Il a été relevé sur la version d'avant m203 (e33eceb), deux fois dans un profil neuf, et n'est écrit que si les deux
-relevés sont identiques :
+horaire est fixé, et la signature du plan est relevée sans le numéro de version (`relevePdf` de `navigateur/commun.js`, v1.7.7 : sinon
+chaque nouvelle version le faisait échouer). Il a été relevé sur la version d'avant m203 (e33eceb), deux fois dans un profil neuf, et
+n'est écrit que si les deux relevés sont identiques (relevé de nouveau ainsi le 20 déc. 2026) :
 
 ```sh
 mkdir ../avant-m203 && git archive e33eceb | tar -x -C ../avant-m203
