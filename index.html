@@ -1562,8 +1562,8 @@ function anomHtml(){
   h += '<label class="field"><span class="lbl">Préconisation de travaux</span><textarea data-af="preconisation" rows="3" placeholder="Une ligne par travaux : chaque ligne apparaît séparément sur la fiche, sans puce">' + esc(a.preconisation || '') + '</textarea></label>';
   h += '<label class="field"><span class="lbl">Localisation <span class="opt">facultatif</span></span><input type="text" data-af="localisation" value="' + esc(a.localisation || '') + '" placeholder="ex. descente en façade arrière"></label>';
   if (v.constat && v.constat.signeLe) h += '<p class="inline-warn">Le constat de ce dossier est signé : les modifications d\'anomalies n\'y figureront pas sans une nouvelle signature.</p>';
-  /* « Automatique » : la ligne où le constat range l'anomalie, comme constatEval (signé sans la marque de la v1.7.2 : règle de la v1.7.1, m148 ; sans celle des mots : mots d'avant, m210) */
-  var c0 = v.constat || newConstat(v), cR = c0.rows, autoR = anomRow({rows: cR}, Object.assign({}, a, {installation: ''}), !!c0.signeLe && constatMep(c0) < 2, !!c0.signeLe && !(c0.fige && c0.fige.mots >= 1));
+  /* « Automatique » : la ligne où le constat range l'anomalie, comme constatEval (signé sans la marque de la v1.7.2 : règle de la v1.7.1, m148 ; sans celle des mots : mots d'avant, m210 ; avec la marque 1 des mots : règle de m210, m215) */
+  var c0 = v.constat || newConstat(v), cR = c0.rows, autoR = anomRow({rows: cR}, Object.assign({}, a, {installation: ''}), !!c0.signeLe && constatMep(c0) < 2, !!c0.signeLe && !(c0.fige && c0.fige.mots >= 1), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 2));
   h += '<div class="grid2"><label class="field"><span class="lbl">Installation du constat <span class="opt">rend la ligne non conforme</span></span><select data-af="installation"><option value="">Automatique' + (autoR ? ' : ' + esc(autoR.label) : ', aucune trouvée') + '</option><option value="aucune"' + (a.installation === 'aucune' ? ' selected' : '') + '>Aucune</option>'
     + cR.filter(function(r){ return r.groupe === a.reseau; }).map(function(r){ return '<option value="' + esc(r.id) + '"' + (a.installation === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>'
     + natureHtml(a) + '</div>';
@@ -2163,8 +2163,8 @@ function rowSides(obs, loc){
   else if (/\b(descente|gouttiere)s?\b/.test(obs)){ if (/\bavant\b/.test(loc)) s.avant = true; if (/\barriere\b/.test(loc)) s.arriere = true; }
   return s;
 }
-var ROW_KW = [['gout_av', function(o, s){ return !!s.avant; }], ['gout_ar', function(o, s){ return !!s.arriere; }],
-  ['grilles', /\bgrilles?\b|\bcaniveau/], ['siphon', /\bsiphons? (de |du )?garage\b/], ['siphon_sol', /\bsiphons? de sol\b/], ['wc', /\bwc\b|\btoilettes?\b/], ['lavelinge', /\blave linge\b|\bmachine a laver\b/],
+var MOTS_WC = [/\bwc\b|\btoilettes?\b/, /\bw\.? ?cs?\b|\btoilettes?\b/], MOTS_LL = [/\blave linge\b|\bmachine a laver\b/, /\blave ?linges?\b|\bmachines? a laver\b/], ROW_KW = [['gout_av', function(o, s){ return !!s.avant; }], ['gout_ar', function(o, s){ return !!s.arriere; }],
+  ['grilles', /\bgrilles?\b|\bcaniveau/], ['siphon', /\bsiphons? (de |du )?garage\b/], ['siphon_sol', /\bsiphons? de sol\b/], ['wc', function(o, s, sans, av, am){ return MOTS_WC[am ? 0 : 1].test(o); }], ['lavelinge', function(o, s, sans, av, am){ return MOTS_LL[am ? 0 : 1].test(o); }],
   /* un lavabo se confond avec l'évier, comme sur le croquis (décision du 7 novembre 2026 ; avant, il rangeait l'anomalie en salle de bain) */
   ['evier', /\beviers?\b|\blavabos?\b/],
   /* m115 : la pièce nommée avec un lavabo le situe, elle ne lie pas sa ligne (« Lavabo de la salle de bain », localisation « Cuisine » :
@@ -2173,7 +2173,7 @@ var ROW_KW = [['gout_av', function(o, s){ return !!s.avant; }], ['gout_ar', func
      la ligne « Évier » est comptée ; sans elle, l'évier comme le lavabo reste sur la ligne de sa pièce (« Cuisine (évier, lave-vaisselle) »,
      « Salle de bain (douche ou baignoire et lavabo) » ; réponse du 18 nov. 2026 : « évier ou lavabo, c'est pareil »). sans, posé par
      anomRows : sans(o), vrai quand la pièce nommée dans o situe seulement l'appareil. Une douche, une baignoire ou un lave-vaisselle lient
-     toujours la leur. m210 (D1) : aussi « SDB », « salle(s) d'eau », pluriels ; (D6) : nommée par ces seuls mots, la pièce situe aussi le WC et le lave-linge comptés (anomRows ; m : nommée par ceux d'avant) ; av : mots d'avant */
+     toujours la leur. m210 (D1) : aussi « SDB », « salle(s) d'eau », pluriels ; (D6) : nommée par ces seuls mots, la pièce situe aussi le WC et le lave-linge comptés (anomRows ; m : nommée par ceux d'avant) ; av : mots d'avant. m215 (D1, Q21 a) : « W.C. », « W.-C. », « W-C », « W C », « WCs », « lave-linges », « lave linges », « lavelinge(s) », « machines à laver » nomment aussi le WC et le lave-linge (MOTS_WC, MOTS_LL : [mots d'avant, du jour] ; am : constat signé sans la marque 2 des mots) ; (D2, Q22 a) : la pièce écrite en entier les situe aussi */
   ['sdb', function(o, s, sans, av){ return /\bdouches?\b|\bbaignoires?\b/.test(o) || ((av ? /\bsalle de bain/ : /\bsalles? de bain|\bsalles? d\W*eau\b|\bs\.? ?d\.? ?b\b/).test(o) && !(sans && sans(o, /\bsalle de bain/.test(o)))); }],
   ['cuisine', function(o, s, sans, av){ return /\blave vaisselle\b/.test(o) || ((av ? /\bcuisine\b/ : /\bcuisines?\b/).test(o) && !(sans && sans(o, /\bcuisine\b/.test(o)))); }]];
 function rowFits(r, a){ return !!r && r.groupe === a.reseau; }
@@ -2190,22 +2190,22 @@ function autresMatch(r, o){
 }
 /* Lignes du constat concernées par une anomalie : le choix fait sur l'anomalie, sinon une ligne « Autres » précise, sinon les mots-clés ; en cas de doute, aucune.
    v171 : règle de la v1.7.1, où la pièce nommée avec un lavabo ne lie jamais sa ligne et où l'évier lie aussi celle de la sienne (constat signé sans la marque
-   de la v1.7.2 : constatEval, et l'option « Automatique » de l'éditeur de l'anomalie) ; av210 (m210, D3 : signé sans la marque des mots) : les mots d'avant */
-function anomRows(c, a, v171, av210){
+   de la v1.7.2 : constatEval, et l'option « Automatique » de l'éditeur de l'anomalie) ; av210 (m210, D3 : signé sans la marque des mots) : les mots d'avant ; av215 (m215, D3 : signé sans la marque 2, la marque 1 de m210 comprise) : règle de m210 */
+function anomRows(c, a, v171, av210, av215){
   if (a.installation === 'aucune') return [];
   if (a.installation){ var r0 = rowById(c, a.installation); if (rowFits(r0, a)) return [r0]; }
   var obs = norm(a.observation).replace(/[-']/g, ' '), loc = norm(a.localisation || '').replace(/[-']/g, ' '), o = obs + ' ' + loc;
   var cand = c.rows.filter(function(r){ return !r.std && rowFits(r, a) && rowActive(r) && autresMatch(r, o); });
   if (cand.length === 1) return cand;
   /* sans(t) : la pièce nommée dans t situe seulement l'appareil, sans lier sa ligne (ROW_KW) : en v1.7.1, le lavabo ; sinon l'évier et le lavabo
-     quand la ligne « Évier » est comptée (m115, m148 ; sans elle, ils restent sur la ligne de leur pièce : réponse du 18 nov. 2026) ; avec les mots
-     de m210 seuls (D6 [p] ; m, nommée aussi par ceux d'avant : règle de la v1.5.1, les deux lignes), aussi le WC ou le lave-linge dont la ligne est comptée ; un évier ou un lavabo nommé avec eux : la ligne « Évier » en décide */
-  var sides = rowSides(obs, loc), out = [], compte = function(id){ var r = rowById(c, id); return rowFits(r, a) && rowActive(r); }, ev = compte('evier'), wc = !av210 && compte('wc'), ll = !av210 && compte('lavelinge');
-  var sans = v171 ? function(t){ return /\blavabos?\b/.test(t); } : function(t, m){ return /\blavabos?\b|\beviers?\b/.test(t) ? ev : !m && ((wc && /\bwc\b|\btoilettes?\b/.test(t)) || (ll && /\blave linge\b|\bmachine a laver\b/.test(t))); };
-  ROW_KW.forEach(function(k){ if (!(typeof k[1] === 'function' ? k[1](o, sides, sans, v171 || av210) : k[1].test(o))) return; var r = rowById(c, k[0]); if (rowFits(r, a) && rowActive(r)) out.push(r); });
+     quand la ligne « Évier » est comptée (m115, m148 ; sans elle, ils restent sur la ligne de leur pièce : réponse du 18 nov. 2026) ; aussi le WC ou
+     le lave-linge dont la ligne est comptée (m215, D2 : la pièce écrite en entier comprise ; am, signé avant m215 : règle de m210, mots de m210 seuls, D6 [p] ; m, nommée aussi par ceux d'avant : les deux lignes, v1.5.1) ; un évier ou un lavabo nommé avec eux : la ligne « Évier » en décide ; la machine à laver la vaisselle n'y est pas un lave-linge (m215, reprise : sa pièce garde sa ligne, comme en v1.7.7) */
+  var sides = rowSides(obs, loc), out = [], compte = function(id){ var r = rowById(c, id); return rowFits(r, a) && rowActive(r); }, ev = compte('evier'), wc = !av210 && compte('wc'), ll = !av210 && compte('lavelinge'), am = v171 || av210 || av215;
+  var sans = v171 ? function(t){ return /\blavabos?\b/.test(t); } : function(t, m){ return /\blavabos?\b|\beviers?\b/.test(t) ? ev : !(m && am) && ((wc && MOTS_WC[am ? 0 : 1].test(t)) || (ll && (am ? MOTS_LL[0].test(t) : MOTS_LL[1].test(t.replace(/\bmachines? a laver (la )?vaisselle\b/g, ' '))))); };
+  ROW_KW.forEach(function(k){ if (!(typeof k[1] === 'function' ? k[1](o, sides, sans, v171 || av210, am) : k[1].test(o))) return; var r = rowById(c, k[0]); if (rowFits(r, a) && rowActive(r)) out.push(r); });
   return out;
 }
-function anomRow(c, a, v171, av210){ return anomRows(c, a, v171, av210)[0] || null; }
+function anomRow(c, a, v171, av210, av215){ return anomRows(c, a, v171, av210, av215)[0] || null; }
 function precosAuto(c, L){
   var s = new Set();
   c.rows.forEach(function(r){
@@ -2232,9 +2232,9 @@ function constatEval(v, list){
      v1.7.1, sans l'exception de l'évier de m148 ni la ligne de sa pièce pour le lavabo sans ligne « Évier » comptée (réponse du 18 nov.
      2026), pour que ses lignes gardent leurs anomalies liées (ou n'en aient toujours aucune) et que le dossier ne paraisse pas changé
      depuis la signature ; l'éditeur de l'anomalie y propose de même la ligne d'alors (anomHtml) ; non signé ou signé avec la marque :
-     règle du jour. m210 (D3) : signé sans la marque des mots (c.fige.mots : avant m210, ou gelé par constatGeler), le rangement d'avant (mots de ROW_KW ; D6 non appliquée par anomRows) */
-  var v171 = !!c.signeLe && constatMep(c) < 2, av210 = !!c.signeLe && !(c.fige && c.fige.mots >= 1);
-  L.forEach(function(a){ anomRows(c, a, v171, av210).forEach(function(r){ if (!link.has(r.id)) link.set(r.id, []); link.get(r.id).push(a); }); });
+     règle du jour. m210 (D3) : signé sans la marque des mots (c.fige.mots : avant m210, ou gelé par constatGeler), le rangement d'avant (mots de ROW_KW ; D6 non appliquée par anomRows) ; m215 (D3) : signé sans la marque 2 (la marque 1 : m210 à v1.7.7), la règle de m210 (av215) */
+  var v171 = !!c.signeLe && constatMep(c) < 2, av210 = !!c.signeLe && !(c.fige && c.fige.mots >= 1), av215 = !!c.signeLe && !(c.fige && c.fige.mots >= 2);
+  L.forEach(function(a){ anomRows(c, a, v171, av210, av215).forEach(function(r){ if (!link.has(r.id)) link.set(r.id, []); link.get(r.id).push(a); }); });
   /* anomalies du croquis restées « à arbitrer » (m119, consigne du 13 nov. 2026 : jamais comptées conformes). Constat non signé : celles du
      résumé du croquis (vcArbitrage). Constat signé : celles que la signature a vues (c.fige.arbitrer), pour que le dossier ne paraisse pas
      changé depuis ; signé sans elles (avant m119, ou rien à arbitrer), rien ne change */
@@ -5509,8 +5509,11 @@ var CONSTAT_ACTIONS = {
     c.fige.mep = constatMepEtude();
     /* m210 (D3) : marque des mots de la pièce, notée à la signature, jamais au gel (constatGeler) : 1, ceux de m210 (« SDB », « salle
        d'eau », pluriels ; ROW_KW) et la pièce, nommée par ces seuls mots, qui situe seulement un WC ou un lave-linge compté (D6 ; anomRows) ; un constat signé sans
-       elle (avant m210) range ses anomalies comme avant (constatEval, éditeur de l'anomalie), pour qu'il ne paraisse pas changé depuis la signature */
-    c.fige.mots = 1;
+       elle (avant m210) range ses anomalies comme avant (constatEval, éditeur de l'anomalie), pour qu'il ne paraisse pas changé depuis la signature.
+       m215 (D3) : 2, les mots du WC et du lave-linge de m215 (« W.C. », « W-C », « lave-linges », « machines à laver »… : MOTS_WC, MOTS_LL)
+       et la pièce écrite en entier qui situe aussi le WC ou le lave-linge compté ; signé avec la marque 1 (m210 à v1.7.7), la règle de m210
+       (av215 de constatEval et de l'éditeur) ; « Modifier » puis signer de nouveau note 2 */
+    c.fige.mots = 2;
     c.signeLe = nowISO(); constatTouch(v); await flushSaves(); toast('Constat validé et verrouillé'); render();
   },
   'c-unlock': async function(){ var v = curVisit(), c = constatOf(v); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },

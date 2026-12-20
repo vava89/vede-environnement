@@ -75,7 +75,10 @@
 //   textes du refus de « Douche italienne » et de « Puits perdu » ; un nom refusé venu d'un fichier est lu tel quel (« Douche
 //   italienne »). Reprise de m210 (mineur 2 de la relecture) : « Bidet SDB », « Bidet S.D.B. », « Bidet (sdb étage) » refusés, comme
 //   « salle d'eau », l'application rangeant « SDB » sur la ligne « Salle de bain » (texte du refus de « Bidet SDB ») ; « Bidet » reste
-//   permis ; échoue sur la première version de m210 (« Bidet SDB » accepté).
+//   permis ; échoue sur la première version de m210 (« Bidet SDB » accepté). m215 (D1, T6 ; Q21 a du 20 déc. 2026) : « W.C. suspendu »,
+//   « W-C », « W.-C. », « W C », « Bidet W.C. », « Lavelinge(s) » refusés comme « WC » et « Lave-linge » (textes du refus de « W.C.
+//   suspendu » et de « Lavelinge »), l'application les rangeant sur ces lignes ; témoins déjà refusés : « WCs », « Lave-linges »,
+//   « Machines à laver » ; « Bidet » et « Ballon 2000 W » permis ; échoue sur 1daf6b3 (ces noms acceptés).
 // g8 : 200 croquis du générateur avec des génériques (option sources, D10 ; nom, abréviation et ligne tirés d'une suite à part) :
 //   la moitié au moins des génériques analysés (une source a un résultat, reliée ou non : seuls ceux « Projet » de l'état des lieux n'en
 //   ont pas) ; aucune exception (analyse, anomalies, conclusion, constat, étiquettes, DXF), aucun « undefined » ; chaque générique compté sur une
@@ -618,8 +621,11 @@ function g7(){
     /* signes typographiques (relecture de m132) : apostrophe du clavier de l'iPad, trait d'union insécable */
     'Salle d\u2019eau', 'Lave\u2019linge', 'Lave\u2011mains',
     /* reprise de m210 : « SDB », que l'application range sur la ligne « Salle de bain » (ROW_KW) */
-    'Bidet SDB', 'Bidet S.D.B.', 'Bidet (sdb étage)'];
-  const PERMIS = ['Bidet', 'Urinoir', 'Avaloir de terrasse', 'Climatisation', 'Pompe à chaleur', '', '   ', null, undefined, 12];
+    'Bidet SDB', 'Bidet S.D.B.', 'Bidet (sdb étage)',
+    /* m215 (D1, T6) : « W.C. », « W-C », « W C », « lavelinge », que l'application range sur la ligne « WC » ou « Lave-linge » ; témoins,
+       déjà refusés : « WCs », « Lave-linges », « Machines à laver » */
+    'W.C. suspendu', 'W-C', 'W.-C.', 'W C', 'Bidet W.C.', 'Lavelinge', 'Lavelinges', 'WCs', 'Lave-linges', 'Machines à laver'];
+  const PERMIS = ['Bidet', 'Urinoir', 'Avaloir de terrasse', 'Climatisation', 'Pompe à chaleur', 'Ballon 2000 W', '', '   ', null, undefined, 12];
   const refuse = n => { const r = nomRefuse(n); return typeof r === 'string' && r !== '' && !/^exception|absente$/.test(r); };
   const malR = REFUS.filter(n => !refuse(n)), malP = PERMIS.filter(n => nomRefuse(n) !== '');
   R.ok(!malR.length, 'g7 ' + REFUS.length + ' noms refusés (« Douche italienne », « WC suspendu », « Puits perdu », « Chaudière », « Lavabos »…)' + (malR.length ? ' ; acceptés : '
@@ -628,7 +634,7 @@ function g7(){
     + JSON.stringify(malP.map(n => [n, nomRefuse(n)]).slice(0, 4)) : ''));
   for (const [n, att] of [['Douche italienne', 'Douche italienne : posez une Douche, comptée en Salle de bain.'],
     ['Puits perdu', 'Pour un puits, posez l\'objet Puits (EP non conformes) ; pour un puits perdu, un Puisard.'],
-    ['Bidet SDB', 'Bidet SDB : posez une Salle de bain.'],
+    ['Bidet SDB', 'Bidet SDB : posez une Salle de bain.'], ['W.C. suspendu', 'W.C. suspendu : posez un WC.'], ['Lavelinge', 'Lavelinge : posez un Lave-linge.'],
     ['Vasque', 'Vasque : se dessine en Lavabo, compté Évier ; le lave-mains d\'un WC est sa puce « + lave-mains ».']])
     R.ok(nomRefuse(n) === att, 'g7 refus de « ' + n + ' » : « ' + att + ' » (obtenu ' + JSON.stringify(nomRefuse(n)) + ')');
   const d = deuxReseaux([['G', 'autre_eu', {nom: 'Douche italienne'}, 'Bu']]), cd = constatDe(d);

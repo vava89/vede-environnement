@@ -51,7 +51,9 @@ CROQUIS DE TERRAIN (facultatif)
   le constat imprimé est délesté par défaut et n'a ni « Autres : » ni
   ligne vide (voir « Constat » plus bas), la pièce nommée avec un lavabo
   ou un évier dans une anomalie saisie à la main le situe seulement
-  quand la ligne « Évier » est comptée, la section Boîte de branchement
+  quand la ligne « Évier » est comptée (de même un WC ou un lave-linge
+  dont la ligne est comptée ; « W.C. », « W-C », « lave-linges » et
+  « machines à laver » sont reconnus), la section Boîte de branchement
   a sa ligne « Boîte à l'intérieur ou à l'extérieur de la propriété »
   (sans croquis, vide d'office ; voir plus bas), et le tableau des
   installations a sa colonne « Puits » : une ligne mise à la main sur
@@ -428,7 +430,8 @@ CROQUIS DE TERRAIN (facultatif)
   sa fiche sur le Nom : puces Bidet, Urinoir, Ballon d'eau chaude… en EU,
   Évacuation de balcon, Avaloir de terrasse, Cour anglaise en EP, puis les
   noms déjà donnés dans le croquis. Un nom qui désigne un objet de la
-  palette est refusé : le message dit quel objet poser. Il compte sur une
+  palette est refusé (« WC », « W.C. », « W-C », « Lave-linges »…) : le
+  message dit quel objet poser. Il compte sur une
   ligne à son nom (une ligne par nom et par réseau), ou sur
   la ligne du formulaire choisie dans sa fiche (« Compté au constat ») ;
   ses anomalies vont sur sa ligne. De même, les anomalies d'une
@@ -490,10 +493,19 @@ CROQUIS DE TERRAIN (facultatif)
   bain », « Cuisine »), le situe seulement, avec ou sans croquis : la
   ligne reste « Évier ». Une douche, une baignoire ou un lave-vaisselle
   nommés avec lui ont aussi leur ligne. Sans ligne « Évier » comptée,
-  l'évier comme le lavabo reste sur la ligne de sa pièce. Un constat
-  signé avant la v1.7.2 garde la règle d'alors (l'évier sur les lignes
-  de l'évier et de sa pièce, le lavabo jamais sur celle de sa pièce) :
-  il ne paraît pas changé depuis la signature. Les écarts entre le
+  l'évier comme le lavabo reste sur la ligne de sa pièce. De même, la
+  pièce nommée avec un WC ou un lave-linge dont la ligne est comptée
+  (« W.C. de la salle de bain », « Lave-linge » localisé « Cuisine »)
+  le situe seulement, avec ou sans croquis : seule la ligne de
+  l'appareil compte ; sans elle, l'anomalie va sur la ligne de la
+  pièce. Sont reconnus « WC », « W.C. », « W-C », « toilettes »,
+  « lave-linge », « machine à laver », et pour la pièce « salle de
+  bain », « SDB », « salle d'eau », « cuisine », pluriels compris. Un
+  constat signé avant la v1.7.2 garde la règle d'alors (l'évier sur les
+  lignes de l'évier et de sa pièce, le lavabo jamais sur celle de sa
+  pièce) ; signé en v1.7.7 ou avant, il garde le rangement d'alors du
+  WC, du lave-linge et de la pièce : il ne paraît pas changé depuis la
+  signature. Les écarts entre le
   croquis et le constat sont rappelés avant la signature. Un constat
   signé n'est jamais modifié, et le croquis n'y rappelle plus d'écart.
   Le constat imprimé est délesté par défaut, avec ou sans croquis : il

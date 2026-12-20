@@ -17,7 +17,7 @@ sans p. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher 
 (m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
 son réseau ; la seconde : avec avis, Q26). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
-pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
+pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
@@ -223,3 +223,57 @@ Scénarios de test (navigateur, tests/navigateur/cadrage.js n33, en 1280 × 800 
   - Fichiers : croquis/croquis.js (tournerVue : rotation changée, panneau ouvert, le point au centre de zoneVue reste en place, par monde puis recentrerVue ; « ↺ », « ↻ », « Nord », « Nord en haut » passent par elle ; choisiLibre : la condition de D5 de m213, partagée par le zoom et la rotation ; D3 : rendreVisible après « ↺ », « ↻ », « Nord » ; reprise (D2) : vueDe, memeVue, avecVues, l'état d'un pas de rotation porte « vues », [sa vue, celle de l'état suivant] ; rendrePas pour Annuler et Rétablir ; restaurer rend la vue gardée si la vue n'a pas bougé, sinon tournerVue ; sans rotation, historique inchangé) ; tests/navigateur/cadrage.js (n33, n34, en-tête) ; notices : LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
   - Tests : cadrage 155/155 (139/147 sur 9106af4 : quatre contrôles de n33 à chaque taille ; n33 seul, 11/13 sans la retouche de restaurer, 11/13 sans D3 ; n34 seul, 3/9 sur le premier jet : « ↺ », Annuler, Rétablir et deux « ↺ », deux Annuler, 53,5 px et 70,5 px d'écart, glissé de D3 puis Annuler, 80,7 px et 87 px ; 7/9 sur 9106af4 : la vue déplacée ; 9/9 après) ; gestes 123/123 ; equipements 180/180 ; apercu 149/149 ; souris 113/113 ; cotes 162/162 ; coupe 108/108 ; rejets 116/116 ; vm cadrage 257/257, apercu 181/181, boite 203/203.
   - Limites [p] : D3 choisie seule (autre choix : aucun glissé) ; vue déplacée entre un pas de rotation et son Annuler ou Rétablir (glissé, zoom, « Voir », fiche ouverte qui fait glisser le plan) : pivot de D1 au moment d'Annuler, vue non exacte ; « Aligner » ne garde pas ses vues (D4) : son premier Annuler tourne par D1, les pas suivants sont exacts ; sans partie libre (témoin n31, 667 × 350), rotation non mesurée (autour du centre du canevas, comme avant) ; D3 ne regarde que l'ancre (tuyau : milieu de son plus long segment), comme D5 de m213 ; Aligner, m154, ouverture et PDF inchangés (D4) ; point 18 marqué « : m214 », comme le point 13 (« : m213 »).
+
+## m215 : « W.C. », « lave-linges », pièce écrite en entier (Q21 a, Q22 a)
+
+Défaut (point 16 ; limite de m210) : une anomalie saisie à la main qui écrit « W.C. », « W-C », « lave-linges » ou « machines à laver »
+n'est rangée sur la ligne d'aucun appareil ; « WC de la salle de bain », « Lave-linge de la cuisine » (pièce écrite en entier) comptent
+aussi la ligne de la pièce (v1.5.1), alors que « SDB » ou « salle d'eau » ne comptent que l'appareil depuis m210. Réponses du 20 déc.
+2026 : Q21 a (« Oui, avec ou sans croquis » ; le croquis refuse aussi ces mots dans le nom d'un objet « Autre ») ; Q22 a (« Oui : la
+pièce situe le WC ou le lave-linge, avec ou sans croquis » ; « Comme pour le lavabo et l'évier »).
+
+Décisions :
+- D1 (Q21). Ligne « WC » : aussi « W.C. », « W.-C. », « W-C », « W C » (w et c séparés au plus par un point et une espace, après norm
+  et le remplacement des tirets), « WCs » ; « toilette(s) » inchangé. Ligne « Lave-linge » : aussi « lave-linges », « lave linge(s) »,
+  « lavelinge(s) », « machines à laver ». Dans ROW_KW et dans sans(t, m) d'anomRows (MOTS_WC, MOTS_LL : mots d'avant, mots du jour).
+  NOM_MOTS du croquis refuse ces mots dans le nom d'un objet « Autre » (« Lave-linges », « Machines à laver » l'étaient déjà : témoins).
+- D2 (Q22). La pièce écrite en entier (« salle(s) de bain(s) », « cuisine(s) ») situe aussi un WC ou un lave-linge dont la ligne est
+  comptée : ligne de l'appareil seule (D6 de m210 sans sa restriction aux mots de m210). Inchangé : douche, baignoire et lave-vaisselle
+  lient leur pièce ; évier ou lavabo nommé avec eux : la ligne « Évier » en décide ; appareil non compté : ligne de la pièce ; EP : aucune.
+  Reprise (défaut 2) : « machine(s) à laver (la) vaisselle », rangée en lave-linge (antérieur), n'est pas un lave-linge que la pièce
+  situe (sans(t, m), règle du jour) : la pièce garde sa ligne, comme en v1.7.7, nommée aussi par les mots de m210 (marque 1 : m210).
+- D3. Marque à la signature c.fige.mots = 2 (jamais au gel ; « Modifier » puis signer : 2). Marque 1 (m210 à v1.7.7) : règle de m210 ;
+  sans marque : rangement d'avant m210 ; non signé : m215. constatEval et « Automatique » de l'éditeur lisent la marque de même (av215).
+- D4. Croquis activé, désactivé ou absent : même règle.
+- D5. Avant la ligne 3863 d'index.html, lignes modifiées en place (commentaires compris) ; seul ajout : trois lignes de commentaire
+  dans c-lock, après elle.
+- D6. Inchangés : autresMatch, a.installation, règle v171, sansLigne (règle du jour ; rappel d'un constat non signé seulement).
+
+Scénarios de test (navigateur : tests/navigateur/dossier.js, motsAppareil 181 à 186, pieceAutrement 178 et 180 ; vm : equipements g7) :
+- T1 (181). « Fuite au W.C. », « W-C bouché », « W.-C. suspendu », « Rejet des WCs », localisation « W C du rez-de-chaussée » : ligne
+  « WC » ; « Lave-linges : rejet EP », « Machines à laver au pluvial », « lavelinge », localisation « Lave linges » : « Lave-linge ».
+- T2 (182). WC, Lave-linge, Salle de bain et Cuisine comptés : « WC : rejet au réseau EP » localisé « Salle de bain » ou « Salle de
+  bain (SDB) », « Toilettes de la salle de bain », « W.C. de la salle de bain » : « WC » seule ; « Machine à laver… » localisée
+  « Cuisine », « Lave-linge de la cuisine », « Lave-linge… » localisé « Salle de bain » sans évier compté : « Lave-linge » seule.
+- T3 (183, témoins). Douche ou lave-vaisselle nommés avec eux : leur ligne aussi ; lavabo avec ou sans ligne « Évier » ; « Évier et WC
+  de la cuisine » sans évier compté : WC et Cuisine ; appareil non compté : ligne de la pièce ; EP : aucune ; « Wagon », « w »,
+  « 2000 W chauffe-eau » : aucune ; « Machine à laver la vaisselle… » localisée « Cuisine », « … de la cuisine » : Lave-linge et
+  Cuisine (reprise, défaut 2 ; au constat aussi, 184).
+- T4 (184, 186 ; 178, 180). Constat (constatEval, copie de la visite), sept textes : non signé et marque 2 : m215 ; marque 1 : m210 ;
+  sans marque, v1.7.1 : avant m210. Éditeur : « Automatique : WC » ; signé : marque 2 ; marque 1 ou sans marque (simulées) : gel
+  gardé, « Automatique : Salle de bain (…) » ; « Modifier » puis signer : marque 2. 178 : marque 2 ; cas v1.5.1 de 180 : marque 1.
+- T5 (185). WC et Salle de bain comptés, « W.C. de la salle de bain » : « WC » non conforme, « Salle de bain » conforme, à l'écran et
+  au PDF du constat, croquis activé, désactivé, absent.
+- T6 (g7). Refusés : « W.C. suspendu », « W-C », « W.-C. », « W C », « Bidet W.C. », « Lavelinge(s) » ; témoins refusés : « WCs »,
+  « Lave-linges », « Machines à laver » ; permis : « Bidet », « Ballon 2000 W ».
+- T7. Essai différentiel d'anomRows contre 1daf6b3 (git archive ; textes, localisations, lignes comptées, réseau, marques) : non
+  signé, chaque écart égal à l'oracle de D1 et D2 (code d'avant sur le texte où les mots de D1 deviennent ceux d'avant et la pièce
+  écrite en entier « salles de bain », « cuisines » ; reprise : lignes des pièces lues sur ce texte sans la machine à laver la vaisselle,
+  ligne « Lave-linge » sur le texte entier) ; marque 1, sans marque, v1.7.1 : aucun écart.
+
+### Carte « Fait » de m215
+- **m215 « W.C. », « lave-linges », pièce écrite en entier (Q21 a, Q22 a)**. Fait : 20 déc., test qui reproduit puis correction, une reprise ; relecture, batterie, commit et envoi au fil principal. Lignes fixes du constat inchangées (empreintes comparées) ; avant 3863, lignes modifiées en place (reprise : deux).
+  - Fichiers : index.html (MOTS_WC, MOTS_LL : mots d'avant et du jour ; ROW_KW wc, lavelinge ; anomRows : sans(t, m) sans la restriction de m210, la machine à laver la vaisselle n'y étant pas un lave-linge (reprise), av215 ; anomRow ; constatEval et « Automatique » de l'éditeur : av215 ; c-lock : c.fige.mots = 2) ; croquis/croquis.js (NOM_MOTS wc, lavelinge) ; tests/navigateur/dossier.js (motsAppareil, 181 à 186 ; pieceAutrement : 178, 180) ; tests/vm/equipements.js (g7) ; LISEZMOI.txt ; tests/LISEZMOI.md.
+  - Reprise : défaut 2 corrigé (« Machine à laver la vaisselle » localisée « Cuisine » : Lave-linge et Cuisine, comme en v1.7.7 ; 183, 184) ; défaut 1 laissé en limite : D2 à la lettre (« comme pour le lavabo et l'évier »), le changer demande une décision de l'utilisateur.
+  - Tests : pieceAutrement et motsAppareil seules : 98/129 sur 1daf6b3 (31 KO attendus ; témoins passés), 125/129 sur la première version (défaut 2), 129/129 après ; vm equipements 299/302 sur 1daf6b3 (g7), 302/302 ; T7 : 63 360 combinaisons, 8 158 écarts non signés, tous égaux à l'oracle de D1, D2 et de la reprise (696 hors oracle sur la première version), aucun avec la marque 1, sans marque, en v1.7.1 ; ciblés (reprise) : dossier 409/409, constat-deleste 668/668, constat-boite 119/119, reserves 18/18, arbitrer 46/46 ; vm bareme 85/85, rejets 217/217 ; (première version) equipements 180/180, vm regles 51/51, constat 23/23, compat 280/280, boite 203/203.
+  - Limites [p] : localisation qui nomme une pièce combinée (« Salle de bain - W.C. », « Salle de bain / WC », « Cuisine (lave-linge) ») d'une anomalie qui ne nomme pas l'appareil : ligne de l'appareil seule, la pièce dite conforme (D2 à la lettre ; de même « SDB / WC » depuis m210, l'évier et le lavabo depuis m115 et m148) ; question possible au formulaire (D2 seulement quand l'observation nomme l'appareil : MOTS_WC[1], MOTS_LL[1] lus sur obs, non signé) ; « machine à laver la vaisselle » rangée en lave-linge, non en lave-vaisselle (antérieur ; nommée avec un WC ou un lave-linge, sa pièce perd sa ligne) ; trait d'union insécable (« lave‑linge ») non reconnu au rangement (antérieur) ; « W - C », « W . C », double espace, « 2WC » collé à un chiffre : non reconnus ; un « w » isolé suivi d'un mot « c » compte en WC (rare) ; signé avec la marque 1 : règle de m210, sans marque ou gelé : rangement d'avant m210 (D3) ; nom venu d'un fichier lu tel quel (inchangé).
