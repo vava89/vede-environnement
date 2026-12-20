@@ -14,10 +14,20 @@
 ## Règles métier
 - Descente non visitable = NC. Tampon béton : NC en EU, réserve en EP. Siphon de garage → EU ; siphon de sol → EP.
 - Fosse septique hors fonction grâce à un by-pass : pas d'anomalie (elle ne compte que si l'eau ne peut pas l'éviter).
-- Rejet des EP dans un puits = NC, non modifiable dans la fiche ni les Réglages, sans exception aux gestes généraux de Contrôles ; un puits perdu
-  se dessine en puisard. Une anomalie à arbitrer n'est jamais comptée conforme. Un drain qui reçoit un équipement EP disperse dans le sol (gestion
+- Nature des anomalies (souhait 13 ; S14 b, S15 a, S16 b du 17 nov. 2026) : les anomalies types se règlent dans les Réglages (non-conformité,
+  réserve ou à arbitrer, jamais « pas d'anomalie ») et valent partout. D'origine, trois réserves : « Descente EP obstruée », « Grille arrière
+  bouchée (peinture) », « Réseau secondaire (grille arrière) encombré ». Restent imposés : descente non visitable, tampon béton, rejet dans un
+  puits. La nature est écrite quand on choisit le type ; elle suit le réseau, et la règle imposée que porte le texte, tant que l'opérateur ne
+  l'a pas choisie lui-même. La liste rapide et les règles du croquis se règlent aussi (réserves d'origine : « obstrué ou encombré » et
+  « racines » sur un ouvrage EP) ; restent imposés en plus : by-pass, fosse douteuse. Un croquis garde le barème de sa création jusqu'à « Reprendre le barème des Réglages » (Q18 a du 12 déc. 2026) :
+  ce qui n'a été ni décidé dans Contrôles ni choisi au dossier suit, liste rapide comprise. Un rejet trouvé par le croquis et mis en
+  réserve (réglé, ou choisi après la mise à jour dans Contrôles ou l'anomalie ; Q16 a) rend sa ligne du constat conforme, avec réserve,
+  tant que le raccordement vient du croquis ; jamais celui des EU dans un puits.
+- Rejet dans un puits (EP ou EU ; Q15 a du 12 déc. 2026) = NC, non modifiable dans la fiche ni les Réglages, sans exception aux gestes généraux de Contrôles ; un puits perdu
+  se dessine en puisard. Une anomalie à arbitrer n'est jamais comptée conforme, au croquis comme au dossier (ni non-conformité ni réserve tant que sa nature n'est pas choisie ; Q14 a du 12 déc. 2026). Un drain qui reçoit un équipement EP disperse dans le sol (gestion
   des EP à la parcelle, aucun exutoire attendu, étiquette « dispersion dans le sol ») (décisions du 13 nov. 2026).
-- Le PDF est le livrable. Un constat signé n'est jamais modifié. Croquis désactivé ou absent : comportement de la v1.5.1, sauf une anomalie
+- Le PDF est le livrable. Un constat signé n'est jamais modifié. Croquis désactivé ou absent : comportement de la v1.5.1, sauf l'anomalie « à arbitrer » du dossier (S14 b du 17 nov. 2026, cadrage-sans-croquis), la nature réglée des anomalies types (S15 a) et la photo de la façade (souhait 1 : au dossier,
+  et sur la fiche Préco sous l'identification ; ni constat ni plan, Q8, Q9 et Q13 a du 12 déc. 2026) ; une anomalie
   saisie à la main qui nomme un lavabo : ligne « Évier », comme sur le croquis (décision du 7 nov. 2026) ; la suggestion « Lavabo » est
   retirée partout, et une valeur de la boîte trop large pour sa case en 9,5 pt, mais qui tient en 7 pt, s'imprime au constat sur la ligne
   de son libellé, comme en v1.7.0 (réponses du 16 nov. 2026) ; les nouveautés du constat de la v1.7.2 y valent aussi : ni « Autres : »

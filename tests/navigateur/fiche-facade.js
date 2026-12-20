@@ -1,0 +1,354 @@
+// Photo de la façade sur la fiche Préco (m205 ; souhait 1, Q13 a du 12 déc. 2026 : « Oui, sous l'identification » ; D6 et scénarios « m205 »
+// de .claude/conception-facade.md), dans Chromium, sur des données fictives (« Étude fictive », dossier n° 1 « 12 rue Fictive », 99000
+// Ville-Exemple, « Nom Fictif », 20 anomalies fictives : 2 EP, 18 EU). Images produites par un canevas de la page, jamais une photo réelle.
+// PDF relevé par C.relevePdf (appels de la bibliothèque PDF, images par empreinte).
+// 1 photo portrait (« Prendre la photo de la façade »), puis paysage, puis panorama : à la page 1 de la fiche, une image entre les cinq champs
+//   de l'identification et le tableau, alias « facade-<pid> », données telles qu'enregistrées ; cadre de 150 pt de haut au plus (largeur de
+//   la page au plus), proportions gardées, centrée ; le tableau descend de la hauteur de la photo et de 10 pt ; mêmes textes, dans le même
+//   ordre ; la suite du tableau passe en page 2 (en-tête des colonnes, « Eaux usées (suite) »), alors qu'il tient sur la page 1 sans photo.
+// 1b aperçu de la fiche : la vignette entre l'identification et le tableau, lue, 150 pt (200 px) de haut au plus, proportions gardées, centrée.
+// 1c un seul exemplaire par PDF : le fichier de la fiche a une image de plus qu'avant la photo, pas deux.
+// 1d photo et longue première ligne des eaux pluviales (préconisation de 30 lignes ; ou, sans anomalie, observation EP de 30 lignes), qui
+//   tient sous l'identification sans photo : avec la photo, la page 1 finit par la photo ; le tableau commence en page 2, à y = 40 (en-tête
+//   des colonnes, « Eaux pluviales », la ligne), sans en-tête encadré et vide en bas de la page 1 ; mêmes textes, dans le même ordre.
+// 2 sans photo : PDF de la fiche et aperçu identiques au témoin tests/navigateur/temoins/fiche-facade.json, relevé sur la version d'avant
+//   (node tests/navigateur/fiche-facade.js --relever --app=<copie de cette version>).
+// 3 photo gardée brute (JPEG valide enregistré avec w = h = 0) : posée avec ses vraies proportions ; de même un PNG, posé en PNG.
+// 4 photo illisible (octets ni JPEG ni PNG ; JPEG coupé après son en-tête) : PDF et aperçu identiques à ceux sans photo, sans erreur.
+// 5 constat (complet et délesté, non signé puis signé) et plan PDF : relevés identiques avec et sans photo (Q8 et Q9 du 12 déc.) ; après le
+//   constat signé, dans le même PDF, la photo une seule fois, sur la fiche.
+// 6 LISEZMOI.txt, « PHOTO DE LA FAÇADE » : la puce de la fiche Préco, mot pour mot.
+// usage : node tests/navigateur/fiche-facade.js [-v] [--app=<dossier>] [--relever]
+// Sur 3699e30 (avant m205) : 12/26 ; échouent 1, 1b, 1c, 1d, 3 (JPEG et PNG), la photo après le constat signé et 6 ; passent 2, 4, 5 et
+// la console. Première version de m205 : 24/26 (1d). Après m205 : 26/26.
+'use strict';
+const C = require('./commun.js'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const R = C.rapport('fiche-facade');
+const ATT = 8000;
+const RELEVER = process.argv.indexOf('--relever') >= 0;
+const TEMOIN = path.join(__dirname, 'temoins', 'fiche-facade.json');
+/* signature fictive (image PNG d'un point), comme dans arbitrer.js */
+const SIG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+const H = s => 'h:' + crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 12);
+const JS = x => JSON.stringify(x);
+const PW = 595.28, MIL = PW / 2, LARG = PW - 56, HMAX = 150, ECART = 10, BAS = 806;
+const DATE_T = 'Visite de la propriété réalisée le :', SUITE = ['Anomalies observées', 'Préconisations de travaux', 'Eaux usées (suite)', 'Eaux pluviales (suite)'];
+
+async function cas(nom, fn){ try { await fn(); } catch (e){ R.ok(false, nom + ' : exception du test : ' + String(e && e.message || e).split('\n')[0]); } }
+
+/* image PNG produite par un canevas de la page (fichier du sélecteur) : jamais une photo réelle */
+async function image(p, w, h, coul){
+  const b64 = await p.evaluate(([w, h, coul]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.fillStyle = coul; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(w / 4, h / 4, w / 2, h / 2); return c.toDataURL('image/png').split(',')[1]; }, [w, h, coul]);
+  return {name: 'image-fictive-' + w + 'x' + h + '.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64')};
+}
+
+/* dossier n° 1 visité le 18 nov. 2026, « Nom Fictif », observation EP ; 20 anomalies (2 EP, 18 EU : sans photo, le tableau tient sur la
+   page 1) ; constat neuf, lignes WC et évier (EU_D), gouttières avant (EP_D), méthode visuelle, soussigné « Nom Fictif » */
+const preparer = p => p.evaluate(async () => {
+  const T = window.__VT, v = T.S.visites[0];
+  Object.assign(v, {statut: 'visitee', dateVisite: '2026-11-18', nom: 'Nom Fictif', obsEP: 'Observation fictive des eaux pluviales'});
+  for (let n = 1; n <= 20; n++){
+    const t = '2026-11-18T10:' + String(n).padStart(2, '0') + ':00.000Z';
+    const a = {id: 'anom-fictive-' + n, etudeId: v.etudeId, visiteId: v.id, reseau: n <= 2 ? 'EP' : 'EU', observation: 'Anomalie fictive n° ' + n,
+      preconisation: 'Préconisation fictive n° ' + n, localisation: '', photos: [], photoNonRequise: true, brouillon: false, nc: true, createdAt: t, updatedAt: t};
+    await T.DB.put('anomalies', a); T.S.anoms.push(a);
+  }
+  v.constat = T.constatEval(v, []).c;
+  const c = v.constat, L = (id, x) => Object.assign(c.rows.find(r => r.id === id), x);
+  L('wc', {nb: '1', raccord: 'EU_D', methodes: ['visuel']}); L('evier', {nb: '1', raccord: 'EU_D', methodes: ['visuel']}); L('gout_av', {nb: '2', raccord: 'EP_D', methodes: ['visuel']});
+  c.soussigne = 'Nom Fictif';
+  await T.DB.put('visites', v); await T.flushSaves();
+  return [v.etudeId, v.id];
+});
+
+/* photo de la façade posée comme addPhotos la pose (enregistrement « photos » de role 'facade', v.facade), l'ancienne retirée du magasin.
+   o : {w, h, type} image d'un canevas ; brute : w = h = 0 enregistrés ; coupe : n premiers octets seulement ; octets : texte fictif illisible */
+const poser = (p, o) => p.evaluate(async o => {
+  const T = window.__VT, v = T.S.visites[0], type = o.type || 'image/jpeg';
+  let data;
+  if (o.octets) data = new TextEncoder().encode(o.octets).buffer;
+  else {
+    const c = document.createElement('canvas'); c.width = o.w; c.height = o.h; const g = c.getContext('2d');
+    g.fillStyle = o.coul || '#36c'; g.fillRect(0, 0, o.w, o.h); g.fillStyle = '#fff'; g.fillRect(o.w / 4, o.h / 4, o.w / 2, o.h / 2);
+    data = await (await new Promise(r => c.toBlob(r, type, 0.82))).arrayBuffer();
+    if (o.coupe) data = data.slice(0, o.coupe);
+  }
+  const zero = !!(o.brute || o.coupe || o.octets), t = new Date().toISOString();
+  const ph = {id: 'photo-fictive-' + Math.random().toString(36).slice(2, 10), anomalieId: null, visiteId: v.id, etudeId: v.etudeId, data, type,
+    w: zero ? 0 : o.w, h: zero ? 0 : o.h, createdAt: t, role: 'facade'};
+  await T.DB.put('photos', ph);
+  const old = v.facade && v.facade.pid; v.facade = {pid: ph.id, createdAt: t}; v.updatedAt = t;
+  await T.DB.put('visites', v); if (old && old !== ph.id) await T.DB.del('photos', old); await T.flushSaves();
+  return ph.id;
+}, o);
+
+/* empreinte (comme celle des images du relevé, C.relevePdf) des octets enregistrés de la photo, en adresse data: JPEG ou PNG */
+const empPhoto = (p, pid) => p.evaluate(async pid => {
+  const ph = await window.__VT.DB.get('photos', pid), u = new Uint8Array(ph.data), type = u[0] === 0x89 ? 'image/png' : 'image/jpeg';
+  const s = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([u], {type})); });
+  let a = 0x811c9dc5, b = 0x01000193;
+  for (let i = 0; i < s.length; i++){ const k = s.charCodeAt(i); a = Math.imul(a ^ k, 16777619) >>> 0; b = Math.imul(b ^ k, 2246822519) >>> 0; }
+  return a.toString(16) + '-' + b.toString(16) + '-' + s.length;
+}, pid);
+
+/* v.facade retiré de la mémoire le temps d'un relevé (la photo reste dans le magasin), puis remis */
+const sansFacade = p => p.evaluate(() => { const v = window.__VT.S.visites[0]; window.__faGarde = v.facade; delete v.facade; });
+const avecFacade = p => p.evaluate(() => { const v = window.__VT.S.visites[0]; if (window.__faGarde) v.facade = window.__faGarde; });
+const fiche = p => C.relevePdf(p, {fiche: {photos: false}});
+
+/* aperçu de la fiche (route …/fiche), rendu de nouveau : HTML de l'article, place et taille de la vignette */
+async function apercu(p){
+  await p.evaluate(() => { const f = document.querySelector('.fiche'); if (f) f.dataset.ancien = '1';
+    const T = window.__VT, v = T.S.visites[0], h = '#/e/' + v.etudeId + '/v/' + v.id + '/fiche'; if (location.hash !== h) location.hash = h; else T.render(); });
+  await p.waitForFunction(() => { const f = document.querySelector('.fiche'); return !!f && !f.dataset.ancien && [...f.querySelectorAll('img')].every(i => i.complete); }, null, {timeout: ATT});
+  return p.evaluate(() => {
+    const f = document.querySelector('.fiche'), fd = f.querySelector('.f-facade'), im = fd ? fd.querySelector('img') : null, ff = f.querySelector('.f-fields'), ft = f.querySelector('.f-tab');
+    const suit = (a, b) => !!(a && b) && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const cf = f.getBoundingClientRect(), cs = getComputedStyle(f), g = cf.left + parseFloat(cs.paddingLeft), d = cf.right - parseFloat(cs.paddingRight), r = im ? im.getBoundingClientRect() : null;
+    return {html: f.innerHTML, images: f.querySelectorAll('img').length, photo: !!im, ordre: suit(ff, fd) && suit(fd, ft), lue: !!im && im.naturalWidth > 0,
+      nw: im ? im.naturalWidth : 0, nh: im ? im.naturalHeight : 0, w: r ? r.width : 0, h: r ? r.height : 0, larg: d - g, dx: r ? (r.left + r.right) / 2 - (g + d) / 2 : 0,
+      sous: r ? r.top - ff.getBoundingClientRect().bottom : 0, dessus: r ? ft.getBoundingClientRect().top - r.bottom : 0};
+  });
+}
+const apercuOk = a => a.photo && a.ordre && a.lue && a.h <= 200.5 && a.w <= a.larg + 0.5 && (Math.abs(a.h - 200) < 0.6 || Math.abs(a.w - a.larg) < 0.6)
+  && Math.abs(a.w / a.h - a.nw / a.nh) < 0.02 && Math.abs(a.dx) < 1 && a.sous >= 0 && a.dessus > 0;
+const apercuTxt = a => JS({photo: a.photo, ordre: a.ordre, lue: a.lue, nat: a.nw + '×' + a.nh, aff: Math.round(a.w * 10) / 10 + '×' + Math.round(a.h * 10) / 10,
+  larg: Math.round(a.larg), dx: Math.round(a.dx * 10) / 10, sous: Math.round(a.sous), dessus: Math.round(a.dessus)});
+
+/* page 1 d'un relevé de la fiche : dernier champ de l'identification, images autres que le logo, premier trait du tableau, son en-tête */
+function lire(L){
+  const iD = L.findIndex(x => x[0] === 't' && x[4] === DATE_T), iT = L.findIndex(x => x[0] === 'l'), iA = L.findIndex(x => x[0] === 't' && x[4] === SUITE[0]);
+  const ph = []; L.forEach((x, i) => { if (x[0] === 'i' && x[8] !== 'logo-vede') ph.push({i, page: x[1], emp: x[2], x: x[4], y: x[5], w: x[6], h: x[7], alias: x[8]}); });
+  return {iD, yD: iD >= 0 ? L[iD][3] : null, iT, yT: iT >= 0 ? L[iT][3] : null, yA: iA >= 0 ? L[iA][3] : null, ph, pages: 1 + L.filter(x => x[0] === 'p').length,
+    textes: L.filter(x => x[0] === 't' && !(x[1] > 1 && SUITE.indexOf(x[4]) >= 0)).map(x => x[4]),
+    page2: L.filter(x => x[0] === 't' && x[1] === 2).slice(0, 3).map(x => x[4]), deborde: L.some(x => x[0] === 't' && x[3] > BAS)};
+}
+/* photo du relevé L conforme à D6, L0 relevé sans photo, ratio largeur / hauteur de l'image : '' ou les écarts */
+function ecartsPhoto(L, L0, pid, ratio, emp){
+  const a = lire(L), b = lire(L0), f = a.ph[0], e = [];
+  if (a.ph.length !== 1) return 'images de la façade : ' + a.ph.length + ' (attendu : 1)';
+  if (f.page !== 1) e.push('page ' + f.page);
+  if (f.alias !== 'facade-' + pid) e.push('alias ' + f.alias);
+  if (emp && f.emp !== emp) e.push('données changées');
+  if (!(a.iD >= 0 && f.i > a.iD && f.i < a.iT)) e.push('ordre des appels');
+  if (!(f.y > a.yD && f.y + f.h < a.yT)) e.push('place ' + JS({champ: a.yD, haut: f.y, bas: f.y + f.h, tableau: a.yT}));
+  if (!(f.h <= HMAX + 1e-3 && f.w <= LARG + 1e-3 && (Math.abs(f.h - HMAX) < 1e-3 || Math.abs(f.w - LARG) < 1e-3))) e.push('cadre ' + f.w + ' × ' + f.h);
+  if (Math.abs(f.w / f.h - ratio) > 2e-3) e.push('proportions ' + (f.w / f.h) + ' au lieu de ' + ratio);
+  if (Math.abs(f.x + f.w / 2 - MIL) > 2e-3) e.push('centre ' + (f.x + f.w / 2));
+  if (Math.abs(a.yT - b.yT - f.h - ECART) > 2e-3 || Math.abs(a.yA - b.yA - f.h - ECART) > 2e-3) e.push('tableau descendu de ' + (a.yT - b.yT) + ' au lieu de ' + (f.h + ECART));
+  if (JS(a.textes) !== JS(b.textes)) e.push('textes changés');
+  if (a.deborde) e.push('texte sous le bas de page');
+  return e.join(', ');
+}
+const photoTxt = L => JS(lire(L).ph.map(f => ({page: f.page, x: f.x, y: f.y, w: f.w, h: f.h, alias: f.alias})));
+/* images de la façade (alias « facade-… ») d'un relevé quelconque (constat, plan) */
+const facades = L => L.filter(x => x[0] === 'i' && /^facade-/.test(String(x[8]))).map(x => ({page: x[1], alias: x[8]}));
+
+/* 1d : anomalies du dossier et observation EP remplacées en mémoire seulement (rien n'est enregistré) le temps des relevés, puis remises */
+const remplacer = (p, o) => p.evaluate(o => { const T = window.__VT, v = T.S.visites[0], t = '2026-11-18T11:00:00.000Z';
+  window.__anGarde = {anoms: T.S.anoms, obsEP: v.obsEP};
+  T.S.anoms = T.S.anoms.filter(a => a.visiteId !== v.id).concat(o.anoms.map((a, i) => Object.assign({id: 'anom-longue-' + i, etudeId: v.etudeId,
+    visiteId: v.id, localisation: '', photos: [], photoNonRequise: true, brouillon: false, nc: true, createdAt: t, updatedAt: t}, a)));
+  v.obsEP = o.obsEP; }, o);
+const remettre = p => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], g = window.__anGarde;
+  if (g){ T.S.anoms = g.anoms; v.obsEP = g.obsEP; delete window.__anGarde; } });
+/* pages dont le dernier texte est l'en-tête des colonnes (en-tête encadré, sans rien dessous) */
+const enTeteSeul = L => { const der = {}; L.forEach(x => { if (x[0] === 't') der[x[1]] = x[4]; }); return Object.keys(der).filter(k => der[k] === SUITE[1]); };
+/* 1d : relevé L de la fiche avec la photo, L0 sans (mêmes anomalies) : '' ou les écarts */
+function ecartsSaut(L, L0){
+  const a = lire(L), b = lire(L0), f = a.ph[0], e = [], T = X => X.filter(x => x[0] === 't').map(x => x[4]);
+  if (b.pages !== 1) e.push('sans photo : ' + b.pages + ' pages (attendu : 1)');
+  if (a.ph.length !== 1 || f.page !== 1) return e.concat('photo : ' + photoTxt(L)).join(', ');
+  const apres = L.filter((x, i) => i > f.i && x[1] === 1 && /^[tlr]$/.test(x[0]));
+  if (apres.length) e.push('page 1, sous la photo : ' + apres.length + ' trait(s) ou texte(s) ' + JS(apres.filter(x => x[0] === 't').map(x => x[4])));
+  const d2 = L.filter(x => x[0] === 't' && x[1] === 2).slice(0, 3).map(x => x[4]), l2 = L.find(x => x[0] === 'l' && x[1] === 2);
+  if (JS(d2) !== JS([SUITE[0], SUITE[1], 'Eaux pluviales'])) e.push('début de la page 2 : ' + JS(d2));
+  if (!l2 || l2[3] !== 40) e.push('haut du tableau en page 2 : ' + (l2 ? l2[3] : 'aucun trait'));
+  if (JS(T(L)) !== JS(T(L0))) e.push('textes : ' + T(L).length + ' au lieu de ' + T(L0).length + ' (en-tête répété ?)');
+  if (a.pages !== 2) e.push(a.pages + ' pages (attendu : 2)');
+  if (a.deborde) e.push('texte sous le bas de page');
+  const s = enTeteSeul(L); if (s.length) e.push('page ' + s.join(', ') + ' : finit par l\'en-tête des colonnes, encadré et vide');
+  return e.join(', ');
+}
+
+/* témoin (2) : PDF de la fiche et aperçu sans photo, en [nombre, empreinte] ; identifiants de l'étude et du dossier remplacés */
+async function releveTemoin(p, ids){
+  const emp = x => { let s = typeof x === 'string' ? x : JS(x); ids.forEach(id => { if (id) s = s.split(id).join('ID'); }); return [Array.isArray(x) ? x.length : 1, H(s)]; };
+  const L = await fiche(p), a = await apercu(p);
+  return {T: {fiche: emp(L), apercu: emp(a.html)}, L, a};
+}
+const controle = T => !!T && ['fiche', 'apercu'].every(k => Array.isArray(T[k]) && T[k].length === 2 && typeof T[k][0] === 'number' && /^h:[0-9a-f]{12}$/.test(T[k][1]));
+
+/* 6 : LISEZMOI.txt de l'application lue (--app compris), section « PHOTO DE LA FAÇADE » : la puce de la fiche, mot pour mot (espaces réduits) */
+const PUCE_FICHE = '- La fiche Préco la montre sur sa première page, sous l\'identification, avant le tableau, au PDF comme dans l\'aperçu ; la photo ne '
+  + 'figure ni sur les constats ni sur les plans.';
+function notice(){
+  const n = s => String(s).replace(/\s+/g, ' ');
+  let t = ''; try { t = fs.readFileSync(path.join(C.dossierApp(), 'LISEZMOI.txt'), 'utf8'); } catch (e){}
+  const i = t.indexOf('PHOTO DE LA FAÇADE'), j = i >= 0 ? t.indexOf('\n\n', i) : -1, sec = i >= 0 ? n(t.slice(i, j > i ? j : undefined)) : '';
+  R.ok(sec.indexOf(PUCE_FICHE) >= 0, '6 LISEZMOI.txt, « PHOTO DE LA FAÇADE » : « ' + PUCE_FICHE + ' » (section ' + (i >= 0 ? 'trouvée' : 'absente') + ')');
+}
+
+async function relever(){
+  const T = [];
+  for (let k = 0; k < 2; k++){
+    const A = await C.ouvrir({fuseau: 'Europe/Paris'});
+    try { await C.etudeEtDossier(A.p); const ids = await preparer(A.p); T.push((await releveTemoin(A.p, ids)).T);
+      R.ok(!A.erreurs.length, 'relevé ' + (k + 1) + ' : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); }
+    finally { await A.fermer(); }
+  }
+  const ok = controle(T[0]) && JS(T[0]) === JS(T[1]);
+  R.ok(ok, 'témoin : deux relevés, dans deux profils neufs, identiques (' + JS(T) + ')');
+  if (ok){
+    fs.mkdirSync(path.dirname(TEMOIN), {recursive: true});
+    fs.writeFileSync(TEMOIN, '{\n' + Object.keys(T[0]).map(n => JS(n) + ': ' + JS(T[0][n])).join(',\n') + '\n}\n');
+    R.info('témoin écrit : ' + path.relative(C.RACINE, TEMOIN));
+  }
+}
+
+async function principal(){
+  const A = await C.ouvrir({fuseau: 'Europe/Paris'}), p = A.p;
+  p.setDefaultTimeout(ATT);
+  try {
+    await C.etudeEtDossier(p);
+    const ids = await preparer(p);
+    const vers = async h => { await p.evaluate(h => { location.hash = h; }, h); };
+    const dossier = async () => { await vers('#/e/' + ids[0] + '/v/' + ids[1]); await p.waitForSelector('#facade-box .btnrow', {timeout: ATT}); await C.pause(p, 300); };
+
+    /* 2 : sans photo, identiques au témoin de la version d'avant */
+    const t0 = await releveTemoin(p, ids), L0 = t0.L;
+    await cas('2', async () => {
+      let tem = null; try { tem = JSON.parse(fs.readFileSync(TEMOIN, 'utf8')); } catch (e){}
+      if (!R.ok(controle(tem), '2 témoin présent et lisible (' + path.relative(C.RACINE, TEMOIN) + ' ; relevé sur la version d\'avant par --relever --app=<copie>)')) return;
+      R.ok(JS(t0.T.fiche) === JS(tem.fiche) && lire(L0).pages === 1 && !lire(L0).ph.length,
+        '2 sans photo : PDF de la fiche identique au témoin, une page, aucune image sous l\'identification (' + JS(t0.T.fiche) + ' ; témoin ' + JS(tem.fiche) + ')');
+      R.ok(JS(t0.T.apercu) === JS(tem.apercu) && !t0.a.photo, '2 sans photo : aperçu de la fiche identique au témoin, sans vignette (' + JS(t0.T.apercu) + ' ; témoin ' + JS(tem.apercu) + ')');
+    });
+    const nb = async () => p.evaluate(async () => { const T = window.__VT, b = await T.fichePdfBlob(T.S.visites[0], {photos: false}), s = await b.text();
+      return (s.match(/\/Subtype\s*\/Image/g) || []).length; });
+    const n0 = await nb();
+
+    /* 5 (début) : constat non signé, complet puis délesté, sans photo ; repris avec la photo plus bas */
+    const releves5 = {};
+    const constat5 = async (nom, o) => { await C.relevePdf(p, o); const a = await C.relevePdf(p, o), b = await C.relevePdf(p, o);
+      if (JS(a) !== JS(b)) throw new Error(nom + ' : deux relevés différents sans photo'); return a; };
+    await C.formeConstat(p, 'complet'); releves5.complet = await constat5('complet', {});
+    await C.formeConstat(p, 'deleste'); releves5.deleste = await constat5('délesté', {});
+
+    /* 1 : portrait par « Prendre la photo de la façade » (photo compressée par l'application : JPEG 300 × 400) */
+    await cas('1', async () => {
+      await dossier();
+      const [fc] = await Promise.all([p.waitForEvent('filechooser', {timeout: ATT}), p.click('#facade-box [data-act="facade-cam"]')]);
+      await fc.setFiles(await image(p, 300, 400, '#36c'));
+      await p.waitForFunction(() => { const v = window.__VT.S.visites[0]; return !!v.facade && !!document.querySelector('#facade-box img'); }, null, {timeout: ATT});
+      const rec = await p.evaluate(async () => { const v = window.__VT.S.visites[0], ph = await window.__VT.DB.get('photos', v.facade.pid); return {pid: ph.id, w: ph.w, h: ph.h, type: ph.type, role: ph.role}; });
+      const L = await fiche(p), e = ecartsPhoto(L, L0, rec.pid, 300 / 400, await empPhoto(p, rec.pid)), a = lire(L);
+      R.ok(rec.w === 300 && rec.h === 400 && rec.role === 'facade' && !e, '1 portrait (photo prise, ' + rec.w + ' × ' + rec.h + ', ' + rec.type
+        + ') : sous l\'identification, 150 pt de haut, proportions gardées, centrée, alias « facade-<pid> », données telles qu\'enregistrées ; tableau descendu de la photo et de 10 pt ('
+        + (e || photoTxt(L)) + ')');
+      R.ok(a.pages === 2 && JS(a.page2) === JS(SUITE.slice(0, 3)), '1 portrait : le tableau, qui tenait sur la page 1, continue en page 2 (en-tête des colonnes, « Eaux usées (suite) ») ('
+        + a.pages + ' page(s) ; page 2 : ' + JS(a.page2) + ')');
+    });
+    await cas('1b', async () => {
+      const ap = await apercu(p);
+      R.ok(apercuOk(ap), '1b aperçu, portrait : vignette entre l\'identification et le tableau, lue, 200 px (150 pt) de haut au plus, proportions gardées, centrée (' + apercuTxt(ap) + ')');
+    });
+    await cas('1c', async () => {
+      const n1 = await nb();
+      R.ok(n1 === n0 + 1, '1c fichier de la fiche : une image de plus qu\'avant la photo, un seul exemplaire (' + n0 + ' sans photo, ' + n1 + ' avec)');
+    });
+    /* 1d : photo portrait (150 pt) et longue première ligne des eaux pluviales, qui tient sous l'identification sans photo, plus sous la photo */
+    await cas('1d', async () => {
+      await poser(p, {w: 300, h: 400});
+      const lignes = (t, n) => Array.from({length: n}, (x, i) => t + ', ligne ' + (i + 1)).join('\n');
+      for (const [nom, o] of [['une anomalie EP dont la préconisation fait 30 lignes', {anoms: [{reseau: 'EP', observation: 'Anomalie fictive longue',
+        preconisation: lignes('Préconisation fictive', 30)}], obsEP: ''}], ['aucune anomalie, observation EP de 30 lignes', {anoms: [], obsEP: lignes('Observation fictive', 30)}]]){
+        let L = [], L0 = [];
+        await remplacer(p, o);
+        try { L = await fiche(p); await sansFacade(p); L0 = await fiche(p); } finally { await avecFacade(p); await remettre(p); }
+        const e = ecartsSaut(L, L0), a = lire(L);
+        R.ok(!e, '1d photo et ' + nom + ' : sans photo, une page ; avec, la page 1 finit par la photo et le tableau commence en page 2, à y = 40 '
+          + '(en-tête des colonnes, « Eaux pluviales », la ligne), sans en-tête vide en page 1 (' + (e || JS({pages: a.pages, photo: photoTxt(L)})) + ')');
+      }
+    });
+
+    /* 5 (suite) : constat non signé avec la photo */
+    await cas('5', async () => {
+      for (const f of ['complet', 'deleste']){
+        await C.formeConstat(p, f); const L = await C.relevePdf(p, {}), e = C.premierEcart(L, releves5[f]);
+        R.ok(!e && !facades(L).length, '5 constat non signé, ' + (f === 'deleste' ? 'délesté' : 'formulaire complet') + ' : identique avec et sans photo (' + releves5[f].length + ' appels' + (e ? ' ; ' + e : '') + ')');
+      }
+    });
+
+    /* 1 (suite) : paysage et panorama, posés dans le magasin */
+    await cas('1 paysage', async () => {
+      const pid = await poser(p, {w: 400, h: 300, coul: '#3a3'}), L = await fiche(p), e = ecartsPhoto(L, L0, pid, 400 / 300, await empPhoto(p, pid));
+      R.ok(!e, '1 paysage (400 × 300) : 150 pt de haut, 200 pt de large, centrée ; tableau descendu d\'autant (' + (e || photoTxt(L)) + ')');
+    });
+    await cas('1 panorama', async () => {
+      const pid = await poser(p, {w: 1200, h: 200, coul: '#a3a'}), L = await fiche(p), e = ecartsPhoto(L, L0, pid, 6, await empPhoto(p, pid)), ap = await apercu(p);
+      R.ok(!e && Math.abs(lire(L).ph[0].w - LARG) < 1e-3, '1 panorama (1200 × 200) : largeur de la page, moins de 150 pt de haut, proportions gardées (' + (e || photoTxt(L)) + ')');
+      R.ok(apercuOk(ap), '1b aperçu, panorama : vignette de la largeur de la fiche, proportions gardées (' + apercuTxt(ap) + ')');
+    });
+
+    /* 3 : photo gardée brute (JPEG valide, w = h = 0 enregistrés) */
+    await cas('3', async () => {
+      const pid = await poser(p, {w: 360, h: 240, brute: true, coul: '#c63'}), rec = await p.evaluate(async pid => { const ph = await window.__VT.DB.get('photos', pid); return [ph.w, ph.h]; }, pid);
+      const L = await fiche(p), e = ecartsPhoto(L, L0, pid, 1.5, await empPhoto(p, pid)), ap = await apercu(p);
+      R.ok(JS(rec) === '[0,0]' && !e, '3 photo gardée brute (JPEG 360 × 240 enregistré avec w = h = 0) : mesurée, posée en 225 × 150 pt (' + (e || photoTxt(L)) + ')');
+      R.ok(apercuOk(ap), '3 aperçu : vignette de la photo brute, proportions gardées (' + apercuTxt(ap) + ')');
+    });
+    await cas('3 PNG', async () => {
+      const pid = await poser(p, {w: 400, h: 200, brute: true, type: 'image/png', coul: '#6c3'}), L = await fiche(p), e = ecartsPhoto(L, L0, pid, 2, await empPhoto(p, pid));
+      const f = lire(L).ph[0] || {};
+      R.ok(!e && f.alias && L[f.i][3] === 'PNG', '3 PNG gardé brut (400 × 200 enregistré avec w = h = 0) : posé en PNG, 300 × 150 pt ('
+        + (e || photoTxt(L) + ', format ' + (f.alias ? L[f.i][3] : '-')) + ')');
+    });
+
+    /* 4 : photo illisible : rien de changé, ni au PDF ni à l'aperçu, sans erreur */
+    await cas('4', async () => {
+      await sansFacade(p); const Ls = await fiche(p), As = await apercu(p); await avecFacade(p);
+      for (const [nom, o] of [['octets ni JPEG ni PNG', {octets: 'octets fictifs illisibles, ni JPEG ni PNG'}], ['JPEG coupé après son en-tête', {w: 64, h: 48, coupe: 20}]]){
+        const n = A.erreurs.length, pid = await poser(p, o), L = await fiche(p), ap = await apercu(p), e = C.premierEcart(L, Ls);
+        R.ok(!e && ap.html === As.html && !ap.photo && A.erreurs.length === n && !!pid,
+          '4 photo illisible (' + nom + ') : PDF de la fiche et aperçu identiques à ceux sans photo, sans erreur (' + (e || Ls.length + ' appels')
+          + (ap.html === As.html ? '' : ' ; aperçu différent') + (A.erreurs.length > n ? ' ; ' + A.erreurs.slice(n).join(' | ') : '') + ')');
+      }
+      await poser(p, {w: 300, h: 400});
+    });
+
+    /* 5 (fin) : plan PDF, puis constat signé (délesté, puis formulaire complet), avec et sans photo */
+    await cas('5 plan', async () => {
+      await dossier(); await C.ouvrirCroquis(p);
+      await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; ed.synchroniser(); S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); });
+      await C.pause(p, 400); await C.fermerCroquis(p);
+      await C.relevePdf(p, {plan: true});
+      await sansFacade(p); const a = await C.relevePdf(p, {plan: true}); await avecFacade(p); const b = await C.relevePdf(p, {plan: true}), e = C.premierEcart(b, a);
+      R.ok(a.length > 20 && !e, '5 plan PDF (état des lieux) : identique avec et sans photo (' + a.length + ' appels' + (e ? ' ; ' + e : '') + ')');
+    });
+    await cas('5 signé', async () => {
+      await C.formeConstat(p, '');
+      const signe = await p.evaluate(async sig => { const T = window.__VT, v = T.S.visites[0], c = v.constat; c.sigTech = sig; c.sigProp = sig;
+        await T.ACTIONS['c-lock'](); await T.flushSaves(); return !!v.constat.signeLe && !!v.constat.fige; }, SIG);
+      if (!R.ok(signe, '5 constat signé (« Valider le constat signé »)')) return;
+      for (const mep of [3, 2]){
+        await p.evaluate(async mep => { const T = window.__VT, v = T.S.visites[0]; v.constat.fige.mep = mep; await T.DB.put('visites', v); await T.flushSaves(); }, mep);
+        await C.relevePdf(p, {});
+        await sansFacade(p); const a = await C.relevePdf(p, {}); await avecFacade(p); const b = await C.relevePdf(p, {}), e = C.premierEcart(b, a);
+        R.ok(a.length > 20 && !e && !facades(b).length, '5 constat signé, ' + (mep === 3 ? 'délesté' : 'formulaire complet') + ' : identique avec et sans photo (' + a.length + ' appels' + (e ? ' ; ' + e : '') + ')');
+      }
+      const L = await C.relevePdf(p, {fiche: {constat: true, photos: false}}), f = facades(L), pf = (L.find(x => x[0] === 't' && x[4] === DATE_T) || [])[1];
+      R.ok(f.length === 1 && f[0].page > 1 && f[0].page === pf, '5 constat signé suivi de la fiche (même PDF) : la photo une seule fois, sur la page de la fiche (' + JS(f) + ' ; fiche en page ' + pf + ')');
+    });
+  } finally {
+    R.ok(!A.erreurs.length, 'aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 3).join(' | ') : ''));
+    await A.fermer();
+  }
+}
+
+(async () => {
+  try { if (RELEVER) await relever(); else { notice(); await principal(); } }
+  catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
+  finally { R.fin(); }
+})();

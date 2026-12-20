@@ -3580,7 +3580,7 @@ async function espacerProjet(){
          milieu de son segment (poignées de cibleGlisser : 18 et 14 px), le plus loin d'elles, jusqu'à 30 px à droite et 40 px plus haut,
          les deux points sur le canevas (pas sous la fiche). m185 : le panneau des Réglages, ouvert par le geste d'avant, est d'abord
          fermé, pour ajuster la vue sur tout le canevas, comme avant (panneau ouvert, Ajuster cadre sur la partie qu'il ne cache pas, et
-         « Zoom avant », centré sur le canevas, pousserait l'étiquette hors du plan) */
+         « Zoom avant », centré sur le canevas jusqu'à m213, pousserait l'étiquette hors du plan) */
       let q = null;
       const a4 = await geste('glisser', async () => {
         await p.evaluate(() => { const ed = window.__vcEd; ed.choisirOutil({k: 'main'}); ed.selectionner(null); ed.ouvrirPanneau(null); ed.ajusterVue(); }); await C.pause(p, 200);

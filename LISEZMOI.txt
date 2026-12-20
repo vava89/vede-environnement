@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.6)
+VÉDÉ Terrain, version installable hors connexion (v1.7.7)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -77,7 +77,24 @@ CROQUIS DE TERRAIN (facultatif)
   se font sur la partie du plan qu'il ne cache pas : parcelle du
   dossier, Ajuster, « Chercher sur le plan », et la barre « Où est la
   parcelle … ? », qui paraît quand la parcelle figure à plusieurs
-  endroits du fond.
+  endroits du fond. De même, les boutons « + » et « − » zooment
+  autour du centre de cette partie (l'objet choisi, fiche ouverte,
+  ne passe pas sous elle), et « Voir » y amène l'objet. Le plan
+  tourne autour du même centre (« ↺ », « ↻ », « Nord », Annuler).
+  Quand la parcelle manque (pas de référence,
+  référence illisible ou numéro absent du fond), le plan se centre sur
+  l'adresse du dossier si le fond porte des n° de voirie (voir
+  « Textes reconnus ») : le numéro près de la rue du dossier ; s'il y a
+  un doute (rue absente de l'adresse ou du plan, rue non reconnue,
+  plusieurs endroits), la barre « Où est le … ? ». Un complément mis
+  avant l'adresse (« Bât. A2 - », « Appt 3 - », « 3e étage ») est
+  sauté, comme le n° d'une route (« RN 7 »), d'une parcelle ou d'un
+  Cidex ; si l'on ne sait pas lequel des nombres est le n° de voirie
+  (« Machin 2 - 12 »), la barre propose les endroits de chacun
+  (« n° 2 », « n° 12 »). Le panneau Fond rappelle alors l'adresse,
+  avec « Aller au dossier ». Sans n° de voirie sur le fond, ou sans
+  numéro dans l'adresse, tout le plan, comme avant. Rien ne quitte la
+  tablette.
 - On pose les équipements (WC, évier, descentes…), les regards, la boîte
   de branchement et les collecteurs, puis on les relie par des tronçons.
   L'application en déduit où chaque eau se rejette. Un rejet dans un
@@ -365,7 +382,24 @@ CROQUIS DE TERRAIN (facultatif)
   une mise à jour de l'application juge autrement un croquis que l'on
   n'a pas modifié depuis la signature) ; touchez « Modifier » pour le
   mettre à jour et le faire signer à nouveau. Sans croquis (désactivé
-  ou absent), rien ne change.
+  ou absent), rien ne change, sauf une anomalie du dossier mise « À
+  arbitrer » (ci-dessous).
+- Dans le dossier, croquis activé, désactivé ou absent, la nature d'une
+  anomalie se choisit par trois puces : « Non-conformité », « Réserve »
+  ou « À arbitrer » (sans choix, celle de la règle : non-conformité,
+  sauf un tampon béton en EP, en réserve). Mise « À arbitrer », elle
+  n'est ni non-conformité ni réserve : sans autre non-conformité, la
+  conclusion proposée du constat reste vide ; sa ligne n'est jamais
+  déclarée conforme d'office ; les observations automatiques la disent
+  « (à arbitrer) » ; choisir « Conformes » ou « Conformes avec
+  réserves », ou « Oui » à « Conforme » pour sa ligne, donne un rappel.
+  La signature reste possible (réponse du 12 déc. 2026 à la question 14) ;
+  une nature choisie ensuite fait paraître le constat
+  changé depuis la signature. Croquis activé, Contrôles n'allume aucune
+  de ses puces (« nature à arbitrer ») et le plan PDF l'imprime « À
+  arbitrer » : « Non-conformité » ou « Réserve », là ou dans l'anomalie,
+  tranche. Une anomalie déduite du dessin, reliée au croquis, n'a pas la
+  puce « À arbitrer » : décidez dans le croquis (Contrôles).
 - Tant qu'on n'y touche pas, une anomalie déduite suit le dessin (texte mis
   à jour, retirée si le dessin ne la produit plus). Dès qu'on la modifie
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la
@@ -639,6 +673,91 @@ PHOTO DE LA FAÇADE (facultative)
   photo en place ne change pas.
 - L'export de l'étude la joint dans le dossier de la visite, sous le nom
   « <numéro>_facade.jpg » ; la sauvegarde la restaure avec le dossier.
+- La fiche Préco la montre sur sa première page, sous l'identification,
+  avant le tableau, au PDF comme dans l'aperçu ; la photo ne figure ni
+  sur les constats ni sur les plans.
+
+ANOMALIES TYPES ET NATURE DES ANOMALIES
+- Chaque anomalie a une nature : « Non-conformité », « Réserve » ou
+  « À arbitrer ». Choisie dans une anomalie (« Choisir une anomalie
+  type »), une anomalie type lui donne sa nature, que le croquis soit
+  activé, désactivé ou absent. D'origine, ce sont des non-conformités,
+  sauf trois réserves en EP : « Descente EP obstruée », « Grille arrière
+  bouchée (peinture) » et « Réseau secondaire (grille arrière)
+  encombré ».
+- La nature se règle dans les Réglages, carte « Nature des anomalies »,
+  repli « Anomalies types » (par réseau, puis par catégorie) ; une
+  nature différente de l'origine y est marquée « modifiée ». Elle se
+  règle aussi dans la fiche de l'anomalie type (Anomalies types >
+  Modifier), et la liste des anomalies types l'indique par une
+  étiquette « Réserve » ou « À arbitrer ». « Revenir au barème
+  d'origine », après confirmation, rend à toutes les anomalies types
+  leur nature d'origine.
+- Règles imposées (cadenas « Règle imposée ») : une descente non
+  visitable est une non-conformité ; un rejet dans un puits, en EP comme
+  en EU, aussi ; un tampon béton est une non-conformité en EU, une
+  réserve en EP. Un puits perdu, d'infiltration, filtrant ou canadien
+  se règle.
+- Croquis activé, la carte a deux replis de plus. « Liste rapide du
+  croquis » règle la nature d'une anomalie posée sur un objet du croquis
+  par sa liste rapide (une observation écrite à la main reste une
+  non-conformité). D'origine, ce sont des non-conformités, sauf
+  « obstrué ou encombré » d'un regard et « racines » d'un tronçon sur un
+  ouvrage EP, des réserves : ces deux lignes se règlent à part pour l'EP
+  et pour les autres réseaux. « Règles du croquis » règle la nature des
+  anomalies que le croquis relève de lui-même (rejets, fosse septique,
+  boîte de branchement, regards). Restent imposés (cadenas) : le rejet
+  dans un puits, la descente non visitable, le tampon béton, la fosse
+  septique peut-être traversée (à arbitrer) et la fosse évitée par un
+  by-pass (pas d'anomalie).
+- Un croquis garde le barème de sa création : un réglage changé ensuite
+  vaut pour les croquis commencés après ; un croquis commencé avant
+  cette version suit le barème d'origine. Ce barème part avec le plan
+  dans la sauvegarde ; les réglages de la tablette n'y sont pas.
+  « Revenir au barème d'origine » vaut aussi pour la liste rapide et les
+  règles du croquis, sans changer les croquis déjà commencés.
+- « Reprendre le barème des Réglages », dans les Réglages du croquis
+  (rubrique « Nature des anomalies »), donne au croquis le barème réglé
+  sur la tablette. Les anomalies que Contrôles n'a pas décidées en
+  suivent la nature et le statut. Une anomalie de la liste rapide suit
+  aussi, tant que son texte est celui de sa ligne et que sa nature et
+  son statut sont ceux que donnait le barème du croquis ; pour un
+  croquis commencé avant cette version, ceux d'origine ou ceux que
+  posait alors la liste rapide (non-conformité retenue). Un choix égal
+  à ces valeurs ne s'en distingue pas et suit aussi. Les décisions de
+  Contrôles et les natures choisies dans le dossier sont gardées.
+  Avant d'agir, une fenêtre nomme les anomalies qui entrent au dossier,
+  celles qui en sortent (leurs photos sont supprimées avec elles) et
+  les natures qui changent. « Annuler » rend le barème d'avant, mais
+  pas les photos supprimées. Le bouton reste inactif quand le croquis
+  suit déjà le barème des Réglages.
+- Un rejet trouvé par le croquis et mis en réserve (règle du croquis
+  réglée « Réserve », ou « Réserve » choisie dans Contrôles ou dans
+  l'anomalie depuis cette version) rend sa ligne du constat conforme,
+  avec réserve, tant que la ligne garde le raccordement posé par le
+  croquis : la conclusion proposée est « Conformes avec réserves ». La
+  ligne redevient non conforme si une de ses anomalies de rejet repasse
+  en non-conformité ou à arbitrer, si son raccordement est retouché, ou
+  si le croquis est désactivé ou absent. Une réserve choisie avant cette
+  version ne change rien ; un constat signé garde ce qu'il a signé. Le
+  rejet dans un puits reste une non-conformité.
+- Dans l'anomalie, la nature reste modifiable (« Nature de
+  l'anomalie »). Si une nature y a déjà été choisie, choisir une
+  anomalie type ouvre « Remplacer le texte et la nature ? », qui montre
+  le changement (« Nature : Réserve → Non-conformité »). Tant qu'elle
+  n'est pas choisie, la nature venue d'une anomalie type suit le
+  réseau : sur l'autre réseau, l'anomalie suit la règle ; revenue sur le
+  sien, elle reprend la nature du type. Une anomalie reliée au croquis
+  ne reçoit d'une anomalie type « À arbitrer » que son texte : elle
+  s'arbitre dans Contrôles. Un texte qui porte une règle imposée
+  (descente non visitable, rejet dans un puits, tampon béton) donne à
+  l'anomalie, tant qu'il la porte, la nature que la règle impose.
+- Les anomalies déjà saisies gardent leur nature : un réglage ne vaut
+  que pour les choix à venir. « Ajouter à mes anomalies types » garde la
+  nature de l'anomalie. La sauvegarde d'une autre tablette, restaurée,
+  ajoute ses anomalies types nouvelles avec leur nature ; celles déjà
+  présentes (même réseau, même texte) ne sont pas doublées et gardent
+  la leur.
 
 SAUVEGARDE
 - Effacer les données du navigateur ou désinstaller l'application efface
@@ -828,6 +947,16 @@ MISE À JOUR DE L'APPLICATION
   travaux, le dessin ne fait plus apparaître d'anomalie de
   raccordement. » quand rien d'autre ne reste) ; une tablette à jour
   l'y liste « À arbitrer après travaux ».
+- Une tablette restée en v1.7.6, ou plus ancienne, n'a pas la puce « À
+  arbitrer » des anomalies du dossier : elle lit une anomalie mise « À
+  arbitrer » selon la règle (non-conformité, sauf un tampon béton en EP,
+  en réserve), y compris pour la conclusion proposée et les lignes du
+  constat. N'y signez pas un tel constat. Une nature choisie sur elle ne
+  retire pas « À arbitrer » : choisissez-la sur une tablette à jour. Un
+  constat signé sur une tablette à jour pendant un tel arbitrage peut y
+  paraître changé depuis la signature : il est intact. N'y touchez pas
+  « Modifier », qui efface les signatures : mettez d'abord la tablette à
+  jour.
 - Mettez aussi à jour toutes les tablettes avant d'imprimer ou
   d'exporter le plan d'avant-projet d'un dossier qui a des éléments
   « À supprimer ». Une tablette restée en v1.7.4, ou plus ancienne, les

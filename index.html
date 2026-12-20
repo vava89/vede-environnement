@@ -298,7 +298,7 @@ details.xls summary{gap:8px}
 .inst select{min-height:44px;font-size:16px;padding:8px}
 .inst-c{display:flex;align-items:center;gap:6px}.inst-c button{min-width:58px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
 .inst-c button.oui[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}.inst-c button.non[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff}
-.tag-auto{font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:1px 7px}.tag-auto.fixed{border-style:solid}
+.tag-auto{font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:1px 7px}.tag-auto.fixed{border-style:solid}[data-act="nat-type"][disabled],[data-m="nat"][disabled]{cursor:default;opacity:.6}.nat-row .seg{margin:8px 0 0}.nat-lock{display:flex;align-items:center;gap:6px;margin:6px 0 0;color:var(--muted);font-size:13px;font-weight:600}
 .inst-m{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
 .mchip{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:15px;cursor:pointer}.mchip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .inst-a{grid-column:1 / -1;display:flex;align-items:flex-start;gap:6px;color:var(--warn);font-weight:600;font-size:14px}
@@ -372,7 +372,7 @@ details.xls summary{gap:8px}
 <script>
 (function(){
 'use strict';
-var VERSION = '1.7.6';
+var VERSION = '1.7.7';
 
 /* ---------- Utilitaires ---------- */
 var $ = function(s, r){ return (r || document).querySelector(s); };
@@ -424,7 +424,8 @@ var I = {
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M4 7l8 6 8-6"/>', send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>',
   plan: '<path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'
 };
 function svg(d, size){ var s = size || 22; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (d.charAt(0) === '<' ? d : '<path d="' + d + '"/>') + '</svg>'; }
 
@@ -558,6 +559,7 @@ function issuesOf(v, list){
     if (constatContenu(v) && !v.constat.signeLe) out.push({msg: 'Constat de visite commencé mais non validé (signatures).'});
   }
   if (v.constat && v.constat.signeLe && v.constat.fige){ var ce = constatEval(v, list); if (ce.changed) out.push({msg: 'Le dossier a changé depuis la signature du constat (' + ce.changeWhy.join(', ') + ').'}); }
+  /* Q14 a (m203 ; réponse du 12 déc. 2026) : rien sur la nature ; une anomalie à arbitrer ne rend pas le dossier « à compléter » */
   list.forEach(function(a, i){
     var n = 'A' + (i + 1);
     if (a.brouillon) out.push({aid: a.id, msg: n + ' : anomalie non validée.'});
@@ -1560,11 +1562,11 @@ function anomHtml(){
   h += '<label class="field"><span class="lbl">Préconisation de travaux</span><textarea data-af="preconisation" rows="3" placeholder="Une ligne par travaux : chaque ligne apparaît séparément sur la fiche, sans puce">' + esc(a.preconisation || '') + '</textarea></label>';
   h += '<label class="field"><span class="lbl">Localisation <span class="opt">facultatif</span></span><input type="text" data-af="localisation" value="' + esc(a.localisation || '') + '" placeholder="ex. descente en façade arrière"></label>';
   if (v.constat && v.constat.signeLe) h += '<p class="inline-warn">Le constat de ce dossier est signé : les modifications d\'anomalies n\'y figureront pas sans une nouvelle signature.</p>';
-  /* « Automatique » : la ligne où le constat range l'anomalie ; signé sans la marque de la v1.7.2, celle de la v1.7.1, comme constatEval (m148) */
-  var c0 = v.constat || newConstat(v), cR = c0.rows, autoR = anomRow({rows: cR}, Object.assign({}, a, {installation: ''}), !!c0.signeLe && constatMep(c0) < 2);
+  /* « Automatique » : la ligne où le constat range l'anomalie, comme constatEval (signé sans la marque de la v1.7.2 : règle de la v1.7.1, m148 ; sans celle des mots : mots d'avant, m210) */
+  var c0 = v.constat || newConstat(v), cR = c0.rows, autoR = anomRow({rows: cR}, Object.assign({}, a, {installation: ''}), !!c0.signeLe && constatMep(c0) < 2, !!c0.signeLe && !(c0.fige && c0.fige.mots >= 1));
   h += '<div class="grid2"><label class="field"><span class="lbl">Installation du constat <span class="opt">rend la ligne non conforme</span></span><select data-af="installation"><option value="">Automatique' + (autoR ? ' : ' + esc(autoR.label) : ', aucune trouvée') + '</option><option value="aucune"' + (a.installation === 'aucune' ? ' selected' : '') + '>Aucune</option>'
     + cR.filter(function(r){ return r.groupe === a.reseau; }).map(function(r){ return '<option value="' + esc(r.id) + '"' + (a.installation === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>'
-    + '<label class="check"><input type="checkbox" data-af="nc"' + (anomNC(a) ? ' checked' : '') + '><span>Non-conformité <span class="opt">décochée : simple réserve</span></span></label></div>';
+    + natureHtml(a) + '</div>';
   if (vcPret() && planDe(v.id)) h += '<div class="btnrow"><button type="button" class="btn" data-act="vc-voir">' + svg(I.plan) + (a.croquis && a.croquis.objId ? 'Voir sur le croquis' : 'Placer sur le croquis') + '</button>'
     + (a.croquis && a.croquis.cle ? '<span class="muted small">Déduite du croquis : le texte modifié ici n\'est plus remplacé par le dessin.</span>' : '') + '</div>';
   h += '<span class="lbl">Photos</span><div class="photos" id="ph-grid"></div>';
@@ -1575,10 +1577,25 @@ function anomHtml(){
   h += '<div class="sticky-actions"><button type="button" class="btn ghost danger" data-act="del-anom">' + svg(I.trash) + 'Supprimer</button><span class="sp"></span><button type="button" class="btn primary big" data-act="validate-anom">' + svg(I.check) + 'Valider l\'anomalie</button></div>';
   return h;
 }
+/* m203 (D5) : nature de l'anomalie du dossier, trois puces ; sans nature écrite, celle de la règle (anomNC) est allumée. Un enregistrement
+   relié au croquis (croquis.cle) n'a pas « À arbitrer » : son arbitrage passe par Contrôles (à arbitrer, aucune puce n'est allumée) */
+var NATURES = [['nc', 'Non-conformité'], ['reserve', 'Réserve'], ['arbitrer', 'À arbitrer']];
+function natLib(n){ for (var i = 0; i < NATURES.length; i++) if (NATURES[i][0] === n) return NATURES[i][1]; return ''; }
+function natureHtml(a){
+  var n = natureAnom(a), relie = !!(a.croquis && a.croquis.cle);
+  return '<div class="field"><span class="lbl" id="lbl-nat">Nature de l\'anomalie</span><div class="seg" role="group" aria-labelledby="lbl-nat">'
+    + NATURES.filter(function(o){ return o[0] !== 'arbitrer' || !relie; }).map(function(o){ return '<button type="button" data-act="set-nat" data-v="' + o[0] + '" aria-pressed="' + (n === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+}
+/* puces de la nature remises à jour quand le texte change (saisie, anomalie type : la règle suit) ou qu'une puce est touchée */
+function pucesNat(a){ var n = natureAnom(a); $$('[data-act="set-nat"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === n)); }); }
 function onAnomField(t){
   var a = curAnom(); if (!a) return;
   a[t.dataset.af] = t.type === 'checkbox' ? t.checked : t.value;
-  a.updatedAt = nowISO(); saveLater('anomalies', a); touchEtude();
+  /* m204 (D2, D4) : texte retouché d'une anomalie dont la nature vient d'un type (a.natType) : natSuitReseau la recalcule à chaque saisie,
+     sur le texte du moment (règle imposée : descente non visitable, rejet dans un puits, tampon béton ; sinon celle du type ou la règle) ;
+     une correspondance passagère pendant la frappe ne la fixe donc pas. Une nature choisie aux puces (sans a.natType) reste libre */
+  if (t.dataset.af === 'observation') natSuitReseau(a);
+  a.updatedAt = nowISO(); saveLater('anomalies', a); touchEtude(); pucesNat(a);
   var n = $('#saved-note'); if (n) n.textContent = a.brouillon ? 'Brouillon enregistré automatiquement, à valider.' : 'Modifications enregistrées automatiquement.';
   if (S.wide) refreshListSoon();
 }
@@ -1704,8 +1721,10 @@ async function viewPhoto(pid, facade){
 async function addToBiblio(a){
   var all = await DB.all('biblio'), o = String(a.observation || '').trim(), p = String(a.preconisation || '').trim();
   if (all.some(function(b){ return b.reseau === a.reseau && String(b.observation).trim() === o && String(b.preconisation || '').trim() === p; })) return false;
-  var t = nowISO();
-  await DB.put('biblio', {id: uid(), reseau: a.reseau, observation: o, preconisation: p, categorie: anomCat(a), usage: 1, lastUsed: t, exemple: false, createdAt: t, updatedAt: t});
+  var t = nowISO(), nb = {id: uid(), reseau: a.reseau, observation: o, preconisation: p, categorie: anomCat(a), usage: 1, lastUsed: t, exemple: false, createdAt: t, updatedAt: t};
+  /* m204 (D4) : le type garde la nature de l'anomalie (à arbitrer compris), écrite seulement si elle diffère de son origine */
+  var n = natureAnom(a); if (!verrouType(nb) && n !== natureOrigine(nb)) nb.nature = n;
+  await DB.put('biblio', nb);
   return true;
 }
 /* Sélecteur rapide : fréquentes d'abord, puis catégories ; une catégorie se choisit d'un geste, l'anomalie d'un second */
@@ -1749,13 +1768,28 @@ async function pickType(){
     }});
   if (!chosen){ var o0 = $('[data-af="observation"]'); if (o0 && !o0.value) o0.focus(); return; }
   var it = pool.find(function(x){ return x.id === chosen; }); if (!it) return;
-  if ((String(a.observation || '').trim() || String(a.preconisation || '').trim()) && !(await confirmModal('Remplacer le texte ?', 'L\'anomalie et la préconisation déjà saisies seront remplacées par l\'anomalie type.', 'Remplacer'))) return;
+  /* m204 (D4) : la nature du type (natureType) est écrite, comme vcAppliquer écrit celle du croquis, seulement si elle diffère de la règle
+     (anomNC sur le texte et le réseau copiés), ou sur un enregistrement relié au croquis : le suivi du dessin garde une nature écrite qui
+     diffère de la sienne, mais réécrirait son jugement sur une nature laissée à la règle ; a.natType la marque. Type « à arbitrer » et
+     enregistrement relié au croquis : texte seul. La fenêtre dit aussi la nature quand une nature choisie (a.nc, a.arbitrer) serait remplacée */
+  var relie = !!(a.croquis && a.croquis.cle), n = natureType(it), texteSeul = n === 'arbitrer' && relie, nr = anomNC({reseau: it.reseau, observation: it.observation}) ? 'nc' : 'reserve';
+  var avant = natureAnom(a), apres = texteSeul ? natureAnom(Object.assign({}, a, {reseau: it.reseau, observation: it.observation})) : n;
+  var texte = !!(String(a.observation || '').trim() || String(a.preconisation || '').trim()), natChg = avant !== apres && (typeof a.nc === 'boolean' || a.arbitrer === true);
+  if ((texte || natChg) && !(await openModal({title: natChg ? 'Remplacer le texte et la nature ?' : 'Remplacer le texte ?',
+    html: '<p>' + (texte ? 'L\'anomalie et la préconisation déjà saisies seront remplacées par l\'anomalie type.' : 'La nature choisie sera remplacée par celle de l\'anomalie type.') + '</p>'
+      + (natChg ? '<p>Nature : ' + natLib(avant) + ' → ' + natLib(apres) + '</p>' : ''),
+    actions: [{label: 'Annuler', value: false}, {label: 'Remplacer', value: true, cls: 'primary'}]}))) return;
+  if (!texteSeul){
+    delete a.nc; delete a.arbitrer; delete a.natType;
+    if (n !== nr || relie){ if (n === 'arbitrer') a.arbitrer = true; else { a.nc = n === 'nc'; if (!a.nc) a.natChoix = true; } a.natType = {reseau: it.reseau, nature: n}; }   /* m208 : réserve marquée */
+  }
   a.observation = it.observation; a.preconisation = it.preconisation; a.reseau = it.reseau; a.categorie = it.categorie; a.updatedAt = nowISO();
-  await DB.put('anomalies', a); touchEtude();
+  await DB.put('anomalies', a); touchEtude(); if (relie) VC_RESUMES.delete(a.visiteId);
   it.usage = (it.usage || 0) + 1; it.lastUsed = nowISO(); await DB.put('biblio', it);
   var o = $('[data-af="observation"]'); if (o) o.value = a.observation;
   var p = $('[data-af="preconisation"]'); if (p) p.value = a.preconisation;
-  toast('Anomalie type appliquée');
+  pucesNat(a); toast('Anomalie type appliquée');
+  if (S.wide) refreshListSoon();
 }
 /* ---------- Fiche du dossier : aperçu à l'écran et PDF, mise en page des fiches « Préco » ---------- */
 var FICHE_CSS = '.fiche{font-family:"Century Gothic","Jost","Futura","Avenir Next",Arial,sans-serif;color:#000;background:#fff;max-width:190mm;margin:0 auto;padding:8mm 9mm 12mm;font-size:9.5pt;line-height:1.3}'
@@ -1767,7 +1801,8 @@ var FICHE_CSS = '.fiche{font-family:"Century Gothic","Jost","Futura","Avenir Nex
   + '.fiche .f-fields td{width:50%;padding:1mm 0;vertical-align:top}.fiche .f-fields .v{color:#3333FF}.fiche .f-fields .g td{color:#808080}'
   + '.fiche .f-tab{margin-top:5mm;border:3px double #D4650A}.fiche .f-tab th,.fiche .f-tab td{width:50%;border:1px solid #D4650A;padding:1mm 1.5mm;vertical-align:top;text-align:left}'
   + '.fiche .f-tab th{color:#0070C0;font-style:italic;font-weight:700;text-align:center}.fiche .f-tab .sec td{text-align:center;font-weight:700}'
-  + '.fiche .f-tab .sec.ep td{color:#00B050}.fiche .f-tab .sec.eu td{color:#FF0000}.fiche .f-tab td.vide{height:4.5mm}.fiche .f-tab .pl + .pl{margin-top:1mm}';
+  + '.fiche .f-tab .sec.ep td{color:#00B050}.fiche .f-tab .sec.eu td{color:#FF0000}.fiche .f-tab td.vide{height:4.5mm}.fiche .f-tab .pl + .pl{margin-top:1mm}'
+  + '.fiche .f-facade{margin-top:3mm}.fiche .f-facade img{display:block;margin:0 auto;max-width:100%;max-height:150pt}';
 function ficheDomicile(v){ return [ctc(v, 'domicile'), ctc(v, 'domVille')].filter(Boolean).join(' - '); }
 /* Lignes de la fiche sans puce : les marques de liste saisies en début de ligne (*, -, •, ->, →, ▪…) sont retirées,
    sauf un tiret collé à un chiffre (cote négative) ; « + » et « > » sont gardés (+0,30 m, >= 3 %).
@@ -1785,7 +1820,7 @@ function sansPuce(s, siPuce){
 function lignesSansPuce(s, obs){ return String(s || '').split(/\r?\n/).map(function(x, i){ return sansPuce(x, obs && i > 0); }).filter(Boolean); }
 function obsLine(a){ var loc = String(a.localisation || '').trim(), o = lignesSansPuce(a.observation, true).join('\n'); return o + (loc ? (o ? ' ' : '') + '(' + loc + ')' : ''); }
 function precoLines(s){ return lignesSansPuce(s); }
-function ficheInner(e, v, list){
+function ficheInner(e, v, list, fa){
   var hd = ficheHeader(e, v), A = window.VEDE_ASSETS || {};
   var h = '<div class="f-head">' + (A.logo ? '<img class="f-logo" src="' + A.logo + '" alt="VÉDÉ Environnement">' : '') + '<div class="f-dep">' + esc(hd.dep) + '<br>' + esc(hd.com) + '</div></div>'
     + '<div class="f-titles"><div class="t-bleu">Assainissement collectif</div><div><span class="t-rouge">Eaux Usées</span> &amp; <span class="t-vert">Eaux Pluviales</span></div>'
@@ -1795,6 +1830,7 @@ function ficheInner(e, v, list){
     + '<tr class="g"><td>Adresse du domicile :</td><td><em>' + esc(ficheDomicile(v)) + '</em></td></tr>'
     + '<tr><td>Téléphone : ' + esc(fmtTel(fixTel(ctc(v, 'tel')))) + '</td><td>Mail : ' + esc(ctc(v, 'mail')) + '</td></tr>'
     + '<tr><td>Visite de la propriété réalisée le :</td><td>' + esc(fmtDate(v.dateVisite)) + '</td></tr></tbody></table>';
+  if (fa) h += '<div class="f-facade"><img src="' + esc(fa) + '" alt="Photo de la façade"></div>';   /* m205 : photo de la façade, sous l'identification */
   h += '<table class="f-tab"><thead><tr><th>Anomalies observées</th><th>Préconisations de travaux</th></tr></thead><tbody>';
   ['EP', 'EU'].forEach(function(net){
     var items = list.filter(function(a){ return a.reseau === net; }), obs = String(net === 'EP' ? (v.obsEP || '') : (v.obsEU || '')).trim();
@@ -1806,9 +1842,32 @@ function ficheInner(e, v, list){
   return h + '</tbody></table>';
 }
 async function ficheViewHtml(){
-  var v = curVisit();
+  var v = curVisit(), fa = await facadeApercu(v);
   return '<div class="btnrow"><button type="button" class="btn primary" data-act="dl-fiche" data-vid="' + esc(v.id) + '">' + svg(I.download) + 'Télécharger la fiche PDF</button></div>'
-    + '<div class="fiche-wrap"><article class="fiche">' + ficheInner(S.etude, v, anomsOf(v.id)) + '</article></div>';
+    + '<div class="fiche-wrap"><article class="fiche">' + ficheInner(S.etude, v, anomsOf(v.id), fa) + '</article></div>';
+}
+/* Photo de la façade sur la fiche Préco (m205 ; D6 de .claude/conception-facade.md) : l'enregistrement, s'il a des octets JPEG ou PNG ;
+   sinon null (photo absente ou illisible : la fiche reste celle d'avant, sans erreur) */
+async function facadeFiche(v){
+  if (!v || !v.facade) return null;
+  try { var p = await DB.get('photos', v.facade.pid); return p && p.data && jpegOuPng(p.data) ? p : null; } catch(e){ return null; }
+}
+/* aperçu : adresse de la photo si le navigateur la lit ; au-delà de 3 s, montrée sans attendre davantage */
+async function facadeApercu(v){
+  var p = await facadeFiche(v); if (!p) return '';
+  var url = URL.createObjectURL(photoBlob(p)); S.urls.push(url);
+  var lue = await new Promise(function(res){ var im = new Image(), t = setTimeout(function(){ res(true); }, 3000);
+    im.onload = function(){ clearTimeout(t); res(im.naturalWidth > 0); }; im.onerror = function(){ clearTimeout(t); res(false); }; im.src = url; });
+  return lue ? url : '';
+}
+/* PDF : la photo telle qu'enregistrée, mesurée par la bibliothèque PDF (une photo gardée brute a w = h = 0) ; alias propre à la photo :
+   un seul exemplaire par PDF ; illisible : null */
+async function facadePdf(doc, v){
+  var p = await facadeFiche(v); if (!p) return null;
+  try {
+    var png = bytes(p.data)[0] === 0x89, url = await abToDataUrl(p.data, png ? 'image/png' : 'image/jpeg'), ip = doc.getImageProperties(url);
+    return ip.width > 0 && ip.height > 0 ? {url: url, fmt: png ? 'PNG' : 'JPEG', w: ip.width, h: ip.height, alias: 'facade-' + p.id} : null;
+  } catch(e){ return null; }
 }
 var PDFC = {violet: [153, 51, 255], bleu: [0, 102, 255], bleuVal: [51, 51, 255], bleuTitre: [0, 112, 192], rouge: [255, 0, 0], vert: [0, 176, 80], orange: [212, 101, 10], gris: [128, 128, 128], noir: [0, 0, 0]};
 function pdfLibOk(){ if (!(window.jspdf && window.jspdf.jsPDF)){ toast('Le module PDF n\'est pas chargé. Rouvrez l\'application avec une connexion.', 5000); return false; } return true; }
@@ -1835,7 +1894,7 @@ function newPdf(){
 }
 function setF(doc, style, size, color){ doc.setFont(doc.__font, style); doc.setFontSize(size || 9.5); var c = color || PDFC.noir; doc.setTextColor(c[0], c[1], c[2]); }
 function ficheFileName(v){ var hd = ficheHeader(S.etude, v); return safeNameFr('Préco ' + v.numero + (hd.ville ? ' - ' + hd.ville : ''), 120) + '.pdf'; }
-function drawTable(doc, y0, v, list){
+function drawTable(doc, y0, v, list, photo){
   var PW = 595.28, L = 28, R = PW - 28, MID = PW / 2, BOTTOM = 806, pad = 4, fs = 9.5, lh = fs * 1.2, wL = MID - L - 2 - 2 * pad, wR = R - 2 - MID - 2 * pad, O = PDFC.orange;
   var y = y0, segTop = y0;
   function pen(){ doc.setLineWidth(0.6); doc.setDrawColor(O[0], O[1], O[2]); }
@@ -1862,6 +1921,13 @@ function drawTable(doc, y0, v, list){
     var rh = right.reduce(function(t, bl){ return t + bl.length * lh; }, 0) + Math.max(right.length - 1, 0) * gap;
     return {left: left, right: right, gap: gap, hh: Math.max(left.length * lh, rh, lh) + 2 * pad - 1};
   }
+  // Sous la photo de la façade (m205) : si l'en-tête des colonnes et le début des eaux pluviales (la mesure du premier ensure) ne tiennent
+  // plus sur la page, le tableau commence à la page suivante, au lieu d'y laisser son en-tête seul ; sans photo, rien ne change
+  if (photo){
+    var ep = list.filter(function(a){ return a.reseau === 'EP'; }), o0 = String(v.obsEP || '').trim(), h0 = 14;
+    if (ep.length) h0 = rowOf(ep[0]).hh; else if (o0){ setF(doc, 'normal', fs); h0 += doc.splitTextToSize(pdfText('Observation : ' + o0), R - L - 4 - 2 * pad).length * lh + 2 * pad - 1; }
+    if (y0 + 19 + Math.min(16 + h0, BOTTOM - 75) > BOTTOM){ doc.addPage(); y = segTop = 40; }
+  }
   frameTop(); colHead();
   ['EP', 'EU'].forEach(function(net){
     var items = list.filter(function(a){ return a.reseau === net; }), obs = String(net === 'EP' ? (v.obsEP || '') : (v.obsEU || '')).trim();
@@ -1884,7 +1950,7 @@ function drawTable(doc, y0, v, list){
   closeSeg();
   return y;
 }
-function drawFiche(doc, e, v, list){
+function drawFiche(doc, e, v, list, fa){
   var PW = 595.28, L = 28, R = PW - 28, MID = PW / 2, hd = ficheHeader(e, v), A = window.VEDE_ASSETS || {};
   // En-tête : logo en haut à gauche, département et commune à droite, centrés sur la hauteur du logo ; les titres passent sous le logo
   var lw = 170, lh = 85.5, ly = 16;
@@ -1912,7 +1978,11 @@ function drawFiche(doc, e, v, list){
   field('Adresse du domicile :', ficheDomicile(v), PDFC.gris, PDFC.gris, 'italic');
   setF(doc, 'normal', 9.5); doc.text(pdfText('Téléphone : ' + fmtTel(fixTel(ctc(v, 'tel')))), L + 2, y); doc.text(doc.splitTextToSize(pdfText('Mail : ' + ctc(v, 'mail')), R - MID)[0], MID, y); y += 16;
   field('Visite de la propriété réalisée le :', fmtDate(v.dateVisite), PDFC.noir, PDFC.noir);
-  return drawTable(doc, y + 8, v, list);
+  // Photo de la façade (m205) : sous l'identification, cadre de 150 pt de haut au plus (largeur de la page au plus), proportions gardées,
+  // centrée ; le tableau descend de sa hauteur et de 10 pt, ou commence à la page suivante si son début n'y tient plus (drawTable)
+  var posee = false;
+  if (fa){ try { var fk = Math.min((R - L) / fa.w, 150 / fa.h), fw = fa.w * fk, fh = fa.h * fk; doc.addImage(fa.url, fa.fmt, MID - fw / 2, y + 8, fw, fh, fa.alias); y += fh + 10; posee = true; } catch(err){} }
+  return drawTable(doc, y + 8, v, list, posee);
 }
 async function drawPhotos(doc, v, list){
   var ph = [];
@@ -1936,10 +2006,10 @@ async function drawPhotos(doc, v, list){
   }
 }
 async function fichePdfDoc(doc, v, opts, first){
-  var list = anomsOf(v.id);
+  var list = anomsOf(v.id), fa = await facadePdf(doc, v);
   if (opts && opts.constat && v.constat && v.constat.signeLe){ drawConstat(doc, v, list, first); first = false; }
   if (!first) doc.addPage();
-  drawFiche(doc, S.etude, v, list);
+  drawFiche(doc, S.etude, v, list, fa);
   if (opts && opts.photos) await drawPhotos(doc, v, list);
 }
 async function fichePdfBlob(v, opts){
@@ -2021,12 +2091,8 @@ function raccOk(r, c){
   if (r.raccord === 'PUITS') return r.groupe === 'EP' && puitsDuCroquis(r, c) && puitsCroquisLu(r, c);
   if (r.groupe === 'EU') return /^(EU|UN)_/.test(r.raccord); return /^(EP|UN)_|^GARG$|^MILIEU$/.test(r.raccord);
 }
-/* raccordement « Puits » posé par le croquis et non retouché : la dernière valeur posée (c.croqAuto.rows, forme vérifiée sans rien modifier) */
-function puitsDuCroquis(r, c){
-  var P = c && c.croqAuto, R = P && typeof P === 'object' && !Array.isArray(P) ? P.rows : null;
-  var a = R && typeof R === 'object' && !Array.isArray(R) && Object.prototype.hasOwnProperty.call(R, r.id) ? R[r.id] : null;
-  return !!(a && typeof a === 'object' && !Array.isArray(a) && a.raccord === 'PUITS' && r.raccord === 'PUITS');
-}
+/* raccordement « Puits » posé par le croquis et non retouché (m208 : raccDuCroquis, pour tout raccordement) */
+function puitsDuCroquis(r, c){ return r.raccord === 'PUITS' && raccDuCroquis(r, c); }
 /* m193 (réponse 3 b du 8 déc. 2026 ; M2 et M6 de la relecture de m150) : l'exception du croquis pour une ligne EP qu'il a posée sur « Puits »
    ne vaut que si son arbitrage est lu. Constat non signé : croquis activé et prêt (vcPret) ; désactivé ou absent, vcArbitrage rend null et
    la ligne est « non », quel que soit l'arbitrage enregistré dans Contrôles (la règle du puits l'emporte). Constat signé : ce que la
@@ -2046,6 +2112,50 @@ function anomNC(a){
   var o = norm(a.observation).replace(/[-\u2010\u2011]/g, ' ').replace(/\b(boite|regard)s? de (branchement|raccordement)\b/g, 'ouvrage');
   return !(/\btampons?\b[^.;]*\bbeton\b/.test(o) && !NC_MOTIFS.test(o));
 }
+/* m203 (souhait 13, D3 et D5 de .claude/conception-bareme.md) : nature d'une anomalie du dossier. « À arbitrer » (a.arbitrer === true, a.nc
+   retirée : éditeur de l'anomalie) n'est ni une non-conformité ni une réserve tant que sa nature n'est pas choisie, et jamais comptée
+   conforme ; toute autre valeur d'a.arbitrer se lit comme absente. Sinon, la règle d'anomNC, inchangée (tests/vm/rejets.js l'extrait) ;
+   une version antérieure, qui ignore a.arbitrer, applique cette règle */
+function natureAnom(a){ return a.arbitrer === true ? 'arbitrer' : anomNC(a) ? 'nc' : 'reserve'; }
+/* suffixe d'une anomalie aux observations automatiques et à l'écran du constat : rien pour une non-conformité */
+function natureSuffixe(a){ var n = natureAnom(a); return n === 'arbitrer' ? ' (à arbitrer)' : n === 'reserve' ? ' (réserve)' : ''; }
+/* m204 (souhait 13, D2, D3 et D6 de .claude/conception-bareme.md ; Q15 a du 12 déc. 2026) : nature d'une anomalie type. b.nature vaut 'nc',
+   'reserve' ou 'arbitrer' ; absente ou inconnue, l'origine : réserve pour les SEEDS 9, 10 et 26 en EP (clé réseau|observation, sans la
+   préconisation), sinon la règle d'anomNC. Verrous, le premier qui s'applique : descente non visitable (NC, tout réseau) ; rejet dans un
+   puits, EP ou EU (NC ; puits perdu, d'infiltration, filtrant ou canadien : réglables) ; tampon béton (la nature d'anomNC). Elle vaut croquis
+   activé, désactivé ou absent : nomCleApp et nomPuitsApp sont la copie mot pour mot de nomCle et nomPuits du croquis. tests/vm/bareme.js
+   extrait ce bloc, de nomCleApp à natureType, avec norm, NC_MOTIFS, anomNC et SEEDS */
+function nomCleApp(nom){ return norm(nom).toUpperCase().replace(/\s+/g, ' ').trim(); }
+function nomPuitsApp(s){
+  var c = nomCleApp(s), P = /PUIT(S|\b)/;
+  if (!P.test(c)) return '';
+  return P.test(c.replace(/PUITS?[^A-Z0-9]*(PERDU(E|ES|S)?|(D[^A-Z0-9]+)?INFILTRATIONS?|FILTRANT(E|ES|S)?|CANADIEN(NE|NES|S)?)(?![A-Z0-9])/g, ' ')) ? 'puits' : 'perdu';
+}
+var NAT_RESERVES = ['Descente EP obstruée', 'Grille arrière bouchée (peinture)', 'Réseau secondaire (grille arrière) encombré'].map(function(t){ return 'EP|' + norm(t).trim(); });
+function natureValide(n){ return n === 'nc' || n === 'reserve' || n === 'arbitrer'; }
+function natureOrigine(b){ return NAT_RESERVES.indexOf(b.reseau + '|' + norm(b.observation).trim()) >= 0 ? 'reserve' : anomNC({reseau: b.reseau, observation: b.observation}) ? 'nc' : 'reserve'; }
+/* nature imposée d'un type (cadenas « Règle imposée »), ou '' s'il se règle */
+function verrouType(b){
+  var o = norm(b.observation).replace(/[-\u2010\u2011]/g, ' ');
+  if (/\bdesc(entes?)?\b/.test(o) && /\b(non visitables?|invisitables?|non accessibles?|inaccessibles?)\b/.test(o)) return 'nc';
+  if (nomPuitsApp(b.observation) === 'puits') return 'nc';
+  if (/\btampons?\b[^.;]*\bbeton\b/.test(o)) return anomNC({reseau: b.reseau, observation: b.observation}) ? 'nc' : 'reserve';
+  return '';
+}
+function natureType(b){ return verrouType(b) || (natureValide(b.nature) ? b.nature : natureOrigine(b)); }
+/* a.natType : nature venue d'un type (D4), lue seulement valide */
+function natTypeValide(x){ return x && typeof x === 'object' && (x.reseau === 'EU' || x.reseau === 'EP') && natureValide(x.nature) ? x : null; }
+/* m204 (D2, D4, A0 et B1) : la nature venue d'un type (a.natType) suit le réseau et le texte du moment, recalculée à chaque changement
+   (set-net, saisie du texte, maj du croquis sans nature, copie rendue) : texte sous une règle imposée (verrouType ; le tampon béton suit le
+   réseau), sa nature, écrite si la règle (anomNC) ne la donne pas, ou sur un enregistrement relié au croquis, et a.natType gardé ; sinon,
+   sur un autre réseau, la règle ; sur le sien, celle du type (à arbitrer : jamais sur un enregistrement relié au croquis) */
+function natSuitReseau(a){
+  var nt = natTypeValide(a.natType); if (!nt) return;
+  var relie = !!(a.croquis && a.croquis.cle), vr = verrouType({reseau: a.reseau, observation: a.observation});
+  delete a.nc; delete a.arbitrer;
+  if (vr){ if ((vr === 'nc') !== anomNC(a) || relie) a.nc = vr === 'nc'; }
+  else if (a.reseau === nt.reseau){ if (nt.nature !== 'arbitrer') a.nc = nt.nature === 'nc'; else if (!relie) a.arbitrer = true; }
+}
 var ROW_STOP = /^(sous|avec|dans|pour|autre|autres|eaux|ancien|ancienne|vers|chez|de|du|des|la|le|les|en|et|au|aux|ou|sur|un|une|d|l)$/;
 function rowSides(obs, loc){
   var s = {}, m = /\b(descente|gouttiere)s?( (d )?ep| eaux pluviales)?( (en |de )?facade)? (avant|arriere)( et (l )?(avant|arriere))?\b/.exec(obs);
@@ -2062,10 +2172,10 @@ var ROW_KW = [['gout_av', function(o, s){ return !!s.avant; }], ['gout_ar', func
      réponse du 16 nov. 2026 à pr12-10 : « Oui, ne garder que « Évier » »), croquis activé, désactivé ou absent (S2, 17 nov. 2026), quand
      la ligne « Évier » est comptée ; sans elle, l'évier comme le lavabo reste sur la ligne de sa pièce (« Cuisine (évier, lave-vaisselle) »,
      « Salle de bain (douche ou baignoire et lavabo) » ; réponse du 18 nov. 2026 : « évier ou lavabo, c'est pareil »). sans, posé par
-     anomRows : les appareils que la pièce nommée avec eux situe seulement (null : aucun). Une douche, une baignoire ou un lave-vaisselle
-     nommés avec eux lient toujours la leur ; sans lavabo ni évier, rien ne change */
-  ['sdb', function(o, s, sans){ return /\bdouches?\b|\bbaignoires?\b/.test(o) || (/\bsalle de bain/.test(o) && !(sans && sans.test(o))); }],
-  ['cuisine', function(o, s, sans){ return /\blave vaisselle\b/.test(o) || (/\bcuisine\b/.test(o) && !(sans && sans.test(o))); }]];
+     anomRows : sans(o), vrai quand la pièce nommée dans o situe seulement l'appareil. Une douche, une baignoire ou un lave-vaisselle lient
+     toujours la leur. m210 (D1) : aussi « SDB », « salle(s) d'eau », pluriels ; (D6) : nommée par ces seuls mots, la pièce situe aussi le WC et le lave-linge comptés (anomRows ; m : nommée par ceux d'avant) ; av : mots d'avant */
+  ['sdb', function(o, s, sans, av){ return /\bdouches?\b|\bbaignoires?\b/.test(o) || ((av ? /\bsalle de bain/ : /\bsalles? de bain|\bsalles? d\W*eau\b|\bs\.? ?d\.? ?b\b/).test(o) && !(sans && sans(o, /\bsalle de bain/.test(o)))); }],
+  ['cuisine', function(o, s, sans, av){ return /\blave vaisselle\b/.test(o) || ((av ? /\bcuisine\b/ : /\bcuisines?\b/).test(o) && !(sans && sans(o, /\bcuisine\b/.test(o)))); }]];
 function rowFits(r, a){ return !!r && r.groupe === a.reseau; }
 /* Une ligne « Autres » correspond si tous les mots principaux de son libellé figurent dans le texte (mots entre parenthèses facultatifs) ; « Regard EP » exige « regard ep » */
 function autresMatch(r, o){
@@ -2080,22 +2190,22 @@ function autresMatch(r, o){
 }
 /* Lignes du constat concernées par une anomalie : le choix fait sur l'anomalie, sinon une ligne « Autres » précise, sinon les mots-clés ; en cas de doute, aucune.
    v171 : règle de la v1.7.1, où la pièce nommée avec un lavabo ne lie jamais sa ligne et où l'évier lie aussi celle de la sienne (constat signé sans la marque
-   de la v1.7.2 : constatEval, et l'option « Automatique » de l'éditeur de l'anomalie) */
-function anomRows(c, a, v171){
+   de la v1.7.2 : constatEval, et l'option « Automatique » de l'éditeur de l'anomalie) ; av210 (m210, D3 : signé sans la marque des mots) : les mots d'avant */
+function anomRows(c, a, v171, av210){
   if (a.installation === 'aucune') return [];
   if (a.installation){ var r0 = rowById(c, a.installation); if (rowFits(r0, a)) return [r0]; }
   var obs = norm(a.observation).replace(/[-']/g, ' '), loc = norm(a.localisation || '').replace(/[-']/g, ' '), o = obs + ' ' + loc;
   var cand = c.rows.filter(function(r){ return !r.std && rowFits(r, a) && rowActive(r) && autresMatch(r, o); });
   if (cand.length === 1) return cand;
-  /* sans : les appareils que la pièce nommée avec eux situe seulement, sans lier sa ligne (ROW_KW) : en v1.7.1, le lavabo ; sinon, quand
-     la ligne « Évier » est comptée, l'évier et le lavabo, qui y vont seuls (m115, m148) ; sans elle, aucun : ils restent sur la ligne de
-     leur pièce (réponse du 18 nov. 2026) */
-  var sides = rowSides(obs, loc), out = [], rEv = rowById(c, 'evier');
-  var sans = v171 ? /\blavabos?\b/ : (rowFits(rEv, a) && rowActive(rEv) ? /\blavabos?\b|\beviers?\b/ : null);
-  ROW_KW.forEach(function(k){ if (!(typeof k[1] === 'function' ? k[1](o, sides, sans) : k[1].test(o))) return; var r = rowById(c, k[0]); if (rowFits(r, a) && rowActive(r)) out.push(r); });
+  /* sans(t) : la pièce nommée dans t situe seulement l'appareil, sans lier sa ligne (ROW_KW) : en v1.7.1, le lavabo ; sinon l'évier et le lavabo
+     quand la ligne « Évier » est comptée (m115, m148 ; sans elle, ils restent sur la ligne de leur pièce : réponse du 18 nov. 2026) ; avec les mots
+     de m210 seuls (D6 [p] ; m, nommée aussi par ceux d'avant : règle de la v1.5.1, les deux lignes), aussi le WC ou le lave-linge dont la ligne est comptée ; un évier ou un lavabo nommé avec eux : la ligne « Évier » en décide */
+  var sides = rowSides(obs, loc), out = [], compte = function(id){ var r = rowById(c, id); return rowFits(r, a) && rowActive(r); }, ev = compte('evier'), wc = !av210 && compte('wc'), ll = !av210 && compte('lavelinge');
+  var sans = v171 ? function(t){ return /\blavabos?\b/.test(t); } : function(t, m){ return /\blavabos?\b|\beviers?\b/.test(t) ? ev : !m && ((wc && /\bwc\b|\btoilettes?\b/.test(t)) || (ll && /\blave linge\b|\bmachine a laver\b/.test(t))); };
+  ROW_KW.forEach(function(k){ if (!(typeof k[1] === 'function' ? k[1](o, sides, sans, v171 || av210) : k[1].test(o))) return; var r = rowById(c, k[0]); if (rowFits(r, a) && rowActive(r)) out.push(r); });
   return out;
 }
-function anomRow(c, a, v171){ return anomRows(c, a, v171)[0] || null; }
+function anomRow(c, a, v171, av210){ return anomRows(c, a, v171, av210)[0] || null; }
 function precosAuto(c, L){
   var s = new Set();
   c.rows.forEach(function(r){
@@ -2122,34 +2232,45 @@ function constatEval(v, list){
      v1.7.1, sans l'exception de l'évier de m148 ni la ligne de sa pièce pour le lavabo sans ligne « Évier » comptée (réponse du 18 nov.
      2026), pour que ses lignes gardent leurs anomalies liées (ou n'en aient toujours aucune) et que le dossier ne paraisse pas changé
      depuis la signature ; l'éditeur de l'anomalie y propose de même la ligne d'alors (anomHtml) ; non signé ou signé avec la marque :
-     règle du jour */
-  var v171 = !!c.signeLe && constatMep(c) < 2;
-  L.forEach(function(a){ anomRows(c, a, v171).forEach(function(r){ if (!link.has(r.id)) link.set(r.id, []); link.get(r.id).push(a); }); });
+     règle du jour. m210 (D3) : signé sans la marque des mots (c.fige.mots : avant m210, ou gelé par constatGeler), le rangement d'avant (mots de ROW_KW ; D6 non appliquée par anomRows) */
+  var v171 = !!c.signeLe && constatMep(c) < 2, av210 = !!c.signeLe && !(c.fige && c.fige.mots >= 1);
+  L.forEach(function(a){ anomRows(c, a, v171, av210).forEach(function(r){ if (!link.has(r.id)) link.set(r.id, []); link.get(r.id).push(a); }); });
   /* anomalies du croquis restées « à arbitrer » (m119, consigne du 13 nov. 2026 : jamais comptées conformes). Constat non signé : celles du
      résumé du croquis (vcArbitrage). Constat signé : celles que la signature a vues (c.fige.arbitrer), pour que le dossier ne paraisse pas
      changé depuis ; signé sans elles (avant m119, ou rien à arbitrer), rien ne change */
   var F0 = c.signeLe && c.fige, A = c.signeLe ? (F0 && F0.arbitrer && typeof F0.arbitrer === 'object' ? F0.arbitrer : null) : vcArbitrage(v, c);
   var AL = A && Array.isArray(A.lignes) ? A.lignes : [];
+  /* m208 (D10 ; Q16 a) : ligne d'un rejet en réserve comptée (vcReserves), raccordement posé par le croquis et non retouché : conforme ;
+     constat signé : les lignes que la signature a vues (c.fige.resLignes ; signé sans elles, avant 13.4 : aucune) */
+  var RL = c.signeLe ? (F0 && Array.isArray(F0.resLignes) ? F0.resLignes : []) : (vcReserves(v, c) || []);
   var rows = c.rows.map(function(r){
-    var la = link.get(r.id) || [], ok = raccOk(r, c), auto = '', arb = AL.indexOf(r.id) >= 0;
-    if (la.some(anomNC)) auto = 'non'; else if (rowActive(r) && ok !== null) auto = ok ? 'oui' : 'non';
-    /* une anomalie de la ligne reste à arbitrer : jamais « oui » d'office, même raccordement ressaisi ; « non » reste */
-    if (arb && auto === 'oui') auto = '';
-    var x = {r: r, auto: auto, conf: (r.conforme === 'oui' || r.conforme === 'non') ? r.conforme : auto, anoms: la};
+    var la = link.get(r.id) || [], ok = RL.indexOf(r.id) >= 0 && raccDuCroquis(r, c) ? true : raccOk(r, c), auto = '', arb = AL.indexOf(r.id) >= 0;
+    /* m203 (D5) : anomalies du dossier « à arbitrer » de la ligne (lad) : ni non-conformité ni réserve */
+    var lad = la.filter(function(a){ return natureAnom(a) === 'arbitrer'; });
+    if (la.some(function(a){ return natureAnom(a) === 'nc'; })) auto = 'non'; else if (rowActive(r) && ok !== null) auto = ok ? 'oui' : 'non';
+    /* une anomalie de la ligne reste à arbitrer, au croquis ou au dossier : jamais « oui » d'office, même raccordement ressaisi ; « non »
+       reste (Q14 a) */
+    if ((arb || lad.length) && auto === 'oui') auto = '';
+    var x = {r: r, ok: ok, auto: auto, conf: (r.conforme === 'oui' || r.conforme === 'non') ? r.conforme : auto, anoms: la};   /* ok : raccordement jugé, réserve comptée comprise (rappels de constatIssues) */
     if (arb && !c.signeLe) x.arbitrer = true;
+    if (lad.length && !c.signeLe) x.arbD = lad;
     return x;
   });
-  var nc = rows.some(function(x){ return x.conf === 'non'; }) || L.some(anomNC), res = L.some(function(a){ return !anomNC(a); });
+  var nc = rows.some(function(x){ return x.conf === 'non'; }) || L.some(function(a){ return natureAnom(a) === 'nc'; }), res = L.some(function(a){ return natureAnom(a) === 'reserve'; });
+  var arbD = L.filter(function(a){ return natureAnom(a) === 'arbitrer'; }).length;
   var auto = nc ? 'non_conformes' : res ? 'reserves' : (rows.some(function(x){ return x.conf === 'oui'; }) ? 'conformes' : '');
-  /* tant qu'une anomalie reste à arbitrer, ni « Conformes » ni « Conformes avec réserves » ne sont proposées : « Conclusion non précisée » */
-  if (A && A.n > 0 && !nc) auto = '';
+  /* tant qu'une anomalie reste à arbitrer, au croquis (m119) ou au dossier (m203), ni « Conformes » ni « Conformes avec réserves » ne sont
+     proposées : « Conclusion non précisée » (Q14 a, réponse du 12 déc. 2026) */
+  if (((A && A.n > 0) || arbD) && !nc) auto = '';
   var pa = precosAuto(c, L), precos = {}, meth = {};
   PRECO_ALL.forEach(function(p){ var k = p[0]; precos[k] = c.precos[k] === true || (c.precos[k] !== false && pa.has(k)); });
   METH.forEach(function(m){ meth[m[0]] = !!(c.methodes || {})[m[0]] || c.rows.some(function(r){ return rowActive(r) && (r.methodes || []).indexOf(m[0]) >= 0; }); });
   var E = {c: c, rows: rows, auto: auto, conclusion: c.conclusion || auto, precos: precos, precosAuto: pa, meth: meth, anoms: L};
   /* constat non signé : nombre d'anomalies à arbitrer (rappels) et état gardé à la signature (constatFigeCalc) */
   E.arbitrer = !c.signeLe && A ? (A.n || 0) : 0;
-  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice(), rev: A.rev || 0};
+  if (!c.signeLe && A) E.arbA = {n: A.n || 0, lignes: AL.slice(), rev: A.rev || 0}; if (!c.signeLe && RL.length) E.resL = RL.slice();
+  /* m203 : anomalies du dossier à arbitrer (rappels de constatIssues) ; rien n'est gardé à la signature : elles restent dans le dossier */
+  E.arbD = !c.signeLe ? arbD : 0;
   E.obsText = String(c.observations || '').trim() || constatObsAuto(E);
   E.reservesText = String(c.reserves || '').trim() || constatObsAuto(E, true);
   var F = c.signeLe && c.fige;
@@ -2176,7 +2297,8 @@ function constatEval(v, list){
   }
   return E;
 }
-function constatObsAuto(E, reservesSeules){ return E.anoms.filter(function(a){ return !reservesSeules || !anomNC(a); }).map(function(a){ return obsLine(a).replace(/\n/g, ', ') + (reservesSeules || anomNC(a) ? '' : ' (réserve)'); }).join(' ; '); }
+/* m203 : « … (à arbitrer) » pour une anomalie du dossier à arbitrer (Q14 a) ; le texte des réserves ne la contient pas */
+function constatObsAuto(E, reservesSeules){ return E.anoms.filter(function(a){ return !reservesSeules || natureAnom(a) === 'reserve'; }).map(function(a){ return obsLine(a).replace(/\n/g, ', ') + (reservesSeules ? '' : natureSuffixe(a)); }).join(' ; '); }
 function constatContenu(v){ var c = v.constat; return !!c && !!(c.signeLe || c.sigTech || c.sigProp || c.croquis || !croqEmpty(croqModel(c)) || c.conclusion || c.reseau || c.rows.some(rowActive)); }
 /* Comparaison tolérante d'une identité figée : accents mal décodés par les versions précédentes (« allÃ©e »), apostrophes perdues, ponctuation, espaces, casse */
 function idCanon(s){ s = String(s == null ? '' : s); try { if (/[ÃÂ]/.test(s)) s = decodeURIComponent(escape(s)); } catch(e){} return norm(s).replace(/[^a-z0-9]/g, ''); }
@@ -2191,6 +2313,7 @@ function constatFigeCalc(v){
     visite: {statut: w.statut, dateVisite: w.dateVisite, absences: (w.absences || []).slice(), nom: ctc(w, 'nom'), adresse: w.adresse, commune: w.commune, domicile: ctc(w, 'domicile'), domVille: ctc(w, 'domVille'), tel: ctc(w, 'tel'), mail: ctc(w, 'mail')}};
   /* anomalies du croquis à arbitrer vues à la signature (m119) : le constat signé les garde (constatEval), seulement s'il y en a */
   if (E.arbA) fg.arbitrer = E.arbA;
+  if (E.resL) fg.resLignes = E.resL;   /* m208 : lignes d'un rejet en réserve vues à la signature, s'il y en a (fg.reserves : texte des réserves) */
   /* lignes EP posées sur « Puits » par le croquis, jugées sans lui (croquis désactivé ou absent : « non », m193) : le constat signé les
      garde (puitsCroquisLu), seulement s'il y en a ; jamais au gel d'un constat déjà signé (constatGeler) */
   if (!E.c.signeLe && !vcPret()){
@@ -2226,8 +2349,10 @@ function constatIssues(v, list){
     if (rowActive(r) && !r.raccord) out.push(lab + ' : raccordement non précisé.');
     if (rowActive(r) && !(r.methodes || []).length) out.push(lab + ' : méthode de contrôle non précisée.');
     if (!rowActive(r) && (r.raccord || x.anoms.length)) out.push(lab + ' : nombre non précisé.');
-    if (r.conforme === 'oui' && x.auto === 'non') out.push(lab + ' : déclarée conforme alors ' + (raccOk(r, c) === false ? 'que son raccordement (' + raccLabel(r.raccord).toLowerCase() + ') ne l\'est pas.' : 'qu\'une anomalie liée est une non-conformité.'));
+    if (r.conforme === 'oui' && x.auto === 'non') out.push(lab + ' : déclarée conforme alors ' + (x.ok === false ? 'que son raccordement (' + raccLabel(r.raccord).toLowerCase() + ') ne l\'est pas.' : 'qu\'une anomalie liée est une non-conformité.'));
     else if (r.conforme === 'oui' && x.arbitrer) out.push(lab + ' : déclarée conforme alors qu\'une anomalie reste à arbitrer : décidez dans le croquis (Contrôles).');
+    /* m203 (D5) : anomalie du dossier à arbitrer, en plus de celles du croquis */
+    if (r.conforme === 'oui' && x.auto !== 'non' && x.arbD) x.arbD.forEach(function(a){ out.push(lab + ' : déclarée conforme alors que l\'anomalie A' + (list.indexOf(a) + 1) + ' reste à arbitrer : choisissez sa nature dans l\'anomalie.'); });
   });
   if (!c.reseau) out.push('Réseau desservant non précisé : départemental ou territorial.');
   if (vcPret()) E.anoms.forEach(function(a){ if (vcOrpheline(a)) out.push('A' + (list.indexOf(a) + 1) + ' « ' + String(a.observation || '').split('\n')[0].slice(0, 80) + ' » : le croquis ne la produit plus (dessin corrigé) ; vérifiez-la ou supprimez-la.'); });
@@ -2235,6 +2360,7 @@ function constatIssues(v, list){
   if (E.conclusion === 'non_conformes' && !PRECO_ALL.some(function(p){ return E.precos[p[0]]; }) && !String(c.observations || '').trim() && !E.anoms.length) out.push('Installations non conformes sans préconisation ni observation.');
   if (c.conclusion && E.auto && c.conclusion !== E.auto) out.push('Conclusion choisie (« ' + conclLabel(c.conclusion) + ' ») différente de celle déduite des installations et anomalies (« ' + conclLabel(E.auto) + ' »).');
   if ((c.conclusion === 'conformes' || c.conclusion === 'reserves') && E.arbitrer) out.push('Conclusion « ' + conclLabel(c.conclusion) + ' » choisie alors qu\'une anomalie reste à arbitrer : décidez dans le croquis (Contrôles).');
+  if ((c.conclusion === 'conformes' || c.conclusion === 'reserves') && E.arbD) E.anoms.forEach(function(a){ if (natureAnom(a) === 'arbitrer') out.push('Conclusion « ' + conclLabel(c.conclusion) + ' » choisie alors que l\'anomalie A' + (list.indexOf(a) + 1) + ' reste à arbitrer : choisissez sa nature dans l\'anomalie.'); });
   if (!E.conclusion) out.push('Conclusion non précisée.');
   if (!String(E.soussigne || '').trim()) out.push('Nom du signataire manquant (« Je, soussigné ») : renseignez la fiche contact ou le champ du constat.');
   if (E.obsText.length > 470) out.push('Observations trop longues pour le cadre du constat (' + E.obsText.length + ' caractères, environ 470 au maximum) : raccourcissez-les ; le détail reste sur la fiche.');
@@ -2260,7 +2386,7 @@ function instRowHtml(x, dis){
     + '<div class="inst-c" role="group" aria-label="Conforme">' + [['oui', 'Oui'], ['non', 'Non']].map(function(o){ return '<button type="button" class="' + o[0] + '" data-act="c-conf" data-row="' + esc(r.id) + '" data-v="' + o[0] + '" aria-pressed="' + (x.conf === o[0]) + '"' + dis + '>' + o[1] + '</button>'; }).join('')
     + (x.conf && !r.conforme ? '<span class="tag-auto">proposé</span>' : (r.conforme ? '<span class="tag-auto fixed">fixé</span>' : '')) + '</div>'
     + '<div class="inst-m" role="group" aria-label="Méthodes de contrôle">' + METH.map(function(m){ return '<button type="button" class="mchip" data-act="c-meth" data-row="' + esc(r.id) + '" data-m="' + m[0] + '" aria-pressed="' + ((r.methodes || []).indexOf(m[0]) >= 0) + '" title="' + esc(m[1]) + '"' + dis + '>' + esc(m[1]) + '</button>'; }).join('') + '</div>'
-    + (x.anoms.length ? '<div class="inst-a">' + svg(I.warn, 16) + 'Anomalie liée : ' + x.anoms.map(function(a){ return esc(lignesSansPuce(a.observation, true).join(' ')) + (anomNC(a) ? '' : ' (réserve)'); }).join(' ; ') + '</div>' : '')
+    + (x.anoms.length ? '<div class="inst-a">' + svg(I.warn, 16) + 'Anomalie liée : ' + x.anoms.map(function(a){ return esc(lignesSansPuce(a.observation, true).join(' ')) + natureSuffixe(a); }).join(' ; ') + '</div>' : '')
     + '</div>';
 }
 /* m149 (décision D17, réponse pr12-11 du 16 nov. 2026) : côté de la boîte de branchement au constat, pour un réseau : deux boutons
@@ -4007,6 +4133,24 @@ async function croqCfgLire(){ var r = null; try { r = await DB.get('meta', 'croq
 function croqCfgEcrire(){ return DB.put('meta', {k: 'croquisConfig', v: {actif: !!S.croq.actif, aides: S.croq.aides || null, exutoires: Array.isArray(S.croq.exutoires) ? S.croq.exutoires : null}}).catch(function(e){ reportError(e, 'Réglage du croquis'); }); }
 function vcModule(){ return !!(window.VCroquis && window.VCroquis.editeur && window.VCroquis.reconcilier); }
 function vcPret(){ return !!(S.croq && S.croq.actif && vcModule()); }
+/* m206 (souhait 13, correctif 13.3 ; D3, D11 de .claude/conception-bareme.md) : barème du croquis réglé sur cette tablette (replis « Liste
+   rapide du croquis » et « Règles du croquis » des Réglages) : meta anomBareme = {regles: {préfixe: valeur}, manu: {clé de ligne: valeur}},
+   écarts à l'origine seulement, hors sauvegarde comme croquisConfig. Libellés, origines et verrous : VCroquis.BAREME. Chaque croquis garde
+   le barème de sa création (doc.bareme, copie complète posée par vcPreparer) ; sans lui, le module lit l'origine */
+function barTable(t){ var o = {}; if (t && typeof t === 'object' && !Array.isArray(t)) Object.keys(t).forEach(function(k){ if (natureValide(t[k])) o[k] = t[k]; }); return o; }
+async function barLire(){ var r = null; try { r = await DB.get('meta', 'anomBareme'); } catch(e){} var v = r && r.v && typeof r.v === 'object' ? r.v : {}; return {regles: barTable(v.regles), manu: barTable(v.manu)}; }
+function barEcrire(b){ return DB.put('meta', {k: 'anomBareme', v: {regles: b.regles, manu: b.manu}}).catch(function(e){ reportError(e, 'Barème du croquis'); }); }
+/* valeur d'une ligne (q : 'regles' ou 'manu') : celle réglée si elle est valide (m208, D10 ; Q16 a : la réserve aussi pour une règle de
+   rejet), sinon l'origine ; une règle imposée n'a pas de valeur */
+function barValeur(b, q, l){ var v = (b && b[q] || {})[l.cle]; return l.verrou ? '' : natureValide(v) ? v : l.origine; }
+/* barème complet posé sur un nouveau croquis : chaque ligne réglable, sa valeur réglée sur cette tablette, sinon l'origine */
+function barCroquis(b){
+  var B = window.VCroquis && window.VCroquis.BAREME; if (!B) return null;
+  var o = {v: 1, regles: {}, manu: {}};
+  B.regles.forEach(function(g){ if (!g.verrou) o.regles[g.cle] = barValeur(b, 'regles', g); });
+  B.manu.forEach(function(l){ o.manu[l.cle] = barValeur(b, 'manu', l); });
+  return o;
+}
 function planDe(vid){ return !!(S.plansV && S.plansV.has(vid)); }
 function vcCtxOk(){ var c = VC.ctx; return !!(c && S.etude && S.etude.id === c.v.etudeId && S.visites.indexOf(c.v) >= 0 && !VIS_SUPPR.has(c.v.id)); }
 function anomLiee(a){ return !!(a && a.croquis && typeof a.croquis.objId === 'string' && a.croquis.objId); }
@@ -4061,8 +4205,12 @@ function vcAppliquer(v, ops){
   });
   (ops.maj || []).forEach(function(m){
     var a = S.anoms.filter(function(x){ return x.id === m.id && x.visiteId === v.id; })[0]; if (!a) return;
+    var res0 = a.reseau, obs0 = a.observation;
     Object.keys(m.champs || {}).forEach(function(k){ if (k !== 'id' && k !== 'visiteId' && k !== 'etudeId' && k !== 'photos' && k !== 'createdAt') a[k] = m.champs[k]; });
     if (a.reseau !== 'EU' && a.reseau !== 'EP') a.reseau = 'EU';
+    /* m203 (D3) : une nature venue du croquis (Contrôles : decNc) tranche l'arbitrage de l'anomalie du dossier */
+    if (m.champs && typeof m.champs.nc === 'boolean'){ delete a.arbitrer; delete a.natType; }   /* m204 (D4, S-N4) : nature choisie, elle ne suit plus le réseau */
+    else if (a.reseau !== res0 || a.observation !== obs0) natSuitReseau(a);   /* m204 (D2, D4) : réseau ou texte changé par le dessin, sans nature : celle venue d'un type les suit, comme set-net et la saisie */
     a.updatedAt = nowISO(); saveLater('anomalies', a); chg = true;
   });
   var retri = false;
@@ -4075,6 +4223,13 @@ function vcAppliquer(v, ops){
     /* nature : écrite seulement si elle diffère de la règle de l'application, qui suit alors le réseau et le texte, ou si elle diffère de celle
        du dessin (anomalie revenue avec la nature que le technicien avait choisie : elle reste la sienne quand le dessin change ensuite) */
     if ((c.nc === true || c.nc === false) && (c.nc !== anomNC(a) || (c.croquis && c.croquis.auto && typeof c.croquis.auto.nc === 'boolean' && c.nc !== c.croquis.auto.nc))) a.nc = c.nc;
+    /* m203 (D3) : anomalie revenue « à arbitrer » (copie d'une anomalie mise à arbitrer dans le dossier, retenue de nouveau ou retrait annulé) */
+    if (c.arbitrer === true){ a.arbitrer = true; delete a.nc; }
+    if (c.natChoix === true) a.natChoix = true;   /* m208 (D10) : nature choisie à partir de 13.4, rendue par la copie ou Contrôles */
+    /* m204 (D4) : nature venue d'un type, gardée par la copie (natType, que le croquis ne rend pas si la nature a été retouchée depuis) :
+       rendue quand la nature rendue est celle que le type donne sur ce réseau (natSuitReseau) ; elle suit de nouveau le réseau */
+    var nt = natTypeValide(c.natType), na = nt && Object.assign({}, a, {natType: nt});
+    if (na){ natSuitReseau(na); if (natureAnom(na) === natureAnom(a)) a.natType = {reseau: nt.reseau, nature: nt.nature}; }
     if (a.createdAt !== tc) retri = true; else last = base;
     S.anoms.push(a); saveLater('anomalies', a); crees++; chg = true;
   });
@@ -4166,7 +4321,7 @@ function vcRetireesSaisies(v){
     var x = it.st !== 'retenue' && sv[it.cle]; if (!x || typeof x !== 'object') return false;
     var au = x.auto && typeof x.auto === 'object' ? x.auto : {};
     return (x.observation || '') !== (au.obs || '') || (x.preconisation || '') !== (au.preco || '') || !!String(x.localisation || '').trim() || (x.installation || '') !== (au.installation || '')
-      || !!x.photoNonRequise || (!!au.reseau && x.reseau !== au.reseau) || (typeof x.nc === 'boolean' && x.nc !== au.nc);
+      || !!x.photoNonRequise || (!!au.reseau && x.reseau !== au.reseau) || (typeof x.nc === 'boolean' && x.nc !== au.nc) || x.arbitrer === true;
   }).length;
 }
 function vcTexteSupprimer(){
@@ -4282,7 +4437,7 @@ async function vcOuvrir(v, o){
     onMount: function(w, close){
       ctx.close = close;
       w.querySelector('.m-body').appendChild(VC.hote);
-      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || [], cible: {refCad: (v.constat && v.constat.refCad) || vRefCad(v) || ''}}); }
+      try { ed.ouvrir(doc, fond, reseau, {aides: Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}), exutoires: S.croq.exutoires || [], cible: {refCad: (v.constat && v.constat.refCad) || vRefCad(v) || ''}, bareme: prep.bareme}); }
       catch(e){ reportError(e, 'Croquis illisible'); ctx.erreur = true; setTimeout(function(){ close('erreur'); }, 0); return; }
       if (o.objet){ if ((doc.el || []).some(function(e){ return e.id === o.objet; })) ed.selectionner(o.objet); else if (o.anomalie) ed.placerAnomalie(o.anomalie); }
       if (o.placer) ed.placerAnomalie(o.placer);
@@ -4335,7 +4490,10 @@ async function vcPreparer(v){
       choix = await vcChoisirFond(v);
     }
     if (!choix || curVisit() !== v) return null;
+    /* m206 (D3) : le croquis garde le barème de sa création (Réglages de cette tablette au moment du « Nouveau croquis ») */
+    var barC = await barLire(); if (curVisit() !== v) return null;
     doc = window.VCroquis.nouveauDoc({nom: 'Croquis de terrain'});
+    var bc = barCroquis(barC); if (bc) doc.bareme = bc;
     var amb = vcAmbigus(anomsOf(v.id).filter(vcLienPlan));
     anomsOf(v.id).forEach(function(a){ if (vcLienPlan(a)){ vcDelier(a, amb); a.updatedAt = nowISO(); saveLater('anomalies', a); } });
     if (choix.fond){ doc.fondId = choix.fond.id; doc.origine = {x: choix.fond.origine.x, y: choix.fond.origine.y}; doc.u = choix.fond.u || 1; }
@@ -4349,8 +4507,11 @@ async function vcPreparer(v){
   if (fond && fond.etudeId && fond.etudeId !== v.etudeId) fond = null;
   if (reseau && reseau.etudeId && reseau.etudeId !== v.etudeId) reseau = null;
   await vcLogoPret();
+  /* m207 (souhait 13, 13.4 ; D9) : barème réglé sur cette tablette, complet, pour « Reprendre le barème des Réglages » ; lu avant la
+     dernière garde, qui reste la dernière attente avant l'ouverture du croquis */
+  var barA = barCroquis(await barLire());
   if (curVisit() !== v) return null;
-  return {doc: doc, fond: fond, reseau: reseau};
+  return {doc: doc, fond: fond, reseau: reseau, bareme: barA};
 }
 /* Plan de l'état des lieux en PDF, depuis la page du dossier */
 /* Conclusion que le technicien a choisie dans le constat (vide s'il suit la conclusion proposée ; visite non effectuée : aucune) : le plan PDF
@@ -4414,6 +4575,52 @@ function croqReglagesHtml(){
       + '<p class="muted small">Elles restent sur cette tablette : la sauvegarde ne les emporte pas. Une destination déjà posée garde son nom et ses jugements : modifier ou retirer un modèle ne la change pas.</p>';
   }
   return h + '</section>';
+}
+/* m204 (souhait 13, D11) : carte « Nature des anomalies » des Réglages ; repli « Anomalies types », groupé EU / EP puis par catégorie
+   (m206 : puis « Liste rapide du croquis » et « Règles du croquis »). Une ligne par type : trois puces (inactives et cadenas « Règle imposée » pour un type verrouillé), marque « modifiée »
+   quand la nature réglée diffère de l'origine */
+function natLigneHtml(b){
+  var v = verrouType(b), n = natureType(b), mod = !v && natureValide(b.nature) && b.nature !== natureOrigine(b);
+  return '<div class="bitem nat-row ' + (b.reseau === 'EP' ? 'ep' : 'eu') + '" data-nat-id="' + esc(b.id) + '"><div><div class="bo">' + esc(b.observation) + (mod ? ' <span class="tag-auto nat-mod">modifiée</span>' : '') + '</div>'
+    + '<div class="seg" role="group" aria-label="Nature">' + NATURES.map(function(o){ return '<button type="button" data-act="nat-type" data-id="' + esc(b.id) + '" data-v="' + o[0] + '" aria-pressed="' + (n === o[0]) + '"' + (v ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'
+    + (v ? '<p class="nat-lock">' + svg(I.lock, 18) + 'Règle imposée</p>' : '') + '</div></div>';
+}
+/* m206 (D11) : ligne d'une règle ou d'une entrée de la liste rapide du croquis (q : 'regles' ou 'manu' ; l : ligne de VCroquis.BAREME) : texte,
+   réseau, puces (trois ; m208 : la réserve aussi pour une règle de rejet), marque « modifiée » ; règle imposée : cadenas et nature imposée */
+var BAR_IMPOSE = {nc: 'Non-conformité', arbitrer: 'À arbitrer', tampon: 'Non-conformité en EU, réserve en EP', aucune: 'Pas d\'anomalie'};
+function barLigneHtml(q, l, b){
+  /* ligne propre au réseau EP (règle EP ; ligne EP d'une entrée ou famille « Ouvrages EP » de la liste rapide) : bande EP, « ouvrage EP » */
+  var v = barValeur(b, q, l), ep = l.res === 'EP' || l.ligne === 'EP' || l.fam === 'ep';
+  var net = q === 'manu' ? (ep ? 'ouvrage EP' : l.ligne === 'autres' ? 'autres réseaux' : '') : l.res || 'EU et EP';
+  return '<div class="bitem nat-row ' + (ep ? 'ep' : 'eu') + '" data-bar="' + q + '|' + esc(l.cle) + '"><div><div class="bo">' + esc(l.lib)
+    + (net ? ' <span class="muted small">(' + esc(net) + ')</span>' : '') + (v && v !== l.origine ? ' <span class="tag-auto nat-mod">modifiée</span>' : '') + '</div>'
+    + (l.verrou ? '<p class="nat-lock">' + svg(I.lock, 18) + 'Règle imposée : ' + esc(BAR_IMPOSE[l.verrou] || '') + '</p>'
+      : '<div class="seg" role="group" aria-label="Nature">' + NATURES.map(function(o){ return '<button type="button" data-act="bar-nat" data-q="' + q + '" data-k="' + esc(l.cle) + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>')
+    + '</div></div>';
+}
+function natReglagesHtml(bib, bar){
+  bib.forEach(function(x){ if (!x.categorie) x.categorie = autoCat(x.reseau, x.observation); });
+  bib.sort(function(x, y){ return natCmp(x.observation, y.observation); });
+  var h = '<section class="card"><h2 class="h2">Nature des anomalies</h2><p class="muted">Nature donnée à une anomalie quand vous choisissez une anomalie type : non-conformité, réserve ou à arbitrer. Les anomalies déjà saisies ne changent pas.</p>'
+    + '<details class="aide" id="nat-types"><summary>Anomalies types</summary>';
+  ['EU', 'EP'].forEach(function(net){
+    var g = bib.filter(function(x){ return x.reseau === net; }); if (!g.length) return;
+    h += '<h3 class="h3">Réseau ' + net + '</h3>';
+    CATS.forEach(function(c){ var gc = g.filter(function(x){ return x.categorie === c[0]; }); if (gc.length) h += '<div class="pick-cat">' + esc(c[1]) + '</div>' + gc.map(natLigneHtml).join(''); });
+  });
+  h += '</details>';
+  /* m206 (D11) : liste rapide et règles du croquis, seulement module chargé et croquis actif */
+  var B = vcPret() && window.VCroquis.BAREME;
+  if (B){
+    var nouv = ' Un croquis garde le barème de sa création : un réglage changé ensuite vaut pour les croquis commencés après.';
+    h += '<details class="aide" id="nat-manu"><summary>Liste rapide du croquis</summary><p class="muted small">Nature d\'une anomalie posée sur un objet du croquis par la liste rapide ; une observation saisie à la main est une non-conformité. « Obstrué ou encombré » et « racines » ont une ligne pour un ouvrage EP et une pour les autres réseaux.' + nouv + '</p>';
+    B.familles.forEach(function(f){ var g = B.manu.filter(function(l){ return l.fam === f.fam; }); if (g.length) h += '<div class="pick-cat">' + esc(f.titre) + '</div>' + g.map(function(l){ return barLigneHtml('manu', l, bar); }).join(''); });
+    h += '</details><details class="aide" id="nat-regles"><summary>Règles du croquis</summary><p class="muted small">Nature d\'une anomalie que le croquis relève de lui-même. Un rejet mis en réserve laisse sa ligne du constat conforme, avec réserve, tant que la ligne garde le raccordement posé par le croquis.' + nouv + '</p>';
+    var grp = []; B.regles.forEach(function(g){ if (grp.indexOf(g.grp) < 0) grp.push(g.grp); });
+    grp.forEach(function(t){ h += '<div class="pick-cat">' + esc(t) + '</div>' + B.regles.filter(function(g){ return g.grp === t; }).map(function(g){ return barLigneHtml('regles', g, bar); }).join(''); });
+    h += '</details>';
+  }
+  return h + '<div class="btnrow"><button type="button" class="btn" data-act="nat-origine">' + svg(I.restore) + 'Revenir au barème d\'origine</button></div></section>';
 }
 /* destinations ajoutées (m128) : modèle modifié dans les Réglages, avec les refus de la fiche du croquis (VCroquis.destSaisie) ; seules les
    poses suivantes en tiennent compte. m144 (D10, S6 b, S7 a) : un nom changé est comparé aux autres modèles de la liste et aux objets de la
@@ -4489,7 +4696,8 @@ var VC_ACTIONS = {
   },
   'vc-ouvrir': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcOuvrir(v); },
   'vc-apercu': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcOuvrir(v, {apercu: true}); },
-  'vc-pdf': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcPdf(v); },
+  /* m202 : gardé comme « Constat PDF » (sortieGardee) ; l'heure du toucher prise avant flushSaves et la lecture du plan */
+  'vc-pdf': function(el, ev){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return sortieGardee('plan:' + v.id, function(){ return vcPdf(v); }, ev); },
   'vc-voir': function(){ var v = curVisit(), a = curAnom(); if (!v || !a) return; var oid = a.croquis && a.croquis.objId; return vcOuvrir(v, oid ? {objet: oid, anomalie: a.id} : {placer: a.id}); },
   'vc-actif': async function(el){ if (!S.croq) return; S.croq.actif = !!el.checked; VC_RESUMES.clear(); await croqCfgEcrire(); render(); },
   'vc-aide': async function(el){ if (!S.croq || !vcModule()) return; var a = Object.assign({}, window.VCroquis.AIDES_DEFAUT, S.croq.aides || {}); a[el.dataset.k] = !!el.checked; S.croq.aides = a; await croqCfgEcrire(); if (el.dataset.k === 'actives') render(); },
@@ -4505,10 +4713,11 @@ var VC_ACTIONS = {
    c.croqAuto) ; jamais la conformité, la conclusion ni les préconisations, jamais un constat signé, rien quand le croquis est désactivé. */
 var VC_RESUMES = new Map();
 function vcResumeCalc(v, doc){
-  var V = window.VCroquis, an = V.analyser(doc, 'edl'), cd = V.constatDeduit(doc, an);
+  /* m208 (D10) : nature au dossier des anomalies reliées (rejet en réserve : rows[].resB et resCles, que vcReserves relit) */
+  var V = window.VCroquis, an = V.analyser(doc, 'edl'), cd = V.constatDeduit(doc, an, V.natDossier ? V.natDossier(anomsOf(v.id)) : undefined);
   /* rev, modifie : révision et date de la dernière modification du plan lu (m194 : pour un constat signé pendant un arbitrage, le plan
      touché ou non depuis la signature, constatEval) */
-  var r = {rev: doc.rev || 0, modifie: typeof doc.modifie === 'string' ? doc.modifie : '', plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; return o; }),
+  var r = {rev: doc.rev || 0, modifie: typeof doc.modifie === 'string' ? doc.modifie : '', plan: typeof doc.id === 'string' ? doc.id : '', rows: cd.rows.filter(function(x){ return x.nb > 0; }).map(function(x){ var o = {id: x.id, groupe: x.groupe, label: x.label, std: !!x.std, nb: x.nb, raccord: x.raccord || '', conforme: x.conforme || '', non: (x.non || []).slice(), meth: (x.meth || []).slice(), types: (x.types || []).slice()}; if (x.arbitrer) o.arbitrer = true; if (x.resB){ o.resB = true; o.resCles = (x.resCles || []).slice(); } return o; }),
     puisard: !!(cd.epRecup && cd.epRecup.puisard), sansCote: (cd.sansCote || []).length};
   /* autres cases des ouvrages de récupération des EP d'après le croquis (récupérateur, infiltration diffuse, indéterminé/autres : décision D7
      de .claude/conception-rejets.md), s'il y en a */
@@ -4594,6 +4803,32 @@ function vcArbitrage(v, c, vide){
   (res.rows || []).forEach(function(s){ if (!s.arbitrer) return; var r = lien[s.id] || (s.std ? null : vcRessemble(c, s)); if (r && lignes.indexOf(r.id) < 0) lignes.push(r.id); });
   var n = res.arbitrer || 0;
   return n || lignes.length || vide ? {n: n, lignes: lignes, rev: res.rev || 0, modifie: res.modifie || ''} : null;
+}
+/* m208 (souhait 13, 13.4 ; D10 de .claude/conception-bareme.md, Q16 a du 12 déc. 2026) : lignes du constat que remplit (vcApparier) une
+   ligne du croquis d'un rejet en réserve (rows[].resB du résumé), quand chacune de ses anomalies de rejet (resCles) a au dossier un
+   enregistrement en réserve comptée, relu ici : réserve écrite par le croquis et jamais retouchée (a.nc et croquis.auto.nc false), ou
+   choisie à partir de 13.4 (a.natChoix). Une anomalie remise en NC ou à arbitrer fait sortir la ligne, même avec un résumé ancien. null
+   sans croquis prêt ou sans résumé, comme vcArbitrage */
+function vcReserves(v, c){
+  if (!vcPret() || !planDe(v.id)) return null;
+  var res = VC_RESUMES.get(v.id); if (!res) return null;
+  var recs = anomsOf(v.id), lien = vcApparier(c, res), lignes = [];
+  function comptee(k){
+    var a = recs.filter(function(x){ return !!x.croquis && x.croquis.cle === k; })[0], au = a && a.croquis.auto;
+    return !!a && natureAnom(a) === 'reserve' && (a.natChoix === true || (a.nc === false && !!au && au.nc === false));
+  }
+  (res.rows || []).forEach(function(s){
+    if (!s.resB || !Array.isArray(s.resCles) || !s.resCles.length || !s.resCles.every(comptee)) return;
+    var r = lien[s.id]; if (r && lignes.indexOf(r.id) < 0) lignes.push(r.id);
+  });
+  return lignes;
+}
+/* raccordement de la ligne posé par le croquis et non retouché : la dernière valeur posée (c.croqAuto.rows, forme vérifiée sans rien
+   modifier), non vide, est celle de la ligne (puitsDuCroquis avant m208, pour le puits seul) */
+function raccDuCroquis(r, c){
+  var P = c && c.croqAuto, R = P && typeof P === 'object' && !Array.isArray(P) ? P.rows : null;
+  var a = R && typeof R === 'object' && !Array.isArray(R) && Object.prototype.hasOwnProperty.call(R, r.id) ? R[r.id] : null;
+  return !!(a && typeof a === 'object' && !Array.isArray(a) && typeof a.raccord === 'string' && a.raccord !== '' && a.raccord === r.raccord);
 }
 /* m194 : plan intact depuis la signature d'un constat signé pendant un arbitrage. Av : vcArbitrage du jour ; FA : c.fige.arbitrer, avec la
    révision du plan notée à la signature (rev, constatEval ; absente avant m194). Intact : même révision, s'il y en a une notée, et dernière
@@ -4886,6 +5121,8 @@ async function vcConstatApres(v){
   if (!neuf) return;
   /* constat signé pendant un arbitrage (m119) : le résumé arrivé dit si l'arbitrage a changé depuis (« Le dossier a changé ») */
   var c0 = v.constat; if (c0 && c0.signeLe && c0.fige && c0.fige.arbitrer && S.route && S.route.name === 'constat' && (constatEval(v, anomsOf(v.id)).changeWhy || []).indexOf('anomalies à arbitrer') >= 0){ render(); return; }
+  /* m208 : constat non signé, le résumé arrivé donne une ligne d'un rejet en réserve (vcReserves) : elle passe à « oui » */
+  if (c0 && !c0.signeLe && S.route && S.route.name === 'constat' && (vcReserves(v, c0) || []).length){ render(); return; }
   var box = $('#croq-ecarts'); if (!box) return;
   var ec = vcEcarts(v, v.constat || newConstat(v));
   if (ec.length && S.route && S.route.name === 'constat'){ render(); return; }
@@ -5191,6 +5428,7 @@ async function viewReglages(){
   function ta(k, label, rows){ return '<label class="field"><span class="lbl">' + esc(label) + '</span><textarea data-mc="' + k + '" rows="' + (rows || 3) + '">' + esc(cfg[k] || '') + '</textarea></label>'; }
   var b = '<div class="page narrow"><h1 class="h1">Réglages</h1>';
   b += croqReglagesHtml();
+  b += natReglagesHtml(await DB.all('biblio'), await barLire());
   b += '<section class="card"><h2 class="h2">Envoi des constats par mail</h2><p class="muted">Ces réglages restent sur cet appareil ; ils ne figurent ni dans le code de l\'application ni dans les sauvegardes.</p>'
     + f('nom', 'Votre nom (expéditeur affiché)', 'text', 'Prénom Nom, VÉDÉ Environnement') + ta('signature', 'Signature des mails', 3) + f('copie', 'Recevoir une copie de chaque envoi à', 'email', 'votre adresse')
     + f('objet', 'Objet') + ta('message', 'Message', 7)
@@ -5269,11 +5507,15 @@ var CONSTAT_ACTIONS = {
        « Constat imprimé » de l'étude donne ce jour-là (constatMepEtude : 3 pour « Délesté » ou sans choix, 2 pour « Formulaire
        complet ») ; signer de nouveau après « Modifier » (c-unlock, qui efface c.fige) note celle du jour */
     c.fige.mep = constatMepEtude();
+    /* m210 (D3) : marque des mots de la pièce, notée à la signature, jamais au gel (constatGeler) : 1, ceux de m210 (« SDB », « salle
+       d'eau », pluriels ; ROW_KW) et la pièce, nommée par ces seuls mots, qui situe seulement un WC ou un lave-linge compté (D6 ; anomRows) ; un constat signé sans
+       elle (avant m210) range ses anomalies comme avant (constatEval, éditeur de l'anomalie), pour qu'il ne paraisse pas changé depuis la signature */
+    c.fige.mots = 1;
     c.signeLe = nowISO(); constatTouch(v); await flushSaves(); toast('Constat validé et verrouillé'); render();
   },
   'c-unlock': async function(){ var v = curVisit(), c = constatOf(v); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },
   'c-delete': async function(){ var v = curVisit(); if (!v.constat || v.constat.signeLe) return; if (!(await confirmModal('Supprimer le constat ?', 'Toute la saisie du constat de ce dossier sera effacée (installations, croquis, signatures). Les anomalies du dossier sont conservées.', 'Supprimer', true))) return; delete v.constat; constatTouch(v); await flushSaves(); toast('Constat supprimé'); go('#/e/' + v.etudeId + '/v/' + v.id); },
-  'dl-constat': function(el){ return downloadConstatPdf(el.dataset.vid); },
+  'dl-constat': function(el, ev){ return sortieGardee('constat:' + el.dataset.vid, function(){ return downloadConstatPdf(el.dataset.vid); }, ev); },
   'c-mail': function(el){ var v = S.visites.find(function(x){ return x.id === el.dataset.vid; }) || curVisit(); if (v) return mailModal(v); },
   'mail-retry': async function(el){ var it = (await outboxAll()).find(function(x){ return x.id === el.dataset.id; }); if (!it){ toast('Ce mail n\'est plus dans la boîte d\'envoi : il est parti ou a été retiré.', 4500); refreshEnvoiUI(); return; }
     var v = S.visites.find(function(x){ return x.id === it.vid; }), e = v && lastEnvoi(v);
@@ -5308,6 +5550,27 @@ var CONSTAT_ACTIONS = {
 
 /* ---------- Fichiers : export, sauvegarde, restauration ---------- */
 function libsOk(){ if (!window.XLSX || !window.JSZip){ toast('Les modules Excel et ZIP ne sont pas chargés. Rouvrez l\'application avec une connexion.', 5000); return false; } return true; }
+/* m201 (ID1) : un double toucher de « Constat PDF » ou de « Fiche PDF » n'enregistre qu'un fichier : la même sortie du même dossier
+   (cle : 'constat:' ou 'fiche:' et l'id du dossier ; m202 : 'plan:', « Plan PDF » de la page du dossier), commencée il y a moins d'une
+   seconde ou pas finie (un constat lourd peut durer plus), est refusée sans message ; une autre reste libre. SORTIES : cle → {t, fin,
+   tFin}, la dernière commencée ; heures de performance.now(), une horloge qui ne recule pas quand l'heure de la tablette est remise, au
+   contraire de Date.now(). m202 : un toucher est daté par heureToucher ; t, le début, est la plus tardive de son heure et de celle de son
+   traitement (la seconde se compte du vrai début, même quand un gel sans rapport retarde le traitement), tFin l'heure de la fin ; un
+   toucher fait avant la fin de la précédente est refusé aussi : la préparation d'un PDF est synchrone, un second toucher fait pendant elle
+   n'est traité qu'après elle */
+function heureToucher(ev){
+  /* l'heure de l'évènement (ev.timeStamp, dans la base de performance.now() [p]) ; celle du traitement si elle est invraisemblable :
+     absente ou nulle, plus tard que maintenant (50 ms de marge), plus vieille de 60 s (navigateur d'une autre base de temps) */
+  var n = performance.now(), t = ev && ev.timeStamp;
+  return typeof t === 'number' && t > 0 && t <= n + 50 && t >= n - 60000 ? t : n;
+}
+var SORTIES = new Map();
+async function sortieGardee(cle, fn, ev){
+  var g = SORTIES.get(cle), t = heureToucher(ev);
+  if (g && (!g.fin || t < g.tFin || t - g.t < 1000)) return false;
+  g = {t: Math.max(t, performance.now()), fin: false, tFin: 0}; SORTIES.set(cle, g);
+  try { return await fn(); } finally { g.fin = true; g.tFin = performance.now(); }
+}
 async function saveFile(blob, filename){
   if (window.__VT_SAVE) return window.__VT_SAVE(blob, filename);
   if (!window.VEDE_PWA && window.claude && typeof window.claude.use === 'function'){
@@ -5471,6 +5734,8 @@ function planValide(pl, visIds){
   });
   if (pl.seq != null && !vcNombre(pl.seq)) delete pl.seq;
   ['ordre', 'anomManu'].forEach(function(k){ if (!Array.isArray(pl[k])) pl[k] = []; });
+  /* m206 (D12) : barème du croquis gardé s'il est un objet, sinon retiré ; une valeur inconnue s'y lit comme l'origine (VCroquis) */
+  if ('bareme' in pl && (!pl.bareme || typeof pl.bareme !== 'object' || Array.isArray(pl.bareme))) delete pl.bareme;
   return true;
 }
 function fondValide(f, nPts){
@@ -5729,7 +5994,9 @@ async function restoreZip(file){
     await DB.putMany('visites', data.visites || []);
     await DB.putMany('anomalies', data.anomalies || []);
     await DB.put('etudes', data.etude);
-    var bib = await DB.all('biblio'), have = new Set(bib.map(function(b){ return b.id; })), add = (data.biblio || []).filter(function(b){ return !have.has(b.id); });
+    /* m204 (D12) : un type n'est ajouté que si ni son id ni son texte (clé de seedBiblio) n'existent sur la tablette, qui garde le sien et sa nature */
+    var bib = await DB.all('biblio'), have = new Set(bib.map(function(b){ return b.id; })), cles = new Set(bib.map(function(b){ return cleType(b.reseau, b.observation, b.preconisation); }));
+    var add = (data.biblio || []).filter(function(b){ return b && !have.has(b.id) && !cles.has(cleType(b.reseau, b.observation, b.preconisation)); });
     if (add.length) await DB.putMany('biblio', add);
     busy2.close();
     S.etude = null; VC_RESUMES.clear(); requestPersist();
@@ -5851,7 +6118,9 @@ async function viewBiblio(){
       if (!gc.length) return;
       b += '<div class="pick-cat">' + esc(c[1]) + ' <span class="muted small">' + gc.length + '</span></div>';
       b += gc.map(function(x){
-        return '<div class="bitem ' + net.toLowerCase() + '"><div><div class="bo">' + esc(x.observation) + '</div><div class="bp">' + esc(x.preconisation) + '</div></div>'
+        /* m204 (D11) : étiquette de la nature quand elle n'est pas « Non-conformité » */
+        var n = natureType(x), tag = n !== 'nc' ? ' <span class="tag-auto fixed">' + natLib(n) + '</span>' : '';
+        return '<div class="bitem ' + net.toLowerCase() + '"><div><div class="bo">' + esc(x.observation) + tag + '</div><div class="bp">' + esc(x.preconisation) + '</div></div>'
           + '<div class="bx"><button type="button" class="btn sm" data-act="biblio-edit" data-id="' + esc(x.id) + '">Modifier</button><button type="button" class="btn sm ghost danger" data-act="biblio-del" data-id="' + esc(x.id) + '" aria-label="Supprimer">' + svg(I.trash, 20) + '</button></div></div>';
       }).join('');
     });
@@ -5862,22 +6131,45 @@ async function viewBiblio(){
 }
 async function biblioForm(item){
   var net = item.reseau === 'EP' ? 'EP' : 'EU', cat = item.id ? (item.categorie || autoCat(item.reseau, item.observation)) : '';
+  /* m204 (D4, D2) : puces Nature ; la nature affichée est gardée (texte retouché compris). Tant qu'on n'y a pas touché, elle suit le réseau
+     (sur un autre réseau, l'origine du texte). Type verrouillé : nature imposée, puces inactives, cadenas « Règle imposée » */
+  var nat0 = natureType(Object.assign({}, item, {reseau: net})), nat = nat0, natTouchee = false;
   var res = await openModal({title: item.id ? 'Modifier l\'anomalie type' : 'Nouvelle anomalie type',
     html: '<div class="net" role="group" aria-label="Réseau"><button type="button" class="eu" data-m="net" data-v="EU" aria-pressed="' + (net === 'EU') + '">EU</button><button type="button" class="ep" data-m="net" data-v="EP" aria-pressed="' + (net === 'EP') + '">EP</button></div>'
       + '<label class="field"><span class="lbl">Catégorie</span><select id="m-cat"><option value="">Automatique, d\'après le libellé</option>' + CATS.map(function(c){ return '<option value="' + c[0] + '"' + (c[0] === cat ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('') + '</select></label>'
       + '<label class="field"><span class="lbl">Anomalie observée</span><textarea id="m-obs" rows="3">' + esc(item.observation || '') + '</textarea></label>'
-      + '<label class="field"><span class="lbl">Préconisation de travaux</span><textarea id="m-pre" rows="3">' + esc(item.preconisation || '') + '</textarea></label>',
+      + '<label class="field"><span class="lbl">Préconisation de travaux</span><textarea id="m-pre" rows="3">' + esc(item.preconisation || '') + '</textarea></label>'
+      + '<div class="field"><span class="lbl" id="m-lbl-nat">Nature de l\'anomalie</span><div class="seg" role="group" aria-labelledby="m-lbl-nat">'
+      + NATURES.map(function(o){ return '<button type="button" data-m="nat" data-v="' + o[0] + '" aria-pressed="false">' + o[1] + '</button>'; }).join('')
+      + '</div><p class="nat-lock" id="m-lock" hidden>' + svg(I.lock, 18) + 'Règle imposée</p></div>',
     actions: [{label: 'Annuler', value: null}, {label: 'Enregistrer', cls: 'primary', collect: function(w){
       var o = w.querySelector('#m-obs').value.trim(); if (!o){ toast('Décrivez l\'anomalie.'); return false; }
-      var c = w.querySelector('#m-cat').value;
-      return {reseau: net, observation: o, preconisation: w.querySelector('#m-pre').value.trim(), categorie: c || autoCat(net, o)};
+      var c = w.querySelector('#m-cat').value, r = {reseau: net, observation: o, preconisation: w.querySelector('#m-pre').value.trim(), categorie: c || autoCat(net, o)};
+      r.nature = verrouType(r) || nat === natureOrigine(r) ? '' : nat;
+      return r;
     }}],
-    onMount: function(w){ w.addEventListener('click', function(ev){ var bt = ev.target.closest('[data-m="net"]'); if (!bt) return; net = bt.dataset.v; $$('[data-m="net"]', w).forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.v === net)); }); }); }});
+    onMount: function(w){
+      var obs = w.querySelector('#m-obs');
+      function puces(){ var v = verrouType({reseau: net, observation: obs.value});
+        $$('[data-m="nat"]', w).forEach(function(x){ x.disabled = !!v; x.setAttribute('aria-pressed', String(x.dataset.v === (v || nat))); });
+        w.querySelector('#m-lock').hidden = !v; }
+      w.addEventListener('click', function(ev){
+        var bn = ev.target.closest('[data-m="nat"]'); if (bn){ if (!bn.disabled){ nat = bn.dataset.v; natTouchee = true; puces(); } return; }
+        var bt = ev.target.closest('[data-m="net"]'); if (!bt) return; net = bt.dataset.v; $$('[data-m="net"]', w).forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.v === net)); });
+        if (!natTouchee) nat = net === (item.reseau === 'EP' ? 'EP' : 'EU') ? nat0 : natureOrigine({reseau: net, observation: obs.value});
+        puces();
+      });
+      obs.addEventListener('input', puces);
+      puces();
+    }});
   if (!res) return;
-  var t = nowISO();
-  await DB.put('biblio', Object.assign({}, item, res, {id: item.id || uid(), exemple: false, createdAt: item.createdAt || t, updatedAt: t}));
+  var t = nowISO(), nb = Object.assign({}, item, res, {id: item.id || uid(), exemple: false, createdAt: item.createdAt || t, updatedAt: t});
+  if (!nb.nature) delete nb.nature;
+  await DB.put('biblio', nb);
   render();
 }
+/* clé d'une anomalie type : seedBiblio et restoreZip (m204, D12 : pas de doublon des types d'origine d'une autre tablette) */
+function cleType(r, o, p){ return r + '|' + norm(o).trim() + '|' + norm(p).trim(); }
 async function seedBiblio(){
   try {
     var meta = await DB.get('meta', 'seedVersion'), ver = meta ? meta.v : 0;
@@ -5888,7 +6180,7 @@ async function seedBiblio(){
     var keep = all.filter(function(b){ return drop.indexOf(b) < 0; });
     keep.forEach(function(b){ if (!b.categorie) b.categorie = autoCat(b.reseau, b.observation); });
     if (keep.length) await DB.putMany('biblio', keep);
-    var key = function(r, o, p){ return r + '|' + norm(o).trim() + '|' + norm(p).trim(); };
+    var key = cleType;
     var have = new Set(keep.map(function(b){ return key(b.reseau, b.observation, b.preconisation); }));
     var add = SEEDS.filter(function(s){ return !have.has(key(s[0], s[1], s[2])); })
       .map(function(s){ return {id: uid(), reseau: s[0], observation: s[1], preconisation: s[2], categorie: autoCat(s[0], s[1]), usage: 0, exemple: false, source: 'modele', createdAt: t, updatedAt: t}; });
@@ -5926,14 +6218,34 @@ var ACTIONS = {
     go('#/e/' + v.etudeId + '/v/' + v.id + '/a/' + a.id);
     return a.id;
   },
+  /* m203 (D5) : « À arbitrer » pose a.arbitrer et retire a.nc (jamais sur un enregistrement relié au croquis) ; Non-conformité ou Réserve
+     écrit a.nc et retire a.arbitrer */
+  'set-nat': function(el){
+    var a = curAnom(), nv = el.dataset.v; if (!a) return;
+    /* rien ne change pour la puce allumée à l'écran qui donne la nature en vigueur, ni pour une nature déjà écrite ; une puce éteinte à
+       l'écran écrit la sienne, même si la règle la donne déjà (écran en retard sur le texte). m204 (D4) : une nature venue d'un type
+       (a.natType), touchée, est écrite et choisie : elle ne suit plus le réseau */
+    if (!natTypeValide(a.natType) && ((el.getAttribute('aria-pressed') === 'true' && natureAnom(a) === nv) || (nv === 'arbitrer' ? a.arbitrer === true : a.arbitrer !== true && a.nc === (nv === 'nc')))){ pucesNat(a); return; }
+    if (nv === 'arbitrer'){ if (a.croquis && a.croquis.cle) return; a.arbitrer = true; delete a.nc; }
+    else if (nv === 'nc' || nv === 'reserve'){ a.nc = nv === 'nc'; delete a.arbitrer; a.natChoix = true; }   /* m208 (D10) : nature choisie à partir de 13.4 */
+    else return;
+    delete a.natType;   /* m204 (D4) : nature choisie, elle ne suit plus le réseau */
+    a.updatedAt = nowISO(); saveLater('anomalies', a); touchEtude();
+    if (a.croquis && a.croquis.cle) VC_RESUMES.delete(a.visiteId);   /* m208 : ligne d'un rejet en réserve relue au prochain résumé */
+    pucesNat(a);
+    var n = $('#saved-note'); if (n) n.textContent = a.brouillon ? 'Brouillon enregistré automatiquement, à valider.' : 'Modifications enregistrées automatiquement.';
+    if (S.wide) refreshListSoon();
+  },
   'set-net': function(el){
     var a = curAnom(); if (!a) return;
     a.reseau = el.dataset.v === 'EP' ? 'EP' : 'EU'; a.updatedAt = nowISO();
+    natSuitReseau(a);   /* m204 (D4) : la nature venue d'un type suit le réseau */
+    if (a.croquis && a.croquis.cle) VC_RESUMES.delete(a.visiteId);   /* m208 : nature changée, résumé du croquis recalculé */
     var vv = curVisit(), cr = vv && vv.constat ? rowById(vv.constat, a.installation) : null;
     if (a.installation && a.installation !== 'aucune' && (!cr || cr.groupe !== a.reseau)) a.installation = '';
     saveLater('anomalies', a); touchEtude();
     var sel = $('[data-af="installation"]'); if (sel){ flushSaves(); render(); return; }
-    $$('[data-act="set-net"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === a.reseau)); });
+    $$('[data-act="set-net"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === a.reseau)); }); pucesNat(a);
   },
   'pick-type': function(){ return pickType(); },
   'photo-cam': function(){ PHOTO_CIBLE = null; flushSaves(); $('#in-camera').click(); },
@@ -5967,7 +6279,7 @@ var ACTIONS = {
     await flushSaves(); VC_RESUMES.delete(v.id); touchEtude(); toast('Anomalie supprimée');
     go('#/e/' + v.etudeId + '/v/' + v.id);
   },
-  'dl-fiche': function(el){ return downloadFichePdf(el.dataset.vid); },
+  'dl-fiche': function(el, ev){ return sortieGardee('fiche:' + el.dataset.vid, function(){ return downloadFichePdf(el.dataset.vid); }, ev); },
   'ct-rencontre': function(el){ var v = curVisit(); if (!v) return; setContact(v, 'rencontre', ctc(v, 'rencontre') === el.dataset.v ? '' : el.dataset.v); render(); },
   'ct-reset': function(el){ var v = curVisit(); if (!v) return; setContact(v, el.dataset.k, undefined); render(); },
   'ct-keep': function(el){ var v = curVisit(); if (!v) return; v.contactBase = v.contactBase || {}; v.contactBase[el.dataset.k] = ctcImp(v, el.dataset.k); v.updatedAt = nowISO(); saveLater('visites', v); touchEtude(); render(); },
@@ -5980,7 +6292,33 @@ var ACTIONS = {
   'date-today': function(){ var v = curVisit(); if (!v) return; v.dateVisite = todayStr(); v.updatedAt = nowISO(); saveLater('visites', v); touchEtude(); var inp = $('[data-vf="dateVisite"]'); if (inp) inp.value = v.dateVisite; var df = $('#date-fr'); if (df){ df.textContent = fmtDateLong(v.dateVisite); df.className = ''; } refreshIssuesUI(); },
   'biblio-new': function(el){ return biblioForm({reseau: el.dataset.net}); },
   'biblio-edit': async function(el){ var it = await DB.get('biblio', el.dataset.id); if (it) return biblioForm(it); },
-  'biblio-del': async function(el){ var it = await DB.get('biblio', el.dataset.id); if (!it) return; if (await confirmModal('Supprimer cette anomalie type ?', it.observation, 'Supprimer', true)){ await DB.del('biblio', it.id); render(); } }
+  'biblio-del': async function(el){ var it = await DB.get('biblio', el.dataset.id); if (!it) return; if (await confirmModal('Supprimer cette anomalie type ?', it.observation, 'Supprimer', true)){ await DB.del('biblio', it.id); render(); } },
+  /* m204 (D11) : nature d'un type réglée dans les Réglages (écrite seulement si elle diffère de l'origine ; type verrouillé : rien), ligne
+     remplacée sur place ; « Revenir au barème d'origine » retire toutes les natures réglées, après confirmation */
+  'nat-type': async function(el){
+    var b = await DB.get('biblio', el.dataset.id), nv = el.dataset.v; if (!b || !natureValide(nv) || verrouType(b) || natureType(b) === nv) return;
+    if (nv === natureOrigine(b)) delete b.nature; else b.nature = nv;
+    b.updatedAt = nowISO(); await DB.put('biblio', b);
+    var row = el.closest('[data-nat-id]'); if (row) row.outerHTML = natLigneHtml(b);
+  },
+  /* m206 (D11) : nature d'une ligne de la liste rapide ou d'une règle du croquis (écart seul gardé ; règle imposée : rien ; m208 : la
+     réserve d'une règle de rejet est offerte), ligne remplacée sur place ; les croquis déjà commencés gardent leur barème */
+  'bar-nat': async function(el){
+    var B = window.VCroquis && window.VCroquis.BAREME, q = el.dataset.q, nv = el.dataset.v; if (!B || (q !== 'regles' && q !== 'manu') || !natureValide(nv)) return;
+    var l = B[q].filter(function(x){ return x.cle === el.dataset.k; })[0]; if (!l || l.verrou) return;
+    var bar = await barLire(); if (barValeur(bar, q, l) === nv) return;
+    if (nv === l.origine) delete bar[q][l.cle]; else bar[q][l.cle] = nv;
+    await barEcrire(bar);
+    var row = el.closest('[data-bar]'); if (row) row.outerHTML = barLigneHtml(q, l, bar);
+  },
+  'nat-origine': async function(){
+    if (!(await confirmModal('Revenir au barème d\'origine ?', 'Les anomalies types, la liste rapide et les règles du croquis reprennent leur nature d\'origine. Les anomalies déjà saisies et les croquis déjà commencés ne changent pas.', 'Revenir'))) return;
+    try { await DB.del('meta', 'anomBareme'); } catch(e){ reportError(e, 'Barème du croquis'); }   /* m206 (D11) */
+    var L = (await DB.all('biblio')).filter(function(b){ return 'nature' in b; }), t = nowISO();
+    L.forEach(function(b){ delete b.nature; b.updatedAt = t; });
+    if (L.length) await DB.putMany('biblio', L);
+    toast('Barème d\'origine rétabli'); render();
+  }
 };
 Object.assign(ACTIONS, CONSTAT_ACTIONS, VC_ACTIONS);
 
@@ -6048,7 +6386,7 @@ async function init(){
   await render();
   outboxRepair().then(function(){ refreshEnvoiUI(); return processOutbox(true); }).catch(function(){});
 }
-window.__VT = {VC: VC, vcOuvrir: vcOuvrir, vcAppliquer: vcAppliquer, vcPdf: vcPdf, vcPlansPdf: vcPlansPdf, avisPlansCoupes: avisPlansCoupes, planDe: planDe, fondLire: fondLire, vcResume: vcResume, constatDepuisCroquis: constatDepuisCroquis, vcEcarts: vcEcarts, vcBoiteCle: vcBoiteCle, VC_RESUMES: VC_RESUMES, S: S, DB: DB, startImport: startImport, computeImport: computeImport, guessMap: guessMap, issuesOf: issuesOf, createEtude: createEtude, applyUpdate: applyUpdate, exportEtude: exportEtude, restoreZip: restoreZip, addPhotos: addPhotos, ACTIONS: ACTIONS, render: render, flushSaves: flushSaves, recapXlsx: recapXlsx, deleteEtudeData: deleteEtudeData, etudeCsv: etudeCsv, fichePdfBlob: fichePdfBlob, ficheFileName: ficheFileName, ficheHeader: ficheHeader, exportFichesPdf: exportFichesPdf, exportCsv: exportCsv, fmtDateLong: fmtDateLong, autoCat: autoCat, constatEval: constatEval, constatIssues: constatIssues, constatPdfBlob: constatPdfBlob, anomRow: anomRow, anomRows: anomRows, anomNC: anomNC, ctc: ctc, croqPng: croqPng, croquisAJour: croquisAJour, croquisType: croquisType, croqPlaceLabel: croqPlaceLabel, mailModal: mailModal, processOutbox: processOutbox, outboxAll: outboxAll, mailCfg: mailCfg, pdfText: pdfText, mailsDe: mailsDe, telsDe: telsDe, qualiteTxt: qualiteTxt, signataireAuto: signataireAuto, imgData: imgData, croqPlaceLabel: croqPlaceLabel, croqTextBox: croqTextBox, croqSegHitsBox: croqSegHitsBox, CROQ_GAB: CROQ_GAB, cstColonnes: cstColonnes, cstTableDeleste: cstTableDeleste, constatDeleste: constatDeleste, cstMesure: cstMesure, newPdf: newPdf, constatPourDessin: constatPourDessin, anomsOf: anomsOf, ready: null};
+window.__VT = {VC: VC, vcOuvrir: vcOuvrir, vcAppliquer: vcAppliquer, vcPdf: vcPdf, vcPlansPdf: vcPlansPdf, avisPlansCoupes: avisPlansCoupes, planDe: planDe, fondLire: fondLire, vcResume: vcResume, constatDepuisCroquis: constatDepuisCroquis, vcEcarts: vcEcarts, vcBoiteCle: vcBoiteCle, VC_RESUMES: VC_RESUMES, S: S, DB: DB, startImport: startImport, computeImport: computeImport, guessMap: guessMap, issuesOf: issuesOf, createEtude: createEtude, applyUpdate: applyUpdate, exportEtude: exportEtude, restoreZip: restoreZip, addPhotos: addPhotos, ACTIONS: ACTIONS, render: render, flushSaves: flushSaves, recapXlsx: recapXlsx, deleteEtudeData: deleteEtudeData, etudeCsv: etudeCsv, fichePdfBlob: fichePdfBlob, ficheFileName: ficheFileName, ficheHeader: ficheHeader, exportFichesPdf: exportFichesPdf, exportCsv: exportCsv, fmtDateLong: fmtDateLong, autoCat: autoCat, constatEval: constatEval, constatIssues: constatIssues, constatPdfBlob: constatPdfBlob, anomRow: anomRow, anomRows: anomRows, anomNC: anomNC, natureAnom: natureAnom, natureType: natureType, ctc: ctc, croqPng: croqPng, croquisAJour: croquisAJour, croquisType: croquisType, croqPlaceLabel: croqPlaceLabel, mailModal: mailModal, processOutbox: processOutbox, outboxAll: outboxAll, mailCfg: mailCfg, pdfText: pdfText, mailsDe: mailsDe, telsDe: telsDe, qualiteTxt: qualiteTxt, signataireAuto: signataireAuto, imgData: imgData, croqPlaceLabel: croqPlaceLabel, croqTextBox: croqTextBox, croqSegHitsBox: croqSegHitsBox, CROQ_GAB: CROQ_GAB, cstColonnes: cstColonnes, cstTableDeleste: cstTableDeleste, constatDeleste: constatDeleste, cstMesure: cstMesure, newPdf: newPdf, constatPourDessin: constatPourDessin, anomsOf: anomsOf, ready: null};
 window.__VT.ready = init();
 })();
 </script>

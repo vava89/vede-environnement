@@ -86,7 +86,45 @@
 //      237,6 px de haut), puis un toucher sur le bouton Ajuster : marge d'Ajuster ramenée à la moitié de la partie dans le sens où elle a
 //      moins de 320 px, centre du dessin au centre de la partie (à 1e-6 px), sa boîte (marge de 4 m comprise) en occupe au moins la
 //      moitié, les deux regards dedans, à 40 px au moins de ses bords, sans message.
-// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n23 passent avant n10).
+// n24 à n27 (m209) : repli sur l'adresse du dossier quand la parcelle manque (C.ouvrirCroquis avec o.repli : rien défait) ;
+// n24 : sans référence, « 12 rue Fictive », première ouverture : vue de la parcelle AB 106 (vueRepere calculé dans la page), marque du
+//      12 dans le canevas, message exact « Plan centré sur le 12 rue Fictive » (4 s), cercle orange, « Chercher » vide ; Ajuster : tout
+//      le plan, sans message, puis de nouveau l'adresse ;
+// n25 : « AB 999 », « AB 998, AB 999 », « x » : vue de la 106, message de l'adresse suivi de ce qui manque (6 s), « Chercher » vide,
+//      ligne « Dossier » et puce ; « AB 101 » : la parcelle l'emporte (témoin) ;
+// n26 : « 99 rue Fictive », sans référence : vue d'ajusterVue, « 99 rue Fictive introuvable sur ce plan : Fond > Chercher sur le plan »,
+//      « Chercher » vaut « 99 » ; « 12 allée des Essais », « 12 avenue Inconnue », « 12 » : doute, barre « Où est le … ? » à une pastille
+//      « 1 · près de RUE FICTIVE », qui cadre la 106 ; « Machin 2 - 12 rue Fictive » (lecture douteuse, reprise du 18 déc.) : doute,
+//      pastilles « n° 2 » et « n° 12 » près de RUE FICTIVE, aucune choisie, celle du 12 cadre la 106 ; le même sur le fond SEUL2 (seconde
+//      reprise du 18 déc.), où seul le 2 figure : doute, une pastille « 1 · n° 2 » ; cinq « 12 » sans voie : barre
+//      de renvoi, « Chercher » prérempli « 12 » ; fond sans n° de voirie (DOUTE) : ni repli, ni ligne « Dossier », ni puce (témoin) ;
+// n27 : « Sans fond », sans référence, la démonstration chargée par le panneau Fond : « Fond chargé : … textes. Plan centré sur le 12
+//      rue Fictive », la 106 cadrée sur la partie libre ; ligne « Dossier : 12 rue Fictive », puce « Aller au dossier » qui y revient.
+// n28 : dossier sans référence ouvert par C.ouvrirCroquis sans o.repli (tests d'avant) : aucun dessin du canevas dans les 4 s qui
+//      suivent, la minuterie du cercle du repli (3 s) annulée (elle redessinait le plan après coup : equipements c8 comptait deux
+//      dessins dans sa fenêtre de 300 ms).
+// m209, tests d'avant : C.ouvrirCroquis défait le repli (sauf o.repli) ; n4, n8 bis, n12 et n15 (« AB 999 ») prennent l'adresse
+// « 99 rue Fictive », n5 et n11 sans référence « rue Fictive » (o.repli), n11 « voir plan » le fond DOUTE ; attendus inchangés.
+// n29 (m213) : 1280 × 800 et 820 × 1180, panneau Fond ouvert (à droite ; en bas), parcelle cadrée par « Aller au dossier », puis
+//      « + + + » ou « + + − − − » : le point visé reste au centre de la partie libre, échelle × 1,5 ou ÷ 1,5 ; la molette garde le
+//      point sous le pointeur ; panneau refermé, « + » puis « − » gardent le centre du canevas (===), comme avant.
+// n30 (m213) : mêmes tailles, « Voir » de Contrôles sur un WC sans méthode : le WC au centre de la partie libre, 40 px/m ; un regard
+//      amené sous la fiche et choisi : rendreVisible le ramène à 70 px du bord de la fiche, l'autre coordonnée gardée.
+// n31 (m213) : 667 × 350, panneau en bas, moins de 160 px au-dessus (pas de partie libre) : « + » garde le centre du canevas ;
+//      « Voir » met le WC au milieu du canevas en largeur, à 70 px au-dessus de la fiche, comme avant.
+// n32 (reprise de m213, D5 ; dans la suite de n30) : le regard choisi, à 70 px du bord de sa fiche : « + » le garde à 70 px du bord
+//      (rendreVisible après le zoom), l'autre coordonnée écartée du centre × 1,5 ; « − » : rien ne glisse ; ramené sous la fiche, « + »
+//      garde le centre de la partie libre sans aller le chercher.
+// n33 (m214) : mêmes tailles, panneau ouvert, le plan tourne autour du centre de la partie libre : fiche du WC ouverte (« Voir »), « ↺ » :
+//      le WC reste au centre (à 1e-3 px) ; le regard choisi à 70 px du bord de sa fiche, que « ↺ » pousserait sous elle : ramené à 70 px
+//      du bord (D5 de m213), l'autre coordonnée tournée ; ramené sous la fiche, « Nord » ne va pas le chercher ; Réglages ouverts, « ↻ »
+//      puis « Nord en haut » : le point au centre y reste ; « ↺ » puis Annuler : la vue d'avant, Rétablir : celle d'après ; panneau
+//      fermé, « ↻ » puis Annuler : centre du canevas gardé, exactement (===), comme avant.
+// n34 (reprise de m214) : mêmes tailles, fiche du regard ouverte ; Annuler la ferme, le pas suivant rend tout de même la vue exacte de
+//      son pas (vue gardée dans l'historique) : « ↺ », Annuler, Rétablir ; « ↺ » deux fois, Annuler deux fois ; le regard poussé sous sa
+//      fiche par « ↺ » (glissé de D5), Annuler : la vue d'avant ; la vue déplacée après « ↺ », Annuler tourne autour du centre de la
+//      partie libre.
+// n10 : aucune erreur dans la console, toutes sections comprises (n11 à n34 passent avant n10).
 // Sur a3b9c90 (avant m182) : 6/27 (seules les gardes passent : l'« aucune erreur » de n1, n3, le champ vide de n4, n5, l'« aucun
 // message » de n6 et n10) ; après m182 : 27/27.
 // Sur 52dfdf1 (avant m183) : 32/52 ; échouent n11 (4 sur 4), n12 (5 sur 5), n13 (3 sur 5 : Ajuster de nouveau ; le geste depuis le
@@ -102,6 +140,27 @@
 // 12 : passent les deux contrôles panneau refermé), n21 (4 sur 4), n23 (2 sur 4 : passent les deux contrôles panneau fermé) ; n22 passe
 // (il échoue sur une version qui ne regarde que le panneau affiché, sans S.panneau) ; avant la correction de C1 (marge de 160 px gardée
 // dans la partie libre) : 97/99, échouent les deux contrôles de n23 panneau ouvert (le dessin réduit à un point) ; après : 99/99.
+// Sur c08d4a0 (avant m209) : 101/114 ; échouent n24 (3 sur 3), n25 (3 sur 4 : passe « AB 101 »), n26 (5 sur 6 : passe le fond sans
+// n° de voirie) et n27 (2 sur 2) ; les tests d'avant, adaptés, passent ; après : 114/114. Reprise du 18 déc. (complément avant
+// l'adresse, lecture douteuse) : sur c08d4a0, 101/115 (14 contrôles de n24 à n27) ; avant la reprise, le cas « Machin 2 - 12 » de n26
+// échoue (trouvé sur le 2, sans barre ; essai par --app sur une copie partielle, où n1 et n10 relèvent aussi des 404) ; après : 115/115.
+// Seconde reprise du 18 déc. : sur c08d4a0, 101/116 (15 contrôles de n24 à n27) ; avant elle (copie complète), 115/116, seul le cas
+// SEUL2 de n26 échoue (pastille « 1 », sans « n° 2 ») ; après : 116/116.
+// Batterie de la relecture de la seconde reprise : equipements c8 échoue (deux dessins dans sa fenêtre de 300 ms : la minuterie du
+// cercle du repli, laissée par sansRepli) ; n28 ajouté : avant sa correction (copie complète), 116/117, seul n28 échoue (un dessin à
+// 2,6 s) ; après : 117/117 (sur c08d4a0, la même sonde ne relève aucun dessin).
+// Sur 0973d5a (avant m213) : 125/129 ; échouent n29 (2 sur 6 : les deux suites de « + » et « − » panneau ouvert ; la cible sort du
+// plan au 3e « + » en 1280 × 800, au 2e en 820 × 1180) et n30 (2 sur 4 : « Voir », le WC au centre du canevas) ; passent la molette,
+// le panneau refermé, rendreVisible et n31 ; après : 129/129.
+// Reprise de m213 (n32) : sur le premier jet, 133/135 ; échoue le « + » de n32 aux deux tailles (le regard choisi passe sous sa fiche :
+// x = 982,5 > 870 en 1280 × 800, y = 695 > 640 en 820 × 1180) ; après : 135/135.
+// Sur 9106af4 (avant m214) : 139/147 ; échouent quatre contrôles de n33 à chaque taille (« ↺ » fiche ouverte, le regard choisi,
+// « Nord », Réglages : le point au centre de la partie libre s'écarte de 53,5 px en 1280 × 800, de 70,5 px en 820 × 1180) ; passent
+// « ↺ » puis Annuler et le panneau fermé. n33 seul : 11/13 sans la retouche de restaurer (« ↺ » puis Annuler, aux deux tailles), 11/13
+// sans le glissé de D5 (le regard passe sous sa fiche : x = 880,7 > 870, y = 657 > 640) ; après : 147/147.
+// Reprise de m214 (n34) : n34 seul, sur le premier jet, 3/9 ; échouent à chaque taille « ↺ », Annuler, Rétablir et « ↺ » deux fois,
+// Annuler deux fois (53,5 px d'écart en 1280 × 800, 70,5 px en 820 × 1180), le glissé de D5 puis Annuler (80,7 px, 87 px) ; sur
+// 9106af4, 7/9 (la vue déplacée, aux deux tailles) ; après : 155/155.
 // Ni capture ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/cadrage.js [-v] [--app=<dossier>]
 'use strict';
@@ -315,7 +374,8 @@ async function constatAutre(){
 async function absente(){
   const A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'}); await journal(p);
+    /* m209 : adresse absente du plan (« 99 rue Fictive ») : le repli ne trouve rien, la parcelle parle comme avant */
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'}); await journal(p);
     await C.ouvrirCroquis(p);
     const e = await etat(p, null), m = await msgs(p);
     R.ok(memeVue(e.vue, e.base) && m.length === 1 && m[0].msg === 'Parcelle AB 999 introuvable sur ce plan : Fond > Chercher sur le plan',
@@ -333,8 +393,9 @@ async function absente(){
 async function sansReference(){
   const A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p); await journal(p);
-    await C.ouvrirCroquis(p); await C.pause(p, 600);
+    /* m209 : adresse sans numéro : pas de repli, sans rien défaire (o.repli) */
+    await C.etudeEtDossier(p, {adresse: 'rue Fictive'}); await journal(p);
+    await C.ouvrirCroquis(p, {repli: true}); await C.pause(p, 600);
     const e = await etat(p, null), m = await msgs(p);
     R.ok(memeVue(e.vue, e.base) && !m.length && !e.repere && !e.ouEst, 'n5 : dossier sans référence : vue d\'ajusterVue, aucun message (' + J({vue: e.vue, base: e.base, msgs: m.map(x => x.msg)}) + ')');
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
@@ -427,7 +488,7 @@ async function fondCharge(){
 async function fondChargeIntrouvable(){
   const A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'});
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'});
     await C.ouvrirCroquis(p, {fond: false}); await journal(p);
     await clic(p, '.vc [data-p="calques"]', 400);
     await chargerParPanneau(p, await demoDxf(p));
@@ -482,6 +543,11 @@ const refDossier = (p, rc) => p.evaluate(async rc => {
   const T = window.__VT, v = T.S.visites.find(x => x.id === T.S.route.vid);
   v.refCad = rc; v.updatedAt = new Date().toISOString(); await T.DB.put('visites', v); await T.flushSaves();
 }, rc);
+/* m209 : adresse du dossier changée de même (lue par l'hôte à chaque ouverture du croquis) */
+const adresseDossier = (p, a) => p.evaluate(async a => {
+  const T = window.__VT, v = T.S.visites.find(x => x.id === T.S.route.vid);
+  v.adresse = a; v.updatedAt = new Date().toISOString(); await T.DB.put('visites', v); await T.flushSaves();
+}, a);
 /* panneau Fond : lignes « Dossier » et « Textes reconnus », puce « Aller au dossier » ; texte attendu de « Textes reconnus » d'après les
    textes du fond comptés dans la page ; ordre : nom du fond, Dossier, puce, Textes reconnus, Afficher, Retirer, Chercher */
 const panneauFond = p => p.evaluate(() => {
@@ -514,13 +580,15 @@ async function panneauDossier(){
       'n11 : dossier « AB 106 » : panneau Fond, ligne « Dossier : 12 rue Fictive · AB 106 » et puce « Aller au dossier » (' + J({dossier: a.dossier, puce: a.puce}) + ')');
     R.ok(a.reconnus === a.attendu && a.gris && a.comptes.parcelles > 0 && a.comptes.numeros > 0 && a.comptes.voies > 0 && a.ordre,
       'n11 : « ' + a.attendu + ' » (comptés dans la page), en gris ; ordre : nom du fond, Dossier, puce, Textes reconnus, Afficher, Retirer, Chercher (' + J({reconnus: a.reconnus, ordre: a.ordre}) + ')');
-    await C.fermerCroquis(p); await refDossier(p, '');
-    await C.ouvrirCroquis(p); await clic(p, '.vc [data-p="calques"]', 400);
+    /* m209 : sans référence, adresse sans numéro (pas de repli), rien défait (o.repli) */
+    await C.fermerCroquis(p); await refDossier(p, ''); await adresseDossier(p, 'rue Fictive');
+    await C.ouvrirCroquis(p, {repli: true}); await clic(p, '.vc [data-p="calques"]', 400);
     const b = await panneauFond(p);
     R.ok(b.dossier === null && b.puce === null && b.reconnus === b.attendu && b.ordre,
       'n11 : dossier sans référence : ni ligne « Dossier » ni puce ; « Textes reconnus » gardé (' + J({dossier: b.dossier, puce: b.puce, reconnus: b.reconnus}) + ')');
-    await C.fermerCroquis(p); await refDossier(p, 'voir plan');
-    await C.ouvrirCroquis(p); await clic(p, '.vc [data-p="calques"]', 400);
+    /* m209 : « 12 rue Fictive » sur un fond sans n° de voirie (DOUTE) : pas de repli possible, donc pas de puce */
+    await C.fermerCroquis(p); await refDossier(p, 'voir plan'); await adresseDossier(p, '12 rue Fictive');
+    await ouvrirSur(p, DOUTE); await clic(p, '.vc [data-p="calques"]', 400);
     const c = await panneauFond(p);
     R.ok(c.dossier === 'Dossier : 12 rue Fictive · voir plan (référence non reconnue)' && c.puce === null && c.reconnus === c.attendu && c.ordre,
       'n11 : « voir plan » : « Dossier : 12 rue Fictive · voir plan (référence non reconnue) », sans puce (' + J({dossier: c.dossier, puce: c.puce}) + ')');
@@ -550,7 +618,7 @@ async function allerAuDossier(){
   } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
   A = await C.ouvrir(); p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'}); await journal(p);
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'}); await journal(p);
     await C.ouvrirCroquis(p);
     const v = await C.vue(p);
     await C.injecter(p, {el: [C.P('r1', 'regard', v.cx + 150, v.cy)]});
@@ -670,7 +738,7 @@ async function chercherReference(){
 async function rechargerFond(){
   let A = await C.ouvrir(), p = A.p;
   try {
-    await C.etudeEtDossier(p, {refCad: 'AB 999'}); await journal(p);
+    await C.etudeEtDossier(p, {refCad: 'AB 999', adresse: '99 rue Fictive'}); await journal(p);
     await C.ouvrirCroquis(p);
     const v = await C.vue(p);
     await C.injecter(p, {el: [C.P('r1', 'regard', v.cx, v.cy)]});
@@ -1137,9 +1205,443 @@ async function zonePetite(){
   }
 }
 
+/* ---------- n24 à n27 (m209) : repli sur l'adresse du dossier quand la parcelle manque ; ouvrirCroquis avec o.repli (rien défait) ---------- */
+/* cinq « 12 » (n° de voirie), chacun dans sa parcelle, aucune voie */
+const CINQ12 = dxf([[0, 0], [200, 0], [400, 0], [0, 200], [200, 200]].map(([x, y]) => parc(x, y, x + 20, y + 30) + texte('NUMVOIE', '12', x + 8, y + 15, 2)));
+/* un seul n° de voirie, le 2, dans sa parcelle, aucune voie (lecture douteuse « 2 - 12 » : seul le 2 est sur le plan) */
+const SEUL2 = dxf([parc(0, 0, 20, 30) + texte('NUMVOIE', '2', 8, 15, 2)]);
+/* repérage du dossier calculé dans la page (VCroquis.repererDossier sur la cible et l'adresse du croquis) : ses marques à l'écran ;
+   avant m209, sans repererDossier, aucune */
+const marquesAdr = p => p.evaluate(() => {
+  const S = window.__vcEd.etat, VC = window.VCroquis; if (!VC.repererDossier) return {etat: 'absent', source: '', ecran: []};
+  const r = VC.repererDossier(S.fond, S.cible, S.doc.adresse, VC.decalageFond(S.fond, S.doc) || {x: 0, y: 0});
+  return {etat: r.etat, source: r.source || '', ecran: (r.marques || []).map(m => S.vue.ecran(m.x, m.y))};
+});
+/* n24 (T1, T12) : sans référence, « 12 rue Fictive » ; puis Ajuster */
+async function repliAdresse(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await journal(p);
+    await C.ouvrirCroquis(p, {repli: true});
+    const e = await etat(p, 'AB 106'), a = await marquesAdr(p), m = (await msgs(p)).map(x => x.msg), q = a.ecran[0];
+    R.ok(!!e.rep && e.rep.etat === 'trouve' && e.rep.source === 'adresse' && e.rep.ms === 4000 && memeVue(e.vue, e.attendue) && dansCanevas(q, e) && J(m) === J(['Plan centré sur le 12 rue Fictive']),
+      'n24 : dossier sans référence (« 12 rue Fictive »), première ouverture : plan centré sur l\'adresse, vue de la parcelle AB 106 (vueRepere calculé dans la page), '
+      + 'marque du 12 dans le canevas, message exact « Plan centré sur le 12 rue Fictive » (4 s) (' + J({rep: e.rep, vue: e.vue, attendue: e.attendue || e.err, q, msgs: m}) + ')');
+    const o1 = q ? await orange(p, q) : 0, ci = await p.evaluate(() => window.__vcEd.etat.chercheInit);
+    await clic(p, '.vc [data-p="calques"]', 400); const ch = await champ(p); await clic(p, '.vc [data-p="calques"]', 300);
+    R.ok(e.repere && o1 >= 6 && ci === null && ch.val === '', 'n24 : cercle orange autour du 12 (' + o1 + ' points sur 8), « Chercher sur le plan » vide (' + J({chercheInit: ci, champ: ch.val}) + ')');
+    /* T12 : Ajuster d'un croquis vide cadré sur l'adresse : tout le plan, sans message ; de nouveau : l'adresse */
+    const ajuste = async () => { await viderMsgs(p); await clic(p, '.vc [data-a="ajuster"]', 400); return {e: await etat(p, 'AB 106'), m: (await msgs(p)).map(x => x.msg)}; };
+    const t1 = await ajuste(), t2 = await ajuste();
+    R.ok(memeVue(t1.e.vue, t1.e.base) && !t1.m.length && memeVue(t2.e.vue, t2.e.attendue) && t2.e.repere && J(t2.m) === J(['Plan centré sur le 12 rue Fictive']),
+      'n24 : Ajuster : tout le plan, sans message ; de nouveau : l\'adresse (vue de la parcelle AB 106, cercle, message exact) ('
+      + J({t1: {vue: t1.e.vue, base: t1.e.base, msgs: t1.m}, t2: {vue: t2.e.vue, attendue: t2.e.attendue, repere: t2.e.repere, msgs: t2.m}}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n25 (T2 à T4) : parcelle introuvable ou référence illisible : l'adresse, suivie de ce qui manque ; parcelle trouvée : elle l'emporte */
+async function repliParcelleManquante(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await journal(p);
+    const cas = [
+      {ref: 'AB 999', vise: 'AB 106', src: 'adresse', ms: 6000, msg: 'Plan centré sur le 12 rue Fictive ; parcelle AB 999 introuvable sur ce plan', dossier: 'Dossier : 12 rue Fictive · AB 999'},
+      {ref: 'AB 998, AB 999', vise: 'AB 106', src: 'adresse', ms: 6000, msg: 'Plan centré sur le 12 rue Fictive ; parcelles AB 998 et AB 999 introuvables sur ce plan', dossier: 'Dossier : 12 rue Fictive · AB 998 et AB 999'},
+      {ref: 'x', vise: 'AB 106', src: 'adresse', ms: 6000, msg: 'Plan centré sur le 12 rue Fictive ; référence cadastrale « x » non reconnue', dossier: 'Dossier : 12 rue Fictive · x (référence non reconnue)'},
+      {ref: 'AB 101', vise: 'AB 101', src: 'parcelle', ms: 4000, msg: 'Plan centré sur la parcelle AB 101', dossier: 'Dossier : 12 rue Fictive · AB 101'}];
+    for (const k of cas){
+      await refDossier(p, k.ref); await viderMsgs(p);
+      await C.ouvrirCroquis(p, {repli: true});
+      const e = await etat(p, k.vise), m = (await msgs(p)).map(x => x.msg);
+      await clic(p, '.vc [data-p="calques"]', 400); const ch = await champ(p), f = await panneauFond(p);
+      R.ok(!!e.rep && e.rep.etat === 'trouve' && (e.rep.source || 'parcelle') === k.src && e.rep.ms === k.ms && memeVue(e.vue, e.attendue) && J(m) === J([k.msg]) && ch.val === '' && f.dossier === k.dossier && f.puce === 'Aller au dossier',
+        'n25 : « ' + k.ref + ' » : vue de la parcelle ' + k.vise + ', message exact « ' + k.msg + ' » (' + k.ms / 1000 + ' s), « Chercher » vide ; panneau Fond : « ' + k.dossier + ' » et la puce ('
+        + J({rep: e.rep, vue: e.vue, attendue: e.attendue || e.err, msgs: m, champ: ch.val, dossier: f.dossier, puce: f.puce}) + ')');
+      await C.fermerCroquis(p);
+    }
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n26 (T5, T8, T9, T11) : adresse introuvable, douteuse, à plus de 4 endroits ; fond sans n° de voirie */
+async function repliIntrouvableOuDouteux(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p, {adresse: '99 rue Fictive'}); await journal(p);
+    await C.ouvrirCroquis(p, {repli: true});
+    const e = await etat(p, null), m = (await msgs(p)).map(x => x.msg);
+    await clic(p, '.vc [data-p="calques"]', 400); const ch1 = await champ(p); await frappe(p, '99'); const ch2 = await champ(p);
+    R.ok(!!e.rep && e.rep.etat === 'rien' && e.rep.source === 'adresse' && e.rep.ms === 6000 && memeVue(e.vue, e.base) && J(m) === J(['99 rue Fictive introuvable sur ce plan : Fond > Chercher sur le plan'])
+      && ch1.val === '99' && ch1.html === ch2.html && !!ch2.html,
+      'n26 : « 99 rue Fictive », sans référence : vue d\'ajusterVue, message exact (6 s) ; « Chercher sur le plan » vaut « 99 », sa liste est celle d\'une frappe ('
+      + J({rep: e.rep, vue: e.vue, base: e.base, msgs: m, ch1, ch2}) + ')');
+    await C.fermerCroquis(p);
+    for (const adr of ['12 allée des Essais', '12 avenue Inconnue', '12']){
+      await adresseDossier(p, adr); await viderMsgs(p);
+      await C.ouvrirCroquis(p, {repli: true});
+      const e1 = await etat(p, 'AB 106'), b = await barre(p), m1 = (await msgs(p)).map(x => x.msg);
+      await clic(p, '.vc .vc-aide [data-a="ouEst"][data-i="0"]', 400);
+      const e2 = await etat(p, 'AB 106'), b2 = await barre(p);
+      R.ok(!!e1.rep && e1.rep.etat === 'doute' && e1.rep.source === 'adresse' && memeVue(e1.vue, e1.base) && !m1.length && b.visible && b.titre === 'Où est le ' + adr + ' ?'
+        && J(b.pastilles) === J([{t: '1 · près de RUE FICTIVE', pressed: 'false'}]) && b.tout === 'Tout le plan' && b.fermer === 'Fermer'
+        && memeVue(e2.vue, e2.attendue) && b2.pastilles.length === 1 && b2.pastilles[0].pressed === 'true',
+        'n26 : « ' + adr + ' » : doute, vue d\'ajusterVue, aucun message, barre « Où est le ' + adr + ' ? » (une pastille « 1 · près de RUE FICTIVE », « Tout le plan », « Fermer ») ; '
+        + 'la pastille touchée : vue de la parcelle AB 106 (' + J({rep: e1.rep, vue: e1.vue, base: e1.base, msgs: m1, barre: b, apres: {vue: e2.vue, attendue: e2.attendue, pastilles: b2.pastilles}}) + ')');
+      await C.fermerCroquis(p);
+    }
+    /* lecture douteuse (reprise du 18 déc.) : « Machin 2 - 12 », un complément inconnu ; le 2 et le 12, deux pastilles, aucune choisie */
+    await adresseDossier(p, 'Machin 2 - 12 rue Fictive'); await viderMsgs(p);
+    await C.ouvrirCroquis(p, {repli: true});
+    const e6 = await etat(p, null), b6 = await barre(p), m6 = (await msgs(p)).map(x => x.msg);
+    const i12 = b6.pastilles.findIndex(x => / · n° 12 · /.test(x.t)), libs6 = b6.pastilles.map(x => x.t.replace(/^\d+ · /, '')).sort();
+    if (i12 >= 0) await clic(p, '.vc .vc-aide [data-a="ouEst"][data-i="' + i12 + '"]', 400);
+    const e7 = await etat(p, 'AB 106'), b7 = await barre(p);
+    R.ok(!!e6.rep && e6.rep.etat === 'doute' && e6.rep.source === 'adresse' && memeVue(e6.vue, e6.base) && !m6.length && b6.visible && b6.titre === 'Où est le 2 - 12 rue Fictive ?'
+      && J(libs6) === J(['n° 12 · près de RUE FICTIVE', 'n° 2 · près de RUE FICTIVE']) && J(b6.pastilles.map(x => x.t.split(' · ')[0])) === J(['1', '2'])
+      && b6.pastilles.every(x => x.pressed === 'false') && i12 >= 0 && memeVue(e7.vue, e7.attendue) && !!b7.pastilles[i12] && b7.pastilles[i12].pressed === 'true',
+      'n26 : « Machin 2 - 12 rue Fictive » (lecture douteuse) : doute, vue d\'ajusterVue, aucun message, barre « Où est le 2 - 12 rue Fictive ? », pastilles 1 et 2, '
+      + '« n° 2 » et « n° 12 » près de RUE FICTIVE, aucune choisie ; celle du 12 touchée : vue de la parcelle AB 106 ('
+      + J({rep: e6.rep, vue: e6.vue, base: e6.base, msgs: m6, barre: b6, apres: {vue: e7.vue, attendue: e7.attendue, pastilles: b7.pastilles}}) + ')');
+    await C.fermerCroquis(p);
+    /* lecture douteuse, un seul de ses n° sur le plan (seconde reprise du 18 déc.) : la pastille dit lequel, « 1 · n° 2 » */
+    await adresseDossier(p, 'Machin 2 - 12 rue Fictive'); await viderMsgs(p);
+    await ouvrirSur(p, SEUL2);
+    const e8 = await etat(p, null), b8 = await barre(p);
+    R.ok(!!e8.rep && e8.rep.etat === 'doute' && e8.rep.source === 'adresse' && b8.visible && b8.titre === 'Où est le 2 - 12 rue Fictive ?'
+      && J(b8.pastilles.map(x => x.t)) === J(['1 · n° 2']),
+      'n26 : « Machin 2 - 12 rue Fictive », le seul 2 sur le plan : doute, barre « Où est le 2 - 12 rue Fictive ? », une pastille « 1 · n° 2 » ('
+      + J({rep: e8.rep, barre: b8}) + ')');
+    await C.fermerCroquis(p);
+    /* cinq « 12 », aucune voie : barre de renvoi, « Chercher » prérempli « 12 » */
+    await adresseDossier(p, '12 rue Fictive'); await viderMsgs(p);
+    await ouvrirSur(p, CINQ12);
+    const e3 = await etat(p, null), b3 = await barre(p), m3 = (await msgs(p)).map(x => x.msg);
+    await clic(p, '.vc [data-p="calques"]', 400); const ch3 = await champ(p); await frappe(p, '12'); const ch4 = await champ(p);
+    R.ok(!!e3.rep && e3.rep.etat === 'doute' && e3.rep.source === 'adresse' && memeVue(e3.vue, e3.base) && !m3.length && b3.visible
+      && b3.texte === 'Le 12 rue Fictive figure à 5 endroits du plan : Fond > Chercher sur le plan' && !b3.pastilles.length && b3.fermer === 'Fermer'
+      && ch3.val === '12' && ch3.html === ch4.html && nbResultats(ch4.html) === 5,
+      'n26 : cinq « 12 », aucune voie : barre « Le 12 rue Fictive figure à 5 endroits du plan : Fond > Chercher sur le plan » et « Fermer », aucun message ; « Chercher » prérempli « 12 » (cinq résultats) ('
+      + J({rep: e3.rep, vue: e3.vue, base: e3.base, msgs: m3, barre: b3, ch3: ch3.val, n: nbResultats(ch4.html)}) + ')');
+    await C.fermerCroquis(p);
+    /* fond sans n° de voirie (DOUTE) : ni repli, ni ligne « Dossier », ni puce */
+    await viderMsgs(p);
+    await ouvrirSur(p, DOUTE);
+    const e5 = await etat(p, null), m5 = (await msgs(p)).map(x => x.msg);
+    await clic(p, '.vc [data-p="calques"]', 400); const f5 = await panneauFond(p);
+    R.ok(!!e5.rep && e5.rep.etat === 'rien' && (e5.rep.source || 'parcelle') === 'parcelle' && memeVue(e5.vue, e5.base) && !m5.length && !e5.ouEst && f5.dossier === null && f5.puce === null,
+      'n26 : fond sans n° de voirie, sans référence : pas de repli (vue d\'ajusterVue, aucun message, ni barre), ni ligne « Dossier » ni puce ('
+      + J({rep: e5.rep, vue: e5.vue, base: e5.base, msgs: m5, dossier: f5.dossier, puce: f5.puce}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n27 (T13, T11) : « Sans fond », sans référence, la démonstration chargée par le panneau Fond ; puis « Aller au dossier » */
+async function repliFondCharge(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p);
+    await C.ouvrirCroquis(p, {fond: false, repli: true}); await journal(p);
+    await clic(p, '.vc [data-p="calques"]', 400);
+    await chargerParPanneau(p, await demoDxf(p));
+    const e = await etat(p, 'AB 106'), z = await vueZone(p, {ref: 'AB 106'}), der = dernier(await msgs(p)), att = await msgFond(p, '. Plan centré sur le 12 rue Fictive');
+    R.ok(der === att && !!e.rep && e.rep.etat === 'trouve' && e.rep.source === 'adresse' && !!z.zone && bienCadre(z, 'ref'),
+      'n27 : « Sans fond », sans référence, fond chargé par le panneau Fond : message « ' + att + ' », la parcelle AB 106 cadrée sur la partie du canevas que le panneau ne cache pas ('
+      + J({der, rep: e.rep, vue: z.vue, zone: z.zone, vise: z.ref, centre: z.centre}) + ')');
+    const a = await panneauFond(p);
+    await ajusterVueEd(p); const v0 = await C.vue(p); await viderMsgs(p);
+    const ok = await clic(p, '.vc [data-a="dossier"]', 400);
+    const z2 = await vueZone(p, {ref: 'AB 106'}), m2 = (await msgs(p)).map(x => x.msg), e2 = await etat(p, null);
+    R.ok(a.dossier === 'Dossier : 12 rue Fictive' && a.puce === 'Aller au dossier' && a.puceBouton && a.ordre && ok && !!z2.zone && bienCadre(z2, 'ref') && !memeVue(v0, z2.vue)
+      && e2.repere && J(m2) === J(['Plan centré sur le 12 rue Fictive']) && z2.panneau === 'calques',
+      'n27 : panneau Fond : ligne « Dossier : 12 rue Fictive » et puce « Aller au dossier » ; après Ajuster, la puce : la parcelle AB 106 cadrée sur la partie libre, cercle, message exact, '
+      + 'panneau gardé (' + J({dossier: a.dossier, puce: a.puce, ordre: a.ordre, vue: z2.vue, zone: z2.zone, vise: z2.ref, msgs: m2, panneau: z2.panneau}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+
+/* n28 (m209, garde des tests d'avant) : dossier sans référence ouvert par C.ouvrirCroquis sans o.repli (repli défait par sansRepli) :
+   plus aucun dessin du canevas ensuite, comme sur c08d4a0 où rien ne se repère ; la minuterie du cercle du repli (3 s) redessinait le
+   plan après coup, et equipements c8 comptait deux dessins dans sa fenêtre de 300 ms */
+async function repliDefait(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p);
+    await p.evaluate(() => { window.__dessinsN28 = []; window.__t0N28 = performance.now(); const f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(){ window.__dessinsN28.push(Math.round(performance.now() - window.__t0N28)); return f.apply(this, arguments); }; });
+    await C.pause(p, 4000);
+    const d = await p.evaluate(() => window.__dessinsN28.slice()), e = await p.evaluate(() => { const S = window.__vcEd.etat; return {reperage: S.reperage, repere: S.repere}; });
+    R.ok(!d.length && !e.reperage && !e.repere, 'n28 : dossier sans référence ouvert par C.ouvrirCroquis (repli défait pour les tests d\'avant m209) : aucun dessin '
+      + 'du canevas dans les 4 s qui suivent, la minuterie du cercle annulée (' + J({dessins: d.length, premiers: d.slice(0, 3), reperage: e.reperage, repere: e.repere}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* ---------- n29 à n31 (m213) : panneau ouvert, « + », « − » et « Voir » visent la partie libre (limites 1 et 5 de m185) ---------- */
+const PAYSAGE = {width: 1280, height: 800}, DEBOUT = {width: 820, height: 1180};
+const dims = vp => vp.width + ' × ' + vp.height;
+const pres = (a, b, tol) => !!a && !!b && Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
+/* objet du croquis à l'écran (pixels du canevas) ; objet amené au point (tx, ty) du canevas, échelle et rotation gardées */
+const ecranEl = (p, id) => p.evaluate(id => { const S = window.__vcEd.etat, e = S.doc.el.filter(x => x.id === id)[0]; return e ? S.vue.ecran(e.x, e.y) : null; }, id);
+const amenerEl = (p, id, tx, ty) => p.evaluate(([id, tx, ty]) => {
+  const S = window.__vcEd.etat, v = S.vue, e = S.doc.el.filter(x => x.id === id)[0], q = v.monde(tx, ty);
+  v.cx += e.x - q.x; v.cy += e.y - q.y; window.__vcEd.redessiner();
+}, [id, tx, ty]);
+/* n29 (T1, T2, D1, D3, T4) : parcelle du dossier cadrée par « Aller au dossier », panneau Fond ouvert (à droite en 1280 × 800, en bas en
+   820 × 1180) ; à chaque appui sur « + » ou « − », le point visé (centre de vueRepere) reste au centre de la partie libre (à 1e-3 px ;
+   T1 : à 1 px près), échelle × 1,5 ou ÷ 1,5. Avant m213, le centre du canevas restait en place : hors du plan au 3e « + » en paysage, au
+   2e en portrait. Molette, panneau ouvert (D3, inchangée) : le point du plan sous le pointeur reste en place. Panneau refermé : « + »
+   et « − » gardent le centre du canevas, exactement (===). */
+async function zoomZone(){
+  for (const [vp, suite] of [[PAYSAGE, ['zoomp', 'zoomp', 'zoomp']], [DEBOUT, ['zoomp', 'zoomp', 'zoomm', 'zoomm', 'zoomm']]]){
+    const A = await C.ouvrir({viewport: vp}), p = A.p, t = dims(vp);
+    try {
+      await C.etudeEtDossier(p, {refCad: 'AB 106'});
+      await C.ouvrirCroquis(p);
+      await clic(p, '.vc [data-p="calques"]', 400);
+      const ok = await clic(p, '.vc [data-a="dossier"]', 400);
+      const z0 = await vueZone(p, {ref: 'AB 106'}), q = z0.ref ? z0.ref.q : {x: NaN, y: NaN}, pas = [];
+      let s = z0.vue.s;
+      for (const a of suite){
+        await clic(p, '.vc [data-a="' + a + '"]', 300);
+        const z = await vueZone(p, {pt: q}); s = s * (a === 'zoomp' ? 1.5 : 1 / 1.5);
+        pas.push({a: a === 'zoomp' ? '+' : '−', e: z.pt ? z.pt.e : null, centre: z.centre, s: z.vue.s, att: s, zone: !!z.zone, plan: dansCanevas(z.pt && z.pt.e, z)});
+      }
+      R.ok(ok && bienCadre(z0, 'ref') && pas.length === suite.length && pas.every(x => x.zone && pres(x.e, x.centre, 1e-3) && Math.abs(x.s - x.att) <= 1e-9 * x.att),
+        'n29 : ' + t + ', panneau Fond ouvert ' + (z0.cote === 'bas' ? 'en bas' : 'à droite') + ', parcelle cadrée par « Aller au dossier », puis ' + pas.map(x => x.a).join(' ')
+        + ' : à chaque appui, le point visé reste au centre de la partie libre (à 1e-3 px), échelle × 1,5 ou ÷ 1,5 (' + J({centre: z0.centre, vue: z0.vue, pas: pas.map(x => ({a: x.a, e: x.e, s: x.s, plan: x.plan}))}) + ')');
+      /* molette, panneau ouvert : autour du pointeur, comme avant (D3) */
+      const m = {x: Math.round(z0.centre.x + 60), y: Math.round(z0.centre.y + 40)}, mp = await C.pageCv(p, m);
+      await C.surLePlan(p, mp, 'la molette');
+      const w0 = await p.evaluate(([x, y]) => window.__vcEd.etat.vue.monde(x, y), [m.x, m.y]), s0 = (await C.vue(p)).s;
+      await p.mouse.move(mp.x, mp.y); await p.mouse.wheel(0, -100); await C.pause(p, 300);
+      const e1 = await p.evaluate(([x, y]) => window.__vcEd.etat.vue.ecran(x, y), [w0.x, w0.y]), s1 = (await C.vue(p)).s;
+      R.ok(s1 > s0 && pres(e1, m, 1e-6), 'n29 : ' + t + ', molette, panneau ouvert : le point du plan sous le pointeur reste en place (à 1e-6 px), comme avant (' + J({m, e1, s0, s1}) + ')');
+      /* panneau refermé : « + » puis « − » gardent le centre du canevas, exactement (===) */
+      await clic(p, '.vc [data-p="calques"]', 400);
+      const v0 = await vueZone(p, {}); await clic(p, '.vc [data-a="zoomp"]', 300);
+      const v1 = await C.vue(p); await clic(p, '.vc [data-a="zoomm"]', 300);
+      const v2 = await C.vue(p);
+      R.ok(v0.cache && !v0.zone && v1.cx === v0.vue.cx && v1.cy === v0.vue.cy && v1.s === v0.vue.s * 1.5 && v2.cx === v0.vue.cx && v2.cy === v0.vue.cy && v2.s === v1.s * (1 / 1.5),
+        'n29 : ' + t + ', panneau refermé : « + » puis « − » gardent le centre du canevas, exactement (===), comme avant m213 (' + J({v0: v0.vue, v1, v2}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
+/* n30 (T3, D2) : WC sans méthode (« À compléter » de Contrôles), vue de 20 px/m centrée ailleurs ; « Voir » : le WC choisi, sa fiche
+   ouverte, au centre de la partie libre (à 1e-6 px), 40 px/m (avant m213 : au centre du canevas ; en portrait, glissé à 70 px au-dessus
+   de la fiche) ; puis un regard amené sous la fiche et choisi (ed.selectionner) : rendreVisible le ramène dans la partie libre, à 70 px
+   du bord de la fiche, l'autre coordonnée gardée (à 1e-6 px ; comme avant m213 dans ces deux dispositions). */
+async function voirZone(){
+  for (const vp of [PAYSAGE, DEBOUT]){
+    const A = await C.ouvrir({viewport: vp}), p = A.p, t = dims(vp);
+    try {
+      await C.etudeEtDossier(p, {});
+      await C.ouvrirCroquis(p, {fond: false});
+      await C.injecter(p, {el: [C.P('w1', 'wc', 30, 20, {meth: []}), C.P('r1', 'regard', 0, 0)]});
+      await C.regler(p, 0, 0, 20);
+      await clic(p, '.vc [data-p="controles"]', 400);
+      const ok = await clic(p, '.vc .vc-pcorps [data-a="voir"][data-id="w1"]', 400);
+      const z = await vueZone(p, {pt: {x: 30, y: 20}}), sel = await p.evaluate(() => window.__vcEd.etat.sel && window.__vcEd.etat.sel.id);
+      R.ok(ok && sel === 'w1' && z.panneau === 'fiche' && !!z.zone && auCentre(z, 'pt') && z.vue.s === 40,
+        'n30 : ' + t + ', « Voir » de Contrôles sur un WC sans méthode : le WC choisi, sa fiche ouverte, au centre de la partie libre (à 1e-6 px), 40 px/m ('
+        + J({ok, sel, panneau: z.panneau, e: z.pt && z.pt.e, centre: z.centre, zone: z.zone, vue: z.vue}) + ')');
+      /* regard amené sous la fiche (au milieu de son rectangle), puis choisi : à 70 px du bord de la fiche, dans la partie libre */
+      const r = z.rect, sous = r ? {x: r.x + r.w / 2, y: r.y + r.h / 2} : {x: NaN, y: NaN};
+      await amenerEl(p, 'r1', sous.x, sous.y);
+      const e0 = await ecranEl(p, 'r1');
+      await p.evaluate(() => window.__vcEd.selectionner('r1')); await C.pause(p, 200);
+      const z2 = await vueZone(p, {}), e1 = await ecranEl(p, 'r1');
+      const att = !z2.zone || !e0 ? null : z2.cote === 'bas' ? {x: e0.x, y: z2.zone.y + z2.zone.h - 70} : {x: z2.zone.x + z2.zone.w - 70, y: e0.y};
+      R.ok(pres(e0, sous, 1e-6) && z2.panneau === 'fiche' && pres(e1, att, 1e-6),
+        'n30 : ' + t + ', un regard sous la fiche, choisi : rendreVisible le ramène dans la partie libre, à 70 px du bord de la fiche, l\'autre coordonnée gardée (à 1e-6 px) ('
+        + J({sous: e0, e1, att, zone: z2.zone}) + ')');
+      /* n32 (D5, reprise de m213) : le regard choisi, sa fiche ouverte, à 70 px du bord de la fiche ; « + » : zoom autour du centre de la
+         partie libre (D1), puis rendreVisible : le regard reste à 70 px du bord, l'autre coordonnée écartée du centre × 1,5, échelle × 1,5
+         (avant la reprise : sous la fiche dès le 1er appui, y = 695 > 640 en 820 × 1180, x = 982,5 > 870 en 1280 × 800) ; « − » : autour
+         du centre de la partie libre, rien ne glisse ; le regard choisi ramené sous la fiche, « + » ne va pas le chercher (D1) */
+      const c = z2.centre, s2 = z2.vue.s;
+      await clic(p, '.vc [data-a="zoomp"]', 300);
+      const z3 = await vueZone(p, {}), e2 = await ecranEl(p, 'r1');
+      const att2 = !z3.zone || !e1 ? null : z3.cote === 'bas' ? {x: c.x + (e1.x - c.x) * 1.5, y: z3.zone.y + z3.zone.h - 70} : {x: z3.zone.x + z3.zone.w - 70, y: c.y + (e1.y - c.y) * 1.5};
+      R.ok(z3.panneau === 'fiche' && pres(e2, att2, 1e-6) && Math.abs(z3.vue.s - s2 * 1.5) <= 1e-9 * s2,
+        'n32 : ' + t + ', le regard choisi à 70 px du bord de sa fiche, « + » : il reste dans la partie libre, à 70 px du bord, l\'autre coordonnée écartée '
+        + 'du centre × 1,5 (à 1e-6 px), échelle × 1,5 (' + J({e1, e2, att2, zone: z3.zone, s: [s2, z3.vue.s]}) + ')');
+      await clic(p, '.vc [data-a="zoomm"]', 300);
+      const z4 = await vueZone(p, {}), e3 = await ecranEl(p, 'r1'), att3 = e2 ? {x: c.x + (e2.x - c.x) / 1.5, y: c.y + (e2.y - c.y) / 1.5} : null;
+      R.ok(z4.panneau === 'fiche' && pres(e3, att3, 1e-6) && Math.abs(z4.vue.s * 1.5 - z3.vue.s) <= 1e-9 * z3.vue.s,
+        'n32 : ' + t + ', puis « − » : autour du centre de la partie libre, le regard rapproché du centre (à 1e-6 px), rien ne glisse (' + J({e2, e3, att3, s: z4.vue.s}) + ')');
+      await amenerEl(p, 'r1', sous.x, sous.y);
+      const w = await p.evaluate(([x, y]) => window.__vcEd.etat.vue.monde(x, y), [c.x, c.y]);
+      await clic(p, '.vc [data-a="zoomp"]', 300);
+      const e4 = await ecranEl(p, 'r1'), c4 = await p.evaluate(([x, y]) => window.__vcEd.etat.vue.ecran(x, y), [w.x, w.y]), att4 = {x: c.x + (sous.x - c.x) * 1.5, y: c.y + (sous.y - c.y) * 1.5};
+      R.ok(pres(c4, c, 1e-6) && pres(e4, att4, 1e-6), 'n32 : ' + t + ', le regard choisi ramené sous sa fiche, « + » : le centre de la partie libre reste en place, '
+        + 'la vue ne va pas chercher le regard (à 1e-6 px ; D1) (' + J({c4, e4, att4}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
+/* n31 (T3, T4 : sans partie libre, comme avant) : petit écran couché (667 × 350), le panneau en bas ne laisse au-dessus de lui que 154 px
+   (moins de 160 : pas de partie libre) ; panneau Fond ouvert (par ed.ouvrirPanneau), « + » garde le centre du canevas, exactement (===) ;
+   « Voir » de Contrôles : le WC au milieu du canevas en largeur, puis la vue glisse juste assez (rendreVisible) : à 70 px au-dessus de la
+   fiche (à 1e-6 px), 40 px/m, comme avant m213. */
+async function sansZone(){
+  const vp = {width: 667, height: 350}, A = await C.ouvrir({viewport: vp}), p = A.p, t = dims(vp);
+  try {
+    await C.etudeEtDossier(p, {});
+    await C.ouvrirCroquis(p, {fond: false});
+    await C.injecter(p, {el: [C.P('w1', 'wc', 30, 20, {meth: []}), C.P('r1', 'regard', 0, 0)]});
+    await C.regler(p, 0, 0, 20);
+    await p.evaluate(() => window.__vcEd.ouvrirPanneau('calques')); await C.pause(p, 300);
+    const v0 = await vueZone(p, {}); await clic(p, '.vc [data-a="zoomp"]', 300);
+    const v1 = await C.vue(p);
+    R.ok(v0.panneau === 'calques' && v0.cote === 'bas' && !!v0.rect && v0.rect.y < 160 && v1.cx === v0.vue.cx && v1.cy === v0.vue.cy && v1.s === v0.vue.s * 1.5,
+      'n31 : ' + t + ', panneau Fond ouvert en bas, moins de 160 px au-dessus de lui (pas de partie libre) : « + » garde le centre du canevas, exactement (===) ('
+      + J({rect: v0.rect, v0: v0.vue, v1}) + ')');
+    await C.regler(p, 0, 0, 20);
+    await p.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(p, 300);
+    const ok = await clic(p, '.vc .vc-pcorps [data-a="voir"][data-id="w1"]', 400);
+    const z = await vueZone(p, {pt: {x: 30, y: 20}}), sel = await p.evaluate(() => window.__vcEd.etat.sel && window.__vcEd.etat.sel.id);
+    const att = z.rect ? {x: z.w / 2, y: z.rect.y - 70} : null;
+    R.ok(ok && sel === 'w1' && z.panneau === 'fiche' && z.cote === 'bas' && !!z.rect && z.rect.y < 160 && !!z.pt && pres(z.pt.e, att, 1e-6) && z.vue.s === 40,
+      'n31 : ' + t + ', sans partie libre, « Voir » de Contrôles : le WC au milieu du canevas en largeur, à 70 px au-dessus de la fiche (rendreVisible), 40 px/m, comme avant m213 ('
+      + J({ok, sel, panneau: z.panneau, rect: z.rect, e: z.pt && z.pt.e, att, vue: z.vue}) + ')');
+  } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+}
+/* n33 (m214) : 1280 × 800 et 820 × 1180, panneau ouvert, « ↺ », « ↻ », « Nord » et « Nord en haut » (Réglages) tournent le plan autour
+   du centre de la partie libre : le point du plan qu'on y voit y reste (à 1e-3 px), échelle gardée (avant m214 : autour du centre du
+   canevas entier, le point s'en écartait à chaque appui). Fiche ouverte (D5 de m213) : le regard choisi, dans la partie libre à 70 px du
+   bord de sa fiche, que « ↺ » pousserait sous elle, est ramené à 70 px du bord (rendreVisible), l'autre coordonnée tournée ; ramené sous
+   la fiche, « Nord » ne va pas le chercher. « ↺ » puis Annuler, Réglages ouverts : la vue d'avant (cx, cy à 1e-9 m ; rotation et
+   échelle exactes) ; Rétablir : celle d'après « ↺ ». Panneau fermé, « ↻ » puis Annuler : centre du canevas gardé, exactement (===), comme
+   avant. tourne(q, c, d) : le point q du canevas après une rotation d de la vue (sens de Vue.ecran) autour du point c du canevas. */
+const ROT = Math.PI / 12;
+const tourne = (q, c, d) => ({x: c.x + (q.x - c.x) * Math.cos(d) - (q.y - c.y) * Math.sin(d), y: c.y + (q.x - c.x) * Math.sin(d) + (q.y - c.y) * Math.cos(d)});
+const ecranPt = (p, w) => p.evaluate(w => window.__vcEd.etat.vue.ecran(w.x, w.y), w);
+const mondePt = (p, q) => p.evaluate(q => window.__vcEd.etat.vue.monde(q.x, q.y), q);
+const proche = (a, b) => !!a && !!b && Math.abs(a.cx - b.cx) <= 1e-9 && Math.abs(a.cy - b.cy) <= 1e-9 && a.s === b.s && a.rot === b.rot;
+async function tournerZone(){
+  for (const vp of [PAYSAGE, DEBOUT]){
+    const A = await C.ouvrir({viewport: vp}), p = A.p, t = dims(vp);
+    try {
+      await C.etudeEtDossier(p, {});
+      await C.ouvrirCroquis(p, {fond: false});
+      await C.injecter(p, {el: [C.P('w1', 'wc', 30, 20, {meth: []}), C.P('r1', 'regard', 0, 0)]});
+      await C.regler(p, 0, 0, 20);
+      await clic(p, '.vc [data-p="controles"]', 400);
+      const ok = await clic(p, '.vc .vc-pcorps [data-a="voir"][data-id="w1"]', 400);
+      /* fiche du WC ouverte, le WC au centre de la partie libre (« Voir », m213) ; « ↺ » : il y reste */
+      const z0 = await vueZone(p, {pt: {x: 30, y: 20}});
+      await clic(p, '.vc [data-a="rotg"]', 300);
+      const z1 = await vueZone(p, {pt: {x: 30, y: 20}}), sel = await p.evaluate(() => window.__vcEd.etat.sel && window.__vcEd.etat.sel.id);
+      R.ok(ok && sel === 'w1' && z0.panneau === 'fiche' && auCentre(z0, 'pt') && z1.panneau === 'fiche' && !!z1.zone && !!z1.pt && pres(z1.pt.e, z1.centre, 1e-3)
+        && Math.abs(z1.vue.rot - z0.vue.rot - ROT) <= 1e-12 && z1.vue.s === z0.vue.s,
+        'n33 : ' + t + ', fiche du WC ouverte, le WC au centre de la partie libre, « ↺ » : il y reste (à 1e-3 px), plan tourné de 15°, échelle gardée ('
+        + J({e0: z0.pt && z0.pt.e, e1: z1.pt && z1.pt.e, centre: z1.centre, zone: z1.zone, rot: [z0.vue.rot, z1.vue.rot], s: [z0.vue.s, z1.vue.s]}) + ')');
+      /* D5 : le regard choisi, dans la partie libre à 70 px du bord de sa fiche, décalé le long de ce bord (90 % de la demi-longueur) du
+         côté que « ↺ » tourne vers la fiche : sans D5, il passerait sous elle ; il est ramené à 70 px du bord, l'autre coordonnée tournée */
+      await p.evaluate(() => window.__vcEd.selectionner('r1')); await C.pause(p, 200);
+      const zf = await vueZone(p, {}), c = zf.centre, bas = zf.cote === 'bas', Z = zf.zone || {x: NaN, y: NaN, w: NaN, h: NaN};
+      const q0 = bas ? {x: c.x + .45 * Z.w, y: Z.y + Z.h - 70} : {x: Z.x + Z.w - 70, y: c.y - .45 * Z.h};
+      await amenerEl(p, 'r1', q0.x, q0.y);
+      const r0 = (await C.vue(p)).rot;
+      await clic(p, '.vc [data-a="rotg"]', 300);
+      const z2 = await vueZone(p, {}), e2 = await ecranEl(p, 'r1'), libre = tourne(q0, c, ROT);
+      const sousFiche = bas ? libre.y > Z.y + Z.h : libre.x > Z.x + Z.w;
+      const att2 = bas ? {x: libre.x, y: Math.min(libre.y, Z.y + Z.h - 70)} : {x: Math.min(libre.x, Z.x + Z.w - 70), y: libre.y};
+      R.ok(z2.panneau === 'fiche' && sousFiche && pres(e2, att2, 1e-3) && Math.abs(z2.vue.rot - r0 - ROT) <= 1e-12,
+        'n33 : ' + t + ', regard choisi à 70 px du bord de sa fiche, que « ↺ » pousserait sous elle (' + J(libre) + ') : ramené à 70 px du bord, l\'autre '
+        + 'coordonnée tournée (à 1e-3 px ; D5 de m213) (' + J({q0, e2, att2, zone: zf.zone}) + ')');
+      /* le regard choisi ramené sous sa fiche : « Nord » tourne autour du centre de la partie libre, la vue ne va pas le chercher */
+      const sous = zf.rect ? {x: zf.rect.x + zf.rect.w / 2, y: zf.rect.y + zf.rect.h / 2} : {x: NaN, y: NaN};
+      await amenerEl(p, 'r1', sous.x, sous.y);
+      const v3 = await C.vue(p), w3 = await mondePt(p, c);
+      await clic(p, '.vc [data-a="nord"]', 300);
+      const z3 = await vueZone(p, {}), e3 = await ecranEl(p, 'r1'), c3 = await ecranPt(p, w3), att3 = tourne(sous, c, -v3.rot);
+      R.ok(z3.panneau === 'fiche' && z3.vue.rot === 0 && z3.vue.s === v3.s && pres(c3, c, 1e-3) && pres(e3, att3, 1e-3),
+        'n33 : ' + t + ', le regard choisi ramené sous sa fiche, « Nord » : plan droit, le centre de la partie libre reste en place, la vue ne va pas '
+        + 'chercher le regard (à 1e-3 px) (' + J({c3, e3, att3, rot: [v3.rot, z3.vue.rot]}) + ')');
+      /* Réglages ouverts : « ↻ », puis « Nord en haut » du panneau : le point au centre de la partie libre y reste, à chaque fois */
+      await clic(p, '.vc [data-p="reglages"]', 400);
+      const z4 = await vueZone(p, {}), w4 = await mondePt(p, z4.centre);
+      await clic(p, '.vc [data-a="rotd"]', 300);
+      const z5 = await vueZone(p, {}), c5 = await ecranPt(p, w4), w5 = await mondePt(p, z5.centre);
+      const okN = await clic(p, '.vc .vc-pcorps [data-a="nordHaut"]', 300);
+      const z6 = await vueZone(p, {}), c6 = await ecranPt(p, w5);
+      R.ok(okN && z4.panneau === 'reglages' && !!z4.zone && z6.panneau === 'reglages' && pres(c5, z4.centre, 1e-3) && Math.abs(z5.vue.rot + ROT) <= 1e-12
+        && pres(c6, z5.centre, 1e-3) && z6.vue.rot === 0 && z6.vue.s === z4.vue.s,
+        'n33 : ' + t + ', Réglages ouverts, « ↻ » puis « Nord en haut » du panneau : le point au centre de la partie libre y reste (à 1e-3 px), plan tourné '
+        + 'de −15° puis droit, échelle gardée (' + J({centre: z4.centre, c5, c6, zone: z4.zone, rot: [z4.vue.rot, z5.vue.rot, z6.vue.rot]}) + ')');
+      /* « ↺ » puis Annuler, Réglages ouverts : la vue d'avant ; Rétablir : celle d'après « ↺ » */
+      const v7 = await C.vue(p);
+      await clic(p, '.vc [data-a="rotg"]', 300);
+      const v8 = await C.vue(p);
+      await clic(p, '.vc .vc-barre [data-a="annuler"]', 300);
+      const v9 = await C.vue(p);
+      await clic(p, '.vc .vc-barre [data-a="refaire"]', 300);
+      const v10 = await C.vue(p), pan10 = await p.evaluate(() => window.__vcEd.etat.panneau);
+      R.ok(pan10 === 'reglages' && Math.abs(v8.rot - v7.rot - ROT) <= 1e-12 && proche(v9, v7) && proche(v10, v8),
+        'n33 : ' + t + ', Réglages ouverts, « ↺ » puis Annuler : la vue d\'avant (cx, cy à 1e-9 m ; rotation et échelle exactes) ; Rétablir : celle '
+        + 'd\'après « ↺ » (' + J({v7, v8, v9, v10}) + ')');
+      /* panneau fermé : « ↻ » garde le centre du canevas, puis Annuler rend la vue d'avant, exactement (===), comme avant m214 */
+      await clic(p, '.vc [data-p="reglages"]', 400);
+      const z11 = await vueZone(p, {}), r12 = z11.vue.rot - ROT;
+      await clic(p, '.vc [data-a="rotd"]', 300);
+      const v12 = await C.vue(p);
+      await clic(p, '.vc .vc-barre [data-a="annuler"]', 300);
+      const v13 = await C.vue(p), V = z11.vue;
+      R.ok(z11.cache && !z11.zone && v12.cx === V.cx && v12.cy === V.cy && v12.s === V.s && v12.rot === (Math.abs(r12) < 1e-9 ? 0 : r12)
+        && v13.cx === V.cx && v13.cy === V.cy && v13.s === V.s && v13.rot === V.rot,
+        'n33 : ' + t + ', panneau fermé, « ↻ » : le centre du canevas gardé, puis Annuler : la vue d\'avant, exactement (===), comme avant m214 ('
+        + J({V, v12, v13}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
+/* n34 (reprise de m214) : mêmes tailles, sans fond, un regard au centre du canevas, 20 px/m, sa fiche ouverte. Chaque pas de rotation
+   garde sa vue dans l'historique : Annuler ferme la fiche, le pas suivant rend tout de même la vue exacte (cx, cy à 1e-9 m ; rotation et
+   échelle exactes). « ↺ », Annuler, Rétablir : la vue d'après « ↺ » ; « ↺ » deux fois, Annuler deux fois : la vue d'avant, et celle
+   d'après le premier « ↺ » entre les deux (premier jet : le deuxième pas tournait autour du centre du canevas). Le regard poussé sous sa
+   fiche par « ↺ » (glissé de D5 de m213), Annuler : la vue d'avant, glissé compris. La vue déplacée après « ↺ » : Annuler tourne autour
+   du centre de la partie libre (D1 de m214), le point qu'on y voit y reste (à 1e-3 px). */
+async function tournerHistorique(){
+  for (const vp of [PAYSAGE, DEBOUT]){
+    const A = await C.ouvrir({viewport: vp}), p = A.p, t = dims(vp);
+    try {
+      await C.etudeEtDossier(p, {});
+      await C.ouvrirCroquis(p, {fond: false});
+      await C.injecter(p, {el: [C.P('r1', 'regard', 0, 0)]});
+      await C.regler(p, 0, 0, 20);
+      const choisir = async () => { await p.evaluate(() => window.__vcEd.selectionner('r1')); await C.pause(p, 200); };
+      const appui = async a => { await clic(p, (a === 'annuler' || a === 'refaire' ? '.vc .vc-barre' : '.vc') + ' [data-a="' + a + '"]', 300); return C.vue(p); };
+      const panneau = () => p.evaluate(() => window.__vcEd.etat.panneau);
+      /* « ↺ », Annuler (la fiche se ferme), Rétablir */
+      await choisir();
+      const pan0 = await panneau(), v0 = await C.vue(p), v1 = await appui('rotg'), v2 = await appui('annuler'), pan2 = await panneau(), v3 = await appui('refaire');
+      R.ok(pan0 === 'fiche' && pan2 === null && Math.abs(v1.rot - v0.rot - ROT) <= 1e-12 && proche(v2, v0) && proche(v3, v1),
+        'n34 : ' + t + ', fiche du regard ouverte, « ↺ », Annuler (la fiche se ferme) : la vue d\'avant ; Rétablir : celle d\'après « ↺ » (cx, cy à 1e-9 m ; '
+        + 'rotation et échelle exactes) (' + J({pan0, pan2, v0, v1, v2, v3}) + ')');
+      /* revenu à la vue d'avant, fiche rouverte : « ↺ » deux fois, Annuler deux fois */
+      await appui('annuler'); await choisir();
+      const v4 = await C.vue(p), v5 = await appui('rotg'), v6 = await appui('rotg'), v7 = await appui('annuler'), pan7 = await panneau(), v8 = await appui('annuler');
+      R.ok(pan7 === null && Math.abs(v6.rot - v4.rot - 2 * ROT) <= 1e-12 && proche(v7, v5) && proche(v8, v4),
+        'n34 : ' + t + ', fiche ouverte, « ↺ » deux fois, Annuler (la fiche se ferme) : la vue d\'après le premier « ↺ » ; Annuler de nouveau : la vue '
+        + 'd\'avant (cx, cy à 1e-9 m ; rotation et échelle exactes) (' + J({pan7, v4, v5, v6, v7, v8}) + ')');
+      /* le regard choisi à 70 px du bord de sa fiche, que « ↺ » pousserait sous elle (comme n33) : la vue glisse (D3) ; Annuler */
+      await choisir();
+      const zf = await vueZone(p, {}), c = zf.centre, bas = zf.cote === 'bas', Z = zf.zone || {x: NaN, y: NaN, w: NaN, h: NaN};
+      const q0 = bas ? {x: c.x + .45 * Z.w, y: Z.y + Z.h - 70} : {x: Z.x + Z.w - 70, y: c.y - .45 * Z.h};
+      await amenerEl(p, 'r1', q0.x, q0.y);
+      const v9 = await C.vue(p), w9 = await mondePt(p, c), v10 = await appui('rotg'), w10 = await mondePt(p, c), v11 = await appui('annuler');
+      R.ok(zf.panneau === 'fiche' && !!zf.zone && !pres(w10, w9, 1e-3) && proche(v11, v9),
+        'n34 : ' + t + ', le regard choisi poussé sous sa fiche par « ↺ » (la vue glisse, D5 de m213 : le point au centre de la partie libre change), Annuler : '
+        + 'la vue d\'avant, glissé compris (cx, cy à 1e-9 m ; rotation et échelle exactes) (' + J({q0, w9, w10, v9, v10, v11}) + ')');
+      /* la vue déplacée après « ↺ » : Annuler tourne autour du centre de la partie libre (D1) */
+      await choisir();
+      const v12 = await C.vue(p);
+      await appui('rotg');
+      const v13 = await C.vue(p);
+      await C.regler(p, v13.cx + 3, v13.cy - 2);
+      const z14 = await vueZone(p, {}), w14 = await mondePt(p, z14.centre), v15 = await appui('annuler'), c15 = await ecranPt(p, w14);
+      R.ok(z14.panneau === 'fiche' && !!z14.zone && pres(c15, z14.centre, 1e-3) && v15.rot === v12.rot && v15.s === v12.s,
+        'n34 : ' + t + ', fiche ouverte, la vue déplacée après « ↺ », Annuler : le point au centre de la partie libre y reste (à 1e-3 px ; D1), plan '
+        + 'rendu (' + J({centre: z14.centre, c15, rot: [v12.rot, v13.rot, v15.rot]}) + ')');
+    } finally { erreursToutes.push(...A.erreurs); await A.fermer(); }
+  }
+}
 (async () => {
   for (const f of [premiereOuverture, constatAutre, absente, sansReference, doute, cinqEndroits, fondCharge, fondChargeIntrouvable, fondRemplace, constatSigne,
-    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote, zonePaysage, zonePortrait, zoneOuverture, zonePetite]){
+    panneauDossier, allerAuDossier, ajusterDossier, chercherReference, rechargerFond, retirerFond, choixDuFond, calageSurParcelle, avisDeLHote, zonePaysage, zonePortrait, zoneOuverture, zonePetite,
+    repliAdresse, repliParcelleManquante, repliIntrouvableOuDouteux, repliFondCharge, repliDefait, zoomZone, voirZone, sansZone, tournerZone,
+    tournerHistorique]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.ok(!erreursToutes.length, 'n10 : aucune erreur dans la console, toutes sections comprises (' + erreursToutes.slice(0, 3).join(' | ') + ')');

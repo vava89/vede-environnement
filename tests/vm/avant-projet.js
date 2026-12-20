@@ -48,9 +48,10 @@
 // « À supprimer : » ni « à supprimer » dans ses textes, que seule l'analyse de l'avant-projet donne à texteEtiquette : relecture de m186) ;
 // l'empreinte du plan de l'état des lieux et celle de l'avant-projet du même croquis sans « À supprimer ».
 // p8 : bulle seule sur une fosse « À supprimer » (préconisation calculée), sur un WC et sur un tuyau « À supprimer » (anomalies saisies à
-// la main). Posée d'office : centrée sur l'emplacement, R 0, sans trait, objHors faux ; déplacée (place propre de l'avant-projet ou
-// héritée de l'état des lieux) : place gardée, trait de rappel parti de l'emplacement ; état des lieux déplacé après le gel de
-// l'avant-projet : elle reste centrée. Témoin : l'empreinte des plans de l'état des lieux.
+// la main). Posée d'office : centrée sur l'emplacement, R 0, sans trait, objHors faux (m212 : sur la fosse, où passent deux tuyaux
+// gardés, à côté, avec un trait : fauteD1) ; déplacée (place propre de l'avant-projet ou héritée de l'état des lieux) : place gardée,
+// trait de rappel parti de l'emplacement ; état des lieux déplacé après le gel de l'avant-projet : elle reste à sa place. Témoin :
+// l'empreinte des plans de l'état des lieux.
 // p9 : raccord montré ou caché, posé d'office ou à la main, sur les deux plans. Sur l'avant-projet, un raccord posé d'office est caché
 // quand il ne relie plus deux tracés gardés (un tuyau gardé et un retiré, deux retirés, piquage retiré sur le collecteur, un seul tuyau
 // retiré) ; un raccord posé à la main, quand tous ses tracés sont retirés (deux retirés, un seul tuyau retiré). Témoins : deux tuyaux
@@ -61,17 +62,33 @@
 // WC « Projet » vers une boîte EP (aucune bulle : pas de ligne), seule bulle hors du cadre (pas de ligne). Témoins : bulle ordinaire,
 // cas de a11, état des lieux (« Anomalie, voir la page 2 »).
 // p12 : générateur, graines 1 à 120 (réglages d'aleatoire, avant-projet pour toutes, étiquettes posées d'office) : aucune marque d'un
-// élément retiré ; bulle d'un objet non dessiné de rayon R 0, centrée si posée d'office ; légende sans « Tracé barré » ni ligne de bulle
-// sans bulle qui touche le cadre. Témoin : l'empreinte des plans de l'état des lieux.
+// élément retiré ; bulle d'un objet non dessiné de rayon R 0, centrée si posée d'office, à côté si un tuyau toucherait son disque (m212,
+// fauteD1) ; légende sans « Tracé barré » ni ligne de bulle sans bulle qui touche le cadre. Témoins : l'empreinte des plans de l'état des
+// lieux ; m212 : celle des avant-projets sans les ordres des bulles seules touchées (empreinteHors, relevée sur b62a3a0).
 // Échouent sur eebfaf3 (avant m186 : 56/98) : p7, p8, p9 (un tuyau gardé et un retiré, deux retirés, piquage retiré, un seul tuyau
 // retiré), p10, p11 (bulle seule, WC « Projet », bulle hors du cadre) et p12, sauf leurs témoins. Les empreintes des témoins ont été
-// relevées sur eebfaf3 ; --empreintes les affiche.
+// relevées sur eebfaf3 ; --empreintes les affiche. m211 : celle du témoin de p12 a été relevée de nouveau ; seul change, sur les plans des
+// graines 31, 89 et 93, l'ordre « triangle » de la flèche du trop-plein d'une infiltration au sol, qui va désormais de l'ouvrage vers ce
+// que le trop-plein atteint (elle allait vers l'ouvrage).
 // p13 (m191, relecture de la v1.7.5) : l'emplacement d'une bulle seule (objet retiré qui porte une préconisation, rayon 0) compte pour
 // l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. Regard « À supprimer » à 25 m, échelle automatique : sa
 // bulle entière dans le cadre, la ligne « Préconisation, voir la page 2 », comptée par l'aperçu ; l'emprise sans le puisard retiré sans
 // préconisation. À l'échelle choisie (1/300, 1/100) : chaque bulle touche le cadre, sinon coupeAvp. Fosse « À supprimer » seule au fond
 // du jardin : sa bulle et la ligne. p12 y ajoute la même garde sur le générateur (passe aussi avant m191). Témoin : p10. Échouent sur
-// 4655aa0 : p13 (a), (b) aux deux échelles et (c).
+// 4655aa0 : p13 (a), (b) aux deux échelles et (c). Témoin de m212 : ces plans d'avant-projet, où aucun tuyau ne touche une bulle seule
+// (empreinte relevée sur b62a3a0).
+// p14 (m212, limite 3 de m186 ; .claude/conception-mineurs.md, D1 à D3, T1 à T3) : sur l'avant-projet, la bulle seule posée d'office
+// dont le disque toucherait un tuyau ou un collecteur dessiné (gardé ou « Projet ») se pose à côté de l'emplacement : aucun tuyau
+// touché, bulle entière dans le cadre, trait de rappel parti de l'emplacement, place libre d'« Espacer » la plus proche parmi celles
+// qui ne touchent ni étiquette, ni texte, ni symbole, ni bulle, à défaut la plus proche (fauteD1, nRecD1). T1 :
+// regard « À supprimer » au milieu d'un tuyau gardé, même place dans l'ordre du disque, la marque de l'aperçu, la forme du compteur de
+// chevauchements et d'un relevé à l'autre ; T2 : deux tuyaux en croix, emplacement à 2 mm du cadre (1/100), tuyau « Projet » ; texte
+// libre voisin (à égale distance, la place qui ne le touche pas) ; bulle du WC dessiné ; « Espacer » puis le gel. Reprise : deux textes
+// libres « Cuisine » de part et d'autre de R (1/100 et 1/200) : le premier anneau sans tuyau les touche, la bulle va à 6,51 mm, aucun
+// chevauchement compté par l'aperçu ; « Espacer » puis le gel. Témoins (T3) : tuyau
+// « Projet » loin (au centre, sans trait), bulle placée à la main sur le tuyau (gardée), ordres des avant-projets sans la bulle de R et
+// plans de l'état des lieux (empreintes relevées sur b62a3a0). Échouent sur b62a3a0 (avant m212 : 112/124) : p8 (a) posée d'office et
+// après le gel, p12 (bulles seules) et p14, sauf ses témoins ; sur la première version de m212 (122/124) : les deux textes libres.
 'use strict';
 const {charger, rapport, rendus, doc: docSpec, copie} = require('./charger.js');
 const {V, ctx} = charger({pdf: true}), R = rapport('avant-projet');
@@ -149,9 +166,9 @@ function releve(d, mode){
   return rel;
 }
 const empreinte = rels => crypto.createHash('sha256').update(JSON.stringify([].concat(rels).map(r => r.pages.map(p => p.ordres.map(o => [o.m, o.a]))))).digest('hex').slice(0, 16);
-function temoin(nom, rels, attendue){
+function temoin(nom, rels, attendue, ref){
   const e = empreinte(rels); if (EMPREINTES) R.info(nom + ' : ' + e);
-  return R.ok(e === attendue, nom + ' (témoin : mêmes ordres que sur eebfaf3 ; empreinte ' + e + (e === attendue ? '' : ', attendue ' + attendue) + ')');
+  return R.ok(e === attendue, nom + ' (témoin : mêmes ordres que sur ' + (ref || 'eebfaf3') + ' ; empreinte ' + e + (e === attendue ? '' : ', attendue ' + attendue) + ')');
 }
 /* textes de la page 1 (une entrée par ligne imprimée) ; traits : segments des ordres line et lines de la page 1 (d'une courbe, de son
    départ à son arrivée) ; dSeg : distance d'un point à un segment */
@@ -175,6 +192,54 @@ const marques = (rel, k, id) => rel.marques.filter(m => m.k === k && (k === 'bul
 const lignesDe = (rel, m) => m.ordres.map(i => rel.pages[m.page - 1].ordres[i]).filter(o => o.m === 'line');
 const pres = (a, b) => Math.abs(a - b) <= 1e-9;
 const manuel = (id, objId, bulle) => Object.assign({id, objId, reseau: 'EU', obs: 'Anomalie fictive', preco: 'Préconisation fictive', nc: true, st: 'retenue'}, bulle ? {bulle} : {});
+/* p8, p12, p14 (m212) : le disque d'une bulle de centre (x, y), son trait compris (2,1 + 0,125 mm), toucherait-il le trait d'un tuyau ou
+   d'un collecteur dessiné du croquis d (rel.segs ; 0,45 mm d'épaisseur, 0,7 mm pour un collecteur) ? */
+function toucheTuyau(rel, d, x, y){
+  const t = {}; d.el.forEach(e => { t[e.id] = e.t; });
+  return (rel.segs || []).some(s => (t[s[4]] === 'tr' || t[s[4]] === 'col') && dSeg({x, y}, s) < 2.1 + .125 + (t[s[4]] === 'col' ? .35 : .225));
+}
+const RCP = [7, 7, 212, 199], dansRCP = P => P.x >= RCP[0] && P.x <= RCP[2] && P.y >= RCP[1] && P.y <= RCP[3];
+/* m212 (reprise) : nRec(x, y), le nombre de boîtes que touche le carré (rayon + 0,3 mm) de la bulle seule rel.marques[i] centrée en
+   (x, y), comme pdfPlan les compte à son tour : symboles montrés (± R), étiquettes et textes libres (w × h), carrés des autres bulles,
+   sauf celles posées sur un morceau de leur tracé (m198, support) ; une bulle seule posée d'office qu'un tuyau toucherait, et qui vient
+   après elle, y est encore à sa place d'avant m212 (placeLachee) */
+function nRecD1(rel, d, i, Ech){
+  const B = [], carre = (x, y, r) => [x - r - .3, y - r - .3, x + r + .3, y + r + .3], bulles = rel.marques.filter(m => m.k === 'bulle'), rang = bulles.indexOf(rel.marques[i]);
+  rel.marques.forEach(m => {
+    if (m.k === 'symb') B.push([m.A.x - m.R, m.A.y - m.R, m.A.x + m.R, m.A.y + m.R]);
+    else if (m.k === 'etiq' || m.k === 'tx') B.push([m.cx - m.w / 2, m.cy - m.h / 2, m.cx + m.w / 2, m.cy + m.h / 2]);
+    else if (m.k === 'bulle' && m !== rel.marques[i] && !m.support){
+      const q = bulles.indexOf(m) > rang && m.R === 0 && m.statut === 'office' && dansRCP(m.A) ? V.placeLachee(m, m.A.x, m.A.y, Ech) : null;
+      B.push(q && toucheTuyau(rel, d, q.x, q.y) ? carre(q.x, q.y, m.r) : carre(m.cx, m.cy, m.r));
+    }
+  });
+  const r = rel.marques[i].r;
+  return (x, y) => { const b = carre(x, y, r); return B.filter(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]).length; };
+}
+/* m212 : {faute, decale} de la bulle seule posée d'office rel.marques[i] (croquis d, échelle Ech) ; faute '' sans faute. Place d'avant m212 : q,
+   l'emplacement A ramené dans le cadre (placeLachee, A dans le cadre), sinon A. Quand le disque n'y touche aucun tuyau, ou A hors du
+   cadre : q, sans trait. Sinon à côté : aucun tuyau touché, entière dans le cadre, un trait de rappel de A au bord du disque ; parmi les
+   places libres d'« Espacer » (placesEspacer, sans tuyau), aucune plus proche de A qui ne touche rien (nRecD1) ; quand toutes touchent
+   quelque chose (reprise de m212), aucune plus proche de A ; ou en q, sans trait, quand aucune n'est libre. decale : vrai à côté */
+function fauteD1(rel, d, i, Ech){
+  const m = rel.marques[i], dans = dansRCP(m.A), q = dans ? V.placeLachee(m, m.A.x, m.A.y, Ech) : m.A, L = lignesDe(rel, m);
+  const centre = pres(m.cx, q.x) && pres(m.cy, q.y), f = t => ({faute: t, decale: !centre});
+  if (!dans || !toucheTuyau(rel, d, q.x, q.y)) return f(centre && !L.length ? '' : 'déplacée sans tuyau touché');
+  const libres = V.placesEspacer(rel, i, Ech).filter(p => !toucheTuyau(rel, d, p.x, p.y)), dd = Math.hypot(m.cx - m.A.x, m.cy - m.A.y);
+  if (centre) return f(libres.length || L.length ? 'au centre, sur un tuyau, malgré ' + libres.length + ' place(s) libre(s)' : '');
+  if (toucheTuyau(rel, d, m.cx, m.cy)) return f('touche un tuyau');
+  if (!(m.cx - m.r >= RCP[0] && m.cx + m.r <= RCP[2] && m.cy - m.r >= RCP[1] && m.cy + m.r <= RCP[3])) return f('pas entière dans le cadre');
+  if (L.length !== 1 || !pres(L[0].a[0], m.A.x) || !pres(L[0].a[1], m.A.y) || Math.abs(Math.hypot(L[0].a[2] - m.cx, L[0].a[3] - m.cy) - m.r) > 1e-9) return f('trait de rappel (' + L.length + ')');
+  const n = nRecD1(rel, d, i, Ech), nm = n(m.cx, m.cy), vides = libres.filter(p => !n(p.x, p.y));
+  if (nm && vides.length) return f('touche ' + nm + ' marque(s), malgré ' + vides.length + ' place(s) libre(s) qui ne touche(nt) rien');
+  const pp = (nm ? libres : vides).filter(p => Math.hypot(p.x - m.A.x, p.y - m.A.y) < dd - 1e-9);
+  return f(pp.length ? pp.length + ' place(s) libre(s)' + (nm ? '' : ' qui ne touche(nt) rien') + ' plus proche(s)' : '');
+}
+/* m212 : empreinte des ordres de toutes les pages, sans ceux des marques que hors(marque, rang du relevé) écarte */
+const empreinteHors = (rels, hors) => crypto.createHash('sha256').update(JSON.stringify([].concat(rels).map((r, k) => {
+  const ex = new Set(); r.marques.forEach(m => { if (hors(m, k)) m.ordres.forEach(i => ex.add(m.page + ':' + i)); });
+  return r.pages.map((p, n) => p.ordres.filter((o, i) => !ex.has((n + 1) + ':' + i)).map(o => [o.m, o.a]));
+}))).digest('hex').slice(0, 16);
 /* p7 : collecteur EU (raccord Jc posé d'office, regard public RP) ; évier > regard R1 > ancienne sortie tOld « À supprimer », remplacée
    par tNew (« Projet ») jusqu'à Jc ; WC > fosse F « À supprimer » entre deux tuyaux gardés > RP ; drain d'infiltration dr, destination
    « Fossé » X, puits Pz (étiquette masquée), autre appareil Ap, WC + lave-mains Wl ; étiquette commune : membre Lv1 retiré (porteur Do1
@@ -378,11 +443,13 @@ function propre(xc){
     const POS = {dx: 1.5, dy: 1, E: 200, main: true};
     const desc = m => m ? 'R ' + m.R + ', centre à ' + Math.hypot(m.cx - m.A.x, m.cy - m.A.y).toFixed(3) + ' mm de l\'emplacement, ' + m.statut + ', objHors ' + m.objHors : 'aucune bulle';
     const herite = (d, cle) => { const m = (d.anomManu || []).find(q => q.id === cle); if (m) m.bulle = Object.assign({}, POS); else d.decisions[cle] = Object.assign({}, d.decisions[cle], {bulle: Object.assign({}, POS)}); };
-    [['(a) préconisation sur une fosse « À supprimer »', da, cleF], ['(b) anomalie saisie à la main sur un WC « À supprimer »', db, 'm1'],
-      ['(c) anomalie saisie à la main sur un tuyau « À supprimer »', db, 'm2']].forEach(([nom, d, cle]) => {
-      const r = releve(d, 'avp'), b = marques(r, 'bulle', cle);
-      R.ok(b.length === 1 && b[0].R === 0 && pres(b[0].cx, b[0].A.x) && pres(b[0].cy, b[0].A.y) && !lignesDe(r, b[0]).length && b[0].objHors === false && b[0].statut === 'office',
-        'p8 ' + nom + ' : sur l\'avant-projet, une bulle seule centrée sur l\'emplacement, R 0, sans trait, objHors faux (' + b.length + ' bulle, ' + desc(b[0]) + ')');
+    /* m212 : (a) les tuyaux gardés tW et tF passent par l'emplacement de la fosse : sa bulle posée d'office est à côté (fauteD1) */
+    [['(a) préconisation sur une fosse « À supprimer »', da, cleF, true], ['(b) anomalie saisie à la main sur un WC « À supprimer »', db, 'm1', false],
+      ['(c) anomalie saisie à la main sur un tuyau « À supprimer »', db, 'm2', false]].forEach(([nom, d, cle, cote]) => {
+      const r = releve(d, 'avp'), b = marques(r, 'bulle', cle), f = b.length === 1 ? fauteD1(r, d, r.marques.indexOf(b[0]), V.echellePlan(copie(d), 'avp')) : {faute: 'pas une bulle'};
+      R.ok(b.length === 1 && b[0].R === 0 && !f.faute && f.decale === cote && b[0].objHors === false && b[0].statut === 'office',
+        'p8 ' + nom + ' : sur l\'avant-projet, une bulle seule ' + (cote ? 'à côté de l\'emplacement, où passent deux tuyaux gardés (m212), trait de rappel parti de l\'emplacement'
+        : 'centrée sur l\'emplacement, sans trait') + ', R 0, objHors faux (' + b.length + ' bulle, ' + desc(b[0]) + (f.faute ? ' ; ' + f.faute : '') + ')');
       [['place propre de l\'avant-projet', q => { V.ecrirePos(q, 'avp', 'bulle', cle, Object.assign({}, POS)); }], ['place héritée de l\'état des lieux', q => herite(q, cle)]].forEach(([qn, f]) => {
         const q = copie(d); f(q); const r2 = releve(q, 'avp'), b2 = marques(r2, 'bulle', cle)[0], L = b2 ? lignesDe(r2, b2) : [];
         R.ok(!!b2 && b2.R === 0 && b2.statut === 'main' && pres(b2.cx, b2.A.x + 7.5) && pres(b2.cy, b2.A.y - 5) && L.length === 1 && pres(L[0].a[0], b2.A.x) && pres(L[0].a[1], b2.A.y),
@@ -390,8 +457,9 @@ function propre(xc){
       });
       const g = copie(d), okG = V.ecrirePos(g, 'edl', 'bulle', cle, {dx: 2, dy: 2, E: 200, main: true}), v = g.plans && g.plans.avp && g.plans.avp.bulle ? g.plans.avp.bulle[cle] : null;
       const r3 = releve(g, 'avp'), b3 = marques(r3, 'bulle', cle);
-      R.ok(okG && !!v && v.auto === true && b3.length === 1 && b3[0].R === 0 && pres(b3[0].cx, b3[0].A.x) && pres(b3[0].cy, b3[0].A.y) && !lignesDe(r3, b3[0]).length,
-        'p8 ' + nom + ', bulle déplacée sur l\'état des lieux (gel de l\'avant-projet) : celle de l\'avant-projet, posée d\'office, reste centrée (' + desc(b3[0]) + ')');
+      R.ok(okG && !!v && v.auto === true && b3.length === 1 && b3[0].R === 0 && b3[0].statut === 'office' && b.length === 1 && pres(b3[0].cx, b[0].cx) && pres(b3[0].cy, b[0].cy)
+        && lignesDe(r3, b3[0]).length === (cote ? 1 : 0),
+        'p8 ' + nom + ', bulle déplacée sur l\'état des lieux (gel de l\'avant-projet) : celle de l\'avant-projet, posée d\'office, reste à sa place (' + (cote ? 'à côté, m212' : 'centrée') + ' ; ' + desc(b3[0]) + ')');
     });
     temoin('p8 plans de l\'état des lieux (bulles de la base)', [releve(da, 'edl'), releve(db, 'edl')], '1e1b148cbfa7c32c');
   }
@@ -454,7 +522,7 @@ function propre(xc){
      de bulle sans bulle qui touche le cadre ; témoin : les plans de l'état des lieux */
   {
     const G = require('./generateur.js'), TOUS = G.EXUTOIRES.concat(['infiltration', 'puits', 'exutoire']), RC = [7, 7, 212, 199], LB = 'Préconisation, voir la page 2';
-    const rels = [], fautes = {inactif: [], bulle: [], legende: [], cadre: []}; let nSeules = 0;
+    const rels = [], relsA = [], horsA = [], fautes = {inactif: [], bulle: [], legende: [], cadre: []}; let nSeules = 0, nTouchees = 0, nDecal = 0;
     for (let g = 1; g <= 120; g++){
       const d = fige(docSpec(G.gen(g, {avp: true, pLoop: (g % 10) / 10, maxN: 2 + g % 7, maxS: 1 + g % 4, maxC: g % 3, exutoires: TOUS, drains: true, sources: G.SOURCES.concat(G.GENERIQUES), champs: true})));
       d.el.forEach(e => { e.lab = null; });
@@ -464,12 +532,17 @@ function propre(xc){
       ra.marques.filter(m => (m.k === 'symb' || m.k === 'etiq') && inactif(m.id)).map(m => m.k + ' ' + m.id)
         .concat((ra.masquees || []).filter(q => inactif(q.id)).map(q => 'masquee ' + q.id), (ra.segs || []).filter(s => inactif(s[4])).map(s => 'segs ' + s[4]))
         .forEach(q => fautes.inactif.push(g + ' ' + q));
-      ra.marques.filter(m => m.k === 'bulle').forEach(m => {
+      const touchees = new Set();
+      ra.marques.forEach((m, i) => {
+        if (m.k !== 'bulle') return;
         const ob = idx[m.id]; if (!ob || !(inactif(m.id) || (ob.k === 'pt' && ob.t !== 'zone' && !symb.has(m.id)))) return;
         nSeules++;
-        const dans = m.A.x >= RC[0] && m.A.x <= RC[2] && m.A.y >= RC[1] && m.A.y <= RC[3], q = dans ? V.placeLachee(m, m.A.x, m.A.y, Ech) : m.A;
-        if (m.R !== 0 || (m.statut === 'office' && !(pres(m.cx, q.x) && pres(m.cy, q.y)))) fautes.bulle.push(g + ' ' + m.cle + ' (R ' + m.R + ')');
+        /* m212 : posée d'office, au centre (ramenée dans le cadre comme placeLachee), sauf quand un tuyau toucherait son disque (fauteD1) */
+        const dans = dansRCP(m.A), q = dans ? V.placeLachee(m, m.A.x, m.A.y, Ech) : m.A, f = m.statut === 'office' ? fauteD1(ra, d, i, Ech) : {faute: ''};
+        if (m.statut === 'office' && dans && toucheTuyau(ra, d, q.x, q.y)){ touchees.add(m); nTouchees++; if (f.decale) nDecal++; }
+        if (m.R !== 0 || f.faute) fautes.bulle.push(g + ' ' + m.cle + ' (R ' + m.R + (f.faute ? ' ; ' + f.faute : '') + ')');
       });
+      relsA.push(ra); horsA.push(touchees);
       const tx = textes(ra), touche = ra.marques.some(m => m.k === 'bulle' && m.cx + m.r > RC[0] && m.cx - m.r < RC[2] && m.cy + m.r > RC[1] && m.cy - m.r < RC[3]);
       if (tx.some(q => /barré/.test(q)) || tx.includes(LB) !== touche) fautes.legende.push(g);
       /* m191 : une bulle qui ne touche pas le cadre va avec un plan dit coupé */
@@ -477,10 +550,14 @@ function propre(xc){
     }
     const dit = l => l.length + (l.length ? ' : ' + l.slice(0, 4).join(', ') : '');
     R.ok(!fautes.inactif.length, 'p12 générateur, avant-projet : aucune marque d\'un élément « À supprimer » (' + dit(fautes.inactif) + ')');
-    R.ok(nSeules > 0 && !fautes.bulle.length, 'p12 générateur, avant-projet : bulles des objets non dessinés de rayon R 0, centrées si posées d\'office (' + nSeules + ' bulles ; fautes ' + dit(fautes.bulle) + ')');
+    R.ok(nSeules > 0 && !fautes.bulle.length, 'p12 générateur, avant-projet : bulles des objets non dessinés de rayon R 0, centrées si posées d\'office, à côté quand un tuyau toucherait leur disque (m212 ; '
+      + nSeules + ' bulles, ' + nTouchees + ' touchées, ' + nDecal + ' à côté ; fautes ' + dit(fautes.bulle) + ')');
+    /* m212 (T3) : hors des bulles seules posées d'office qu'un tuyau toucherait au centre, les ordres des plans d'avant-projet sont ceux de b62a3a0 */
+    const eA = empreinteHors(relsA, (m, k) => horsA[k].has(m)); if (EMPREINTES) R.info('p12 avant-projet hors bulles touchées : ' + eA);
+    R.ok(eA === '9c29126fd9bfdeb1', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0 (témoin ; empreinte ' + eA + ')');
     R.ok(!fautes.legende.length, 'p12 générateur, avant-projet : ni « Tracé barré » ni ligne « ' + LB + ' » sans bulle qui touche le cadre (graines en faute ' + dit(fautes.legende) + ')');
     R.ok(!fautes.cadre.length, 'p12 générateur, avant-projet (m191, garde) : chaque bulle touche le cadre, sinon le plan est dit coupé (coupeAvp ; graines en faute ' + dit(fautes.cadre) + ')');
-    temoin('p12 générateur, plans de l\'état des lieux', rels, '4e59ef6d23ea212f');
+    temoin('p12 générateur, plans de l\'état des lieux', rels, '7350558e681887e7', 'eebfaf3, sauf la flèche du trop-plein (m211)');
   }
   /* p13 (m191, relecture de la v1.7.5 : défaut majeur né de m186) : l'emplacement d'une bulle seule (ancreBulle de l'objet retiré, rayon 0)
      compte pour l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. WC W > regard R « À supprimer » (tampon béton :
@@ -519,6 +596,94 @@ function propre(xc){
     const rc = releve(dc, 'avp'), bF = bulles(rc);
     R.ok(bF.length === 1 && bF[0].id === 'F' && bF[0].R === 0 && entiere(bF[0]) && textes(rc).includes(LB),
       'p13 (c) fosse « À supprimer » seule au fond du jardin : sa bulle seule dans le cadre, la ligne « ' + LB + ' » (' + bF.map(desc).join(' ; ') + ')');
+    temoin('p13 plans d\'avant-projet (aucun tuyau ne touche leurs bulles seules : m212 n\'y change rien)', [ra, releve(ancien(32, 300), 'avp'), releve(ancien(60, 100), 'avp'), rc], '3b65d214486361ac', 'b62a3a0');
+  }
+  /* p14 (m212 ; .claude/conception-mineurs.md, D1 à D3, T1 à T3) : la bulle seule posée d'office d'un ouvrage retiré qui porte une
+     préconisation, dont le disque toucherait un tuyau dessiné sur l'avant-projet (gardé ou « Projet »), se pose à côté de l'emplacement
+     (fauteD1). Regard R « À supprimer » (tampon béton : préconisation) au milieu du tuyau gardé t, du WC W au regard public RP ; croix : un
+     second tuyau gardé h, de l'évier E, traverse R ; texte : un texte libre « Fictif » à l'est de R ; cadre : R à 2 mm du haut du cadre,
+     1/100 choisi, t à l'horizontale ; Projet : t retiré, le tuyau « Projet » n1 passe sur R (témoin : il passe par la boîte B, loin) */
+  {
+    const surTuyau = v => {
+      const d = fige(nouveau()), c = v === 'cadre', y = c ? 18.8 : 5;
+      pt(d, 'W', 'wc', c ? -6 : 0, c ? y : 10); pt(d, 'R', 'regard', 0, y, {tampon: 'beton'}, 'supprimer'); pt(d, 'RP', 'regard_pub', c ? 6 : 0, 0, {});
+      ln(d, 't', 'tr', 'EU', c ? ['W', 'R', [6, y], 'RP'] : ['W', 'R', 'RP'], v === 'projet' || v === 'loin' ? 'supprimer' : null); ln(d, 'C', 'col', 'EU', [[-10, 0], 'RP', [16, 0]]);
+      if (c) d.echelle = 100;
+      if (v === 'croix'){ pt(d, 'E', 'evier', -5, 5); ln(d, 'h', 'tr', 'EU', ['E', 'R', [5, 5]]); }
+      if (v === 'texte') d.el.push({id: 'X1', k: 'tx', x: .6, y: 5, txt: 'Fictif', taille: 2.5});
+      if (v === 'projet') ln(d, 'n1', 'tr', 'EU', ['W', 'RP'], 'projet');
+      if (v === 'loin'){ pt(d, 'B', 'boite', -4, 5, {tampon: 'fonte'}, 'projet'); ln(d, 'n1', 'tr', 'EU', ['W', 'B', 'RP'], 'projet'); }
+      if (v === 'objet') d.anomManu = [manuel('m1', 'W')];
+      return d;
+    };
+    const bulleR = rel => rel.marques.findIndex(m => m.k === 'bulle' && m.id === 'R');
+    const desc = (rel, i) => { const m = rel.marques[i]; return m ? 'centre à ' + Math.hypot(m.cx - m.A.x, m.cy - m.A.y).toFixed(3) + ' mm de l\'emplacement, ' + m.statut + ', R ' + m.R + ', '
+      + lignesDe(rel, m).length + ' trait' : 'aucune bulle'; };
+    const cas = {}, VAR = [['', 'T1 regard « À supprimer » au milieu d\'un tuyau gardé'], ['croix', 'T2 deux tuyaux gardés en croix sur l\'emplacement'],
+      ['cadre', 'T2 emplacement à 2 mm du haut du cadre (1/100 choisi)'], ['projet', 'T2 tuyau « Projet » qui passe sur l\'emplacement'],
+      ['texte', 'T1 avec un texte libre à l\'est'], ['objet', 'T1 avec la bulle du WC dessiné']];
+    VAR.forEach(([v, nom]) => {
+      const d = surTuyau(v), rel = releve(d, 'avp'), i = bulleR(rel), Ech = V.echellePlan(copie(d), 'avp'), m = rel.marques[i], f = m ? fauteD1(rel, d, i, Ech) : {faute: 'aucune bulle'};
+      cas[v] = {d, rel, i, Ech, m};
+      R.ok(!!m && m.R === 0 && m.statut === 'office' && !f.faute && f.decale, 'p14 ' + nom + ' : la bulle seule de R à côté de l\'emplacement, sans toucher de tuyau, entière dans le cadre, trait '
+        + 'de rappel parti de l\'emplacement, la place libre d\'« Espacer » la plus proche qui ne touche rien (' + desc(rel, i) + (f.faute ? ' ; ' + f.faute : '') + ')');
+    });
+    {
+      const {d, rel, i, Ech, m} = cas[''], O = m ? m.ordres.map(j => rel.pages[m.page - 1].ordres[j]).filter(o => o.m === 'circle') : [], fo = m ? V.chevauchementsPlan(rel).formes[i] : null;
+      const r2 = releve(d, 'avp'), m2 = r2.marques[bulleR(r2)];
+      R.ok(!!m && O.length === 1 && pres(O[0].a[0], m.cx) && pres(O[0].a[1], m.cy) && JSON.stringify(fo) === JSON.stringify([{c: [m.cx, m.cy, m.r + .125]}])
+        && !!m2 && m2.cx === m.cx && m2.cy === m.cy && V.echellePlan(copie(d), 'avp') === Ech,
+        'p14 T1 même place dans les ordres du PDF (disque), dans le modèle de l\'aperçu (marque et forme du compteur de chevauchements) et d\'un relevé à l\'autre (' + desc(rel, i) + ')');
+      /* texte libre à l'est : à égale distance, la place qui ne le touche pas */
+      const t = cas.texte, mt = t.m, x1 = t.rel.marques.find(q => q.k === 'tx' && q.id === 'X1');
+      const dT = mt ? Math.hypot(mt.cx - mt.A.x, mt.cy - mt.A.y) : NaN, dU = m ? Math.hypot(m.cx - m.A.x, m.cy - m.A.y) : NaN;
+      const bx = mt ? [mt.cx - mt.r - .3, mt.cy - mt.r - .3, mt.cx + mt.r + .3, mt.cy + mt.r + .3] : null;
+      const libre = !!bx && !!x1 && !(bx[0] < x1.cx + x1.w / 2 && bx[2] > x1.cx - x1.w / 2 && bx[1] < x1.cy + x1.h / 2 && bx[3] > x1.cy - x1.h / 2);
+      R.ok(libre && Math.abs(dT - dU) < 1e-9, 'p14 T1 avec un texte libre à l\'est : à la même distance (' + dT.toFixed(3) + ' mm ; sans le texte ' + dU.toFixed(3) + '), la place qui ne touche pas le texte');
+      /* « Espacer » et son gel : le relevé qui suit est le modèle, sans erreur, sur chaque croquis */
+      const esp = VAR.map(([v]) => { const c = cas[v], dc = copie(c.d), res = V.espacerPlan(c.rel, c.Ech), ap = V.appliquerEspacer(dc, 'avp', c.rel, c.Ech, res, x => releve(x, 'avp'));
+        return (v || 'T1') + ' ' + res.deplaces.length + (ap.egal && !ap.erreurs.length ? '' : ' faute ' + ap.erreurs.join(', ')); });
+      R.ok(!esp.some(s => / faute/.test(s)), 'p14 « Espacer » puis le gel : le relevé suivant est le modèle, sans erreur (déplacés : ' + esp.join(' ; ') + ')');
+    }
+    /* T3 : bulle seule qu'aucun tuyau ne touche (« Projet » loin de R) : au centre, sans trait ; bulle placée à la main sur le tuyau : gardée */
+    {
+      const d = surTuyau('loin'), rel = releve(d, 'avp'), i = bulleR(rel), f = i >= 0 ? fauteD1(rel, d, i, V.echellePlan(copie(d), 'avp')) : {faute: 'aucune bulle'};
+      R.ok(i >= 0 && !f.faute && !f.decale && !lignesDe(rel, rel.marques[i]).length, 'p14 T3 tuyau « Projet » loin de R : la bulle seule reste au centre, sans trait (témoin ; ' + desc(rel, i) + ')');
+      const dm = surTuyau(''); V.ecrirePos(dm, 'avp', 'bulle', 'tampon:R', {dx: 0, dy: .2, E: 100, main: true});
+      const rm = releve(dm, 'avp'), im = bulleR(rm), mm = rm.marques[im];
+      R.ok(!!mm && mm.statut === 'main' && pres(mm.cx, mm.A.x) && pres(mm.cy, mm.A.y - 2) && toucheTuyau(rm, dm, mm.cx, mm.cy),
+        'p14 T3 bulle placée à la main sur le tuyau : gardée à sa place (témoin ; ' + desc(rm, im) + ')');
+    }
+    /* T3 : hors des bulles seules touchées, les ordres des plans d'avant-projet sont ceux de b62a3a0 (bulle du WC dessiné, légende, page 2
+       compris) ; les plans de l'état des lieux, entiers */
+    const hors = empreinteHors(VAR.map(([v]) => cas[v].rel), m => m.k === 'bulle' && m.id === 'R');
+    if (EMPREINTES) R.info('p14 hors bulle de R : ' + hors);
+    R.ok(hors === '72a4226ebf63ac7b', 'p14 T3 plans d\'avant-projet : hors de la bulle seule de R, mêmes ordres que sur b62a3a0 (bulle du WC dessiné, légende et page 2 compris ; empreinte ' + hors + ')');
+    temoin('p14 T3 plans de l\'état des lieux des mêmes croquis', VAR.map(([v]) => releve(cas[v].d, 'edl')), '87b40a2391bfac57', 'b62a3a0');
+    /* reprise de m212 (défaut 2 de la relecture) : deux textes libres « Cuisine » de part et d'autre de R, à 1/100 (± 0,65 m ; échelle
+       automatique) et à 1/200 choisi (± 1,3 m) : chaque place libre du premier anneau sans tuyau (4,41 mm) touche un texte ; la bulle
+       prend la plus proche qui ne touche rien (6,51 mm) : aucun chevauchement compté par l'aperçu, comme avant m212 (au centre). Échoue
+       sur la première version de m212 (bulle sur le texte de l'est, un chevauchement) et sur b62a3a0 (au centre, sur le tuyau). Témoins :
+       hors de la bulle de R, mêmes ordres que sur b62a3a0 ; « Espacer » puis le gel, sans erreur */
+    {
+      const rels = [], esp = [];
+      [[.65, 0, '1/100, échelle automatique'], [1.3, 200, '1/200 choisi']].forEach(([xT, ech, nomE]) => {
+        const d = surTuyau(''); if (ech) d.echelle = ech;
+        [xT, -xT].forEach((x, k) => d.el.push({id: 'K' + (k + 1), k: 'tx', x, y: 5, txt: 'Cuisine', taille: 2.5}));
+        const rel = releve(d, 'avp'), i = bulleR(rel), Ech = V.echellePlan(copie(d), 'avp'), m = rel.marques[i], f = m ? fauteD1(rel, d, i, Ech) : {faute: 'aucune bulle'};
+        const ch = V.chevauchementsPlan(rel), dA = m ? Math.hypot(m.cx - m.A.x, m.cy - m.A.y) : NaN;
+        rels.push(rel);
+        R.ok(!!m && m.statut === 'office' && !f.faute && f.decale && dA > 4.5 && V.cEspacer(rel, i) === 0 && !ch.paires.length && !ch.coupes.length,
+          'p14 T1 avec deux textes libres « Cuisine » de part et d\'autre de R (' + nomE + ') : la bulle seule à la place libre la plus proche qui ne touche rien, '
+          + 'au-delà du premier anneau sans tuyau, aucun chevauchement compté par l\'aperçu (' + desc(rel, i) + ' ; ' + ch.paires.length + ' paire(s), ' + ch.coupes.length
+          + ' coupe(s)' + (f.faute ? ' ; ' + f.faute : '') + ')');
+        const res = V.espacerPlan(rel, Ech), ap = V.appliquerEspacer(copie(d), 'avp', rel, Ech, res, x => releve(x, 'avp'));
+        esp.push(nomE + ' ' + res.deplaces.length + (ap.egal && !ap.erreurs.length ? '' : ' faute ' + ap.erreurs.join(', ')));
+      });
+      R.ok(!esp.some(s => / faute/.test(s)), 'p14 deux textes libres, « Espacer » puis le gel : le relevé suivant est le modèle, sans erreur (déplacés : ' + esp.join(' ; ') + ')');
+      const h2 = empreinteHors(rels, m => m.k === 'bulle' && m.id === 'R'); if (EMPREINTES) R.info('p14 deux textes libres, hors bulle de R : ' + h2);
+      R.ok(h2 === '04b07e390a59beb6', 'p14 deux textes libres : hors de la bulle seule de R, mêmes ordres que sur b62a3a0 (témoin ; empreinte ' + h2 + ')');
+    }
   }
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });

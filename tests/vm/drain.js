@@ -67,7 +67,10 @@
 //   sol » au lieu d'un réseau présumé ou d'aucun ; fixe() laisse de côté ces sources, leurs fosses et le sens des pièces qu'elles atteignent.
 //   Depuis m145 (D11), un drain de collecte compté est une arrivée possible pour un puisard ou une infiltration au sol (garde-fou) : le
 //   trop-plein qui passe par lui n'est pas suivi, alors que le croquis sans drain le suit ; fixe() laisse aussi de côté ces sources, qui
-//   gardent l'ouvrage pour rejet et y lisent moins au-delà de lui (r.apres), ou ne sont plus « multiple » par leur trop-plein.
+//   gardent l'ouvrage pour rejet et y lisent moins au-delà de lui (r.apres), ou ne sont plus « multiple » par leur trop-plein. Depuis
+//   m211, le sens d'une pièce du chemin du trop-plein est celui du trop-plein là où il est suivi : fixe() laisse aussi de côté le sens
+//   des pièces du chemin du trop-plein de ces sources, de l'ouvrage à ce que seul le trop-plein atteint (cheminTp du témoin), pas celui
+//   de leur chemin ordinaire.
 // d14 : l'eau d'un drain de collecte sort par chacun de ses nœuds (bouts, regards, raccords), sauf par son bout amont quand son sens est
 //   indiqué. Regard au sommet du milieu relié à une boîte EU (sens 1, -1, ou sans sens), ou raccord à sa place : « Drain : rejet au réseau
 //   EU », NC ; drain orienté vers une boîte EP, regard du milieu vers une boîte EU : « multiple », « incomplet » ; regard du milieu vers un
@@ -601,6 +604,14 @@ function dispersees(d, dd, mode){
     return rb.etat === 'ok' && /^(INF|SOL)$/.test(rb.res) && (ra.etat === 'ok' ? ra.res === rb.res && ra.apresPar === 'tp' : ra.etat === 'multiple')
       && lu(rb).every(k => lu(ra).indexOf(k) >= 0) && reste(ra) === reste(rb); }).sort();
   tp.forEach(id => { sauf[id] = true; });
+  /* m211 : le sens des pièces du chemin du trop-plein est celui du trop-plein là où il est suivi (le témoin), pas dans le croquis avec
+     drains : ces pièces sont laissées de côté aussi (saufP), comme sensTp les prend : plus courts chemins du témoin (cheminTp) depuis
+     chaque fin que le parcours ordinaire n'atteint pas (term), jusqu'à l'ouvrage traversé (une fin) ; pas le chemin ordinaire */
+  tp.forEach(id => { const c = a.resObj[id].cheminTp, ord = (a.resObj[id].term || []).map(t => t.noeud);
+    if (c) c.fins.filter(f => ord.indexOf(f) < 0).forEach(f => { const vus = {[f]: true}, file = [f];
+      while (file.length){ const v = file.shift(); (c.preds[v] || []).forEach(u => {
+        (a.adj[v] || []).forEach(p => { if ((p.a === u && p.b === v) || (p.b === u && p.a === v)) saufP[p.id] = true; });
+        if (!vus[u] && c.fins.indexOf(u) < 0){ vus[u] = true; file.push(u); } }); } }); });
   return {ids, tp, ko, ecart: ecartDe(fixe(a, V.anomaliesDoc(copie(d), a), sauf, saufP), fixe(b, V.anomaliesDoc(copie(dd), b), sauf, saufP))};
 }
 /* g1 : chaque tronçon devient un drain de collecte (réseau gardé) ; depuis m123, il compte comme une source : seul tient ce qui ne change pas
