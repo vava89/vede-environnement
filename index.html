@@ -2297,7 +2297,7 @@ function constatEval(v, list){
   }
   return E;
 }
-/* m203 : « … (à arbitrer) » pour une anomalie du dossier à arbitrer (Q14 a) ; le texte des réserves ne la contient pas */
+/* m203 : « … (à arbitrer) » pour une anomalie du dossier à arbitrer (Q14 a) ; le texte des réserves ne la contient pas. m217 (Q26 a) : ce texte des réserves est aussi le texte gris du champ « Réserves » (constatHtml), ce que le PDF imprime champ vide, même champ rempli au rendu (vidé ensuite, il le redit) ; constat signé : E.reservesText, gelé */
 function constatObsAuto(E, reservesSeules){ return E.anoms.filter(function(a){ return !reservesSeules || natureAnom(a) === 'reserve'; }).map(function(a){ return obsLine(a).replace(/\n/g, ', ') + (reservesSeules ? '' : natureSuffixe(a)); }).join(' ; '); }
 function constatContenu(v){ var c = v.constat; return !!c && !!(c.signeLe || c.sigTech || c.sigProp || c.croquis || !croqEmpty(croqModel(c)) || c.conclusion || c.reseau || c.rows.some(rowActive)); }
 /* Comparaison tolérante d'une identité figée : accents mal décodés par les versions précédentes (« allÃ©e »), apostrophes perdues, ponctuation, espaces, casse */
@@ -2446,7 +2446,7 @@ function constatHtml(){
   h += '<section class="sec"><h2 class="h2">Conclusion</h2><span class="lbl">Habitation desservie par un réseau</span><div class="seg">' + [['departemental', 'Départemental'], ['territorial', 'Territorial']].map(function(k){ return '<button type="button" data-act="c-set" data-k="reseau" data-v="' + k[0] + '" aria-pressed="' + (c.reseau === k[0]) + '"' + dis + '>' + k[1] + '</button>'; }).join('') + '</div>'
     + '<div class="grid2">' + (c.reseau === 'territorial' ? cFieldX('Géré par', 'reseauGest', c.reseauGest, '', dis) : '') + cFieldX('Situé dans la rue', 'reseauRue', c.reseauRue, '', dis) + '</div>'
     + '<span class="lbl">Installations considérées' + (E.auto ? ' <span class="opt">proposé d\'après les installations et anomalies : ' + esc(conclLabel(E.auto).toLowerCase()) + '</span>' : '') + '</span><div class="seg">' + CONCL.map(function(k){ return '<button type="button" data-act="c-concl" data-v="' + k[0] + '" aria-pressed="' + (E.conclusion === k[0]) + '"' + dis + '>' + esc(k[1]) + '</button>'; }).join('') + '</div>'
-    + (E.conclusion === 'reserves' ? cField('Réserves', 'reserves', c.reserves, constatObsAuto(E), dis) : '') + '</section>';
+    + (E.conclusion === 'reserves' ? cField('Réserves', 'reserves', c.reserves, lock ? E.reservesText : constatObsAuto(E, true), dis) : '') + '</section>';
   function precoBox(p){ var on = E.precos[p[0]], auto = E.precosAuto.has(p[0]) && c.precos[p[0]] == null; return '<label class="check pc"><input type="checkbox" data-cp="' + p[0] + '"' + (on ? ' checked' : '') + dis + '><span>' + esc(p[1]) + (auto ? ' <span class="tag-auto">proposé</span>' : '') + '</span></label>'; }
   h += '<section class="sec"><h2 class="h2">Préconisations en domaine privé</h2><p class="muted small">Cochées d\'après les raccordements et les anomalies ; décochez ou complétez si besoin. Les autres travaux (té, tampon, clapet…) figurent dans les observations.</p><div class="pc-list">' + PRECO_PRIV.map(precoBox).join('') + '</div>'
     + '<h2 class="h2 mt">Préconisations en domaine public</h2><div class="pc-list">' + PRECO_PUB.map(precoBox).join('') + '</div></section>';

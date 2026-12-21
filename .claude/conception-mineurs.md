@@ -16,9 +16,12 @@ au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur
 sans p. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
-son réseau ; la seconde : avec avis, Q26). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
+son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
 pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
-« Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214.
+« Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214. 19. Champ « Réserves » fait
+d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) [p]. 20. Constat signé : le
+texte gris des « Observations » est recalculé sur le dossier du jour, alors que le PDF imprime celles de la signature (antérieur ; relecture
+de m217) [p].
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -326,3 +329,42 @@ Scénarios de test (navigateur : tests/navigateur/dossier.js, arbitrageGarde 187
   - Tests : arbitrage et arbitrageGarde seules : 15/23 sur e0db980 (52, 187 à 190, 192 KO ; 191, témoin, passé), 22/23 sur la première version (192), 23/23 après ; reprise : dossier 422/422, arbitrer 46/46, reserves 18/18, vm bareme 85/85, rejets 217/217, apercu 181/181 ; première version : dossier 420/420, arbitrer 46/46, reserves 18/18, bareme 54/54, constat-boite 119/119, constat-deleste 668/668, apercu 149/149, vm de même.
   - Choix [p] : lecture dans la visite (v.croqArb ; elle suit les sauvegardes) ; absente, elle vaut « rien à arbitrer » ; écrite aussi pour un constat signé, qui ne la lit jamais ; plan absent : ignorée ; textes des deux rappels ; lecture changée : étude marquée à exporter, date du dossier inchangée.
   - Limites [p] : dossier dont on n'a, croquis activé depuis m216, ni affiché le constat ni refermé le croquis (ni fait le PDF du constat, son envoi ou sa signature ; la page du dossier ne suffit pas) : aucune lecture, comme avant ; décision prise dans Contrôles, croquis fermé brutalement : ancienne lecture jusqu'au constat affiché ou au croquis refermé ; ligne « Autres » ajoutée ou renommée à la main après la lecture : non nommée (le nombre bloque la conclusion) ; puits à arbitrer, croquis désactivé : ligne et conclusion NC inchangées (m193), le rappel de la lecture s'y ajoute ; tablette en v1.7.7 ou avant : lecture ignorée (LISEZMOI.txt).
+
+## m217 : texte gris du champ « Réserves » du constat : ce qui s'imprimera, les seules réserves (Q26 a)
+
+Défaut : conclusion « Conformes avec réserves », champ « Réserves » vide : le PDF du constat y imprime les seules réserves (E.reservesText,
+constatObsAuto(E, true), sans « (réserve) »), mais le texte gris du champ disait les observations automatiques (constatObsAuto(E)) :
+toutes les anomalies, non-conformités et anomalies à arbitrer comprises, avec « (réserve) » et « (à arbitrer) ». Réponse du 20 déc. 2026,
+Q26 a : « Exactement ce qui s'imprimera : les seules réserves, avec ou sans croquis » ; note : « Ce qu'on voit est ce qui s'imprime. Sans
+croquis, les non-conformités n'y paraissent plus (elles ne s'impriment pas non plus dans ce champ). » Dérogation à la v1.5.1 (croquis
+désactivé ou absent) : CLAUDE.md, au commit, par le fil principal.
+
+Décisions :
+- D1. Le texte gris du champ « Réserves » est le texte que le PDF du constat (délesté ou complet) y imprime champ vide, avec ou sans
+  croquis ; aucune réserve : pas de texte gris. Ce qui s'imprime ne change pas.
+- D2. Le champ « Observations » et son texte gris ne changent pas. Constat signé : ce qui s'imprime ne change pas, et l'écran montre ce
+  que le constat signé imprime (E.reservesText, gelé : F.reserves).
+- D3. Avant la ligne 3863 d'index.html, lignes modifiées en place, sans en ajouter ni en retirer : 2449 (constatHtml : texte gris
+  constatObsAuto(E, true) au lieu de constatObsAuto(E) ; signé : E.reservesText) et 2300 (commentaire de constatObsAuto).
+- D4 [p]. Non signé : constatObsAuto(E, true) plutôt que E.reservesText, qui vaut la saisie quand le champ est rempli au rendu : la saisie
+  ne relance pas le rendu, et un champ vidé ensuite montrerait l'ancienne saisie au lieu de ce qui s'imprime.
+
+Scénarios de test (navigateur : tests/navigateur/arbitrer.js, pages E et F, 9 à 13) : dossier fictif, « Conformes avec réserves » choisie ;
+une réserve (A1 « Grille fictive encombrée », Cour, EP ; avec dessin : regard EP au tampon béton, réserve déduite du croquis), une
+anomalie à arbitrer (A2, WC), une non-conformité (A3, évier) ; texte imprimé lu dans le PDF du constat, délesté puis complet.
+- T1 (9). Croquis activé, sans dessin puis avec : le texte gris est la seule réserve, sans « (réserve) », égal au texte imprimé.
+- T2 (10). De même croquis désactivé, puis module absent (écran sans le bloc du croquis).
+- T3 (11). A2 et A3 seules : ni texte gris ni texte imprimé, croquis activé (délesté, complet), désactivé, absent.
+- T4 (12). Témoins : texte gris des observations inchangé (les trois anomalies, avec leurs mentions) ; champ rempli à la main : imprimé
+  tel quel (délesté, complet) ; vidé sans nouveau rendu : le texte gris redit ce qui s'imprime. Témoin 7 (m203, empreintes), relevé de
+  nouveau sur e33eceb sans ce texte gris : seule l'empreinte de l'écran de la variante 2 change (v2.ecran) ; PDF et plan inchangés.
+- D2 (13). Constat signé champ vide, puis une réserve ajoutée au dossier (A4) : le texte gris reste la réserve signée, celle qu'il imprime.
+
+### Carte « Fait » de m217
+- **m217 texte gris du champ « Réserves » : ce qui s'imprimera, les seules réserves (Q26 a)**. Fait : 21 déc., test qui reproduit, puis correction.
+  - Fichiers : index.html (l. 2449 de constatHtml, en place : constatObsAuto(E, true), signé E.reservesText ; l. 2300, commentaire) ; tests/navigateur/arbitrer.js
+    (pages E et F, 9 à 13 ; témoin sans ce texte gris) et temoins/arbitrer.json (relevé sur e33eceb : v2.ecran seul) ; tests/LISEZMOI.md. LISEZMOI.txt : rien (il ne le décrit pas).
+  - Tests : pages E et F seules : 4/11 sur 8691153 (9, 10, 11, 12 vidé, 13 KO ; témoins passés), 11/11 après ; arbitrer.js 57/57 ; voisins : constat-deleste 668/668, reserves 18/18, constat-boite 119/119, reprendre 19/19, bareme 54/54, rejets 116/116, dossier 422/422.
+  - Limites [p] : texte trop long, réduit puis coupé (« … ») au PDF, entier en gris ; champ d'espaces seuls : sans texte gris, le PDF imprime les réserves (antérieur) ;
+    visite non effectuée : le PDF n'imprime aucune conclusion (avertissement à l'écran) ; réserves du croquis hors dossier : ni imprimées ni en gris (inchangé).
+  - Dérogation à la v1.5.1 (croquis désactivé ou absent) : CLAUDE.md, au commit, par le fil principal. Batterie complète : au fil principal.

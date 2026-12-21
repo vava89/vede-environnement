@@ -3,6 +3,14 @@
 // vide, la signature reste possible, « … (à arbitrer) » s'imprime aux observations automatiques et issuesOf ne change pas.
 // Le scénario 7 (témoin) relève, sans a.arbitrer, le constat (calcul et écran), le PDF du constat et le plan PDF en empreintes ; relevé sur
 // la version d'avant : node tests/navigateur/arbitrer.js --relever --app=<copie de cette version>. Données fictives seulement.
+// m217 (Q26 a du 20 déc. 2026 ; section m217 de .claude/conception-mineurs.md, D1 à D3, T1 à T4) : conclusion « Conformes avec réserves »,
+// champ « Réserves » vide : son texte gris est le texte que le PDF du constat y imprime, les seules réserves, sans « (réserve) », avec ou
+// sans croquis. 9 (T1) : une réserve, une anomalie à arbitrer, une non-conformité, croquis activé, sans dessin puis avec (réserve déduite
+// du croquis), PDF délesté et complet ; 10 (T2) : croquis désactivé, puis absent ; 11 (T3) : aucune réserve, aucun texte gris ; 12 (T4,
+// témoins) : texte gris des observations, PDF, champ rempli à la main (imprimé tel quel), puis vidé (le texte gris redit ce qui s'imprime) ;
+// 13 (D2) : constat signé, une réserve ajoutée ensuite : le texte gris reste celui que le constat signé imprime. Le témoin (7) ne relève
+// plus ce texte gris (il a changé) ; relevé de nouveau sur e33eceb : seule l'empreinte v2.ecran change. Sur 8691153 : pages E et F 4/11
+// (9, 10, 11, 12 vidé et 13 en échec ; témoins passés) ; après m217 : 11/11.
 'use strict';
 const C = require('./commun'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('arbitrer');
@@ -343,8 +351,9 @@ async function pageC(){
 const evalTemoin = p => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], L = T.S.anoms.filter(a => a.visiteId === v.id), E = T.constatEval(v, L);
   return {auto: E.auto, conclusion: E.conclusion, arbitrer: E.arbitrer, rows: E.rows.map(x => [x.r.id, x.auto, x.conf, x.anoms.map(a => L.indexOf(a))]), obs: E.obsText, res: E.reservesText,
     issues: T.constatIssues(v, L), points: T.issuesOf(v, L).map(m => m.msg), changed: !!E.changed}; });
+/* m217 : du champ « Réserves », la valeur seule ; son texte gris, changé par m217 (Q26 a), est vérifié par 9 à 13 contre le texte imprimé */
 const ecranTemoin = p => p.evaluate(() => { const q = s => document.querySelector(s), ch = s => q(s) ? [q(s).placeholder, q(s).value] : null;
-  return {inst: [...document.querySelectorAll('.inst-a')].map(e => e.textContent), obs: ch('[data-cf="observations"]'), res: ch('[data-cf="reserves"]'),
+  return {inst: [...document.querySelectorAll('.inst-a')].map(e => e.textContent), obs: ch('[data-cf="observations"]'), res: q('[data-cf="reserves"]') ? [q('[data-cf="reserves"]').value] : null,
     concl: ([...document.querySelectorAll('.lbl')].find(e => /^Installations considérées/.test(e.textContent)) || {}).textContent || null}; });
 const LIB = {eval: 'constat (calcul)', ecran: 'constat à l\'écran', pdfA: 'PDF du constat, croquis activé', plan: 'plan PDF', evalD: 'constat (calcul), croquis désactivé',
   pdfD: 'PDF du constat, croquis désactivé', pdfX: 'PDF du constat, croquis absent'};
@@ -407,8 +416,120 @@ async function temoin(){
   });
 }
 
+/* ---------- E : texte gris du champ « Réserves » (9 à 13 ; m217) ---------- */
+
+/* constat affiché : champ « Réserves » ([texte gris, valeur] ; null : absent) et texte gris des observations, l'écran rendu de nouveau
+   (o.rendre === false : lu tel quel) ; conclusion, texte des réserves (E.reservesText) et observations automatiques du calcul, sur les
+   anomalies de l'écran (anomsOf) ; croquis prêt ; bloc du croquis à l'écran (avec dessin, croquis prêt) ; texte que le PDF du constat
+   imprime dans le champ : celui qui suit « conformes avec réserves » sur sa ligne ('' : rien ou les pointillés ; null : case introuvable).
+   o.complet : formulaire complet le temps du relevé (sinon le délesté, forme par défaut) ; o.sansModule : croquis absent, le module retiré
+   le temps de la lecture (écran et PDF), l'écran rendu ensuite avec lui */
+const lireReserves = async (p, o) => {
+  o = o || {};
+  if (o.complet) await C.formeConstat(p, 'complet');
+  const e = await p.evaluate(async ([sm, rendre]) => {
+    const T = window.__VT, v = T.S.visites[0], M = Object.getOwnPropertyDescriptor(window, 'VCroquis'), attendre = ms => new Promise(r => setTimeout(r, ms));
+    if (sm) Object.defineProperty(window, 'VCroquis', {value: undefined, configurable: true, writable: true});
+    try {
+      /* render est asynchrone (il attend les enregistrements) : attendu, le module encore retiré */
+      if (rendre){ await T.render(); await attendre(100); }
+      const q = s => document.querySelector(s), f = q('[data-cf="reserves"]'), ob = q('[data-cf="observations"]'), E = T.constatEval(v, T.anomsOf(v.id));
+      return {champ: f ? [f.placeholder, f.value] : null, grisObs: ob ? ob.placeholder : null, concl: E.conclusion, res: E.reservesText, obs: E.obsText,
+        pret: !!(T.S.croq && T.S.croq.actif && window.VCroquis && window.VCroquis.editeur && window.VCroquis.reconcilier), bloc: !!q('.croq-fill')};
+    } finally { if (sm){ if (M) Object.defineProperty(window, 'VCroquis', M); else delete window.VCroquis; if (rendre){ await T.render(); await attendre(100); } } }
+  }, [!!o.sansModule, o.rendre !== false]);
+  const L = await C.relevePdf(p, {sansModule: !!o.sansModule});
+  if (o.complet) await C.formeConstat(p, '');
+  const i = L.findIndex(x => x[0] === 't' && /^conformes avec réserves\s*$/.test(x[4])), s = i < 0 ? null : L[i + 1];
+  e.pdf = i < 0 ? null : s && s[0] === 't' && s[1] === L[i][1] && s[3] === L[i][3] ? s[4] : '';
+  return e;
+};
+/* croquis activé ou désactivé dans les Réglages, puis le constat affiché de nouveau */
+const croquisActif = async (p, on) => { await p.evaluate(async on => { await window.__VT.ACTIONS['vc-actif']({checked: on}); }, on); await C.pause(p, 300); await versConstat(p); };
+/* lectures : croquis activé (a : PDF délesté ; c : complet), désactivé (d), puis absent (x : activé, module retiré) ; apres : attente
+   une fois le croquis réactivé */
+const lectures = async (p, apres) => {
+  const a = await lireReserves(p), c = await lireReserves(p, {complet: true});
+  await croquisActif(p, false); const d = await lireReserves(p);
+  await croquisActif(p, true); if (apres) await apres();
+  return {a, c, d, x: await lireReserves(p, {sansModule: true})};
+};
+/* chaque lecture : « Conformes avec réserves », champ vide, texte gris = t = texte des réserves = texte imprimé ; croquis prêt pour a et c seuls */
+const pareil = (G, t) => Object.keys(G).every(k => { const r = G[k];
+  return r.concl === 'reserves' && JS(r.champ) === JS([t, '']) && r.res === t && r.pdf === t && r.pret === (k === 'a' || k === 'c'); });
+const vu = G => Object.keys(G).map(k => k + ' ' + JS({gris: G[k].champ && G[k].champ[0], pdf: G[k].pdf, res: G[k].res, pret: G[k].pret, bloc: G[k].bloc})).join(' ; ');
+const choisirReserves = async p => { await p.click('[data-act="c-concl"][data-v="reserves"]'); await C.pause(p, 300); };
+
+/* sans dessin : 11 (aucune réserve), puis 9 et 10 (une réserve saisie au dossier) */
+async function pageE(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p);
+    const lignes = await preparer(p);
+    await creer(p, 2, {observation: 'Fuite fictive sur le WC', installation: 'wc', arbitrer: true});
+    await creer(p, 3, {observation: 'Fuite fictive sur l\'évier', installation: 'evier', nc: true});
+    await versConstat(p); await choisirReserves(p);
+    const r0 = await lectures(p);
+    R.ok(pareil(r0, ''), '11 aucune réserve (une anomalie à arbitrer, une non-conformité), « Conformes avec réserves » choisie, champ vide : pas de texte '
+      + 'gris, rien d\'imprimé dans le champ ; croquis activé (PDF délesté, complet), désactivé, absent (' + vu(r0) + ' ; lignes ' + lignes + ')');
+    await creer(p, 1, {observation: 'Grille fictive encombrée', localisation: 'Cour', installation: 'gout_av', reseau: 'EP', nc: false});
+    const r1 = await lectures(p), t = 'Grille fictive encombrée (Cour)';
+    R.ok(pareil({a: r1.a, c: r1.c}, t), '9 sans dessin, croquis activé, une réserve, une anomalie à arbitrer, une non-conformité : texte gris « ' + t
+      + ' » seul, sans « (réserve) », le texte imprimé (PDF délesté, complet ; avant : les trois, avec leurs mentions) (' + vu({a: r1.a, c: r1.c}) + ')');
+    R.ok(pareil({d: r1.d, x: r1.x}, t), '10 sans dessin, croquis désactivé, puis absent : de même (' + vu({d: r1.d, x: r1.x}) + ')');
+  } finally { R.ok(!A.erreurs.length, 'E : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* avec dessin (regard EP à tampon béton : réserve A1 déduite du croquis) : 9, 12, 10, puis 13 (constat signé) */
+async function pageF(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
+    await C.injecter(p, {el: dessinRegard()});
+    let prep = await enregistrerCroquis(p); await C.pause(p, 500); await C.fermerCroquis(p);
+    prep += ' ; ' + await preparer(p, {croquis: true});
+    await creer(p, 2, {observation: 'Fuite fictive sur le WC', installation: 'wc', arbitrer: true});
+    await creer(p, 3, {observation: 'Fuite fictive sur l\'évier', installation: 'evier', nc: true});
+    await versConstat(p); await pretCroquis(p); await choisirReserves(p);
+    /* natures des anomalies de l'écran (A1 : sa clé du croquis) */
+    const natures = () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0];
+      return T.anomsOf(v.id).map(a => (a.croquis && a.croquis.cle || String(a.id).replace('anom-fictive-', 'A')) + ' ' + T.natureAnom(a)).join(', '); });
+    const nat = await natures();
+    const a = await lireReserves(p), c = await lireReserves(p, {complet: true}), t = a.res;
+    const trois = JS([t + ' (réserve)', 'Fuite fictive sur le WC (à arbitrer)', 'Fuite fictive sur l\'évier'].sort()), obs3 = s => JS(String(s).split(' ; ').sort()) === trois;
+    const okPrep = /^tampon:R retenue ; .*wc EU_D/.test(prep) && /tampon:R reserve/.test(nat) && /A2 arbitrer/.test(nat) && /A3 nc/.test(nat);
+    R.ok(okPrep && !!t && !/\((réserve|à arbitrer)\)|Fuite fictive/.test(t) && obs3(a.obs) && pareil({a, c}, t) && a.bloc && c.bloc, '9 avec dessin, croquis activé : réserve '
+      + 'A1 (tampon béton du regard EP), A2 à arbitrer, A3 non conforme : texte gris = la seule réserve, sans « (réserve) », le texte imprimé (PDF délesté, '
+      + 'complet ; avant : les trois, avec leurs mentions) (' + JS({prep, nat}) + ' ; ' + vu({a, c}) + ')');
+    /* 12 (T4) : témoins */
+    R.ok(a.grisObs === a.obs && obs3(a.grisObs) && a.pdf === t && c.pdf === t, '12 texte gris des observations inchangé (les trois anomalies, avec leurs '
+      + 'mentions) ; le PDF imprime la seule réserve, comme avant (' + JS({gris: a.grisObs, pdf: a.pdf, complet: c.pdf}) + ')');
+    const SAISI = 'Réserve fictive saisie à la main';
+    await p.fill('[data-cf="reserves"]', SAISI); await C.pause(p, 300);
+    const m1 = await lireReserves(p, {rendre: false}), m1c = await lireReserves(p, {complet: true});
+    await p.fill('[data-cf="reserves"]', ''); await C.pause(p, 300);
+    const m2 = await lireReserves(p, {rendre: false});
+    R.ok(m1.champ && m1.champ[1] === SAISI && m1.res === SAISI && m1.pdf === SAISI && m1c.champ && m1c.champ[1] === SAISI && m1c.pdf === SAISI,
+      '12 champ rempli à la main : imprimé tel quel (PDF délesté, complet) (' + JS({champ: m1.champ, pdf: m1.pdf, complet: m1c.pdf}) + ')');
+    R.ok(pareil({a: m2}, t), '12 puis vidé à la main, l\'écran rendu pendant la saisie : le texte gris redit la réserve qui s\'imprime de nouveau, '
+      + 'pas le texte saisi (' + vu({a: m2}) + ')');
+    /* 10 (T2) avec dessin */
+    await croquisActif(p, false); const d = await lireReserves(p);
+    await croquisActif(p, true); await pretCroquis(p); const x = await lireReserves(p, {sansModule: true});
+    R.ok(pareil({d, x}, t) && !d.bloc && !x.bloc, '10 avec dessin, croquis désactivé, puis absent (écran sans le bloc du croquis) : de même (' + vu({d, x}) + ')');
+    /* 13 (D2) : signé champ vide, puis une réserve ajoutée au dossier : l'écran montre ce que le constat signé imprime */
+    const sg = await p.evaluate(async png => { const T = window.__VT, v = T.S.visites[0], c = v.constat; c.sigTech = png; c.sigProp = png;
+      await T.ACTIONS['c-lock'](); await T.flushSaves(); return {signe: !!c.signeLe, concl: c.fige ? c.fige.conclusion : null, res: c.fige ? c.fige.reserves : null}; }, SIG);
+    await creer(p, 4, {observation: 'Grille fictive encombrée', reseau: 'EP', nc: false});
+    await versConstat(p);
+    const s = await lireReserves(p), nat4 = await natures();
+    R.ok(sg.signe && sg.concl === 'reserves' && sg.res === t && /A4 reserve/.test(nat4) && pareil({a: s}, t), '13 constat signé champ vide, puis une '
+      + 'réserve ajoutée au dossier : le texte gris reste la réserve signée, celle que le constat imprime (' + JS({sg, nat4}) + ' ; ' + vu({a: s}) + ')');
+  } finally { R.ok(!A.erreurs.length, 'F : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
-  if (!RELEVER) for (const f of [pageA, pageB, pageC]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
+  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
   try { await temoin(); } catch (e){ R.ok(false, 'témoin : exception : ' + (e && e.message || e)); }
   R.fin();
 })();
