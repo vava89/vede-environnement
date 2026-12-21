@@ -383,9 +383,25 @@ CROQUIS DE TERRAIN (facultatif)
   arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
   une mise à jour de l'application juge autrement un croquis que l'on
   n'a pas modifié depuis la signature) ; touchez « Modifier » pour le
-  mettre à jour et le faire signer à nouveau. Sans croquis (désactivé
-  ou absent), rien ne change, sauf une anomalie du dossier mise « À
-  arbitrer » (ci-dessous).
+  mettre à jour et le faire signer à nouveau. Croquis désactivé ou
+  absent (réponse du 20 déc. 2026), la tablette suit ce que le croquis
+  laissait à arbitrer à sa dernière lecture du dossier, croquis activé
+  (elle est gardée avec le dossier et ses sauvegardes ; quand elle
+  change, l'étude affiche « modifications non exportées ») : la ligne
+  n'est pas « oui » d'office, la conclusion proposée reste vide, et un
+  rappel avant la signature dit de réactiver le croquis (ou, sur une
+  tablette où son module n'est pas chargé, d'en décider dans le
+  croquis) ; la signature note cet arbitrage. Cette lecture se fait,
+  croquis activé, à l'affichage du constat, à la fermeture du croquis,
+  à « Reprendre du croquis », et au PDF, à l'envoi ou à la signature du
+  constat : une décision prise ensuite dans Contrôles la remplace à la
+  fermeture du croquis, ou dès que le constat est affiché croquis
+  activé. Un dossier dont on n'a, croquis activé, ni ouvert le constat
+  ni refermé le croquis depuis cette version (ni fait le PDF du
+  constat, son envoi ou sa signature) n'a pas de lecture gardée : rien
+  n'y change ; ouvrez son constat une fois, croquis activé, avant de
+  désactiver le croquis. Une anomalie du dossier mise « À arbitrer » :
+  ci-dessous.
 - Dans le dossier, croquis activé, désactivé ou absent, la nature d'une
   anomalie se choisit par trois puces : « Non-conformité », « Réserve »
   ou « À arbitrer » (sans choix, celle de la règle : non-conformité,
@@ -1011,3 +1027,7 @@ MISE À JOUR DE L'APPLICATION
   met à jour le constat non signé qui suit le croquis, à l'ouverture du
   constat comme à la fermeture du croquis ; n'y signez pas un tel
   constat.
+- Une tablette restée en v1.7.7, ou plus ancienne, croquis désactivé ou
+  absent, ignore ce que le croquis laissait à arbitrer : elle y déclare
+  encore conforme la ligne et propose « Conformes ». N'y signez pas le
+  constat d'un dossier dont une anomalie du croquis reste à arbitrer.

@@ -2236,9 +2236,9 @@ function constatEval(v, list){
   var v171 = !!c.signeLe && constatMep(c) < 2, av210 = !!c.signeLe && !(c.fige && c.fige.mots >= 1), av215 = !!c.signeLe && !(c.fige && c.fige.mots >= 2);
   L.forEach(function(a){ anomRows(c, a, v171, av210, av215).forEach(function(r){ if (!link.has(r.id)) link.set(r.id, []); link.get(r.id).push(a); }); });
   /* anomalies du croquis restées « à arbitrer » (m119, consigne du 13 nov. 2026 : jamais comptées conformes). Constat non signé : celles du
-     résumé du croquis (vcArbitrage). Constat signé : celles que la signature a vues (c.fige.arbitrer), pour que le dossier ne paraisse pas
-     changé depuis ; signé sans elles (avant m119, ou rien à arbitrer), rien ne change */
-  var F0 = c.signeLe && c.fige, A = c.signeLe ? (F0 && F0.arbitrer && typeof F0.arbitrer === 'object' ? F0.arbitrer : null) : vcArbitrage(v, c);
+     résumé du croquis (vcArbitrage) ; croquis désactivé ou absent, celles de sa dernière lecture gardée avec le dossier (vcArbGarde ; m216, Q24 a du 20 déc. 2026). Constat
+     signé : celles que la signature a vues (c.fige.arbitrer), pour que le dossier ne paraisse pas changé depuis ; signé sans elles (avant m119, ou rien à arbitrer), rien ne change */
+  var F0 = c.signeLe && c.fige, A = c.signeLe ? (F0 && F0.arbitrer && typeof F0.arbitrer === 'object' ? F0.arbitrer : null) : vcPret() ? vcArbitrage(v, c) : vcArbGarde(v);
   var AL = A && Array.isArray(A.lignes) ? A.lignes : [];
   /* m208 (D10 ; Q16 a) : ligne d'un rejet en réserve comptée (vcReserves), raccordement posé par le croquis et non retouché : conforme ;
      constat signé : les lignes que la signature a vues (c.fige.resLignes ; signé sans elles, avant 13.4 : aucune) */
@@ -4455,7 +4455,7 @@ async function vcOuvrir(v, o){
   VC.ctx = null;
   if (VC.hote && VC.hote.parentNode) VC.hote.parentNode.removeChild(VC.hote);
   if (planDe(v.id) && !ctx.supprime && !ctx.erreur){
-    try { var res = vcResumeCalc(v, doc), nf = constatDepuisCroquis(v, res, true); if (nf) toast('Constat mis à jour depuis le croquis (' + plural(nf, 'valeur', 'valeurs') + ').', 3500); } catch(e){ reportError(e, 'Croquis'); }
+    try { var res = vcResumeCalc(v, doc), nf = constatDepuisCroquis(v, res, true); vcArbGarder(v); if (nf) toast('Constat mis à jour depuis le croquis (' + plural(nf, 'valeur', 'valeurs') + ').', 3500); } catch(e){ reportError(e, 'Croquis'); }
   } else VC_RESUMES.delete(v.id);
   await flushSaves();
   await vcReseauxInutiles(ctx);
@@ -4742,6 +4742,8 @@ function vcResumeCalc(v, doc){
      (VCroquis.boitesConstat) */
   try { r.boite = V.boitesConstat(doc, an); } catch(e){ r.boite = null; }
   VC_RESUMES.set(v.id, r);
+  /* m216 : lecture de l'arbitrage gardée avec le dossier (vcArbGarder) */
+  try { vcArbGarder(v); } catch(e){ reportError(e, 'Croquis'); }
   return r;
 }
 async function vcResume(v){
@@ -4803,6 +4805,39 @@ function vcArbitrage(v, c, vide){
   (res.rows || []).forEach(function(s){ if (!s.arbitrer) return; var r = lien[s.id] || (s.std ? null : vcRessemble(c, s)); if (r && lignes.indexOf(r.id) < 0) lignes.push(r.id); });
   var n = res.arbitrer || 0;
   return n || lignes.length || vide ? {n: n, lignes: lignes, rev: res.rev || 0, modifie: res.modifie || ''} : null;
+}
+/* m216 (Q24 a du 20 déc. 2026 ; D1 à D4 de .claude/conception-mineurs.md) : la tablette retient ce que le croquis laissait à arbitrer. Dernière
+   lecture de l'arbitrage (vcArbitrage), gardée avec le dossier dans la visite (v.croqArb : nombre, lignes du constat nommées, révision du plan
+   lu), jamais dans le constat. Écrite à chaque résumé calculé croquis prêt (vcResumeCalc : constat affiché, croquis refermé, « Reprendre du
+   croquis », PDF du constat, envoi, signature) et après la reprise qui le suit (vcOuvrir, à la fermeture du croquis ; vcConstatApres),
+   seulement quand elle change, sans changer la date du dossier ; l'étude est alors marquée à exporter (« modifications non exportées » : le
+   dernier export ne porte pas cette lecture). « Rien à arbitrer » est gardé aussi, sauf si rien n'était gardé (absente, elle vaut « rien à
+   arbitrer »). Un constat signé ne la lit jamais (c.fige.arbitrer) */
+function vcArbGarder(v){
+  if (!v || !vcPret() || !planDe(v.id) || !VC_RESUMES.has(v.id)) return;
+  var A = vcArbitrage(v, v.constat ? migrerConstat(v.constat, v) : newConstat(v), true); if (!A) return;
+  var k = {n: A.n || 0, lignes: A.lignes.slice(), rev: A.rev || 0}, G = v.croqArb;
+  var vide = function(x){ return !x || typeof x !== 'object' || (!(x.n > 0) && !(Array.isArray(x.lignes) && x.lignes.length)); };
+  if ((vide(k) && vide(G)) || JSON.stringify(G) === JSON.stringify(k)) return;
+  v.croqArb = k; saveLater('visites', v);
+  if (S.etude && S.etude.id === v.etudeId) touchEtude();
+}
+/* lecture gardée relue, croquis désactivé ou absent (constatEval, vcArbRappel) : forme vérifiée (une sauvegarde restaurée peut la porter),
+   seulement avec un plan au dossier et quelque chose à arbitrer ; rendue comme vcArbitrage ({n, lignes, rev}), sinon null */
+function vcArbGarde(v){
+  var G = v && v.croqArb;
+  if (!G || typeof G !== 'object' || Array.isArray(G) || !planDe(v.id)) return null;
+  var n = G.n, L = G.lignes;
+  if (typeof n !== 'number' || !(n >= 0) || n % 1 !== 0 || !Array.isArray(L) || !L.every(function(x){ return typeof x === 'string'; })) return null;
+  return n || L.length ? {n: n, lignes: L.slice(), rev: typeof G.rev === 'number' && G.rev >= 0 ? G.rev : 0} : null;
+}
+/* rappel avant la signature (constatIssues, par vcEcarts) d'une lecture gardée qui laisse des anomalies à arbitrer, croquis désactivé ou absent */
+function vcArbRappel(v){
+  var G = vcArbGarde(v), n = G ? G.n : 0; if (!(n > 0)) return [];
+  var q = n > 1 ? 'laisse ' + n + ' anomalies « à arbitrer », hors du dossier tant qu\'elles ne sont pas retenues'
+    : 'laisse une anomalie « à arbitrer », hors du dossier tant qu\'elle n\'est pas retenue';
+  return [vcModule() ? 'Le croquis de terrain, désactivé dans les Réglages, ' + q + ' : réactivez-le pour en décider (Contrôles).'
+    : 'Le croquis de terrain, dont le module n\'est pas chargé sur cet appareil, ' + q + ' : décidez-en dans le croquis (Contrôles).'];
 }
 /* m208 (souhait 13, 13.4 ; D10 de .claude/conception-bareme.md, Q16 a du 12 déc. 2026) : lignes du constat que remplit (vcApparier) une
    ligne du croquis d'un rejet en réserve (rows[].resB du résumé), quand chacune de ses anomalies de rejet (resCles) a au dossier un
@@ -5026,7 +5061,9 @@ function vcBoiteCoteDist(t){ var m = /^(?:-?\d+,\d\d m )?(interieur|exterieur)$/
 function vcEcarts(v, c){
   /* constat signé : il reste tel qu'il a été signé ; ce que le croquis compte autrement depuis (dessin changé, mise à jour) n'y est pas rappelé */
   if (c && c.signeLe) return [];
-  var res = VC_RESUMES.get(v.id); if (!res || !planDe(v.id) || !vcPret()) return [];
+  /* m216 (Q24 a) : croquis désactivé ou absent, le seul rappel de la lecture de l'arbitrage gardée avec le dossier (vcArbRappel) */
+  if (!vcPret()) return vcArbRappel(v);
+  var res = VC_RESUMES.get(v.id); if (!res || !planDe(v.id)) return [];
   var out = [], P = c.croqAuto && typeof c.croqAuto === 'object' ? c.croqAuto : {}, refus = P.refus && typeof P.refus === 'object' ? P.refus : {};
   /* conformité de chaque ligne telle que le constat l'imprimera (choisie, ou déduite du raccordement et des anomalies) */
   var conf = {}; try { constatEval(v, anomsOf(v.id)).rows.forEach(function(x){ conf[x.r.id] = x.conf; }); } catch(e){}
@@ -5116,7 +5153,7 @@ async function vcConstatApres(v){
   var res = VC_RESUMES.get(v.id), neuf = !res;
   if (neuf) res = await vcResume(v);
   if (!res || curVisit() !== v) return;
-  var nf = 0; try { nf = constatDepuisCroquis(v, res, true); } catch(e){ reportError(e, 'Croquis'); }
+  var nf = 0; try { nf = constatDepuisCroquis(v, res, true); vcArbGarder(v); } catch(e){ reportError(e, 'Croquis'); }
   if (nf){ toast('Constat mis à jour depuis le croquis (' + plural(nf, 'valeur', 'valeurs') + ').', 3500); await flushSaves(); if (curVisit() === v && S.route && S.route.name === 'constat') render(); return; }
   if (!neuf) return;
   /* constat signé pendant un arbitrage (m119) : le résumé arrivé dit si l'arbitrage a changé depuis (« Le dossier a changé ») */

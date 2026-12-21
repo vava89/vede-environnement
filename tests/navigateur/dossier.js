@@ -41,8 +41,9 @@
 // 49 à 58 (m119, consigne du 13 nov. 2026 : une anomalie à arbitrer n'est jamais comptée conforme) : WC relié sans boîte au collecteur EU
 //     (à arbitrer d'office) et descente non visitable mise « À arbitrer » : conclusion proposée vide, rappels « Conclusion non précisée » et
 //     « à arbitrer » (49) ; la ligne de la descente garde son raccordement sans être « oui », même ressaisi (50) ; « Oui » choisi pour la ligne
-//     puis « Conformes » pour la conclusion : un rappel chacun (51) ; croquis désactivé : « Conformes », comme en v1.5.1 (52, témoin) ; constat
-//     signé avant, sans arbitrage : conclusion et signature intactes, pas « Le dossier a changé » (53, garde) ; signé pendant l'arbitrage :
+//     puis « Conformes » pour la conclusion : un rappel chacun (51) ; croquis désactivé : par la lecture de l'arbitrage gardée avec le dossier,
+//     conclusion proposée vide, descente ni « oui » ni « non », rappel (52 ; m216, Q24 a ; avant m216 : « Conformes », comme en v1.5.1) ; constat
+//     signé avant, sans arbitrage ni lecture gardée : conclusion et signature intactes, pas « Le dossier a changé » (53, garde) ; signé pendant l'arbitrage :
 //     conclusion attestée vide, rien de « changé », même sans le résumé du croquis (54) ; puis les deux anomalies écartées : le plan du dossier
 //     dit « Conclusion proposée : Conformes » (55) ; l'arbitrage tranché après la signature : « Le dossier a changé depuis la signature
 //     (anomalies à arbitrer) », au dossier, au constat et à l'envoi, constat signé intact, et rien tant que le résumé du croquis n'est pas
@@ -277,6 +278,20 @@
 //     marque 1 ou sans marque (simulées) : gel gardé, « Automatique : Salle de bain (…) » ; « Modifier » puis signer : marque 2 (186, T4).
 //     Sur 1daf6b3 : 98/129 pour pieceAutrement et motsAppareil seules (31 KO, 178 compris : marque 1 notée) ; tous les témoins y passent ;
 //     sur la première version de m215, 125/129 (reprise, défaut 2 : machine à laver la vaisselle, 183 et 184) ; après, 129/129.
+// 187 à 192 (m216 ; section m216 de `.claude/conception-mineurs.md`, Q24 a du 20 déc. 2026, D1 à D5, T1 à T6) : croquis désactivé ou
+//     absent, la lecture de l'arbitrage gardée avec le dossier au dernier résumé du croquis (v.croqArb) compte comme ce résumé. Descente
+//     avant reliée à un étang aux EP non conformes, anomalie « à arbitrer » ; résumé fait croquis activé : lecture {n : 1, gout_av} dans la
+//     visite et dans la base ; croquis désactivé : ligne ni « oui » ni « non », conclusion proposée vide, croix sous « Milieu naturel »
+//     seule, rappel « désactivé dans les Réglages » ; « Oui » fixé à la main : rappel de la ligne (187, T1) ; module absent : de même,
+//     rappel « module non chargé » ; remis : lecture inchangée (188, T2) ; signé croquis désactivé : conformité et conclusion attestées
+//     vides, c.fige.arbitrer {n : 1, gout_av} ; réactivé, puis absent : rien de « changé » (189, T5). Arbitrage tranché après la lecture
+//     (Contrôles, résumé suivant) : écartée (« oui », « Conformes »), retenue (« non », « Non conformes », croix sous « Milieu naturel » et
+//     sous « Non »), retenue puis mise en réserve au dossier (« oui », « Conformes avec réserves ») : lecture remplacée (n : 0), la ligne
+//     suit la décision, croquis activé, absent, désactivé (190, T3). Témoins (191, T4) : rien à arbitrer, aucune lecture écrite ; dossier
+//     sans lecture gardée : comme avant m216. Puits (T6) : 154 à 165. Lecture écrite après le dernier export de l'étude (dossier sans
+//     lecture, constat affiché) : étude marquée « modifications non exportées », date du dossier inchangée ; lecture inchangée : étude non
+//     marquée (192, reprise). Sur e0db980 : 15/23 pour arbitrage et arbitrageGarde seules (52, 187 à 190, 192 KO ; 191 y passe) ; sur la
+//     première version de m216, 22/23 (192) ; après, 23/23.
 // m163 (DL3 ; réponse du 24 nov. 2026 à Q1 : a) : le constat imprimé est délesté par défaut. Les cas qui lisent le PDF du constat ou
 //     la marque notée à la signature, écrits pour le formulaire complet, le rangent dans leur étude dès sa création (C.formeConstat ;
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
@@ -1221,16 +1236,19 @@ async function arbitrage(){
     R.ok(a(e51a, RLIG) && e51b.conclusion === 'conformes' && a(e51b, RLIG) && a(e51b, RCON) && !a(e51c, RLIG) && !a(e51c, RCON) && e51c.conclusion === '',
       '51 « Oui » choisi pour la ligne, puis « Conformes » : les deux rappels ; choix retirés : plus de rappel ('
       + JSON.stringify({ligne: e51a.rappels, conclusion: [e51b.conclusion, e51b.rappels], retires: [e51c.conclusion, e51c.rappels]}) + ')');
-    /* croquis désactivé (Réglages) : le constat se déduit des seules lignes et anomalies du dossier, comme en v1.5.1 */
+    /* croquis désactivé (Réglages) : m216 (Q24 a du 20 déc. 2026), la lecture de l'arbitrage gardée avec le dossier au dernier résumé du
+       croquis compte comme le résumé ; avant m216, « Conformes », comme en v1.5.1, sans rappel */
+    const RDES = /^Le croquis de terrain, désactivé dans les Réglages, laisse 2 anomalies « à arbitrer », hors du dossier tant qu'elles ne sont pas retenues : réactivez-le pour en décider \(Contrôles\)\.$/;
     const e52 = await p.evaluate(() => { const T = window.__VT; T.S.croq.actif = false; T.VC_RESUMES.clear(); T.render(); return true; }).then(() => C.pause(p, 600)).then(lire);
-    R.ok(e52.auto === 'conformes' && !e52.rappels.length, '52 croquis désactivé : « Conformes », comme en v1.5.1, sans rappel d\'arbitrage (témoin) ('
-      + JSON.stringify({auto: e52.auto, rappels: e52.rappels}) + ')');
-    /* 53 : constat signé comme avant m119 (calcul sans arbitrage : croquis désactivé à la signature), puis croquis réactivé */
-    await p.evaluate(async png => { const T = window.__VT, c = T.S.visites[0].constat; c.sigTech = png; await T.ACTIONS['c-lock'](); T.S.croq.actif = true; T.VC_RESUMES.clear(); }, PNG);
+    R.ok(e52.auto === '' && e52.conclusion === '' && e52.gout === 'EP_D ""' && a(e52, NONP) && a(e52, RDES), '52 croquis désactivé : conclusion proposée vide, '
+      + 'descente ni « oui » ni « non », rappels « Conclusion non précisée » et « à arbitrer » de la lecture gardée (m216 ; échoue sur e0db980 : « Conformes », '
+      + 'comme en v1.5.1, sans rappel) (' + JSON.stringify({auto: e52.auto, gout: e52.gout, rappels: e52.rappels}) + ')');
+    /* 53 : constat signé comme avant m119 (calcul sans arbitrage : croquis désactivé à la signature, sans lecture gardée, comme avant m216), puis croquis réactivé */
+    await p.evaluate(async png => { const T = window.__VT, v = T.S.visites[0], c = v.constat; delete v.croqArb; c.sigTech = png; await T.ACTIONS['c-lock'](); T.S.croq.actif = true; T.VC_RESUMES.clear(); }, PNG);
     await rendre();
     const e53 = await lire();
     R.ok(e53.signe && e53.fige === 'conformes' && e53.conclusion === 'conformes' && !e53.change,
-      '53 constat signé avant (sans arbitrage), croquis réactivé : conclusion « Conformes » et signature intactes, pas « Le dossier a changé » ('
+      '53 constat signé avant (sans arbitrage, ni lecture gardée : comme avant m216), croquis réactivé : conclusion « Conformes » et signature intactes, pas « Le dossier a changé » ('
       + JSON.stringify({signe: e53.signe, fige: e53.fige, conclusion: e53.conclusion, change: e53.pourquoi}) + ')');
     /* 54 : signature retirée (comme « Modifier »), puis signé pendant l'arbitrage : conclusion attestée vide, rien de « changé », même sans le résumé */
     await p.evaluate(() => { const c = window.__VT.S.visites[0].constat; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; });
@@ -2357,6 +2375,118 @@ async function puitsInfiltration(){
     + '« Conformes », sans rouvrir le croquis (échoue avant : le rappel restait jusqu\'à la réouverture du croquis ou de l\'étude) (' + vu(f.ouv)
     + ' ; ' + vu(f.sup) + ')');
 }
+/* 187 à 191 (m216, Q24 a du 20 déc. 2026 : rien n'est déclaré conforme d'office tant qu'une anomalie du croquis reste à arbitrer, même croquis
+   désactivé ou absent) : descente avant reliée à un étang aux EP non conformes, case « Milieu naturel », anomalie mise « À arbitrer » dans
+   Contrôles. Lectures de lirePuits (formulaire complet), lecture de l'arbitrage gardée avec le dossier (v.croqArb, dans la visite et dans la
+   base) et arbitrage vu à la signature (c.fige.arbitrer : nombre et lignes). Rappels avant la signature (constatIssues) : celui du croquis
+   désactivé (RD) ou absent (RA), « Conclusion non précisée », « déclarée conforme alors qu'une anomalie reste à arbitrer » (RLIG). T6 (ligne
+   EP posée sur « Puits », m193) : 154 à 165, témoins */
+async function arbitrageGarde(){
+  const E0 = {nom: 'Étang', ab: 'Ét', art: 'l\'', ep: 'nc', cst: 'MILIEU'}, ARB = {'ep-exu:d': {st: 'arbitrer'}}, L = [['Le', 'd', 'E']];
+  const O = q => [['d', 'descente', 0, 0, {cote: 'avant', visitable: 'oui'}], ['E', 'exutoire', 0, -5, Object.assign({}, E0, q)]];
+  const OUI = '[data-act="c-conf"][data-row="gout_av"][data-v="oui"]';
+  const resume = p => p.waitForFunction(() => window.__VT.VC_RESUMES.has(window.__VT.S.visites[0].id)).then(() => C.pause(p, 300));
+  const lire = async (p, sm) => Object.assign(await lirePuits(p, sm), await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0], g = (v.constat || {}).fige;
+    await T.flushSaves(); const d = await T.DB.get('visites', v.id), k = x => x == null ? null : JSON.stringify(x);
+    return {garde: k(v.croqArb), base: k(d && d.croqArb), fige: g && g.arbitrer ? JSON.stringify({n: g.arbitrer.n, lignes: g.arbitrer.lignes}) : null}; }));
+  const RD = 'Le croquis de terrain, désactivé dans les Réglages, laisse une anomalie « à arbitrer », hors du dossier tant qu\'elle n\'est pas retenue : '
+    + 'réactivez-le pour en décider (Contrôles).';
+  const RA = 'Le croquis de terrain, dont le module n\'est pas chargé sur cet appareil, laisse une anomalie « à arbitrer », hors du dossier tant '
+    + 'qu\'elle n\'est pas retenue : décidez-en dans le croquis (Contrôles).';
+  const RLIG = 'Gouttière(s) avant : déclarée conforme alors qu\'une anomalie reste à arbitrer : décidez dans le croquis (Contrôles).', NONP = 'Conclusion non précisée.';
+  const rap = e => (e.issues || []).filter(t => /^Le croquis de terrain|^Conclusion non précisée|arbitrer/.test(t));
+  const vu = e => JSON.stringify({pret: e.pret, signe: e.signe, conf: e.conf, auto: e.auto, concl: e.concl, why: e.why, pdf: e.pdf.gout_av, rap: rap(e),
+    garde: e.garde, base: e.base, fige: e.fige});
+  /* lecture gardée : n anomalies à arbitrer, sur la ligne « Gouttière(s) avant » (n = 1) ou sur aucune (n = 0), révision du plan lu notée, la
+     même dans la visite et dans la base */
+  const garde = (e, n) => { try { const x = JSON.parse(e.garde); return e.garde === e.base && x.n === n && JSON.stringify(x.lignes) === (n ? '["gout_av"]' : '[]')
+    && x.rev > 0; } catch (err){ return false; } };
+  /* à arbitrer : ni « oui » ni « non », conclusion proposée et retenue vides, croix sous « Milieu naturel » seule */
+  const vide = e => e.conf === 'gout_av -' && e.auto === '' && e.concl === '' && e.pdf.gout_av === '413.3';
+  /* « oui », conclusion c, croix sous « Milieu naturel » et sous « Oui » */
+  const oui = (e, c) => e.conf === 'gout_av oui' && e.auto === c && e.concl === c && e.pdf.gout_av === '413.3 505.8';
+  const sans = e => Array.isArray(e.why) && !e.why.length, a = (e, t) => rap(e).indexOf(t) >= 0;
+  let f = (await constatVu('187', O(), L, '', false, false, {complet: true, decisions: ARB, fin: async p => {
+    const r = {actif: await lire(p)};
+    await reglageCroquis(p, false); r.des = await lire(p);
+    await p.click(OUI); await C.pause(p, 500); r.oui = await lire(p); await p.click(OUI); await C.pause(p, 500);
+    await reglageCroquis(p, true); await resume(p); r.abs = await lire(p, true); r.re = await lire(p);
+    await reglageCroquis(p, false); await signerAffiche(p); r.sD = await lire(p);
+    await reglageCroquis(p, true); await resume(p); r.sA = await lire(p); r.sX = await lire(p, true);
+    return r; }})).fin;
+  R.ok(f.actif.pret && vide(f.actif) && garde(f.actif, 1) && !f.des.pret && vide(f.des) && a(f.des, RD) && a(f.des, NONP) && !a(f.des, RA)
+    && f.oui.conf === 'gout_av oui' && a(f.oui, RLIG), '187 (T1) ligne EP posée par le croquis sur « Milieu naturel », anomalie à arbitrer, résumé fait '
+    + 'croquis activé (lecture gardée avec le dossier), puis croquis désactivé dans les Réglages : ligne ni « oui » ni « non », conclusion proposée vide, '
+    + 'croix sous « Milieu naturel » seule, rappels « ' + RD + ' » et « ' + NONP + ' » ; « Oui » fixé à la main : rappel « ' + RLIG + ' » (échoue sur '
+    + 'e0db980 : « oui », « Conformes », sans rappel) (' + vu(f.actif) + ' ; ' + vu(f.des) + ' ; ' + vu(f.oui) + ')');
+  R.ok(!f.abs.pret && vide(f.abs) && a(f.abs, RA) && !a(f.abs, RD) && a(f.abs, NONP) && f.re.pret && vide(f.re) && garde(f.re, 1), '188 (T2) croquis absent '
+    + '(module retiré le temps de la lecture, croquis activé dans les Réglages) : la même chose, rappel « ' + RA + ' » (échoue sur e0db980) ; module '
+    + 'remis : comme croquis activé (garde) (' + vu(f.abs) + ' ; ' + vu(f.re) + ')');
+  R.ok(f.sD.signe && !f.sD.pret && vide(f.sD) && f.sD.fige === '{"n":1,"lignes":["gout_av"]}' && sans(f.sD) && f.sA.signe && f.sA.pret && vide(f.sA)
+    && sans(f.sA) && f.sX.signe && !f.sX.pret && vide(f.sX) && sans(f.sX), '189 (T5) signé croquis désactivé : conformité et conclusion attestées vides, '
+    + 'croix sous « Milieu naturel » seule, arbitrage vu à la signature gardé (c.fige.arbitrer) ; croquis réactivé, puis absent : rien de « changé » '
+    + '(échoue sur e0db980 : « oui » et « Conformes » attestés) (' + vu(f.sD) + ' ; ' + vu(f.sA) + ' ; ' + vu(f.sX) + ')');
+  /* 190 (T3, D4) : l'arbitrage tranché dans Contrôles (croquis rouvert et refermé : résumé suivant), puis croquis absent, puis désactivé : la
+     ligne suit la décision, comme croquis activé ; la lecture gardée, remplacée, n'a plus rien à arbitrer */
+  const decider = async (p, d) => {
+    await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await p.waitForSelector('[data-act="vc-ouvrir"]');
+    await C.ouvrirCroquis(p, {dejaCommence: true}); await p.waitForSelector('#modal-root .vc'); await C.pause(p, 400);
+    await p.evaluate(d => { const ed = window.__vcEd, S = ed.etat; S.doc.decisions['ep-exu:d'] = d; ed.synchroniser(); S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }, d);
+    await C.pause(p, 500); await C.fermerCroquis(p); await C.pause(p, 600);
+    await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; });
+    await p.waitForSelector('.croq-fill'); await resume(p); };
+  /* réserve choisie pour l'anomalie retenue, déjà au dossier (comme la puce « Réserve » de Contrôles ou de l'éditeur de l'anomalie : nc,
+     natChoix) */
+  const reserve = p => p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0], a = T.S.anoms.find(x => x.visiteId === v.id && x.croquis && /^ep-exu:/.test(x.croquis.cle));
+    if (a){ a.nc = false; a.natChoix = true; await T.DB.put('anomalies', a); } T.VC_RESUMES.delete(v.id); T.render(); }).then(() => resume(p));
+  const DEC = [['écartée dans Contrôles', p => decider(p, {st: 'ecartee'}), e => oui(e, 'conformes')],
+    ['retenue dans Contrôles', p => decider(p, {st: 'retenue'}), e => e.conf === 'gout_av non' && e.auto === 'non_conformes' && e.concl === 'non_conformes' && e.pdf.gout_av === '413.3 531.3'],
+    ['retenue, puis mise en réserve au dossier (comme la puce « Réserve »)', reserve, e => oui(e, 'reserves')]];
+  f = (await constatVu('190', O(), L, '', false, false, {complet: true, decisions: ARB, fin: async p => {
+    const r = {};
+    for (const [k, geste] of DEC){ await geste(p); const x = {a: await lire(p), x: await lire(p, true)}; await reglageCroquis(p, false); x.b = await lire(p);
+      await reglageCroquis(p, true); await resume(p); r[k] = x; }
+    return r; }})).fin;
+  const meme = (e, g) => ['conf', 'auto', 'concl'].every(k => e[k] === g[k]) && e.pdf.gout_av === g.pdf.gout_av;
+  DEC.forEach(([k, geste, att]) => { const e = f[k];
+    R.ok(e.a.pret && att(e.a) && garde(e.a, 0) && !e.x.pret && meme(e.x, e.a) && !a(e.x, RA) && !e.b.pret && meme(e.b, e.a) && !a(e.b, RD), '190 (T3) anomalie '
+      + k + ' après la lecture gardée, puis croquis absent, puis désactivé : la ligne suit la décision, comme croquis activé, sans rappel ; '
+      + 'lecture gardée remplacée, plus rien à arbitrer (échoue sur e0db980 : aucune lecture gardée) (' + vu(e.a) + ' ; ' + vu(e.x) + ' ; ' + vu(e.b) + ')'); });
+  /* 191 (T4, témoins) : rien à arbitrer (étang aux EP conformes), croquis activé, absent, désactivé : « oui », « Conformes », aucune lecture
+     écrite ; dossier sans lecture gardée (pas rouvert croquis activé depuis m216 : lecture retirée, simulé), croquis désactivé, puis absent :
+     comme avant m216 (limite de D2) */
+  f = (await constatVu('191', O({ep: 'conforme'}), L, '', false, false, {complet: true, fin: async p => {
+    const r = {a: await lire(p), x: await lire(p, true)}; await reglageCroquis(p, false); r.b = await lire(p); return r; }})).fin;
+  const g = (await constatVu('191 sans lecture', O(), L, '', false, false, {complet: true, decisions: ARB, fin: async p => {
+    await reglageCroquis(p, false);
+    await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; delete v.croqArb; await T.flushSaves(); await T.DB.put('visites', v); T.render(); });
+    await C.pause(p, 500); return {b: await lire(p), x: await lire(p, true)}; }})).fin;
+  R.ok(f.a.pret && !f.x.pret && !f.b.pret && [f.a, f.x, f.b].every(e => oui(e, 'conformes') && !rap(e).length && e.garde === null && e.base === null)
+    && [g.b, g.x].every(e => !e.pret && oui(e, 'conformes') && !rap(e).length && e.garde === null && e.base === null), '191 (T4, témoins) rien à arbitrer : '
+    + '« oui », « Conformes », croquis activé, absent, désactivé, aucune lecture écrite ; dossier sans lecture gardée, croquis désactivé, puis absent : '
+    + 'comme avant m216 (' + [f.a, f.x, f.b, g.b, g.x].map(vu).join(' ; ') + ')');
+  /* 192 (T1, reprise de m216) : lecture écrite après le dernier export de l'étude (dossier dessiné avant m216, sans lecture gardée ; étude
+     exportée, simulée comme exportEtude ; puis constat affiché croquis activé) : l'étude est marquée « modifications non exportées », pour que
+     la sauvegarde suivante emporte la lecture ; la date du dossier ne change pas. Témoin : lecture inchangée au résumé suivant, étude non
+     marquée */
+  const exporte = (p, sansLecture) => p.evaluate(async sl => { const T = window.__VT, v = T.S.visites[0], e = T.S.etude;
+    if (sl){ delete v.croqArb; await T.flushSaves(); await T.DB.put('visites', v); }
+    e.lastExportAt = new Date(Date.now() - 1000).toISOString(); e.updatedAt = e.lastExportAt; await T.DB.put('etudes', e);
+    const d0 = v.updatedAt; T.VC_RESUMES.delete(v.id); T.render(); return d0; }, !!sansLecture);
+  const marque = (p, d0) => p.evaluate(async d0 => { const T = window.__VT, v = T.S.visites[0], e = T.S.etude; await T.flushSaves();
+    const de = await T.DB.get('etudes', e.id), dv = await T.DB.get('visites', v.id);
+    return {garde: JSON.stringify(v.croqArb), base: JSON.stringify(dv && dv.croqArb), marque: e.updatedAt > e.lastExportAt,
+      marqueBase: !!de && de.updatedAt > de.lastExportAt, date: v.updatedAt === d0 && !!dv && dv.updatedAt === d0}; }, d0);
+  const h = (await constatVu('192', O(), L, '', false, false, {complet: true, decisions: ARB, fin: async p => {
+    const r = {}; let d0 = await exporte(p); await resume(p); r.meme = await marque(p, d0);
+    d0 = await exporte(p, true); await resume(p); r.neuve = await marque(p, d0);
+    await p.evaluate(() => { location.hash = '#/e/' + window.__VT.S.visites[0].etudeId; }); await p.waitForSelector('#lp-stats .exp-state');
+    r.page = await p.$eval('#lp-stats .exp-state', x => x.textContent); return r; }})).fin;
+  R.ok(garde(h.meme, 1) && !h.meme.marque && !h.meme.marqueBase && h.meme.date && garde(h.neuve, 1) && h.neuve.marque && h.neuve.marqueBase && h.neuve.date
+    && /, modifications non exportées$/.test(h.page), '192 (T1, reprise) lecture gardée écrite après le dernier export de l\'étude (dossier sans lecture, '
+    + 'constat affiché croquis activé) : étude marquée « modifications non exportées », date du dossier inchangée ; lecture inchangée au résumé suivant : '
+    + 'étude non marquée (témoin) (échoue sur la première version de m216 : étude non marquée) (' + JSON.stringify(h) + ')');
+}
 /* 143 (m157) : rappels « déclarée conforme alors que… » avant la signature (constatIssues), mot pour mot ; dossier fictif visité, lignes
    « WC » et « Gouttière(s) avant » comptées, raccordées au réseau EU départemental et déclarées conformes à la main ; anomalie fictive
    non conforme saisie à la main sur la ligne « WC » */
@@ -2498,6 +2628,7 @@ async function planCoupe(){
     await puitsSigne();
     await puitsSansCroquis();
     await puitsInfiltration();
+    await arbitrageGarde();
     await rappelConforme();
     await planCoupe();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }

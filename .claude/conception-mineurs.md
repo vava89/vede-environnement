@@ -21,9 +21,9 @@ pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à l
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
-de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5) ; Q25, nature choisie égale
+de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
 au barème, non gardée (m204 lim. 12, m207 lim. 3) ; Q26, texte gris de « Réserves » (point 12) ; Q27, tuyau de WC brun vers un drain
-qui rejoint les EU (pièce MIX, m166) ; Q28, étiquette d'une partie coupée (m190 lim. 8). Écartés : M1 de m136 (page autonome du
+qui rejoint les EU (pièce MIX, m166) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
 6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; D6
@@ -277,3 +277,52 @@ Scénarios de test (navigateur : tests/navigateur/dossier.js, motsAppareil 181 �
   - Reprise : défaut 2 corrigé (« Machine à laver la vaisselle » localisée « Cuisine » : Lave-linge et Cuisine, comme en v1.7.7 ; 183, 184) ; défaut 1 laissé en limite : D2 à la lettre (« comme pour le lavabo et l'évier »), le changer demande une décision de l'utilisateur.
   - Tests : pieceAutrement et motsAppareil seules : 98/129 sur 1daf6b3 (31 KO attendus ; témoins passés), 125/129 sur la première version (défaut 2), 129/129 après ; vm equipements 299/302 sur 1daf6b3 (g7), 302/302 ; T7 : 63 360 combinaisons, 8 158 écarts non signés, tous égaux à l'oracle de D1, D2 et de la reprise (696 hors oracle sur la première version), aucun avec la marque 1, sans marque, en v1.7.1 ; ciblés (reprise) : dossier 409/409, constat-deleste 668/668, constat-boite 119/119, reserves 18/18, arbitrer 46/46 ; vm bareme 85/85, rejets 217/217 ; (première version) equipements 180/180, vm regles 51/51, constat 23/23, compat 280/280, boite 203/203.
   - Limites [p] : localisation qui nomme une pièce combinée (« Salle de bain - W.C. », « Salle de bain / WC », « Cuisine (lave-linge) ») d'une anomalie qui ne nomme pas l'appareil : ligne de l'appareil seule, la pièce dite conforme (D2 à la lettre ; de même « SDB / WC » depuis m210, l'évier et le lavabo depuis m115 et m148) ; question possible au formulaire (D2 seulement quand l'observation nomme l'appareil : MOTS_WC[1], MOTS_LL[1] lus sur obs, non signé) ; « machine à laver la vaisselle » rangée en lave-linge, non en lave-vaisselle (antérieur ; nommée avec un WC ou un lave-linge, sa pièce perd sa ligne) ; trait d'union insécable (« lave‑linge ») non reconnu au rangement (antérieur) ; « W - C », « W . C », double espace, « 2WC » collé à un chiffre : non reconnus ; un « w » isolé suivi d'un mot « c » compte en WC (rare) ; signé avec la marque 1 : règle de m210, sans marque ou gelé : rangement d'avant m210 (D3) ; nom venu d'un fichier lu tel quel (inchangé).
+
+## m216 : croquis désactivé ou absent, une anomalie du croquis restée « à arbitrer » n'est toujours pas comptée conforme (Q24 a)
+
+Défaut (m193 lim. 5) : croquis désactivé dans les Réglages ou module absent, vcArbitrage rend null ; une anomalie du croquis restée « à
+arbitrer » (hors du dossier tant qu'elle n'est pas retenue) est oubliée : ligne « oui » d'office, « Conformes » proposé, aucun rappel.
+Réponse du 20 déc. 2026, Q24 a : « Oui : ne rien déclarer conforme d'office tant qu'une anomalie du croquis reste à arbitrer, même croquis
+désactivé ». Dérogation à la v1.5.1 (croquis désactivé) : CLAUDE.md, au commit, par le fil principal.
+
+Décisions :
+- D1. La tablette retient ce que le croquis laissait à arbitrer : à chaque résumé calculé croquis prêt (vcResumeCalc : constat affiché,
+  croquis refermé, « Reprendre du croquis », PDF du constat, envoi, signature), et après la reprise qui le suit (vcOuvrir, à la fermeture
+  du croquis ; vcConstatApres), la lecture de vcArbitrage ({n, lignes, rev}) est gardée dans la visite (v.croqArb [p]), jamais dans le
+  constat ; écrite seulement quand elle change (saveLater, date du dossier inchangée ; l'étude marquée à exporter, touchEtude [p], le
+  dernier export ne la portant pas) ; « rien à arbitrer » gardé aussi, sauf si rien ne l'était (absente, elle vaut « rien à arbitrer » [p]).
+  Une décision prise dans Contrôles (vcAppliquer) ne la change pas aussitôt : à la fermeture du croquis, ou au constat affiché ensuite.
+- D2. Croquis désactivé ou absent, constat non signé : constatEval lit la lecture gardée comme vcArbitrage (vcArbGarde : forme vérifiée,
+  plan au dossier [p]) : ligne non « oui » d'office, conclusion proposée vide, rappels « Conclusion non précisée » et, par vcEcarts,
+  celui de la lecture (vcArbRappel [p] : « Le croquis de terrain, désactivé dans les Réglages, laisse … : réactivez-le pour en décider
+  (Contrôles). » ; module absent : « …, dont le module n'est pas chargé sur cet appareil, … : décidez-en dans le croquis (Contrôles). ») ;
+  la signature la note (c.fige.arbitrer, par E.arbA). Sans lecture gardée : comme avant (limite).
+- D3. Croquis prêt : rien ne change (vcArbitrage). Constat signé : c.fige.arbitrer seul, jamais la lecture.
+- D4. Puits (m193) et anomalies « à arbitrer » du dossier (m203) inchangés. Une décision prise ensuite dans Contrôles remplace la lecture
+  au résumé suivant.
+- D5. Avant la ligne 3863 d'index.html, seules les lignes 2239 à 2241 de constatEval changent, en place ; le reste vient après.
+
+Scénarios de test (navigateur : tests/navigateur/dossier.js, arbitrageGarde 187 à 192, arbitrage 52 et 53) : descente avant reliée à un
+étang aux EP non conformes, case « Milieu naturel », anomalie ep-exu:d « à arbitrer » ; formulaire complet.
+- T1 (187 ; 52). Résumé croquis activé (lecture {n : 1, gout_av} dans la visite et dans la base), puis croquis désactivé : ligne ni
+  « oui » ni « non », conclusion proposée vide, croix sous « Milieu naturel » seule, rappel ; « Oui » à la main : rappel de la ligne.
+  52 : WC sans boîte et descente non visitable à arbitrer, croquis désactivé : conclusion vide, rappel au pluriel (avant : « Conformes »).
+  192 (reprise) : lecture écrite après le dernier export (dossier sans lecture, constat affiché) : étude « modifications non exportées »,
+  date du dossier inchangée ; lecture inchangée au résumé suivant : étude non marquée (témoin).
+- T2 (188). Module absent : de même, rappel « module non chargé » ; remis : lecture inchangée.
+- T3 (190). Écartée, retenue, retenue puis mise en réserve au dossier (nc, natChoix) après la lecture : lecture remplacée (n : 0), la
+  ligne suit la décision (« oui » et « Conformes » ; « non », « Non conformes », croix sous « Milieu naturel » et « Non » ; « oui » et
+  « Conformes avec réserves »), croquis activé, absent, désactivé.
+- T4 (191 ; 53). Rien à arbitrer : aucune lecture écrite ; dossier sans lecture gardée, croquis désactivé, puis absent : comme avant.
+  53 : signé sans arbitrage ni lecture gardée, croquis réactivé : intact.
+- T5 (189). Signé croquis désactivé : conformité et conclusion attestées vides, c.fige.arbitrer {n : 1, gout_av} ; réactivé, puis
+  absent : rien de « changé ». Signé avant m216 : 53 et 154 à 165 (inchangés).
+- T6. Puits : 154 à 165 (témoins, inchangés).
+
+### Carte « Fait » de m216
+- **m216 croquis désactivé ou absent, l'arbitrage du croquis gardé avec le dossier (Q24 a)**. Fait : 21 déc., test qui reproduit puis correction ; reprise (défauts 1 à 4, mineurs) ; relecture, batterie, commit et envoi au fil principal. Lignes fixes du constat inchangées (empreintes comparées) ; avant la ligne 3863, seules 2239 à 2241 changent, en place.
+  - Fichiers : index.html (constatEval : A lu par vcArbGarde sans croquis prêt ; vcArbGarder après vcResumeCalc, vcOuvrir et vcConstatApres, l'étude marquée à exporter quand la lecture change ; vcArbGarde, vcArbRappel ; vcEcarts : rappel de la lecture sans croquis prêt) ; tests/navigateur/dossier.js (arbitrageGarde 187 à 192 ; 52 réécrit ; 53 sans lecture ; en-tête) ; LISEZMOI.txt (arbitrage sans croquis, quand se fait la lecture ; tablette en v1.7.7) ; croquis/LISEZMOI.txt ; tests/LISEZMOI.md.
+  - Reprise : 1 et 4, LISEZMOI et limite récrits (lecture faite à l'affichage du constat, à la fermeture du croquis, à « Reprendre du croquis », au PDF, à l'envoi, à la signature ; pas à l'affichage du dossier) ; 2, lecture changée : étude « modifications non exportées » (touchEtude, dossier de l'étude ouverte ; 192) ; 3, D1 : vcOuvrir et vcConstatApres, pas vcAppliquer.
+  - Tests : arbitrage et arbitrageGarde seules : 15/23 sur e0db980 (52, 187 à 190, 192 KO ; 191, témoin, passé), 22/23 sur la première version (192), 23/23 après ; reprise : dossier 422/422, arbitrer 46/46, reserves 18/18, vm bareme 85/85, rejets 217/217, apercu 181/181 ; première version : dossier 420/420, arbitrer 46/46, reserves 18/18, bareme 54/54, constat-boite 119/119, constat-deleste 668/668, apercu 149/149, vm de même.
+  - Choix [p] : lecture dans la visite (v.croqArb ; elle suit les sauvegardes) ; absente, elle vaut « rien à arbitrer » ; écrite aussi pour un constat signé, qui ne la lit jamais ; plan absent : ignorée ; textes des deux rappels ; lecture changée : étude marquée à exporter, date du dossier inchangée.
+  - Limites [p] : dossier dont on n'a, croquis activé depuis m216, ni affiché le constat ni refermé le croquis (ni fait le PDF du constat, son envoi ou sa signature ; la page du dossier ne suffit pas) : aucune lecture, comme avant ; décision prise dans Contrôles, croquis fermé brutalement : ancienne lecture jusqu'au constat affiché ou au croquis refermé ; ligne « Autres » ajoutée ou renommée à la main après la lecture : non nommée (le nombre bloque la conclusion) ; puits à arbitrer, croquis désactivé : ligne et conclusion NC inchangées (m193), le rappel de la lecture s'y ajoute ; tablette en v1.7.7 ou avant : lecture ignorée (LISEZMOI.txt).

@@ -59,7 +59,9 @@ CE QUE L'APPLICATION DÉDUIT DU DESSIN
   destination à arbitrer), « À compléter : une anomalie reste à arbitrer » ou « À compléter : plusieurs anomalies restent à arbitrer », au lieu de
   « Conformes » ou « Conformes avec réserves » ; une non-conformité retenue donne toujours « Non conformes ». Sans équipement analysé ni anomalie
   retenue, rien n'est proposé, comme avant (« sans objet »). La fiche de l'équipement (VCroquis.etatSource) est « en attente » (« … · anomalie à
-  arbitrer ») quand l'anomalie porte sur lui ; une boîte manquante ou un tampon absent ne jouent que sur la conclusion.
+  arbitrer ») quand l'anomalie porte sur lui ; une boîte manquante ou un tampon absent ne jouent que sur la conclusion. Croquis désactivé ou
+  absent, le constat non signé suit la dernière lecture de cet arbitrage, gardée avec le dossier au dernier résumé fait croquis activé
+  (m216, réponse Q24 a du 20 déc. 2026 ; LISEZMOI.txt de l'application).
 - Après l'avant-projet : les tracés « projet » remplacent les tracés « à supprimer » ; le contrôle dit si les raccordements sont corrigés.
   Une anomalie de raccordement que le projet garde ou crée et qui reste à arbitrer y est listée « À arbitrer après travaux : … (retenir
   ou écarter l'anomalie dans Contrôles) », après « Reste après travaux » : elle n'est jamais comptée corrigée (m136). « Après travaux, le
