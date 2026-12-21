@@ -336,11 +336,12 @@ function surOracle(Vx, dO, id, Xs, anO, dC, parts){
   const plage = W => { for (let t = 0; t + W.length <= Pp.length; t++) if (W.every((w, i) => Math.hypot(w.x - Pp[t + i].x, w.y - Pp[t + i].y) < 1e-9)) return [t, t + W.length - 1]; return null; };
   return {Pp, pieces, plage};
 }
+/* comme majoriteRes de croquis.js : EP, ou MIX depuis m218 (Q27 a), passe en EU quand les pièces rouges sont les plus nombreuses */
 function majorite(pcs, A, Vx){
   const vu = {}, vm = {}; let k = null;
   pcs.forEach(p => { const r = A.resPiece[p.id].res, m = Vx.resMorceau(p, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
   Object.keys(vu).forEach(r => { if (!k || vu[r] > vu[k]) k = r; });
-  if (k === 'EP' && vm.EU && Object.keys(vm).every(r => r === 'EU' || vm[r] < vm.EU)) return 'EU';
+  if ((k === 'EP' || k === 'MIX') && vm.EU && Object.keys(vm).every(r => r === 'EU' || vm[r] < vm.EU)) return 'EU';
   return k;
 }
 /* compare le rendu de la coupe dC à celui de l'oracle dO dans un mode ; cas : {id (tuyau d'origine), Xs (points de coupe), parts} ;

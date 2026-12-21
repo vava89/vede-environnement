@@ -218,12 +218,15 @@ CROQUIS DE TERRAIN (facultatif)
   eaux qu'il porte : rouge s'il ne porte que des eaux usées (le tuyau
   d'un WC), vert dès que l'eau d'une descente ou d'une grille passe par
   lui ; ce que le drain atteint au-delà de lui (trop-plein parti plus
-  loin sur le drain, ouvrage posé sur lui) ne change pas cette couleur,
-  sauf un réseau EU ou unitaire ainsi atteint : le tuyau garde alors la
-  couleur « Plusieurs réseaux atteints », comme en v1.7.2. Un regard
-  posé sur ce tuyau, comme celui posé sur le drain, reste un regard EP
-  (tampon béton : réserve). Ce que le drain d'infiltration atteint
-  au-delà de lui (trop-plein parti du drain vers une boîte de
+  loin sur le drain, ouvrage posé sur lui) ne change pas cette couleur.
+  Un regard posé sur ce tuyau, comme celui posé sur le drain, reste un
+  regard EP (tampon béton : réserve). Quand le drain atteint ainsi un
+  réseau EU ou unitaire, le tuyau d'un WC reste rouge, comme les autres
+  tuyaux de WC (depuis m218), et un regard posé sur lui reste
+  « plusieurs réseaux » ; le tuyau où passe aussi l'eau d'une descente
+  ou d'une grille garde la couleur « Plusieurs réseaux atteints », comme
+  en v1.7.2. Le constat ne change pas. Ce que le drain d'infiltration
+  atteint au-delà de lui (trop-plein parti du drain vers une boîte de
   branchement, puits, puisard ou infiltration posés sur le drain) est un
   rejet de plus, jugé selon sa règle : la source disperse dans le sol et,
   au-delà du drain, va au réseau EP, dans un puisard ou une infiltration

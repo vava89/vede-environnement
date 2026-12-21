@@ -2430,8 +2430,8 @@ function analyser(doc, mode){
        compte aussi sur chaque tuyau orienté que son eau prend dans son sens, au-delà d'un puisard aussi (rxp, même laissé), puis sur les
        plus courts chemins de son bout aval jusqu'au drain (avalDrain) : dans le doute, vert ; pas une source EU (en boucle, la branche
        plus longue ne porte pas ses eaux). La boucle des pièces n'en garde que celles des tuyaux sans réseau qui, avant le drain (sans
-       ses liens, m166), ne mènent qu'à des drains d'infiltration (an.eauxPieces) : elles en prennent la couleur (resMorceau), sauf une
-       pièce MIX (réseau EU ou unitaire au-delà du drain), qui reste MIX */
+       ses liens, m166), ne mènent qu'à des drains d'infiltration (an.eauxPieces) : elles en prennent la couleur (resMorceau) ; une pièce
+       MIX (réseau EU ou unitaire au-delà du drain) aussi si elle ne porte que des EU (m218, Q27 a), sinon elle reste MIX */
     var nat = !ld && T[objs[id].t].nat === 'EU' ? 'EU' : 'EP', gx = null, vusP = {}, versD = false;
     (rx || r).term.forEach(function(t){
       if (t.via !== 'drain') return;
@@ -2567,7 +2567,8 @@ function analyser(doc, mode){
     /* m165 : pièce d'un tuyau sans réseau (pas un drain) dont chaque exutoire atteint avant le drain, sans ses liens, est un drain
        d'infiltration : ses eaux (eauxP). m166 (relecture d'ensemble de la v1.7.3, CL1) : ce que le drain atteint au-delà de lui (trop-plein
        parti d'un autre de ses sommets, ouvrage posé sur lui) ne change pas la couleur, comme pour la source (m129) ; ce qui part du sommet
-       où arrive le tuyau est avant le drain (bifurcation). Un réseau EU ou unitaire au-delà laisse la pièce MIX (resPiece, resMorceau).
+       où arrive le tuyau est avant le drain (bifurcation). Un réseau EU ou unitaire au-delà laisse la pièce MIX (resPiece) ; m218 (Q27 a) :
+       resMorceau la dessine rouge si elle ne porte que des EU.
        Le parcours sans les liens n'est refait que si r mêle un drain d'infiltration et un autre exutoire ; sinon la réponse est la même :
        ce qu'il atteint, r l'atteint aussi, et il atteint un drain dès que r en atteint un (le premier lien d'un chemin de r part d'un
        sommet atteint sans lien, d'où il gagne le drain de ce sommet) */
@@ -3566,12 +3567,13 @@ function methLib(m){ return (m || []).map(function(k){ for (var i = 0; i < METH.
 /* Réseau dessiné d'une pièce de tuyau (m165, réponse du 23 nov. 2026 : « Le passer en rouge ») : celui de l'analyse (resPiece), sauf pour
    la pièce d'un tuyau sans réseau qui, avant le drain, ne mène qu'à des drains d'infiltration (an.eauxPieces ; m166 : ce que le drain
    atteint au-delà de lui ne compte pas) : elle prend la couleur des eaux qu'elle porte, comme le drain : EU si elle ne porte que des EU,
-   sinon EP ; une pièce MIX (réseau EU ou unitaire au-delà du drain) reste MIX. Changent sa couleur et ce qui lit resLigne (étiquette,
-   tête de la fiche, message de fin de tracé, réseau proposé à une anomalie ajoutée à la main) ; rejets, anomalies calculées, constat
-   et regards, non */
+   sinon EP ; une pièce MIX (réseau EU ou unitaire au-delà du drain) est de même EU si elle ne porte que des EU (m218, Q27 a du 20 déc.
+   2026 : « rouge comme les autres tuyaux de WC »), sinon elle reste MIX. Changent sa couleur et ce qui lit resLigne (étiquette, tête de
+   la fiche, message de fin de tracé, réseau proposé à une anomalie ajoutée à la main) ; rejets, anomalies calculées, constat et
+   regards, non */
 function resMorceau(p, an){
   var rp = an.resPiece[p.id], ep = an.eauxPieces, q = ep && typeof ep === 'object' && Object.prototype.hasOwnProperty.call(ep, p.id) ? ep[p.id] : null;
-  return rp.deduit === true && rp.res === 'EP' && q && typeof q === 'object' && typeof q.EU === 'number' && q.EU > 0 && q.EP === 0 ? 'EU' : rp.res;
+  return rp.deduit === true && (rp.res === 'EP' || rp.res === 'MIX') && q && typeof q === 'object' && typeof q.EU === 'number' && q.EU > 0 && q.EP === 0 ? 'EU' : rp.res;
 }
 /* m188 (souhait 6 de la v1.7.0 ; .claude/conception-coupe.md) : place d'un tracé dans une chaîne de coupe de l'analyse an (an.partDe,
    m187 S14 : {ref, j0, j1, rev}), sinon null */
@@ -3597,13 +3599,14 @@ function morceauxDe(e, an, tab){
   });
   return out;
 }
-/* réseau de la plupart des pièces pcs (resPiece de l'analyse A ; à égalité, celui que le tracé rencontre le premier) ; EP passe en EU
-   quand les pièces rouges (resMorceau) sont plus nombreuses que celles de toute autre couleur (à égalité, il reste vert) ; null sans pièce */
+/* réseau de la plupart des pièces pcs (resPiece de l'analyse A ; à égalité, celui que le tracé rencontre le premier) ; EP, ou MIX depuis
+   m218 (Q27 a), passe en EU quand les pièces rouges (resMorceau) sont plus nombreuses que celles de toute autre couleur (à égalité, il
+   garde sa couleur) ; null sans pièce */
 function majoriteRes(pcs, A){
   var vu = {}, vm = {}, k = null;
   pcs.forEach(function(p){ var r = A.resPiece[p.id].res, m = resMorceau(p, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
   Object.keys(vu).forEach(function(r){ if (!k || vu[r] > vu[k]) k = r; });
-  if (k === 'EP' && vm.EU && Object.keys(vm).every(function(r){ return r === 'EU' || vm[r] < vm.EU; })) return 'EU';
+  if ((k === 'EP' || k === 'MIX') && vm.EU && Object.keys(vm).every(function(r){ return r === 'EU' || vm[r] < vm.EU; })) return 'EU';
   return k;
 }
 function resLigne(e, an){
@@ -3618,9 +3621,10 @@ function resLigne(e, an){
      lisent ; le plan PDF d'avant-projet ne le dessine plus (m186). Ses segments ne sont pas des pièces de
      l'analyse ; son p.res n'est pas lu. Un tuyau sans réseau qui, avant le drain, ne mène qu'à de tels drains prend de même, pièce par
      pièce, la couleur des eaux qu'il porte (m165, resMorceau : rouge s'il ne porte que des EU ; m166 : ce que le drain atteint au-delà de
-     lui ne compte pas, sauf un réseau EU ou unitaire, qui laisse la pièce MIX). Lui-même prend le réseau de la plupart de ses pièces
-     (resPiece ; à égalité, celui que le tracé rencontre le premier, comme en v1.7.2 : le sens du tracé compte alors) ; s'il est EP, il
-     passe en EU quand ses pièces rouges sont plus nombreuses que celles de toute autre couleur (à égalité, il reste vert) */
+     lui ne compte pas ; un réseau EU ou unitaire au-delà laisse la pièce MIX, rouge depuis m218 si elle ne porte que des EU). Lui-même
+     prend le réseau de la plupart de ses pièces (resPiece ; à égalité, celui que le tracé rencontre le premier, comme en v1.7.2 : le
+     sens du tracé compte alors) ; s'il est EP ou MIX, il passe en EU quand ses pièces rouges sont plus nombreuses que celles de toute
+     autre couleur (à égalité, il garde sa couleur) */
   /* m188 (S28, C4, M4) : une partie d'une chaîne de coupe du mode (an.partDe), tête comprise, prend le réseau de sa référence (cle) : la
      majorité et la règle rouge portent sur toutes les pièces du tracé virtuel, un drain d'infiltration lit les eaux de la référence */
   var pc = placeChaine(e, an), cle = pc ? pc.ref : e.id;
