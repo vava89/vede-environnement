@@ -5611,7 +5611,7 @@ function editeur(racine, opts){
   function ext(){ if (!INTEG) return null; try { var r = opts.anomalies(); return Array.isArray(r) ? r : null; } catch(e){ return null; } }
   /* conclusion choisie dans le constat du dossier (hôte), pour le plan PDF ; vide sinon */
   function conclHote(){ if (typeof opts.conclusionConstat !== 'function') return ''; try { return String(opts.conclusionConstat() || ''); } catch(e){ return ''; } }
-  var S = {doc: null, fond: null, reseau: null, an: null, liste: [], vue: new Vue(), dpr: 1, outil: {k: 'main'}, sel: null, brouillon: null, zones: [], ptr: {}, geste: null,
+  var S = {doc: null, fond: null, reseau: null, an: null, liste: [], vue: new Vue(), dpr: 1, outil: {k: 'main'}, sel: null, brouillon: null, zones: [], ptr: {}, geste: null, redimGeste: null,
     undo: [], redo: [], panneau: null, mode: 'edl', aff: {fond: true, reseau: true, etiquettes: true, attenuer: false}, dessinDemande: false, dernierTap: null, accrocheVue: null, aligner: null, palette: null,
     aides: Object.assign({}, AIDES_DEFAUT, opts.aides || {}), apercu: null, relier: null, survol: null,
     /* destinations ajoutées (m128 ; D3, D10) : modèles de la tablette, proposés dans la palette Équipements */
@@ -5816,7 +5816,16 @@ function editeur(racine, opts){
     /* menu de poignée (m109) : placé pour l'ancienne taille, il pourrait sortir de l'éditeur sans se voir et prendre le clic suivant ; fermé */
     if (w !== S.vue.w || h !== S.vue.h) fermerMenu();
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
-    S.dpr = d; S.vue.w = w; S.vue.h = h; redessiner(); placerBarres();
+    /* geste en cours (doigt ou bouton appuyé ; écran tourné, m222) : le plan garde sa place sur le canevas, pas son centre ; ce que le
+       doigt tient reste dessous, et les repères d'écran du geste (disque de rotation, départ du tracé, vue, pince) restent justes. La
+       taille d'avant est notée (S.redimGeste) : au lever, la vue est recentrée comme hors geste (recentrerApresGeste) */
+    var m0 = S.geste ? S.vue.monde(0, 0) : null;
+    if (m0 && !S.redimGeste && (w !== S.vue.w || h !== S.vue.h)) S.redimGeste = {w: S.vue.w, h: S.vue.h};
+    S.dpr = d; S.vue.w = w; S.vue.h = h;
+    if (m0){ var m1 = S.vue.monde(0, 0); S.vue.cx += m0.x - m1.x; S.vue.cy += m0.y - m1.y; }
+    /* rotation au disque en cours : la place libre de la bulle de l'angle (g.cadre) est reprise, la fiche n'étant plus au même endroit */
+    if (S.geste && S.geste.cadre) S.geste.cadre = cadreLibre();
+    redessiner(); placerBarres();
     /* aperçu du plan ouvert (m168) : sa zone est remesurée et redessinée */
     if (S.pp) redimApercu();
   }
@@ -6405,6 +6414,16 @@ function editeur(racine, opts){
     S.geste = null;
   }
   cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+  /* geste traversé par un redimensionnement (m222) : quand plus rien n'appuie sur le plan (lever ou annulation), la vue devient celle d'un
+     redimensionnement hors geste : le point du plan au centre du canevas d'avant passe au centre. Fiche ouverte, l'élément choisi qui
+     était dans la partie libre n'est pas poussé sous la fiche (rendreVisible, D5 de m213). Taille revenue à celle d'avant : rien */
+  function recentrerApresGeste(){
+    var t = S.redimGeste; if (!t || S.geste || Object.keys(S.ptr).length) return;
+    S.redimGeste = null; if (t.w === S.vue.w && t.h === S.vue.h) return;
+    var ch = choisiLibre(zoneVue()), c = S.vue.monde(t.w / 2, t.h / 2);
+    S.vue.cx = c.x; S.vue.cy = c.y; if (ch) rendreVisible(ch.id); redessiner(); enregistrerVue();
+  }
+  cv.addEventListener('pointerup', recentrerApresGeste); cv.addEventListener('pointercancel', recentrerApresGeste);
   /* pointeur sorti du plan (sur une barre, hors de la fenêtre) : plus de survol, ni d'attente du menu de poignée (m109) */
   cv.addEventListener('pointerleave', function(){ S.survol = null; if (attendFinEscalier() || S.plus) redessiner(); annulerPause(); });
   /* clic droit ou appui long, quel que soit le pointeur : aucun menu du navigateur sur le plan */
@@ -6717,7 +6736,7 @@ function editeur(racine, opts){
       if (e.t === 'zone') libererZones(S.doc, e.id);
     }
     /* disque de rotation (m154) : angle de départ (et p.a tel qu'il était, pour le rendre si rien ne change), direction du doigt autour
-       du centre à l'appui, place libre du plan pour la bulle */
+       du centre à l'appui, place libre du plan pour la bulle (reprise au redimensionnement, m222) */
     if (c.k === 'tourner'){
       var ct = S.vue.ecran(e.x, e.y), a0 = +e.p.a;
       g.tour = {a: isFinite(a0) ? a0 : 0, avait: 'a' in e.p, val: e.p.a, phi: Math.atan2(ct.y - g.y0, g.x0 - ct.x)}; g.cadre = cadreLibre();
@@ -8985,6 +9004,8 @@ function editeur(racine, opts){
     var b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.p){ S.panneau === b.dataset.p ? fermerPanneau() : ouvrirPanneau(b.dataset.p); return; }
     var a = b.dataset.a;
+    /* m222 : pendant un geste du plan (doigt ou bouton appuyé), « Annuler » et « Rétablir » d'un autre pointeur ne font rien */
+    if ((a === 'annuler' || a === 'refaire') && S.geste) return;
     if (a === 'annuler') annuler(); else if (a === 'refaire') refaire();
     else if (a === 'retour'){ if (S.brouillon && S.brouillon.pts.length >= 2) terminerTrace('discret'); else S.brouillon = null; enregistrer(); if (opts.retour) opts.retour(); }
   });
@@ -9008,15 +9029,19 @@ function editeur(racine, opts){
       else if (ev.key === 'Tab' && ppEl) tabApercu(ev);
       return;
     }
-    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); ev.shiftKey ? refaire() : annuler(); }
+    /* m222 : pendant un geste du plan (doigt ou bouton appuyé), annuler, rétablir, supprimer ou terminer le tracé changeraient ce que le
+       geste tient : rien, sans message, comme dans l'aperçu (m170) ; le geste finit comme sans la touche */
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); if (!S.geste) ev.shiftKey ? refaire() : annuler(); }
     else if (ev.key === 'Escape'){ if (!opts.echapHote) fermerNiveau(); }
-    else if (ev.key === 'Enter' && S.brouillon && (ev.target === R || ev.target === cv || ev.target === document.body || ev.target === document.documentElement)) terminerTrace();
+    else if (ev.key === 'Enter' && S.brouillon && !S.geste && (ev.target === R || ev.target === cv || ev.target === document.body || ev.target === document.documentElement)) terminerTrace();
     /* l'objet choisi n'est supprimé au clavier que le focus sur le plan : pas quand il est tombé sur la page (fiche reconstruite pendant une
        saisie), où « Retour arrière » corrigerait une faute de frappe */
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && S.sel && (ev.target === R || ev.target === cv)){ ev.preventDefault(); supprimerSel(); }
   });
   function supprimerSel(){
-    if (!S.sel) return; var e = el(S.sel.id); if (!e) return;
+    /* pendant un geste du plan (m222) : rien, que la demande vienne du clavier ou du bouton « Supprimer » de la fiche (souris, autre
+       doigt) ; le geste tient peut-être l'objet choisi */
+    if (!S.sel || S.geste) return; var e = el(S.sel.id); if (!e) return;
     /* bout de coupe (m190, S43) : refusé avant le test du nombre de sommets (une partie de deux sommets partirait entière) */
     if (e.k === 'ln' && S.sel.sommet != null && boutDeCoupe(S.doc, e, S.sel.sommet)){ toast(MSG_PC, 4000); return; }
     if (e.k === 'ln' && S.sel.sommet != null && e.v.length > 2){ retirerSommet(e); return; }
@@ -11146,7 +11171,7 @@ function editeur(racine, opts){
     S.baremeApp = o.bareme && typeof o.bareme === 'object' && !Array.isArray(o.bareme) ? o.bareme : null;
     S.placer = null; S.cotes = null; finReunir(); S.couper = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
-    S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
+    S.ptr = {}; S.geste = null; S.redimGeste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
     /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés ;
        vue du dossier oubliée (m183) */
     S.cible = o.cible ? {refCad: String(o.cible.refCad == null ? '' : o.cible.refCad)} : null; S.reperage = null; S.repere = null; S.ouEst = null; S.chercheInit = null; S.vueDossier = null; clearTimeout(tRepere);

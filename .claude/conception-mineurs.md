@@ -17,7 +17,7 @@ sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double t
 (m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
 son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
-pendant un geste. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
+pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214. 19. Champ « Réserves » fait
 d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) [p]. 20. Constat signé : le
 texte gris des « Observations » est recalculé sur le dossier du jour, alors que le PDF imprime celles de la signature (antérieur ; relecture
@@ -716,3 +716,61 @@ Scénarios (tests/vm/sans-p.js s1 à s4 ; tests/navigateur/sans-p.js n1 à n4 ; 
     du dessin, l'autre règle crée une anomalie (D8) ; reprise, elle garde le texte de sa règle (écart à la spécification, D5) ; placée à la main puis déliée de
     nouveau, elle n'a plus que son texte (D8) ; « Reprendre » retire après son bilan une figée à photos que le nouveau barème ne retient plus ; suivent le dessin complété les
     anomalies retenues non figées ; doublon (evinces) retiré ; rappel « anomalie modifiée » ; forme complétée écrite avec la vue ou la fermeture, sans changer rev ; p tableau, collecteur EU, D4.
+
+## m222 : Ctrl+Z ou écran tourné pendant un geste (cas rare n° 15, Q20 a)
+
+Défaut (relecture d'ensemble) : « Ctrl+Z ou Ctrl+Maj+Z pendant un geste (antérieur), écran tourné pendant une rotation ». Étape 0, mesure
+sur ea4e5a4 (sondes hors dépôt ; Chromium, doigt par CDP, 1024 × 768 ; deux regards fictifs, un pas d'annulation avant chaque geste) :
+- Glissé + Ctrl+Z : l'objet revient à son départ en plein geste, puis suit le doigt ; au lever, le pas d'avant est perdu (1 pas à annuler,
+  1 à rétablir, au lieu de 2 et 0) ; « Annuler » défait les deux. Disque + Ctrl+Z : angle du lever juste, pas d'avant annulé avec lui.
+  Tracé au doigt + Ctrl+Z : pas d'avant annulé, tracé perdu ; + Entrée : tracé perdu ; + Ctrl+Maj+Z, « Rétablir » non vide : rétabli,
+  tracé perdu. Glissé + Ctrl+Maj+Z : « Rien à rétablir » seulement. Défauts.
+- Glissé de l'objet choisi + Suppr ou Retour arrière : supprimé en plein geste, une exception « Cannot set properties of null » à chaque
+  pas, trois pas. Doigt posé (attente) sur l'objet du pas d'avant + Ctrl+Z, puis glissé : exceptions. Défauts.
+- « Annuler » de la barre cliqué à la souris pendant un glissé au doigt : comme Ctrl+Z (défaut) ; touché d'un second doigt : aucun clic
+  dans Chromium, rien (témoin). Entrée pendant un glissé : rien (témoin). Vue déplacée ou pince + Ctrl+Z, ou Suppr : le pas d'avant
+  annulé ou l'objet choisi supprimé, le geste continue sans erreur (D1 s'y applique aussi).
+- Éditeur passé de 1024 × 768 à 768 × 1024, doigt immobile : ce que tient le doigt saute de 181 px (glissé, tracé) ; disque : 73° au pas
+  suivant ; vue et pince : 181 px, rattrapés au pas suivant ; aucune erreur. Défaut.
+
+Décisions appliquées :
+- D1. Clavier : pendant un geste du plan (S.geste non nul : doigt ou bouton appuyé, attente comprise), Ctrl+Z et Ctrl+Maj+Z ne font rien
+  (preventDefault, sans message, comme dans l'aperçu, m170), Suppr et Retour arrière non plus (preventDefault gardé), Entrée ne termine
+  pas le tracé. Barre : « Annuler » et « Rétablir » ne font rien pendant un geste. Garde aux deux sites d'appel, pas dans annuler et
+  refaire (aperçu et API inchangés). Le geste finit comme sans l'événement, un seul pas. Hors d'un geste, rien ne change.
+  Complément (fil principal, défaut relevé par un relecteur et mesuré) : « Supprimer » de la fiche, cliqué à la souris au milieu d'un
+  glissé de l'objet choisi, le supprimait en plein geste (une exception à chaque pas, deux pas) ; la garde est dans supprimerSel, que
+  seuls Suppr, Retour arrière et ce bouton appellent.
+- D2. redim, pendant un geste : la vue garde l'application canevas ↔ monde (centre décalé de monde(0, 0) avant moins après) ; le plan
+  garde sa place sur le canevas, ce que le doigt tient reste dessous, les repères d'écran du geste (disque, départ du tracé, vue, pince)
+  restent justes : aucun type de geste n'est terminé. Hors d'un geste : centre gardé, comme avant. Reprise (relecture : passé en
+  portrait, l'objet choisi, fiche ouverte, finissait sous sa fiche) : redim note la taille d'avant (S.redimGeste) ; quand plus rien
+  n'appuie sur le plan (lever ou annulation ; recentrerApresGeste, après fin), la vue devient celle d'un redimensionnement hors geste
+  (taille revenue : rien) ; fiche ouverte, l'élément choisi qui était dans la partie libre n'est pas poussé sous la fiche (choisiLibre,
+  puis rendreVisible, D5 de m213). Complément (même relecture, mesuré) : la place libre de la bulle de l'angle (g.cadre, prise au
+  début de la rotation) est reprise par redim pendant une rotation ; avant, passé en portrait, la bulle se posait dans la place libre
+  d'avant, sous la fiche.
+- D3. Aperçu du plan inchangé (clavier, redimApercu) ; croquis désactivé ou absent : sans objet ; PDF, constat, DXF non touchés.
+
+Scénarios (tests/navigateur/pendant-geste.js) : k1 glissé + Ctrl+Z (T1) ; k2 Ctrl+Maj+Z pendant un glissé, un tracé (« Rétablir » non
+vide) et le disque ramené à son départ, puis « Rétablir » rend le pas d'avant (m154) (T2) ; k3 disque + Ctrl+Z (T3) ; k4 tracé + Ctrl+Z,
+puis Entrée : un tronçon (T4) ; k5 Suppr, Retour arrière, « Annuler » et « Rétablir » cliqués à la souris, Entrée pendant un tracé ;
+témoins : Entrée pendant un glissé, second doigt sur « Annuler » (T5) ; k6 redimensionnement pendant un glissé (doigt, souris), le disque,
+un tracé, une vue déplacée, une pince : moins de 2 px ou de 1° ; au lever (reprise), disque, fiche ouverte, R1 près de son bord, passé
+en portrait : centre gardé, R1 visible ; glissé, fiche ouverte, repassé en paysage, R1 mené près de sa fiche : recentrée, puis glissée
+juste assez ; complément : bulle de l'angle, disque mené à -90°, fiche ouverte, passé en portrait : hors de la fiche (T6) ; k7 témoins
+hors geste et aperçu (T7). Complément de k5 : « Supprimer » de la fiche cliqué à la souris pendant un glissé de R1 ; témoin hors geste.
+
+### Carte « Fait » de m222
+- **m222 Ctrl+Z ou écran tourné pendant un geste (cas rare n° 15, Q20 a)**. Fait : 21 déc.
+  - Fichiers : croquis/croquis.js (redim, recentrerApresGeste, ouvrir : D2 ; clic de la barre, clavier, supprimerSel : D1) ;
+    tests/navigateur/pendant-geste.js (neuf, dans tests/tout.sh) ; croquis/LISEZMOI.txt ; tests/LISEZMOI.md.
+  - Tests : pendant-geste 33/33 ; 9/33 sur ea4e5a4 (témoins, « aucune erreur » de k1 et k6, bulle de k6 : R1 y saute loin de la
+    fiche) ; 31/33 sans les compléments ; reprise : 28/30 sur la première version (vue au lever), 29/30 sans la garde rendreVisible ; gestes 123/123, souris 113/113, apercu 149/149, mise-en-page 412/412, bulle-point 39/39,
+    cadrage 155/155 ; sur la première version, aussi coupe, drain, equipements, rejets, sans-p (verts).
+  - Limites [p] : au lever d'un geste traversé par un redimensionnement, la vue saute d'un coup à son recentrage (comme hors geste) ; un
+    pointeur perdu (jamais levé) le retarde à la fin du toucher suivant ; tablette qui annule le toucher en tournant (pointercancel) : geste
+    annulé, comme avant ; Échap et les autres boutons de la fiche (« Supprimer le sommet »…) d'un autre pointeur pendant un geste : non
+    mesurés ; Chromium seul (Safari non essayé).
+  - Compléments au fil principal : « Supprimer » de la fiche et bulle de l'angle (relevés par un relecteur, classés antérieurs, dans le
+    sujet de m222) ; tests qui échouent sans eux ; non relus par les deux relecteurs.
