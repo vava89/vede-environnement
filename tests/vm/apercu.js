@@ -122,6 +122,9 @@
 // à (s) i échouent ; (s) c et (s) d passent. Sur la première version de m198 : 179/181 ; (s) h (trait de rappel de 85 mm, puis 38 mm,
 // parti de l'ancre) et (s) i (carrés qui se touchent) échouent ; après : 181/181. Le test de 0df5d14 sur ce code : 169/172 ; (p) b, (p) c
 // et (p) g échouent.
+// m219 (Q23 a) : sur l'état des lieux, le tuyau L7 « Projet » du croquis construit, que le plan ne dessine pas, ne gêne plus l'étiquette
+// de R1, posée d'office : TEMOINS[3] 1 paire au lieu de 2 ((o) g, (q) g) ; empreintes de T3, r T3 et r T3 espacé relevées de nouveau
+// ((s) d). Sur 1392438 (avant m219) : 178/181, ces trois contrôles échouent ; après : 181/181.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>] [--empreintes] (--empreintes : affiche les empreintes de (s) d)
 'use strict';
@@ -2163,11 +2166,12 @@ ctrl('(o) f : les mêmes placées à la main : une paire et deux coupes ; la pai
 /* comptes (paires, coupes) qui changent avec m178 : l'étiquette de « Lo » de TEMOINS[3], celles de A et de Z de horsPage, celle de A de
    loin et celles de coupe2 posé d'office ne sont plus coupées. m180 (question 11.4, option a) : TEMOINS[3] passe de 1 à 2 paires,
    l'étiquette de R1 touchant le carré tracé du regard, tourné avec le plan (rot 0,5) et élargi de son demi-trait (p = 0,497 ; contre
-   l'ancien carré ± R, droit : −0,124) ; voir (q) g */
-ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 2 paires (1 avant m180, voir (q) g), 0 coupe ; horsPage 0, 1 (l\'étiquette de B) ; loin 0, 1 (B) ; coupe2 posé d\'office 0, 0', () => {
+   l'ancien carré ± R, droit : −0,124) ; voir (q) g. m219 (Q23 a) : TEMOINS[3] revient à 1 paire, le tuyau L7 « Projet », que l'état
+   des lieux ne dessine pas, ne gênant plus l'étiquette de R1, posée d'office : elle quitte le carré du regard */
+ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 1 paire (1 avant m180, 2 de m180 à m219, voir (q) g), 0 coupe ; horsPage 0, 1 (l\'étiquette de B) ; loin 0, 1 (B) ; coupe2 posé d\'office 0, 0', () => {
   const t = chevDe(TEMOINS[3]), h = horsPage(), l = loin(), q = coupe2(false);
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
-  const vus = [n(t), n(h), n(l), n(q)], bon = vus.join(' ') === '2/0 0/1 0/1 0/0' && h.c.coupes[0].i === h.i('etiq', 'B') && l.c.coupes[0].i === l.i('etiq', 'B');
+  const vus = [n(t), n(h), n(l), n(q)], bon = vus.join(' ') === '1/0 0/1 0/1 0/0' && h.c.coupes[0].i === h.i('etiq', 'B') && l.c.coupes[0].i === l.i('etiq', 'B');
   return [bon, vus.join(' ') + ' ; horsPage : ' + dit(h.c) + ' ; loin : ' + dit(l.c)];
 });
 /* comptes que m178 ne change pas. m180 (question 11.4, option a) en change trois : TEMOINS[0] et TEMOINS[2] passent de 1 à 3 paires (la
@@ -2820,12 +2824,12 @@ ctrl('(q) g : comptes des plans construits de (q) c : caniveau 0/0 ; fosse 0/0 ;
    hasard), dans l'ordre */
 const sortesQ = t => { const {rel, c} = chevDe(t), sorte = i => { const m = rel.marques[i]; return m.k === 'symb' ? 'symb ' + (t.d.el.find(e => e.id === m.id) || {}).t : m.k; };
   return c.paires.map(p => sorte(p.a) + ' / ' + sorte(p.b)).sort().join(', ') + ' ; coupes ' + c.coupes.length; };
-ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1) ; puis m192 : TEMOINS[0] et TEMOINS[2] 3/0 → 1/0, TEMOINS[1] 2/0 → 0/0 (démonstration coupée : voir (o) g)', () => {
+ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1) ; puis m192 : TEMOINS[0] et TEMOINS[2] 3/0 → 1/0, TEMOINS[1] 2/0 → 0/0 (démonstration coupée : voir (o) g) ; puis m219 : TEMOINS[3] 2/0 → 1/0 (le tuyau L7 « Projet », que l\'état des lieux ne dessine pas, ne gêne plus l\'étiquette de R1, posée d\'office : elle quitte le carré du regard)', () => {
   const vus = [0, 1, 2, 3, 4].map(k => 'T' + k + ' : ' + sortesQ(TEMOINS[k])), att = [
     'T0 : symb test / bulle ; coupes 0',
     'T1 :  ; coupes 0',
     'T2 : symb test / bulle ; coupes 0',
-    'T3 : etiq / tx, symb regard / etiq ; coupes 0',
+    'T3 : etiq / tx ; coupes 0',
     'T4 : etiq / bulle, etiq / etiq, etiq / tx, symb descente / tx, tx / bulle ; coupes 0'];
   return [vus.join(' | ') === att.join(' | '), vus.join(' | ')];
 });
@@ -3370,7 +3374,8 @@ ctrl('(s) c : U vu sur 50 mm, sa bulle placée à la main à 3 m à gauche de l\
 /* (s) d : empreintes (sha256, 16 caractères) du relevé de chaque plan : ordres de toutes les pages, marques, segments et étiquettes
    masquées ; relevées sur 0df5d14 (avant m198) ; --empreintes les affiche. Témoins ; plans de (o), de (p) (hors champ, sondeM1 et colVu,
    qui changent), de (q) ; cas de (r), leur relevé puis celui qui suit « Espacer » ; plans de (s) qui ne changent pas, dont U retiré
-   (« à supprimer ») sur l'avant-projet, sa bulle seule */
+   (« à supprimer ») sur l'avant-projet, sa bulle seule. m219 (Q23 a) : celles de T3, r T3 et r T3 espacé (état des lieux du croquis
+   construit, où le tuyau L7 « Projet » ne gêne plus l'étiquette de R1, posée d'office) relevées de nouveau ; les autres sont celles de 0df5d14 */
 const crypto = require('crypto'), AFFICHER_S = process.argv.includes('--empreintes');
 const empreinteS = (rel, d) => {
   /* les identifiants tirés au hasard (uid : ceux de la démonstration) sont remplacés par leur rang dans le croquis */
@@ -3384,7 +3389,7 @@ const PLANS_S = [['U vu sur 15 mm', () => tronconS(27.5)], ['U vu sur 19,5 mm', 
   ['U retiré, avant-projet', () => plan(P012, d => { lab(d, 'U', null); d.anomManu = [manu('U')]; },
     [['U', 'tr', 'EU', 'supprimer', [[20.5, 8], [58, 8]], 0, {etiq: 'Tronçon fictif U'}]], {mode: 'avp'})]];
 const EMPREINTES_S = {
-  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': '5da2e276dd751bea', 'T4': 'ca53639db1901479',
+  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': 'f1bcce936df4f56f', 'T4': 'ca53639db1901479',
   'horsPage': 'db13641ae8dd1a5b', 'loin': '1e799f63cf22bde6', 'coupe2 à la main': '7e5adaa674557ca6', 'coupe2 d\'office': '67ed430ce2f51a17',
   'nord': '65cec51500ad5db3', 'bulle d\'office': 'a8438eca6ce7603c', 'bulle écartée': 'd25ccb6e86b973d9', 'bulle à la main': 'dd6517b6991ca114',
   'U': 'c8ca40ac261ac2f2', 'U avec anomalie': '0e5e9eb55de0ec7d', 'U à 0,25 mm': 'd938a93b1b57913b', 'U à 0,35 mm': '75a5ddcb325fd328',
@@ -3392,11 +3397,11 @@ const EMPREINTES_S = {
   'q fosse': '02c0bc50df23d7e0', 'q gargouille': 'a9e3f0db368e68e7', 'q exutoire': '0ed46bef346aa9a3', 'q test au pied': '815745917ee2a648',
   'q test au drapeau': 'c4a8f21a1887464f', 'q regard à 45°': 'fa0a6e26fe0feb02', 'q bulle au mât': '1d4afef87bb82bf2',
   'q bulle seule': '8c8e781f22a44c89', 'q WC à 1,65 mm': '20ca63fc7a914484', 'r T0': '92067ee90726e7b2', 'r T1': 'fdea89cecbfe8225',
-  'r T2': '15cf55ae2b3e810e', 'r T3': '5da2e276dd751bea', 'r T4': 'ca53639db1901479', 'r T1 serré': 'd2366451c41a9db3',
+  'r T2': '15cf55ae2b3e810e', 'r T3': 'f1bcce936df4f56f', 'r T4': 'ca53639db1901479', 'r T1 serré': 'd2366451c41a9db3',
   'r sans problème': '71840161bc41a588', 'r une paire': '08a7b11fdc72c431', 'r collecteur': 'cf0f0755c5fbc681', 'r trois symboles': '4d935f975ccdbd0e',
   'r passes': '286214470ba6ffa7', 'r dense': 'c1a02c709ef83329', 'r gel': 'f2c93963562937f6', 'r coin': 'd77b5b23a34286b0',
   'r main et ecart': 'e4718a8f63669b81', 'r deux main': '0dabb917b543f3d0', 'r bulle ecart': 'f2a5a3138e34bae5', 'r bulle main': '4a02fa0ef04af9e4',
-  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': '8ab4716f6f3d442b',
+  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': '4e29df68378d0dd3',
   'r T4 espacé': '6844e40d88ca0c5e', 'r T1 serré espacé': 'ed044cdd147ae8bf', 'r sans problème espacé': '71840161bc41a588',
   'r une paire espacé': 'bba8a0043c83d463', 'r collecteur espacé': 'c992b767f3dc2cba', 'r trois symboles espacé': '1bab4567d36e12f4',
   'r passes espacé': '0161f72e3757bd91', 'r dense espacé': '4bcba2b515cd5072', 'r gel espacé': '9b48d637f2b2d733', 'r coin espacé': '41146a1b24c26b5f',

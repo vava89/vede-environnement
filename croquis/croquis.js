@@ -4183,8 +4183,9 @@ function propreAvp(doc, sorte, cle){
 function seulProjet(e){ return !!(e.p && e.p.st === 'projet'); }
 /* place posée par « Espacer » (m181 ; C1 de sa relecture) : une valeur lue par lirePropre qui est une position marquée ecart, sans main.
    Sur l'avant-projet, celle de l'étiquette d'un élément « Projet » est sa valeur propre (ecrirePos, labPlan, reporterProjet) : e.lab ne
-   change pas. L'état des lieux, qui écarte ses étiquettes et ses bulles de e.lab (obstaclesPlan), ne bouge donc pas quand « Espacer »
-   agit sur l'avant-projet. Les gestes qui écrivent cette seule étiquette l'ôtent : les écritures de l'aperçu (ecrirePos) ; à l'écran du
+   change pas. L'état des lieux, qui écartait ses étiquettes et ses bulles de e.lab (obstaclesPlan), ne bouge donc pas quand « Espacer »
+   agit sur l'avant-projet (depuis m219, il ne tient plus compte d'un élément « Projet »). Les gestes qui écrivent cette seule étiquette
+   l'ôtent : les écritures de l'aperçu (ecrirePos) ; à l'écran du
    croquis, le glisser, « Affichée » ou « Masquée » et « Replacer » de la fiche (oterEspacerProjet) ; le changement de type
    (reposerPropre) ; « Reprendre les positions de l'état des lieux » (reprendreEdl). Comme les autres valeurs propres (A13), les reposes
    d'office la gardent : « Replacer toutes les étiquettes », et replacerEtiq (« Réunir », « Séparer », « Défaire », texte commun changé,
@@ -4469,9 +4470,12 @@ function segBoite(s, b){
 function segSeg(a, b, c, d, e, f, g, h){ var den = (c - a) * (h - f) - (d - b) * (g - e); if (!den) return false; var t = ((e - a) * (h - f) - (f - b) * (g - e)) / den, u = ((e - a) * (d - b) - (f - b) * (c - a)) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
 /* Encombrement du plan (repère du plan) : symboles, étiquettes déjà posées, segments de tracés. Une étiquette vide ne pose rien : celle
    d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte). Sur
-   l'avant-projet (m186), un élément « À supprimer » n'y est plus : le plan ne le dessine pas. Limites de m186 : un raccord caché
-   (raccordsCaches) reste un obstacle ; les bulles n'y sont pas, la bulle seule d'un ouvrage retiré comprise (une étiquette posée d'office
-   peut la toucher) */
+   l'avant-projet (m186), un élément « À supprimer » n'y est plus : le plan ne le dessine pas ; de même sur l'état des lieux (m219, Q23 a),
+   un élément « Projet » : ni son symbole, ni ses segments, ni son étiquette (e.lab, que l'aperçu de l'avant-projet écrit). Sans mode
+   (écran du croquis, DXF : ils dessinent tout), rien ne change ; mais une place que l'aperçu de l'état des lieux écrit dans e.lab
+   (replacerEtiquettes, gel d'« Espacer », comme une place posée à la main) vaut aussi pour eux : elle peut y couvrir un « Projet »
+   (D2 de m219, accepté). Limites de m186 : un raccord caché (raccordsCaches) reste un obstacle ;
+   les bulles n'y sont pas, la bulle seule d'un ouvrage retiré comprise (une étiquette posée d'office peut la toucher) */
 function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
   /* m188 (S48, M3) : la boîte d'un point de coupe que le plan cache (coupesCachees, S47 : il ne tient que ses deux parties) n'est pas un
      obstacle ; les autres raccords cachés le restent. caches (facultatif ; pdfPlan passe raccordsCaches, avec les anomalies) : seulement
@@ -4479,7 +4483,7 @@ function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
      compte des anomalies [p] */
   var m = E / 1000, rot = doc.rot || 0, boites = [], segs = [], cc = mode === 'edl' || mode === 'avp' ? coupesCachees(doc, mode) : null;
   doc.el.forEach(function(e){
-    if (mode === 'avp' && !actif(e, 'avp')) return;
+    if ((mode === 'avp' || mode === 'edl') && !actif(e, mode)) return;
     if (e.k === 'pt' && !(cc && cc[e.id] && (!caches || caches[e.id]))){ var A = versPlan(e.x, e.y, rot), r = rayonSymbole(e.t) * m; boites.push([A.x - r, A.y - r, A.x + r, A.y + r]); }
     /* m188 (S3, S30, S48) : un tuyau coupé compte une fois, comme avant la coupe : la tête de sa chaîne par les segments du tracé virtuel,
        sans les sommets insérés par la coupe encore alignés (ptsAncre) ; ses autres parties ne comptent pas */
@@ -4717,18 +4721,20 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
    aussi). Sur l'avant-projet seulement, la bulle d'un objet que le plan ne dessine pas (« À supprimer », ou raccord caché) est une bulle
    seule : sans place enregistrée, elle se pose sur l'emplacement de l'objet ({dx: 0, dy: 0}) et devient un obstacle (m212 : pdfPlan
    l'écarte du tuyau dessiné que son disque toucherait ; l'obstacle reste au centre [p]) ; une place enregistrée, propre ou héritée, est
-   gardée telle quelle. Sans mode et sur l'état des lieux, rien ne change */
+   gardée telle quelle. Sur l'état des lieux (m219, Q23 a), la bulle d'un objet « Projet », que le plan ne dessine pas (placeB de
+   pdfPlan), n'est ni posée ni un obstacle (absent). Sans mode, rien ne change */
 function placerBulles(doc, an, liste, E, idx, mode, caches){
   var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode, caches), res = {}, r = TAILLE_BULLE * m;
   function boite(q){ return [q.x - r, q.y - r, q.x + r, q.y + r]; }
   function seule(ob){ return mode === 'avp' && (!actif(ob, 'avp') || !!(caches && caches[ob.id])); }
+  function absent(ob){ return mode === 'edl' && !actif(ob, 'edl'); }
   (liste || []).forEach(function(a){
     if (!a.num || !a.objId || !idx[a.objId]) return;
-    var bP = bullePlan(doc, a, mode), ob = idx[a.objId]; if (!bP && !seule(ob)) return;
+    var bP = bullePlan(doc, a, mode), ob = idx[a.objId]; if (absent(ob) || (!bP && !seule(ob))) return;
     var P0 = ancreBulle(ob, idx, an), A = versPlan(P0.x, P0.y, rot), dd = bP ? decalLab(bP, E) : {dx: 0, dy: 0}; obs.boites.push(boite({x: A.x + dd.dx, y: A.y + dd.dy})); res[a.cle] = dd;
   });
   (liste || []).forEach(function(a){
-    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId] || seule(idx[a.objId])) return;
+    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId] || seule(idx[a.objId]) || absent(idx[a.objId])) return;
     var ob = idx[a.objId], P0 = ancreBulle(ob, idx, an), A = versPlan(P0.x, P0.y, rot), R = (ob.k === 'pt' ? rayonSymbole(ob.t) : 1.2) * m, best = null, bs = Infinity;
     [1.15, 2.1, 3.1].forEach(function(f, fi){
       [135, 45, 180, 0, 225, 315, 90, 270].forEach(function(deg, k){

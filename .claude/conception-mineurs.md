@@ -8,7 +8,7 @@ formulaire ; les choix faits seul y vont ensuite (groupe « Choix faits seul »)
 
 Sans avis, par impact : 1. « SDB », « salle d'eau », pluriels (m148) : m210. 2. Flèche à l'envers sur un tuyau qui part d'un exutoire
 ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrage-v170.md:157) : m211. 3. Étiquette « Projet » de l'aperçu ou
-« Replacer toutes les étiquettes » : e.lab écrit, étiquettes de l'état des lieux déplacées (m181 lim. 2 ; conception-v173.md:460) : avec avis, Q23.
+« Replacer toutes les étiquettes » : e.lab écrit, étiquettes de l'état des lieux déplacées (m181 lim. 2 ; conception-v173.md:460) : avec avis, Q23 ; Q23 a (20 déc.) : m219.
 4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186) : m212 pour le disque. 5. Étiquette
 longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
 dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
@@ -26,7 +26,8 @@ réseau EU ou unitaire (pièce MIX) : brun, alors que celui d'un WC est rouge de
 avis, Q30. 22. Plan PDF : la légende n'explique pas le brun d'un ouvrage MIX (regard, boîte sans réseau, fosse) quand aucun tuyau brun
 n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC ; relecture de m218). 23. Notice : EU au-delà du drain,
 un regard posé au 1er sommet du drain ou au départ du trop-plein est « plusieurs réseaux » (NC), ce qu'elle ne dit pas (antérieur ;
-relecture de m218) [p].
+relecture de m218) [p]. 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
+n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219).
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -34,8 +35,8 @@ au barème, non gardée (m204 lim. 12, m207 lim. 3) ; Q26, texte gris de « Rés
 qui rejoint les EU (pièce MIX, m166 ; Q27 a du 20 déc. : m218) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire) ; Q30 (version 15 du 21 déc.), tuyau d'une descente brun vers un drain qui rejoint les EU (point 21). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
-6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; D6
-de m210 : Q22.
+6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
+l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvrir à l'écran du croquis et dans le DXF) ; D6 de m210 : Q22.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -420,3 +421,58 @@ directement, par une fosse septique ou par une boîte sans réseau où n'arrive 
   - Limites [p] : regard ou boîte posé sur ce tuyau : « plusieurs réseaux » (D2) ; raccord de passage d'une chaîne de coupe (resPt = resMorceau) : rouge, non testé ;
     tuyau surtout MIX (resPiece) dont les pièces rouges sont les plus nombreuses : EU (rare) ; pièce MIX qui ne porte que des EP (descente) : MIX ; témoin de d20 changé (D4) ;
     EU au-delà, un regard au 1er sommet du drain ou au départ du trop-plein est « plusieurs réseaux » (NC), comme avant : notice non détaillée. Batterie : au fil principal.
+
+## m219 : l'état des lieux ne tient plus compte des éléments « Projet », qu'il ne dessine pas (Q23 a)
+
+Défaut : un élément « Projet » n'est dessiné que sur le plan d'avant-projet ; sur le plan de l'état des lieux, les étiquettes et les
+bulles placées d'office l'évitaient pourtant comme s'il y était (obstaclesPlan, placerBulles). Déplacer son étiquette dans l'aperçu de
+l'avant-projet (glisser, ou « Replacer toutes les étiquettes de ce plan » : e.lab, m181 lim. 2) pouvait donc faire bouger des étiquettes
+ou des bulles de l'état des lieux ; « Espacer » ne le fait plus depuis la v1.7.5. Réponse du 20 déc. 2026, Q23 a ; note : « Ses
+étiquettes gagnent de la place ; mais, à la prochaine impression, des étiquettes ou des bulles placées d'office sur des plans d'état des
+lieux déjà faits peuvent changer de place. » Avec le croquis seulement ; le constat n'est pas touché.
+
+Décisions :
+- D1. Plan de l'état des lieux (écran de l'aperçu, PDF ; « Replacer », « Replacer toutes les étiquettes de ce plan », « Affichée » et
+  gel d'« Espacer », qui écrivent dans e.lab des places de ce plan) : un élément « Projet » (symbole, tronçon, étiquette e.lab, bulle,
+  positions propres de l'avant-projet) ne fait plus obstacle aux étiquettes et bulles placées d'office.
+  obstaclesPlan l'écarte sur 'edl' comme un « À supprimer » sur 'avp' (m186) ; placerBulles ne pose pas la bulle d'une anomalie sur un
+  objet « Projet » et n'en fait pas un obstacle (absent ; pdfPlan ne l'imprimait déjà pas : placeB). Déplacer ou replacer son étiquette
+  dans l'aperçu de l'avant-projet ne change plus rien à l'état des lieux.
+- D2. Inchangés : le plan d'avant-projet (les « Projet » y font obstacle), les positions posées à la main sur l'état des lieux,
+  « Espacer » (son mécanisme), le constat, la pose d'office de l'écran du croquis, de demoCroquis et du DXF (appels sans mode : ils
+  dessinent les « Projet »), la numérotation (une anomalie sur un « Projet » garde son numéro, sans bulle). Un « Replacer » de l'état des
+  lieux ne change pas l'avant-projet (gel de la première écriture, ecrirePos ; T4). Reprise (défaut 1 ; voie b, choisie seul [p], au
+  formulaire « Choix faits seul ») : une place écrite dans e.lab depuis l'aperçu de l'état des lieux (D1), comme une place posée à la
+  main ou par « Espacer » dans cet aperçu (déjà avant m219), vaut aussi pour l'écran du croquis et le DXF, qui dessinent les « Projet » :
+  l'étiquette peut y en couvrir un. Voie a écartée (les « Projet », obstacles des seules places écrites dans e.lab) : « Replacer » ôterait
+  une étiquette posée d'office de sa place sur l'aperçu de l'état des lieux pour éviter un élément qu'il ne montre pas (le défaut de
+  Q23), et le gel d'« Espacer » doit écrire la place affichée.
+- D3. Plans d'état des lieux déjà faits : des étiquettes ou bulles placées d'office peuvent changer de place à la prochaine impression
+  (accepté par la réponse). Générateur (p12, 120 graines) : 44 plans changent, par leurs seules étiquettes et bulles placées d'office ;
+  compat : moitié « état des lieux » de pdf-plan de gen-6, gen-15 et gen-30 (une étiquette chacun), figée de nouveau sur m219 ;
+  apercu.js : TEMOINS[3] (tuyau L7 « Projet ») 1 paire au lieu de 2, empreintes de T3 relevées de nouveau.
+
+Scénarios de test (vm : tests/vm/avant-projet.js, p15 ; regard existant R en (0, 0), 1/100) :
+- T1. Regard « Projet » tout près ; boîte et tuyau « Projet » ; étiquette d'un « Projet » écrite par l'aperçu de l'avant-projet ; bulle
+  posée, puis d'office, d'une anomalie sur un « Projet » : l'étiquette de R et la bulle de m2 (sur R) prennent les places du même croquis
+  sans ses « Projet » (avant : elles les évitaient) ; sans bulle, plan entier identique.
+- T2. Regard « Projet » en (-1 ; 0,5), avant R : son étiquette lâchée dans l'aperçu de l'avant-projet sur la place de celle de R, puis
+  « Replacer toutes les étiquettes de ce plan » : plan de l'état des lieux identique aux trois états (avant : il changeait deux fois).
+- T3, témoins (empreintes relevées sur 1392438) : plans d'avant-projet de T1 et T2 ; étiquette de R posée à la main sur le symbole d'un
+  « Projet », gardée ; générateur sans « Projet », ou avec des « À supprimer » seuls (graines 1 à 60, deux modes) ; p12 : ordres de
+  l'état des lieux hors étiquettes et bulles placées d'office identiques.
+- T4 (reprise, témoin de D2). Regard « Projet » P en (1 ; 0) : « Replacer » l'étiquette de R sur l'état des lieux écrit dans e.lab sa
+  place de ce plan, (1,0171 ; 0), prise sans P (avant m219 : (0,9471 ; 0,4872)) ; plans des deux modes inchangés ; à l'écran (o.E 100)
+  et dans le DXF, l'étiquette de R est sur le symbole de P ; gel d'« Espacer » (étiquette d'un regard X en (0 ; 2) poussée sur la
+  place de celle de R) : e.lab de R reçoit la même place.
+
+### Carte « Fait » de m219
+- **m219 l'état des lieux ne tient plus compte des éléments « Projet » (Q23 a)**. Fait : 21 déc., test qui reproduit, puis correction ; reprise : défaut 1, voie b.
+  - Fichiers : croquis/croquis.js (obstaclesPlan ; placerBulles : absent ; commentaires) ; tests/vm/avant-projet.js (p15 T1 à T4, p12) ; tests/vm/apercu.js ((o) g,
+    (q) g, (s) d) ; tests/vm/compat.js et compat.json (gen-6, gen-15, gen-30 ; origine m219) ; LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : avant-projet 128/139 sur 1392438 (11 KO : p15 T1 ×5, T2 ×2, T4 ×3, témoin de p12), 139/139 sur la première version (T4 fixe son comportement) et après ;
+    apercu 178/181 sur 1392438, 181/181 après ; compat 277/280 puis 280/280 (régénéré) ; boite, coupe-rendu, escalier, drain, rejets, dessin, aleatoire, coupe
+    verts ; navigateur (première version) : apercu 149/149, mise-en-page 412/412, sorties 37/37.
+  - Limites [p] : une place écrite dans e.lab depuis l'aperçu de l'état des lieux (« Replacer », « Affichée », gel d'« Espacer ») ignore les « Projet » ; l'écran
+    du croquis et le DXF la lisent et peuvent la montrer sur un « Projet » (D2, voie b choisie seul : au formulaire, « Choix faits seul ») ; un raccord caché de
+    l'état des lieux (raccordsCaches) reste un obstacle (limite de m186) ; plans déjà faits (D3). Batterie : au fil principal.

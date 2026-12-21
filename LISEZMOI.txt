@@ -654,7 +654,16 @@ CROQUIS DE TERRAIN (facultatif)
   seule, à l'emplacement de l'ouvrage ; cet emplacement compte pour
   l'échelle automatique et pour « Plan coupé ». L'écran du croquis, la
   page 2 du plan PDF, le DXF et le plan de l'état des lieux gardent ces
-  éléments.
+  éléments. Le plan de l'état des lieux, qui ne dessine pas les éléments
+  « Projet », ne les évite plus pour poser d'office les étiquettes et les
+  bulles (m219) : déplacer ou replacer l'étiquette d'un « Projet » dans
+  l'aperçu de l'avant-projet ne le change plus. Sur un plan déjà fait,
+  une étiquette ou une bulle posée d'office peut changer de place à la
+  prochaine impression. Une étiquette replacée depuis l'aperçu de l'état
+  des lieux est placée, elle aussi, sans tenir compte des « Projet » ;
+  l'écran du croquis et le DXF, qui les dessinent, reprennent cette
+  place : elle peut y couvrir un élément « Projet » (la déplacer au
+  besoin).
   « Aperçu du plan », premier bouton de Sorties, montre la page 1 du PDF
   à l'échelle du livrable, compte et entoure d'orange les étiquettes,
   textes et bulles qui se chevauchent ou que le cadre coupe,

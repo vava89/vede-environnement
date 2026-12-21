@@ -64,7 +64,8 @@
 // p12 : générateur, graines 1 à 120 (réglages d'aleatoire, avant-projet pour toutes, étiquettes posées d'office) : aucune marque d'un
 // élément retiré ; bulle d'un objet non dessiné de rayon R 0, centrée si posée d'office, à côté si un tuyau toucherait son disque (m212,
 // fauteD1) ; légende sans « Tracé barré » ni ligne de bulle sans bulle qui touche le cadre. Témoins : l'empreinte des plans de l'état des
-// lieux ; m212 : celle des avant-projets sans les ordres des bulles seules touchées (empreinteHors, relevée sur b62a3a0).
+// lieux ; m212 : celle des avant-projets sans les ordres des bulles seules touchées (empreinteHors, relevée sur b62a3a0). m219 : celle
+// des plans de l'état des lieux relevée de nouveau (voir p15) ; hors de leurs étiquettes et bulles posées d'office, ceux de 1392438.
 // Échouent sur eebfaf3 (avant m186 : 56/98) : p7, p8, p9 (un tuyau gardé et un retiré, deux retirés, piquage retiré, un seul tuyau
 // retiré), p10, p11 (bulle seule, WC « Projet », bulle hors du cadre) et p12, sauf leurs témoins. Les empreintes des témoins ont été
 // relevées sur eebfaf3 ; --empreintes les affiche. m211 : celle du témoin de p12 a été relevée de nouveau ; seul change, sur les plans des
@@ -89,6 +90,18 @@
 // « Projet » loin (au centre, sans trait), bulle placée à la main sur le tuyau (gardée), ordres des avant-projets sans la bulle de R et
 // plans de l'état des lieux (empreintes relevées sur b62a3a0). Échouent sur b62a3a0 (avant m212 : 112/124) : p8 (a) posée d'office et
 // après le gel, p12 (bulles seules) et p14, sauf ses témoins ; sur la première version de m212 (122/124) : les deux textes libres.
+// p15 (m219, Q23 a ; .claude/conception-mineurs.md, D1 à D3, T1 à T4) : sur le plan de l'état des lieux, qui ne les dessine pas, les
+// éléments « Projet » ne gênent plus les étiquettes ni les bulles posées d'office (obstaclesPlan, placerBulles). T1, regard existant R :
+// regard « Projet » tout près, boîte et tuyau « Projet », étiquette d'un « Projet » écrite par l'aperçu de l'avant-projet, bulle posée
+// ou d'office d'une anomalie sur un « Projet » : l'étiquette de R et la bulle de m2 (sur R) ont les places du croquis sans ses
+// « Projet ». T2 : étiquette d'un regard « Projet » lâchée dans l'aperçu de l'avant-projet, puis « Replacer toutes les étiquettes de
+// ce plan » : plan de l'état des lieux inchangé. Témoins (T3, empreintes relevées sur 1392438) : plans d'avant-projet de ces croquis ;
+// étiquette de R posée à la main sur le symbole d'un « Projet » (gardée) ; générateur (graines 1 à 60) sans « Projet », ou avec des
+// « À supprimer » seuls, plans des deux modes. p12 : l'empreinte des plans de l'état des lieux change (D3 : 44 plans sur 120, par
+// leurs seules étiquettes et bulles posées d'office). T4 (reprise, défaut 1 ; D2, voie b) : une place écrite dans e.lab depuis l'aperçu
+// de l'état des lieux (« Replacer », gel d'« Espacer ») est prise sans les « Projet » ; l'écran du croquis et le DXF, qui la lisent, la
+// montrent sur le symbole d'un « Projet » voisin (accepté). Sur 1392438 (avant m219) : 128/139 ; p15 T1 (5), T2 (2), T4 (3) et le
+// témoin de p12 échouent ; sur la première version de m219, 139/139 (T4 fixe son comportement : aucun code changé) ; après : 139/139.
 'use strict';
 const {charger, rapport, rendus, doc: docSpec, copie} = require('./charger.js');
 const {V, ctx} = charger({pdf: true}), R = rapport('avant-projet');
@@ -557,7 +570,12 @@ function propre(xc){
     R.ok(eA === '9c29126fd9bfdeb1', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0 (témoin ; empreinte ' + eA + ')');
     R.ok(!fautes.legende.length, 'p12 générateur, avant-projet : ni « Tracé barré » ni ligne « ' + LB + ' » sans bulle qui touche le cadre (graines en faute ' + dit(fautes.legende) + ')');
     R.ok(!fautes.cadre.length, 'p12 générateur, avant-projet (m191, garde) : chaque bulle touche le cadre, sinon le plan est dit coupé (coupeAvp ; graines en faute ' + dit(fautes.cadre) + ')');
-    temoin('p12 générateur, plans de l\'état des lieux', rels, '7350558e681887e7', 'eebfaf3, sauf la flèche du trop-plein (m211)');
+    /* m219 (D3) : sur l'état des lieux, les « Projet » ne gênent plus les étiquettes ni les bulles posées d'office (44 plans changent ;
+       avant m219 : 7350558e681887e7) ; hors d'elles (statut office ou collecteur), les ordres sont ceux de 1392438 */
+    const hE = empreinteHors(rels, m => (m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur'));
+    if (EMPREINTES) R.info('p12 état des lieux hors étiquettes et bulles posées d\'office : ' + hE);
+    R.ok(hE === 'eab2b13797819291', 'p12 générateur, plans de l\'état des lieux : hors des étiquettes et des bulles posées d\'office, mêmes ordres que sur 1392438 (témoin de m219 ; empreinte ' + hE + ')');
+    temoin('p12 générateur, plans de l\'état des lieux', rels, '54053e4ecc50151c', 'eebfaf3, sauf la flèche du trop-plein (m211) et les étiquettes et bulles posées d\'office des croquis à « Projet » (m219)');
   }
   /* p13 (m191, relecture de la v1.7.5 : défaut majeur né de m186) : l'emplacement d'une bulle seule (ancreBulle de l'objet retiré, rayon 0)
      compte pour l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. WC W > regard R « À supprimer » (tampon béton :
@@ -683,6 +701,96 @@ function propre(xc){
       R.ok(!esp.some(s => / faute/.test(s)), 'p14 deux textes libres, « Espacer » puis le gel : le relevé suivant est le modèle, sans erreur (déplacés : ' + esp.join(' ; ') + ')');
       const h2 = empreinteHors(rels, m => m.k === 'bulle' && m.id === 'R'); if (EMPREINTES) R.info('p14 deux textes libres, hors bulle de R : ' + h2);
       R.ok(h2 === '04b07e390a59beb6', 'p14 deux textes libres : hors de la bulle seule de R, mêmes ordres que sur b62a3a0 (témoin ; empreinte ' + h2 + ')');
+    }
+  }
+  /* p15 (m219, Q23 a ; .claude/conception-mineurs.md, D1 à D3, T1 à T3) : sur le plan de l'état des lieux, qui ne les dessine pas, les
+     éléments « Projet » ne gênent plus les étiquettes ni les bulles posées d'office. Regard existant R en (0, 0), 1/100 choisi. T1 : un
+     regard « Projet » P tout près (symbole) ; une boîte « Projet » B et le tuyau « Projet » n1 de R à B (tronçon) ; l'étiquette de P
+     écrite par l'aperçu de l'avant-projet à l'est de R (e.lab) ; la bulle d'une anomalie sur P posée à l'est de R, ou posée d'office :
+     l'étiquette de R (la bulle de l'anomalie m2 sur R) a la place qu'elle a sur le même croquis sans ses « Projet » (avant : elle les
+     évitait). T2 : regard « Projet » P en (-1 ; 0,5), avant R dans le croquis : son étiquette lâchée dans l'aperçu de l'avant-projet sur
+     la place de celle de R à l'état des lieux, puis « Replacer toutes les étiquettes de ce plan » : le plan de l'état des lieux ne change
+     pas (avant : il changeait aux deux gestes). Témoins (T3, empreintes relevées sur 1392438) : les plans d'avant-projet de ces croquis ;
+     l'étiquette de R posée à la main sur le symbole de P, gardée ; le générateur sans « Projet », ou avec des « À supprimer » seuls */
+  {
+    const sansProjet = d => { const c = copie(d), P = new Set(c.el.filter(e => e.p && e.p.st === 'projet').map(e => e.id)); c.el = c.el.filter(e => !P.has(e.id)); c.anomManu = (c.anomManu || []).filter(a => !P.has(a.objId)); return c; };
+    const place = (rel, k, id) => { const m = marques(rel, k, id)[0]; return m ? m.statut + ' ' + (m.cx - m.A.x).toFixed(3) + ' ' + (m.cy - m.A.y).toFixed(3) : 'aucune'; };
+    const regards = v => {
+      const d = fige(nouveau()); d.echelle = 100; pt(d, 'R', 'regard', 0, 0, {tampon: 'fonte'});
+      if (v === 'symbole') pt(d, 'P', 'regard', 1, 0, {tampon: 'fonte'}, 'projet');
+      if (v === 'tronçon'){ pt(d, 'B', 'boite', 4, 0, {res: 'EU', tampon: 'fonte'}, 'projet'); ln(d, 'n1', 'tr', 'EU', ['R', 'B'], 'projet'); }
+      if (v === 'étiquette'){ pt(d, 'P', 'regard', 0, -3, {tampon: 'fonte'}, 'projet'); V.ecrirePos(d, 'avp', 'lab', 'P', {dx: 1.017, dy: 3, E: 100, main: true}); }
+      if (v === 'bulle posée'){ pt(d, 'P', 'regard', 0, -3, {tampon: 'fonte'}, 'projet'); d.anomManu = [manuel('m1', 'P', {dx: -.41, dy: 3, E: 100}), manuel('m2', 'R')]; }
+      if (v === 'bulle d\'office'){ pt(d, 'P', 'regard', .3, -.4, {tampon: 'fonte'}, 'projet'); d.anomManu = [manuel('m1', 'P'), manuel('m2', 'R')]; }
+      return d;
+    };
+    const relsA = [];
+    ['symbole', 'tronçon', 'étiquette', 'bulle posée', 'bulle d\'office'].forEach(v => {
+      const d = regards(v), e = releve(d, 'edl'), s = releve(sansProjet(d), 'edl'), b = /bulle/.test(v);
+      const de = rel => 'étiquette de R ' + place(rel, 'etiq', 'R') + (b ? ', bulle de m2 ' + place(rel, 'bulle', 'm2') : '');
+      /* sans bulle, le plan entier est celui du croquis sans ses « Projet » ; avec, seule la numérotation des anomalies diffère */
+      const entier = b || empreinte(e) === empreinte(s);
+      R.ok(de(e) === de(s) && entier && !marques(e, 'bulle', 'm1').length, 'p15 T1 ' + v + ' « Projet » près de R, plan de l\'état des lieux : places '
+        + 'posées d\'office comme sans les « Projet »' + (b ? ', ni la bulle de m1' : ', plan entier') + ' (' + de(e) + ' ; sans : ' + de(s) + (entier ? '' : ' ; plans différents') + ')');
+      relsA.push(releve(d, 'avp'));
+    });
+    {
+      const d = fige(nouveau()); d.echelle = 100; pt(d, 'P', 'regard', -1, .5, {tampon: 'fonte'}, 'projet'); pt(d, 'R', 'regard', 0, 0, {tampon: 'fonte'});
+      const r0 = releve(d, 'edl'), e0 = empreinte(r0), a0 = releve(d, 'avp'), Ech = V.echellePlan(copie(d), 'avp');
+      const lr = marques(r0, 'etiq', 'R')[0], ar = marques(a0, 'etiq', 'R')[0], ap = marques(a0, 'etiq', 'P')[0];
+      const q = V.placeLachee(ap, ar.A.x + lr.cx - lr.A.x, ar.A.y + lr.cy - lr.A.y, Ech), ecrit = V.ecrirePos(d, 'avp', 'lab', 'P', q.v);
+      const r1 = releve(d, 'edl'), a1 = releve(d, 'avp'), mp = marques(a1, 'etiq', 'P')[0];
+      V.replacerEtiquettes(d, 'avp', a1.marques.filter(m => m.page === 1 && m.k === 'etiq').map(m => m.id));
+      const r2 = releve(d, 'edl'); relsA.push(a0, a1, releve(d, 'avp'));
+      R.ok(ecrit && !!mp && mp.statut === 'main' && empreinte(r1) === e0, 'p15 T2 étiquette du regard « Projet » P lâchée dans l\'aperçu de l\'avant-projet '
+        + 'sur la place de celle de R à l\'état des lieux : plan de l\'état des lieux inchangé (P ' + place(a1, 'etiq', 'P') + ' sur l\'avant-projet ; R '
+        + place(r0, 'etiq', 'R') + ' puis ' + place(r1, 'etiq', 'R') + ' à l\'état des lieux)');
+      R.ok(empreinte(r2) === e0, 'p15 T2 puis « Replacer toutes les étiquettes de ce plan » (avant-projet) : plan de l\'état des lieux inchangé (R '
+        + place(r2, 'etiq', 'R') + ')');
+    }
+    /* T3 : témoins */
+    temoin('p15 T3 plans d\'avant-projet des croquis de T1 et T2', relsA, 'bbac45fff81a4da6', '1392438');
+    {
+      const d = regards('symbole'), ecrit = V.ecrirePos(d, 'edl', 'lab', 'R', {dx: 1, dy: 0, E: 100, main: true}), rel = releve(d, 'edl'), m = marques(rel, 'etiq', 'R')[0];
+      R.ok(ecrit && !!m && m.statut === 'main', 'p15 T3 étiquette de R posée à la main sur le symbole du regard « Projet » P : gardée (' + place(rel, 'etiq', 'R') + ')');
+      temoin('p15 T3 étiquette de R posée à la main, plan de l\'état des lieux', rel, 'cd4607018a556fc4', '1392438');
+    }
+    {
+      const G = require('./generateur.js'), TOUS = G.EXUTOIRES.concat(['infiltration', 'puits', 'exutoire']), rels = [];
+      for (let g = 1; g <= 60; g++){
+        const o = {pLoop: (g % 10) / 10, maxN: 2 + g % 7, maxS: 1 + g % 4, maxC: g % 3, exutoires: TOUS, drains: true, sources: G.SOURCES.concat(G.GENERIQUES), champs: true};
+        const d = fige(docSpec(G.gen(g, Object.assign({avp: false}, o)))), d2 = fige(docSpec(G.gen(g, Object.assign({avp: true}, o))));
+        d.el.forEach(e => { e.lab = null; }); d2.el.forEach(e => { e.lab = null; if (e.p && e.p.st === 'projet') e.p.st = 'supprimer'; });
+        [d, d2].forEach(x => rels.push(releve(x, 'edl'), releve(x, 'avp')));
+      }
+      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, '99ada9b091d1ddc2', '1392438');
+    }
+    /* T4 (reprise de m219, défaut 1 ; D2, voie b) : une place écrite dans e.lab depuis l'aperçu de l'état des lieux est prise sans les
+       « Projet », comme la pose d'office de ce plan ; l'écran du croquis et le DXF, qui les dessinent, la lisent aussi (accepté). R en
+       (0 ; 0), regard « Projet » P en (1 ; 0), 1/100. « Replacer » l'étiquette de R (posée d'office) : e.lab reçoit sa place de l'état des
+       lieux, (1,0171 ; 0) (avant m219 : (0,9471 ; 0,4872), hors de P) ; les plans de l'état des lieux et d'avant-projet (gel) ne bougent
+       pas ; à l'écran (o.E 100, comme l'éditeur) et dans le DXF, l'étiquette de R est sur le symbole de P (rayon : 0,17 m à 1/100). Gel
+       d'« Espacer » : l'étiquette d'un regard X en (0 ; 2) poussée sur la place de celle de R ; e.lab de R reçoit la place affichée */
+    {
+      const labR = d => d.el.filter(e => e.id === 'R')[0].lab, dit = L => L ? '(' + L.dx.toFixed(4) + ' ; ' + L.dy.toFixed(4) + ')' : 'aucune';
+      const ici = (L, ecart) => !!L && Math.abs(L.dx - 1.0171) < 1e-4 && Math.abs(L.dy) < 1e-9 && L.E === 100 && !L.main && !!L.ecart === ecart;
+      const d = regards('symbole'), e0 = releve(d, 'edl'), a0 = releve(d, 'avp'), n = V.replacerEtiquettes(d, 'edl', ['R']), e1 = releve(d, 'edl'), a1 = releve(d, 'avp');
+      const memes = empreinte(e1) === empreinte(e0) && empreinte(a1) === empreinte(a0);
+      R.ok(n === 1 && ici(labR(d), false) && memes, 'p15 T4 « Replacer » l\'étiquette de R sur l\'état des lieux : e.lab reçoit sa place de ce plan, prise sans le regard « Projet » P, '
+        + '(1,0171 ; 0) ; plans de l\'état des lieux et d\'avant-projet inchangés (e.lab ' + dit(labR(d)) + (memes ? '' : ' ; un plan a changé') + ')');
+      const vue = new V.Vue(800, 600); vue.s = 100; vue.cx = 0; vue.cy = 0;
+      const zs = V.dessinerCroquis(RD.canevas().ctx, d, V.analyser(copie(d), 'edl'), vue, 1, {E: 100});
+      const zR = zs.filter(z => z.type === 'etiq' && z.id === 'R')[0], zP = zs.filter(z => z.type === 'pt' && z.id === 'P')[0];
+      const ecran = !!zR && !!zP && Math.hypot((zR.b[0] + zR.b[2]) / 2 - zP.x, (zR.b[1] + zR.b[3]) / 2 - zP.y) < zP.r;
+      const x = RD.dxf(d), iP = x.ents.filter(q => q.type === 'INSERT' && q.cal === 'VEDE-PROJET')[0], tR = x.ents.filter(q => q.type === 'TEXT' && q.cal === 'VEDE-ETIQUETTES').slice(0, 2);
+      const dxf = !!iP && tR.length === 2 && tR[0].c['1'] === 'Regard' && tR.every(q => Math.abs(q.a.x - iP.a.x) < .17 && Math.abs(q.a.y - iP.a.y) < .17);
+      R.ok(ecran && dxf, 'p15 T4 l\'écran du croquis et le DXF lisent e.lab : l\'étiquette de R y est sur le symbole de P, qu\'ils dessinent (accepté ; écran '
+        + (ecran ? 'oui' : 'non') + ', DXF ' + tR.map(q => q.c['1'] + ' (' + q.a.x.toFixed(4) + ' ; ' + q.a.y.toFixed(4) + ')').join(', ') + ')');
+      const g = regards('symbole'); pt(g, 'X', 'regard', 0, 2, {tampon: 'fonte'});
+      const rel = releve(g, 'edl'), iX = rel.marques.findIndex(m => m.k === 'etiq' && m.id === 'X'), mR = marques(rel, 'etiq', 'R')[0];
+      const ap = iX >= 0 && mR ? V.appliquerEspacer(g, 'edl', rel, 100, {deplaces: [{i: iX, cx: mR.cx, cy: mR.cy}]}, y => releve(y, 'edl')) : null;
+      R.ok(!!ap && ap.egal && ap.figes.indexOf('etiq:R') >= 0 && ici(labR(g), true), 'p15 T4 gel d\'« Espacer » sur l\'état des lieux (étiquette de X poussée sur la place '
+        + 'de celle de R) : e.lab de R reçoit sa place affichée, prise sans P (e.lab ' + dit(labR(g)) + (ap ? ', figées ' + ap.figes.join(' ') : '') + ')');
     }
   }
   R.fin();
