@@ -52,8 +52,9 @@ CROQUIS DE TERRAIN (facultatif)
   ligne vide (voir « Constat » plus bas), la pièce nommée avec un lavabo
   ou un évier dans une anomalie saisie à la main le situe seulement
   quand la ligne « Évier » est comptée (de même un WC ou un lave-linge
-  dont la ligne est comptée ; « W.C. », « W-C », « lave-linges » et
-  « machines à laver » sont reconnus), la section Boîte de branchement
+  dont la ligne est comptée, nommé dans le texte de l'anomalie ;
+  « W.C. », « W-C », « lave-linges » et « machines à laver » sont
+  reconnus), la section Boîte de branchement
   a sa ligne « Boîte à l'intérieur ou à l'extérieur de la propriété »
   (sans croquis, vide d'office ; voir plus bas), et le tableau des
   installations a sa colonne « Puits » : une ligne mise à la main sur
@@ -517,7 +518,10 @@ CROQUIS DE TERRAIN (facultatif)
   (« W.C. de la salle de bain », « Lave-linge » localisé « Cuisine »)
   le situe seulement, avec ou sans croquis : seule la ligne de
   l'appareil compte ; sans elle, l'anomalie va sur la ligne de la
-  pièce. Sont reconnus « WC », « W.C. », « W-C », « toilettes »,
+  pièce. Nommé seulement dans la localisation (« Rejet au réseau EP »
+  localisé « Salle de bain - W.C. »), le WC ou le lave-linge laisse sa
+  ligne à la pièce : l'anomalie compte sur les deux lignes. Sont
+  reconnus « WC », « W.C. », « W-C », « toilettes »,
   « lave-linge », « machine à laver », et pour la pièce « salle de
   bain », « SDB », « salle d'eau », « cuisine », pluriels compris. Un
   constat signé avant la v1.7.2 garde la règle d'alors (l'évier sur les

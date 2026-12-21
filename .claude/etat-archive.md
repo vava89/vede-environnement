@@ -147,3 +147,18 @@
 - Q26 (d17-q4, « Texte gris du champ « Réserves » ») : a, « Exactement ce qui s'imprimera : les seules réserves, avec ou sans croquis » (2026-12-20 19:57 UTC)
 - Q27 (d17-q5, « Tuyau d'un WC vers un drain qui rejoint les EU ») : a, « Oui, rouge comme les autres tuyaux de WC » (2026-12-20 19:58 UTC)
 - Q28 (d17-q6, « Étiquette d'une partie de tuyau coupé ») : b, « Non, laisser l'étiquette calculée » (2026-12-20 19:58 UTC)
+
+## Réponses du 21 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 16 ; choix mot pour mot ; aucun commentaire)
+- Q29 (d18-q1, « Pièce double écrite seulement dans la localisation ») : a, « Sur les deux lignes : la pièce et l'appareil » (2026-12-21 19:20 UTC) : m223
+- Q30 (d19-q1, « Tuyau d'une descente vers un drain qui rejoint les EU ») : a, « Oui, vert comme les autres tuyaux de descente » (2026-12-21 19:21 UTC) : m224
+- Q31 (d20-q1, « « Salle d'eau » comptée comme salle de bain ») : a, « Oui : une salle d'eau compte comme une salle de bain » (2026-12-21 19:22 UTC) : déjà appliqué
+- Q32 (d20-q2, « Mots de m210, croquis désactivé ou absent ») : a, « Oui, partout » (2026-12-21 19:22 UTC) : déjà appliqué
+- Q33 (d20-q3, « Bulle seule posée sur un tuyau (avant-projet) ») : a, « Oui : à côté, à la place la plus proche qui ne touche rien » (2026-12-21 20:43 UTC) : déjà appliqué
+- Q34 (d20-q4, « Zoom « + » et « − », panneau ouvert ») : a, « Oui, autour du centre de la partie visible » (2026-12-21 20:44 UTC) : déjà appliqué
+- Q35 (d20-q5, « Zoom, fiche ouverte : l'élément choisi reste en vue ») : a, « Oui, le plan glisse juste assez » (2026-12-21 20:44 UTC) : déjà appliqué
+- Q36 (d20-q6, « Rotation, fiche ouverte : l'élément choisi reste en vue ») : a, « Oui, comme pour le zoom » (2026-12-21 20:44 UTC) : déjà appliqué
+- Q37 (d20-q7, « Étiquette de l'état des lieux sur un élément « Projet » (écran et DXF) ») : a, « Une seule place, même si elle couvre un « Projet » à l'écran ou dans le DXF » (2026-12-21 20:45 UTC) : déjà appliqué
+- Q38 (d20-q8, « Puce de nature déjà allumée, touchée ») : a, « Oui : toucher la puce allumée vaut un choix » (2026-12-21 20:45 UTC) : déjà appliqué
+- Q39 (d20-q9, « Collecteur réparé à l'ouverture du croquis ») : a, « EU, comme un collecteur neuf » (2026-12-21 20:46 UTC) : déjà appliqué
+- Q40 (d20-q10, « Anomalie gardée après la réparation d'un croquis : quand la signaler ») : a, « Dès l'ouverture du croquis » (2026-12-21 20:46 UTC) : déjà appliqué
+- Q41 (d20-q11, « Anomalie figée après une réparation sans rapport ») : a, « Oui, après toute réparation » (2026-12-21 20:46 UTC) : déjà appliqué
