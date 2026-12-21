@@ -13,7 +13,7 @@ ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrag
 longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
 dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
 au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1) : écarté le 19 déc. (compressImage redessine toute photo sur un canevas, qui applique l'orientation ; seule une photo gardée brute, décodage au-delà de 12 s, reste tournée). 9. « e.p.st » d'un tracé
-sans p. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
+sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
 son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
@@ -37,9 +37,10 @@ au barème, non gardée (m204 lim. 12, m207 lim. 3 ; Q25 a du 20 déc. : m220) ;
 qui rejoint les EU (pièce MIX, m166 ; Q27 a du 20 déc. : m218) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire) ; Q30 (version 15 du 21 déc.), tuyau d'une descente brun vers un drain qui rejoint les EU (point 21). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
-6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
+6. Choix faits seul (au formulaire : Q31 à Q41, 21 déc.) : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
 l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvrir à l'écran du croquis et dans le DXF) ; m220, la puce
-allumée touchée vaut un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat) ; D6 de m210 : Q22.
+allumée touchée vaut un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat) ; m221, collecteur sans p complété en EU (D1), marques garde et gardeP écrites dès l'ouverture, protection
+large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : Q22.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -530,3 +531,188 @@ R8 en EP, réserve d'origine) :
     arbitrer » rend encore « à arbitrer », hors du dossier, son anomalie de nature fixée au statut non décidé ; la puce allumée touchée fait
     un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat, cas rare) ; marque d'une entrée de la liste rapide
     gardée après un type choisi au dossier (l'enregistrement décide). Batterie : au fil principal.
+
+## m221 : élément du croquis enregistré sans propriétés « p » (cas rare n° 9, Q20 a)
+
+Défaut (archive, l. 11) : « le dessin lève une exception pour un tracé sans p (« e.p.st », depuis la v0.1.0 ; compléter p au chargement
+de chaque élément, correctif à part) ». Étape 0, mesure sur d090864 (scripts hors dépôt ; lignes de d090864) : l'analyse lève (« sens »
+d'un tuyau l. 2075, « tampon » d'un regard l. 2816, « meth » d'un WC l. 2848, « res » d'un collecteur l. 2080 ou d'une boîte l. 2085),
+et avec elle anomalies, constat, boîtes, réconciliation, échelles, écran, plan PDF des deux modes, aperçu et DXF ; une jonction sans p
+lève au dessin (« a », l. 4684) ; un p texte ou tableau ne lève rien. Application : résumé du dossier nul (« sens » dans la console),
+plan PDF non écrit, réouverture refermée sur « Croquis illisible », fiche d'un regard au p null : « tampon ». Défaut confirmé : corrigé.
+
+Décisions :
+- D1. completerP(doc), après defautsLn : seule normalisation. Un élément « pt » ou « ln » dont p n'est pas un objet (absent, null,
+  texte, nombre ; tableau aussi, comme planValide de l'hôte) reçoit defautsPt(t) ou defautsLn(t) (existant) ; un p objet n'est pas
+  touché ; un texte libre (sans p dès sa création) ni une autre sorte. Appel en tête d'analyser, anomaliesDoc, reconcilier,
+  constatDeduit, boitesConstat, dessinerCroquis, echelleAuto, depasseCadre, echellesPlans, pdfPlan (aperçu compris), ecrireDxf ; dans
+  l'éditeur, ouvrir (avant libererZones et menagePlans) et restaurer (état d'annulation). Choix faits seul [p] : un appel par fonction
+  plutôt qu'une enveloppe des exports (les appels internes passent par les mêmes fonctions) ; collecteur complété en EU (création sans
+  réseau courant), tuyau au réseau vide (déduit).
+- D2. completerP n'écrit rien elle-même et rend les id complétés. La forme complétée part avec l'écriture suivante du plan : un changement,
+  mais aussi, comme avant m221 pour toute écriture de l'hôte, la vue (déplacement, zoom ; Ajuster 0,6 s après l'ouverture d'un croquis
+  enregistré sans vue, donc dès l'ouverture) et la fermeture du croquis, sans changer rev [p]. Anomalies du dossier (relecture, défaut
+  majeur : la règle m194 retirait à la seule ouverture, photos comprises, l'anomalie intacte que le dessin complété ne produit plus,
+  tampon béton, descente non visitable, destination jugée puits) : la réconciliation qui suit une complétion (ouvrir, restaurer :
+  S.completes ; reconcilier : completerP et o.completes) n'en retire aucune (integEdl, paramètre garder ; celle que le dessin produit
+  encore, « à arbitrer » d'office : D5, D6) ; celle qu'il ne produit plus est gardée et signalée (croquis.garde, orpheline), marque écrite dès
+  l'ouverture [p, au formulaire] ; une décision « supprimee » retire toujours, comme un doublon intact remplacé par une reprise (evinces,
+  antérieur) [p] ; S.completes est vidé après une mise à jour réussie du dossier. Constat signé : non touché. Empreintes des témoins
+  inchangées (compat, apercu).
+- D3. index.html : vcResumeCalc (lignes modifiées en place, après la ligne 3863) réconcilie une copie du plan lu prise avant l'analyse, qui
+  le complète : l'anomalie que le dessin complété ne produit plus est comptée à signaler (aSignaler), non à retirer, comme l'éditeur la
+  traitera. Autres appels au moteur par les fonctions publiques (gardés par vcPret) ; planValide laisse entrer un élément sans p, que le
+  moteur complète ensuite. Croquis désactivé ou absent : aucun appel au moteur, rien ne change.
+- D4. Aucune garde de lecture ajoutée. Restent sans complétion les autres exports qui reçoivent un croquis (replacerEtiquettes,
+  placerEtiquette, menagePlans, libererZones, couper, rejoindre…) : ils servent l'éditeur, dont le croquis est déjà complété, ou les
+  tests [p].
+- D5 (seconde reprise après relecture ; défaut majeur : l'anomalie du dossier dont la règle, encore produite, devient « à arbitrer » par le
+  seul dessin complété, ainsi une destination jugée nc ou en réserve qui perd son p, était retirée à la seule ouverture, et le rappel la
+  comptait à retirer). integEdl : après une complétion (garder), ou depuis (marque croquis.gardeP), l'anomalie dont la règle est encore
+  produite mais ne la retient plus sans geste de l'opérateur (ni décision de Contrôles, ni anomalie saisie à la main) reste retenue,
+  comme celle qui a des photos, sauf forcer ; reconcilier ne la met pas à jour (texte, réseau, nature, ligne et codes du dossier gardés :
+  elle ne suit pas le dessin complété) et la marque garde et gardeP (seul champ croquis). La marque garde seule ne protège pas ainsi
+  (témoin : retirée). Seul « Retirer », confirmé dans Contrôles (recIntact faux, forcer), la retire, avec sa copie de retrait (sans
+  gardeP). Rappel (vcResumeCalc) : ni à retirer ni à signaler, sans autre changement ; lienValide garde gardeP à la restauration d'une
+  sauvegarde (index.html, en place, après 3863). Croquis désactivé ou absent : rien ne change ; constat signé : non touché. La suite
+  (règle qui la retient de nouveau, voie orpheline, « Annuler ») : D6, qui remplace la fin de D5.
+- D6 (troisième reprise après relecture ; majeurs : M-A, anomalie protégée passée par la voie orpheline, puis « Annuler » : revenue sans
+  codes, orpheline et rappelée, préconisation perdue ; M-B, gardeP ôtée dès que la règle la retient de nouveau, puis « Annuler » la
+  retirait sans confirmation ; mineurs : dialogue de « Retirer » faux, comptes périmés, protection large à écrire). Marquée gardeP, elle
+  est figée : retenue avec son contenu du dossier (texte, réseau, nature, ligne, codes), que sa règle soit « à arbitrer » ou la retienne
+  de nouveau (integEdl : it.gardeP ; reconcilier, voie gardeP : rien d'écrit) ; la synchronisation n'ôte jamais la marque (plusOrph ne la
+  lit plus). Seuls l'ôtent une puce de Contrôles qui la retire (« Écartée », « À arbitrer »), confirmée par « Retirer » (bouton du
+  dialogue), et « Délier » : vcDelier (index.html), appelée par « Supprimer ce croquis » (Réglages du croquis), « Nouveau croquis » et la
+  restauration d'une sauvegarde sans son plan (quatrième reprise : noms précisés). Ce que l'opérateur écrit s'applique comme avant (decNc, natFixe ; texte modifié au dossier) ; « Reprendre le barème des Réglages » ne change
+  pas sa nature ; puce « Retenue » allumée touchée : rien (décision par défaut « retenue » quand cur.gardeP ; anomaliesInteg copie gardeP
+  après l'avant-projet). Voie orpheline : marque orpheline et rappel A1 comme avant, codes gardés (les autres orphelines perdent les
+  leurs) ; la clé revenue : orpheline et confirmee ôtées, objet rendu (objId de la règle, objEfface ôté), garde et gardeP gardées, mise à
+  jour si changement, rien d'autre : après « Supprimer » puis « Annuler », enregistrement identique (codes, precosAuto, aucun rappel), en
+  mémoire et en base, après fermeture et réouverture aussi. « Retirer » confirmé : copie sans gardeP ; « Retenue » recrée une anomalie
+  ordinaire, qui suit le dessin sauf ce qui a été changé à la main ; le dialogue le dit, sans « complétée dans le dossier » ni « telle
+  quelle » (phrase des photos gardée). « Annuler » après « Retirer » confirmé ne la rend pas, comme une anomalie à photos : règle « à
+  arbitrer », rien ne revient ; règle qui la retient, recréée ordinaire depuis sa copie (sonde vm). Inchangé : D1 à D4 ; croquis
+  désactivé ou absent ; constat signé jamais modifié ; enregistrement marqué garde seule : comme avant m221.
+- D7 (quatrième reprise après relecture ; majeur M-C : la voie gardeP ne tenait pas croquis.texte à jour, que vcDelier reprend : déliée
+  sous le texte d'avant le gel, une figée que sa règle retient de nouveau sous un autre texte faisait créer une seconde anomalie au
+  croquis refait à l'identique, codes en double ; mineur : la notice nommait des commandes inexistantes). Voie gardeP de reconcilier,
+  règle qui la retient (a.arbitrer faux, a.r0) : croquis.texte suit le dessin comme dans la voie ordinaire (texte de la règle s'il diffère
+  de auto.obs, ou sans auto ; sinon ôté) ; rien d'autre ne change (observation, réseau, nature, ligne, codes, auto) ; mise à jour
+  seulement s'il y a un changement, sans rappel (aReporter, index.html, ne compte pas un changement du seul lien). La première fois que
+  cette voie change le texte, l'ancien est noté (croquis.texteGel ; null s'il n'y en avait pas) ; la règle redevenue « à arbitrer »
+  (même voie) : texte rendu (ôté si null), texteGel ôté, d'où « Annuler » : enregistrement d'avant le jugement ; « à arbitrer » sans
+  texteGel : texte non touché. vcDelier ne garde que codes, regle et texte (texteGel disparaît). Vérifiés sans changement : vcDoublons
+  (ne lit pas le texte), vcAmbigus (le lit : plus juste), anomaliesInteg, copieRetrait (ne copie ni texte ni texteGel), recIntact (garde :
+  faux), export (enregistrement tel quel). Adapté : lienValide (restauration d'une sauvegarde), en place sur sa ligne (index.html, après
+  3863, aucune ligne ajoutée ni retirée) : il garde texteGel d'une figée (null, ou texte de moins de 500 caractères), sans quoi
+  « Annuler » après une restauration ne rendrait pas le texte d'avant. Test n4 g adapté (la spécification le voulait vert sans
+  réécriture, ce que D7 rend impossible) : après la puce nc, l'enregistrement attendu est celui d'avant, plus croquis.texte (texte de la
+  règle) et texteGel null ; après « Annuler », celui d'avant, inchangé. Limite écrite, non corrigée : figée « à arbitrer » quand le
+  croquis est supprimé, puis un croquis refait qui la retient sous un autre texte : elle reste déliée et une seconde est créée (remède,
+  dit par le dialogue de la suppression : la placer sur son objet, « Placer sur le croquis »). Antérieur (m194), gardé : une anomalie
+  déliée reprise par un croquis refait qui la retient est retirée (sans photos) si sa règle devient ensuite « à arbitrer » ; avec un
+  croquis refait d'emblée « à arbitrer », elle n'est pas reprise et reste déliée au dossier. Mineur : notice et commentaires nomment les
+  puces de Contrôles (« Retenue », « À arbitrer », « Écartée »), « Retirer » (bouton du dialogue de confirmation) et les trois chemins
+  de « Délier ».
+- D8 (cinquième reprise après relecture ; majeur M-D : D7 déplaçait le doublon au lieu de le supprimer. Figée « … rejet dans la mare »,
+  destination complétée jugée non conforme sans être renommée : la règle la retient sous « … rejet dans l'autre destination », que D7
+  écrit dans croquis.texte ; « Supprimer ce croquis » ne gardait que ce texte ; le croquis refait comme l'original produit « … rejet dans
+  la mare » : integEdl ne la reprenait pas, une seconde anomalie au même texte était créée, codes en double, sans signal de vcDoublons ;
+  mineur : la phrase sur m194 de D7, corrigée). vcDelier : une anomalie figée (gardeP) dont croquis.texteGel existe garde, en plus de son
+  texte (texte, sinon auto.obs), le texte d'avant dans croquis.texteAv : texteGel s'il est une chaîne, sinon (null) auto.obs ; seulement
+  une chaîne non vide différente du texte ; aucune autre n'en reçoit (sans gardeP, ou gardeP sans texteGel) ; une anomalie déjà déliée
+  (sauvegarde restaurée sans son plan) garde le sien. integEdl (libres) : reprise par une règle admise qui porte le texte ; texteAv
+  seulement si aucune ne le porte ; une autre déliée de même règle qui porte le texte retenu empêche la reprise (complétée plus bas).
+  Reprise (reconcilier, avec regle) et « Placer sur le croquis » (placerRec, toujours) ôtent texteAv : jamais sur un enregistrement
+  relié. vcAmbigus compte aussi le texteAv que vcDelier garderait ; vcDelier ôte chaque texte dont la clé est ambiguë (complétée plus
+  bas). lienValide (après 3863) garde le texteAv d'un lien délié (regle présente, chaîne de moins de 500 caractères), comme le texte.
+  Vérifiés sans changement : vcDoublons (lit objId, cle, regle), vcOrpheline et vcIntactes (lien au plan,
+  auto exigé), anomaliesInteg (ne lit pas le texte), copieRetrait (ne copie ni texte ni texteAv), sauvegardes du croquis (copies de
+  retrait), export (enregistrement tel quel, relu par lienValide). Écart à la spécification, écrit : après reprise, ni regle ni texteAv,
+  mais croquis.texte reste (texte de la règle, que « auto » ne porte pas ; voie ordinaire depuis D5) : une suppression suivante la
+  reprend encore. Limite écrite, non corrigée : croquis refait avec deux règles admises, l'une au texte, l'autre au texteAv (deux
+  descentes, vers la destination du dernier dessin et vers « Mare ») : le texte l'emporte, la première reprend l'anomalie, la seconde en
+  crée une neuve. Limite de D7 gardée (figée « à arbitrer » à la suppression, croquis refait sous un autre texte). [p] Placée à la main
+  puis déliée de nouveau, elle n'a plus que son texte.
+- D8 complétée (sixième reprise après relecture ; majeur M-E, régression sur une anomalie ordinaire : figée déliée, texte « … l'autre
+  destination », texteAv « … la mare » ; un croquis B crée une anomalie ordinaire, photographiée ou localisée, que B corrigé met au texte
+  « … la mare » ; une seconde suppression la délie ; le croquis C comme le dernier dessin de B : chacune empêchait la reprise de l'autre,
+  une troisième anomalie au même texte était créée, codes en double, vcDoublons muet ; et, à une seule suppression, l'anomalie reliée
+  au texte égal au texteAv d'une figée perdait son texte, clé ambiguë). Le texte prime sur le texte d'avant, pour une même anomalie
+  comme entre anomalies : un texteAv ne gêne jamais une autre anomalie qui se reprend par son texte. integEdl : reprise par son texte,
+  seul le texte d'une autre déliée de même règle l'empêche (comme avant D8) ; reprise par texteAv, le texte ou le texteAv d'une autre
+  (parAv) ; le résultat ne dépend pas de l'ordre du dossier. vcAmbigus : l'ambiguïté d'un texte se compte entre les seuls textes, comme
+  avant D8 ; le texteAv que vcDelier garderait est rendu sous la clé « av:règle|texte » quand sa clé égale celle d'un texte ou d'un
+  autre texteAv du même croquis (une règle n'a pas de « : », lienValide) ; vcDelier ne garde pas un texteAv dont la clé préfixée est
+  dans l'ensemble ; les trois appelants (suppression, nouveau croquis, sauvegarde restaurée sans son plan) le passent tel quel. Sans
+  texteAv, rien ne change (témoin s4 s). La conséquence écrite de D8 disparaît ; ses autres limites restent. Croquis refait avec deux
+  règles au même texte (deux descentes vers « Mare ») : aucune reprise, comme avant D8 (ambiguïté entre règles).
+
+Scénarios (tests/vm/sans-p.js s1 à s4 ; tests/navigateur/sans-p.js n1 à n4 ; données fictives) :
+- T1 (s1, n1). Tuyau EU sans p entre un regard et une boîte : 13 entrées publiques sans exception, chacune sur sa copie ; p d'un tuyau
+  neuf ; mêmes sorties (clés triées) que le croquis dont le tuyau porte ce p ; compté dans une pièce, dessiné, DXF écrit. Application :
+  résumé du dossier et plan PDF faits, réouverture par le bouton du dossier, base non réécrite à la seule ouverture.
+- T2 (s2, n1, n2). p null sur un regard, un WC, un collecteur ; jonction sans p ; p texte, p tableau ; tout à la fois avec un texte libre
+  (reste sans p) : sans exception, p de la création. Application : toucher du regard, sa fiche s'ouvre, « Fonte » gardé ; Contrôles.
+- T3 (s3, n3). Témoins : croquis fictif complet et demoCroquis, aucun p touché ; p objet partiel gardé tel quel. Annuler, Rétablir ;
+  état d'annulation fabriqué sans p : complété ; à la fermeture, forme complétée enregistrée avec le changement.
+- T4 (s4, n4 ; relecture). Anomalie du dossier faite par la propriété perdue : tampon béton d'un regard EU, destination jugée puits
+  (portée par la source), descente non visitable ; p null : gardée et signalée, rien retiré ni copié, et une seconde réconciliation ne
+  retire rien ; croquis déjà complété, id passés par o.completes : de même ; témoin m194 (croquis complet, tampon passé en fonte) :
+  retirée. Application : rappel du dossier « à signaler » (aucune à retirer) ; ouverture, fermeture, seconde ouverture : l'anomalie reste
+  en mémoire et en base, marquée.
+  Seconde reprise (D5 ; s4 f à i, n4 e) : descente EP vers la destination « Mare » jugée nc (puis en réserve), anomalie « ep-exu:D » ;
+  destination au p null, tuyau sans p : la règle, encore produite, devient « à arbitrer » ; rien retiré ni copié, marques garde et gardeP,
+  contenu du dossier gardé (f) ; seconde réconciliation : rien (g) ; forcer : retirée, avec sa copie (h) ; témoin, garde seule : retirée
+  (i). Application : constat signé ; rappel : rien à retirer ; seule réouverture, geste ordinaire (déplacer), fermeture et réouverture,
+  sauvegarde restaurée dans un profil neuf : l'anomalie reste ; « Retirer » confirmé dans Contrôles : retirée, copie écrite ; constat
+  signé inchangé.
+  Troisième reprise (D6 ; s4 j à m, n4 f à i) : destination rejugée nc, la règle la retient de nouveau : rien d'écrit, marques gardées,
+  puis « à arbitrer » : rien retiré ni copié (j) ; descente et tuyau effacés : orpheline, codes gardés ; revenus : orpheline ôtée, objet
+  rendu, enregistrement identique, puis rien (k) ; jugée nc sous un autre texte : ni réécrite ni démarquée, puis « à arbitrer » : inchangée
+  (l) ; préconisation écrite à la main, « Retirer » confirmé : copie sans gardeP, « Annuler » : rien, « Retenue » : ordinaire, suit le
+  dessin sauf la préconisation (m). Application, profil neuf : tuyau supprimé puis « Annuler » : identique (codes, gestEP, aucun rappel),
+  fermeture et réouverture aussi (n4 f) ; destination jugée nc, puis « Annuler » : identique, sans dialogue (g) ; « Retenue » allumée
+  touchée : ni décision ni pas d'annulation (h) ; « Écartée » : dialogue exact ; confirmé : retirée, copie sans gardeP (i1) ; « Annuler »
+  ne la rend pas ; « Retenue » la recrée, ordinaire, au texte du dessin (i2).
+  Quatrième reprise (D7 ; s4 l réécrit, s4 n à p, n4 g adapté, n4 j) : jugée nc sous un autre texte : seul croquis.texte suit le dessin
+  (texteGel null), rien d'autre réécrit, aucun rappel (l) ; rejugée nc (et renommée « Étang »), croquis supprimé (vcDelier lue dans
+  index.html, identifiants neufs) puis refait à l'identique : déliée sous le texte du dessin, reprise, une seule anomalie, codes une fois
+  (n) ; jugée nc puis « Annuler », aussi après une sauvegarde restaurée (lienValide lue dans index.html) : enregistrement identique à
+  celui d'avant le jugement (o) ; témoins, figée « à arbitrer » à la suppression : refait comme l'original, reprise, une seule ; sous un
+  autre texte, une seconde (limite) (p). Application : puce nc de la fiche, « Supprimer ce croquis » des Réglages, nouveau croquis au
+  même dessin : une seule anomalie en mémoire et en base, préconisation une fois, aucune erreur de console (n4 j).
+  Cinquième reprise (D8 ; s4 q, r, n4 k) : rejugée nc sans être renommée (puis renommée « Étang »), croquis supprimé (vcAmbigus et
+  vcDelier) : déliée sous le texte du dessin et le texte d'avant (texteAv) ; refait comme l'original : reprise, une seule anomalie, codes
+  une fois, ni regle ni texteAv ; comme le dernier dessin : reprise ; deux descentes, l'une au texte, l'autre au texteAv : le texte
+  l'emporte, l'autre règle crée une anomalie (limite) (q) ; témoins sans texteAv (ordinaire,
+  figée sans texteGel, figée revenue au texte d'« auto ») ; lienValide garde texteAv (moins de 500 caractères), jamais sur un lien
+  relié ; restaurée sans son plan, la déliée le garde, puis reprise (r). Application : puce nc de la fiche, « Supprimer ce croquis »,
+  nouveau croquis au dessin d'origine : une seule anomalie en mémoire et en base, sans regle ni texteAv, préconisation une fois, aucune
+  erreur de console (n4 k).
+  Sixième reprise (D8 complétée ; s4 r (1) réécrit, s4 s, témoin, n4 l) : texteAv d'une figée égal au texte d'une autre anomalie
+  reliée, une seule suppression : l'ordinaire garde son texte, la figée perd son texteAv ; refait au texte de l'ordinaire : elle est
+  reprise, rien de créé ; comme le dernier dessin : les deux reprises ; comme l'original (deux règles au même texte) : aucune reprise,
+  comme avant D8 (r (1)). Figée déliée, puis anomalie ordinaire d'un croquis B, photographiée, localisée, ou le dossier à l'ordre
+  inverse, au texteAv de la figée, déliée par une autre suppression ; C comme le dernier dessin de B : reprise par son texte, rien de
+  créé, codes une fois (s). Témoin : sans texteAv, vcAmbigus et la reprise comme avant D8 (deux au même texte, textes distincts, figée
+  sans texteGel, deux suppressions). Application : puce nc, « Supprimer ce croquis » deux fois, localisation saisie, croquis C : deux
+  anomalies en mémoire et en base, l'ordinaire reprise, préconisation une fois, aucune erreur de console (n4 l).
+
+### Carte « Fait » de m221
+- **m221 élément du croquis sans propriétés « p » (cas rare n° 9, Q20 a)**. Fait : 21 déc. ; six reprises après relecture (7 majeurs, 7 mineurs).
+  - Fichiers : croquis/croquis.js (completerP en tête de 11 fonctions publiques, d'ouvrir, de restaurer ; integEdl, reconcilier, anomaliesInteg, synchroniser,
+    majDossier, Contrôles : D2, D5, D6 ; voie gardeP de reconcilier : D7 ; integEdl (libres, texteAv), reprise de reconcilier, placerRec : D8 ;
+    memes d'integEdl : D8 complétée) ; index.html (vcResumeCalc, lienValide, après 3863 ; lienValide garde texteGel, en place : D7 ; vcDelier,
+    vcAmbigus, lienValide garde texteAv : D8 ; vcAmbigus (clés « av: ») et vcDelier : D8 complétée) ; tests vm et navigateur sans-p.js (neufs,
+    dans tests/tout.sh) ; LISEZMOI.
+  - Tests : vm sans-p 12/54 sur d090864, 37/40 sur la 2e reprise (s4 j, k, l), 40/45 sur la 3e (s4 l, n, o), 46/50 sur la 4e (s4 q, r), 50/54 sur la 5e (s4 r, s), 54/54 ; navigateur
+    sans-p 4/39 sur d090864, 27/33 sur la 2e reprise (n4 f1 à i2), 33/35 sur la 3e (n4 g, j), 36/37 sur la 4e (n4 k), 38/39 sur la 5e (n4 l), 39/39 ; 22 autres vm verts ; navigateur
+    dossier 422/422, rejets 116/116, arbitrer 57/57, reprendre 27/27 ; à la 3e reprise : constat-boite 119/119, equipements 180/180, gestes 123/123.
+  - Limites [p] : marque garde écrite dès l'ouverture (au formulaire) ; protection après toute complétion, même sans rapport : anomalie à photos « à arbitrer »
+    figée aussi (reste sans ses photos ; « Retirer » la retire) ; figée, elle ne suit plus une correction du dessin, sauf le texte de son lien (D7) (« Écartée », confirmée par « Retirer », puis « Retenue ») ;
+    figée « à arbitrer » à la suppression du croquis, puis retenue par un croquis refait sous un autre texte : elle reste déliée, une seconde est créée (la
+    placer sur son objet ; D7) ; déliée avec ses deux textes, un croquis refait qui produit l'un et l'autre (deux descentes) la reprend par le texte
+    du dessin, l'autre règle crée une anomalie (D8) ; reprise, elle garde le texte de sa règle (écart à la spécification, D5) ; placée à la main puis déliée de
+    nouveau, elle n'a plus que son texte (D8) ; « Reprendre » retire après son bilan une figée à photos que le nouveau barème ne retient plus ; suivent le dessin complété les
+    anomalies retenues non figées ; doublon (evinces) retiré ; rappel « anomalie modifiée » ; forme complétée écrite avec la vue ou la fermeture, sans changer rev ; p tableau, collecteur EU, D4.

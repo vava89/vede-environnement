@@ -1789,6 +1789,22 @@ function defautsLn(t, o){
   return p;
 }
 VC.defautsPt = defautsPt; VC.defautsLn = defautsLn;
+/* m221 (cas rare n° 9, Q20 a du 20 déc. 2026) : objet ou tracé dont « p » n'est pas un objet (absent, null, texte, tableau : fichier ancien,
+   copie ou dossier abîmé ; « e.p.st » levait une exception depuis la v0.1.0) : il reçoit le p de la création d'un élément de son type
+   (defautsPt, defautsLn : existant). Un p objet n'est pas touché (aucun champ ajouté) ; un texte libre n'a pas de p. Seule normalisation,
+   appelée à chaque entrée d'un croquis : ouverture, état d'annulation, fonctions publiques qui reçoivent un croquis. Complète en mémoire
+   seulement : la forme complétée part avec la prochaine écriture du plan. Rend les id des éléments complétés ([] sans aucun) : la
+   réconciliation qui suit ne retire alors aucune anomalie du dossier que le dessin complété ne produit plus (reconcilier, relecture de m221 :
+   la nature perdue avec p, tampon béton, descente non visitable, destination jugée puits) */
+function completerP(doc){
+  var els = doc && doc.el, ids = []; if (!Array.isArray(els)) return ids;
+  for (var i = 0; i < els.length; i++){
+    var e = els[i]; if (!e || typeof e !== 'object' || (e.p && typeof e.p === 'object' && !Array.isArray(e.p))) continue;
+    if (e.k === 'pt') e.p = defautsPt(e.t); else if (e.k === 'ln') e.p = defautsLn(e.t); else continue;
+    ids.push(e.id);
+  }
+  return ids;
+}
 VC.geo.escalier = escalier;
 /* Valeurs d'un escalier neuf (outil « Escalier », m107 ; décision D7) : départ D et fin F posés à l'outil, lignes de référence du plan
    (VC.geo.lignesRef : seules sont retenues les lignes fermées et d'aire non nulle de bâti ou, depuis m139, de « Complément du fond » ;
@@ -2013,7 +2029,7 @@ function contracterCoupes(objs, lignes, idx){
    gargouille, milieu naturel, boîte de branchement dont le réseau est indiqué. Tout autre objet est traversé. Un tronçon orienté (p.sens)
    ne se remonte pas. */
 function analyser(doc, mode){
-  mode = mode || 'edl';
+  completerP(doc); mode = mode || 'edl';
   var idx = indexDoc(doc), objs = {}, lignes = {}, adj = {}, pieces = [];
   doc.el.forEach(function(e){ if (!actif(e, mode)) return; if (e.k === 'pt' && T[e.t]) objs[e.id] = e; else if (e.k === 'ln' && (e.t === 'tr' || e.t === 'col')) lignes[e.id] = e; });
   /* coupes (m187, S12, S13) : chaque chaîne de parties devient dans lignes le tracé virtuel de sa référence, le tuyau d'origine */
@@ -2900,7 +2916,7 @@ function controles(doc, an){
 /* ---------- Anomalies retenues : déduites (avec la décision du technicien) et ajoutées à la main ; numérotation stable ----------
    ext : anomalies du dossier de l'application (mode intégré, voir anomaliesInteg) */
 function anomaliesDoc(doc, an, ext, o){
-  if (ext) return anomaliesInteg(doc, an, ext, null, !!(o && o.telQuel));
+  completerP(doc); if (ext) return anomaliesInteg(doc, an, ext, null, !!(o && o.telQuel));
   var liste = [];
   an.anomalies.forEach(function(a){
     var d = doc.decisions[a.cle] || {};
@@ -2993,15 +3009,21 @@ function reglesInteg(doc, an, idx){
    (natBareme, m206 ; D4), tant que l'enregistrement garde le réseau de l'anomalie */
 function ncJugee(d, res){ return VC.ncAnomalie({reseau: d.reseau, observation: d.obs}) !== !!d.nc && (!!d.nc || res === 'EP' || (d.natBareme === true && res === d.reseau)); }
 /* État voulu sur l'état des lieux : liste numérotée comme le dossier, enregistrements à retirer */
-function integEdl(doc, an, ext, forcer, telQuel){
+function integEdl(doc, an, ext, forcer, telQuel, garder){
   forcer = forcer || {};
   var idx = indexDoc(doc), regles = reglesInteg(doc, an, idx), parRegle = {}, parCle = {}, liste = [], retirer = {}, sauv = doc.sauvegardes || {};
   regles.forEach(function(a){ parRegle[a.cle] = a; });
   ext.forEach(function(r){ var c = lienCle(r); if (c && parRegle[c] && !parCle[c]) parCle[c] = r; });
-  var reprises = {}, evinces = {}, libres = ext.filter(function(r){ var cr = r.croquis; return !!cr && !lienCle(r) && typeof cr.regle === 'string' && typeof cr.texte === 'string' && !(typeof cr.objId === 'string' && cr.objId); });
+  var reprises = {}, evinces = {}, libres = ext.filter(function(r){ var cr = r.croquis; return !!cr && !lienCle(r) && typeof cr.regle === 'string' && (typeof cr.texte === 'string' || typeof cr.texteAv === 'string') && !(typeof cr.objId === 'string' && cr.objId); });
+  /* m221 (cinquième reprise, D8) : une anomalie figée déliée garde aussi le texte d'avant (texteAv) : une règle la reprend par son texte,
+     sinon, aucune règle admise ne le portant, par texteAv. Sixième reprise (D8 complétée) : le texte prime sur le texte d'avant, pour une
+     même anomalie comme entre anomalies : reprise par son texte, seul le texte d'une autre déliée de même règle l'empêche (comme avant
+     D8 ; un texteAv ne gêne jamais une anomalie qui se reprend par son texte) ; reprise par texteAv, le texte ou le texteAv d'une autre */
   libres.forEach(function(r){
-    var cr = r.croquis, memes = libres.filter(function(x){ return x !== r && x.croquis.regle === cr.regle && x.croquis.texte === cr.texte; });
-    var rs = regles.filter(function(a){ var d0 = doc.decisions[a.cle] || {}, x = parCle[a.cle]; return !a.manu && !(x ? false : sauv[a.cle]) && (!x || (!reprises[x.id] && !evinces[x.id] && recIntact(x))) && a.cle.split(':')[0] === cr.regle && a.obs === cr.texte && (d0.st || (a.arbitrer ? 'arbitrer' : 'retenue')) === 'retenue'; });
+    var cr = r.croquis, admises = function(t){ return regles.filter(function(a){ var d0 = doc.decisions[a.cle] || {}, x = parCle[a.cle]; return !a.manu && !(x ? false : sauv[a.cle]) && (!x || (!reprises[x.id] && !evinces[x.id] && recIntact(x))) && a.cle.split(':')[0] === cr.regle && a.obs === t && (d0.st || (a.arbitrer ? 'arbitrer' : 'retenue')) === 'retenue'; }); };
+    var t = typeof cr.texte === 'string' ? cr.texte : null, rs = t !== null ? admises(t) : [];
+    if (!rs.length && typeof cr.texteAv === 'string'){ t = cr.texteAv; rs = admises(t); }
+    var parAv = t !== cr.texte, memes = libres.filter(function(x){ return x !== r && x.croquis.regle === cr.regle && (x.croquis.texte === t || (parAv && x.croquis.texteAv === t)); });
     /* une règle libre d'abord ; sinon une règle dont l'enregistrement, créé par ce croquis, est intact : il laisse la place à l'anomalie gardée */
     var rl = rs.filter(function(a){ return !parCle[a.cle]; }), choix = rl.length ? rl : rs;
     if (choix.length === 1 && !memes.length){ var x0 = parCle[choix[0].cle]; if (x0) evinces[x0.id] = x0; parCle[choix[0].cle] = r; reprises[r.id] = choix[0].cle; }
@@ -3011,11 +3033,19 @@ function integEdl(doc, an, ext, forcer, telQuel){
     var it = Object.assign({}, a, {st: st, bulle: d.bulle || a.bulle || null, r0: {obs: a.obs, preco: a.preco || '', reseau: a.reseau, nc: !!a.nc}});
     if (a.natBareme === true) it.r0.natBareme = true;   /* m206 (D4, S-N3) : le suivi lit la nature réglée comme un jugement (ncJugee) */
     delete it.stManu;
+    var fige = !!r && !a.manu && !!r.croquis && r.croquis.gardeP === true;
     if (r && st !== 'retenue'){
-      /* un enregistrement qui a des photos n'est retiré qu'après confirmation (forcer) ; hors de l'éditeur, rien n'est retiré */
-      if (telQuel || ((r.photos || []).length && !forcer[r.id])) it.st = st = 'retenue';
+      /* un enregistrement qui a des photos n'est retiré qu'après confirmation (forcer) ; hors de l'éditeur, rien n'est retiré. m221 (seconde
+         reprise, D5) : de même pour celui dont la règle, encore produite, ne retient plus l'anomalie sans geste de l'opérateur (« à arbitrer »
+         d'office : ni décision ni saisie à la main), juste après une complétion (garder) ou depuis (marque croquis.gardeP, que reconcilier
+         écrit) : retenu avec son contenu du dossier, il ne suit pas le dessin (it.gardeP) ; « Retirer », confirmé, le retire */
+      var gp = (garder || fige) && !a.manu && !d.st;
+      if (telQuel || (((r.photos || []).length || gp) && !forcer[r.id])){ it.st = st = 'retenue'; if (gp) it.gardeP = true; }
       else { retirer[r.id] = r; r = null; }
     }
+    /* m221 (troisième reprise, D6) : marqué gardeP et gardé, il reste figé, que sa règle soit « à arbitrer » ou le retienne de nouveau :
+       reconcilier ne le réécrit pas et n'en ôte pas la marque */
+    if (r && fige) it.gardeP = true;
     if (r) Object.assign(it, depuisRec(r));
     else {
       /* une anomalie retirée du dossier reprend sa saisie (copie : texte, localisation, ligne, nature…) quand on la retient de nouveau ;
@@ -3064,8 +3094,10 @@ function integEdl(doc, an, ext, forcer, telQuel){
     if ((c && parCle[c] === r) || reprises[r.id]) return;
     /* enregistrement intact remplacé par l'anomalie gardée qui revient */
     if (evinces[r.id] && !telQuel){ retirer[r.id] = r; return; }
-    /* le dessin ne produit plus cette anomalie : retirée si personne n'y a touché, sinon gardée et signalée */
-    if (c && !parRegle[c] && (recIntact(r) || (doc.decisions[c] && doc.decisions[c].supprimee === true)) && !telQuel){ retirer[r.id] = r; return; }
+    /* le dessin ne produit plus cette anomalie : retirée si personne n'y a touché, sinon gardée et signalée. m221 (relecture) : un élément
+       du croquis vient d'être complété (garder : completerP) ; sa nature a pu tenir au p perdu, même sur un autre objet (destination jugée
+       puits) : gardée et signalée, jamais retirée d'office */
+    if (c && !parRegle[c] && ((recIntact(r) && !garder) || (doc.decisions[c] && doc.decisions[c].supprimee === true)) && !telQuel){ retirer[r.id] = r; return; }
     var oid = r.croquis && r.croquis.objId, d = doc.decisions['app:' + r.id] || {};
     liste.push(Object.assign({cle: 'app:' + r.id, auto: false, dossier: true, objId: oid && idx[oid] ? oid : null, st: 'retenue', bulle: d.bulle || null, orpheline: !!c, cat: 'autre', codes: []}, depuisRec(r)));
   });
@@ -3085,7 +3117,8 @@ function anomaliesInteg(doc, an, ext, forcer, telQuel){
   base.forEach(function(a){ parCle[a.cle] = a; if (a.num) k = Math.max(k, a.num); });
   an.anomalies.forEach(function(a){
     var b = parCle[a.cle], d = doc.decisions[a.cle] || {}, st = b ? b.st : d.st || (a.arbitrer ? 'arbitrer' : 'retenue'), it = Object.assign({}, a, {st: st, bulle: d.bulle || null});
-    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'natChoix', 'natFixe', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
+    /* m221 (D6) : gardeP, anomalie figée de l'état des lieux (retenue par défaut dans Contrôles, dialogue de « Retirer ») */
+    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'natChoix', 'natFixe', 'gardeP', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
     /* produite par le seul projet : contrôle de l'avant-projet, hors du dossier, sans numéro du dossier (m220 : nature fixée dans Contrôles) */
     else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; it.projet = true; it.num = null; if (d.nc != null && d.natFixe === true) it.natFixe = true; }
     if (st !== 'retenue') it.num = null;
@@ -3114,13 +3147,15 @@ function natTypeCopie(x){
 VC.copieRetrait = copieRetrait;
 /* Opérations qui mettent les anomalies du dossier en accord avec le croquis (état des lieux) :
    {creer: [champs], maj: [{id, champs}], retirer: [id], doc: bool}. Le texte d'un enregistrement retiré par une décision
-   est gardé dans doc.decisions : retenir à nouveau l'anomalie le rend. o.forcer : enregistrements à photos dont le retrait est confirmé. */
+   est gardé dans doc.decisions : retenir à nouveau l'anomalie le rend. o.forcer : enregistrements à photos dont le retrait est confirmé.
+   o.completes (m221, relecture) : id des éléments que l'éditeur a complétés à l'ouverture ou à la restauration d'un état ; avec ceux que
+   completerP complète ici, aucune anomalie n'est retirée parce que le dessin ne la produit plus : gardée et signalée (croquis.garde) */
 function reconcilier(doc, an, ext, o){
-  o = o || {};
+  o = o || {}; var completes = completerP(doc).concat(o.completes || []);
   if (!an || an.mode !== 'edl') an = analyser(doc, 'edl');
   var forcer = {}; (o.forcer || []).forEach(function(id){ forcer[id] = true; });
   if (!doc.sauvegardes || typeof doc.sauvegardes !== 'object' || Array.isArray(doc.sauvegardes)) doc.sauvegardes = {};
-  var R = integEdl(doc, an, ext, forcer), ops = {creer: [], maj: [], retirer: [], doc: false, autres: {}}, lignes = null, autresG = null, parId = {};
+  var R = integEdl(doc, an, ext, forcer, false, completes.length > 0), ops = {creer: [], maj: [], retirer: [], doc: false, autres: {}}, lignes = null, autresG = null, parId = {};
   ext.forEach(function(r){ parId[r.id] = r; });
   /* ligne du constat de l'équipement en cause (WC, gouttières avant…) : l'anomalie rend cette ligne non conforme. Une anomalie posée à la
      main sur un objet (bibliothèque ou saisie libre) va sur la ligne de cet objet, un lavabo sur « Évier » : le mot « lavabo » de son texte
@@ -3164,16 +3199,47 @@ function reconcilier(doc, an, ext, o){
       ops.creer.push(c);
       return;
     }
-    /* gardée alors que le dessin ne la produit plus : marquée (jamais retirée d'office), sans codes de préconisation, sans objet effacé */
+    /* gardée alors que le dessin ne la produit plus : marquée (jamais retirée d'office), sans codes de préconisation, sans objet effacé ;
+       m221 (troisième reprise, D6) : figée (gardeP), elle garde ses codes, rendus tels quels si la règle revient */
     if (a.orpheline && a.appId && parId[a.appId]){
       var ro = parId[a.appId], cr = Object.assign({}, ro.croquis), chg = false;
-      if ((cr.codes || []).length){ cr.codes = []; chg = true; }
+      if ((cr.codes || []).length && cr.gardeP !== true){ cr.codes = []; chg = true; }
       if (!cr.garde){ cr.garde = true; chg = true; }
       if (cr.orpheline !== true){ cr.orpheline = true; chg = true; }
       if (cr.objId && !idxD[cr.objId]){ cr.objEfface = cr.objId; cr.objId = null; chg = true; }
       /* objet de sa règle de nouveau effacé (« Rétablir ») : l'anomalie revient à la place choisie par le technicien, confirmée */
       if (!cr.objId && typeof cr.place === 'string' && idxD[cr.place]){ cr.objId = cr.place; cr.confirmee = true; delete cr.objEfface; chg = true; }
       if (chg) ops.maj.push({id: ro.id, champs: {croquis: cr}});
+      return;
+    }
+    /* m221 (seconde reprise, D5 ; troisième, D6) : retenue par la protection (integEdl : gardeP), elle est figée : son contenu du dossier
+       (texte, réseau, nature, ligne, codes) ne suit pas le dessin, que sa règle soit « à arbitrer » ou la retienne de nouveau ; marquée
+       garde et gardeP, marque que la synchronisation n'ôte jamais. Revenue après la voie orpheline (« Supprimer » puis « Annuler ») : plus
+       orpheline ni confirmée, sur l'objet de sa règle ; rien d'autre ne change.
+       Quatrième reprise (D7) : quand sa règle la retient, croquis.texte suit le dessin comme dans la voie ordinaire (texte de la règle s'il
+       diffère de celui que « auto » porte, sinon ôté) : déliée (vcDelier : « Supprimer ce croquis », « Nouveau croquis », sauvegarde restaurée
+       sans son plan), un croquis refait à l'identique la reprend au lieu d'en créer une seconde. Le texte d'avant est noté la première fois
+       (texteGel, null s'il n'y en avait pas) et rendu quand la règle redevient « à arbitrer » (« Annuler » : enregistrement d'avant) ; ni
+       le contenu du dossier ni « auto » ne changent */
+    if (a.gardeP && a.appId && parId[a.appId]){
+      var rp = parId[a.appId], crp = Object.assign({}, rp.croquis), chP = false;
+      if (crp.garde !== true || crp.gardeP !== true){ crp.garde = true; crp.gardeP = true; chP = true; }
+      if (crp.orpheline != null || crp.confirmee != null){ delete crp.orpheline; delete crp.confirmee; chP = true; }
+      if ((crp.objId || null) !== (a.objId || null)){ crp.objId = a.objId || null; chP = true; }
+      if (crp.objId && crp.objEfface != null){ delete crp.objEfface; chP = true; }
+      if (a.r0 && !a.arbitrer){
+        var txP = a.r0.obs, besP = !crp.auto || crp.auto.obs !== txP;
+        if (besP ? crp.texte !== txP : crp.texte != null){
+          if (crp.texteGel === undefined) crp.texteGel = typeof crp.texte === 'string' ? crp.texte : null;
+          if (besP) crp.texte = txP; else delete crp.texte;
+          chP = true;
+        }
+      }
+      else if (a.arbitrer && crp.texteGel !== undefined){
+        if (typeof crp.texteGel === 'string') crp.texte = crp.texteGel; else delete crp.texte;
+        delete crp.texteGel; chP = true;
+      }
+      if (chP) ops.maj.push({id: rp.id, champs: {croquis: crp}});
       return;
     }
     var r = a.appId && a.r0 && parId[a.appId]; if (!r) return;
@@ -3212,14 +3278,16 @@ function reconcilier(doc, an, ext, o){
     var codes = (a.codes || []).slice(), codesChange = JSON.stringify(r.croquis.codes || []) !== JSON.stringify(codes);
     /* anomalie gardée reprise par la règle (croquis refait) : elle en prend la clé */
     var reprise = lienCle(r) !== a.cle, crN = Object.assign({}, r.croquis, {cle: a.cle, objId: a.objId || null, codes: codes}, au ? {auto: nAu} : {});
-    if (reprise){ delete crN.regle; delete crN.place; delete crN.cleAvant; }
+    if (reprise){ delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv; }   /* m221 (D8) : texteAv, d'une déliée seulement */
     /* texte actuel du dessin, gardé quand « auto » ne le porte pas (anomalie reprise, ou observation retouchée avant que le dessin change) :
        après une suppression du croquis, un croquis refait la reprend encore */
     var tx = a.r0.obs, besoin = !au || nAu.obs !== tx, texteChg = false;
     if (besoin && crN.texte !== tx){ crN.texte = tx; texteChg = true; }
     else if (!besoin && crN.texte != null){ delete crN.texte; texteChg = true; }
     if (crN.objId) delete crN.objEfface;
-    /* la règle la produit de nouveau : plus orpheline (ni confirmée comme telle) */
+    /* la règle la produit de nouveau : plus orpheline (ni confirmée comme telle). m221 (D6) : une anomalie figée (gardeP) ne passe pas ici
+       (voie précédente) : la marque n'est ôtée que par une puce de Contrôles qui la retire (« Écartée », « À arbitrer »), confirmée par
+       « Retirer », ou par « Délier » (vcDelier, index.html : « Supprimer ce croquis », « Nouveau croquis », sauvegarde restaurée sans son plan) */
     var plusOrph = crN.orpheline != null || crN.confirmee != null; if (plusOrph){ delete crN.orpheline; delete crN.confirmee; }
     if (n || codesChange || reprise || texteChg || plusOrph || (r.croquis.objId || null) !== (a.objId || null)) ops.maj.push({id: r.id, champs: Object.assign(ch, {croquis: crN})});
   });
@@ -3364,6 +3432,7 @@ function raccInfo(r, groupe, arb, arbL, etEP, an, resB){
   return {code: '', lib: '', ok: null};
 }
 function constatDeduit(doc, an, nat){
+  completerP(doc);
   /* m208 : par ligne, les clés des ensembles E de ses sources, et b : une source a resBareme */
   var resL = {};
   var rows = ROWS_STD.map(function(s){ return {id: s[0], groupe: s[1], label: s[2], std: true, nb: 0, codes: [], libs: [], non: [], oks: [], meth: [], objets: [], types: []}; }), autres = {}, recup = {}, sansCote = [];
@@ -3453,9 +3522,9 @@ VC.constatDeduit = constatDeduit; VC.RACC_LIB = RACC_LIB;
    p.prof sont lus tels qu'ils sont enregistrés, sans recalcul d'après le plan. Distance : deux décimales, 0,00 = « en limite » ; une
    distance négative ou illisible est ignorée, comme sur l'étiquette. Zéro ou plusieurs boîtes sur un réseau : dist, cote et prof vides.
    nDist et nProf : nombre de boîtes du réseau qui portent une distance et une profondeur ; avec plusieurs boîtes, le constat rappelle ce qui
-   n'est pas repris (m149 : un côté seul n'est plus une distance, il ne compte pas dans nDist). Ne modifie ni doc ni an. */
+   n'est pas repris (m149 : un côté seul n'est plus une distance, il ne compte pas dans nDist). Ne modifie pas an ; du croquis, seul le p des éléments qui n'en ont pas est complété (completerP, m221). */
 function boitesConstat(doc, an){
-  var out = {EU: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}, EP: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}}, vues = [];
+  completerP(doc); var out = {EU: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}, EP: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}}, vues = [];
   /* distance, côté (à part depuis m149) et profondeur d'une boîte, écrits comme dans les champs du constat ; en limite, pas de côté */
   function mesures(p){
     var cote = p.limCote === 'int' ? 'intérieur' : p.limCote === 'ext' ? 'extérieur' : '', d = num(p.limDist), pr = num(p.prof), t, dist = '';
@@ -4621,7 +4690,7 @@ function piecesLegende(e, an, tab){
   return (tab[pc.ref] || []).filter(function(p){ return vu[p.id] === true; });
 }
 function dessinerCroquis(ctx, doc, an, vue, dpr, o){
-  o = o || {};
+  completerP(doc); o = o || {};
   var E = o.E || 200, k = vue.s * E / 1000, idx = indexDoc(doc), zones = [], mode = o.mode || 'edl', rot = doc.rot || 0;
   var parLigne = piecesParTrace(an);
   function px(mm, mn, mx){ return clamp(mm * k, mn, mx == null ? 1e6 : mx); }
@@ -4890,7 +4959,7 @@ function coupePlan(doc, mode, E, pts){
   });
 }
 function echelleAuto(doc, mode){
-  var pts = pointsPlan(doc, mode), b = pts.b; if (!b) return 200;
+  completerP(doc); var pts = pointsPlan(doc, mode), b = pts.b; if (!b) return 200;
   var w = (b[2] - b[0]) + 6, h = (b[3] - b[1]) + 6;
   for (var i = 0; i < ECHELLES.length; i++) if (w * 1000 / ECHELLES[i] <= CADRE.w * .92 && h * 1000 / ECHELLES[i] <= CADRE.h * .92 && !coupePlan(doc, mode, ECHELLES[i], pts)) return ECHELLES[i];
   return ECHELLES[ECHELLES.length - 1];
@@ -4899,7 +4968,7 @@ function echelleDoc(doc){ return doc.echelle > 0 ? doc.echelle : echelleAuto(doc
 /* le dessin dépasse-t-il le cadre du plan à son échelle (réglée : reglageEchelle ; sinon automatique, où seul le 1/5000 peut être
    coupé) : une partie manquerait au PDF */
 function depasseCadre(doc, mode){
-  mode = mode || 'edl';
+  completerP(doc); mode = mode || 'edl';
   var pts = pointsPlan(doc, mode); if (!pts.b) return false;
   /* échelle du plan : celle de l'avant-projet quand elle lui est propre (m169) */
   return coupePlan(doc, mode, echellePlan(doc, mode), pts);
@@ -4911,7 +4980,7 @@ function depasseCadre(doc, mode){
    automatique de chaque plan (puce « Auto » ; 0 sans avant-projet) ; coupeEdl et coupeAvp, le plan dépasse son cadre ; que des booléens
    pour les clés auto*, avpPropre et coupe* */
 function echellesPlans(doc){
-  var projet = aProjet(doc), a = doc.plans && doc.plans.avp, rE = reglageEchelle(doc, 'edl'), rA = projet ? reglageEchelle(doc, 'avp') : 0;
+  completerP(doc); var projet = aProjet(doc), a = doc.plans && doc.plans.avp, rE = reglageEchelle(doc, 'edl'), rA = projet ? reglageEchelle(doc, 'avp') : 0;
   var eE = echelleAuto(doc, 'edl'), eA = projet ? echelleAuto(doc, 'avp') : 0;
   return {edl: rE || eE, avp: projet ? rA || eA : 0, autoEdl: !rE, autoAvp: projet && !rA, avpPropre: projet && !!a && echelleOk(a.echelle),
     eAutoEdl: eE, eAutoAvp: eA, coupeEdl: depasseCadre(doc, 'edl'), coupeAvp: projet && depasseCadre(doc, 'avp')};
@@ -5623,16 +5692,19 @@ function editeur(racine, opts){
   /* mode intégré : le dossier suit le croquis (création, mise à jour, retrait des anomalies reliées) */
   function synchroniser(forcer){
     var recs = ext(); if (!INTEG || !opts.anomaliesMaj || !S.doc || !recs) return;
-    var ops;
-    try { ops = reconcilier(S.doc, S.mode === 'edl' ? S.an : null, recs, {forcer: forcer}); } catch(e){ return; }
-    if (ops.creer.length || ops.maj.length || ops.retirer.length){ majDossier(ops); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
+    var ops, fait = true;
+    try { ops = reconcilier(S.doc, S.mode === 'edl' ? S.an : null, recs, {forcer: forcer, completes: S.completes}); } catch(e){ return; }
+    if (ops.creer.length || ops.maj.length || ops.retirer.length){ fait = majDossier(ops); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
+    /* m221 (relecture) : éléments complétés à l'ouverture ou à la restauration (S.completes) : les anomalies que le dessin complété ne
+       produit plus sont marquées gardées dans le dossier ; ensuite, la marque suffit */
+    if (fait) S.completes = [];
   }
   /* retouche d'une anomalie retirée du dossier : elle prime sur la copie à laquelle elle s'applique */
   function noterRetouche(cible, k, cle){
     var sv = S.doc.sauvegardes && typeof S.doc.sauvegardes === 'object' ? S.doc.sauvegardes[cle] : null; if (!sv || typeof sv !== 'object') return;
     cible.surCopie = Object.assign({}, cible.surCopie && typeof cible.surCopie === 'object' ? cible.surCopie : {}); cible.surCopie[k] = sv.seq || 0;
   }
-  function majDossier(ops){ try { opts.anomaliesMaj({creer: ops.creer || [], maj: ops.maj || [], retirer: ops.retirer || []}); } catch(e){ toast('Liste du dossier non mise à jour : ' + (e && e.message || e), 5000); } }
+  function majDossier(ops){ try { opts.anomaliesMaj({creer: ops.creer || [], maj: ops.maj || [], retirer: ops.retirer || []}); return true; } catch(e){ toast('Liste du dossier non mise à jour : ' + (e && e.message || e), 5000); return false; } }
   /* état que « Annuler » rétablit : le dessin, les décisions sur ses anomalies, l'orientation, l'échelle, les gestionnaires par défaut et les
      textes du croquis (Réglages) ; dans l'application, numéro, adresse, commune et date de visite sont repris du dossier : ils n'en font pas partie */
   var TEXTES_DOC = ['nom', 'numero', 'adresse', 'commune', 'date', 'technicien'];
@@ -5660,6 +5732,8 @@ function editeur(racine, opts){
      « ↺ », « ↻ » ou « Nord » */
   function restaurer(json){
     var o = JSON.parse(json), vs = o.vues; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
+    /* éléments sans propriétés (m221) : complétés comme à l'ouverture, notés pour la synchronisation qui suit (relecture) */
+    S.completes = (S.completes || []).concat(completerP(S.doc));
     if (vs && vs[0] && vs[0].rot === S.doc.rot && memeVue(vs[1], vueDe())){ S.vue.cx = vs[0].cx; S.vue.cy = vs[0].cy; S.vue.s = vs[0].s; S.vue.rot = S.doc.rot; } else tournerVue(S.doc.rot);
     if ('echelle' in o) S.doc.echelle = o.echelle || 0;
     if ('gest' in o) S.doc.gest = o.gest || {EU: 'D', EP: 'D', UN: 'D'};
@@ -6749,7 +6823,7 @@ function editeur(racine, opts){
     }
     /* anomalie que le dessin ne produit plus, placée par le technicien : confirmée, elle n'est plus rappelée (un doublon sur l'objet l'est, par l'application) */
     var cle0 = typeof cr.cle === 'string' ? cr.cle : '';
-    delete cr.confirmee; delete cr.place; delete cr.cleAvant;
+    delete cr.confirmee; delete cr.place; delete cr.cleAvant; delete cr.texteAv;   /* m221 (D8) : placée, plus de texte d'avant */
     if (cle0 && !S.liste.some(function(a){ return a.cle === cle0; })){
       var mK = (S.doc.anomManu || []).filter(function(x){ return x.id === cle0; })[0], oK = mK ? mK.objId : cle0.split(':')[1];
       /* sur son objet, ou son objet effacé : elle garde sa clé (le dessin qui la produit de nouveau la reprend, sans doublon) ; placée ailleurs
@@ -9616,14 +9690,17 @@ function editeur(racine, opts){
       if (rec0 && (cur.photos || !recIntact(rec0))){
         var v0 = b.dataset.v, id0 = cur.appId;
         demander('Retirer l\'anomalie ' + numLib(cur) + ' du dossier ?', '', function(){ instantane(); if (m) m.st = v0; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = v0; changement({forcer: [id0]}); },
-          {confirmer: true, danger: true, ok: 'Retirer', texte: (cur.photos ? (cur.photos > 1 ? 'Ses ' + cur.photos + ' photos, dans le dossier, seront supprimées avec elle. ' : 'Sa photo, dans le dossier, sera supprimée avec elle. ') : 'Elle a été complétée dans le dossier. ')
-            + 'Sa saisie est gardée dans le croquis : la retenir de nouveau la rend telle quelle, tant que le croquis existe.'});
+          {confirmer: true, danger: true, ok: 'Retirer', texte: (cur.photos ? (cur.photos > 1 ? 'Ses ' + cur.photos + ' photos, dans le dossier, seront supprimées avec elle. ' : 'Sa photo, dans le dossier, sera supprimée avec elle. ') : cur.gardeP ? '' : 'Elle a été complétée dans le dossier. ')
+            /* m221 (D6) : figée (gardeP), elle est recréée comme une anomalie ordinaire, qui suit le dessin hors de ce que la copie a de retouché */
+            + (cur.gardeP ? 'Sa saisie est gardée dans le croquis, tant qu\'il existe : retenue de nouveau, elle suivra le dessin, sauf ce qui a été changé à la main dans le dossier.'
+              : 'Sa saisie est gardée dans le croquis : la retenir de nouveau la rend telle quelle, tant que le croquis existe.')});
         return;
       }
       /* décision (l'enregistrée, sinon celle par défaut) ou nature déjà choisies : rien ne change, pas de pas d'annulation ; m203 : une
          anomalie retirée dont la copie est à arbitrer (natArb) n'a aucune puce allumée : la puce touchée choisit sa nature ; m220 (Q25 a) :
-         une nature en vigueur mais pas encore fixée (natFixe) est choisie par la puce touchée, qui la fixe (un pas d'annulation) */
-      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1') && cur.natFixe === true)) return;
+         une nature en vigueur mais pas encore fixée (natFixe) est choisie par la puce touchée, qui la fixe (un pas d'annulation) ; m221 (D6) :
+         une anomalie figée (gardeP) est retenue par défaut, même quand sa règle est « à arbitrer » */
+      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer && !cur.gardeP ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1') && cur.natFixe === true)) return;
       instantane();
       if (a === 'dec'){ if (m) m.st = b.dataset.v; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = b.dataset.v; }
       else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; cibleN.natFixe = true; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
@@ -11079,6 +11156,10 @@ function editeur(racine, opts){
     ptrAvales = {}; fermerAccroches();
     clearTimeout(tToast); R.querySelector('.vc-toast').classList.remove('on');
     doc.el = doc.el || []; doc.decisions = doc.decisions || {}; doc.ordre = doc.ordre || []; doc.anomManu = doc.anomManu || []; doc.gest = doc.gest || {EU: 'D', EP: 'D', UN: 'D'};
+    /* éléments sans propriétés (m221) : le p de leur création, en mémoire (la forme complétée part avec la prochaine écriture du plan) ;
+       leurs id (S.completes) : la synchronisation qui suit garde et signale, sans les retirer, les anomalies du dossier que le dessin
+       complété ne produit plus (relecture de m221) */
+    S.completes = completerP(doc);
     /* croquis d'avant la v1.6.1 : une zone suspecte ne tient aucun tuyau (raccord à sa place si elle en reliait plusieurs) */
     libererZones(doc);
     /* positions propres d'éléments absents ou conteneurs invalides (m169) */
@@ -11378,7 +11459,7 @@ function placeLachee(mq, X, Y, Ech){
 }
 VC.cadrePlan = cadrePlan; VC.placeLachee = placeLachee;
 function pdfPlan(doc, fond, o){
-  o = o || {};
+  completerP(doc); o = o || {};
   /* o.cible : objet qui reçoit les ordres à la place de jsPDF (releveur de l'aperçu du plan, releveurPdf) ; pdfPlan rend alors ce que rend son
      output('blob') : le releveur lui-même. o.marque : fonction appelée avant les ordres d'un élément (symbole, étiquette, texte libre, bulle,
      nord, échelle, mention) avec sa description, puis avec null ; une fois avec {k: 'segs', liste}. m172 (A7) : une fois, sans null après,
@@ -12851,7 +12932,7 @@ function versCp1252(s){
 }
 function dxfTxtSortie(s){ return String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').replace(/Ø/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p').replace(/ | /g, ' '); }
 function ecrireDxf(doc, an, liste){
-  an = an || analyser(doc, 'edl'); liste = liste || anomaliesDoc(doc, an);
+  completerP(doc); an = an || analyser(doc, 'edl'); liste = liste || anomaliesDoc(doc, an);
   var Ech = echelleDoc(doc), m = Ech / 1000, u = doc.u || 1, O = doc.origine || {x: 0, y: 0}, idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
   var L = [];
   function g(c, v){ var cs = String(c); L.push(cs.length < 3 ? ('   ' + cs).slice(-3) : cs, String(v)); }
