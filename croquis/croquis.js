@@ -2905,7 +2905,9 @@ function anomaliesDoc(doc, an, ext, o){
   an.anomalies.forEach(function(a){
     var d = doc.decisions[a.cle] || {};
     var st = d.st || (a.arbitrer ? 'arbitrer' : 'retenue');
-    liste.push(Object.assign({}, a, {st: st, obs: d.obs || a.obs, preco: d.preco != null && d.preco !== '' ? d.preco : a.preco, bulle: d.bulle || null, nc: d.nc != null ? d.nc : a.nc}));
+    var it = Object.assign({}, a, {st: st, obs: d.obs || a.obs, preco: d.preco != null && d.preco !== '' ? d.preco : a.preco, bulle: d.bulle || null, nc: d.nc != null ? d.nc : a.nc});
+    if (d.nc != null && d.natFixe === true) it.natFixe = true;   /* m220 (Q25 a) : nature fixée dans Contrôles */
+    liste.push(it);
   });
   (doc.anomManu || []).forEach(function(m){ if (m.objId && !an.objs[m.objId] && !indexDoc(doc)[m.objId]) return; liste.push(Object.assign({auto: false, cle: m.id}, m, {st: m.st || 'retenue'})); });
   var ordre = doc.ordre || (doc.ordre = []);
@@ -2952,11 +2954,16 @@ VC.ncAnomalie = function(r){
   return !/\btampons?\b[^.;]*\bb[ée]ton\b/i.test(String(r.observation || ''));
 };
 function lienCle(r){ var c = r && r.croquis && r.croquis.cle; return typeof c === 'string' ? c : ''; }
-/* m203 : une nature « à arbitrer » (r.arbitrer), choisie dans le dossier et rendue par la copie d'une anomalie retirée, est une saisie */
+/* m220 (Q25 a) : nature fixée par l'opérateur (natFixe), choisie à partir de m220 dans Contrôles ou dans l'anomalie du dossier, même égale à
+   celle du barème ou du dessin : ni le dessin, ni le barème, ni « Reprendre » ne la changent ensuite. Lue seulement sur une nature écrite
+   (non-conformité ou réserve). Un choix d'avant m220, sans la marque, égal à la nature du dessin, suit comme avant (D2) */
+function natFixee(r){ return !!r && r.natFixe === true && typeof r.nc === 'boolean' && r.arbitrer !== true; }
+/* m203 : une nature « à arbitrer » (r.arbitrer), choisie dans le dossier et rendue par la copie d'une anomalie retirée, est une saisie ;
+   m220 : une nature fixée aussi */
 function recIntact(r){
   var au = r && r.croquis && r.croquis.auto; if (!au || r.croquis.garde) return false;
   return !(r.photos || []).length && !r.brouillon && !r.photoNonRequise && (r.observation || '') === (au.obs || '') && (r.preconisation || '') === (au.preco || '') && r.reseau === au.reseau
-    && !String(r.localisation || '').trim() && (r.installation || '') === (au.installation || '') && (r.nc == null || r.nc === au.nc) && r.arbitrer !== true;
+    && !String(r.localisation || '').trim() && (r.installation || '') === (au.installation || '') && (r.nc == null || r.nc === au.nc) && r.arbitrer !== true && !natFixee(r);
 }
 /* champs de la copie d'une anomalie retirée que le technicien avait retouchés : la copie y diffère de la valeur que le dessin donnait alors
    (sv.auto) ; sans valeurs du dessin notées (copie plus ancienne), tout revient tel quel */
@@ -2964,11 +2971,11 @@ function copieRetouchee(sv){
   var sa = sv && sv.auto && typeof sv.auto === 'object' ? sv.auto : null;
   if (!sa) return {obs: true, preco: true, reseau: true, nc: true, installation: true};
   return {obs: String(sv.observation || '') !== String(sa.obs || ''), preco: String(sv.preconisation || '') !== String(sa.preco || ''), reseau: sv.reseau !== sa.reseau,
-    nc: typeof sv.nc === 'boolean' && sv.nc !== sa.nc, installation: String(sv.installation || '') !== String(sa.installation || '')};
+    nc: typeof sv.nc === 'boolean' && (sv.nc !== sa.nc || natFixee(sv)), installation: String(sv.installation || '') !== String(sa.installation || '')};   /* m220 : nature fixée, retouchée */
 }
 /* m203 (souhait 13, D5) : natArb, anomalie du dossier mise « À arbitrer » dans son éditeur (r.arbitrer === true, r.nc retirée) : ni
    non-conformité ni réserve tant que sa nature n'est pas choisie (Contrôles : decNc) */
-function depuisRec(r){ var o = {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; if (r.arbitrer === true) o.natArb = true; if (r.natChoix === true) o.natChoix = true; return o; }
+function depuisRec(r){ var o = {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; if (r.arbitrer === true) o.natArb = true; if (r.natChoix === true) o.natChoix = true; if (natFixee(r)) o.natFixe = true; return o; }
 /* anomalies du dessin : déduites, plus celles ajoutées sur un objet du croquis (doc.anomManu) */
 function reglesInteg(doc, an, idx){
   var out = an.anomalies.slice();
@@ -2976,6 +2983,7 @@ function reglesInteg(doc, an, idx){
     if (m.objId && !an.objs[m.objId] && !idx[m.objId]) return;
     var x = {cle: m.id, objId: m.objId || null, reseau: m.reseau === 'EP' ? 'EP' : 'EU', obs: m.obs || '', preco: m.preco || '', nc: m.nc !== false, auto: false, manu: true, stManu: m.st, cat: 'autre', codes: [], bulle: m.bulle || null, mCopie: m.surCopie || null};
     if (m.natBareme === true) x.natBareme = true;   /* m206 (D7, S-N3) : nature de la liste rapide venue de doc.bareme */
+    if (m.natFixe === true && typeof m.nc === 'boolean') x.mFixe = true;   /* m220 (Q25 a) : nature fixée dans Contrôles (integEdl la lit) */
     out.push(x);
   });
   return out;
@@ -3013,7 +3021,7 @@ function integEdl(doc, an, ext, forcer, telQuel){
       /* une anomalie retirée du dossier reprend sa saisie (copie : texte, localisation, ligne, nature…) quand on la retient de nouveau ;
          une retouche faite ensuite dans le croquis prime sur la copie, et « Annuler » la défait sans toucher à la copie. Ce que personne
          n'avait retouché dans la copie suit le dessin d'aujourd'hui (le texte, le réseau ou la nature ont pu changer entre-temps) */
-      var sv = sauv[a.cle] && typeof sauv[a.cle] === 'object' ? sauv[a.cle] : null, rt = (a.manu ? a.mCopie : d.surCopie) || {}, vt = a.manu ? {obs: a.obs, preco: a.preco, nc: a.nc} : d;
+      var sv = sauv[a.cle] && typeof sauv[a.cle] === 'object' ? sauv[a.cle] : null, rt = (a.manu ? a.mCopie : d.surCopie) || {}, vt = a.manu ? {obs: a.obs, preco: a.preco, nc: a.nc} : d, fx = false;
       var apres = function(k){ return !!sv && rt[k] === (sv.seq || 0) && vt[k] != null && (k !== 'obs' || String(vt[k]).trim() !== ''); };
       if (sv){
         var ret = copieRetouchee(sv);
@@ -3025,11 +3033,11 @@ function integEdl(doc, an, ext, forcer, telQuel){
            jugement (ncJugee : jugement des EP d'une destination, m127), sinon la règle de l'application, sur le texte et le réseau retenus
            (texte « … tampon béton » : réserve ; un tampon béton passé en EP dont le texte nomme un défaut reste non conforme). Rien n'est
            écrit à la recréation quand cette règle donne la nature retenue (ncLibre) */
-        if (apres('nc')) it.nc = !!vt.nc;
+        if (apres('nc')){ it.nc = !!vt.nc; fx = a.manu ? a.mFixe === true : d.natFixe === true; }
         /* m203 : copie d'une anomalie mise « À arbitrer » dans le dossier (sans nc) : retenue de nouveau ou retrait annulé, elle revient à
            arbitrer, comme une nature écrite ; nc, celle de la règle, n'est pas écrit (natArb : la création écrit arbitrer) */
         else if (sv.arbitrer === true){ it.natArb = true; it.nc = VC.ncAnomalie({reseau: it.reseau, observation: it.obs}); it.ncLibre = true; }
-        else if (typeof sv.nc === 'boolean' && (ret.nc || sv.nc === !!a.nc)) it.nc = sv.nc;
+        else if (typeof sv.nc === 'boolean' && (ret.nc || sv.nc === !!a.nc)){ it.nc = sv.nc; fx = natFixee(sv); }
         else {
           var nL = VC.ncAnomalie({reseau: it.reseau, observation: it.obs});
           it.nc = ncJugee(a, it.reseau) ? !!a.nc : nL;
@@ -3039,10 +3047,12 @@ function integEdl(doc, an, ext, forcer, telQuel){
            dans le croquis (choisie : elle ne suit plus le réseau) ; l'application ne la garde que si la nature rendue est celle du type */
         if (sv.natType && !apres('nc')) it.natType = sv.natType;
       }
-      else if (a.manu){ it.obs = a.obs; it.preco = a.preco; it.nc = a.nc; }
-      else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; }
+      else if (a.manu){ it.obs = a.obs; it.preco = a.preco; it.nc = a.nc; fx = a.mFixe === true; }
+      else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; fx = d.nc != null && d.natFixe === true; }
       /* m208 (D10) : marque d'une nature choisie à partir de 13.4 (Contrôles, ou la copie d'un enregistrement), rendue à la création */
       if (d.natChoix === true || (sv && sv.natChoix === true)) it.natChoix = true;
+      /* m220 (Q25 a) : nature fixée par l'opérateur (fx : celle qui est retenue vient de son choix), rendue à la création */
+      if (fx) it.natFixe = true;
       /* hors de l'éditeur (plans PDF) : seulement ce qui est dans le dossier */
       if (telQuel && st === 'retenue') it.st = st = 'horsdossier';
       it.creer = st === 'retenue';
@@ -3075,9 +3085,9 @@ function anomaliesInteg(doc, an, ext, forcer, telQuel){
   base.forEach(function(a){ parCle[a.cle] = a; if (a.num) k = Math.max(k, a.num); });
   an.anomalies.forEach(function(a){
     var b = parCle[a.cle], d = doc.decisions[a.cle] || {}, st = b ? b.st : d.st || (a.arbitrer ? 'arbitrer' : 'retenue'), it = Object.assign({}, a, {st: st, bulle: d.bulle || null});
-    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'natChoix', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
-    /* produite par le seul projet : contrôle de l'avant-projet, hors du dossier, sans numéro du dossier */
-    else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; it.projet = true; it.num = null; }
+    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'natChoix', 'natFixe', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
+    /* produite par le seul projet : contrôle de l'avant-projet, hors du dossier, sans numéro du dossier (m220 : nature fixée dans Contrôles) */
+    else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; it.projet = true; it.num = null; if (d.nc != null && d.natFixe === true) it.natFixe = true; }
     if (st !== 'retenue') it.num = null;
     liste.push(it);
   });
@@ -3093,6 +3103,7 @@ function copieRetrait(doc, cle, r){
   doc.sauvegardes[cle] = {id: r.id, createdAt: r.createdAt, observation: r.observation || '', preconisation: r.preconisation || '', localisation: r.localisation || '', installation: r.installation || '',
     reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, arbitrer: r.arbitrer === true ? true : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
     natChoix: r.natChoix === true ? true : undefined,   /* m208 (D10) : nature choisie à partir de 13.4, gardée avec elle */
+    natFixe: natFixee(r) ? true : undefined,   /* m220 (Q25 a) : nature fixée par l'opérateur, gardée avec elle */
     auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
     /* m204 : nature venue d'une anomalie type (r.natType {reseau, nature}, lue seulement valide), rendue avec la copie */
     natType: natTypeCopie(r.natType)};
@@ -3132,6 +3143,7 @@ function reconcilier(doc, an, ext, o){
       var li0 = ligneDe(a), inst = li0 === null ? '' : li0, sv = sauv[a.cle], c = {reseau: a.reseau, observation: a.obs, preconisation: a.preco || '', nc: !!a.nc, installation: inst, categorie: a.cat || 'autre',
         croquis: {cle: a.cle, objId: a.objId || null, codes: (a.codes || []).slice(), auto: {obs: a.r0.obs, preco: a.r0.preco, reseau: a.r0.reseau, nc: a.r0.nc, installation: inst}}};
       if (a.natChoix === true) c.natChoix = true;   /* m208 (D10) : marque de la nature choisie (integEdl) */
+      if (a.natFixe === true) c.natFixe = true;   /* m220 (Q25 a) : nature fixée par l'opérateur (integEdl), écrite par l'application */
       if (sv){
         /* retenue de nouveau (ou retrait annulé) : l'anomalie revient telle qu'elle était dans le dossier */
         var ret = copieRetouchee(sv), sa = sv.auto && typeof sv.auto === 'object' ? sv.auto : null;
@@ -3178,8 +3190,9 @@ function reconcilier(doc, an, ext, o){
          texte « … tampon béton » : réserve ; un tampon béton passé en EP dont le texte nomme un défaut reste non conforme) ; une nature
          retouchée reste la sienne */
       var resN = ch.reseau || r.reseau, jugeN = ncJugee(a.r0, resN);
-      /* m203 : nature à arbitrer dans le dossier (natArb) : rien n'est écrit (une nature reçue tranche l'arbitrage), la valeur notée suit */
-      if (a.natArb){ if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; } }
+      /* m203 : nature à arbitrer dans le dossier (natArb) : rien n'est écrit (une nature reçue tranche l'arbitrage), la valeur notée suit ;
+         m220 (Q25 a) : de même pour une nature fixée par l'opérateur (natFixe), même égale à celle du dessin noté */
+      if (a.natArb || natFixee(r)){ if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; } }
       else if (r.nc != null){ if (r.nc === au.nc && a.r0.nc !== au.nc){ ch.nc = jugeN ? a.r0.nc : null; nAu.nc = a.r0.nc; n++; } }
       else {
         if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; }
@@ -5488,8 +5501,9 @@ function baremeComplet(doc){
    entrée suit le nouveau barème si son texte est encore celui de sa ligne (nom de l'objet, « : », libellé), si sa nature et son statut sont
    ceux que donnait l'ancien et si sa nature n'a pas été choisie au dossier (son enregistrement : « À arbitrer », ou une nature écrite autre
    que celle que le croquis y a notée : decNc de Contrôles, ou l'anomalie) ; les autres gardent les leurs. Croquis sans barème (d'avant
-   m206) : la pose de la v1.7.6, NC et retenue, est intacte aussi, comme l'origine. Un choix égal à ces valeurs ne s'en distingue pas : il
-   suit aussi [p] */
+   m206) : la pose de la v1.7.6, NC et retenue, est intacte aussi, comme l'origine. Un choix d'avant m220 égal à ces valeurs ne s'en
+   distingue pas : il suit aussi [p]. m220 (Q25 a) : une nature fixée par l'opérateur (natFixe : celle de l'enregistrement, sinon celle de
+   l'entrée, choisie dans Contrôles hors du dossier) est gardée, même égale */
 function suivreListeRapide(doc, ancien, recs){
   var I = indexDoc(doc), d0 = {bareme: ancien}, sans = !ancien || typeof ancien !== 'object' || Array.isArray(ancien), lien = {};
   (recs || []).forEach(function(r){ var c = lienCle(r); if (c && !lien[c]) lien[c] = r; });
@@ -5499,6 +5513,7 @@ function suivreListeRapide(doc, ancien, recs){
     (BIBLIO_MANU[fam] || []).forEach(function(b, k){ if (i < 0 && nom + ' : ' + b[0] === m.obs) i = k; });
     if (i < 0) return;
     var r = lien[m.id], au = r && r.croquis && r.croquis.auto;
+    if (natFixee(r || m)) return;
     if (r && (r.arbitrer === true || (r.nc != null && !(au && r.nc === au.nc)))) return;
     var nc = m.nc !== false, st = m.st || 'retenue', o0 = natureManu(d0, fam, i, m.reseau);
     if ((nc !== o0.nc || st !== o0.st) && !(sans && nc && st === 'retenue')) return;
@@ -9592,8 +9607,11 @@ function editeur(racine, opts){
     if (a === 'dec' || a === 'decNc'){
       var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cur = S.liste.filter(function(x){ return x.cle === cle; })[0];
       /* anomalie du dossier : la nature se règle sur l'enregistrement ; un retrait qui emporte des photos se confirme */
-      /* m208 (D10) : natChoix marque une nature choisie à partir de 13.4 (une réserve d'un rejet compte alors au constat) */
-      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1'; if (cur.natArb || !!cur.nc !== nv0){ majDossier({maj: [{id: cur.appId, champs: {nc: nv0, natChoix: true}}]}); barriere(); apresDossier(); } return; }
+      /* m208 (D10) : natChoix marque une nature choisie à partir de 13.4 (une réserve d'un rejet compte alors au constat) ; m220 (Q25 a) :
+         natFixe, une nature choisie, même égale à celle du barème ou du dessin (puce déjà allumée) : ni le dessin ni « Reprendre » ne la
+         changent ensuite. Puce touchée de nouveau : rien ne change. Seulement sur un enregistrement relié (produit par le dessin, ou orphelin
+         qui garde son lien), comme set-nat : une anomalie saisie à la main au dossier, comme avant (D1, D4) */
+      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1', lie = !cur.dossier || !!cur.orpheline; if (cur.natArb || !!cur.nc !== nv0 || (lie && cur.natFixe !== true)){ majDossier({maj: [{id: cur.appId, champs: lie ? {nc: nv0, natChoix: true, natFixe: true} : {nc: nv0, natChoix: true}}]}); barriere(); apresDossier(); } return; }
       var rec0 = a === 'dec' && INTEG && cur && cur.appId && b.dataset.v !== 'retenue' ? recDe(cur.appId) : null;
       if (rec0 && (cur.photos || !recIntact(rec0))){
         var v0 = b.dataset.v, id0 = cur.appId;
@@ -9603,11 +9621,12 @@ function editeur(racine, opts){
         return;
       }
       /* décision (l'enregistrée, sinon celle par défaut) ou nature déjà choisies : rien ne change, pas de pas d'annulation ; m203 : une
-         anomalie retirée dont la copie est à arbitrer (natArb) n'a aucune puce allumée : la puce touchée choisit sa nature */
-      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1'))) return;
+         anomalie retirée dont la copie est à arbitrer (natArb) n'a aucune puce allumée : la puce touchée choisit sa nature ; m220 (Q25 a) :
+         une nature en vigueur mais pas encore fixée (natFixe) est choisie par la puce touchée, qui la fixe (un pas d'annulation) */
+      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1') && cur.natFixe === true)) return;
       instantane();
       if (a === 'dec'){ if (m) m.st = b.dataset.v; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = b.dataset.v; }
-      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
+      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; cibleN.natFixe = true; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
       changement(); return;
     }
     if (a === 'anomSuppr'){

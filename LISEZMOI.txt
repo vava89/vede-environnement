@@ -763,9 +763,16 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   aussi, tant que son texte est celui de sa ligne et que sa nature et
   son statut sont ceux que donnait le barème du croquis ; pour un
   croquis commencé avant cette version, ceux d'origine ou ceux que
-  posait alors la liste rapide (non-conformité retenue). Un choix égal
-  à ces valeurs ne s'en distingue pas et suit aussi. Les décisions de
-  Contrôles et les natures choisies dans le dossier sont gardées.
+  posait alors la liste rapide (non-conformité retenue). Les décisions
+  de Contrôles et les natures choisies dans le dossier sont gardées.
+  Depuis m220, une nature que l'on choisit pour une anomalie reliée au
+  croquis (« Non-conformité » ou « Réserve », dans Contrôles ou dans
+  l'anomalie du dossier, croquis activé) est gardée même si c'est celle
+  que donnaient déjà le barème ou le dessin : ni le dessin, ni les
+  Réglages, ni « Reprendre » ne la changent ensuite, et la fenêtre ne la
+  nomme pas. Un choix identique fait avec une version précédente ne s'en
+  distingue pas et suit encore. Choisir ensuite une anomalie type donne
+  la nature du type. Une anomalie saisie à la main : comme avant.
   Avant d'agir, une fenêtre nomme les anomalies qui entrent au dossier,
   celles qui en sortent (leurs photos sont supprimées avec elles) et
   les natures qui changent. « Annuler » rend le barème d'avant, mais

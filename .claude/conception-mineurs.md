@@ -27,16 +27,19 @@ avis, Q30. 22. Plan PDF : la légende n'explique pas le brun d'un ouvrage MIX (r
 n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC ; relecture de m218). 23. Notice : EU au-delà du drain,
 un regard posé au 1er sommet du drain ou au départ du trop-plein est « plusieurs réseaux » (NC), ce qu'elle ne dit pas (antérieur ;
 relecture de m218) [p]. 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
-n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219).
+n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219). 25. Une règle du croquis réglée « à arbitrer »
+rend encore « à arbitrer », hors du dossier, une anomalie de nature choisie (m208) ou fixée (m220) dont le statut n'a pas été décidé dans
+Contrôles (antérieur ; limite de m220) [p].
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
-au barème, non gardée (m204 lim. 12, m207 lim. 3) ; Q26, texte gris de « Réserves » (point 12) ; Q27, tuyau de WC brun vers un drain
+au barème, non gardée (m204 lim. 12, m207 lim. 3 ; Q25 a du 20 déc. : m220) ; Q26, texte gris de « Réserves » (point 12) ; Q27, tuyau de WC brun vers un drain
 qui rejoint les EU (pièce MIX, m166 ; Q27 a du 20 déc. : m218) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire) ; Q30 (version 15 du 21 déc.), tuyau d'une descente brun vers un drain qui rejoint les EU (point 21). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
 6. Choix faits seul : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
-l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvrir à l'écran du croquis et dans le DXF) ; D6 de m210 : Q22.
+l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvrir à l'écran du croquis et dans le DXF) ; m220, la puce
+allumée touchée vaut un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat) ; D6 de m210 : Q22.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -476,3 +479,54 @@ Scénarios de test (vm : tests/vm/avant-projet.js, p15 ; regard existant R en (0
   - Limites [p] : une place écrite dans e.lab depuis l'aperçu de l'état des lieux (« Replacer », « Affichée », gel d'« Espacer ») ignore les « Projet » ; l'écran
     du croquis et le DXF la lisent et peuvent la montrer sur un « Projet » (D2, voie b choisie seul : au formulaire, « Choix faits seul ») ; un raccord caché de
     l'état des lieux (raccordsCaches) reste un obstacle (limite de m186) ; plans déjà faits (D3). Batterie : au fil principal.
+
+## m220 : une nature choisie par l'opérateur, même égale à celle du barème ou du dessin, est gardée (Q25 a)
+
+Défaut : une nature choisie dans Contrôles ou dans l'anomalie du dossier (« Non-conformité », « Réserve ») n'était retenue comme un choix
+que si elle différait de celle que donnaient le barème ou le dessin : égale, rien n'était écrit (decNc, set-nat : puce déjà allumée) ou
+elle se confondait avec la valeur notée (recIntact, reconcilier, suivreListeRapide), et elle suivait ensuite le dessin et « Reprendre le
+barème des Réglages ». Réponse du 20 déc. 2026, Q25 a : « Oui, pour les choix faits à partir de la prochaine version » ; avec le croquis
+seulement.
+
+Décisions :
+- D1. Marque natFixe, propre à m220, posée avec natChoix sur toute nature « Non-conformité » ou « Réserve » choisie : Contrôles (decNc :
+  décision, entrée de la liste rapide ou enregistrement relié) et anomalie du dossier (set-nat, croquis activé, plan prêt), même sur la
+  puce déjà allumée. Enregistrement relié : produit par le dessin, ou orphelin qui garde son lien (croquis.cle) ; une anomalie saisie à
+  la main au dossier, comme avant, dans Contrôles comme dans son éditeur (reprise, défaut 1). natFixee(r) la lit sur une nature écrite
+  (hors « à arbitrer ») : recIntact faux (saisie), reconcilier n'écrit rien (la valeur notée suit), suivreListeRapide ne touche pas
+  l'entrée ; la copie d'une anomalie retirée la garde (« Supprimer ce croquis » en annonce la perte : vcRetireesSaisies, reprise, défaut
+  2), integEdl la rend à la création (vcAppliquer). Le bilan de « Reprendre » ne la nomme pas.
+- D2. Choix d'avant m220 : égal au barème (natChoix sans natFixe), il suit comme avant ; différent (m208), il est gardé.
+- D3. Pas d'« Automatique » de la nature : une anomalie type choisie ensuite (pickType, l. 1783 en place) retire la marque (nature du
+  type). « À arbitrer » : au dossier, déjà une saisie (m203) ; dans Contrôles, statut de la décision (puce dec), non marqué : inchangé.
+- D4. Croquis désactivé ou absent : set-nat n'écrit pas la marque (v1.5.1) ; constat signé non touché ; index.html : l. 1783, 4225 et
+  4228 en place, set-nat (après 3863) : 4 lignes de plus ; lignes fixes identiques (md5).
+
+Scénarios (navigateur : tests/navigateur/reprendre.js, page D, cas 11 à 14 ; plan fictif, liste rapide « obstrué ou encombré » sur R5 à
+R8 en EP, réserve d'origine) :
+- T1 (cas 11, 12). Dans Contrôles, « Réserve » sur R5 et « Non-conformité » sur la cunette de R1, puces déjà allumées : marquées ;
+  Réglages contraires, « Reprendre » : gardées, le bilan ne les nomme pas (avant : « Change de nature »). Boîte manquante EU, à arbitrer
+  hors du dossier : « Non-conformité » touchée deux fois, une décision marquée, un pas d'annulation ; boîte manquante réglée en réserve :
+  elle entre au dossier en non-conformité.
+- T2 (cas 12). « Réserve » choisie au dossier sur R6, croquis activé : gardée de même.
+- T3 (cas 13, témoins). R2 (choix différent, m208) gardé ; R7 (puce touchée croquis désactivé : rien d'écrit) et R8 (choix égal d'avant
+  m220, sans la marque) suivent : « Change de nature … réserve → non-conformité » ; branchement sans boîte EP jamais choisi : entre en
+  réserve.
+- Cas 14 (D3). Anomalie type « Descente EP obstruée » choisie sur l'anomalie de R5 : marque retirée.
+- Reprise, cas 15 (D1, D4). Anomalie saisie à la main au dossier, sans lien (EP, « Tampon béton sur le regard de façade », réserve de la
+  règle) : « Réserve » allumée touchée dans Contrôles, rien d'écrit ni de pas d'annulation ; passée en EU : non-conformité. « Non-
+  conformité » touchée sur une autre : nc et natChoix, sans natFixe (comme m219).
+- Reprise, cas 16 (D1). R6, nature fixée égale à celle que le dessin a notée, mise « Écartée » : copie marquée ; « Supprimer ce
+  croquis » annonce la perte de la saisie.
+
+### Carte « Fait » de m220
+- **m220 nature choisie par l'opérateur, même égale au barème ou au dessin, gardée (Q25 a)**. Fait : 21 déc. ; reprise : deux défauts corrigés.
+  - Fichiers : croquis/croquis.js (natFixee ; recIntact, copieRetouchee, depuisRec, reglesInteg, integEdl, anomaliesInteg, anomaliesDoc,
+    copieRetrait, reconcilier, suivreListeRapide ; decNc : marque sur un enregistrement relié seulement) ; index.html (pickType l. 1783,
+    vcAppliquer l. 4225 et 4228, vcRetireesSaisies l. 4324, en place ; set-nat) ; reprendre.js (page D, cas 11 à 16) ; les trois LISEZMOI.
+  - Tests : reprendre 21/25 sur 0d313a1, puis 25/25 ; reprise : 25/27 sur la première version (KO : 15, 16), 27/27 après ; arbitrer 57/57,
+    reserves 18/18, bareme 54/54 ; vm bareme 85/85, copie 7/7 (dossier 422/422 et les autres vm : première version, non relancés).
+  - Limites [p] : choix égaux d'avant m220 : suivent (D2) ; « À arbitrer » de Contrôles, statut, non marqué (D3) ; une règle réglée « à
+    arbitrer » rend encore « à arbitrer », hors du dossier, son anomalie de nature fixée au statut non décidé ; la puce allumée touchée fait
+    un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat, cas rare) ; marque d'une entrée de la liste rapide
+    gardée après un type choisi au dossier (l'enregistrement décide). Batterie : au fil principal.

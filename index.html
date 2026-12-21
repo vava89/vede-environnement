@@ -1780,7 +1780,7 @@ async function pickType(){
       + (natChg ? '<p>Nature : ' + natLib(avant) + ' → ' + natLib(apres) + '</p>' : ''),
     actions: [{label: 'Annuler', value: false}, {label: 'Remplacer', value: true, cls: 'primary'}]}))) return;
   if (!texteSeul){
-    delete a.nc; delete a.arbitrer; delete a.natType;
+    delete a.nc; delete a.arbitrer; delete a.natType; delete a.natFixe;   /* m220 (Q25 a) : le type remplace aussi la nature fixée par l'opérateur */
     if (n !== nr || relie){ if (n === 'arbitrer') a.arbitrer = true; else { a.nc = n === 'nc'; if (!a.nc) a.natChoix = true; } a.natType = {reseau: it.reseau, nature: n}; }   /* m208 : réserve marquée */
   }
   a.observation = it.observation; a.preconisation = it.preconisation; a.reseau = it.reseau; a.categorie = it.categorie; a.updatedAt = nowISO();
@@ -4222,10 +4222,10 @@ function vcAppliquer(v, ops){
       installation: typeof c.installation === 'string' ? c.installation : '', categorie: CATS.some(function(k){ return k[0] === c.categorie; }) ? c.categorie : 'autre', croquis: c.croquis || null, createdAt: idLibre && dLibre ? c.createdAt : tc, updatedAt: now};
     /* nature : écrite seulement si elle diffère de la règle de l'application, qui suit alors le réseau et le texte, ou si elle diffère de celle
        du dessin (anomalie revenue avec la nature que le technicien avait choisie : elle reste la sienne quand le dessin change ensuite) */
-    if ((c.nc === true || c.nc === false) && (c.nc !== anomNC(a) || (c.croquis && c.croquis.auto && typeof c.croquis.auto.nc === 'boolean' && c.nc !== c.croquis.auto.nc))) a.nc = c.nc;
+    if ((c.nc === true || c.nc === false) && (c.natFixe === true || c.nc !== anomNC(a) || (c.croquis && c.croquis.auto && typeof c.croquis.auto.nc === 'boolean' && c.nc !== c.croquis.auto.nc))) a.nc = c.nc;
     /* m203 (D3) : anomalie revenue « à arbitrer » (copie d'une anomalie mise à arbitrer dans le dossier, retenue de nouveau ou retrait annulé) */
     if (c.arbitrer === true){ a.arbitrer = true; delete a.nc; }
-    if (c.natChoix === true) a.natChoix = true;   /* m208 (D10) : nature choisie à partir de 13.4, rendue par la copie ou Contrôles */
+    if (c.natChoix === true) a.natChoix = true; if (c.natFixe === true && typeof a.nc === 'boolean') a.natFixe = true;   /* m208 (D10) : nature choisie à partir de 13.4, rendue par la copie ou Contrôles ; m220 (Q25 a) : nature fixée par l'opérateur, toujours écrite */
     /* m204 (D4) : nature venue d'un type, gardée par la copie (natType, que le croquis ne rend pas si la nature a été retouchée depuis) :
        rendue quand la nature rendue est celle que le type donne sur ce réseau (natSuitReseau) ; elle suit de nouveau le réseau */
     var nt = natTypeValide(c.natType), na = nt && Object.assign({}, a, {natType: nt});
@@ -4321,7 +4321,7 @@ function vcRetireesSaisies(v){
     var x = it.st !== 'retenue' && sv[it.cle]; if (!x || typeof x !== 'object') return false;
     var au = x.auto && typeof x.auto === 'object' ? x.auto : {};
     return (x.observation || '') !== (au.obs || '') || (x.preconisation || '') !== (au.preco || '') || !!String(x.localisation || '').trim() || (x.installation || '') !== (au.installation || '')
-      || !!x.photoNonRequise || (!!au.reseau && x.reseau !== au.reseau) || (typeof x.nc === 'boolean' && x.nc !== au.nc) || x.arbitrer === true;
+      || !!x.photoNonRequise || (!!au.reseau && x.reseau !== au.reseau) || (typeof x.nc === 'boolean' && (x.nc !== au.nc || x.natFixe === true)) || x.arbitrer === true;   /* m220 (Q25 a) : nature fixée par l'opérateur, une saisie (natFixee du croquis) */
   }).length;
 }
 function vcTexteSupprimer(){
@@ -6262,12 +6262,16 @@ var ACTIONS = {
      écrit a.nc et retire a.arbitrer */
   'set-nat': function(el){
     var a = curAnom(), nv = el.dataset.v; if (!a) return;
+    /* m220 (Q25 a) : croquis activé, anomalie reliée au croquis du dossier : Non-conformité ou Réserve touchée, même déjà en vigueur, fixe la
+       nature (natFixe) : ni le dessin, ni le barème des Réglages, ni « Reprendre » ne la changent ensuite. Croquis désactivé ou absent,
+       anomalie saisie à la main : comme avant (D4) */
+    var fixe = nv !== 'arbitrer' && !!(a.croquis && a.croquis.cle) && vcPret() && planDe(a.visiteId);
     /* rien ne change pour la puce allumée à l'écran qui donne la nature en vigueur, ni pour une nature déjà écrite ; une puce éteinte à
        l'écran écrit la sienne, même si la règle la donne déjà (écran en retard sur le texte). m204 (D4) : une nature venue d'un type
        (a.natType), touchée, est écrite et choisie : elle ne suit plus le réseau */
-    if (!natTypeValide(a.natType) && ((el.getAttribute('aria-pressed') === 'true' && natureAnom(a) === nv) || (nv === 'arbitrer' ? a.arbitrer === true : a.arbitrer !== true && a.nc === (nv === 'nc')))){ pucesNat(a); return; }
-    if (nv === 'arbitrer'){ if (a.croquis && a.croquis.cle) return; a.arbitrer = true; delete a.nc; }
-    else if (nv === 'nc' || nv === 'reserve'){ a.nc = nv === 'nc'; delete a.arbitrer; a.natChoix = true; }   /* m208 (D10) : nature choisie à partir de 13.4 */
+    if (!(fixe && a.natFixe !== true) && !natTypeValide(a.natType) && ((el.getAttribute('aria-pressed') === 'true' && natureAnom(a) === nv) || (nv === 'arbitrer' ? a.arbitrer === true : a.arbitrer !== true && a.nc === (nv === 'nc')))){ pucesNat(a); return; }
+    if (nv === 'arbitrer'){ if (a.croquis && a.croquis.cle) return; a.arbitrer = true; delete a.nc; delete a.natFixe; }
+    else if (nv === 'nc' || nv === 'reserve'){ a.nc = nv === 'nc'; delete a.arbitrer; a.natChoix = true; if (fixe) a.natFixe = true; }   /* m208 (D10) : nature choisie à partir de 13.4 */
     else return;
     delete a.natType;   /* m204 (D4) : nature choisie, elle ne suit plus le réseau */
     a.updatedAt = nowISO(); saveLater('anomalies', a); touchEtude();
