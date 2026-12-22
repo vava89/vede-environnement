@@ -200,7 +200,12 @@ CROQUIS DE TERRAIN (facultatif)
   L'infiltration va à l'opposé de la façade la plus proche (façade du fond
   affiché, à 3 m au plus ; sinon vers le bas de l'écran). Elle n'est posée
   ni dans un bâti ou un trait de complément fermé, ni sur un mur ou un
-  trait, ni contre un autre objet ; si aucune place ne convient, elle va
+  trait, ni contre un autre objet. Si la source est à l'intérieur d'un
+  bâti, à plus de 0,75 m de la façade (un siphon de sol, par exemple),
+  l'infiltration est posée dehors, à 1 m devant la façade la plus proche
+  de ce bâti, ou devant la suivante si elle est mitoyenne, de préférence
+  dans la parcelle ; la vue glisse pour la montrer, et « Annuler » rend
+  la vue d'avant (depuis m225). Faute de place, l'infiltration va
   1 m sous la source. « Annuler » retire les deux. Dans la fiche d'un
   tronçon, les puces « Drain » (Non, Collecte, Infiltration) en font un
   drain : « Collecte » le met en eaux pluviales s'il n'a pas de réseau,
@@ -284,7 +289,8 @@ CROQUIS DE TERRAIN (facultatif)
   propriété » (sans distance : « à l'intérieur de la propriété »).
   Avec le fond de plan, la fiche mesure la boîte dans la parcelle de
   l'installation : la parcelle fermée qui contient le plus d'objets
-  existants dessinés (sans elle, en cas d'égalité par exemple, rien
+  existants dessinés, infiltrations au sol non comptées (depuis m225 ;
+  sans cette parcelle, en cas d'égalité par exemple, rien
   n'est mesuré). La fiche écrit « Sur le plan : ≈ 0,80 m, à l'intérieur
   de la propriété » et propose le côté en pointillé ; à moins de 0,30 m
   de la limite, elle écrit « côté à confirmer » et ne propose rien.

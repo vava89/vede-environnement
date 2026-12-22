@@ -24,10 +24,27 @@
 // b5 : descente sur un côté d'une extension dessinée en « Complément du fond », en trait fermé puis en trait ouvert en U, chacun tracé
 //     dans un sens puis dans l'autre : l'infiltration à 1 m, hors de l'extension, à plus de 0,25 m du trait. Un trait fermé qui entoure
 //     la descente (une limite, par exemple) ne compte pas comme un bâti : l'infiltration est à 1 m devant la façade, comme sans lui.
+// b6 (m225) : siphon de sol dessiné dans un bâti, trop loin de la façade pour les essais à 1 m : l'infiltration sort, à 1 m devant le côté
+//     de ce bâti le plus proche. T1 : siphon vers le milieu du bâti, plan tourné : tronçon attaché aux deux, ok:SOL, un seul pas
+//     d'annulation, aide du bouton ; zoom fort (110 px par mètre), puis petit écran, outil gardé : la vue glisse, l'infiltration est sur le
+//     plan visible, hors de la fiche, des barres et de la bulle d'aide. T2 : « Projet », à 0,9 m de la façade : à 1 m du mur ; à 0,5 m,
+//     témoin : à 1 m du siphon. T3 : côté le plus proche contre un bâti accolé ou à 0,6 m : le côté suivant ; passage de 0,8 m : dans le
+//     passage, à 60° de la normale ; regard devant la façade : à 30° ou à 60° ; bâti en L tracé dans les deux sens : devant le coin
+//     rentrant. T4 (décision D2) : côté le plus proche en limite : devant le côté suivant, dans la parcelle ; calque des parcelles décoché,
+//     ou bâti qui remplit sa parcelle : devant le plus proche. T5, témoins : fond masqué, calque du bâti décoché, cour dessinée comme un
+//     bâti dans un autre, bâti accolé des quatre côtés (1 m sous le siphon, à l'écran), trait de complément fermé autour de lui, loin de
+//     tout bâti (à 1 m de lui). T6 (reprise, décision D3) : maison de ville accolée des deux côtés, façade sur rue en limite : l'infiltration
+//     au jardin, à 11 m du siphon, la vue glisse ; « Annuler » rend la vue d'avant, le siphon à sa place à l'écran, « Rétablir » celle
+//     d'après ; témoin, vue déplacée entre-temps : « Annuler » ne la bouge pas. T7 (reprise, décision D6) : maison qui remplit sa parcelle,
+//     jardin sur une autre : l'infiltration y tombe et ne compte pas pour la parcelle de l'installation ; la fiche de la boîte devant la
+//     façade sur rue dit toujours « Sur le plan : ≈ 1,20 m ».
 // b1 à b5 échouent sur ab926ec (pas de bouton), sauf l'absence du bouton sur une descente reliée, un WC et un siphon de garage, et
 // l'absence d'erreur dans la console. Sans l'écart des essais à 0,25 m ou moins d'un côté, le coin rentrant de b4 échoue (1,7 cm du
 // mur) ; sans le sens tiré du trait de complément (normale extérieure du trait fermé, sinon à l'opposé de son centre), le trait fermé
 // tracé dans le sens trigonométrique et le U tracé à l'envers de b5 échouent (l'infiltration tombe dans l'extension).
+// b6 échoue sur 3b2dd48 (infiltration dans le bâti, ou contre le mur), sauf le tronçon attaché, l'annulation, ses témoins et l'absence
+// d'erreur dans la console. T6 (« Annuler », « Rétablir » ; le siphon hors de l'écran) et T7 (aucune mesure) échouent sur le premier jet
+// de m225 ; sur 3b2dd48, l'infiltration restait à 1 m du siphon, dans la maison.
 // Puits (m120, décisions D3 et D6) :
 // p1 : « Puits » est dans la palette Équipements, juste après « Rejet en milieu naturel » ; l'outil choisi, l'aide dit « Touchez le plan pour
 //     poser : Puits. Un puits perdu (qui infiltre les eaux) se dessine en Puisard. » ; la fiche d'un puits posé le rappelle et n'a aucun
@@ -148,17 +165,18 @@ const DEMO = {x: 1700000, y: 8200000, th: 12 * Math.PI / 180};
 const demoAbs = (u, v) => ({x: DEMO.x + u * Math.cos(DEMO.th) - v * Math.sin(DEMO.th), y: DEMO.y + u * Math.sin(DEMO.th) + v * Math.cos(DEMO.th)});
 const ROT = .5, VERT = '#00a050';
 
-/* polyligne fermée du calque de bâti 3BATIDUR (DXF R12), sommets uv dans le repère de la démonstration */
-function batiDxf(uv){
-  const L = [], g = (c, v) => L.push(('   ' + c).slice(-3), String(v));
-  g(0, 'POLYLINE'); g(8, '3BATIDUR'); g(66, 1); g(10, '0.0'); g(20, '0.0'); g(30, '0.0'); g(70, 1);
-  uv.forEach(q => { const a = demoAbs(q[0], q[1]); g(0, 'VERTEX'); g(8, '3BATIDUR'); g(10, a.x.toFixed(3)); g(20, a.y.toFixed(3)); g(30, '0.0'); });
-  g(0, 'SEQEND'); g(8, '3BATIDUR');
+/* polyligne fermée du calque de bâti 3BATIDUR, ou du calque donné (DXF R12), sommets uv dans le repère de la démonstration */
+function batiDxf(uv, calque){
+  const L = [], g = (c, v) => L.push(('   ' + c).slice(-3), String(v)), cq = calque || '3BATIDUR';
+  g(0, 'POLYLINE'); g(8, cq); g(66, 1); g(10, '0.0'); g(20, '0.0'); g(30, '0.0'); g(70, 1);
+  uv.forEach(q => { const a = demoAbs(q[0], q[1]); g(0, 'VERTEX'); g(8, cq); g(10, a.x.toFixed(3)); g(20, a.y.toFixed(3)); g(30, '0.0'); });
+  g(0, 'SEQEND'); g(8, cq);
   return L.join('\r\n') + '\r\n';
 }
-/* dossier neuf, croquis sur le fond de démonstration (plus les bâtis fictifs batis, polygones du repère de la démonstration), vidé, plan
-   et vue tournés de ROT ; A.plan(u, v) : point de la démonstration dans le repère du croquis ; A.uv(q) : l'inverse */
-async function croquisTourne(batis){
+/* dossier neuf, croquis sur le fond de démonstration (plus les bâtis fictifs batis et les parcelles fictives parcelles, polygones du
+   repère de la démonstration), vidé, plan et vue tournés de ROT ; A.plan(u, v) : point de la démonstration dans le repère du croquis ;
+   A.uv(q) : l'inverse */
+async function croquisTourne(batis, parcelles){
   const A = await C.ouvrir(), p = A.p;
   await C.etudeEtDossier(p);
   if (!batis) await C.ouvrirCroquis(p);
@@ -166,7 +184,7 @@ async function croquisTourne(batis){
     await p.click('[data-act="vc-ouvrir"]');
     await p.waitForSelector('#modal-root input[data-m="dxf"]', {state: 'attached'});
     const dxf0 = await p.evaluate(() => window.VCroquis.demoDxf()), i = dxf0.lastIndexOf('  0\r\nENDSEC');
-    const dxf = dxf0.slice(0, i) + batis.map(batiDxf).join('') + dxf0.slice(i);
+    const dxf = dxf0.slice(0, i) + batis.map(b => batiDxf(b)).concat((parcelles || []).map(b => batiDxf(b, '1PARCELLE'))).join('') + dxf0.slice(i);
     await p.setInputFiles('#modal-root input[data-m="dxf"]', {name: 'plan-fictif.dxf', mimeType: 'application/octet-stream', buffer: Buffer.from(dxf, 'utf8')});
     await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc() && window.__vcEd.etat.fond);
     await C.pause(p, 400);
@@ -283,15 +301,16 @@ const auBati = (p, q, nat) => p.evaluate(([q, nat]) => {
   });
   return {d, dedans};
 }, [q, nat || 'bati']);
-/* bouton de la fiche de la source id touché : les éléments nouveaux (l'infiltration, le tronçon), ce que l'analyse en tire et la fiche ouverte */
+/* bouton de la fiche de la source id touché : les éléments nouveaux (l'infiltration, le tronçon), ce que l'analyse en tire, la fiche
+   ouverte, la vue d'avant (v0, fiche de la source ouverte) et celle d'après (v1) */
 async function rejeter(p, id){
   await fiche(p, id);
-  const b = await boutonRejet(p), els0 = await elements(p);
+  const b = await boutonRejet(p), els0 = await elements(p), v0 = await C.vue(p);
   if (b){ await b.click(); await C.pause(p, 400); }
   const nv = (await elements(p)).filter(e => !els0.some(x => x.id === e.id)), inf = nv.find(e => e.t === 'infiltration') || null, tr = nv.find(e => e.k === 'ln') || null;
   const an = await p.evaluate(([id, tid]) => { const S = window.__vcEd.etat, r = S.an.resObj[id];
     return {etat: r ? r.etat + ':' + r.res : '-', pieces: Object.keys(S.an.resPiece).filter(k => tid && k.indexOf(tid + ':') === 0).map(k => S.an.resPiece[k].res), sel: S.sel && S.sel.id}; }, [id, tr && tr.id]);
-  return {bouton: !!b, nv, inf, tr, an, panneau: await textePanneau(p)};
+  return {bouton: !!b, nv, inf, tr, an, panneau: await textePanneau(p), v0, v1: await C.vue(p)};
 }
 const dist = (a, b) => a && b ? Math.hypot(a.x - b.x, a.y - b.y) : NaN;
 const f2 = v => isFinite(v) ? v.toFixed(2) : String(v);
@@ -443,6 +462,134 @@ async function rejetPresDunComplement(){
     R.ok(!!o.inf && dist(o.inf, att) <= .05, 'b5 trait fermé autour de la descente (une limite) : pas un bâti pour elle, l\'infiltration à 1 m devant la façade, comme sans lui ('
       + (o.inf ? f2(dist(o.inf, att)) + ' m du point attendu' : o.bouton ? 'pas d\'infiltration' : 'pas de bouton') + ')');
     R.ok(!A.erreurs.length, 'b5 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+/* b6 (m225) : siphon de sol dessiné dans un bâti, dont les essais à 1 m sont tous écartés. Bâtis fictifs ajoutés hors des parcelles de la
+   démonstration (u > 116) : deux bâtis accolés (mur commun u = 156) ; deux séparés d'un passage de 0,8 m (u de 176 à 176,8), deux de 0,6 m
+   (u de 196 à 196,6) ; une cour, polygone de bâti dans un autre ; un L, puis le même tracé dans l'autre sens ; un bâti qui remplit sa
+   parcelle, jardin derrière (v de 32 à 46) sur une autre ; un bâti accolé à un autre sur chacun de ses quatre côtés ; une maison de ville
+   (u de 330 à 336, v de 26 à 38) accolée des deux côtés, sa parcelle de la rue (v = 26) au fond du jardin (v = 50) */
+const RECT = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+const EN_L = u => [[u, 26], [u + 10, 26], [u + 10, 30], [u + 4, 30], [u + 4, 36], [u, 36]];
+const BATIS_B6 = [RECT(150, 26, 156, 32), RECT(156, 26, 162, 32), RECT(170, 26, 176, 32), RECT(176.8, 26, 182, 32), RECT(190, 26, 196, 32), RECT(196.6, 26, 202, 32),
+  RECT(210, 26, 230, 46), RECT(217, 33, 223, 39), EN_L(240), EN_L(260).reverse(), RECT(280, 26, 286, 32), RECT(300, 26, 306, 32), RECT(294, 26, 300, 32), RECT(306, 26, 312, 32),
+  RECT(300, 20, 306, 26), RECT(300, 32, 306, 38), RECT(330, 26, 336, 38), RECT(324, 26, 330, 38), RECT(336, 26, 342, 38)];
+const PARCELLES_B6 = [RECT(280, 26, 286, 32), RECT(280, 32, 286, 46), RECT(330, 26, 336, 50)];
+/* un siphon de sol seul en (u ; v), propriétés pp, plus les éléments els ; vue centrée sur lui, s pixels par mètre ; puis « Rejet au sol » :
+   le résultat de rejeter, plus q (le siphon), w (l'infiltration, repère de la démonstration), b (l'infiltration et le bâti du fond, auBati) */
+async function siphonEn(A, u, v, o){
+  o = o || {}; const p = A.p, q = A.plan(u, v);
+  await C.injecter(p, {el: [C.P('S', 'siphon_sol', q.x, q.y, o.pp)].concat(o.els || [])}); await C.regler(p, q.x, q.y, o.s || 40);
+  const avant = await etatDessin(p), r = await rejeter(p, 'S');
+  return Object.assign(r, {q, avant, w: r.inf ? A.uv(r.inf) : null, b: r.inf ? await auBati(p, r.inf) : null});
+}
+const ouTombe = r => r.inf ? 'en (' + f2(r.w.u) + ' ; ' + f2(r.w.v) + '), ' + (r.b.dedans ? 'dans le bâti, ' : '') + 'à ' + f2(r.b.d) + ' m de ses côtés, à ' + f2(dist(r.inf, r.q)) + ' m du siphon'
+  : r.bouton ? 'pas d\'infiltration' : 'pas de bouton';
+/* l'infiltration est hors des bâtis, à plus de 0,25 m de leurs côtés, à 0,05 m au plus d'un des points attendus ; d : distance au bâti */
+const sortie = (r, d, ...pts) => !!r.inf && !r.b.dedans && r.b.d > .25 && Math.abs(r.b.d - d) <= .05 && pts.some(q => Math.hypot(q[0] - r.w.u, q[1] - r.w.v) <= .05);
+/* 1 m sous le siphon, vers le bas de l'écran (plan tourné) */
+async function dessous(p, r){
+  if (!r.inf) return false;
+  const a = await C.ecranCv(p, r.q.x, r.q.y), b = await C.ecranCv(p, r.inf.x, r.inf.y), s = (await C.vue(p)).s;
+  return Math.abs(b.x - a.x) < .5 && Math.abs(b.y - a.y - s) < .5;
+}
+/* ce que l'écran montre au point du plan q : '' si c'est le plan, sinon la barre, la fiche…, ou « hors de l'écran » */
+const cachePar = (p, q) => p.evaluate(([x, y]) => {
+  const e = window.__vcEd.etat.vue.ecran(x, y), r = document.querySelector('.vc .vc-cv').getBoundingClientRect(), o = document.elementFromPoint(r.left + e.x, r.top + e.y);
+  return !o ? 'hors de l\'écran' : o.classList.contains('vc-cv') ? '' : o.tagName.toLowerCase() + '.' + o.className;
+}, [q.x, q.y]);
+async function rejetHorsDuBati(){
+  let A = await croquisTourne(), p = A.p;
+  try {
+    /* T1 : bâti de 65,5 à 74,5 par 4 à 14 ; le siphon à 4,2 m de la façade est, à 5 m et plus des autres sauf l'ouest (4,8 m) */
+    const r = await siphonEn(A, 70.3, 9), t = r.tr;
+    R.ok(sortie(r, 1, [75.5, 9]), 'b6 siphon de sol vers le milieu du bâti : l\'infiltration dehors, à 1 m devant le côté le plus proche, à l\'est (' + ouTombe(r) + ')');
+    R.ok(r.nv.length === 2 && !!t && t.t === 'tr' && t.p.res === '' && t.v.length === 2 && t.v[0].a === 'S' && !!r.inf && t.v[1].a === r.inf.id && dist(t.v[1], r.inf) < 1e-9
+      && r.an.etat === 'ok:SOL' && r.an.pieces.length > 0 && r.an.pieces.every(x => x === 'EP') && r.an.sel === r.inf.id && /Infiltration au sol/.test(r.panneau),
+      'b6 tronçon sans réseau attaché aux deux, en EP ; siphon ok:SOL ; l\'infiltration choisie, sa fiche ouverte ('
+      + (t ? 'sommets ' + t.v.map(v => v.a).join(' > ') + ', pièces ' + r.an.pieces.join(' ') : 'pas de tronçon') + ' ; ' + r.an.etat + ' ; choix ' + r.an.sel + ')');
+    const c1 = r.inf ? await cachePar(p, r.inf) : 'pas d\'infiltration', bA = await p.$('.vc .vc-barre [data-a="annuler"]:not([disabled])');
+    if (bA){ await bA.click(); await C.pause(p, 300); }
+    const apres = await etatDessin(p), bA2 = await p.$('.vc .vc-barre [data-a="annuler"]:not([disabled])');
+    R.ok(!!r.inf && !!bA && apres === r.avant && !bA2, 'b6 un seul pas d\'annulation rend le dessin d\'avant (' + (!bA ? '« Annuler » inactif' : apres === r.avant ? 'identique' : 'différent') + (bA2 ? ', « Annuler » encore actif' : '') + ')');
+    /* l'aide du bouton (décision D4) : exacte dans les deux cas, sur la largeur de la fiche */
+    await fiche(p, 'S');
+    const aide = await p.evaluate(() => { const b = document.querySelector('.vc .vc-panneau:not([hidden]) .vc-pcorps button[data-a="rejetSol"]'), l = b && b.closest('.vc-champ').querySelector('.vc-lab');
+      return l ? {txt: l.querySelector('small').textContent, deborde: l.scrollWidth > l.clientWidth + 1} : null; });
+    R.ok(!!aide && aide.txt === 'infiltration au sol à 1 m, hors du bâti, reliée par un tronçon' && !aide.deborde, 'b6 aide du bouton : « infiltration au sol à 1 m, hors du bâti, reliée par un tronçon », sans déborder de la fiche (' + JSON.stringify(aide) + ')');
+    /* visible : à 40 px par mètre, puis à 110 (sans glissement de la vue, l'infiltration serait sous le bord du canevas) ; sur un petit
+       écran, l'outil gardé et sa bulle d'aide affichée (la partie dégagée n'a que 70 px de haut environ) */
+    const r1 = await siphonEn(A, 70, 8.2, {s: 110}), c2 = r1.inf ? await cachePar(p, r1.inf) : 'pas d\'infiltration', ecran = p.viewportSize();
+    await p.setViewportSize({width: 360, height: 560}); await C.outil(p, {k: 'pt', t: 'siphon_sol', pal: 'ep'});
+    const rp = await siphonEn(A, 70, 8.2), c3 = rp.inf ? await cachePar(p, rp.inf) : 'pas d\'infiltration';
+    await C.outil(p, {k: 'main'}); await p.setViewportSize(ecran); await C.pause(p, 300);
+    R.ok(sortie(r1, 1, [70, 3]) && c1 === '' && c2 === '', 'b6 l\'infiltration se voit sur le plan, hors de la fiche et des barres, à 40 px par mètre (' + (c1 || 'visible') + ') et à 110 (' + (c2 || 'visible') + ' ; ' + ouTombe(r1) + ')');
+    R.ok(sortie(rp, 1, [70, 3]) && c3 === '', 'b6 écran de 360 x 560, outil gardé et bulle d\'aide affichée : l\'infiltration se voit sur le plan (' + (c3 || 'visible') + ' ; ' + ouTombe(rp) + ')');
+    /* T2 : à 0,9 m de la façade sud, les essais tombent contre le mur ; à 0,5 m, l'essai dans le sens du rejet convient, comme avant */
+    const r2 = await siphonEn(A, 70, 4.9, {pp: {st: 'projet'}}), r3 = await siphonEn(A, 70, 4.5), st2 = [r2.inf, r2.tr].map(e => e ? e.p.st : '-').join(', ');
+    R.ok(sortie(r2, 1, [70, 3]) && st2 === 'projet, projet', 'b6 siphon « Projet » à 0,9 m de la façade, à l\'intérieur : l\'infiltration à 1 m du mur, dehors, « Projet » comme son tronçon (' + ouTombe(r2) + ' ; ' + st2 + ')');
+    R.ok(sortie(r3, .5, [70, 3.5]), 'b6 témoin, siphon à 0,5 m de la façade, à l\'intérieur : à 1 m de lui, dehors, comme avant (' + ouTombe(r3) + ')');
+    /* T3 : un regard devant la façade sud, à 0,35 m de la première place (les 30° de l'autre côté conviennent), puis dessus (les 60°) */
+    const reg = u => { const q = A.plan(u, 3); return [C.P('R', 'regard', q.x, q.y, {tampon: 'fonte', cunette: 'oui', acces: 'oui'})]; };
+    const r4 = await siphonEn(A, 70, 5.5, {els: reg(70.35)}), r5 = await siphonEn(A, 70, 5.5, {els: reg(70)});
+    R.ok(sortie(r4, .866, [69.5, 3.134]), 'b6 regard à 0,35 m de la place devant la façade : l\'infiltration à 30° de l\'autre côté (' + ouTombe(r4) + ')');
+    R.ok(sortie(r5, .5, [70.866, 3.5], [69.134, 3.5]), 'b6 regard sur la place devant la façade : l\'infiltration à 60° (' + ouTombe(r5) + ')');
+    /* T4 : bâti de 51 à 62,5 en limite de sa parcelle (u = 51) ; devant ce côté, le jardin du voisin. Calque des parcelles décoché : aucune
+       limite, le côté le plus proche */
+    const calque = (nom, vis) => p.evaluate(([nom, vis]) => { const c = window.__vcEd.etat.fond.calques.find(x => x.nom === nom); c.vis = vis; window.__vcEd.redessiner(); }, [nom, vis]);
+    const r6 = await siphonEn(A, 53, 8); await calque('1PARCELLE', false); const r7 = await siphonEn(A, 53, 8); await calque('1PARCELLE', true);
+    R.ok(sortie(r6, 1, [53, 3]), 'b6 côté le plus proche en limite de parcelle : l\'infiltration devant le côté suivant, dans la parcelle (' + ouTombe(r6) + ')');
+    R.ok(sortie(r7, .5, [50, 8]), 'b6 calque des parcelles décoché : devant le côté le plus proche (' + ouTombe(r7) + ')');
+    /* T5, témoins : calque du bâti décoché, puis fond masqué : aucun bâti, 1 m sous le siphon à l'écran */
+    await calque('3BATIDUR', false); const r8 = await siphonEn(A, 70, 9), d8 = await dessous(p, r8); await calque('3BATIDUR', true);
+    await p.evaluate(() => { window.__vcEd.etat.aff.fond = false; window.__vcEd.redessiner(); }); const r9 = await siphonEn(A, 70, 9), d9 = await dessous(p, r9);
+    R.ok(d8 && d9, 'b6 témoins, calque du bâti décoché, puis fond masqué : 1 m sous le siphon, vers le bas de l\'écran, comme avant (' + (d8 ? 'dessous' : ouTombe(r8)) + ' ; ' + (d9 ? 'dessous' : ouTombe(r9)) + ')');
+    R.ok(!A.erreurs.length, 'b6 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+  A = await croquisTourne(BATIS_B6, PARCELLES_B6); p = A.p;
+  try {
+    /* T3 : mur commun à 1,2 m du siphon, puis un autre bâti à 0,6 m : le côté nord, à 2,7 m ; à 0,8 m, le passage à 60° de la normale */
+    const r1 = await siphonEn(A, 154.8, 29.3), r2 = await siphonEn(A, 194.8, 29.3), r3 = await siphonEn(A, 174.8, 29.3);
+    R.ok(sortie(r1, 1, [154.8, 33]) && sortie(r2, 1, [194.8, 33]), 'b6 côté le plus proche contre un bâti accolé, puis à 0,6 m d\'un autre : l\'infiltration devant le côté suivant, hors des deux bâtis ('
+      + ouTombe(r1) + ' ; ' + ouTombe(r2) + ')');
+    R.ok(sortie(r3, .3, [176.5, 28.434], [176.5, 30.166]), 'b6 autre bâti à 0,8 m : l\'infiltration dans le passage, à 60° de la normale, à plus de 0,25 m des deux bâtis (' + ouTombe(r3) + ')');
+    /* bâti en L tracé dans un sens puis dans l'autre : le coin rentrant (u + 4 ; 30) est le plus proche ; à 1 m de lui, dehors */
+    for (const [nom, u] of [['sens trigonométrique', 240], ['sens horaire', 260]]){
+      const r = await siphonEn(A, u + 2.6, 28.8);
+      R.ok(sortie(r, .5, [u + 4.5, 30.866], [u + 4.866, 30.5]), 'b6 bâti en L, ' + nom + ' : l\'infiltration à 1 m du coin rentrant, le plus proche, dehors (' + ouTombe(r) + ')');
+    }
+    /* T4 : bâti qui remplit sa parcelle : aucune place dans la parcelle, le côté le plus proche (l'est, à 2 m) */
+    const r4 = await siphonEn(A, 284, 29.2);
+    R.ok(sortie(r4, 1, [287, 29.2]), 'b6 bâti qui remplit sa parcelle : devant le côté le plus proche (' + ouTombe(r4) + ')');
+    /* T5, témoins : cour dessinée comme un bâti dans un autre ; bâti accolé des quatre côtés, sans place libre ; pièce de 4 m dessinée en
+       complément du fond, loin de tout bâti */
+    const r5 = await siphonEn(A, 220, 36), d5 = await dessous(p, r5), r7 = await siphonEn(A, 303.4, 29), d7 = await dessous(p, r7), pts = RECT(128, 26, 132, 30).concat([[128, 26]]).map(q => { const a = A.plan(q[0], q[1]); return [a.x, a.y]; });
+    const r6 = await siphonEn(A, 130, 28, {els: [C.L('X', 'lim', pts, {}, {st: 'existant'})]});
+    R.ok(d5 && d7, 'b6 témoins, cour dessinée comme un bâti dans un autre, puis bâti accolé des quatre côtés : 1 m sous le siphon, comme avant (' + (d5 ? 'dessous' : ouTombe(r5)) + ' ; '
+      + (d7 ? 'dessous' : ouTombe(r7)) + ')');
+    R.ok(!!r6.inf && Math.abs(dist(r6.inf, r6.q) - 1) <= .05, 'b6 témoin, trait de complément fermé autour du siphon, loin de tout bâti : à 1 m de lui, comme avant (' + ouTombe(r6) + ')');
+    /* T6 (reprise) : maison de ville, siphon à 2 m de la rue, 80 px par mètre : l'infiltration au jardin ; vue d'avant et d'après, au bit
+       près. En dernier, vue déplacée par l'opérateur avant « Annuler » : elle ne bouge pas (témoin) */
+    const memeVue = (a, b) => ['cx', 'cy', 's', 'rot'].every(k => a[k] === b[k]), pt = e => '(' + e.x.toFixed(0) + ' ; ' + e.y.toFixed(0) + ')';
+    const pas = async a => { const b = await p.$('.vc .vc-barre [data-a="' + a + '"]:not([disabled])'); if (b){ await b.click(); await C.pause(p, 300); } return C.vue(p); };
+    const r8 = await siphonEn(A, 333, 28, {s: 80}), c8 = r8.inf ? await cachePar(p, r8.inf) : 'pas d\'infiltration';
+    R.ok(sortie(r8, 1, [333, 39]) && c8 === '' && !memeVue(r8.v0, r8.v1), 'b6 maison de ville accolée des deux côtés, façade sur rue en limite : l\'infiltration au jardin, à 11 m du siphon ; la vue glisse et la montre ('
+      + ouTombe(r8) + ' ; ' + (c8 || 'visible') + ')');
+    const va = await pas('annuler'), ea = await C.ecranCv(p, r8.q.x, r8.q.y), ca = await cachePar(p, r8.q), da = await etatDessin(p);
+    R.ok(memeVue(va, r8.v0) && ca === '' && da === r8.avant, 'b6 « Annuler » rend le dessin et la vue d\'avant : le siphon à sa place à l\'écran (' + (ca || 'visible') + ', en ' + pt(ea) + ')');
+    const vr = await pas('refaire'), cr = r8.inf ? await cachePar(p, r8.inf) : 'pas d\'infiltration', vb = await pas('annuler');
+    R.ok(memeVue(vr, r8.v1) && cr === '' && memeVue(vb, r8.v0), 'b6 « Rétablir » rend la vue d\'après, l\'infiltration à l\'écran ; « Annuler » de nouveau, celle d\'avant (' + (cr || 'visible') + ' ; '
+      + (memeVue(vb, r8.v0) ? 'vue d\'avant' : 'autre vue') + ')');
+    await pas('refaire'); const m = A.plan(333, 36); await C.regler(p, m.x, m.y, 30); const vm = await C.vue(p), vc = await pas('annuler'), dc = await etatDessin(p);
+    R.ok(memeVue(vc, vm) && dc === r8.avant, 'b6 témoin, vue déplacée avant « Annuler » : elle ne bouge pas (' + (memeVue(vc, vm) ? 'même vue' : 'autre vue') + ')');
+    /* T7 (reprise) : maison qui remplit sa parcelle, siphon à 1,4 m du jardin, sur une autre parcelle ; un WC dans la maison, une grille au
+       jardin, une boîte à 1,20 m devant la façade sur rue. Comptée, l'infiltration ferait égalité : aucune mesure */
+    const pose = (id, t, u, v, pp) => { const q = A.plan(u, v); return C.P(id, t, q.x, q.y, pp); };
+    const r9 = await siphonEn(A, 283, 30.6, {els: [pose('W', 'wc', 281, 28), pose('G', 'grille', 283, 42), pose('B', 'boite', 283, 24.8, {res: 'EU'})]});
+    await fiche(p, 'B'); const t9 = (/Sur le plan : .*?propriété/.exec(await textePanneau(p)) || ['aucune mesure'])[0];
+    R.ok(sortie(r9, 1, [283, 33]) && t9 === 'Sur le plan : ≈ 1,20 m, à l\'extérieur de la propriété', 'b6 maison qui remplit sa parcelle, jardin sur une autre : l\'infiltration au jardin ne change pas la mesure de la boîte ('
+      + ouTombe(r9) + ' ; ' + t9 + ')');
+    R.ok(!A.erreurs.length, 'b6, bâtis ajoutés : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
   } finally { await A.fermer(); }
 }
 
@@ -1362,7 +1509,7 @@ async function destinationProcheReglages(){
 }
 
 (async () => {
-  for (const f of [apercu, boutonRejetSol, rejetPresDunRegard, rejetSansFacade, rejetPresDesMurs, rejetPresDunComplement, puits, puitsPdf, puitsVenuFichier, destination, destinationModele, destinationNature,
+  for (const f of [apercu, boutonRejetSol, rejetPresDunRegard, rejetSansFacade, rejetPresDesMurs, rejetPresDunComplement, rejetHorsDuBati, puits, puitsPdf, puitsVenuFichier, destination, destinationModele, destinationNature,
     regardNature, destinationTexte, destinationNouvelle, destinationReglages, destinationSauvegarde, destinationMemeNom, destinationProchePalette, destinationProcheFiche,
     destinationProcheReglages]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception ' + (e && e.message || e)); }

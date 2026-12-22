@@ -272,11 +272,12 @@ function normaleExt(ligne, i){
 }
 /* Parcelle de l'installation (souhait 10, décision D5). lignes : lignes de référence (lignesRef) ; objets : les éléments du croquis (doc.el).
    Parmi les lignes de nature 'limite', fermées et d'aire non nulle, rend celle qui contient le plus d'objets ponctuels existants (k 'pt',
-   ni « projet » ni « à supprimer ») ; un tracé, un escalier ou un texte ne compte pas ; un objet sur le bord n'est pas dedans.
+   ni « projet » ni « à supprimer ») ; un tracé, un escalier ou un texte ne compte pas, ni une infiltration au sol (« Rejet au sol » la
+   pose parfois sur la parcelle voisine, m225) ; un objet sur le bord n'est pas dedans.
    Égalité au plus haut, aucun objet contenu, aucune limite fermée ou entrée invalide : null, sans exception. */
 function parcelleInstallation(lignes, objets){
   if (!Array.isArray(lignes) || !Array.isArray(objets)) return null;
-  var pts = objets.filter(function(o){ var st = o && o.p && o.p.st; return !!o && typeof o === 'object' && o.k === 'pt' && estPt(o) && st !== 'projet' && st !== 'supprimer'; });
+  var pts = objets.filter(function(o){ var st = o && o.p && o.p.st; return !!o && typeof o === 'object' && o.k === 'pt' && o.t !== 'infiltration' && estPt(o) && st !== 'projet' && st !== 'supprimer'; });
   var best = null, nBest = 0, egal = false;
   lignes.forEach(function(l){
     if (!l || typeof l !== 'object' || l.nat !== 'limite' || !l.ferme || !Array.isArray(l.P) || l.P.length < 3 || !l.P.every(estPt)) return;
@@ -5753,12 +5754,12 @@ function editeur(racine, opts){
     S.nInst++; noterCommun();
   }
   /* vue gardée avec un pas de rotation (reprise de m214) : l'état de l'historique (chaîne d'etatCourant, complétée avant son accolade
-     finale) porte « vues » : [sa vue, celle de l'état qui le suivait], notées par « ↺ », « ↻ », « Nord » et « Nord en haut », puis par
-     Annuler et Rétablir quand ils tournent le plan */
+     finale) porte « vues » : [sa vue, celle de l'état qui le suivait], notées par « ↺ », « ↻ », « Nord » et « Nord en haut », par « Rejet
+     au sol » quand la vue glisse devant une façade (m225), puis par Annuler et Rétablir quand ils changent la vue */
   function vueDe(){ return {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s, rot: S.vue.rot || 0}; }
   function memeVue(a, b){ return !!a && !!b && a.cx === b.cx && a.cy === b.cy && a.s === b.s && a.rot === b.rot; }
   function avecVues(etat, v0, v1){ return etat.slice(0, -1) + ',"vues":' + JSON.stringify([v0, v1]) + '}'; }
-  /* orientation rendue (m214) : la vue n'a pas bougé depuis ce pas de rotation : sa vue gardée, telle quelle, quel que soit le panneau
+  /* orientation rendue (m214) : la vue n'a pas bougé depuis un pas qui la garde : sa vue gardée, telle quelle, quel que soit le panneau
      (Annuler ferme la fiche ; reprise) ; sinon, panneau ouvert, le plan tourne autour du centre de la partie libre (tournerVue), comme par
      « ↺ », « ↻ » ou « Nord » */
   function restaurer(json){
@@ -5830,7 +5831,7 @@ function editeur(racine, opts){
      et au mode « Réunir » (m135 : rien n'y est écrit). garder (aperçu, m170) : le pas défait ou refait n'est qu'un déplacement de l'aperçu
      (sa garde d'identité) ; il ne change ni les éléments, ni leurs id, ni leurs points. L'objet choisi, le tracé en cours et les autres
      saisies restent alors tels quels, comme à la fermeture de l'aperçu : ce qu'ils retiennent vaut encore après restaurer */
-  /* pas pris sur la pile de, état courant poussé sur la pile vers ; quand le plan tourne, avec la vue d'avant et celle d'après (avecVues,
+  /* pas pris sur la pile de, état courant poussé sur la pile vers ; quand la vue change, avec la vue d'avant et celle d'après (avecVues,
      reprise de m214) : le pas inverse la rend telle quelle */
   function rendrePas(de, vers){ var c = etatCourant(), v = vueDe(); restaurer(de.pop()); vers.push(memeVue(v, vueDe()) ? c : avecVues(c, v, vueDe())); }
   function annuler(garder){
@@ -7619,14 +7620,35 @@ function editeur(racine, opts){
     P.forEach(function(q){ cx += q.x; cy += q.y; });
     return P.length && Math.cos(a) * (s.x - cx / P.length) + Math.sin(a) * (s.y - cy / P.length) < 0 ? a + Math.PI : a;
   }
+  /* source e dans un bâti du fond affiché, trop loin de la façade pour un essai à 1 m (m225) : place de l'infiltration devant le côté de ce
+     bâti le plus proche d'elle, ou null. Du pied de la perpendiculaire sur ce côté : 1 m sur sa normale extérieure, puis à ±30° et ±60°
+     d'elle ; aucune place libre : le côté suivant, du plus proche au plus éloigné (une façade mitoyenne est ainsi passée). Les places qui
+     restent dans la parcelle de la source (limites fermées du fond affiché qui l'entourent) passent d'abord. Autour de la source, un nombre
+     pair de polygones de bâti (cour dessinée comme un bâti dans un autre) n'est pas un bâti */
+  function devantFacade(e, bat, libre){
+    function dedans(q){ return function(l){ return dansPolygone(q, l.P) === true; }; }
+    var B = bat.filter(function(l){ return l.nat === 'bati'; }).filter(dedans(e)), cotes = [], places = [];
+    if (B.length % 2 === 0) return null;
+    B.forEach(function(l){ l.P.forEach(function(a, k){
+      var n = normaleExt(l, k), p = projSeg(e, a, l.P[(k + 1) % l.P.length]);
+      if (n) cotes.push({d: p.d, rg: cotes.length, x: p.x, y: p.y, a: Math.atan2(n.y, n.x)});
+    }); });
+    cotes.sort(function(c, f){ return c.d - f.d || c.rg - f.rg; }).forEach(function(c){ [0, 30, -30, 60, -60].forEach(function(d){
+      var a = c.a + d * Math.PI / 180; places.push({x: c.x + Math.cos(a), y: c.y + Math.sin(a)});
+    }); });
+    var lims = refsCotes(['limite']).filter(function(l){ return l.ferme && l.aire !== 0; }).filter(dedans(e));
+    function premiere(ici){ var r = null; places.some(function(q){ if (lims.every(dedans(q)) === ici && libre(q)) r = q; return r; }); return r; }
+    return premiere(true) || premiere(false);
+  }
   /* le bouton : une infiltration au sol à 1 m de la source e, et un tronçon sans réseau (p.res '') attaché aux deux. Essais dans le sens du
      rejet, puis à ±30°, ±60°, ±90° de lui ; sans façade à 3 m ou moins (bâti du fond affiché, trait de complément), le sens est le bas de
      la vue. Un essai est écarté :
      - dans un bâti : polygone fermé du fond affiché, ou trait de complément fermé, sauf celui qui entoure la source (une limite, par exemple) ;
      - à 0,25 m ou moins d'un côté de bâti ou d'un trait de complément : sur le mur ou tout contre lui (le bord compte comme dehors) ;
      - à 0,6 m ou moins d'un objet.
-     Si tous le sont : 1 m sous la source, vers le bas de la vue. L'infiltration et le tronçon prennent le statut de la source ; un seul pas
-     d'annulation ; l'infiltration est choisie à la fin */
+     Si tous le sont : devant une façade du bâti où est la source (devantFacade, m225) ; sinon 1 m sous la source, vers le bas de la vue.
+     L'infiltration et le tronçon prennent le statut de la source ; un seul pas d'annulation ; l'infiltration est choisie à la fin. Devant
+     une façade, la vue peut glisser loin de la source : le pas garde la vue d'avant (avecVues), qu'« Annuler » rend */
   function rejetAuSol(e){
     if (!rejetSolPossible(e)) return;
     var refs = refsCotes(['bati', 'complement']);
@@ -7639,7 +7661,8 @@ function editeur(racine, opts){
     var rot = S.doc.rot || 0, bas = Math.atan2(-Math.cos(rot), Math.sin(rot)), ar = areteProche(e, 3), a0 = ar ? sensRejet(e, ar, refs, bat) : bas;
     var essais = [0, 30, -30, 60, -60, 90, -90].map(function(d){ return a0 + d * Math.PI / 180; }).concat([bas])
       .map(function(a){ return {x: e.x + Math.cos(a), y: e.y + Math.sin(a)}; });
-    var q = essais.filter(libre)[0] || essais[essais.length - 1], st = (e.p && e.p.st) || 'existant';
+    var q = essais.filter(libre)[0], dv = q ? null : devantFacade(e, bat, libre), st = (e.p && e.p.st) || 'existant';
+    q = q || dv || essais[essais.length - 1];
     instantane();
     var o = {id: uid(), k: 'pt', t: 'infiltration', x: q.x, y: q.y, p: defautsPt('infiltration'), lab: null};
     o.p.st = st;
@@ -7649,7 +7672,8 @@ function editeur(racine, opts){
     if (!T.infiltration.sansEtiquette) o.lab = placerEtiquette(S.doc, S.an, o, E(), idx()) || null;
     if (texteEtiquette(l, S.an)) l.lab = placerEtiquette(S.doc, S.an, l, E(), idx());
     S.sel = {id: o.id, sommet: null}; S.panneau = 'fiche';
-    changement(); rendreVisible(o.id);
+    var v0 = vueDe(); changement(); rendreVisible(o.id, !!dv);
+    if (dv && !memeVue(v0, vueDe())) S.undo.push(avecVues(S.undo.pop(), v0, vueDe()));
   }
   /* --- pose par cotes (m101 ; convention 11.1 de la conception du lot « Outils de dessin ») ---
      S.cotes = {etape, pour: {t}, cands, k, w0, ref, c, essai, refus, t0} ; null hors du mode.
@@ -8255,8 +8279,10 @@ function editeur(racine, opts){
   function selectionner(id){ S.sel = id ? {id: id, sommet: null} : null; if (id) S.panneau = 'fiche'; majPanneau(); if (id) rendreVisible(id); redessiner(); }
   /* l'élément choisi ne doit pas rester caché sous la fiche : la vue glisse juste assez, jusqu'à 70 px en deçà du bord du panneau. Panneau
      ouvert (m213) : bord de la partie libre de m185 (zoneVue) qui touche le panneau ; sans elle, bord gauche du panneau, ou son haut quand
-     il prend presque toute la largeur. Ailleurs (bords du canevas), rien ne glisse */
-  function rendreVisible(id){
+     il prend presque toute la largeur. Ailleurs (bords du canevas), rien ne glisse, sauf avec bords (m225 : infiltration posée devant une
+     façade, loin de sa source) : jusqu'à 70 px en deçà des bords de la partie dégagée (zoneDegagee), ou en son milieu si elle est étroite ;
+     rien de dégagé : comme sans bords */
+  function rendreVisible(id, bords){
     var e = el(id); if (!e || pan.hidden) return;
     var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}, p = S.vue.ecran(a.x, a.y), r = pan.getBoundingClientRect(), r0 = R.getBoundingClientRect(), dx = 0, dy = 0, zo = zoneVue();
     if (zo){
@@ -8265,6 +8291,11 @@ function editeur(racine, opts){
     }
     else if (r.width < r0.width * .9){ var lim = r.left - r0.left - 70; if (p.x > lim) dx = p.x - lim; }
     else { var limy = r.top - r0.top - 70; if (p.y > limy) dy = p.y - limy; }
+    var zd = bords && zoneDegagee();
+    if (zd && zd.w > 0 && zd.h > 0){
+      var mx = Math.min(70, zd.w / 2), my = Math.min(70, zd.h / 2), x = p.x - dx, y = p.y - dy;
+      dx += Math.min(0, x - zd.x - mx) || Math.max(0, x - zd.x - zd.w + mx); dy += Math.min(0, y - zd.y - my) || Math.max(0, y - zd.y - zd.h + my);
+    }
     if (!dx && !dy) return;
     var c0 = S.vue.monde(S.vue.w / 2, S.vue.h / 2), c1 = S.vue.monde(S.vue.w / 2 + dx, S.vue.h / 2 + dy);
     S.vue.cx += c1.x - c0.x; S.vue.cy += c1.y - c0.y; enregistrerVue();
@@ -9186,8 +9217,9 @@ function editeur(racine, opts){
       if (ty.rappel) h += '<p class="vc-muet">' + esc(ty.rappel) + '</p>';
       /* autre appareil (m133) : nom, abréviation, réseau et ligne du constat, en tête de la fiche */
       if (ty.nomLibre) h += autreHtml(e, ty);
-      /* source EP qu'aucun tracé ne tient (m118 ; D10) : « Rejet au sol » pose d'un toucher une infiltration à 1 m et le tronçon qui l'y relie */
-      if (rejetSolPossible(e)) h += champ('Rejet', '<div class="vc-chips"><button type="button" class="vc-chip" data-a="rejetSol">Rejet au sol</button></div>', 'infiltration au sol à 1 m, reliée par un tronçon');
+      /* source EP qu'aucun tracé ne tient (m118 ; D10) : « Rejet au sol » pose d'un toucher une infiltration à 1 m (de la source ou, m225, de
+         la façade) et le tronçon qui l'y relie */
+      if (rejetSolPossible(e)) h += champ('Rejet', '<div class="vc-chips"><button type="button" class="vc-chip" data-a="rejetSol">Rejet au sol</button></div>', 'infiltration au sol à 1 m, hors du bâti, reliée par un tronçon');
       if (fam && fam.types.length > 1 && e.t !== 'jonction') h += champ('Type', '<select class="vc-in" data-a="type" aria-label="Type">' + fam.types.filter(function(t){ return t !== 'jonction'; }).map(function(t){ return '<option value="' + t + '"' + (t === e.t ? ' selected' : '') + '>' + esc(T[t].lib) + '</option>'; }).join('') + '</select>');
       /* autre destination (m127 ; D3, D10) : ses cinq champs, aux valeurs que lisent les règles (destDe), un pas d'annulation chacun ; le nom
          et l'abréviation s'enregistrent en quittant le champ (destTxt), les puces aussitôt (dest) */

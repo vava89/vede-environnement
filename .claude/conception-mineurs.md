@@ -12,7 +12,7 @@ ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrag
 4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186) : m212 pour le disque. 5. Étiquette
 longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
 dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
-au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1) : écarté le 19 déc. (compressImage redessine toute photo sur un canevas, qui applique l'orientation ; seule une photo gardée brute, décodage au-delà de 12 s, reste tournée). 9. « e.p.st » d'un tracé
+au sol » placé dans le bâti (m118) : m225. 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1) : écarté le 19 déc. (compressImage redessine toute photo sur un canevas, qui applique l'orientation ; seule une photo gardée brute, décodage au-delà de 12 s, reste tournée). 9. « e.p.st » d'un tracé
 sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229) : écarté le 21 déc. après mesure (fa845db ; la nature choisie est gardée quand le dessin change, au retrait et au retour). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3) : écarté le 21 déc. après mesure (menu de l'étude et « Exporter » des fiches PDF, deux touchers à 120 et 300 ms : un seul fichier, rien d'autre d'ouvert). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
@@ -29,7 +29,9 @@ un regard posé au 1er sommet du drain ou au départ du trop-plein est « plusie
 relecture de m218) [p]. 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
 n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219). 25. Une règle du croquis réglée « à arbitrer »
 rend encore « à arbitrer », hors du dossier, une anomalie de nature choisie (m208) ou fixée (m220) dont le statut n'a pas été décidé dans
-Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42.
+Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42. 26. Extension dessinée en « Complément du
+fond » par un trait ouvert appuyé sur la façade : « Rejet au sol » d'une source du bâti peut poser l'infiltration dedans (antérieur, m118 ;
+relecture de m225) : écarté le 22 déc. (un tel trait peut aussi être la clôture du jardin, où l'infiltration est à sa place ; rien ne le dit).
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -40,7 +42,8 @@ lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écra
 6. Choix faits seul (au formulaire : Q31 à Q41, 21 déc.) : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
 l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvrir à l'écran du croquis et dans le DXF) ; m220, la puce
 allumée touchée vaut un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat) ; m221, collecteur sans p complété en EU (D1), marques garde et gardeP écrites dès l'ouverture, protection
-large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : Q22.
+large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : Q22. À mettre au formulaire : m225 D2 (de préférence dans la
+parcelle), D6 (infiltrations au sol non comptées pour la parcelle de l'installation).
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -890,3 +893,70 @@ Scénarios (tests/vm/drain.js, d22, epAuDelaDrain ; tests/navigateur/drain.js, c
     Sonde contre fa845db (8 087 croquis, 14 087 analyses) : analyse, anomalies, conclusion, constat identiques ; changent 1 567 pièces et 1 015 tracés du cas de D1, de MIX à EP.
   - Limites [p] : EU non vues, tuyau commun vert : fosse sans appareil ou boîte EU reliée par un tuyau sans réseau, boucle sans sens indiqué, aucun réseau EU au-delà du drain (m165) ;
     égalité de pièces (point 17) ou aucune eau : MIX ; regard, boîte sans réseau, raccord : bruns, sans ligne à la légende (point 22) ; anomalie déjà enregistrée : garde son réseau.
+
+## m225 : « Rejet au sol » d'une source dessinée dans un bâti : infiltration posée dehors (cas rare n° 7, Q20 a)
+
+Défaut (m118) : source à l'intérieur d'un bâti du fond, à plus de 0,75 m de la façade (siphon de sol au milieu d'une pièce) : les huit
+essais à 1 m d'elle sont écartés et l'infiltration du bouton tombe 1 m sous elle, dans le bâti ou contre le mur. Étape 0, mesurée sur
+3b2dd48 (siphon de sol, plan tourné ; ok:SOL partout) : place de l'infiltration, et sa distance au côté de bâti le plus proche.
+- À l'intérieur, au milieu : dans le bâti, à 4,04 m ; à 0,50 et 0,75 m d'une façade : dehors, à 0,50 et 0,25 m (essai libre) ; à 0,76 et
+  0,90 m : dehors, contre le mur (0,20 et 0,06 m) ; à 1,00 et 1,50 m : dans le bâti (0,04 et 0,54 m). Près d'un coin, à 0,8 m des deux
+  côtés : dehors, contre le mur (0,16 m) ; à 0,5 m : dehors, à 0,50 m (essai libre). Défaut confirmé.
+- Bâtis séparés de 0,8 m : à 0,9 et 1,5 m du passage, dans le bâti ; à 0,5 m, dans le passage, à 0,30 m (essai libre). Bâtis accolés : à
+  1 m et 0,5 m du mur commun, dans le bâti. Défaut confirmé.
+- Cour dessinée comme un bâti dans un autre : au milieu, 1 m sous le siphon, dans la cour ; à 0,5 m et moins du mur de la cour, 1 m sous
+  lui, dans le bâti qui l'entoure ; siphon dans ce bâti-là, à 3,5 m de chaque bord : dans le bâti.
+- Second point de l'archive (côté qui ferme une polyligne DXF fermée par le seul drapeau, non vu par areteProche) : sans objet, rien
+  changé. Mesuré, POLYLINE et LWPOLYLINE : le côté de fermeture est vu ; le lecteur DXF ajoute le point de fermeture.
+
+Décisions appliquées :
+- D1. Tous les essais à 1 m écartés et source dans un nombre impair de polygones de bâti du fond : devantFacade essaie, du pied de la
+  perpendiculaire sur leur côté le plus proche, 1 m sur la normale extérieure, puis ±30° et ±60° ; ensuite le côté suivant, du plus proche
+  au plus éloigné. Première place libre (libre inchangée), sinon 1 m sous la source. À égalité (coin rentrant) : l'ordre du tracé.
+  Passage de 0,8 m entre deux bâtis : la place à 60° y est libre (0,50 et 0,30 m des murs) ; la règle la retient, comme b4 de m118,
+  au lieu du « côté suivant » que T3 annonçait ; à 0,6 m et accolés, le côté suivant.
+- D2 [p]. Les places qui restent dans les limites de parcelle fermées et affichées autour de la source passent d'abord ; aucune, ou pas
+  de limite fermée : D1 seule. Les essais à 1 m n'en tiennent pas compte (m118).
+- D3. Inchangés, vérifiés au bit près : essai libre à 1 m, source dehors ou sur la façade, nombre pair de polygones, trait de complément
+  fermé autour d'une source hors du bâti ; statut, tronçon, un seul pas d'annulation, infiltration choisie. « Montrée » : l'infiltration
+  posée devant une façade peut être loin de la source ; à 110 px par mètre elle sortait de l'écran. rendreVisible la ramène alors, et dans
+  ce cas seulement, à 70 px en deçà des bords de la partie dégagée (zoneDegagee : ni barres, ni bulle d'aide, ni fiche), ou en son milieu
+  si elle est étroite ; rien de dégagé : pas de glissement de plus. Quand la vue a glissé devant une façade, le pas d'annulation garde
+  celle d'avant et celle d'après (avecVues, m214) : « Annuler » et « Rétablir » les rendent telles quelles, sauf si l'opérateur a déplacé
+  la vue entre-temps (reprise ; avant, la source restait hors de l'écran, sans objet choisi ni fiche ouverte).
+- D4 [p]. Aide « infiltration au sol à 1 m, hors du bâti, reliée par un tronçon » : une ligne, sans déborder (1280, 800 et 390 px).
+- D5. Fond masqué, calque du bâti décoché : 1 m sous la source, comme avant ; croquis sans fond : aucun bâti non plus.
+- D6 [p] (reprise). La parcelle de l'installation (m104, D5 : « le plus d'objets existants dessinés ») se choisit sans compter les
+  infiltrations au sol, posées par le bouton ou à la main. Maison qui remplit sa parcelle, jardin sur une autre : comptées au jardin,
+  elles retiraient à la fiche de la boîte « Sur le plan : ≈ … m », ou lui donnaient une distance fausse. Rien d'enregistré n'en dépend.
+
+Scénarios (tests/navigateur/rejets.js, b6, rejetHorsDuBati ; siphon de sol, plan tourné ; bâtis et parcelle fictifs ajoutés au fond) :
+- T1 : siphon vers le milieu du bâti : infiltration à 1 m devant le côté le plus proche ; tronçon attaché, ok:SOL, annulation, aide ;
+  visible à 40 et 110 px par mètre, et sur un écran de 360 x 560, outil gardé et bulle d'aide affichée.
+- T2 : à 0,9 m de la façade, « Projet » : à 1 m du mur, statuts « Projet » ; à 0,5 m (témoin) : à 1 m du siphon.
+- T3 : regard à 0,35 m de la place, puis dessus : 30° de l'autre côté, puis 60° ; bâtis accolés et à 0,6 m : le côté suivant ; à 0,8 m :
+  dans le passage, à 60° ; bâti en L tracé dans les deux sens : à 1 m du coin rentrant.
+- T4 : bâti en limite de parcelle : le côté suivant, dans la parcelle ; calque des parcelles décoché, ou bâti qui remplit sa parcelle : le
+  côté le plus proche.
+- T5, témoins : calque du bâti décoché, fond masqué, cour, bâti accolé des quatre côtés : 1 m sous le siphon, à l'écran ; trait de
+  complément fermé autour du siphon : à 1 m de lui. b1 à b5 inchangés (source sur la façade, dehors, loin de tout bâti).
+- T6 (reprise, D3) : maison de ville accolée des deux côtés, façade sur rue en limite, 80 px par mètre : infiltration au jardin, à 11 m du
+  siphon ; « Annuler » rend la vue d'avant, siphon à sa place à l'écran, « Rétablir » celle d'après ; vue déplacée entre-temps : gardée.
+- T7 (reprise, D6) : maison qui remplit sa parcelle, 1 siphon et 1 WC, 1 grille au jardin, sur une autre : après le bouton, la fiche de la
+  boîte devant la rue dit toujours « Sur le plan : ≈ 1,20 m ». De même tests/vm/boite.js, p11 : 3 objets contre 2 et 2 infiltrations.
+- Hors dépôt (scratchpad) : 2 993 places de siphon contre 3b2dd48 ; visibilité, six écrans, 48 cas chacun : infiltration toujours sur le
+  plan visible ; outil gardé et bulle d'aide, de même, sauf sur 640 x 360 (cachée 32 fois sur 48) ; dix versions altérées du code, toutes
+  vues par b6 ; durée du clic sur 3 000 bâtis fictifs : 19 ms, 0,6 s au pire (bâti de 60 côtés, aucune place libre) ; reprise : vue rendue
+  par « Annuler » et « Rétablir », deux écrans, quatre rotations, 80 et 110 px par mètre : 16 cas sur 16 (premier jet : 0 ; 3b2dd48 : 8).
+
+### Carte « Fait » de m225
+- **m225 « Rejet au sol » d'une source dessinée dans un bâti : infiltration posée dehors, à 1 m de la façade (cas rare n° 7, Q20 a)**. Fait : 22 déc., test qui reproduit, puis correction ;
+  une reprise pour deux mineurs, corrigés : « Annuler » rend la vue d'avant (D3) ; les infiltrations au sol ne comptent plus pour la parcelle de l'installation (D6).
+  - Étape 0 (3b2dd48) : défaut confirmé, de 0,76 m de la façade au milieu du bâti ; côté de fermeture d'une polyligne DXF : bien vu, sans objet, rien changé.
+  - Fichiers : croquis/croquis.js (devantFacade, neuve ; rejetAuSol ; rendreVisible ; parcelleInstallation ; aide du bouton) ; tests/navigateur/rejets.js (b6), tests/vm/boite.js (p11) ;
+    LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : b6 11/27 sur 3b2dd48, 24/27 sur le premier jet, 27/27 après ; vm boite 203/205, puis 205/205 ; rejets.js 143/143 ; navigateur : boite, cadrage, gestes, pendant-geste, equipements,
+    cotes, drain, apercu, coupe verts ; 9 fichiers vm verts. 2 993 places : 2 007 comme sur 3b2dd48, 986 changées, toutes libres et hors du bâti. Batterie complète verte.
+  - Limites [p] : comme avant dans un nombre pair de polygones (cour, bâtiment dessiné deux fois) ou dans le seul trait de complément fermé ; passage de 0,8 m : l'infiltration y reste (D1) ;
+    sans limite fermée au fond, elle peut aller chez le voisin ; tronçon en ligne droite à travers la maison ; à fort zoom, la source peut sortir de l'écran jusqu'à « Annuler » (vue déplacée
+    entre-temps : gardée) ; parcelle qui ne l'emportait que par ses infiltrations : plus de mesure (D6) ; extension en trait ouvert : point 26 ; téléphone de 360 px de haut, outil gardé : bulle d'aide sur l'infiltration ; Chromium seul.
