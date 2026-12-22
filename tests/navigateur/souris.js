@@ -46,6 +46,11 @@
 //     poignée (jamais deux niveaux ouverts ensemble) ; un clic gauche sur le plan ferme la palette et rien d'autre (croquis inchangé) ;
 //     témoin : palette fermée, la même pause ouvre le menu. Les deux premiers contrôles échouent sur 52f0b00 (menu ouvert par-dessus la
 //     palette ; le premier clic ne fermait que le menu).
+// i (m232) : glissé qui insère un sommet (poignée du milieu, « + » de la souris, au doigt) sur un tuyau Ø100 sans réseau indiqué, du WC à la
+//     boîte EU puis à la boîte EP : pendant le geste, avant le lever, l'étiquette écrite garde le réseau de la plus longue partie et sa
+//     couleur, et le plan est celui d'une analyse refaite (chaque partie jusqu'à son ouvrage, le trait jusqu'au bout) ; de même le tuyau « À
+//     supprimer » sur l'avant-projet, d'une seule couleur. Sur 17de7c6 (avant m232) : étiquette par la première pièce tracée, et trait sans
+//     son dernier segment pendant le geste.
 // usage : node tests/navigateur/souris.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -841,8 +846,55 @@ async function menuPalette(){
   } finally { await A.fermer(); }
 }
 
+/* i (m232) : sommet inséré par un glissé ; le plan pendant le geste */
+/* plan redessiné sur place, analyse refaite d'abord si neuf : textes [texte, couleur, x, y] et traits [couleur, points] écrits sur le canevas */
+const dessinLu = (p, neuf) => p.evaluate(async neuf => {
+  const ed = window.__vcEd, S = ed.etat, cv = document.querySelector('.vc .vc-cv'), c = cv.getContext('2d'), n2 = v => Math.round(v * 100) / 100, o = {}; let ch = [];
+  if (neuf) S.an = window.VCroquis.analyser(S.doc, S.mode);
+  const lire = {
+    fillRect: (x, y, w, h) => { if (!x && !y && w === cv.width && h === cv.height){ o.textes = []; o.traits = []; } },
+    beginPath: () => { ch = []; }, moveTo: (x, y) => { ch.push([n2(x), n2(y)]); }, lineTo: (x, y) => { ch.push([n2(x), n2(y)]); },
+    stroke: () => { if (o.traits) o.traits.push([c.strokeStyle].concat(ch)); }, fillText: (t, x, y) => { if (o.textes) o.textes.push([t, c.fillStyle, n2(x), n2(y)]); }
+  };
+  Object.keys(lire).forEach(k => { const f = c[k]; c[k] = function(){ lire[k].apply(null, arguments); return f.apply(c, arguments); }; });
+  ed.redessiner(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  Object.keys(lire).forEach(k => { delete c[k]; });
+  return o;
+}, neuf);
+async function sommetInsere(){
+  const A = await croquisNeuf(), p = A.p, ROUGE = '#c20000', VERT = '#00813b';
+  try {
+    const v0 = await C.vue(p), cx = v0.cx - 4, cy = v0.cy;
+    /* a : longueur de la partie EU, b : de la partie EP ; glissé de de à vers (m, depuis le WC) */
+    for (const [n, a, b, mode, txt, coul, glisse, de, vers] of [
+      ['souris, poignée du milieu de la partie EU de 6 m, EP sur 2 m', 6, 2, 'edl', 'EU Ø100', ROUGE, 'souris', [3, 0], [1.2, -1.2]],
+      ['souris, « + » du trait sur la partie EU de 6 m, EP sur 2 m', 6, 2, 'edl', 'EU Ø100', ROUGE, 'plus', [1.5, 0], [1.2, -1.2]],
+      ['doigt, poignée du milieu de la partie EU de 2 m, EP sur 5 m', 2, 5, 'edl', 'EP Ø100', VERT, 'doigt', [1, 0], [1.6, -.8]],
+      ['doigt, tuyau « À supprimer », avant-projet, EU sur 2 m, EP sur 5 m', 2, 5, 'avp', 'EP Ø100 à supprimer', VERT, 'doigt', [1, 0], [1.6, -.8]]
+    ]){
+      const O = {w: C.P('w', 'wc', cx, cy), eu: C.P('eu', 'boite', cx + a, cy, {res: 'EU'}), ep: C.P('ep', 'boite', cx + a + b, cy, {res: 'EP'})};
+      const T = Object.assign(C.L('T', 'tr', ['w', 'eu', 'ep'], O, {diam: '100', sens: 1, st: mode === 'avp' ? 'supprimer' : 'existant'}), {lab: null});
+      await C.injecter(p, {el: [O.w, O.eu, O.ep, T], mode}); await C.regler(p, cx + 5, cy, 63); await C.outil(p, {k: 'main'});
+      await p.evaluate(() => window.__vcEd.selectionner('T')); await C.pause(p, 250); await C.regler(p, cx + 5, cy, 63);
+      const etiq = d => { const t = d.textes.find(x => /Ø100/.test(x[0])); return t ? '« ' + t[0] + ' » ' + (t[1] === ROUGE ? 'rouge' : t[1] === VERT ? 'verte' : t[1]) : 'aucune étiquette'; };
+      const q0 = await C.ecranCv(p, cx + de[0], cy + de[1]), q1 = await C.ecranCv(p, cx + vers[0], cy + vers[1]), att = etiq({textes: [[txt, coul]]});
+      const avant = etiq(await dessinLu(p)); let lu = null, neuf = null, nb = 0;
+      const o = {avantLever: async () => { lu = await dessinLu(p); nb = await p.evaluate(() => window.__vcEd.etat.doc.el.find(e => e.id === 'T').v.length); neuf = await dessinLu(p, true); }};
+      if (glisse === 'plus') await survolPlus(p, q0);
+      if (glisse === 'doigt') await C.glisserDoigtCv(p, q0, q1, 450, o); else await C.glisserSourisCv(p, q0, q1, 'left', o);
+      const apres = etiq(await dessinLu(p)), e = await elDoc(p, 'T');
+      R.ok(nb === 4 && e.v.length === 4 && [avant, etiq(lu), apres].every(t => t === att), 'i : ' + n + ', sommet inséré par le glissé : étiquette ' + avant
+        + ' avant, ' + etiq(lu) + ' pendant, ' + apres + ' après (attendu ' + att + ' ; ' + nb + ' puis ' + e.v.length + ' sommets)');
+      const cle = JSON.stringify, manque = neuf.traits.filter(t => !lu.traits.some(u => cle(u) === cle(t))).length;
+      R.ok(nb === 4 && lu.traits.length > 0 && cle(lu) === cle(neuf), 'i : ' + n + ' : pendant le geste, le plan est celui d\'une analyse refaite ('
+        + (cle(lu) === cle(neuf) ? lu.traits.length + ' traits' : manque + ' trait(s) manquant(s) sur ' + neuf.traits.length) + ')');
+    }
+    erreurs(A, 'i');
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [clics, glisses, survol, doigt, menuPause, menuClicDroit, menuActions, menuTemoins, plus, menuPalette]){
+  for (const f of [clics, glisses, survol, doigt, menuPause, menuClicDroit, menuActions, menuTemoins, plus, menuPalette, sommetInsere]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + (e && e.stack || e)); }
   }
   R.fin();

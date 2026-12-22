@@ -7,9 +7,16 @@
 // indiqué sur le trop-plein, boîte sans collecteur au bout du trop-plein (deux exutoires dessinés : aucune flèche, comme avant) ; plan DXF :
 // la flèche du trop-plein dans le même sens qu'à l'écran. Reprise : là où l'eau ordinaire d'une autre source passe à l'inverse du
 // trop-plein (appareil qui a plusieurs cibles, eau au-delà d'un drain d'infiltration, source « multiple »), aucune flèche.
+// m232 (conception-mineurs.md, D1 à D4, T1 à T6) : réseau d'un tuyau sans réseau indiqué, qui passe par un ouvrage (resLigne et texte de
+// l'étiquette ; la tête de la fiche et l'anomalie ajoutée à la main lisent le même) : celui de la plupart de ses pièces et, à égalité, celui
+// dont les pièces sont les plus longues en tout (1 mm près : EU, UN, EP, MIX), dans les deux sens du tracé : EU 3 m et EP 1 m, l'inverse,
+// longueurs égales (les six paires de réseaux), tuyau « À supprimer » à l'avant-projet, témoins, croquis aléatoires. Reprise (T6) : à
+// égalité, une partie au réseau non déterminé (INC) ne l'emporte jamais, même la plus longue. Le tuyau coupé : coupe-rendu.js, cas (i) ;
+// pendant le glissé d'un sommet inséré : tests/navigateur/souris.js, section i.
 // usage : node tests/vm/sens.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, doc, copie, reordonne, rapport, rendus} = require('./charger.js');
+const {gen} = require('./generateur.js');
 const ch = charger(), {V} = ch, RD = rendus(ch), R = rapport('sens');
 const fleches = (d, mode) => { const an = V.analyser(copie(d), mode || 'edl'), o = {}; an.pieces.forEach(p => { o[p.id] = an.sensPiece[p.id] || 0; }); return o; };
 const ecrit = o => Object.keys(o).sort().map(k => k + (o[k] > 0 ? '+' : o[k] < 0 ? '-' : '0')).join(' ');
@@ -120,4 +127,94 @@ cas.filter(k => k.tp).forEach(k => {
   const dxf = fl.length === 1 ? Math.sign(fl[0].dx) : 0;
   R.ok(fl.length === 1 && dxf === 1 && ecran === 1, k.n + ' : plan DXF ' + (fl.length > 1 ? fl.length + ' flèches horizontales' : sensMot(dxf)) + ', écran ' + sensMot(ecran));
 });
+/* m232 : réseau d'un tuyau de plusieurs pièces à égalité (D1), dans les deux sens du tracé */
+/* le même croquis, tuyau id tracé dans l'autre sens (le sens indiqué de l'eau suit) */
+const envers = (d, id) => { const o = copie(d), l = o.el.find(e => e.id === id); l.v.reverse(); l.p.sens = -l.p.sens; return o; };
+/* tuyau id : réseaux de ses pièces dans l'analyse du mode m, puis le sien et son étiquette */
+const lit = (d, id, m) => {
+  const an = V.analyser(copie(d), m || 'edl'), l = d.el.find(e => e.id === id);
+  return {pcs: an.pieces.filter(p => p.l.id === id).map(p => an.resPiece[p.id].res), res: V.resLigne(l, an), txt: V.texteEtiquette(l, an)};
+};
+/* tuyau L, du WC (0, 0) aux points pts : [x, y] un coude ou le bout libre, [x, y, 'EU'] une boîte de ce réseau, [x, y, 'regard'] un regard,
+   [x, y, 'regard_pub'] un regard public sans réseau ; s : 1, eau dans le sens du tracé (chaque pièce prend le réseau de la boîte où elle
+   mène) ; 0, sans sens (une pièce entre deux boîtes de réseaux différents mène aux deux : MIX) */
+const tuyau = (pts, s) => doc({o: [['W', 'wc', 0, 0]].concat(pts.map((q, i) => /^regard/.test(q[2]) ? ['N' + i, q[2], q[0], q[1]] : ['N' + i, 'boite', q[0], q[1], {res: q[2]}])
+  .filter((o, i) => pts[i][2])), l: [['L', 'tr', '', '', ['W'].concat(pts.map((q, i) => q[2] ? 'N' + i : q)), s, {diam: '100'}]]});
+const LIB = {EU: 'EU Ø100', EP: 'EP Ø100', UN: 'unitaire Ø100', MIX: 'Ø100', INC: 'Ø100'}, eg = (a, b, s) => tuyau([[2, 0, a], [4, 0, b]], s);
+/* regard relié à une boîte EU et à une boîte EP, puis bout libre 6 m plus loin : MIX, puis INC */
+const mixInc = doc({o: [['W', 'wc', 0, 0], ['R', 'regard', 2, 0], ['B', 'boite', 2, 3, {res: 'EU'}], ['B2', 'boite', 2, -3, {res: 'EP'}]],
+  l: [['L', 'tr', '', '', ['W', 'R', [8, 0]], 1, {diam: '100'}], ['A', 'tr', '', '', ['R', 'B']], ['C', 'tr', '', '', ['R', 'B2']]]});
+[
+  ['T1 : EU sur 3 m, EP sur 1 m', tuyau([[3, 0, 'EU'], [4, 0, 'EP']], 1), 'EU/EP', 'EU'],
+  ['T2 : EU sur 1 m, EP sur 3 m', tuyau([[1, 0, 'EU'], [4, 0, 'EP']], 1), 'EU/EP', 'EP'],
+  ['T2 : EU sur 3 m, EP en équerre sur 4 m (sommets compris)', tuyau([[3, 0, 'EU'], [5, 0], [5, 2, 'EP']], 1), 'EU/EP', 'EP'],
+  ['T2 : EU sur 1 m, plusieurs réseaux sur 3 m', tuyau([[1, 0, 'EU'], [4, 0, 'EP']], 0), 'EU/MIX', 'MIX'],
+  ['T2 : EU sur 1 et 4 m, EP sur 3 et 3 m : longueurs en tout', tuyau([[1, 0, 'EU'], [4, 0, 'EP'], [8, 0, 'EU'], [11, 0, 'EP']], 1), 'EU/EP/EU/EP', 'EP'],
+  ['T2 : EU 9 m d\'une pièce, UN et EP de deux pièces, 2 et 3 m : entre les seuls réseaux à égalité',
+    tuyau([[9, 0, 'EU'], [10, 0, 'regard'], [11, 0, 'UN'], [12, 0, 'regard'], [14, 0, 'EP']], 1), 'EU/UN/UN/EP/EP', 'EP'],
+  ['T3 : longueurs égales, EU et EP', eg('EU', 'EP', 1), 'EU/EP', 'EU'], ['T3 : longueurs égales, EU et UN', eg('EU', 'UN', 1), 'EU/UN', 'EU'],
+  ['T3 : longueurs égales, UN et EP', eg('UN', 'EP', 1), 'UN/EP', 'UN'], ['T3 : longueurs égales, EU et MIX', eg('EU', 'EP', 0), 'EU/MIX', 'EU'],
+  ['T3 : longueurs égales, UN et MIX', eg('UN', 'EP', 0), 'UN/MIX', 'UN'], ['T3 : longueurs égales, EP et MIX', eg('EP', 'EU', 0), 'EP/MIX', 'EP'],
+  ['T3 : 1 mm d\'écart (EU 2 m, EP 2,001 m) : longueurs égales', tuyau([[2, 0, 'EU'], [4.001, 0, 'EP']], 1), 'EU/EP', 'EU'],
+  ['T3 : 2 mm d\'écart (EU 2 m, EP 2,002 m) : la plus longue', tuyau([[2, 0, 'EU'], [4.002, 0, 'EP']], 1), 'EU/EP', 'EP'],
+  ['T3 : EU 3 m, UN 3,0006 m, EP 3,0012 m : l\'EU, à 1,2 mm de la plus longue, ne compte plus', tuyau([[3, 0, 'EU'], [6.0006, 0, 'UN'], [9.0018, 0, 'EP']], 1), 'EU/UN/EP', 'UN'],
+  ['T4 (témoin) : une pièce EU de 6 m, deux pièces EP de 1 m : la plupart des pièces', tuyau([[6, 0, 'EU'], [7, 0, 'regard'], [8, 0, 'EP']], 1), 'EU/EP/EP', 'EP'],
+  ['T4 (témoin) : une pièce EP de 6 m, deux pièces EU de 1 m : la plupart des pièces', tuyau([[6, 0, 'EP'], [7, 0, 'regard'], [8, 0, 'EU']], 1), 'EP/EU/EU', 'EU'],
+  ['T6 : EU sur 2 m, bout libre 6 m plus loin', tuyau([[2, 0, 'EU'], [8, 0]], 1), 'EU/INC', 'EU'], ['T6 : UN sur 2 m, bout libre 6 m plus loin', tuyau([[2, 0, 'UN'], [8, 0]], 1), 'UN/INC', 'UN'],
+  ['T6 : EP sur 2 m, bout libre 6 m plus loin', tuyau([[2, 0, 'EP'], [8, 0]], 1), 'EP/INC', 'EP'], ['T6 : plusieurs réseaux sur 2 m, bout libre 6 m plus loin', mixInc, 'MIX/INC', 'MIX'],
+  ['T6 : EU sur 2 m, regard public 6 m plus loin', tuyau([[2, 0, 'EU'], [8, 0, 'regard_pub']], 1), 'EU/INC', 'EU'],
+  ['T6 : EU sur 1 m, EP sur 2 m, bout libre 6 m plus loin : la plus longue partie au réseau connu', tuyau([[1, 0, 'EU'], [3, 0, 'EP'], [9, 0]], 1), 'EU/EP/INC', 'EP'],
+  ['T6 (témoin) : une pièce EU de 6 m, puis 1 m jusqu\'à un regard et 1 m jusqu\'au bout libre : la plupart des pièces', tuyau([[6, 0, 'EU'], [7, 0, 'regard'], [8, 0]], 1), 'EU/INC/INC', 'INC'],
+].forEach(([n, d, pcs, res]) => {
+  const a = lit(d, 'L'), b = lit(envers(d, 'L'), 'L'), dit = x => x.res + ' « ' + x.txt + ' »';
+  R.ok(a.pcs.join('/') === pcs && b.pcs.reverse().join('/') === pcs && [a, b].every(x => x.res === res && x.txt === LIB[res]),
+    'm232 ' + n + ' : ' + dit(a) + ', tracé dans l\'autre sens ' + dit(b) + ' (attendu ' + res + ' « ' + LIB[res] + ' » ; pièces ' + a.pcs.join('/') + ')');
+});
+/* tuyau « À supprimer » : l'analyse de l'avant-projet n'a pas ses pièces ; à l'écran et au DXF, son trait y est d'une seule couleur, resLigne */
+[['T1', 3, 'EU'], ['T2', 1, 'EP']].forEach(([t, a, res]) => {
+  const d = tuyau([[a, 0, 'EU'], [4, 0, 'EP']], 1); d.el.find(e => e.id === 'L').p.st = 'supprimer';
+  const x = [d, envers(d, 'L')].map(q => lit(q, 'L', 'avp'));
+  R.ok(x.every(q => !q.pcs.length && q.res === res && q.txt === LIB[res] + ' à supprimer'), 'm232 ' + t + ' : tuyau « À supprimer », EU sur ' + a + ' m, EP sur ' + (4 - a)
+    + ' m, à l\'avant-projet : ' + x.map(q => q.res + ' « ' + q.txt + ' »').join(', tracé dans l\'autre sens ') + ' (attendu ' + res + ')');
+});
+/* T5 : croquis aléatoires (generateur.js, drains des deux genres), les tuyaux sans réseau indiqué qui se suivent réunis en un seul, qui
+   passe par l'ouvrage. Chaque tuyau de plusieurs pièces, drain de collecte compris, a le réseau relu ici sur elles (attendu : au nombre
+   comme avant m232, avec les règles rouge de m218 et verte de m224 ; à égalité, D1, sans INC : T6), le même tracé dans l'autre sens et dans
+   un autre ordre du dessin */
+function reunir(s){
+  const seul = l => l[1] === 'tr' && !l[2] && !l[6], fin = l => l[4][l[4].length - 1];
+  for (let i = 0; i < s.l.length; i++){
+    const A = s.l[i], j = seul(A) && typeof fin(A) === 'string' ? s.l.findIndex(B => B !== A && seul(B) && B[3] === A[3] && (B[5] || 0) === (A[5] || 0) && B[4][0] === fin(A) && !A[4].includes(fin(B))) : -1;
+    if (j >= 0){ A[4] = A[4].concat(s.l[j][4].slice(1)); s.l.splice(j, 1); i = -1; }
+  }
+  return s;
+}
+function attendu(d, l, an){
+  const nb = {}, lg = {}, coul = {}, P = l.v.map(v => d.el.find(e => e.id === v.a && e.k === 'pt') || v), pcs = an.pieces.filter(p => p.l.id === l.id);
+  pcs.forEach(p => {
+    const r = an.resPiece[p.id].res, c = V.resMorceau(p, an); nb[r] = (nb[r] || 0) + 1; coul[c] = (coul[c] || 0) + 1;
+    for (let i = p.i0 + 1; i <= p.i1; i++) lg[r] = (lg[r] || 0) + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+  });
+  const n = Math.max(0, ...Object.values(nb)), tete = Object.keys(nb).filter(r => nb[r] === n), nommes = tete.filter(r => r !== 'INC'), lm = Math.max(...nommes.map(r => lg[r]));
+  const k0 = ['EU', 'UN', 'EP', 'MIX'].find(r => nommes.includes(r) && lm - lg[r] < .001001) || 'INC', plus = c => Object.keys(coul).every(r => r === c || coul[r] < (coul[c] || 0));
+  const k = (k0 === 'EP' || k0 === 'MIX') && plus('EU') ? 'EU' : k0 === 'MIX' && plus('EP') ? 'EP' : k0;
+  return {n: pcs.length, tete, k, regle: k !== k0, incLong: nommes.length < tete.length && nommes.length > 0 && lg.INC > lm};
+}
+const G5 = 800, cpt = {tuyaux: 0, egal: 0, regle: 0, incLong: 0}, paires = {}, faux = {res: [], sens: []};
+for (let g = 1; g <= G5; g++){
+  const d = doc(reunir(gen(g, {drains: true, maxS: 4, maxN: 6, pRes: .1, pSens: .5}))), an = V.analyser(copie(d), 'edl');
+  d.el.filter(l => l.k === 'ln' && l.t === 'tr' && !l.p.res && V.drainDe(l) !== 'infiltration').forEach(l => {
+    const a = attendu(d, l, an), r = V.resLigne(l, an); if (a.n < 2) return;
+    cpt.tuyaux++; if (a.regle) cpt.regle++; if (a.incLong) cpt.incLong++;
+    if (a.tete.length > 1){ const q = a.tete.sort().join('/'); cpt.egal++; paires[q] = (paires[q] || 0) + 1; }
+    if (r !== a.k) faux.res.push(g + ' ' + l.id + ' : ' + r + ' au lieu de ' + a.k);
+    const e = lit(envers(d, l.id), l.id).res, o = lit(reordonne(d, 1), l.id).res;
+    if (e !== r || o !== r) faux.sens.push(g + ' ' + l.id + ' : ' + r + ', autre sens ' + e + ', autre ordre ' + o);
+  });
+}
+const dit5 = t => t.length ? ' ; ' + t.length + ' en écart : ' + t.slice(0, 3).join(' ; ') : '';
+R.ok(!faux.res.length && cpt.egal > 0 && cpt.regle > 0 && cpt.incLong > 0, 'm232 T5 : ' + G5 + ' croquis, ' + cpt.tuyaux + ' tuyaux de plusieurs pièces, dont '
+  + cpt.egal + ' à égalité (' + Object.keys(paires).sort().map(q => q + ' ' + paires[q]).join(', ') + ' ; partie au réseau non déterminé la plus longue : ' + cpt.incLong
+  + ') et ' + cpt.regle + ' des règles rouge et verte : réseau de la plupart des pièces, sinon de la plus longue partie au réseau connu' + dit5(faux.res));
+R.ok(!faux.sens.length, 'm232 T5 : même réseau tracé dans l\'autre sens et dans un autre ordre du dessin' + dit5(faux.sens));
 R.fin();

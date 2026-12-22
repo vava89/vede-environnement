@@ -772,9 +772,12 @@ function propre(xc){
         const o = {pLoop: (g % 10) / 10, maxN: 2 + g % 7, maxS: 1 + g % 4, maxC: g % 3, exutoires: TOUS, drains: true, sources: G.SOURCES.concat(G.GENERIQUES), champs: true};
         const d = fige(docSpec(G.gen(g, Object.assign({avp: false}, o)))), d2 = fige(docSpec(G.gen(g, Object.assign({avp: true}, o))));
         d.el.forEach(e => { e.lab = null; }); d2.el.forEach(e => { e.lab = null; if (e.p && e.p.st === 'projet') e.p.st = 'supprimer'; });
+        /* m232 : trois tuyaux d'une pièce au réseau non déterminé et d'une autre au réseau connu, tracés dans l'autre sens : 1392438, qui
+           prenait le réseau de la première pièce tracée, y prend aussi le réseau connu (sans cette ligne, sur 1392438 : 99ada9b091d1ddc2) */
+        const inv = {17: 'L11', 33: 'L8', 45: 'L6'}[g], l = d.el.find(e => e.id === inv); if (l){ l.v.reverse(); l.p.sens = -l.p.sens; }
         [d, d2].forEach(x => rels.push(releve(x, 'edl'), releve(x, 'avp')));
       }
-      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, '170ca0d1c1381374', '1392438, sauf la ligne du brun de la légende (m231)');
+      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, 'd7ebc9a610370a4b', '1392438, sauf la ligne du brun de la légende (m231)');
     }
     /* T4 (reprise de m219, défaut 1 ; D2, voie b) : une place écrite dans e.lab depuis l'aperçu de l'état des lieux est prise sans les
        « Projet », comme la pose d'office de ce plan ; l'écran du croquis et le DXF, qui les dessinent, la lisent aussi (accepté). R en

@@ -17,7 +17,7 @@ sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229) : écarté le
 (m202 lim. 1 et 3) : écarté le 21 déc. après mesure (menu de l'étude et « Exporter » des fiches PDF, deux touchers à 120 et 300 ms : un seul fichier, rien d'autre d'ouvert). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
 son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes) : m226. 15. Ctrl+Z ou écran tourné
-pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement) : mesuré le 21 déc., 25 tuyaux sur 14 121 changent d'étiquette avec le sens du tracé (4 000 croquis aléatoires, tuyaux qui se suivent réunis) ; à corriger (la plus longue partie). 18. Panneau ouvert : « ↺ », « ↻ » et
+pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement) : mesuré le 21 déc., 25 tuyaux sur 14 121 changent d'étiquette avec le sens du tracé (4 000 croquis aléatoires, tuyaux qui se suivent réunis) : m232 (la plus longue partie). 18. Panneau ouvert : « ↺ », « ↻ » et
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214. 19. Champ « Réserves » fait
 d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) : m229. 20. Constat signé : le
 texte gris des « Observations » est recalculé sur le dossier du jour, alors que le PDF imprime celles de la signature (antérieur ; relecture
@@ -1307,3 +1307,79 @@ indiqué. Phrase déplacée avant le tuyau commun (qui « garde alors la couleur
     comparés à 17de7c6 : 650 identiques, 552 avec la seule ligne en plus ; navigateur, verts : drain, sorties, apercu, mise-en-page, cotes, coupe, equipements, dossier, rejets, fumee.
   - Réunion avec m230 : avant-projet.js, quatre empreintes relevées de nouveau (p12 ×3, p15 T3) ; sans la ligne ajoutée, celles d'avant (158/158). Batterie complète verte.
   - Limites [p] : un raccord montré et brun (0,7 mm) donne la ligne ; avant-projet, regard « Projet » (bleu) : échantillon « Regard » brun (antérieur) ; au-delà de 19 lignes, légende plus serrée.
+
+## m232 : tuyau dont autant de pièces mènent à un réseau qu'à un autre : l'étiquette prend le réseau de sa plus longue partie (cas rare n° 17, Q20 a)
+
+Défaut (antérieur, noté par m166) : un tuyau sans réseau indiqué, qui passe par un ouvrage ou un raccord, prend le réseau de la plupart de
+ses pièces (resLigne). À égalité, c'était celui que le tracé rencontre le premier : deux tuyaux identiques, tracés l'un de haut en bas et
+l'autre de bas en haut, portaient l'un « EU Ø… » et l'autre « EP Ø… » (étiquette, tête de la fiche, légende, réseau proposé à une anomalie
+ajoutée à la main, message de fin de tracé). Q20 a du 20 déc. 2026 : « Les cas rares aussi, un correctif chacun ».
+
+Étape 0 (17de7c6) :
+- Sonde, 4 000 croquis aléatoires aux tuyaux réunis : 14 121 tuyaux sans réseau indiqué, 93 de plusieurs couleurs, 77 à égalité (EP/EU 49,
+  EU/MIX 17, EP/MIX 11), 25 étiquettes qui changent avec le sens du tracé. Défaut confirmé, mêmes nombres que le 22 déc.
+- Place de l'étiquette : le milieu du plus long segment du tracé, non celui du tuyau. Pièces droites de 3 m et 1 m : sur la plus longue.
+  Pièce coudée de 4,8 m en tout contre une pièce droite de 3 m : sur la droite. Longueurs égales : sur le premier segment tracé.
+- Trait : juste à l'état des lieux (pièce par pièce). À l'avant-projet, un tuyau entier « À supprimer » n'a pas de pièce dans l'analyse : à
+  l'écran et au DXF, il est d'une seule couleur, celle de resLigne ; elle changeait donc aussi avec le sens du tracé.
+- resLigne est lu par l'affichage, la légende, le DXF et l'anomalie ajoutée à la main ; ni par l'analyse, ni par les anomalies calculées, ni
+  par le constat.
+- Témoins qui encodent l'égalité : l'oracle `majorite` de coupe-rendu.js ; p15 T3 d'avant-projet.js (trois graines sur 60). Aucun dans
+  drain.js (d19 à d22), sens.js ni les empreintes du navigateur.
+
+Décisions appliquées :
+- D1. majoriteRes : à égalité du nombre de pièces (resPiece), le réseau dont les pièces sont les plus longues en tout, en mètres le long du
+  tracé, sommets compris ; parmi ceux qui sont à 1 mm au plus du plus long, un ordre fixe : EU, UN, EP, MIX [p]. Reprise : une partie au
+  réseau non déterminé (INC : bout libre, regard public) n'est pas un réseau ; à égalité, elle ne l'emporte jamais sur un réseau connu,
+  même la plus longue [p] ; majoritaire, elle l'emporte toujours (D2). La fonction reçoit les morceaux {q, a, b} de morceauxDe au lieu des
+  pièces. Marge GEO_EPS : sans elle, « 1 mm juste » dépend de l'arrondi (4,001 - 2).
+- D2. Inchangés, vérifiés : le plus grand nombre de pièces l'emporte, même plus court ; règles rouge (m218) et verte (m224) ; réseau
+  indiqué, collecteur, drain d'infiltration ; couleur des pièces, analyse, anomalies calculées, constat. Un drain de collecte remis au
+  réseau « Déduit » est un tuyau sans réseau comme un autre : D1 s'y applique [p].
+- D3. Partie d'un tuyau coupé : réseau du tuyau entier, longueurs du tracé virtuel. Partie absente du mode (retirée, sur l'avant-projet) :
+  les longueurs de sa seule plage [p].
+- D4. Plans déjà faits : rien n'est gardé de ce réseau. L'étiquette change au prochain affichage ou à la prochaine impression, et avec elle
+  la ligne de la légende, le trait du tuyau « À supprimer » à l'avant-projet et, si le texte change de largeur, la place d'une bulle voisine
+  posée d'office. Une anomalie déjà enregistrée garde son réseau. Croquis désactivé ou absent : sans objet.
+- D5 (reprise). Glissé qui insère un sommet (poignée du milieu, à la souris ou au doigt ; « + » de la souris) : demarrerGlisser refait
+  l'analyse aussitôt, comme au lever. Sans cela, les pièces gardaient des rangs de sommets en retard d'un pendant tout le geste :
+  longueurs fausses, donc parfois le mauvais réseau (glissé simulé, 10 422 positions : 371 fausses dans la première version, 70 avec la
+  règle de D1 seule, aucune après), et, défaut antérieur à m232, trait sans son dernier segment. Le croquis, le pas d'annulation et le
+  dossier (mis à jour au lever) ne changent pas.
+
+Scénarios (tests/vm/sens.js, section m232 ; tests/vm/coupe-rendu.js, cas (i) ; tests/navigateur/souris.js, section i ; resLigne et texte de
+l'étiquette, dans les deux sens du tracé) :
+- T1. EU 3 m, EP 1 m : « EU Ø100 » deux fois ; le même tuyau « À supprimer », à l'avant-projet : de même.
+- T2. EU 1 m, EP 3 m : « EP Ø100 » deux fois, « À supprimer » aussi ; EP en équerre de 4 m contre EU 3 m : EP ; EU 1 m, plusieurs réseaux
+  3 m : « Ø100 » ; quatre pièces : longueurs en tout ; un réseau plus long d'une seule pièce ne compte pas face à deux réseaux de deux pièces.
+- T3. Longueurs égales : les six paires de réseaux, selon l'ordre fixe ; 1 mm d'écart : égales ; 2 mm : la plus longue ; trois réseaux de
+  0,6 mm en 0,6 mm : seuls comptent ceux à 1 mm du plus long.
+- T4, témoins. Une pièce EU de 6 m contre deux pièces EP de 1 m : EP ; l'inverse : EU. Règles rouge et verte : drain.js (d19 à d22),
+  inchangé, et l'oracle de T5. Cas (i), tuyau EU et EP coupé dans sa plus longue pièce (côtés 0, 1, 2 ; partie neuve retournée) : à l'état
+  des lieux, ses deux parties ont le réseau du tuyau entier ; à l'avant-projet, la partie retirée a celui de sa plage ; écran, PDF et DXF
+  comme l'oracle ; de même avec une pièce EU de 2 m et 6 m jusqu'à un bout libre : EU.
+- T5. 800 croquis aléatoires : 682 tuyaux de plusieurs pièces, 116 à égalité (dont 34 où la partie la plus longue est au réseau non
+  déterminé), 7 des règles rouge et verte : réseau de l'oracle, le même dans l'autre sens et dans un autre ordre du dessin (avant : 34
+  réseaux faux, 116 qui dépendaient du sens).
+- T6 (reprise). EU, UN, EP ou plusieurs réseaux sur 2 m, puis bout libre 6 m plus loin : le réseau connu, dans les deux sens ; de même avec
+  un regard public ; EU 1 m, EP 2 m, bout libre 6 m : EP ; témoin, une pièce EU de 6 m et deux pièces de 1 m non déterminées : « Ø100 ».
+- T7 (reprise). Glissé d'un sommet inséré, tuyau EU puis EP : poignée du milieu et « + » à la souris (6 m et 2 m), poignée du milieu au
+  doigt (2 m et 5 m), puis tuyau « À supprimer » à l'avant-projet : avant le lever, l'étiquette et sa couleur sont celles d'avant et
+  d'après le geste, et le plan est celui d'une analyse refaite. Première version : étiquette de l'autre réseau pendant le geste, quatre fois.
+- p15 T3 d'avant-projet.js : aux graines 17, 33 et 45, un tuyau d'une pièce non déterminée et d'une pièce au réseau connu prenait la
+  première. Il y est tracé dans l'autre sens, où 1392438 donne déjà le réseau connu : empreinte relevée de nouveau, la même sur 1392438,
+  17de7c6 et m232.
+- Hors batterie (scratchpad) : sonde de l'étape 0 : plus aucune étiquette qui dépende du sens. Contre 17de7c6, 3 000 croquis dont 1 180
+  coupés, 67 024 tuyaux : 173 réseaux changés, tous à égalité, aucun réseau nommé devenu non déterminé ; analyse, anomalies et constat
+  identiques. 1 200 croquis rendus aux deux modes (écran, PDF, DXF) : 57 rendus changés sur 2 400, tous avec un tuyau à égalité.
+
+### Carte « Fait » de m232
+- **m232 tuyau à égalité de pièces entre deux réseaux : l'étiquette a le réseau de sa plus longue partie (cas rare n° 17, Q20 a)**. Fait : 22 déc., test qui reproduit, puis correction ; reprise le même jour (trois mineurs : D1 pour le réseau non déterminé, D5).
+  - Étape 0 (17de7c6) : sonde confirmée (77 égalités, 25 étiquettes selon le sens) ; étiquette au milieu du plus long segment ; témoins de l'égalité : `majorite` (coupe-rendu.js), p15 T3 (avant-projet.js).
+  - Fichiers : croquis/croquis.js (majoriteRes, ses deux appels dans resLigne ; demarrerGlisser) ; tests/vm : sens.js (m232), coupe-rendu.js (`majorite`, cas (i)), avant-projet.js (p15 T3, trois graines) ;
+    tests/navigateur/souris.js (section i) ; croquis/LISEZMOI.txt (« Drains », une parenthèse) ; tests/LISEZMOI.md. index.html : rien.
+  - Tests, sur 17de7c6 puis après : sens.js 43/68, 68/68 ; coupe-rendu.js 73/78, 78/78 ; souris.js section i 4/9, 9/9 (première version : 61/68, 76/78, 1/9) ; les 23 fichiers vm verts ; dix-huit mutations, toutes vues ; navigateur :
+    souris 122/122, gestes 148/148, pendant-geste 33/33, bulle-point 39/39, accroches 221/221, escalier 73/73, coupe 108/108, drain 53/53, apercu 149/149, equipements 180/180, sorties 37/37, glissade 35/35, dessin 7/7, fumee 10/10, empreintes inchangées (en vm, seule celle de p15 T3 change).
+  - Limites [p] : étiquette parfois posée sur l'autre partie (la plus longue est coudée ou en plusieurs pièces) ; longueurs égales : sa place suit encore le sens ; partie retirée à l'avant-projet : réseau de sa seule plage ;
+    légende : la seule ligne du réseau du tuyau, l'autre couleur peut n'en avoir aucune (antérieur) ; pièce EP dessinée en rouge (m165) à égalité avec une partie non déterminée : étiquette « EP » verte, comme avant dans un sens du tracé (D2).
+  - Réunion avec m229 à m231 : empreinte de p15 T3 (avant-projet.js) relevée de nouveau, avec la ligne du brun de m231. Batterie complète verte.

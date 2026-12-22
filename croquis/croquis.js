@@ -3711,13 +3711,23 @@ function morceauxDe(e, an, tab){
   });
   return out;
 }
-/* réseau de la plupart des pièces pcs (resPiece de l'analyse A ; à égalité, celui que le tracé rencontre le premier) ; EP, ou MIX depuis
-   m218 (Q27 a), passe en EU quand les pièces rouges (resMorceau) sont plus nombreuses que celles de toute autre couleur ; MIX passe de
-   même en EP quand ce sont les pièces vertes (m224, Q30 a) ; à égalité, il garde sa couleur ; null sans pièce */
-function majoriteRes(pcs, A){
-  var vu = {}, vm = {}, k = null;
-  pcs.forEach(function(p){ var r = A.resPiece[p.id].res, m = resMorceau(p, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
+/* réseau de la plupart des pièces, d'après les morceaux mcs ({q, a, b} : la pièce q et ses sommets a..b dans son tracé, comme morceauxDe ;
+   resPiece de l'analyse A) ; à égalité, celui dont les morceaux sont les plus longs en tout, le long du tracé, et, à 1 mm près, un ordre
+   fixe, EU, UN, EP, MIX [p] (m232, Q20 a) : ni le sens du tracé ni l'ordre du dessin ne comptent, et un morceau au réseau non déterminé
+   (INC) ne l'emporte pas sur un réseau connu, même s'il est plus long [p] ; EP, ou MIX depuis m218 (Q27 a), passe en EU quand les pièces
+   rouges (resMorceau) sont plus nombreuses que celles de toute autre couleur ; MIX passe de même en EP quand ce sont les pièces vertes
+   (m224, Q30 a) ; à égalité, il garde sa couleur ; null sans pièce */
+function majoriteRes(mcs, A){
+  var vu = {}, vm = {}, lg = {}, k = null, tete, lm;
+  mcs.forEach(function(c){ var r = A.resPiece[c.q.id].res, m = resMorceau(c.q, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
   Object.keys(vu).forEach(function(r){ if (!k || vu[r] > vu[k]) k = r; });
+  tete = Object.keys(vu).filter(function(r){ return vu[r] === vu[k]; });
+  if (tete.length > 1){
+    tete = tete.filter(function(r){ return r !== 'INC'; });
+    mcs.forEach(function(c){ var r = A.resPiece[c.q.id].res; lg[r] = (lg[r] || 0) + longueur(lignePts(c.q.l, A.objs).slice(c.a, c.b + 1)); });
+    lm = Math.max.apply(null, tete.map(function(r){ return lg[r]; }));
+    k = ['EU', 'UN', 'EP', 'MIX'].filter(function(r){ return tete.indexOf(r) >= 0 && !(lg[r] < lm - .001 - GEO_EPS); })[0];
+  }
   function plus(c){ return vm[c] && Object.keys(vm).every(function(r){ return r === c || vm[r] < vm[c]; }); }
   if ((k === 'EP' || k === 'MIX') && plus('EU')) return 'EU';
   return k === 'MIX' && plus('EP') ? 'EP' : k;
@@ -3735,10 +3745,10 @@ function resLigne(e, an){
      l'analyse ; son p.res n'est pas lu. Un tuyau sans réseau qui, avant le drain, ne mène qu'à de tels drains prend de même, pièce par
      pièce, la couleur des eaux qu'il porte (m165, resMorceau : rouge s'il ne porte que des EU ; m166 : ce que le drain atteint au-delà de
      lui ne compte pas ; un réseau EU ou unitaire au-delà laisse la pièce MIX, rouge depuis m218 si elle ne porte que des EU, verte
-     depuis m224 si elle ne porte que des EP). Lui-même prend le réseau de la plupart de ses pièces (resPiece ; à égalité, celui que le
-     tracé rencontre le premier, comme en v1.7.2 : le sens du tracé compte alors) ; s'il est EP ou MIX, il passe en EU quand ses pièces
-     rouges sont plus nombreuses que celles de toute autre couleur, et, s'il est MIX, en EP quand ce sont ses pièces vertes (m224) ; à
-     égalité, il garde sa couleur */
+     depuis m224 si elle ne porte que des EP). Lui-même prend le réseau de la plupart de ses pièces (resPiece ; à égalité, celui de sa
+     plus longue partie au réseau connu, quel que soit le sens du tracé : m232, majoriteRes) ; s'il est EP ou MIX, il passe en EU quand
+     ses pièces rouges sont plus nombreuses que celles de toute autre couleur, et, s'il est MIX, en EP quand ce sont ses pièces vertes
+     (m224) ; à égalité, il garde sa couleur */
   /* m188 (S28, C4, M4) : une partie d'une chaîne de coupe du mode (an.partDe), tête comprise, prend le réseau de sa référence (cle) : la
      majorité et les règles rouge et verte portent sur toutes les pièces du tracé virtuel, un drain d'infiltration lit les eaux de la
      référence */
@@ -3752,10 +3762,11 @@ function resLigne(e, an){
   if (RES[e.p.res] && e.p.res !== 'PRJ') return e.p.res;
   if (!an) return 'INC';
   /* m188 (S28) : partie absente du mode (avant-projet après un retrait : an.ref.partDe la connaît, an.lignes non) : la même majorité, sur
-     les seules pièces de sa plage à l'état des lieux (morceauxDe) ; ses traits restent colorés par morceaux */
+     les seules pièces de sa plage à l'état des lieux (morceauxDe), à égalité leurs seules longueurs sur elle (m232, D3 [p]) ; ses traits
+     restent colorés par morceaux */
   if (!pc && an.ref && placeChaine(e, an.ref) && !(an.lignes && Object.prototype.hasOwnProperty.call(an.lignes, e.id)))
-    return majoriteRes(morceauxDe(e, an.ref).map(function(m){ return m.q; }), an.ref) || 'INC';
-  var k = majoriteRes(an.pieces.filter(function(p){ return p.l.id === cle; }), an);
+    return majoriteRes(morceauxDe(e, an.ref), an.ref) || 'INC';
+  var k = majoriteRes(an.pieces.filter(function(p){ return p.l.id === cle; }).map(function(p){ return {q: p, a: p.i0, b: p.i1}; }), an);
   if (!k && an.ref) return resLigne(e, an.ref);
   return k || 'INC';
 }
@@ -6775,9 +6786,11 @@ function editeur(racine, opts){
   }
   function demarrerGlisser(g){
     var c = g.cible, e = el(c.id) || el(c.objId);
-    if (c.k === 'milieu'){ var I = idx(), P = lignePts(e, I), a = P[c.i - 1], b = P[c.i]; e.v.splice(c.i, 0, {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; }
+    /* sommet inséré (poignée du milieu, « + ») : analyse refaite aussitôt, comme au lever (m232) ; sinon, pendant le geste, les rangs i0 à i1
+       de ses pièces auraient un sommet de retard : trait sans son dernier segment, longueurs fausses (majoriteRes) */
+    if (c.k === 'milieu'){ var I = idx(), P = lignePts(e, I), a = P[c.i - 1], b = P[c.i]; e.v.splice(c.i, 0, {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; analyse(); }
     /* « + » de la souris (m110) : sommet libre inséré au pied, puis glissé comme les autres (accroche, redressement, attaches) */
-    if (c.k === 'segment'){ e.v.splice(c.i, 0, {x: c.x, y: c.y, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; }
+    if (c.k === 'segment'){ e.v.splice(c.i, 0, {x: c.x, y: c.y, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; analyse(); }
     if (c.k === 'sommet'){
       var v = e.v[c.i], o = v.a && el(v.a);
       /* point intermédiaire posé sur un raccord où arrive un autre tracé (branchement sur le collecteur) : le raccord se déplace et les tracés
