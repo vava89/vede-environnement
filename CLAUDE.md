@@ -20,7 +20,8 @@
   puits. La nature est écrite quand on choisit le type ; elle suit le réseau, et la règle imposée que porte le texte, tant que l'opérateur ne
   l'a pas choisie lui-même. La liste rapide et les règles du croquis se règlent aussi (réserves d'origine : « obstrué ou encombré » et
   « racines » sur un ouvrage EP) ; restent imposés en plus : by-pass, fosse douteuse. Un croquis garde le barème de sa création jusqu'à « Reprendre le barème des Réglages » (Q18 a du 12 déc. 2026) :
-  ce qui n'a été ni décidé dans Contrôles ni choisi au dossier suit, liste rapide comprise. Un rejet trouvé par le croquis et mis en
+  ce qui n'a été ni décidé dans Contrôles ni choisi au dossier suit, liste rapide comprise. Choisir la nature d'une anomalie « à arbitrer »
+  du croquis, dans Contrôles ou sur la fiche de l'objet, la retient aussitôt, sauf la fosse douteuse (Q42 a du 22 déc. 2026). Un rejet trouvé par le croquis et mis en
   réserve (réglé, ou choisi après la mise à jour dans Contrôles ou l'anomalie ; Q16 a) rend sa ligne du constat conforme, avec réserve,
   tant que le raccordement vient du croquis ; jamais celui des EU dans un puits.
 - Rejet dans un puits (EP ou EU ; Q15 a du 12 déc. 2026) = NC, non modifiable dans la fiche ni les Réglages, sans exception aux gestes généraux de Contrôles ; un puits perdu

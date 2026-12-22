@@ -32,6 +32,8 @@ rend encore « à arbitrer », hors du dossier, une anomalie de nature choisie (
 Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42 ; Q42 a (22 déc.) : m227. 26. Extension dessinée en « Complément du
 fond » par un trait ouvert appuyé sur la façade : « Rejet au sol » d'une source du bâti peut poser l'infiltration dedans (antérieur, m118 ;
 relecture de m225) : écarté le 22 déc. (un tel trait peut aussi être la clôture du jardin, où l'infiltration est à sa place ; rien ne le dit).
+27. Contrôles : après « Retenue », la carte remonte parfois d'une rangée et le second toucher d'un double toucher tombe sur « Non-conformité » de
+la même anomalie : sa nature change sans message (antérieur ; relecture de m227, D6 n'ignore que les touchers sur une autre anomalie) [p].
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -44,7 +46,8 @@ l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvri
 allumée touchée vaut un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat) ; m221, collecteur sans p complété en EU (D1), marques garde et gardeP écrites dès l'ouverture, protection
 large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : Q22. À mettre au formulaire : m225 D2 (de préférence dans la
 parcelle), D6 (infiltrations au sol non comptées pour la parcelle de l'installation) ; m226 D2 (après un bouton qui disparaît, deux touchers du plan
-ignorés au lieu d'un).
+ignorés au lieu d'un) ; m227 D1 et D3 (vaut aussi pour une anomalie « à arbitrer » d'elle-même, comme la boîte manquante ou le tampon absent,
+et par la puce déjà allumée), D6 (second toucher ignoré sur tout le panneau quand la liste vient de changer).
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -1024,3 +1027,61 @@ Scénarios (tests/navigateur/gestes.js, tripleIgnore ; touchers datés, envoyés
   - Limites [p] : comme avant : « Choisir », deuxième toucher ignoré sur la barre de navigation, troisième sur le plan à côté : il agit (D4) ; outil d'objet, un bouton de cette barre vient d'agir et de changer
     la vue : le cinquième toucher peut poser un second objet ; toucher tombé sur l'anneau de rotation : ni effet ni message ; glissé parti du même endroit : jamais filtré. Neuf : après un bouton de la fiche,
     de la palette, de la barre d'aide ou d'un menu, deux touchers du plan ignorés au lieu d'un (D2) ; second objet voulu à moins de 48 px d'un toucher ignoré : attendre 0,6 s. Chromium seul.
+
+## m227 : dans Contrôles, choisir la nature d'une anomalie « À arbitrer » la retient (point 25, Q42 a du 22 déc. 2026)
+
+Défaut : une règle du croquis réglée « à arbitrer » laisse l'anomalie « À arbitrer », hors du dossier ; « Réserve » ou « Non-conformité »
+touchée dans Contrôles notait la nature sans rien trancher, il fallait encore toucher « Retenue ». Réponse Q42 a : « Oui : la nature choisie,
+elle est « Retenue » et entre au dossier ».
+
+Étape 0, mesurée sur 54fb422 (m226) :
+- Une puce de nature seule laisse « À arbitrer », hors du dossier, conclusion inchangée (décision {nc, natChoix, natFixe}, un pas) : cunette
+  réglée à arbitrer, boîte manquante, tampon absent, destination ajoutée au jugement des EP à arbitrer, ligne réglée de la liste rapide, statut
+  « À arbitrer » touché. De même la fosse peut-être traversée (fosse, ep-fosse), conclusion « fosse ». Une anomalie « Écartée » le reste.
+- Double toucher à 200 ms, trois anomalies à arbitrer, doigt et souris : « Réserve » ne déplaçait rien ; « Retenue » monte la carte dans
+  « Anomalies du dossier » : le second toucher retient aussi l'anomalie précédente, venue sous le doigt, ou, sur la première carte, tombe
+  sur « Ouvrir dans le dossier » et quitte le croquis (antérieur). Avec D1 seule, « Réserve » et « Non-conformité » en font autant, dans
+  Contrôles et dans la fiche : D6 s'applique.
+- « Annuler » laisse dans le croquis une copie de l'enregistrement retiré : avec D1 seule, la nature choisie restait affichée et fixée
+  (antérieur en deux gestes, nature puis « Retenue »).
+
+Décisions appliquées :
+- D1 à D3. Branche « dec, decNc » du panneau : sur une anomalie « À arbitrer », la nature s'écrit comme avant et, avec elle, le statut
+  « Retenue » (décision, ou st de la liste rapide), dans le même pas, même par la puce déjà allumée et fixée. Pour toutes les sortes de
+  l'étape 0 [p pour celles qui ne viennent pas d'une règle réglée], sauf l'anomalie douteuse, lue aussi sur l'état des lieux quand on est
+  « Après l'avant-projet ». « Écartée », ou déjà retenue avec sa puce allumée et fixée : comme avant.
+- D4. Rien n'est écrit à l'ouverture.
+- D5. Le pas d'une puce de Contrôles (retrait confirmé compris) garde aussi l'anomalie telle que le dossier l'a (avecCopie), sinon la copie
+  de son retrait : « Annuler » et « Rétablir » la rendent telle quelle, avec le même identifiant (les numéros A1, A2… ne s'échangent pas),
+  sauf si cette anomalie a été retouchée au dossier depuis : la copie actuelle, avec cette saisie, est alors gardée. Reprise : l'action est
+  comptée par enregistrement (S.dosDe ; un placement change la clé, pas l'identifiant), une autre anomalie retouchée n'y change plus rien ;
+  la liste affichée est refaite avec la copie rendue (fosse peut-être traversée : la nature défaite restait allumée).
+- D6 [p]. Après une puce qui vient de changer la liste, un toucher (moins de 600 ms, moins de 48 px) est ignoré une fois, avec un message,
+  sauf sur une puce de la même anomalie ; étendue [p] à tous les boutons du panneau, à cause d'« Ouvrir dans le dossier ». Clavier jamais
+  filtré ; gardes du plan inchangées.
+
+Scénarios (tests/navigateur/reprendre.js, pages E et F ; T1 à T7 par la souris, T8 par le protocole de Chromium) :
+- Cas 17 (T1) : cunette réglée à arbitrer, « Réserve » seule : retenue, au dossier, conclusion du croquis et du constat « Conformes avec
+  réserves » ; « Annuler » et « Rétablir », deux fois, même enregistrement. Cas 18 (T2) : « Non-conformité » déjà allumée, boîte manquante dans Contrôles, tampon
+  absent dans la fiche. Cas 19 (T3) : liste rapide ; anomalie complétée au dossier, remise « À arbitrer », puis sa nature encore allumée, puis
+  l'autre : saisie rendue, même identifiant ; deux « Annuler », deux « Rétablir ». Cas 20 (T5) : décision sans statut de m220 à m226.
+  Cas 21 (T7) : Réglages à l'origine, puis « Reprendre ».
+- Cas 22 (T4), témoins : fosse peut-être traversée (état des lieux, et avant-projet qui lève le doute) ; « Écartée » ; déjà retenue. Cas 23
+  (T6) : anomalie du seul projet. Cas 24 (T8) : double toucher sur « Réserve », « Retenue », « Non-conformité », dans Contrôles et la fiche ;
+  « Ouvrir dans le dossier » ; 750 ms plus tard ; clavier ; puce de la même anomalie.
+- Reprise. Cas 22, suite : fosse peut-être traversée, « Réserve », arrivée supprimée (au dossier, en réserve), deux « Annuler » :
+  « Non-conformité » de nouveau allumée, « Réserve » agit. Cas 25 : « Réserve » sur la cunette de R1, observation de R2 (non accessible)
+  retouchée, « Annuler » : « À arbitrer », « Non-conformité », sans copie ; retouchée entre « Annuler » et « Rétablir » : même enregistrement ;
+  témoin : observation de R1 retouchée, « Annuler » : hors du dossier, saisie et nature gardées, rendues par « Retenue ».
+- Cas 11 à 13 : la nature de la boîte manquante, choisie sans statut, y est écrite telle quelle.
+
+### Carte « Fait » de m227
+- **m227 dans Contrôles, choisir la nature d'une anomalie « À arbitrer » la retient : elle entre au dossier (point 25, Q42 a)**. Fait : 22 déc., test qui reproduit, puis correction, et une reprise.
+  - Étape 0 (54fb422) : la nature seule laissait toutes les sortes « À arbitrer », hors du dossier ; second toucher d'un double toucher : il change l'anomalie venue sous le doigt : D6 appliquée.
+  - Fichiers : croquis/croquis.js (branche « dec, decNc » du panneau, avecCopie neuve, restaurer, rendrePas, synchroniser, barriere et ses cinq appels) ; tests/navigateur/reprendre.js (cas 17 à 25 ; 11 à 13 adaptés) ;
+    LISEZMOI.txt ; croquis/LISEZMOI.txt ; tests/LISEZMOI.md. Reprise : liste refaite avec la copie rendue ; « Annuler » défait la nature même si une autre anomalie a été retouchée au dossier entre-temps ; limite de D6 rectifiée.
+  - Tests : reprendre.js 32/47 sur 54fb422, 44/47 sur la première version, 47/47 après ; navigateur : bareme, arbitrer, reserves, sans-p, cadrage, dossier, gestes, rejets, fumee verts ; vm : bareme, analyse, regles, copie,
+    avant-projet, fosse-contournee, sans-p, rejets, compat, constat, coupe, apercu, escalier verts. Hors dépôt, suites au hasard (puces, dessin, dossier, placements) annulées, rétablies : aucun écart, aucune saisie perdue. Batterie complète verte.
+  - Limites [p] : D6 : garde d'une seule fois (un troisième toucher agit), pour tous les boutons du panneau, lignes d'« À compléter » et d'« À vérifier » comprises ; une puce de la même anomalie venue sous le doigt agit ; seul un champ de
+    saisie n'est pas filtré. Anomalie elle-même retouchée au dossier entre la puce et « Annuler » : la copie garde la nature choisie avec cette saisie. « À arbitrer » ou « Écartée » touchée ensuite demande la confirmation « Retirer l'anomalie… »
+    (nature choisie : saisie, m220). Module seul : même geste, statut seul. Chromium seul. Antérieur, non corrigé : texte saisi hors du dossier sur une fosse peut-être traversée, qui y entre ensuite par le dessin : il reste après « Annuler ».

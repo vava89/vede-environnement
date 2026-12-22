@@ -390,8 +390,13 @@ CROQUIS DE TERRAIN (facultatif)
   raccordement ; répondre « Oui » à « Conforme » pour cette ligne donne
   un rappel. Une boîte manquante ou un tampon absent ne jouent que sur
   la conclusion.
-  Décidez dans le croquis (Contrôles) : retenez l'anomalie ou
-  écartez-la. Un constat déjà signé ne change pas : signé pendant un
+  Décidez dans le croquis (Contrôles, ou la fiche de l'objet) :
+  retenez l'anomalie ou écartez-la. Choisir sa nature (« Réserve » ou
+  « Non-conformité », même déjà allumée) la retient aussi : elle entre
+  au dossier (réponse du 22 déc. 2026). Pour une fosse peut-être
+  traversée, la nature est notée sans rien trancher : touchez
+  « Retenue » ou « Écartée ».
+  Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
   arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
   une mise à jour de l'application juge autrement un croquis que l'on
@@ -430,7 +435,8 @@ CROQUIS DE TERRAIN (facultatif)
   de ses puces (« nature à arbitrer ») et le plan PDF l'imprime « À
   arbitrer » : « Non-conformité » ou « Réserve », là ou dans l'anomalie,
   tranche. Une anomalie déduite du dessin, reliée au croquis, n'a pas la
-  puce « À arbitrer » : décidez dans le croquis (Contrôles).
+  puce « À arbitrer » : décidez dans le croquis (Contrôles), où
+  « À arbitrer » la sort du dossier et où choisir sa nature l'y remet.
 - Tant qu'on n'y touche pas, une anomalie déduite suit le dessin (texte mis
   à jour, retirée si le dessin ne la produit plus). Dès qu'on la modifie
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la

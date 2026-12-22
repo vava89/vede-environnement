@@ -3155,7 +3155,8 @@ function anomaliesInteg(doc, an, ext, forcer, telQuel){
   liste.sort(function(a, b){ return (a.num || 1e9) - (b.num || 1e9); });
   return liste;
 }
-/* Copie d'une anomalie retirée du dossier, hors de l'annulation du croquis : la retenir de nouveau, ou annuler, la rend telle quelle.
+/* Copie d'une anomalie retirée du dossier, hors de l'annulation du croquis (sauf le pas d'une puce de Contrôles, qui garde la sienne :
+   avecCopie, m227) : la retenir de nouveau, ou annuler, la rend telle quelle.
    seq : rang de la copie ; une retouche faite ensuite dans le croquis note ce rang (surCopie) et prime sur elle */
 function copieRetrait(doc, cle, r){
   if (!doc.sauvegardes || typeof doc.sauvegardes !== 'object' || Array.isArray(doc.sauvegardes)) doc.sauvegardes = {};
@@ -5668,7 +5669,11 @@ function editeur(racine, opts){
        {marques} entourées pendant 3 s ; ouEst : barre « Où est … ? » ({r, choisi}) ; chercheInit : numéro qui préremplit « Chercher sur
        le plan » ; vueDossier (m183) : vue {cx, cy, s, rot} du dernier cadrage sur la parcelle trouvée (Ajuster). Rien de cela n'entre
        dans le croquis. */
-    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null, vueDossier: null};
+    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null, vueDossier: null,
+    /* puces de Contrôles (m227) : copieAv, copie de l'anomalie portée par l'état qu'on vient de rendre (avecCopie, synchroniser) ; nDos :
+       nombre d'actions faites sur le dossier (barriere) ; dosDe : ce nombre à la dernière action faite sur chaque enregistrement, par
+       identifiant ; gardeAnom : null, ou {t, x, y, cle}, dernière puce qui a changé la liste */
+    copieAv: null, nDos: 0, dosDe: {}, gardeAnom: null};
   racine.innerHTML = '<div class="vc" tabindex="-1">'
     + '<canvas class="vc-cv" aria-label="Plan du croquis"></canvas>'
     + '<header class="vc-barre">'
@@ -5723,9 +5728,19 @@ function editeur(racine, opts){
   function analyse(){ S.an = analyser(S.doc, S.mode); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
   /* mode intégré : le dossier suit le croquis (création, mise à jour, retrait des anomalies reliées) */
   function synchroniser(forcer){
+    var cA = S.copieAv; S.copieAv = null;
     var recs = ext(); if (!INTEG || !opts.anomaliesMaj || !S.doc || !recs) return;
+    /* m227 (D5) : pas d'une puce de Contrôles rendu : la copie portée par l'état rendu (avecCopie) prend la place de l'actuelle, avant que
+       l'anomalie revienne au dossier (telle quelle, même identifiant), ou une fois retirée ; la liste, qui la montre, est refaite avec elle.
+       Cette anomalie retouchée depuis au dossier (S.dosDe : son enregistrement, celui de la copie portée ou de l'actuelle ; pas sa clé,
+       qu'un placement change) : la copie actuelle est gardée, avec cette saisie. Une action sur une autre anomalie n'y change rien */
+    var rA = cA ? recs.filter(function(r){ return lienCle(r) === cA[0]; })[0] || {} : null;
+    if (rA && [rA, cA[1], (S.doc.sauvegardes || {})[cA[0]]].some(function(x){ return !!x && (S.dosDe[x.id] || 0) > cA[2]; })) rA = null;
+    var rendreCopie = function(){ var sv = S.doc.sauvegardes = S.doc.sauvegardes || {}; if (cA[1]) sv[cA[0]] = cA[1]; else delete sv[cA[0]]; };
+    if (rA && !rA.id){ rendreCopie(); S.liste = anomaliesDoc(S.doc, S.an, recs); }
     var ops, fait = true;
     try { ops = reconcilier(S.doc, S.mode === 'edl' ? S.an : null, recs, {forcer: forcer, completes: S.completes}); } catch(e){ return; }
+    if (rA && rA.id && ops.retirer.indexOf(rA.id) >= 0) rendreCopie();
     if (ops.creer.length || ops.maj.length || ops.retirer.length){ fait = majDossier(ops); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
     /* m221 (relecture) : éléments complétés à l'ouverture ou à la restauration (S.completes) : les anomalies que le dessin complété ne
        produit plus sont marquées gardées dans le dossier ; ensuite, la marque suffit */
@@ -5759,11 +5774,21 @@ function editeur(racine, opts){
   function vueDe(){ return {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s, rot: S.vue.rot || 0}; }
   function memeVue(a, b){ return !!a && !!b && a.cx === b.cx && a.cy === b.cy && a.s === b.s && a.rot === b.rot; }
   function avecVues(etat, v0, v1){ return etat.slice(0, -1) + ',"vues":' + JSON.stringify([v0, v1]) + '}'; }
+  /* m227 (Q42 a, D5) : de même, l'état gardé par une puce de Contrôles (dec, decNc) porte « copie » : [clé de l'anomalie, copie de son
+     enregistrement au dossier dans cet état, sinon celle de son retrait (doc.sauvegardes), sinon null, nombre d'actions faites jusque-là
+     sur le dossier (S.nDos, compté par barriere)]. synchroniser la remet : sans elle, « Annuler » laisserait au croquis la copie du
+     retrait, où la nature que la puce vient de choisir resterait affichée, et fixée ; « Rétablir » ferait un autre enregistrement, ou
+     rendrait une autre nature */
+  function avecCopie(etat, cle){
+    var r = (ext() || []).filter(function(x){ return lienCle(x) === cle; })[0], d = {seq: S.doc.seq, sauvegardes: r ? {} : S.doc.sauvegardes || {}};
+    if (r) copieRetrait(d, cle, r);
+    return etat.slice(0, -1) + ',"copie":' + JSON.stringify([cle, d.sauvegardes[cle] || null, S.nDos]) + '}';
+  }
   /* orientation rendue (m214) : la vue n'a pas bougé depuis un pas qui la garde : sa vue gardée, telle quelle, quel que soit le panneau
      (Annuler ferme la fiche ; reprise) ; sinon, panneau ouvert, le plan tourne autour du centre de la partie libre (tournerVue), comme par
      « ↺ », « ↻ » ou « Nord » */
   function restaurer(json){
-    var o = JSON.parse(json), vs = o.vues; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
+    var o = JSON.parse(json), vs = o.vues; S.copieAv = o.copie || null; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
     /* éléments sans propriétés (m221) : complétés comme à l'ouverture, notés pour la synchronisation qui suit (relecture) */
     S.completes = (S.completes || []).concat(completerP(S.doc));
     if (vs && vs[0] && vs[0].rot === S.doc.rot && memeVue(vs[1], vueDe())){ S.vue.cx = vs[0].cx; S.vue.cy = vs[0].cy; S.vue.s = vs[0].s; S.vue.rot = S.doc.rot; } else tournerVue(S.doc.rot);
@@ -5824,16 +5849,17 @@ function editeur(racine, opts){
   }
   function enregistrer(){ clearTimeout(tEnr); tEnr = null; if (S.doc && opts.enregistrer) try { S.doc.vue = {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s}; opts.enregistrer(S.doc); } catch(e){} }
   /* action sur une anomalie du dossier depuis le croquis (placement, retrait du plan, texte, nature, suppression) : hors de l'annulation
-     du dessin ; une barrière dans l'historique empêche « Annuler » de défaire à sa place, sans le dire, le geste de dessin précédent */
+     du dessin ; une barrière dans l'historique empêche « Annuler » de défaire à sa place, sans le dire, le geste de dessin précédent.
+     id : l'enregistrement touché, noté pour le pas d'une puce de Contrôles (S.dosDe, synchroniser ; m227) */
   var BARRIERE = 'barriere';
-  function barriere(){ if (S.undo[S.undo.length - 1] !== BARRIERE){ S.undo.push(BARRIERE); if (S.undo.length > 100) S.undo.shift(); } }
+  function barriere(id){ S.dosDe[id] = ++S.nDos; if (S.undo[S.undo.length - 1] !== BARRIERE){ S.undo.push(BARRIERE); if (S.undo.length > 100) S.undo.shift(); } }
   /* « Annuler » et « Rétablir » mettent fin aux saisies en cours, pose par cotes comprise (m101 : son trait de référence a pu disparaître),
      et au mode « Réunir » (m135 : rien n'y est écrit). garder (aperçu, m170) : le pas défait ou refait n'est qu'un déplacement de l'aperçu
      (sa garde d'identité) ; il ne change ni les éléments, ni leurs id, ni leurs points. L'objet choisi, le tracé en cours et les autres
      saisies restent alors tels quels, comme à la fermeture de l'aperçu : ce qu'ils retiennent vaut encore après restaurer */
   /* pas pris sur la pile de, état courant poussé sur la pile vers ; quand la vue change, avec la vue d'avant et celle d'après (avecVues,
-     reprise de m214) : le pas inverse la rend telle quelle */
-  function rendrePas(de, vers){ var c = etatCourant(), v = vueDe(); restaurer(de.pop()); vers.push(memeVue(v, vueDe()) ? c : avecVues(c, v, vueDe())); }
+     reprise de m214) : le pas inverse la rend telle quelle ; pas d'une puce de Contrôles : avec la copie de l'anomalie (avecCopie, m227) */
+  function rendrePas(de, vers){ var c = etatCourant(), v = vueDe(); restaurer(de.pop()); if (S.copieAv) c = avecCopie(c, S.copieAv[0]); vers.push(memeVue(v, vueDe()) ? c : avecVues(c, v, vueDe())); }
   function annuler(garder){
     fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null;
     if (!S.undo.length) return toast('Rien à annuler');
@@ -6886,7 +6912,7 @@ function editeur(racine, opts){
     }
     delete cr.objEfface;
     ops.maj.push({id: id, champs: {croquis: cr}});
-    majDossier(ops); barriere();
+    majDossier(ops); barriere(id);
     apresDossier(true); selectionner(objId);
     if (avant && avant !== objId) libererRaccord(avant);
     var it = S.liste.filter(function(a){ return a.appId === id; })[0]; toast(msg || 'Anomalie ' + (it ? numLib(it) + ' ' : '') + 'placée sur le plan', msg ? 6000 : 2600);
@@ -9682,6 +9708,14 @@ function editeur(racine, opts){
   pcorps.addEventListener('click', function(ev){
     var b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' && b.type !== 'checkbox' || b.tagName === 'TEXTAREA' || b.tagName === 'SELECT') return;
     var a = b.dataset.a, e = S.sel && el(S.sel.id);
+    /* m227 (D6) : une puce de Contrôles ou de la fiche (dec, decNc) vient de changer la liste des anomalies : la carte touchée a changé de
+       place. Le second toucher d'un double toucher (moins de 600 ms, à moins de 48 px) n'agit que sur une puce de la même anomalie ; tout
+       autre bouton venu sous le doigt (puce d'une autre anomalie, « Ouvrir dans le dossier »…) est ignoré une fois. Le clavier n'est jamais
+       filtré */
+    var ga = S.gardeAnom; S.gardeAnom = null;
+    if (ga && ev.detail && Date.now() - ga.t < 600 && Math.hypot(ev.clientX - ga.x, ev.clientY - ga.y) < 48 && !((a === 'dec' || a === 'decNc') && b.dataset.cle === ga.cle)){
+      toast('Ce bouton vient de se placer sous le doigt (la liste des anomalies a changé) : touchez-le de nouveau pour vous en servir.', 3500); return;
+    }
     if (a === 'cotes' || a === 'cotesPoser' || a === 'cotesDeplacer' || a === 'cotesFermer'){ actionCotes(a, b); return; }
     /* fiche d'un objet ponctuel (m102) : « Déplacer par cotes » ou « Mesurer depuis une façade » */
     if (a === 'cotesObjet' && e){ entrerCotes(e.id, b.dataset.v === 'mesurer'); return; }
@@ -9801,26 +9835,30 @@ function editeur(racine, opts){
          natFixe, une nature choisie, même égale à celle du barème ou du dessin (puce déjà allumée) : ni le dessin ni « Reprendre » ne la
          changent ensuite. Puce touchée de nouveau : rien ne change. Seulement sur un enregistrement relié (produit par le dessin, ou orphelin
          qui garde son lien), comme set-nat : une anomalie saisie à la main au dossier, comme avant (D1, D4) */
-      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1', lie = !cur.dossier || !!cur.orpheline; if (cur.natArb || !!cur.nc !== nv0 || (lie && cur.natFixe !== true)){ majDossier({maj: [{id: cur.appId, champs: lie ? {nc: nv0, natChoix: true, natFixe: true} : {nc: nv0, natChoix: true}}]}); barriere(); apresDossier(); } return; }
+      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1', lie = !cur.dossier || !!cur.orpheline; if (cur.natArb || !!cur.nc !== nv0 || (lie && cur.natFixe !== true)){ majDossier({maj: [{id: cur.appId, champs: lie ? {nc: nv0, natChoix: true, natFixe: true} : {nc: nv0, natChoix: true}}]}); barriere(cur.appId); apresDossier(); } return; }
       var rec0 = a === 'dec' && INTEG && cur && cur.appId && b.dataset.v !== 'retenue' ? recDe(cur.appId) : null;
       if (rec0 && (cur.photos || !recIntact(rec0))){
         var v0 = b.dataset.v, id0 = cur.appId;
-        demander('Retirer l\'anomalie ' + numLib(cur) + ' du dossier ?', '', function(){ instantane(); if (m) m.st = v0; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = v0; changement({forcer: [id0]}); },
+        demander('Retirer l\'anomalie ' + numLib(cur) + ' du dossier ?', '', function(){ instantane(avecCopie(etatCourant(), cle)); if (m) m.st = v0; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = v0; changement({forcer: [id0]}); },
           {confirmer: true, danger: true, ok: 'Retirer', texte: (cur.photos ? (cur.photos > 1 ? 'Ses ' + cur.photos + ' photos, dans le dossier, seront supprimées avec elle. ' : 'Sa photo, dans le dossier, sera supprimée avec elle. ') : cur.gardeP ? '' : 'Elle a été complétée dans le dossier. ')
             /* m221 (D6) : figée (gardeP), elle est recréée comme une anomalie ordinaire, qui suit le dessin hors de ce que la copie a de retouché */
             + (cur.gardeP ? 'Sa saisie est gardée dans le croquis, tant qu\'il existe : retenue de nouveau, elle suivra le dessin, sauf ce qui a été changé à la main dans le dossier.'
               : 'Sa saisie est gardée dans le croquis : la retenir de nouveau la rend telle quelle, tant que le croquis existe.')});
         return;
       }
+      /* m227 (Q42 a) : la nature d'une anomalie « À arbitrer » choisie ici la retient aussi, du même pas d'annulation, même par la puce déjà
+         allumée (croquis de m220 à m226, ou remise « À arbitrer » ensuite) ; sauf une anomalie douteuse à l'état des lieux (fosse peut-être
+         traversée) : c'est son existence qui est en question, seule la nature est notée ; une anomalie « Écartée » le reste aussi */
+      var rg = (S.an.ref ? S.an.ref.anomalies : []).concat(S.an.anomalies).filter(function(x){ return x.cle === cle; })[0], retient = a === 'decNc' && !!cur && cur.st === 'arbitrer' && !(rg && rg.douteuse);
       /* décision (l'enregistrée, sinon celle par défaut) ou nature déjà choisies : rien ne change, pas de pas d'annulation ; m203 : une
          anomalie retirée dont la copie est à arbitrer (natArb) n'a aucune puce allumée : la puce touchée choisit sa nature ; m220 (Q25 a) :
          une nature en vigueur mais pas encore fixée (natFixe) est choisie par la puce touchée, qui la fixe (un pas d'annulation) ; m221 (D6) :
          une anomalie figée (gardeP) est retenue par défaut, même quand sa règle est « à arbitrer » */
-      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer && !cur.gardeP ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1') && cur.natFixe === true)) return;
-      instantane();
+      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer && !cur.gardeP ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !retient && !cur.natArb && !!cur.nc === (b.dataset.v === '1') && cur.natFixe === true)) return;
+      instantane(avecCopie(etatCourant(), cle));
       if (a === 'dec'){ if (m) m.st = b.dataset.v; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = b.dataset.v; }
-      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; cibleN.natFixe = true; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
-      changement(); return;
+      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; cibleN.natFixe = true; noterRetouche(cibleN, 'nc', cle); if (retient) cibleN.st = 'retenue'; if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
+      changement(); if (ev.detail && (a === 'dec' || retient)) S.gardeAnom = {t: Date.now(), x: ev.clientX, y: ev.clientY, cle: cle}; return;
     }
     if (a === 'anomSuppr'){
       var cleS = b.dataset.cle, curS = S.liste.filter(function(x){ return x.cle === cleS; })[0];
@@ -9840,12 +9878,12 @@ function editeur(racine, opts){
       var crD = Object.assign({}, rD.croquis || {}, {objId: null}), cA = crD.cleAvant;
       delete crD.confirmee; delete crD.place; delete crD.cleAvant;
       if (typeof cA === 'string' && !crD.cle && !S.liste.some(function(x){ return x.cle === cA; }) && !(ext() || []).some(function(x){ return x !== rD && x.croquis && x.croquis.cle === cA; })){ crD.cle = cA; delete crD.regle; }
-      majDossier({maj: [{id: rD.id, champs: {croquis: crD}}]}); barriere(); apresDossier(); libererRaccord(oD); return;
+      majDossier({maj: [{id: rD.id, champs: {croquis: crD}}]}); barriere(rD.id); apresDossier(); libererRaccord(oD); return;
     }
     if (a === 'recOuvrir' && opts.ouvrirAnomalie){ enregistrer(); opts.ouvrirAnomalie(b.dataset.id); return; }
     if (a === 'recSuppr'){
       var cs = S.liste.filter(function(x){ return x.appId === b.dataset.id; })[0]; if (!cs) return;
-      demander('Supprimer l\'anomalie ' + numLib(cs) + ' du dossier ?', '', function(){ majDossier({retirer: [cs.appId]}); barriere(); apresDossier(); libererRaccord(cs.objId); },
+      demander('Supprimer l\'anomalie ' + numLib(cs) + ' du dossier ?', '', function(){ majDossier({retirer: [cs.appId]}); barriere(cs.appId); apresDossier(); libererRaccord(cs.objId); },
         {confirmer: true, danger: true, ok: 'Supprimer', texte: 'Elle est effacée de la liste du dossier' + (cs.photos ? ' avec ' + (cs.photos > 1 ? 'ses ' + cs.photos + ' photos' : 'sa photo') : '') + '. Cette suppression ne s\'annule pas.'});
       return;
     }
@@ -10073,7 +10111,7 @@ function editeur(racine, opts){
     if (a === 'recTxt'){
       var champ = b.dataset.k === 'preco' ? 'preconisation' : 'observation', ch = {};
       if (champ === 'observation' && !String(v).trim()){ toast('L\'observation ne peut pas être vide'); majPanneauBientot(); return; }
-      ch[champ] = String(v); majDossier({maj: [{id: b.dataset.id, champs: ch}]}); barriere(); apresDossier(true); return;
+      ch[champ] = String(v); majDossier({maj: [{id: b.dataset.id, champs: ch}]}); barriere(b.dataset.id); apresDossier(true); return;
     }
     if (a === 'decTxt'){
       instantane(); var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cibleT = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {});

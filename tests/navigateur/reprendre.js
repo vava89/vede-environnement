@@ -21,6 +21,13 @@
 // Reprise de m220 : cas 15, anomalie saisie à la main au dossier, sans lien avec le croquis : la puce allumée de Contrôles n'écrit rien
 // (passée en EU, elle est non conforme), une autre puce écrit la nature sans la marque ; cas 16, nature fixée égale à celle du dessin noté,
 // mise « Écartée » : « Supprimer ce croquis » annonce la perte de sa saisie.
+// m227 (Q42 a du 22 déc. 2026), pages E et F, cas 17 à 25 : dans Contrôles ou la fiche de l'objet, « Non-conformité » ou « Réserve » touchée sur
+// une anomalie « À arbitrer » la retient aussi : elle entre au dossier. Cas 17 (test qui reproduit) : cunette réglée « à arbitrer », conclusion
+// du croquis et du constat, « Annuler » et « Rétablir » ; 18 : boîte manquante, tampon absent (fiche du regard) ; 19 : liste rapide, anomalie
+// remise « À arbitrer » (sa saisie revient) ; 20 : croquis de m220 à m226, nature choisie sans statut : rien ne change à l'ouverture ; 21 :
+// « Reprendre » n'y touche plus ; 22, témoins : fosse peut-être traversée, « Écartée », déjà retenue ; 23 : anomalie du seul projet ; 24 :
+// double toucher, le second n'agit pas sur l'anomalie amenée sous le doigt ; 25 (et 22, fosse) : « Annuler » et « Rétablir » après une action sur
+// une autre anomalie du dossier, ou après un changement du dessin. Cas 11 à 13 : la décision sans statut y est écrite telle quelle.
 // Plan fictif injecté ; données fictives seulement.
 'use strict';
 const C = require('./commun');
@@ -317,14 +324,14 @@ async function pageD(){
     await p.evaluate(async () => { const T = window.__VT, de = c => T.S.anoms.find(a => a.croquis && a.croquis.cle === c);
       for (const c of ['m-old', 'm-dif']){ const a = de(c); a.nc = false; a.natChoix = true; await T.DB.put('anomalies', a); }
       window.__vcEd.synchroniser(); });
-    /* Contrôles : « Réserve » sur R5, « Non-conformité » sur la cunette de R1 (puces déjà allumées) ; « Non-conformité » sur la boîte
-       manquante, hors du dossier, touchée deux fois */
+    /* Contrôles : « Réserve » sur R5, « Non-conformité » sur la cunette de R1 (puces déjà allumées). Boîte manquante, hors du dossier :
+       « Non-conformité » choisie sans statut, écrite telle quelle, comme en laissent les croquis de m220 à m226 (m227 : la puce la retient) */
     await p.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(p, 400);
     const SB = 'sansboite:K2:EU', SP = 'sansboite:KP:EP';
     const puce = (c, v) => '.vc-chip[data-a="decNc"][data-cle="' + c + '"][data-v="' + v + '"]', undo = () => p.evaluate(() => window.__vcEd.etat.undo.length);
     await p.click(puce('m-ctl', '0')); await C.pause(p, 600);
     await p.click(puce('cunette:R1', '1')); await C.pause(p, 600);
-    const u0 = await undo(); await p.click(puce(SB, '1')); await C.pause(p, 600); const u1 = await undo(); await p.click(puce(SB, '1')); await C.pause(p, 600); const u2 = await undo();
+    await p.evaluate(SB => { const ed = window.__vcEd, S = ed.etat; S.doc.decisions[SB] = {nc: true, natChoix: true, natFixe: true}; S.doc.rev = (S.doc.rev || 0) + 1; ed.synchroniser(); ed.enregistrer(); }, SB);
     const e0 = await etat(p), k0 = await marques(p);
     await C.fermerCroquis(p);
     /* croquis désactivé : « Réserve », déjà en vigueur, touchée dans l'anomalie de R7 (rien n'est écrit) ; croquis activé : sur celle de R6 */
@@ -333,10 +340,10 @@ async function pageD(){
     const K0 = 'cunette:R1:NC:choix:fixe, m-ctl:R:choix:fixe, m-dif:R:choix, m-dos:R, m-int:R, m-old:R:choix', K2 = K0.replace('m-dos:R,', 'm-dos:R:choix:fixe,');
     const dSB = JS(JSON.parse(e0.decisions)[SB] || 'aucune');
     R.ok(e0.dossier === 'cunette:R1:nc, m-ctl:reserve, m-dif:reserve, m-dos:reserve, m-int:reserve, m-old:reserve' && k0 === K0 && dSB === JS({nc: true, natChoix: true, natFixe: true})
-      && u1 === u0 + 1 && u2 === u1 && k1 === K0 && k2 === K2,
-      '11 nature choisie, égale à celle du barème : marquée (natFixe) dans Contrôles (R5, cunette de R1 ; boîte manquante hors du dossier : décision, '
-      + 'un seul pas d\'annulation pour deux touchers) et dans l\'anomalie du dossier (R6) ; croquis désactivé, rien d\'écrit (R7) ('
-      + JS({dossier: e0.dossier, k0, dSB, undo: [u0, u1, u2], k1, k2}) + ')');
+      && k1 === K0 && k2 === K2,
+      '11 nature choisie, égale à celle du barème : marquée (natFixe) dans Contrôles (R5, cunette de R1 ; boîte manquante : décision sans statut, '
+      + 'toujours hors du dossier) et dans l\'anomalie du dossier (R6) ; croquis désactivé, rien d\'écrit (R7) ('
+      + JS({dossier: e0.dossier, k0, dSB, k1, k2}) + ')');
 
     /* Réglages de la tablette : « obstrué ou encombré » EP en non-conformité, des autres réseaux à arbitrer ; cunette et boîte manquante en réserve */
     await reglerTablette(p, [['manu', 'reg|obstrué ou encombré:EP', 'nc'], ['manu', OE, 'arbitrer'], ['regles', 'cunette', 'reserve'], ['regles', 'sansboite', 'reserve']]);
@@ -413,10 +420,209 @@ async function pageD(){
   } finally { R.ok(!A.erreurs.length, 'D : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- E, F (m227 ; Q42 a) : dans Contrôles ou la fiche de l'objet, choisir la nature d'une anomalie « À arbitrer » la retient ---------- */
+const chip = (a, c, v) => '.vc .vc-chip[data-a="' + a + '"][data-cle="' + c + '"][data-v="' + v + '"]';
+const toucherPuce = async (p, a, c, v) => { await p.click(chip(a, c, v)); await C.pause(p, 650); };
+/* anomalie c : puces allumées | enregistrement du dossier (nature écrite, marques, localisation) | conclusion du croquis | pas à annuler /
+   à rétablir | copie gardée d'un retrait (localisation) | dialogue ouvert */
+const vu = (p, c) => p.evaluate(async c => {
+  const T = window.__VT, ed = window.__vcEd, S = ed.etat, v = T.S.visites[0]; await T.flushSaves();
+  const on = a => [...document.querySelectorAll('.vc .vc-chip[data-a="' + a + '"][data-cle="' + c + '"][aria-pressed="true"]')].map(b => b.textContent).join('+') || 'aucune';
+  const r = T.S.anoms.find(x => x.visiteId === v.id && x.croquis && x.croquis.cle === c), b = r ? (await T.DB.get('anomalies', r.id)) || {} : null, s = (S.doc.sauvegardes || {})[c];
+  return on('dec') + ', ' + on('decNc') + ' | ' + (b ? (b.arbitrer === true ? 'arb' : b.nc === true ? 'NC' : b.nc === false ? 'R' : '-') + (b.natChoix ? ':choix' : '') + (b.natFixe ? ':fixe' : '') + (b.localisation ? ' ' + b.localisation : '') : 'hors')
+    + ' | ' + window.VCroquis.conclusion(ed.liste(), S.an) + ' | ' + S.undo.length + '/' + S.redo.length + (s ? ' | copie ' + (s.localisation || '') : '') + (document.querySelector('.vc .vc-modal') ? ' | dialogue' : '');
+}, c);
+/* identifiant de l'enregistrement de l'anomalie c au dossier, '' sans enregistrement */
+const idRec = (p, c) => p.evaluate(c => (window.__VT.S.anoms.find(x => x.croquis && x.croquis.cle === c) || {}).id || '', c);
+const annuler = async p => { await p.evaluate(() => window.__vcEd.annuler()); await C.pause(p, 500); }, retablir = async p => { await p.evaluate(() => window.__vcEd.refaire()); await C.pause(p, 500); };
+const controles = async p => { await p.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(p, 300); };
+const ferme = async p => { await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400); await C.fermerCroquis(p); };
+/* conclusion proposée au constat, croquis fermé, constat repris du croquis */
+const conclusionConstat = p => p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; Object.assign(v, {statut: 'visitee', dateVisite: '2026-11-18', nom: 'Nom Fictif'}); delete v.constat;
+  T.constatDepuisCroquis(v, await T.vcResume(v), false); await T.DB.put('visites', v); await T.flushSaves(); return T.constatEval(v, T.S.anoms.filter(a => a.visiteId === v.id)).auto; });
+
+async function pageE(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p);
+    /* Réglages de la tablette : cunette et « obstrué ou encombré » (autres réseaux) à arbitrer ; le croquis neuf les prend */
+    await reglerTablette(p, [['regles', 'cunette', 'arbitrer'], ['manu', OE, 'arbitrer']]);
+    await aller(p, ''); await C.ouvrirCroquis(p, {fond: false});
+    /* plan fictif : WC → regards R1 à R6 → boîte EU → collecteur EU ; R1 sans cunette, rien d'autre à redire */
+    const nb = 6, noms = ['s'], obj = [Pv('s', 'wc', 0, 40)];
+    for (let i = 1; i <= nb; i++){ noms.push('R' + i); obj.push(Pv('R' + i, 'regard', 0, 40 - 4 * i, {cunette: i === 1 ? 'non' : 'oui'})); }
+    noms.push('B', 'j'); obj.push(Pv('B', 'boite', 0, 10, {res: 'EU'}), C.J('j', 0, 4));
+    const I = C.index(obj);
+    await C.injecter(p, {el: obj.concat(noms.slice(1).map((n, i) => C.L('L' + i, 'tr', [noms[i], n], I)), [C.L('K', 'col', [[-6, 4], 'j', [6, 4]], I)])});
+
+    /* 17 (T1) : « Réserve » touchée seule dans Contrôles */
+    const R1 = 'cunette:R1', AV = 'À arbitrer, Non-conformité | hors | arbitrer | 0/', AP = 'Retenue, Réserve | R:choix:fixe | reserves | 1/0';
+    await controles(p); const a0 = await vu(p, R1);
+    await toucherPuce(p, 'decNc', R1, '0'); const a1 = await vu(p, R1), t1 = await p.evaluate(() => [...document.querySelectorAll('.vc .vc-pcorps h4')].map(h => h.textContent).slice(0, 2).join(' ; '));
+    R.ok(a0 === AV + '0' && a1 === AP && /^Anomalies du dossier \(1\) ; À compléter/.test(t1),
+      '17 (T1) cunette réglée « à arbitrer », « Réserve » seule touchée dans Contrôles : « Retenue », au dossier en réserve (choisie et fixée), « Conformes avec réserves » (' + JS({a0, a1, t1}) + ')');
+    const h = [], ids = [await idRec(p, R1)]; for (let k = 0; k < 2; k++){ await annuler(p); h.push(await vu(p, R1)); await retablir(p); h.push(await vu(p, R1)); ids.push(await idRec(p, R1)); }
+    R.ok(a1 === AP && JS(h) === JS([AV + '1', AP, AV + '1', AP]) && !!ids[0] && ids.every(x => x === ids[0]),
+      '17 (T1) un seul pas : « Annuler » rend le statut et la nature d\'avant, hors du dossier, sans question ni copie ; « Rétablir » les refait, deux fois de suite, même enregistrement ('
+      + JS({h, memeId: ids.every(x => x === ids[0])}) + ')');
+    await ferme(p); const c1 = await conclusionConstat(p);
+    R.ok(c1 === 'reserves', '17 (T1) constat : conclusion proposée « Conformes avec réserves » (' + JS(c1) + ')');
+
+    /* 18 (T2) : boîte manquante (évier → second collecteur EU, sans boîte) et tampon absent (R2), à arbitrer d'origine : « Non-conformité », déjà
+       allumée. Autres défauts du plan pour la suite : R4 non accessible, R5 et R6 sans cunette */
+    await rouvrir(p);
+    await p.evaluate(plus => { const ed = window.__vcEd, S = ed.etat, de = id => S.doc.el.find(x => x.id === id); S.doc.el = S.doc.el.concat(plus);
+      de('R2').p.tampon = 'absent'; de('R4').p.acces = 'non'; de('R5').p.cunette = 'non'; de('R6').p.cunette = 'non'; S.doc.rev = (S.doc.rev || 0) + 1; ed.synchroniser(); },
+      (() => { const e = Pv('e', 'evier', 14, 16), j = C.J('j2', 14, 4), I2 = C.index([e, j]); return [e, j, C.L('Le', 'tr', ['e', 'j2'], I2), C.L('K2', 'col', [[8, 4], 'j2', [20, 4]], I2)]; })());
+    await C.pause(p, 400); await controles(p);
+    const SB = 'sansboite:K2:EU', ST = 'sanstampon:R2', b0 = [await vu(p, SB)], NCF = 'Retenue, Non-conformité | NC:choix:fixe | non_conformes | ';
+    await toucherPuce(p, 'decNc', SB, '1'); b0.push(await vu(p, SB)); await toucherPuce(p, 'decNc', SB, '1'); b0.push(await vu(p, SB));
+    await p.evaluate(() => window.__vcEd.selectionner('R2')); await C.pause(p, 400); b0.push(await vu(p, ST));
+    await toucherPuce(p, 'decNc', ST, '1'); b0.push(await vu(p, ST)); const f2 = await p.evaluate(() => document.querySelector('.vc .vc-panneau').dataset.id);
+    R.ok(JS(b0) === JS(['À arbitrer, Non-conformité | hors | non_conformes | 0/0', NCF + '1/0', NCF + '1/0', 'À arbitrer, Non-conformité | hors | non_conformes | 1/0', NCF + '2/0']) && f2 === 'R2',
+      '18 (T2) « Non-conformité », déjà allumée : boîte manquante (touchée deux fois : un seul pas), puis tampon absent dans la fiche du regard : retenus, non conformes au dossier (' + JS(b0) + ')');
+
+    /* 19 (T3) : liste rapide posée « à arbitrer » par la fiche de R3, « Réserve » */
+    await p.evaluate(() => window.__vcEd.selectionner('R3')); await C.pause(p, 350);
+    await p.click(PAN + ' button[data-a="anomAjout"]'); await C.pause(p, 250); await p.click(PAN + ' button[data-a="anomLib"]:has-text("obstrué ou encombré")'); await C.pause(p, 600);
+    const m1 = await p.evaluate(() => (window.__vcEd.doc().anomManu[0] || {}).id || ''), l0 = [await vu(p, m1)]; await toucherPuce(p, 'decNc', m1, '0'); l0.push(await vu(p, m1));
+    await annuler(p); await p.evaluate(() => window.__vcEd.selectionner('R3')); await C.pause(p, 300); l0.push(await vu(p, m1)); await retablir(p);
+    await p.evaluate(() => window.__vcEd.selectionner('R3')); await C.pause(p, 300); l0.push(await vu(p, m1));
+    const LA = 'À arbitrer, Non-conformité | hors | non_conformes | 3/', LR = 'Retenue, Réserve | R:fixe | non_conformes | 4/0';
+    R.ok(JS(l0) === JS([LA + '0', LR, LA + '1', LR]), '19 (T3) liste rapide posée « à arbitrer », « Réserve » dans la fiche : retenue et au dossier ; « Annuler », « Rétablir » (' + JS(l0) + ')');
+    /* R4 : en réserve et complétée au dossier, puis remise « À arbitrer » (confirmé) ; « Réserve », encore allumée ; puis l'autre nature */
+    const N4 = 'acces:R4', lu4 = () => idRec(p, N4);
+    await controles(p); await toucherPuce(p, 'decNc', N4, '0');
+    await p.evaluate(async c => { const T = window.__VT, a = T.S.anoms.find(x => x.croquis && x.croquis.cle === c); a.localisation = 'Jardin (fictif)'; await T.DB.put('anomalies', a); window.__vcEd.synchroniser(); }, N4);
+    const id4 = await lu4(); await controles(p); await p.click(chip('dec', N4, 'arbitrer')); await C.pause(p, 300); const d4 = await dialogue(p); if (d4) await repondre(p, '1');
+    const cours = x => x.replace(/ \| non_conformes \| [\d/]+/, ''), g = [cours(await vu(p, N4))];
+    await toucherPuce(p, 'decNc', N4, '0'); g.push(cours(await vu(p, N4))); const id5 = await lu4(); await annuler(p); await controles(p); g.push(cours(await vu(p, N4)));
+    await toucherPuce(p, 'decNc', N4, '1'); g.push(cours(await vu(p, N4))); const id6 = await lu4(); await annuler(p); await controles(p); g.push(cours(await vu(p, N4))); await retablir(p); await controles(p); g.push(cours(await vu(p, N4)));
+    for (const pas of [annuler, retablir]){ await pas(p); await pas(p); await controles(p); g.push(cours(await vu(p, N4))); }
+    const A4 = 'À arbitrer, Réserve | hors | copie Jardin (fictif)', N4R = 'Retenue, Réserve | R:choix:fixe Jardin (fictif)', N4F = 'Retenue, Non-conformité | NC:choix:fixe Jardin (fictif)';
+    R.ok(!!d4 && /complétée dans le dossier/.test(d4.texte) && JS(g) === JS([A4, N4R, A4, N4F, A4, N4F, N4R, N4F]) && !!id4 && id5 === id4 && id6 === id4,
+      '19 (T3) retenue puis remise « À arbitrer » : la nature encore allumée, touchée, la retient (D3) ; de même l\'autre ; saisie du dossier rendue, même identifiant ; « Annuler » la remet « À arbitrer », copie gardée ; '
+      + 'le retrait confirmé annulé, puis rétabli avec elle : nature choisie ('
+      + JS({dialogue: !!d4, g, ids: [id4, id5, id6].map(x => x === id4)}) + ')');
+
+    /* 20 (T5) : croquis de m220 à m226 : nature choisie sans statut, écrite telle quelle */
+    const R5 = 'cunette:R5'; await p.evaluate(c => { window.__vcEd.doc().decisions[c] = {nc: false, natChoix: true, natFixe: true}; }, R5); await ferme(p); await rouvrir(p); await controles(p);
+    const k0 = [await vu(p, R5)]; await toucherPuce(p, 'decNc', R5, '0'); k0.push(await vu(p, R5));
+    R.ok(JS(k0) === JS(['À arbitrer, Réserve | hors | non_conformes | 0/0', 'Retenue, Réserve | R:choix:fixe | non_conformes | 1/0']),
+      '20 (T5) croquis de m220 à m226, « Réserve » choisie sans statut : toujours « À arbitrer » et hors du dossier à l\'ouverture ; la puce allumée, touchée, la retient (' + JS(k0) + ')');
+
+    /* 21 (T7) : Réglages revenus à l'origine, « Reprendre » : seule R6, jamais décidée, entre au dossier */
+    await ferme(p); await reglerTablette(p, [['regles', 'cunette', 'nc'], ['manu', OE, 'nc']]); await rouvrir(p);
+    const r0 = await bouton(p), o6 = await p.evaluate(() => (window.__vcEd.liste().find(a => a.cle === 'cunette:R6') || {}).obs), k1 = await marques(p);
+    await p.click(BTN); await C.pause(p, 300); const d7 = await dialogue(p); await repondre(p, '1'); const e7 = await etat(p), k2 = await marques(p);
+    const K7 = [N4 + ':NC:choix:fixe', R1 + ':R:choix:fixe', R5 + ':R:choix:fixe', m1 + ':R:fixe', SB + ':NC:choix:fixe', ST + ':NC:choix:fixe'];
+    R.ok(r0 === 'actif' && !!d7 && JS(d7.lignes) === JS(['Entre au dossier : ' + o6 + ' (non-conformité)']) && k1 === K7.slice().sort().join(', ') && k2 === K7.concat('cunette:R6:-').sort().join(', '),
+      '21 (T7) Réglages à l\'origine puis « Reprendre » : les anomalies ainsi retenues le restent, avec la nature choisie ; seule la cunette de R6, jamais décidée, entre au dossier ('
+      + JS({r0, lignes: d7 && d7.lignes, k1, k2, dossier: e7.dossier}) + ')');
+  } finally { R.ok(!A.erreurs.length, 'E : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+async function pageF(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
+    /* plan fictif neuf (dossier vidé de ses anomalies), croquis au barème « cunette à arbitrer » ; croquis rouvert s'il a été quitté */
+    const neuf = async (el, quoi) => {
+      if (!(await p.$('#modal-root .vc'))) await rouvrir(p);
+      await p.evaluate(async () => { const T = window.__VT, S = window.__vcEd.etat; for (const a of T.S.anoms.splice(0)) await T.DB.del('anomalies', a.id); S.doc.bareme = {v: 1, regles: {cunette: 'arbitrer'}, manu: {}}; S.doc.sauvegardes = {}; });
+      await C.injecter(p, {el, mode: 'edl'}); await C.pause(p, 150); if (quoi) await p.evaluate(id => window.__vcEd.selectionner(id), quoi); else await controles(p); await C.pause(p, 150);
+    };
+    /* suite d'objets reliés, du premier au collecteur EU (K, à y = y0) */
+    const chaine = (objs, y0, plus) => { const o = objs.concat([C.J('j', 0, y0)]), I = C.index(o); return o.concat(objs.map((x, i) => C.L('L' + i, 'tr', [x.id, o[i + 1].id], I)), [C.L('K', 'col', [[-6, y0], 'j', [6, y0]], I)], plus ? plus(I) : []); };
+    const w = y => Pv('s', 'wc', 0, y), bEU = y => Pv('B', 'boite', 0, y, {res: 'EU'});
+
+    /* 22 (T4), témoins. Fosse peut-être traversée (une arrivée laissée libre) : c'est son existence qui est en question ; de même sur le plan
+       d'avant-projet, où l'arrivée est supprimée (le doute reste celui de l'état des lieux) */
+    const F = [w(20), Pv('R1', 'regard', 0, 16), Pv('F', 'fosse', 0, 13), Pv('R3', 'regard', 0, 10)], IF = C.index(F), tr = (id, v, q) => C.L(id, 'tr', v, IF, Object.assign({res: 'EU'}, q || {}));
+    const fosse = F.concat([tr('L1', ['s', 'R1']), tr('A', ['R1', 'F']), tr('BB', ['F', 'R3']), tr('S', ['R3', [0, 6]]), tr('Arr', [[-5, 16], 'R1'], {st: 'supprimer'})]), FO = 'fosse:F';
+    await neuf(fosse); const f0 = [await vu(p, FO)]; await toucherPuce(p, 'decNc', FO, '0'); f0.push(await vu(p, FO));
+    await neuf(fosse); await p.click(PAN + ' [data-a="mode"][data-v="avp"]'); await C.pause(p, 300);
+    const dt = await p.evaluate(c => { const S = window.__vcEd.etat, de = L => (L.find(a => a.cle === c) || {}).douteuse === true; return [!!S.an.ref && de(S.an.ref.anomalies), de(S.an.anomalies)].join(' '); }, FO);
+    await toucherPuce(p, 'decNc', FO, '0'); f0.push((await vu(p, FO)).split(' | ').slice(0, 2).join(' | '));
+    R.ok(JS(f0) === JS(['À arbitrer, Non-conformité | hors | fosse | 0/0', 'À arbitrer, Réserve | hors | fosse | 1/0', 'À arbitrer, Réserve | hors']) && dt === 'true false',
+      '22 (T4) fosse peut-être traversée : « Réserve » note la nature, elle reste « À arbitrer », hors du dossier, conclusion inchangée ; de même après l\'avant-projet (' + JS({f0, dt}) + ')');
+    /* reprise : arrivée supprimée, l'anomalie n'est plus douteuse et entre au dossier ; les deux « Annuler » rendent aussi la nature d'avant la puce */
+    await neuf(fosse); await toucherPuce(p, 'decNc', FO, '0'); await p.evaluate(() => window.__vcEd.selectionner('Arr')); await C.pause(p, 250); await p.click(PAN + ' [data-a="supprimer"]'); await C.pause(p, 500);
+    await controles(p); const f1 = [await vu(p, FO)]; await annuler(p); await annuler(p); await controles(p); f1.push(await vu(p, FO)); await toucherPuce(p, 'decNc', FO, '0'); f1.push(await vu(p, FO));
+    R.ok(JS(f1) === JS(['Retenue, Réserve | R:choix:fixe | reserves | 2/0', 'À arbitrer, Non-conformité | hors | fosse | 0/2', 'À arbitrer, Réserve | hors | fosse | 1/0']),
+      '22 (T4) fosse : « Réserve », puis arrivée supprimée (au dossier, en réserve), puis deux « Annuler » : « Non-conformité » de nouveau allumée ; « Réserve » touchée agit (' + JS(f1) + ')');
+    const N1 = 'acces:R1', acc = chaine([w(20), Pv('R1', 'regard', 0, 14, {acces: 'non'}), bEU(8)], 4);
+    await neuf(acc); await toucherPuce(p, 'dec', N1, 'ecartee'); await toucherPuce(p, 'decNc', N1, '1'); const e0 = [await vu(p, N1)];
+    await toucherPuce(p, 'dec', N1, 'retenue'); e0.push(await vu(p, N1)); await toucherPuce(p, 'decNc', N1, '1'); e0.push(await vu(p, N1));
+    R.ok(JS(e0) === JS(['Écartée, Non-conformité | hors | conformes | 2/0 | copie ', 'Retenue, Non-conformité | NC:choix:fixe | non_conformes | 3/0', 'Retenue, Non-conformité | NC:choix:fixe | non_conformes | 3/0']),
+      '22 (T4) « Écartée » : « Non-conformité » note la nature, elle reste écartée, hors du dossier ; déjà retenue, puce allumée et fixée : aucun pas d\'annulation (' + JS(e0) + ')');
+
+    /* 23 (T6) : « Après l'avant-projet », anomalie du seul projet (évier en projet → second collecteur EU, sans boîte) */
+    const prj = chaine([w(20), Pv('R1', 'regard', 0, 14), bEU(8)], 4, () => { const e = Pv('e', 'evier', 14, 16, {st: 'projet'}), j = Object.assign(C.J('j2', 14, 4), {}), I = C.index([e, j]); j.p.st = 'projet';
+      return [e, j, C.L('Le', 'tr', ['e', 'j2'], I, {st: 'projet'}), C.L('K2', 'col', [[8, 4], 'j2', [20, 4]], I)]; }), SP = 'sansboite:K2:EU';
+    await neuf(prj); await p.click(PAN + ' [data-a="mode"][data-v="avp"]'); await C.pause(p, 300); const g0 = [await vu(p, SP)];
+    await toucherPuce(p, 'decNc', SP, '0'); g0.push(await vu(p, SP)); const t6 = await p.evaluate(c => [...document.querySelectorAll('.vc .vc-pcorps h4')].map(h => h.textContent).slice(0, 2).join(' ; ') + ' ; ' + !!(window.__vcEd.liste().find(a => a.cle === c) || {}).projet, SP);
+    await annuler(p); await controles(p); g0.push(await vu(p, SP));
+    R.ok(JS(g0.map(x => x.split(' | ').filter((y, i) => i !== 2).join(' | '))) === JS(['À arbitrer, Non-conformité | hors | 0/0', 'Retenue, Réserve | hors | 1/0', 'À arbitrer, Non-conformité | hors | 0/1'])
+      && t6 === 'Anomalies du dossier (0) ; Contrôle du projet (1) ; true',
+      '23 (T6) anomalie du seul projet « À arbitrer », « Réserve » : retenue, dans « Contrôle du projet », sans enregistrement au dossier (' + JS({g0, t6}) + ')');
+
+    /* 24 (T8 ; D6) : double toucher. Trois regards sans cunette, à arbitrer (n0 : avant eux, des regards non accessibles, déjà retenus). Les deux
+       touchers partent d'affilée, au même point de l'écran ; suite : autre geste fait après le premier, à la place du second. Rend les
+       anomalies changées, le message et « quitté » si le croquis s'est fermé */
+    const trois = n0 => { const o = [w(40)]; let y = 36; for (let i = 1; i <= n0; i++, y -= 4) o.push(Pv('A' + i, 'regard', 0, y, {acces: 'non'})); for (let i = 1; i <= 3; i++, y -= 4) o.push(Pv('R' + i, 'regard', 0, y, {cunette: 'non'})); return chaine(o.concat([bEU(y)]), y - 4); };
+    const unSeul = chaine([w(20), Pv('R1', 'regard', 0, 14, {cunette: 'non', tampon: 'absent'}), bEU(8)], 4);
+    const doublet = async (el, quoi, [a, c, v], type, suite) => {
+      await neuf(el, quoi);
+      const lire = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return window.__vcEd.liste().map(a => { const r = T.S.anoms.find(x => x.id === a.appId); return a.cle + ' ' + a.st + ' ' + (a.nc ? 'NC' : 'R') + (r && r.natFixe ? ' fixe' : ''); }); });
+      const e = await p.$(chip(a, c, v)); await e.scrollIntoViewIfNeeded(); await C.pause(p, 120); const b = await e.boundingBox(), x = Math.round(b.x + b.width / 2), y = Math.round(b.y + b.height / 2), av = await lire();
+      await p.evaluate(() => { document.querySelector('.vc .vc-toast').textContent = ''; });
+      const s = await p.context().newCDPSession(p), coup = n => type === 'mouse'
+        ? [s.send('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n}), s.send('Input.dispatchMouseEvent', {type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n})]
+        : [s.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y, id: 1}]}), s.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []})];
+      if (suite){ await Promise.all(coup(1)); await suite(x, y, () => Promise.all(coup(1))); } else await Promise.all(coup(1).concat(coup(2)));
+      await C.pause(p, 700); await s.detach();
+      const parti = !(await p.$('#modal-root .vc')), ap = await lire(), mot = parti ? '' : await p.evaluate(() => document.querySelector('.vc .vc-toast').textContent);
+      return ap.filter(z => av.indexOf(z) < 0).join(', ') + (/vient de se placer sous le doigt/.test(mot) ? ' ; message' : '') + (parti ? ' ; quitté' : '');
+    };
+    const seule = 'cunette:R3 retenue ', M = ' ; message', u = [
+      await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch'), await doublet(trois(0), '', ['dec', 'cunette:R3', 'retenue'], 'touch'),
+      await doublet(trois(0), '', ['decNc', 'cunette:R3', '1'], 'mouse'), await doublet(unSeul, 'R1', ['decNc', 'cunette:R1', '1'], 'touch')];
+    R.ok(JS(u) === JS([seule + 'R fixe' + M, seule + 'NC' + M, seule + 'NC fixe' + M, 'cunette:R1 retenue NC fixe' + M]),
+      '24 (T8) double toucher sur « Réserve », sur « Retenue », double clic sur « Non-conformité » dans Contrôles, double toucher dans la fiche : une seule anomalie change, message (' + JS(u) + ')');
+    const z = [await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', async (x, y, encore) => { await C.pause(p, 750); await encore(); }),
+      await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', async (x, y) => { await p.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y).closest('button'); if (b) b.focus(); }, [x, y]); await p.keyboard.press('Enter'); }),
+      await doublet(trois(1), '', ['dec', 'cunette:R1', 'retenue'], 'touch')];
+    R.ok(z[0].split(', ').length === 2 && z[1].split(', ').length === 2 && z[2] === 'cunette:R1 retenue NC fixe' && !/message|quitté/.test(z.join()),
+      '24 (T8) 750 ms plus tard, le toucher agit ; le clavier n\'est jamais filtré ; une puce de la même anomalie venue sous le doigt agit (' + JS(z) + ')');
+    const o1 = [await doublet(trois(0), '', ['dec', 'cunette:R1', 'retenue'], 'touch'), await doublet(trois(1), '', ['decNc', 'cunette:R1', '1'], 'touch')];
+    R.ok(JS(o1) === JS(['cunette:R1 retenue NC' + M, 'cunette:R1 retenue NC fixe' + M]),
+      '24 (T8) « Ouvrir dans le dossier » venu sous le doigt au second toucher : le croquis n\'est pas quitté (' + JS(o1) + ')');
+
+    /* 25 (D5 ; reprise) : entre la puce et « Annuler », ou entre « Annuler » et « Rétablir », l'observation d'une autre anomalie du dossier (R2, non
+       accessible) est retouchée dans Contrôles : la cunette de R1 est rendue comme sans elle. Témoin : retouchée elle-même, elle garde sa saisie */
+    const deux = chaine([w(28), Pv('R1', 'regard', 0, 22, {cunette: 'non'}), Pv('R2', 'regard', 0, 16, {acces: 'non'}), bEU(8)], 4), X1 = 'cunette:R1', X2 = 'acces:R2';
+    const HAIE = 'Regard non accessible (fictif, haie)', VUE = 'Regard sans cunette (fictif, vu sur place)', APX = 'Retenue, Réserve | R:choix:fixe | non_conformes | ';
+    const retoucher = async (c, v) => { await controles(p); const z = await p.$(PAN + ' textarea[data-a="recTxt"][data-k="obs"][data-id="' + await idRec(p, c) + '"]'); if (z){ await z.fill(v); await z.evaluate(x => x.blur()); await C.pause(p, 400); } };
+    const obsRec = c => p.evaluate(c => (window.__VT.S.anoms.find(x => x.croquis && x.croquis.cle === c) || {}).observation || '', c), lire = async () => { await controles(p); return [await vu(p, X1), await obsRec(X2)]; };
+    await neuf(deux); await toucherPuce(p, 'decNc', X1, '0'); await retoucher(X2, HAIE); await annuler(p); await annuler(p); const j1 = await lire();
+    R.ok(JS(j1) === JS(['À arbitrer, Non-conformité | hors | non_conformes | 0/1', HAIE]),
+      '25 (D5) « Réserve », puis une autre anomalie retouchée au dossier, puis « Annuler » : statut et nature d\'avant rendus, sans copie (' + JS(j1) + ')');
+    await neuf(deux); await toucherPuce(p, 'decNc', X1, '0'); const n1 = await idRec(p, X1); await annuler(p); await retoucher(X2, HAIE); await retablir(p); const j2 = await lire(), n2 = await idRec(p, X1);
+    R.ok(JS(j2) === JS([APX + '2/0', HAIE]) && !!n1 && n2 === n1, '25 (D5) « Réserve », « Annuler », une autre anomalie retouchée au dossier, « Rétablir » : même enregistrement (' + JS({j2, memeId: n2 === n1}) + ')');
+    await neuf(deux); await toucherPuce(p, 'decNc', X1, '0'); await retoucher(X1, VUE); await annuler(p); await annuler(p); const j3 = [(await lire())[0]];
+    await toucherPuce(p, 'dec', X1, 'retenue'); j3.push(await vu(p, X1), await obsRec(X1));
+    R.ok(JS(j3) === JS(['À arbitrer, Réserve | hors | non_conformes | 0/1 | copie ', APX + '1/0', VUE]),
+      '25 (D5), témoin : l\'anomalie elle-même retouchée au dossier, puis « Annuler » : hors du dossier, sa saisie est gardée et revient avec elle (' + JS(j3) + ')');
+  } finally { R.ok(!A.erreurs.length, 'F : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try { await pageA(); } catch (e){ R.ok(false, 'pageA : exception : ' + (e && e.message || e)); }
   try { await pageB(); } catch (e){ R.ok(false, 'pageB : exception : ' + (e && e.message || e)); }
   try { await pageC(); } catch (e){ R.ok(false, 'pageC : exception : ' + (e && e.message || e)); }
   try { await pageD(); } catch (e){ R.ok(false, 'pageD : exception : ' + (e && e.message || e)); }
+  try { await pageE(); } catch (e){ R.ok(false, 'pageE : exception : ' + (e && e.message || e)); }
+  try { await pageF(); } catch (e){ R.ok(false, 'pageF : exception : ' + (e && e.message || e)); }
   R.fin();
 })();
