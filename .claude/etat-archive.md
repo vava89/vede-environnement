@@ -174,3 +174,6 @@
 - Q47 (d22-q5, « Choisir la nature retient l'anomalie : la même règle partout ») : a, « Oui : la même règle pour toutes » (2026-12-22 16:25 UTC) : déjà appliqué
 - Q48 (d22-q6, « Double toucher dans Contrôles : le second ignoré ») : a, « Oui : ignorer ce second toucher » (2026-12-22 16:25 UTC) : déjà appliqué
 - Message du 22 déc. (16:26 UTC [p]) : « Utilise temporairement plus d'agents pour aller plus vite, j'ai une réinitialisation offerte cette semaine. »
+
+## Fusions v1.7.1 à v1.7.6 (ligne retirée de l'état des travaux le 22 déc. 2026)
+- v1.7.1 (PR #13, 16 nov. : m116 à m136, 21) ; v1.7.2 (PR #14, 23 nov. : m137 à m156, 20) ; v1.7.3 (PR #15, 28 nov. : m158 à m168, 11) ; v1.7.4 (PR #16, 29 nov. : m169 à m177, 9 ; relue : aucun défaut né d'elle) ; v1.7.5 (PR #17, 6 déc. : m178 à m189, 12) ; v1.7.6 (PR #18, 12 déc. : m190 à m200, 11 ; relue : deux mineurs, corrigés par m200).

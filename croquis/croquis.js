@@ -2449,8 +2449,8 @@ function analyser(doc, mode){
        plus courts chemins de son bout aval jusqu'au drain (avalDrain) : dans le doute, vert ; pas une source EU (en boucle, la branche
        plus longue ne porte pas ses eaux). La boucle des pièces n'en garde que celles des tuyaux sans réseau qui, avant le drain (sans
        ses liens, m166), ne mènent qu'à des drains d'infiltration (an.eauxPieces) : elles en prennent la couleur (resMorceau) ; une pièce
-       MIX (réseau EU ou unitaire au-delà du drain) aussi si elle ne porte que des EU (m218, Q27 a) ou que des EP (m224, Q30 a ; sauf si
-       des EU peuvent y passer sans être au compte : « doute », plus bas), sinon elle reste MIX */
+       MIX (réseau EU ou unitaire au-delà du drain) aussi si elle ne porte que des EU (m218, Q27 a) ou que des EP (m224, Q30 a), sauf si
+       des eaux de l'autre nature peuvent y passer sans être au compte (« doute », plus bas), sinon elle reste MIX */
     var nat = !ld && T[objs[id].t].nat === 'EU' ? 'EU' : 'EP', gx = null, vusP = {}, versD = false;
     (rx || r).term.forEach(function(t){
       if (t.via !== 'drain') return;
@@ -2587,7 +2587,7 @@ function analyser(doc, mode){
        d'infiltration : ses eaux (eauxP). m166 (relecture d'ensemble de la v1.7.3, CL1) : ce que le drain atteint au-delà de lui (trop-plein
        parti d'un autre de ses sommets, ouvrage posé sur lui) ne change pas la couleur, comme pour la source (m129) ; ce qui part du sommet
        où arrive le tuyau est avant le drain (bifurcation). Un réseau EU ou unitaire au-delà laisse la pièce MIX (resPiece) ; resMorceau
-       la dessine rouge si elle ne porte que des EU (m218, Q27 a), verte si elle ne porte que des EP (m224, Q30 a ; sauf « doute », plus bas).
+       la dessine rouge si elle ne porte que des EU (m218, Q27 a), verte si elle ne porte que des EP (m224, Q30 a), sauf « doute » (plus bas).
        Le parcours sans les liens n'est refait que si r mêle un drain d'infiltration et un autre exutoire ; sinon la réponse est la même :
        ce qu'il atteint, r l'atteint aussi, et il atteint un drain dès que r en atteint un (le premier lien d'un chemin de r part d'un
        sommet atteint sans lien, d'où il gagne le drain de ce sommet) */
@@ -2621,30 +2621,31 @@ function analyser(doc, mode){
     if (Object.prototype.hasOwnProperty.call(sensTp, p.id)){ if (sensTp[p.id] && !(da === 0 && db === 0) && !(sensVu[p.id] & (sensTp[p.id] > 0 ? 2 : 1))) sensPiece[p.id] = sensTp[p.id]; return; }
     if (da != null && db != null && da !== db) sensPiece[p.id] = da > db ? 1 : -1;
   });
-  /* m224 (Q30 a) : « aucune EU » au compte d'une pièce MIX (eauxP) ne prouve pas qu'il n'en passe aucune : il ne voit que les appareils
-     dessinés, et les EU sur leurs seuls plus courts chemins (m165). Une telle pièce où des eaux usées peuvent passer porte la marque
-     « doute » (non énumérable, comme cheminTp : le reste de l'analyse ne change pas) et resMorceau la laisse MIX. suivreEU mène au drain
-     l'eau de chaque appareil EU et celle du bout aval de chaque tuyau au réseau EU ou unitaire indiqué, comme celle d'une source EP : les
-     plus courts chemins (un puisard traversé, même si le tuyau y arrive droit), chaque tuyau orienté pris dans son sens, puis son bout
-     aval. Sens suivis (sensEau) : le sens indiqué, sinon celui que l'eau des sources y prend (sensVu) si la flèche du plan ne le contredit
-     pas, sinon les deux */
-  var ep0 = Object.keys(eauxPieces).filter(function(k){ return resPiece[k].res === 'MIX' && !eauxPieces[k].EU; });
-  if (ep0.length){
-    var prisEU = {}, vusEU = {};
-    var sensEau = function(p){ var v = sensVu[p.id], f = sensPiece[p.id]; return p.sens || (v === 1 && f !== -1 ? 1 : v === 2 && f !== 1 ? -1 : 0); };
-    var suivreEU = function(n){
-      if (vusEU[n]) return; vusEU[n] = true;
+  /* m224 (Q30 a), m233 : « aucune EU », ou « aucune EP », au compte d'une pièce MIX (eauxP) ne prouve pas qu'il n'en passe aucune : il ne
+     voit que les sources dessinées (pas l'eau d'un tuyau au réseau indiqué, sans appareil à son départ), et les EU sur leurs seuls plus
+     courts chemins (m165). Une telle pièce où l'eau de cette nature (nat) peut passer porte la marque « doute » (non énumérable, comme
+     cheminTp : le reste de l'analyse ne change pas) et resMorceau la laisse MIX. suivre mène au drain l'eau de chaque source nat et celle du
+     bout aval de chaque tuyau au réseau nat ou unitaire indiqué (pour les EP, de chaque drain de collecte aussi), comme eauxP celle d'une
+     source EP : les plus courts chemins (un puisard traversé, même si le tuyau y arrive droit), chaque tuyau orienté pris dans son sens,
+     puis son bout aval. Sens suivis (sensEau) : le sens indiqué, sinon celui que l'eau des sources y prend (sensVu) si la flèche du plan ne
+     le contredit pas, sinon les deux. Une pièce EP (le drain n'atteint rien, ou qu'un réseau EP) ne porte pas la marque : règle de m165 */
+  var sensEau = function(p){ var v = sensVu[p.id], f = sensPiece[p.id]; return p.sens || (v === 1 && f !== -1 ? 1 : v === 2 && f !== 1 ? -1 : 0); };
+  ['EU', 'EP'].forEach(function(nat){
+    var ks = Object.keys(eauxPieces).filter(function(k){ return resPiece[k].res === 'MIX' && !eauxPieces[k][nat]; }), pris = {}, vusN = {};
+    if (!ks.length) return;
+    var suivre = function(n){
+      if (vusN[n]) return; vusN[n] = true;
       var tn = terminal(n), q = parcours([n], {traverserInf: true, traverserDepart: !!tn && /^(INF|SOL)$/.test(tn.res), sens: sensEau});
-      q.term.forEach(function(t){ if (t.via === 'drain') remonter(q.predsP, t.noeud, prisEU); });
-      Object.keys(q.pieces).forEach(function(k){ var p = q.pieces[k]; if (p.sens){ prisEU[k] = true; suivreEU(p.sens === 1 ? p.b : p.a); } });
+      q.term.forEach(function(t){ if (t.via === 'drain') remonter(q.predsP, t.noeud, pris); });
+      Object.keys(q.pieces).forEach(function(k){ var p = q.pieces[k]; if (p.sens){ pris[k] = true; suivre(p.sens === 1 ? p.b : p.a); } });
     };
-    srcs.forEach(function(id){ if (objs[id] && T[objs[id].t].nat === 'EU') suivreEU(id); });
+    srcs.forEach(function(id){ if (objs[id] && T[objs[id].t].nat === nat) suivre(id); });
     pieces.forEach(function(p){
-      if (drainDe(p.l) || !/^(EU|UN)$/.test(p.l.p.res || '')) return;
-      var sg = sensEau(p); if (sg !== -1) suivreEU(p.b); if (sg !== 1) suivreEU(p.a);
+      if (drainDe(p.l) ? nat === 'EU' : p.l.p.res !== nat && p.l.p.res !== 'UN') return;
+      var sg = sensEau(p); if (sg !== -1) suivre(p.b); if (sg !== 1) suivre(p.a);
     });
-    ep0.forEach(function(k){ if (prisEU[k]) Object.defineProperty(eauxPieces[k], 'doute', {value: true}); });
-  }
+    ks.forEach(function(k){ if (pris[k]) Object.defineProperty(eauxPieces[k], 'doute', {value: true}); });
+  });
   /* Réseau des regards et des objets traversés */
   var resPt = {};
   Object.keys(objs).forEach(function(id){
@@ -3679,13 +3680,14 @@ function methLib(m){ return (m || []).map(function(k){ for (var i = 0; i < METH.
    atteint au-delà de lui ne compte pas) : elle prend la couleur des eaux qu'elle porte, comme le drain : EU si elle ne porte que des EU,
    sinon EP ; une pièce MIX (réseau EU ou unitaire au-delà du drain) est de même EU si elle ne porte que des EU (m218, Q27 a du 20 déc.
    2026 : « rouge comme les autres tuyaux de WC »), EP si elle ne porte que des EP (m224, Q30 a du 21 déc. 2026 : « vert comme les autres
-   tuyaux de descente ») ; si elle porte les deux, ou si des eaux usées peuvent y passer sans être au compte (doute, posé par analyser),
-   elle reste MIX. Changent sa couleur et ce qui lit resLigne (étiquette, tête de la fiche, message de fin de tracé, réseau proposé à une
-   anomalie ajoutée à la main) ; rejets, anomalies calculées, constat et regards, non */
+   tuyaux de descente ») ; si elle porte les deux, ou si des eaux de l'autre nature peuvent y passer sans être au compte (doute, posé par
+   analyser ; m224 pour une pièce sans EU, m233 pour une pièce sans EP), elle reste MIX. Changent sa couleur et ce qui lit resLigne
+   (étiquette, tête de la fiche, message de fin de tracé, réseau proposé à une anomalie ajoutée à la main) ; rejets, anomalies calculées,
+   constat et regards, non */
 function resMorceau(p, an){
   var rp = an.resPiece[p.id], ep = an.eauxPieces, q = ep && typeof ep === 'object' && Object.prototype.hasOwnProperty.call(ep, p.id) ? ep[p.id] : null;
-  if (rp.deduit !== true || (rp.res !== 'EP' && rp.res !== 'MIX') || !q || typeof q !== 'object') return rp.res;
-  return typeof q.EU === 'number' && q.EU > 0 && q.EP === 0 ? 'EU' : typeof q.EP === 'number' && q.EP > 0 && q.EU === 0 && !q.doute ? 'EP' : rp.res;
+  if (rp.deduit !== true || (rp.res !== 'EP' && rp.res !== 'MIX') || !q || typeof q !== 'object' || q.doute) return rp.res;
+  return typeof q.EU === 'number' && q.EU > 0 && q.EP === 0 ? 'EU' : typeof q.EP === 'number' && q.EP > 0 && q.EU === 0 ? 'EP' : rp.res;
 }
 /* m188 (souhait 6 de la v1.7.0 ; .claude/conception-coupe.md) : place d'un tracé dans une chaîne de coupe de l'analyse an (an.partDe,
    m187 S14 : {ref, j0, j1, rev}), sinon null */
@@ -4724,13 +4726,13 @@ function derniersMorceaux(traces, an, tab){
    (le tracé virtuel, pour une partie d'une chaîne) ; un tracé sans morceau : toute la partie (pc), sinon toutes les dents */
 function plageDents(m, pc){ return m.mc ? {i0: m.mc.a, i1: m.mc.b} : pc ? {i0: pc.j0, i1: pc.j1} : m.p; }
 /* m188 (S33) : pièces d'un tracé lues par la légende pour m165 : celles de ses morceaux (morceauxDe), réunies sur toute la chaîne pour une
-   partie d'une chaîne de coupe [p] (la légende reste celle d'avant la coupe), dans l'ordre de l'analyse. tab : piecesParTrace(an), bâtie
-   une fois par légende (sans coût quadratique) */
-function piecesLegende(e, an, tab){
+   partie d'une chaîne de coupe [p] (la légende reste celle d'avant la coupe), sauf une partie « Projet », dessinée en bleu (m233), dans
+   l'ordre de l'analyse. idx : indexDoc du croquis ; tab : piecesParTrace(an) ; bâtis une fois par légende (sans coût quadratique) */
+function piecesLegende(e, an, tab, idx){
   var pc = placeChaine(e, an), vu = {};
   tab = tab || piecesParTrace(an);
   if (!pc || !an.chaines || !an.chaines[pc.ref]) return (tab[e.id] || []).slice();
-  an.chaines[pc.ref].parts.forEach(function(id){ morceauxDe({id: id}, an, tab).forEach(function(mc){ vu[mc.q.id] = true; }); });
+  an.chaines[pc.ref].parts.forEach(function(id){ if (idx[id].p.st !== 'projet') morceauxDe({id: id}, an, tab).forEach(function(mc){ vu[mc.q.id] = true; }); });
   return (tab[pc.ref] || []).filter(function(p){ return vu[p.id] === true; });
 }
 function dessinerCroquis(ctx, doc, an, vue, dpr, o){
@@ -11914,7 +11916,7 @@ function pdfPlan(doc, fond, o){
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
   /* bulles du plan (positions propres de l'avant-projet, m169) ; nBul (m186) : les bulles dont le cercle touche le cadre du dessin, pour
-     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet. m198 : placesB, la place de chaque bulle (placeB), avant
+     la ligne de bulle de la légende (dans les deux modes depuis m233). m198 : placesB, la place de chaque bulle (placeB), avant
      la boucle ; autresB, les carrés des bulles qui ne sont pas dans le cas de m198 ; bullesP, ceux des bulles de ce cas déjà posées */
   var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0, bullesP = [], autresB = [];
   function carreBulle(x, y){ var r = TAILLE_BULLE; return [x - r - .3, y - r - .3, x + r + .3, y + r + .3]; }
@@ -12026,7 +12028,7 @@ function pdfPlan(doc, fond, o){
   });
   y += 1; pdf.line(X + 3, y, X + W - 3, y); y += 5;
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(20, 20, 20); pdf.text('Légende', X + 3, y); y += 4;
-  var leg = legende(doc, an, mode, ext, oL, nBul, cachesJ), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
+  var leg = legende(doc, an, mode, idx, nBul, cachesJ), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
   leg.forEach(function(it){
     var cy = y + hRow / 2 - .4;
     if (it.k === 'ln'){ var c = (RES[it.res] || RES.INC).rgb; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(it.col ? .7 : .45); pdf.setLineDashPattern(it.st === 'projet' ? [3, 1.8] : it.st === 'presume' || it.res === 'INC' ? [1.6, 1.2] : [], 0); pdf.line(X + 3, cy, X + 11, cy); pdf.setLineDashPattern([], 0); }
@@ -12069,10 +12071,11 @@ function pdfPlan(doc, fond, o){
   return pdf.output('blob');
 }
 /* Légende du plan : les sortes d'éléments que le plan dessine (actif : l'état des lieux sans le « Projet » ; l'avant-projet sans les
-   « À supprimer », m186). Ligne de bulle : sur l'avant-projet, s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan) ;
-   sur l'état des lieux, s'il a une anomalie numérotée liée à un objet. « Plusieurs réseaux atteints » (m231) : un tuyau ou un ouvrage
-   (regard, boîte sans réseau, fosse, raccord…) dessiné en brun ; caches : raccords que le plan ne montre pas (raccordsCaches), sans ligne */
-function legende(doc, an, mode, ext, oL, nBul, caches){
+   « À supprimer », m186). Ligne de bulle : s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan ; m233 : à l'état des
+   lieux aussi, où l'anomalie d'un ouvrage « Projet » ou d'un raccord caché n'a pas de bulle). « Plusieurs réseaux atteints » (m231) : un
+   tuyau ou un ouvrage (regard, boîte sans réseau, fosse, raccord…) dessiné en brun ; idx : indexDoc(doc) ; caches : raccords que le plan
+   ne montre pas (raccordsCaches), sans ligne */
+function legende(doc, an, mode, idx, nBul, caches){
   var vus = {}, out = [], st = {}, tabL = null;
   /* ligne de la couleur d'un réseau, une seule fois */
   function ligneRes(r){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } }
@@ -12089,13 +12092,11 @@ function legende(doc, an, mode, ext, oL, nBul, caches){
       if (e.p.st === 'presume') st.presume = 1;
       /* drain (m121) : sa sorte, s'il est dessiné ; il garde aussi la ligne de son réseau */
       var dr = drainDe(e); if (dr && e.v.length >= 2) st[dr] = 1;
-      /* m165 : un tuyau dont une pièce est dessinée (resMorceau) d'une autre couleur que celle de l'analyse, rouge ou verte (m224), a aussi
-         la ligne de chaque couleur que dessinent ses pièces (m166, relecture d'ensemble de la v1.7.3, CL2 : la pièce verte d'un tuyau rouge
-         donne la ligne EP ; m224 : la pièce brune d'un tuyau vert, la ligne « Plusieurs réseaux atteints »), dans un ordre fixe, quel que
-         soit le sens du tracé ; un autre tuyau, la seule ligne de resLigne */
-      var rr = [r], pm = r !== 'PRJ' && an && an.pieces ? piecesLegende(e, an, tabL || (tabL = piecesParTrace(an))) : [], cm = pm.map(function(p){ return resMorceau(p, an); });
-      if (pm.some(function(p, i){ return cm[i] !== an.resPiece[p.id].res; })) ['EU', 'EP', 'UN', 'INC', 'MIX'].forEach(function(k){ if (cm.indexOf(k) >= 0) rr.push(k); });
-      rr.forEach(ligneRes);
+      /* la ligne de resLigne, puis (m165, m166, relecture d'ensemble de la v1.7.3, CL2) celle de chaque autre couleur que dessinent ses
+         pièces (resMorceau : la pièce verte d'un tuyau rouge, la pièce brune d'un tuyau vert), dans un ordre fixe, quel que soit le sens du
+         tracé ; depuis m233, même si aucune pièce n'est dessinée d'une autre couleur que celle de l'analyse (bout gris au-delà d'un raccord) */
+      var cm = r !== 'PRJ' && an && an.pieces ? piecesLegende(e, an, tabL || (tabL = piecesParTrace(an)), idx).map(function(p){ return resMorceau(p, an); }) : [];
+      ligneRes(r); ['EU', 'EP', 'UN', 'INC', 'MIX'].forEach(function(k){ if (cm.indexOf(k) >= 0) ligneRes(k); });
       return;
     }
     if (e.k === 'pt' && couleurPt(e, an) === RES.MIX.rgb) st.brun = 1;
@@ -12120,7 +12121,7 @@ function legende(doc, an, mode, ext, oL, nBul, caches){
   if (st.collecte) out.push({k: 'drain', drain: 'collecte', lib: 'Drain', o: 2});
   if (st.infiltration) out.push({k: 'drain', drain: 'infiltration', lib: 'Drain d\'infiltration', o: 2});
   if (an.pieces.some(function(p){ return an.sensPiece[p.id]; })) out.push({k: 'fleche', lib: 'Sens d\'écoulement', o: 4});
-  if (mode === 'avp' ? nBul > 0 : anomaliesDoc(doc, an, ext, oL).some(function(a){ return a.num && a.objId; })) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
+  if (nBul > 0) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
   out.sort(function(a, b){ return a.o - b.o; });
   return out;
 }

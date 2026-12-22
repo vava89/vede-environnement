@@ -59,8 +59,8 @@
 // p10 : un regard « À supprimer » lointain ne compte plus pour l'emprise ni pour l'échelle automatique de l'avant-projet (cartouche
 // compris). Témoin : l'état des lieux, l'emprise sans mode et echelleDoc.
 // p11 : ligne « Préconisation, voir la page 2 » de l'avant-projet seulement quand une bulle touche le cadre : bulle seule (la ligne),
-// WC « Projet » vers une boîte EP (aucune bulle : pas de ligne), seule bulle hors du cadre (pas de ligne). Témoins : bulle ordinaire,
-// cas de a11, état des lieux (« Anomalie, voir la page 2 »).
+// WC « Projet » vers une boîte EP (aucune bulle : pas de ligne), seule bulle hors du cadre (pas de ligne ; depuis m233, à l'état des lieux
+// non plus : « Anomalie, voir la page 2 »). Témoins : bulle ordinaire (deux plans), cas de a11.
 // p12 : générateur, graines 1 à 120 (réglages d'aleatoire, avant-projet pour toutes, étiquettes posées d'office) : aucune marque d'un
 // élément retiré ; bulle d'un objet non dessiné de rayon R 0, centrée si posée d'office, à côté si un tuyau toucherait son disque (m212,
 // fauteD1) ; légende sans « Tracé barré » ni ligne de bulle sans bulle qui touche le cadre. Témoins : l'empreinte des plans de l'état des
@@ -524,7 +524,7 @@ function propre(xc){
     const LB = 'Préconisation, voir la page 2', LA = 'Anomalie, voir la page 2', RC = [7, 7, 212, 199];
     R.ok(textes(releve(fige(fosseSupprimee()), 'avp')).includes(LB), 'p11 bulle seule (préconisation sur une fosse « À supprimer ») : la ligne « ' + LB + ' »');
     const d2 = propre(); d2.anomManu = [manuel('m1', 'wc')];
-    R.ok(textes(releve(d2, 'avp')).includes(LB), 'p11 bulle ordinaire (anomalie saisie à la main sur un WC gardé) : la ligne (témoin)');
+    R.ok(textes(releve(d2, 'avp')).includes(LB) && textes(releve(d2, 'edl')).includes(LA), 'p11 bulle ordinaire (anomalie saisie à la main sur un WC gardé) : la ligne, « ' + LA + ' » à l\'état des lieux (témoin)');
     const pj = fige(nouveau()); pt(pj, 'd', 'descente', 0, 10, {cote: 'avant', visitable: 'oui'}, 'projet'); pt(pj, 'X', 'exutoire', 0, 4, FOSSE, 'projet');
     ln(pj, 't', 'tr', '', ['d', 'X'], 'projet');
     R.ok(!textes(releve(pj, 'avp')).includes(LB), 'p11 aucune bulle (anomalie à arbitrer après travaux seulement, comme a11) : pas de ligne « ' + LB + ' » (témoin)');
@@ -539,7 +539,7 @@ function propre(xc){
     pt(d4, 'Wf', 'wc', 60, 4); d4.anomManu = [manuel('m1', 'Wf')]; d4.echelle = 100;
     const r4 = releve(d4, 'avp'), bs = r4.marques.filter(m => m.k === 'bulle'), hors = bs.every(m => !(m.cx + m.r > RC[0] && m.cx - m.r < RC[2] && m.cy + m.r > RC[1] && m.cy - m.r < RC[3]));
     R.ok(bs.length > 0 && hors && !textes(r4).includes(LB), 'p11 seule bulle hors du cadre (1/100 choisi) : pas de ligne « ' + LB + ' » (' + bs.length + ' bulle(s), hors du cadre : ' + hors + ')');
-    R.ok(textes(releve(d4, 'edl')).includes(LA), 'p11 état des lieux du même croquis : « ' + LA + ' » (règle inchangée, témoin)');
+    R.ok(!textes(releve(d4, 'edl')).includes(LA), 'p11 état des lieux du même croquis : pas de ligne « ' + LA + ' » (m233 ; jusqu\'à m231, la ligne)');
   }
   /* p12 (m186) : propriétés sur le générateur (graines 1 à 120, réglages d'aleatoire, avant-projet tiré pour toutes, étiquettes posées
      d'office) : sur l'avant-projet, aucune marque d'un élément « À supprimer » ; une bulle d'un objet non dessiné a R 0 et, posée d'office,
@@ -777,7 +777,7 @@ function propre(xc){
         const inv = {17: 'L11', 33: 'L8', 45: 'L6'}[g], l = d.el.find(e => e.id === inv); if (l){ l.v.reverse(); l.p.sens = -l.p.sens; }
         [d, d2].forEach(x => rels.push(releve(x, 'edl'), releve(x, 'avp')));
       }
-      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, 'd7ebc9a610370a4b', '1392438, sauf la ligne du brun de la légende (m231)');
+      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, 'fa273eed53330534', '1392438, sauf, à la légende, la ligne du brun (m231) et celle du bout gris de ces trois tuyaux (m233)');
     }
     /* T4 (reprise de m219, défaut 1 ; D2, voie b) : une place écrite dans e.lab depuis l'aperçu de l'état des lieux est prise sans les
        « Projet », comme la pose d'office de ce plan ; l'écran du croquis et le DXF, qui les dessinent, la lisent aussi (accepté). R en

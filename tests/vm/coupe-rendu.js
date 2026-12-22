@@ -32,7 +32,7 @@
 // avant-projet (graine % 3 === 0) comparé à l'oracle sans retrait ; après un retrait, sa structure : partie retirée absente du plan (ni
 // segment, ni marque, ni « Masquées »), étiquette propre de la partie gardée (sa longueur l1, son ancre), et resLigne de la partie retirée
 // (majorité des pièces de l'oracle sur sa plage, à égalité la plus longue, m232 ; un drain d'infiltration, celui de l'état des lieux).
-// Cas construits : (a) tuyau sans réseau EU/MIX/MIX (étiquette « L 18 m » de la tête, légende sans « Canalisation EU », réseau MIX de
+// Cas construits : (a) tuyau sans réseau EU/MIX/MIX (étiquette « L 18 m » de la tête, légende avec « Canalisation EU », m233, réseau MIX de
 // la partie retirée) ; (b) statuts échangés sur l'avant-projet (la partie présente porte l'étiquette de la référence, texte personnalisé
 // ou calculé avec sa longueur, à la place de la référence ou à la sienne, la même à l'écran et au plan : M2 de la relecture ; trois
 // parties) ; (c) ancre d'un tuyau droit coupé sur un regard, sur un « + point », au pied d'un segment ; (d) point de coupe sur les plans
@@ -676,8 +676,8 @@ bloc('(a)', function(){
     sansEcart(dc, d0, r, ['edl', 'avp'].slice(0, cote ? 1 : 2), '(a) côté ' + cote + ' : écran, PDF, DXF et réseaux comme l\'oracle');
     const an = V.analyser(copie(dc), 'edl'), Gd = V.indexDoc(dc).P, Nn = V.indexDoc(dc)[r.neuve.id], rel = M.pdf(dc, 'edl');
     const leg = rel.pages.map(pg => pg.ordres.filter(o => o.m === 'text').map(o => (o.lignes || []).map(l => l.t).join(' ')).join('\n')).join('\n');
-    if (cote === 0) R.ok(V.texteEtiquette(Gd, an).indexOf('L 18 m') >= 0 && V.texteEtiquette(Nn, an) === '' && !/Canalisation EU/.test(leg) && /Plusieurs r/.test(leg),
-      '(a) côté 0 : la tête porte « L 18 m », l\'autre partie rien ; légende sans « Canalisation EU » (S29, S33)');
+    if (cote === 0) R.ok(V.texteEtiquette(Gd, an).indexOf('L 18 m') >= 0 && V.texteEtiquette(Nn, an) === '' && /Canalisation EU/.test(leg) && /Plusieurs r/.test(leg),
+      '(a) côté 0 : la tête porte « L 18 m », l\'autre partie rien ; légende : « Plusieurs réseaux atteints » et « Canalisation EU » (S29, S33 ; m233, une ligne par couleur dessinée)');
     else R.ok(V.resLigne(Nn, an) === 'MIX' && V.resLigne(Gd, an) === 'MIX' && r.neuve.p.st === 'supprimer', '(a) côté 1 : la partie retirée (pièce EU seule) est MIX, comme sa référence (S28)');
   });
 });

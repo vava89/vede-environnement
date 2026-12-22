@@ -128,6 +128,9 @@
 // m231 : le regard R1 du croquis construit est « plusieurs réseaux », sans tuyau brun : la légende de ses plans (T3, T4, r T3, r T4, avant et
 // après « Espacer ») a la ligne « Plusieurs réseaux atteints » en plus ; leurs six empreintes ((s) d) relevées de nouveau, rien d'autre n'y
 // change. Sur 17de7c6 (avant m231) : 180/181, (s) d échoue ; après : 181/181.
+// m233 : la légende de l'état des lieux n'a plus la ligne « Anomalie, voir la page 2 » quand aucune bulle ne touche le cadre ; les empreintes
+// ((s) d) des treize plans dont la seule bulle est dehors relevées de nouveau, rien d'autre n'y change (avec la règle d'avant pour cette seule
+// ligne, celles d'avant). Sur c6d9870 (avant m233) : 180/181, (s) d échoue ; après : 181/181.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>] [--empreintes] (--empreintes : affiche les empreintes de (s) d)
 'use strict';
@@ -3379,7 +3382,9 @@ ctrl('(s) c : U vu sur 50 mm, sa bulle placée à la main à 3 m à gauche de l\
    qui changent), de (q) ; cas de (r), leur relevé puis celui qui suit « Espacer » ; plans de (s) qui ne changent pas, dont U retiré
    (« à supprimer ») sur l'avant-projet, sa bulle seule. m219 (Q23 a) : celles de T3, r T3 et r T3 espacé (état des lieux du croquis
    construit, où le tuyau L7 « Projet » ne gêne plus l'étiquette de R1, posée d'office) relevées de nouveau ; m231 : celles de T3, T4,
-   r T3, r T4 et des deux « espacé » aussi (une ligne de plus à la légende, pour le brun de R1) ; les autres sont celles de 0df5d14 */
+   r T3, r T4 et des deux « espacé » aussi (une ligne de plus à la légende, pour le brun de R1) ; m233 : celles des treize plans sans bulle
+   dans le cadre (« bulle d'office » à « bulle à la main », « U avec anomalie » à « escalier », quatre de (s) : la ligne de bulle en moins) ;
+   les autres sont celles de 0df5d14 */
 const crypto = require('crypto'), AFFICHER_S = process.argv.includes('--empreintes');
 const empreinteS = (rel, d) => {
   /* les identifiants tirés au hasard (uid : ceux de la démonstration) sont remplacés par leur rang dans le croquis */
@@ -3395,9 +3400,9 @@ const PLANS_S = [['U vu sur 15 mm', () => tronconS(27.5)], ['U vu sur 19,5 mm', 
 const EMPREINTES_S = {
   'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': 'fff109c5ac531df9', 'T4': '36ea00749d15ea89',
   'horsPage': 'db13641ae8dd1a5b', 'loin': '1e799f63cf22bde6', 'coupe2 à la main': '7e5adaa674557ca6', 'coupe2 d\'office': '67ed430ce2f51a17',
-  'nord': '65cec51500ad5db3', 'bulle d\'office': 'a8438eca6ce7603c', 'bulle écartée': 'd25ccb6e86b973d9', 'bulle à la main': 'dd6517b6991ca114',
-  'U': 'c8ca40ac261ac2f2', 'U avec anomalie': '0e5e9eb55de0ec7d', 'U à 0,25 mm': 'd938a93b1b57913b', 'U à 0,35 mm': '75a5ddcb325fd328',
-  'V': 'de8dc2b7fd40a56d', 'V à la main': '560566b822a5652f', 'escalier': '83a03a27f0822250', 'q caniveau': '8a03614694c1a30d',
+  'nord': '65cec51500ad5db3', 'bulle d\'office': '2e7c1b62c2db1c2d', 'bulle écartée': 'e837e99b4d28e229', 'bulle à la main': '771c26f7e790cc54',
+  'U': 'c8ca40ac261ac2f2', 'U avec anomalie': 'fcb0010ba6a32170', 'U à 0,25 mm': '5899ea3b5bf673ed', 'U à 0,35 mm': 'a4ad52fc4857fd57',
+  'V': '11eeeb3b6761797b', 'V à la main': '0cfeb6fe3fe423d1', 'escalier': '289476de014b1644', 'q caniveau': '8a03614694c1a30d',
   'q fosse': '02c0bc50df23d7e0', 'q gargouille': 'a9e3f0db368e68e7', 'q exutoire': '0ed46bef346aa9a3', 'q test au pied': '815745917ee2a648',
   'q test au drapeau': 'c4a8f21a1887464f', 'q regard à 45°': 'fa0a6e26fe0feb02', 'q bulle au mât': '1d4afef87bb82bf2',
   'q bulle seule': '8c8e781f22a44c89', 'q WC à 1,65 mm': '20ca63fc7a914484', 'r T0': '92067ee90726e7b2', 'r T1': 'fdea89cecbfe8225',
@@ -3410,8 +3415,8 @@ const EMPREINTES_S = {
   'r une paire espacé': 'bba8a0043c83d463', 'r collecteur espacé': 'c992b767f3dc2cba', 'r trois symboles espacé': '1bab4567d36e12f4',
   'r passes espacé': '0161f72e3757bd91', 'r dense espacé': '4bcba2b515cd5072', 'r gel espacé': '9b48d637f2b2d733', 'r coin espacé': '41146a1b24c26b5f',
   'r main et ecart espacé': 'f7814a13be9a8834', 'r deux main espacé': '0dabb917b543f3d0', 'r bulle ecart espacé': '53452dce8cd0cdd1',
-  'r bulle main espacé': '4a02fa0ef04af9e4', 's U vu sur 15 mm': 'bc696add61f2b50f', 's U vu sur 19,5 mm': '4b58c115ea2981c3',
-  's escalier vu sur 42,5 mm': 'e72753903209af0d', 's bulle à la main': 'bbc5b8cad72d4f99', 's bulle par Espacer': '13d58d1a6e9896ca',
+  'r bulle main espacé': '4a02fa0ef04af9e4', 's U vu sur 15 mm': '9d6b9e736049e074', 's U vu sur 19,5 mm': 'd77146ff920df653',
+  's escalier vu sur 42,5 mm': '267e382eb7092e0c', 's bulle à la main': '3831b0592bc6a9c8', 's bulle par Espacer': '13d58d1a6e9896ca',
   's U retiré, avant-projet': '3f317cc595eac58a'
 };
 ctrl('(s) d : plans dont aucune bulle n\'est dans le cas de m198 : relevés identiques à ceux de 0df5d14 (empreintes des ordres de toutes les pages, des marques, des segments et des étiquettes masquées) : cinq témoins, plans de (o), de (p) sauf champ, sondeM1 et colVu, de (q), cas de (r) avant et après « Espacer », plans inchangés de (s)', () => {

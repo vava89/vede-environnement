@@ -39,7 +39,7 @@ la même anomalie : sa nature change sans message (antérieur ; relecture de m22
 anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
 changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50. 30. Constat, visite non effectuée, non signé :
 « Je, soussigné » vide montre en gris le nom de la fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom (antérieur ;
-relecture de m229).
+relecture de m229). Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un tuyau commun, légende).
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -1383,3 +1383,57 @@ l'étiquette, dans les deux sens du tracé) :
   - Limites [p] : étiquette parfois posée sur l'autre partie (la plus longue est coudée ou en plusieurs pièces) ; longueurs égales : sa place suit encore le sens ; partie retirée à l'avant-projet : réseau de sa seule plage ;
     légende : la seule ligne du réseau du tuyau, l'autre couleur peut n'en avoir aucune (antérieur) ; pièce EP dessinée en rouge (m165) à égalité avec une partie non déterminée : étiquette « EP » verte, comme avant dans un sens du tracé (D2).
   - Réunion avec m229 à m231 : empreinte de p15 T3 (avant-projet.js) relevée de nouveau, avec la ligne du brun de m231. Batterie complète verte.
+
+## m233 : plan, trois défauts mineurs de couleur et de légende (relecture d'ensemble du lot m215 à m228)
+
+Défauts, avec le croquis seulement (constat, rejets, anomalies et index.html non touchés) :
+- A (né de m218 et m224). Tuyau commun C, sans réseau, où arrivent un WC et un tuyau E au réseau EP ou unitaire indiqué, sans appareil
+  dessiné, vers un drain d'infiltration qui rejoint au-delà un réseau EU ou unitaire : rouge, « EU Ø100 », au lieu de « plusieurs réseaux »
+  (juste en v1.7.7). La règle rouge de resMorceau n'avait pas le garde-fou « doute » de la règle verte.
+- B (m186 ; élargi par m230). À l'état des lieux, la légende du plan PDF avait « Anomalie, voir la page 2 » sans aucune bulle dessinée.
+- C (m165). Un tuyau de plusieurs couleurs n'avait que la ligne de sa couleur dominante quand aucune de ses pièces n'était repeinte.
+
+Étape 0 (c6d9870, dessins fictifs ; v1.7.7 pour comparer) :
+- A. E indiqué EP (d'un bout libre, fléché vers R, parti d'un regard) ou unitaire, réseau EU ou unitaire au-delà : C {EU: 1, EP: 0}, MIX dans
+  l'analyse, dessiné EU (écran, PDF, VEDE-EU), deux modes ; v1.7.7 : MIX, « Ø100 », VEDE-RESEAU-A-PRECISER. E indiqué EU, E fléché de R vers
+  son bout libre, WC seul : C rouge, à juste titre. Même défaut sans tuyau indiqué : grille par le trop-plein sans sens d'un puisard ;
+  drain de collecte par le bout qui n'est pas le plus proche du drain (le compte ne suit que les plus courts chemins).
+  60 000 croquis au hasard : 42 281 pièces MIX au compte « EU seules », des EP peuvent passer par 2 774, dont 2 748 par le seul tuyau indiqué.
+- A, noté, non corrigé (règle de m165) : le drain n'atteint rien, ou qu'un réseau EP (pièce EP) : C rouge malgré E, comme en v1.7.7 ; de
+  même vert avec une descente et un tuyau indiqué EU.
+- B. Seule anomalie sur un regard « Projet » ou un raccord caché, ou seule bulle hors du cadre : la ligne, sans bulle. Avant-projet : juste.
+- C. Grille, raccord, bout libre : traits vert et gris, « Canalisation EP » seule ; WC de même. Au hasard : 8 plans sur 1 200. Tuyau coupé :
+  même manque (24 plans sur 6 000) ; et, à l'avant-projet, la partie « Projet » (bleue) d'un tuyau coupé et repeint donnait une ligne grise fausse.
+
+Décisions appliquées (croquis/croquis.js) :
+- D1. analyser : suivreEU, généralisé à la nature suivie (suivre, EU puis EP), pose « doute » aussi sur une pièce MIX au compte « EU seules » où
+  peut passer l'eau d'une source EP, d'un drain de collecte (par ses deux bouts, même s'il porte un point « Drain »), ou du bout aval d'un
+  tuyau indiqué EP ou unitaire ; mêmes parcours et mêmes sens qu'en m224. resMorceau : une pièce en doute garde la couleur de l'analyse,
+  rouge comme verte. Une pièce EP ne porte pas la marque. resPiece, compte énuméré, rejets, anomalies, constat et regards inchangés.
+- D2. legende : la ligne de bulle ne vient, dans les deux modes, que si nBul > 0 (paramètres ext et oL, devenus inutiles, retirés).
+- D3. legende : la couleur de resLigne, puis chaque autre couleur des pièces dans l'ordre fixe (EU, EP, UN, INC, MIX), une fois, qu'une
+  pièce soit repeinte ou non. piecesLegende ne lit plus la partie « Projet » d'un tuyau coupé, dessinée en bleu : sans cela, D3 ajoutait une
+  ligne fausse ; la ligne grise fausse de l'étape 0 disparaît aussi. Parties non dessinées dans le mode : déjà hors de la chaîne.
+- D4. Rien d'autre à la légende (sauf cette ligne grise fausse, retirée [p]) : ordre, échantillons et textes inchangés. Un plan déjà fait
+  change à la prochaine impression.
+
+Scénarios (tests/vm/drain.js, d24, couleursEtLegende) :
+- T1. Neuf croquis, deux modes : C « plusieurs réseaux » (pièce, tuyau, « Ø100 », écran, PDF, légende, DXF), tuyau du WC rouge ; six témoins
+  rouges, dont les deux de m165 ; 400 croquis au hasard contre un parcours écrit dans le test : brune seulement si des EP peuvent y passer.
+- T2. Regard « Projet », raccord caché, bulle hors du cadre : pas de ligne à l'état des lieux ; témoins : regard existant, avant-projet.
+- T3. Grille, WC, drain de collecte au bout gris ; tuyau coupé (existant, « Présumé », « À supprimer », « Projet ») ; témoins d'une couleur.
+- T4. 60 croquis du générateur, deux modes : couleurs dessinées et lignes concordent, une fois chacune ; ligne de bulle si et seulement si une
+  bulle touche le cadre.
+- Attentes d'avant changées par D2 et D3 : avant-projet.js p11 (état des lieux, bulle hors du cadre) ; coupe-rendu.js (a) (« Canalisation EU »
+  en plus pour la pièce rouge) ; apercu.js, empreintes de treize plans dont la seule bulle est hors du cadre (D2 annulée : celles d'avant).
+
+### Carte « Fait » de m233
+- **m233 plan : couleur du tuyau commun, ligne de bulle, une ligne par couleur de tuyau (relecture d'ensemble du lot)**. Fait : 22 déc., test qui reproduit, puis correction.
+  - Fichiers : croquis/croquis.js (analyser, resMorceau, piecesLegende, legende et son appel) ; tests/vm : drain.js (d24), avant-projet.js (p11), coupe-rendu.js ((a)),
+    apercu.js (treize empreintes) ; croquis/LISEZMOI.txt, LISEZMOI.txt, tests/LISEZMOI.md. index.html : non.
+  - Tests : drain 231/236 sur c6d9870, puis 236/236 ; avant-projet 157 puis 158/158, coupe-rendu 65 puis 66/66, apercu 180 puis 181/181 ; 18 autres vm verts ; quinze altérations, toutes
+    vues ; navigateur, verts : drain, sorties, apercu, coupe, mise-en-page. Contre c6d9870 (17 600 croquis, deux modes) : analyse, anomalies, constat et regards identiques ; 4 626 pièces
+    de rouge à brun, toutes justifiées ; sur 2 500 plans PDF, sept lignes en plus, chacune d'une couleur dessinée, aucune perdue.
+  - Réunion avec m232 : avant-projet 161/161, coupe-rendu 78/78 ; empreinte de p15 T3 (avant-projet.js) relevée de nouveau : six plans où m232 change l'étiquette d'un tuyau gagnent la ligne de son bout gris. Batterie complète verte.
+  - Limites [p] : drain qui n'atteint rien ou qu'un réseau EP : seuls comptent les appareils dessinés (m165) ; puisard sans appareil ou boîte EP reliés par un tuyau sans réseau : non vus,
+    tuyau commun rouge (comme la fosse de m224) ; couleur du drain lui-même inchangée.

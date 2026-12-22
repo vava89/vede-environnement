@@ -237,11 +237,15 @@ CROQUIS DE TERRAIN (facultatif)
   départ d'un trop-plein au sens indiqué, où il est du réseau atteint).
   Le tuyau commun, où passent à la fois des eaux usées (un WC, un
   tuyau indiqué EU ou unitaire qui y arrive) et des eaux pluviales
-  (la descente), garde alors la couleur brune « Plusieurs réseaux
-  atteints » de la légende, comme en v1.7.2. La légende du PDF a la
-  ligne « Plusieurs réseaux atteints » dès qu'un ouvrage (regard, boîte
-  sans réseau, fosse…) est dessiné en brun, même sans tuyau brun (depuis
-  m231). Le constat ne change pas. Ce que le drain d'infiltration
+  (la descente, un tuyau indiqué EP ou unitaire qui y arrive), garde
+  alors la couleur brune « Plusieurs réseaux atteints » de la légende,
+  comme en v1.7.2. La légende du PDF a la ligne « Plusieurs réseaux
+  atteints » dès qu'un ouvrage (regard, boîte sans réseau, fosse…) est
+  dessiné en brun, même sans tuyau brun (depuis m231). Depuis m233, elle
+  a une ligne pour chaque couleur d'un tuyau (un bout gris au-delà d'un
+  raccord : « Réseau non déterminé »), et la ligne « Anomalie, voir la
+  page 2 » seulement si une bulle d'anomalie se voit sur le dessin.
+  Le constat ne change pas. Ce que le drain d'infiltration
   atteint au-delà de lui (trop-plein parti du drain vers une boîte de
   branchement, puits, puisard ou infiltration posés sur le drain) est un
   rejet de plus, jugé selon sa règle : la source disperse dans le sol et,
