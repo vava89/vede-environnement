@@ -4836,13 +4836,15 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
    aussi). Sur l'avant-projet seulement, la bulle d'un objet que le plan ne dessine pas (« À supprimer », ou raccord caché) est une bulle
    seule : sans place enregistrée, elle se pose sur l'emplacement de l'objet ({dx: 0, dy: 0}) et devient un obstacle (m212 : pdfPlan
    l'écarte du tuyau dessiné que son disque toucherait ; l'obstacle reste au centre [p]) ; une place enregistrée, propre ou héritée, est
-   gardée telle quelle. Sur l'état des lieux (m219, Q23 a), la bulle d'un objet « Projet », que le plan ne dessine pas (placeB de
-   pdfPlan), n'est ni posée ni un obstacle (absent). Sans mode, rien ne change */
+   gardée telle quelle. Sur l'état des lieux, la bulle d'un objet que le plan ne dessine pas (« Projet », m219, Q23 a ; raccord caché,
+   m230), que placeB de pdfPlan n'imprime pas, n'est ni posée ni un obstacle, même placée (absent). Sans mode (écran du croquis, DXF : ils
+   dessinent tout), rien ne change ; mais une place de bulle que l'aperçu de l'état des lieux écrit (« Espacer » et son gel, à la main) y
+   vaut aussi : elle peut y couvrir cette bulle-là (accepté, comme pour une étiquette : obstaclesPlan) */
 function placerBulles(doc, an, liste, E, idx, mode, caches){
   var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode, caches), res = {}, r = TAILLE_BULLE * m;
   function boite(q){ return [q.x - r, q.y - r, q.x + r, q.y + r]; }
   function seule(ob){ return mode === 'avp' && (!actif(ob, 'avp') || !!(caches && caches[ob.id])); }
-  function absent(ob){ return mode === 'edl' && !actif(ob, 'edl'); }
+  function absent(ob){ return mode === 'edl' && (!actif(ob, 'edl') || !!(caches && caches[ob.id])); }
   (liste || []).forEach(function(a){
     if (!a.num || !a.objId || !idx[a.objId]) return;
     var bP = bullePlan(doc, a, mode), ob = idx[a.objId]; if (absent(ob) || (!bP && !seule(ob))) return;

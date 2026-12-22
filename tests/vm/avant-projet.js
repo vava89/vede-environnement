@@ -102,9 +102,18 @@
 // de l'état des lieux (« Replacer », gel d'« Espacer ») est prise sans les « Projet » ; l'écran du croquis et le DXF, qui la lisent, la
 // montrent sur le symbole d'un « Projet » voisin (accepté). Sur 1392438 (avant m219) : 128/139 ; p15 T1 (5), T2 (2), T4 (3) et le
 // témoin de p12 échouent ; sur la première version de m219, 139/139 (T4 fixe son comportement : aucun code changé) ; après : 139/139.
+// p16 (m230 ; .claude/conception-mineurs.md, D1 à D4, T1 à T4) : sur le plan de l'état des lieux, la bulle d'une anomalie posée sur un
+// raccord que ce plan ne montre pas (raccordsCaches : posé d'office, relié à un second tracé par le seul projet) n'est plus ni posée ni
+// un obstacle (placerBulles). T1 (bulle posée d'office ; piquage, prolongement, deux tuyaux « Projet », mode intégré, générateur) et T2
+// (bulle placée à la main, par « Espacer », en mode intégré) : la bulle d'un regard voisin est à la place qu'elle a sans elle. Témoins
+// (T3, empreintes relevées sur 17de7c6) : état des lieux sans cette anomalie (le raccord caché y reste un obstacle, D4), avant-projet,
+// raccord que le plan montre, écran et DXF. T4 (reprise ; D2, voie b de m219) : une place de bulle écrite depuis l'aperçu de l'état des
+// lieux (gel d'« Espacer ») est prise sans la bulle que ce plan n'imprime pas ; l'écran du croquis et le DXF, qui dessinent les deux, les
+// montrent l'une sur l'autre (accepté ; les deux notices le disent). Sur 17de7c6 (avant m230) : 150/161 ; T1 (5), T2 (3) et T4 (3)
+// échouent ; sur la première version de m230, 160/161 (les notices : T4 fixe son comportement, aucun code changé) ; après : 161/161.
 'use strict';
 const {charger, rapport, rendus, doc: docSpec, copie} = require('./charger.js');
-const {V, ctx} = charger({pdf: true}), R = rapport('avant-projet');
+const {V, ctx, dir} = charger({pdf: true}), R = rapport('avant-projet');
 async function textesPdf(doc, o){
   const J0 = ctx.jspdf.jsPDF, txt = [];
   const W = function(){ const d = new J0(...arguments); const ot = d.text; d.text = function(t){ try { txt.push([].concat(t).join(' ')); } catch (e){} return ot.apply(d, arguments); }; return d; };
@@ -173,9 +182,9 @@ const crypto = require('crypto');
 const J0 = ctx.jspdf.jsPDF, T0 = Date.UTC(2026, 10, 1, 12), EMPREINTES = process.argv.indexOf('--empreintes') >= 0, RD = rendus({V, ctx});
 class Df extends Date { constructor(...a){ if (a.length) super(...a); else super(T0); } static now(){ return T0; } }
 const fige = d => { d.date = '2026-11-01'; return d; };
-function releve(d, mode){
+function releve(d, mode, o){
   const rel = V.releveurPdf(J0, {strict: true}), D = ctx.Date; ctx.Date = Df;
-  try { V.pdfPlan(copie(d), null, {mode, cible: rel, marque: rel.marque}); } finally { ctx.Date = D; }
+  try { V.pdfPlan(copie(d), null, Object.assign({mode, cible: rel, marque: rel.marque}, o)); } finally { ctx.Date = D; }
   return rel;
 }
 const empreinte = rels => crypto.createHash('sha256').update(JSON.stringify([].concat(rels).map(r => r.pages.map(p => p.ordres.map(o => [o.m, o.a]))))).digest('hex').slice(0, 16);
@@ -183,9 +192,9 @@ function temoin(nom, rels, attendue, ref){
   const e = empreinte(rels); if (EMPREINTES) R.info(nom + ' : ' + e);
   return R.ok(e === attendue, nom + ' (témoin : mêmes ordres que sur ' + (ref || 'eebfaf3') + ' ; empreinte ' + e + (e === attendue ? '' : ', attendue ' + attendue) + ')');
 }
-/* textes de la page 1 (une entrée par ligne imprimée) ; traits : segments des ordres line et lines de la page 1 (d'une courbe, de son
+/* textes de la page p (0, la première, d'office ; une entrée par ligne imprimée) ; traits : segments des ordres line et lines de la page 1 (d'une courbe, de son
    départ à son arrivée) ; dSeg : distance d'un point à un segment */
-const textes = rel => { const t = []; rel.pages[0].ordres.forEach(o => { if (o.m === 'text') o.lignes.forEach(l => t.push(l.t)); }); return t; };
+const textes = (rel, p) => { const t = []; rel.pages[p || 0].ordres.forEach(o => { if (o.m === 'text') o.lignes.forEach(l => t.push(l.t)); }); return t; };
 function traits(rel){
   const s = [];
   rel.pages[0].ordres.forEach(o => {
@@ -200,8 +209,10 @@ function dSeg(p, s){
   const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((p.x - s[0]) * dx + (p.y - s[1]) * dy) / L2)) : 0;
   return Math.hypot(s[0] + t * dx - p.x, s[1] + t * dy - p.y);
 }
-/* marques d'une sorte, par id d'élément (par clé pour une bulle) ; ordres line d'une marque ; égalité à 1e-9 près */
+/* marques d'une sorte, par id d'élément (par clé pour une bulle) ; place de la première, depuis son ancre, en mm ; ordres line d'une marque ;
+   égalité à 1e-9 près */
 const marques = (rel, k, id) => rel.marques.filter(m => m.k === k && (k === 'bulle' ? m.cle : m.id) === id);
+const place = (rel, k, id) => { const m = marques(rel, k, id)[0]; return m ? m.statut + ' ' + (m.cx - m.A.x).toFixed(3) + ' ' + (m.cy - m.A.y).toFixed(3) : 'aucune'; };
 const lignesDe = (rel, m) => m.ordres.map(i => rel.pages[m.page - 1].ordres[i]).filter(o => o.m === 'line');
 const pres = (a, b) => Math.abs(a - b) <= 1e-9;
 const manuel = (id, objId, bulle) => Object.assign({id, objId, reseau: 'EU', obs: 'Anomalie fictive', preco: 'Préconisation fictive', nc: true, st: 'retenue'}, bulle ? {bulle} : {});
@@ -714,7 +725,6 @@ function propre(xc){
      l'étiquette de R posée à la main sur le symbole de P, gardée ; le générateur sans « Projet », ou avec des « À supprimer » seuls */
   {
     const sansProjet = d => { const c = copie(d), P = new Set(c.el.filter(e => e.p && e.p.st === 'projet').map(e => e.id)); c.el = c.el.filter(e => !P.has(e.id)); c.anomManu = (c.anomManu || []).filter(a => !P.has(a.objId)); return c; };
-    const place = (rel, k, id) => { const m = marques(rel, k, id)[0]; return m ? m.statut + ' ' + (m.cx - m.A.x).toFixed(3) + ' ' + (m.cy - m.A.y).toFixed(3) : 'aucune'; };
     const regards = v => {
       const d = fige(nouveau()); d.echelle = 100; pt(d, 'R', 'regard', 0, 0, {tampon: 'fonte'});
       if (v === 'symbole') pt(d, 'P', 'regard', 1, 0, {tampon: 'fonte'}, 'projet');
@@ -791,6 +801,102 @@ function propre(xc){
       const ap = iX >= 0 && mR ? V.appliquerEspacer(g, 'edl', rel, 100, {deplaces: [{i: iX, cx: mR.cx, cy: mR.cy}]}, y => releve(y, 'edl')) : null;
       R.ok(!!ap && ap.egal && ap.figes.indexOf('etiq:R') >= 0 && ici(labR(g), true), 'p15 T4 gel d\'« Espacer » sur l\'état des lieux (étiquette de X poussée sur la place '
         + 'de celle de R) : e.lab de R reçoit sa place affichée, prise sans P (e.lab ' + dit(labR(g)) + (ap ? ', figées ' + ap.figes.join(' ') : '') + ')');
+    }
+  }
+  /* p16 (m230 ; .claude/conception-mineurs.md, D1 à D4, T1 à T3) : le plan de l'état des lieux ne montre pas un raccord posé d'office que
+     seul le projet relie à un second tracé (raccordsCaches), même s'il porte une anomalie, et n'imprime pas la bulle de celle-ci : elle
+     n'est plus ni posée ni un obstacle. Raccord J en (0, 0), regard existant R en (0,5 ; 0,4), 1/100 choisi ; m1 sur J, m2 sur R. T1, m1
+     posée d'office : J est le piquage d'un tuyau « Projet » sur un collecteur existant (seul, et en mode intégré), le bout d'un tuyau
+     existant que prolonge un tuyau « Projet », ou relie deux tuyaux « Projet ». T2, m1 à une place enregistrée : à la main (R en (0 ;
+     0,3)), par « Espacer », à la main en mode intégré. La bulle de m2 est à la place qu'elle a sans m1, et les deux pages sont celles du
+     même croquis où m1 n'est reliée à aucun objet ; m1 garde son numéro au tableau de la page 2. Avant : bulle de m2 de l'autre côté de R
+     (T1, « Espacer »), ou à 6,11 mm de lui au lieu de 4,11 (à la main). Générateur : regard et m2 à (0,5 ; 0,5) de chaque raccord caché
+     (avant : 17 plans changés sur 40). Témoins (T3, empreintes relevées sur 17de7c6) : les mêmes croquis sans m1, ou m1 sans objet ; leurs
+     plans d'avant-projet, qui montrent J ; J qui tient deux tracés existants, ou posé à la main (état des lieux), et piquage « À
+     supprimer » (avant-projet ; bulle seule) : la bulle de m1 est posée et compte ; J caché, sans m1, reste un obstacle (D4, limite de
+     m186 ; R en (0 ; -0,2)) ; écran et DXF ; générateur : aucune anomalie déduite sur un raccord caché */
+  {
+    /* tracés que tient J : [type, points, statut] */
+    const COL = ['col', [[-6, 0], 'J', [6, 0]]], piq = st => [COL, ['tr', ['J', [0, -4]], st]], suite = st => [['tr', [[-6, 0], 'J'], st], ['tr', ['J', [6, 0]], 'projet']];
+    const TRACES = {piquage: piq('projet'), prolongement: suite(''), 'deux projets': suite('projet'), existant: piq(''), retiré: piq('supprimer')};
+    const OBS = 'Anomalie fictive du raccord', A_LA_MAIN = {R: [0, .3], bulle: {dx: 0, dy: .4, E: 100, main: true}};
+    /* anomalies du dossier (mode intégré) : A1 (m1) sur l'objet obj, sauf sans ; A2 (m2) sur R */
+    const fiche = (id, objId, obs) => ({id, createdAt: '2026-11-01', reseau: 'EU', observation: obs, preconisation: 'Préconisation fictive', nc: true, installation: '', categorie: 'autre', croquis: {objId}});
+    const ext = (app, obj, sans) => app ? {anomalies: (sans ? [] : [fiche('A1', obj, OBS)]).concat([fiche('A2', 'R', 'Anomalie fictive')])} : {};
+    /* o : R, place de R ; bulle, place enregistrée de m1 ; app, mode intégré ; main, raccord posé à la main. Relevés du plan mode : tel quel
+       (e), sans m1 (s), m1 reliée à aucun objet (n) ; c1 et c2, les clés de m1 et m2 */
+    const raccord = (v, mode, o) => {
+      o = Object.assign({R: [.5, .4]}, o);
+      const d = fige(nouveau()), j = pt(d, 'J', 'jonction', 0, 0), app = !!o.app; d.echelle = 100; j.auto = !o.main; pt(d, 'R', 'regard', o.R[0], o.R[1], {tampon: 'fonte'});
+      TRACES[v].forEach((t, i) => ln(d, 'n' + i, t[0], 'EU', t[1], t[2]));
+      if (!app) d.anomManu = [Object.assign(manuel('m1', 'J', o.bulle), {obs: OBS}), manuel('m2', 'R')]; else if (o.bulle) d.decisions['app:A1'] = {bulle: o.bulle};
+      const s = copie(d), n = copie(d); if (!app){ s.anomManu.shift(); n.anomManu[0].objId = null; }
+      return {d, e: releve(d, mode, ext(app, 'J')), s: releve(s, mode, ext(app, 'J', true)), n: releve(n, mode, ext(app, null)), c1: app ? 'app:A1' : 'm1', c2: app ? 'app:A2' : 'm2'};
+    };
+    /* zones de l'écran du croquis d (état des lieux, 1/100, comme l'éditeur), dessiné sur le canevas factice cv */
+    const ecran = (d, cv) => { const an = V.analyser(copie(d), 'edl'), vue = new V.Vue(800, 600); vue.s = 100; vue.cx = 0; vue.cy = 0; return V.dessinerCroquis(cv.ctx, d, an, vue, 1, {E: 100, anomalies: V.anomaliesDoc(d, an)}); };
+    const relsS = [], relsA = [];
+    [['T1 piquage « Projet » sur un collecteur existant', 'piquage'], ['T1 le même, mode intégré', 'piquage', {app: true}], ['T1 tuyau existant prolongé par un tuyau « Projet »', 'prolongement'],
+      ['T1 raccord de deux tuyaux « Projet »', 'deux projets'], ['T2 bulle de m1 placée à la main', 'piquage', A_LA_MAIN], ['T2 bulle de m1 placée par « Espacer »', 'piquage', {bulle: {dx: .09, dy: .4, E: 100, ecart: true}}],
+      ['T2 bulle de m1 placée à la main, mode intégré', 'piquage', Object.assign({app: true}, A_LA_MAIN)]].forEach(([nom, v, o]) => {
+      const t = raccord(v, 'edl', o), a = place(t.e, 'bulle', t.c2), b = place(t.s, 'bulle', t.c2), memes = empreinte(t.e) === empreinte(t.n), cache = !!V.raccordsCaches(t.d, 'edl', {J: true}).J;
+      const p2 = textes(t.e, 1), num = p2.slice(0, Math.max(0, p2.indexOf(OBS))).filter(x => /^\d+$/.test(x)).pop();
+      R.ok(cache && a !== 'aucune' && a === b && memes && !marques(t.e, 'bulle', t.c1).length && num === '1', 'p16 ' + nom + ', plan de l\'état des lieux, qui ne montre pas J : la bulle de m1 ne gêne pas celle de m2 ('
+        + a + ' ; sans m1 : ' + b + (memes ? '' : ' ; plan changé') + ' ; m1 au tableau : n° ' + num + ')');
+      relsS.push(t.s, t.n); relsA.push(raccord(v, 'avp', o).e);
+    });
+    const G = require('./generateur.js'), TOUS = G.EXUTOIRES.concat(['infiltration', 'puits', 'exutoire']), changes = [], surCache = []; let nJ = 0, nD = 0;
+    for (let g = 1; g <= 120; g++){
+      const d = fige(docSpec(G.gen(g, {avp: true, pLoop: (g % 10) / 10, maxN: 2 + g % 7, maxS: 1 + g % 4, maxC: g % 3, exutoires: TOUS, drains: true, sources: G.SOURCES.concat(G.GENERIQUES), champs: true})));
+      const porte = {}, l = V.anomaliesDoc(d, V.analyser(d, 'edl')).filter(a => a.objId); l.forEach(a => { porte[a.objId] = true; });
+      const caches = V.raccordsCaches(d, 'edl', porte); nD += l.length; l.forEach(a => { if (caches[a.objId]) surCache.push(g + ' ' + a.cle); });
+      d.el.filter(j => j.t === 'jonction' && V.raccordsCaches(d, 'edl', {[j.id]: true})[j.id]).forEach(j => {
+        const x = [j.id, null].map(objId => { const c = copie(d); pt(c, 'RV', 'regard', j.x + .5, j.y + .5, {tampon: 'fonte'}); c.anomManu = [manuel('m1', objId), manuel('m2', 'RV')]; return empreinte(releve(c, 'edl')); });
+        nJ++; if (x[0] !== x[1]) changes.push(g + ' ' + j.id);
+      });
+    }
+    R.ok(nJ > 0 && !changes.length, 'p16 T1 générateur (graines 1 à 120), regard et m2 à (0,5 ; 0,5) de chaque raccord caché : même plan de l\'état des lieux que si m1 n\'est reliée à aucun objet ('
+      + changes.length + ' changés sur ' + nJ + (changes.length ? ' : ' + changes.slice(0, 6).join(', ') + '…' : '') + ')');
+    /* T3 : témoins */
+    temoin('p16 T3 croquis de T1 et T2 sans m1, ou m1 sans objet, plans de l\'état des lieux', relsS, '6fb09aab132109cf', '17de7c6');
+    temoin('p16 T3 croquis de T1 et T2, plans d\'avant-projet (J y est dessiné)', relsA, '21c4d6c88e2d4258', '17de7c6');
+    [['J tient deux tracés existants, état des lieux', 'existant', 'edl', null, '12474413df97c792'], ['J posé à la main, état des lieux', 'piquage', 'edl', {main: true}, 'e17e5aaf11339149'],
+      ['piquage « À supprimer », avant-projet (bulle seule)', 'retiré', 'avp', null, '91d70dcb0c70464d']].forEach(([nom, v, mode, o, attendue]) => {
+      const t = raccord(v, mode, o), m = marques(t.e, 'bulle', 'm1')[0], a = place(t.e, 'bulle', 'm2'), b = place(t.s, 'bulle', 'm2');
+      R.ok(!!m && (m.R === 0) === (mode === 'avp') && a !== b, 'p16 T3 ' + nom + ' : la bulle de m1 est posée et compte pour celle de m2 (m1 ' + place(t.e, 'bulle', 'm1') + ' ; m2 ' + a + ' ; sans m1 : ' + b + ')');
+      temoin('p16 T3 ' + nom, t.e, attendue, '17de7c6');
+    });
+    {
+      const d = raccord('piquage', 'edl', {R: [0, -.2]}).d; d.anomManu.shift(); const s = copie(d);
+      s.el = s.el.filter(e => e.id !== 'J' && e.id !== 'n1'); s.el.forEach(e => (e.v || []).forEach(v => { v.a = null; }));
+      const a = place(releve(d, 'edl'), 'bulle', 'm2'), b = place(releve(s, 'edl'), 'bulle', 'm2');
+      R.ok(a !== 'aucune' && b !== 'aucune' && a !== b, 'p16 T3 J caché, sans m1, reste un obstacle (D4 ; limite de m186) : bulle de m2 ' + a + ' ; sans J ni son tuyau « Projet » : ' + b);
+    }
+    {
+      const d = raccord('piquage', 'edl').d, cv = RD.canevas(), zones = ecran(d, cv), sha = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+      const e = sha([zones, cv.traits, cv.textes]) + ' ' + sha(RD.dxf(d).texte); if (EMPREINTES) R.info('p16 T3 écran et DXF : ' + e);
+      R.ok(zones.some(z => z.type === 'bulle' && z.id === 'm1') && e === '889df772e8b367c6 b0f70142d728853c', 'p16 T3 écran du croquis et DXF, qui dessinent J et la bulle de m1 (témoin : comme sur 17de7c6 ; empreintes ' + e + ')');
+    }
+    R.ok(nD > 0 && !surCache.length, 'p16 T3 générateur (graines 1 à 120) : aucune des ' + nD + ' anomalies déduites n\'est sur un raccord caché' + (surCache.length ? ' (' + surCache.join(', ') + ')' : ''));
+    /* T4 (reprise ; D2, voie b de m219) : une place de bulle écrite depuis l'aperçu de l'état des lieux est celle de ce plan, prise sans la
+       bulle de m1, qu'il n'imprime pas ; l'écran du croquis et le DXF, qui dessinent les deux, la lisent aussi (accepté ; les notices le
+       disent). m1 placée à la main en (0 ; 0,4) ; regards existants X (1 ; 0,5) et Y (1,3 ; 0,65), un chevauchement compté : « Espacer »
+       déplace l'étiquette de R et fige la bulle de m2 à sa place affichée, 4,11 mm à l'ouest de R ; l'avant-projet ne bouge pas (gel). À
+       l'écran et dans le DXF, les centres des deux bulles, de 2,1 mm de rayon, sont à 0,89 mm (avant m230 : à 6,48, bulle de m2 non figée) */
+    {
+      const d = raccord('piquage', 'edl', {bulle: A_LA_MAIN.bulle}).d; pt(d, 'X', 'regard', 1, .5, {tampon: 'fonte'}); pt(d, 'Y', 'regard', 1.3, .65, {tampon: 'fonte'});
+      const r0 = releve(d, 'edl'), a0 = empreinte(releve(d, 'avp')), ap = V.appliquerEspacer(d, 'edl', r0, 100, V.espacerPlan(r0, 100), y => releve(y, 'edl')), r1 = releve(d, 'edl');
+      const b = d.anomManu[1].bulle, p0 = place(r0, 'bulle', 'm2'), p1 = place(r1, 'bulle', 'm2'), n = [r0, r1].map(r => V.chevauchementsPlan(r).paires.length), avp = empreinte(releve(d, 'avp')) === a0;
+      R.ok(ap.egal && ap.figes.indexOf('bulle:m2') >= 0 && !!b && Math.abs(b.dx + .4115) < 1e-4 && Math.abs(b.dy) < 1e-9 && b.ecart && p1.replace('ecart', 'office') === p0 && n.join() === '1,0' && avp,
+        'p16 T4 « Espacer » sur l\'état des lieux, bulle de m1 placée à la main sur J caché : la bulle de m2 est figée à sa place affichée, prise sans elle (' + p0 + ' puis ' + p1 + ' ; figées '
+        + ap.figes.join(' ') + ' ; chevauchements ' + n.join(' puis ') + (avp ? '' : ' ; avant-projet changé') + ')');
+      const z = ecran(d, RD.canevas()).filter(q => q.type === 'bulle'), x = RD.dxf(d).ents.filter(q => q.type === 'CIRCLE' && q.cal === 'VEDE-ANOMALIES').map(q => ({x: q.a.x, y: q.a.y, r: +q.c['40']}));
+      const ec = l => l.length === 2 ? Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y) / l[0].r * 2.1 : NaN;
+      R.ok(ec(z) < 1 && ec(x) < 1, 'p16 T4 l\'écran du croquis et le DXF lisent cette place : la bulle de m2 y est sur celle de m1, qu\'ils dessinent (accepté ; centres à ' + ec(z).toFixed(2) + ' et '
+        + ec(x).toFixed(2) + ' mm)');
+      const NOTICE = /l'étiquette ou la bulle peut (alors|y) couvrir un (élément )?« Projet », sa bulle ou celle d'un raccord que ce plan ne montre pas/;
+      const muettes = ['croquis/LISEZMOI.txt', 'LISEZMOI.txt'].filter(f => !NOTICE.test(require('fs').readFileSync(require('path').join(dir, f), 'utf8').replace(/\s+/g, ' ')));
+      R.ok(!muettes.length, 'p16 T4 croquis/LISEZMOI.txt et LISEZMOI.txt le disent' + (muettes.length ? ' (muettes : ' + muettes.join(', ') + ')' : ''));
     }
   }
   R.fin();

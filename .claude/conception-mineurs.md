@@ -27,7 +27,7 @@ avis, Q30 ; Q30 a (21 déc.) : m224. 22. Plan PDF : la légende n'explique pas l
 n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC, par m224 à celui d'une descente ; relecture de m218). 23. Notice : EU au-delà du drain,
 un regard posé au 1er sommet du drain ou au départ du trop-plein est « plusieurs réseaux » (NC), ce qu'elle ne dit pas (antérieur ;
 relecture de m218) [p]. 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
-n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219). 25. Une règle du croquis réglée « à arbitrer »
+n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219) : m230. 25. Une règle du croquis réglée « à arbitrer »
 rend encore « à arbitrer », hors du dossier, une anomalie de nature choisie (m208) ou fixée (m220) dont le statut n'a pas été décidé dans
 Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42 ; Q42 a (22 déc.) : m227. 26. Extension dessinée en « Complément du
 fond » par un trait ouvert appuyé sur la façade : « Rejet au sol » d'une source du bâti peut poser l'infiltration dedans (antérieur, m118 ;
@@ -1186,3 +1186,64 @@ Scénarios (tests/navigateur/arbitrer.js, page H, 18 à 21 ; texte et nom imprim
   - Limites [p] : texte trop long, coupé au PDF, entier en gris (comme m217) ; Chromium seul. Antérieur, non corrigé (mesuré) : visite non effectuée, « Je, soussigné » vide montre en gris le nom de la
     fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom.
   - D4 [p] : suite de Q49, posée le 22 déc. ; D2 [p] : au formulaire avec la v1.7.8. Dérogation à la v1.5.1 (D3, croquis désactivé ou absent) : inscrite à CLAUDE.md. Batterie complète verte.
+
+## m230 : état des lieux, la bulle d'une anomalie portée par un raccord caché n'est plus ni posée ni un obstacle (point 24)
+
+Défaut (antérieur, m186 ; vu par la relecture de m219) : le plan de l'état des lieux ne montre pas un raccord posé d'office que seul le
+projet relie à un second tracé (raccordsCaches : piquage d'un tuyau « Projet » sur un collecteur existant), même s'il porte une anomalie ;
+il n'imprime pas non plus sa bulle (placeB de pdfPlan). placerBulles lui cherchait pourtant une place et l'ajoutait aux obstacles : les
+bulles imprimées s'écartaient d'une bulle invisible. Même défaut que m219 (Q23 a) pour la bulle d'un objet « Projet ». Avec le croquis
+seulement ; le constat n'est pas touché.
+
+Étape 0 (17de7c6 ; raccord J posé d'office en (0 ; 0) sur un collecteur existant, tuyau « Projet » en J, regard existant R, 1/100 ; m1 sur
+J, m2 sur R ; mesures en mm sur le papier) :
+- R en (0,5 ; 0,4) : la bulle de m2 est à 4,11 à l'est de R au lieu de 4,11 à l'ouest. R en (0 ; 0,3), bulle de m1 placée à la main en
+  (0 ; 0,4) : à 6,11 de R au lieu de 4,11. Balayage (R à 1,2 m au plus sur chaque axe, 1 872 cas) : elle change de place dans 219, de 8,23
+  au plus, et s'éloigne de R dans 4.
+- L'anomalie vient d'une saisie à la main sur le raccord, ou du dossier (mode intégré, anomalie reliée à lui) ; jamais du dessin : sur
+  4 000 croquis du générateur, 2 592 raccords cachés, aucun avec une anomalie déduite (« sans boîte », la seule qui se pose sur un raccord,
+  en demande un qui tient deux tracés existants, donc montré).
+- Page 2 : m1 garde son numéro, son observation et sa préconisation, sans bulle sur ce plan ; sa bulle est sur l'avant-projet. L'écran du
+  croquis et le DXF dessinent J et sa bulle.
+- Reprise (défaut de la relecture : effet de bord non décrit) : m1 glissée en (0 ; 0,4), regards existants X (1 ; 0,5) et Y (1,3 ; 0,65).
+  « Espacer », dans l'aperçu de l'état des lieux, y fige la bulle de m2 à la place affichée (4,11 à l'ouest de R) ; à l'écran et dans le DXF,
+  les centres des deux bulles, de rayon 2,1, passent de 6,48 à 0,89 (avant m230 : bulle non figée, 6,48) ; de même au navigateur, par le
+  bouton « Espacer », et « Annuler » rend la place d'avant. Sur 440 variantes de ce croquis, 39 recouvrements naissent ainsi, contre 8
+  avant m230 ; m1 sur un regard « Projet » : 37, avant comme après (m219).
+- Légende (relevé seulement, D3) : « Anomalie, voir la page 2 » est imprimée même quand m1 est la seule anomalie, donc sans aucune bulle.
+
+Décisions :
+- D1. À l'état des lieux, la bulle d'un objet que le plan ne montre pas (« Projet », m219 ; raccord caché) n'est ni posée ni un obstacle :
+  absent, dans placerBulles, est l'exact contraire de ce que placeB imprime. Rien d'autre ne lit cette bulle : les étiquettes n'évitent
+  pas les bulles (obstaclesPlan).
+- D2. Une bulle placée à la main ou par « Espacer » sur un tel raccord : de même. Sa place reste au dossier, pour l'avant-projet, l'écran
+  et le DXF. Contrepartie (reprise ; voie b de m219) : la place d'une bulle écrite depuis l'aperçu de l'état des lieux (glissée, déplacée
+  ou figée par « Espacer ») est celle que ce plan affiche, prise sans la bulle cachée ; l'écran et le DXF, qui dessinent les deux, la lisent
+  aussi et peuvent les montrer l'une sur l'autre (la déplacer au besoin). Accepté, sans changement de code : le gel doit écrire la place
+  affichée. Les deux notices et le commentaire de placerBulles le disent.
+- D3. Inchangés : l'avant-projet (bulle seule), l'écran, le DXF, le tableau de la page 2, les numéros, la légende.
+- D4 [p]. Le raccord caché lui-même reste un obstacle (limite de m186), sauf un point de coupe (m188).
+
+Scénarios (tests/vm/avant-projet.js, p16) :
+- T1. m1 posée d'office : piquage « Projet » sur un collecteur existant (seul, puis en mode intégré), tuyau existant prolongé par un
+  « Projet », deux tuyaux « Projet » : la bulle de m2 a la place qu'elle a sans m1, les deux pages sont celles du même croquis où m1 n'est
+  reliée à aucun objet, et m1 garde son numéro au tableau. Générateur (graines 1 à 120), regard à (0,5 ; 0,5) de chacun des 40 raccords
+  cachés : de même (avant : 17 plans changés).
+- T2. Bulle de m1 placée à la main (seul, puis en mode intégré) ou par « Espacer » : de même.
+- T3, témoins (empreintes relevées sur 17de7c6) : ces croquis sans m1 ; leurs plans d'avant-projet ; J qui tient deux tracés existants, ou
+  posé à la main, et piquage « À supprimer » à l'avant-projet (bulle seule) : la bulle de m1 est posée et compte ; écran et DXF ; J caché
+  reste un obstacle (D4) ; aucune anomalie déduite sur un raccord caché.
+- T4 (reprise ; D2, voie b de m219). Croquis de la reprise ci-dessus, « Espacer » sur l'état des lieux : la bulle de m2 est figée à sa place
+  affichée, plus aucun chevauchement sur ce plan, avant-projet inchangé ; à l'écran et dans le DXF, elle est sur celle de m1 (centres à moins
+  de 1 mm, accepté) ; croquis/LISEZMOI.txt et LISEZMOI.txt le disent.
+
+### Carte « Fait » de m230
+- **m230 état des lieux : la bulle d'une anomalie portée par un raccord caché ne gêne plus les bulles imprimées (point 24)**. Fait : 22 déc., test qui reproduit, correction, une reprise (notices).
+  - Fichiers : croquis/croquis.js (placerBulles : absent, et son commentaire) ; tests/vm/avant-projet.js (p16 ; releve, textes et place partagés) ; tests/LISEZMOI.md ; croquis/LISEZMOI.txt et
+    LISEZMOI.txt (phrases de m219). Étape 0 : bulle voisine déplacée dans 219 cas sur 1 872 ; page 2 : l'anomalie cachée garde son numéro et sa ligne.
+  - Tests : avant-projet 150/161 sur 17de7c6 (11 KO : T1 ×5, T2 ×3, T4 ×3), 160/161 avant la reprise (T4, notices), 161/161 après ; huit mutations (dont le code d'avant), toutes vues ; apercu, compat, coupe,
+    coupe-rendu, dessin, boite, escalier, drain, rejets, equipements, tropplein, sens, bareme, sans-p, aleatoire verts ; navigateur, avant la reprise (code inchangé depuis) : apercu 149/149, mise-en-page 412/412, sorties 37/37.
+  - Limites [p] : plan d'état des lieux déjà fait : une bulle posée d'office près d'un tel raccord peut changer de place à la prochaine impression (1 500 croquis, une anomalie par élément : 19 plans, par leurs seules bulles) ;
+    une place écrite depuis l'aperçu de l'état des lieux (« Espacer » et son gel, à la main) peut couvrir, à l'écran du croquis et dans le DXF, la bulle cachée, qu'ils dessinent (T4 ; voie b de m219) ; légende « Anomalie,
+    voir la page 2 » même sans bulle imprimée (D3, à trancher si gênant) ; le raccord caché reste un obstacle (D4).
+    Batterie complète verte.

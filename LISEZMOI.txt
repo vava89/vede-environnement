@@ -678,11 +678,13 @@ CROQUIS DE TERRAIN (facultatif)
   bulles (m219) : déplacer ou replacer l'étiquette d'un « Projet » dans
   l'aperçu de l'avant-projet ne le change plus. Sur un plan déjà fait,
   une étiquette ou une bulle posée d'office peut changer de place à la
-  prochaine impression. Une étiquette replacée depuis l'aperçu de l'état
-  des lieux est placée, elle aussi, sans tenir compte des « Projet » ;
-  l'écran du croquis et le DXF, qui les dessinent, reprennent cette
-  place : elle peut y couvrir un élément « Projet » (la déplacer au
-  besoin).
+  prochaine impression. Une étiquette ou une bulle placée depuis l'aperçu
+  de l'état des lieux l'est, elle aussi, sans tenir compte des « Projet »
+  ni des bulles que ce plan n'imprime pas (m230) ; l'écran du croquis et
+  le DXF, qui les dessinent, reprennent cette place : l'étiquette ou la
+  bulle peut y couvrir un élément « Projet », sa bulle ou celle d'un
+  raccord que ce plan ne montre pas, comme le piquage d'un tuyau
+  « Projet » sur un tuyau existant (la déplacer au besoin).
   « Aperçu du plan », premier bouton de Sorties, montre la page 1 du PDF
   à l'échelle du livrable, compte et entoure d'orange les étiquettes,
   textes et bulles qui se chevauchent ou que le cadre coupe,
