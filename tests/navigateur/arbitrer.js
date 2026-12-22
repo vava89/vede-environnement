@@ -17,6 +17,14 @@
 // zone, signée ou non : « Observations », sans la mention « vide : reprend les anomalies du dossier », rien d'imprimé ; visite faite : comme avant.
 // 17 (T4) : signé sans anomalie, puis une anomalie ajoutée ; témoins : constat non signé, signé sans gel (v1.3.0), saisie à la main. Le témoin (7)
 // ne change pas. Sur 98bba4b : pages F et G 15/22 (14, 15, 16 sauf ses trois témoins, 17 signé sans anomalie en échec) ; après m228 : 22/22.
+// m229 (cas rares n° 19 et 28, Q20 a ; section m229 de .claude/conception-mineurs.md, D1 à D4, T1 à T4) : page H. Un champ fait de blancs seuls
+// est vide pour le PDF. 18 (T1, « Réserves »), 19 (T2, « Observations », « Je, soussigné ») : blancs tapés, puis champ quitté : il est vidé, à
+// l'écran et au dossier, sans nouveau rendu de la page, et son texte gris, celui que le PDF imprime, paraît ; dossier enregistré avec ces blancs
+// par une version d'avant : montrés vides, gardés au dossier ; croquis activé, désactivé, absent. 20 (T3) : texte tapé après un espace, gardé ;
+// bouton touché juste après les blancs, qui agit ; « Je, soussigné » rempli d'office, remplacé par des blancs, comme vidé à la main ; constat
+// signé avec ces blancs, montrés vides, rien d'écrit ; page d'un autre dossier ouverte, champ encore actif : cet autre dossier ne change pas.
+// 21 (T4) : visite refusée, absente ou hors zone, signée ou non : pas de texte gris dans « Réserves » ; visite faite : il reparaît. Le témoin (7)
+// ne change pas. Sur 17de7c6 : page H 7/19 (six témoins et la console passés) ; après m229 : 19/19.
 'use strict';
 const C = require('./commun'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('arbitrer');
@@ -428,11 +436,15 @@ async function temoin(){
    signatures, mises bout à bout ; '' : les pointillés (formulaire complet) ; null : pas de rubrique (délesté, rien à imprimer) */
 const obsImprimees = L => { const i = L.findIndex(x => x[0] === 't' && x[4] === 'Observations :'), t = [];
   for (let j = i + 2; i >= 0 && L[j] && L[j][0] === 't'; j++) t.push(L[j][4]); return i < 0 ? null : t.join(' '); };
+/* m229 : nom que ce PDF imprime après « Je, soussigné » ; '' : les pointillés ; null : pas de ligne (délesté, visite non effectuée) */
+const nomImprime = L => { const i = L.findIndex(x => x[0] === 't' && /^Je, soussigné\s*$/.test(x[4])), n = L[i + 1];
+  return i < 0 ? null : n && n[0] === 't' && n[3] === L[i][3] ? n[4] : ''; };
 /* constat affiché : champ « Réserves » ([texte gris, valeur] ; null : absent) et texte gris des observations, l'écran rendu de nouveau
    (o.rendre === false : lu tel quel) ; conclusion, texte des réserves (E.reservesText) et observations automatiques du calcul, sur les
    anomalies de l'écran (anomsOf) ; croquis prêt ; bloc du croquis à l'écran (avec dessin, croquis prêt) ; texte que le PDF du constat
    imprime dans le champ : celui qui suit « conformes avec réserves » sur sa ligne ('' : rien ou les pointillés ; null : case introuvable).
    m228 : valeur et libellé (HTML) du champ « Observations », état de son bouton de reprise, et pdfObs, son texte imprimé (obsImprimees).
+   m229 : champ « Je, soussigné » ([texte gris, valeur]) et pdfSous, le nom imprimé (nomImprime).
    o.complet : formulaire complet le temps du relevé (sinon le délesté, forme par défaut) ; o.sansModule : croquis absent, le module retiré
    le temps de la lecture (écran et PDF), l'écran rendu ensuite avec lui */
 const lireReserves = async (p, o) => {
@@ -445,9 +457,10 @@ const lireReserves = async (p, o) => {
       /* render est asynchrone (il attend les enregistrements) : attendu, le module encore retiré */
       if (rendre){ await T.render(); await attendre(100); }
       const q = s => document.querySelector(s), f = q('[data-cf="reserves"]'), ob = q('[data-cf="observations"]'), E = T.constatEval(v, T.anomsOf(v.id));
-      const b = q('[data-act="c-obs-fill"]');
+      const b = q('[data-act="c-obs-fill"]'), so = q('[data-cf="soussigne"]');
       return {champ: f ? [f.placeholder, f.value] : null, grisObs: ob ? ob.placeholder : null, concl: E.conclusion, res: E.reservesText, obs: E.obsText,
         valObs: ob ? ob.value : null, libObs: ob ? ob.closest('label').querySelector('.lbl').innerHTML : null, bouton: b ? (b.disabled ? 'désactivé' : 'actif') : 'absent',
+        sous: so ? [so.placeholder, so.value] : null,
         pret: !!(T.S.croq && T.S.croq.actif && window.VCroquis && window.VCroquis.editeur && window.VCroquis.reconcilier), bloc: !!q('.croq-fill')};
     } finally { if (sm){ if (M) Object.defineProperty(window, 'VCroquis', M); else delete window.VCroquis; if (rendre){ await T.render(); await attendre(100); } } }
   }, [!!o.sansModule, o.rendre !== false]);
@@ -455,7 +468,7 @@ const lireReserves = async (p, o) => {
   if (o.complet) await C.formeConstat(p, '');
   const i = L.findIndex(x => x[0] === 't' && /^conformes avec réserves\s*$/.test(x[4])), s = i < 0 ? null : L[i + 1];
   e.pdf = i < 0 ? null : s && s[0] === 't' && s[1] === L[i][1] && s[3] === L[i][3] ? s[4] : '';
-  e.pdfObs = obsImprimees(L);
+  e.pdfObs = obsImprimees(L); e.pdfSous = nomImprime(L);
   return e;
 };
 /* croquis activé ou désactivé dans les Réglages, puis le constat affiché de nouveau */
@@ -629,8 +642,150 @@ async function pageG(){
   } finally { R.ok(!A.erreurs.length, 'G : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- H : champs faits de blancs seuls (18 à 20) ; « Réserves », visite non effectuée (21) ; m229 ---------- */
+
+const CHAMPS = ['reserves', 'observations', 'soussigne'], BLANCS = {reserves: '   ', observations: '  \n ', soussigne: '  '};
+/* champ k : à l'écran, valeur, texte gris, visible ou non, champ actif, même élément que celui touché par taper (la page n'a pas été rendue de
+   nouveau) ; au dossier, en mémoire et dans la base */
+const lireChamp = (p, k) => p.evaluate(async k => { const T = window.__VT, v = T.S.visites[0], f = document.querySelector('[data-cf="' + k + '"]'); await T.flushSaves();
+  const b = await T.DB.get('visites', v.id);
+  return {val: f.value, gris: f.placeholder, visible: f.matches(':placeholder-shown'), actif: document.activeElement === f, meme: !!f.__touche, mem: v.constat[k], base: b.constat[k]}; }, k);
+/* texte tapé au clavier, touche par touche (« \n » : Entrée), dans le champ actif ; taper : le champ k est d'abord touché */
+const frapper = async (p, texte) => { for (const x of texte) await p.keyboard.press(x === ' ' ? 'Space' : x === '\n' ? 'Enter' : x); };
+const taper = async (p, k, texte) => { const f = p.locator('[data-cf="' + k + '"]'); await f.tap(); await f.evaluate(e => { e.__touche = true; }); await frapper(p, texte); };
+/* champ quitté : un titre de la page touché (rien n'y réagit) */
+const quitter = async p => { await p.locator('h2.h2', {hasText: /^Conclusion$/}).tap(); await C.pause(p, 150); };
+/* champs du constat écrits au dossier tels quels, sans passer par l'écran (dossier enregistré par une version d'avant) */
+const poser = (p, o) => p.evaluate(async o => { const T = window.__VT, v = T.S.visites[0]; Object.assign(v.constat, o); await T.DB.put('visites', v); await T.flushSaves(); }, o);
+/* dossier i : son constat en mémoire et dans la base, et leurs dates de modification (JSON) */
+const garde = (p, i) => p.evaluate(async i => { const T = window.__VT, v = T.S.visites[i]; await T.flushSaves(); const b = await T.DB.get('visites', v.id);
+  return JSON.stringify([v.constat || null, b.constat || null, v.updatedAt, b.updatedAt]); }, i || 0);
+/* module du croquis retiré (croquis absent), puis remis ; l'écran rendu de nouveau */
+const croquisAbsent = (p, oui) => p.evaluate(async oui => { if (oui) window.__module = Object.getOwnPropertyDescriptor(window, 'VCroquis');
+  Object.defineProperty(window, 'VCroquis', oui ? {value: undefined, configurable: true, writable: true} : window.__module); await window.__VT.render(); }, oui);
+/* chaque lecture : les trois champs vides à l'écran, chacun avec son texte gris t[k], celui que le PDF imprime */
+const sousPareil = (G, t) => Object.keys(G).every(k => JS(G[k].sous) === JS([t, '']) && G[k].pdfSous === t);
+const troisPareil = (G, t) => pareil(G, t.reserves) && obsPareil(G, t.observations) && sousPareil(G, t.soussigne);
+/* visite non effectuée, chaque lecture : champ « Réserves » là, vide, sans texte gris ; rien d'imprimé (ni conclusion, ni réserves) */
+const sansReserves = G => Object.keys(G).every(k => G[k].concl === 'reserves' && JS(G[k].champ) === JS(['', '']) && !G[k].pdf);
+const vuTrois = G => Object.keys(G).map(k => k + ' ' + JS({res: G[k].champ, pdf: G[k].pdf, obs: [G[k].grisObs, G[k].valObs], pdfObs: G[k].pdfObs, sous: G[k].sous, pdfSous: G[k].pdfSous})).join(' ; ');
+
+/* sans dessin ; une réserve (A1), une non-conformité (A3), « Conformes avec réserves » ; autre personne nommée dans la fiche contact */
+async function pageH(){
+  const A = await C.ouvrir(), p = A.p, SAISI = 'Texte fictif';
+  const ATT = {reserves: 'Grille fictive encombrée (Cour)', observations: 'Grille fictive encombrée (Cour) (réserve) ; Fuite fictive sur l\'évier', soussigne: 'Autre Nom Fictif, locataire'};
+  try {
+    await C.etudeEtDossier(p); await preparer(p);
+    await creer(p, 1, {observation: 'Grille fictive encombrée', localisation: 'Cour', reseau: 'EP', nc: false});
+    await creer(p, 3, {observation: 'Fuite fictive sur l\'évier', installation: 'evier', nc: true});
+    await p.evaluate(() => { window.__VT.S.visites[0].contact = {rencontre: 'autre', rNom: 'Autre Nom Fictif', rQualite: 'Locataire'}; });
+    await poser(p, {soussigne: ''}); await versConstat(p); await choisirReserves(p);
+    /* 18, 19 (D2, D3) : blancs tapés, puis champ quitté ; croquis activé, désactivé, absent */
+    const F = {reserves: [], observations: [], soussigne: []}, G = {};
+    for (const [a, c] of [['a', 'c'], ['d', 'dc'], ['x', 'xc']]){
+      if (a === 'd') await croquisActif(p, false);
+      if (a === 'x'){ await croquisActif(p, true); await croquisAbsent(p, true); }
+      for (const k of CHAMPS){ await taper(p, k, BLANCS[k]); const f0 = await lireChamp(p, k); await quitter(p); F[k].push([f0, await lireChamp(p, k)]); }
+      G[a] = await lireReserves(p, {rendre: false}); G[c] = await lireReserves(p, {rendre: false, complet: true});
+      if (a === 'x') await croquisAbsent(p, false);
+    }
+    const quitteVide = k => F[k].every(([f, q]) => f.val === BLANCS[k] && f.mem === BLANCS[k] && f.base === BLANCS[k] && !f.visible && f.actif && f.meme
+      && q.val === '' && q.gris === ATT[k] && q.visible && !q.actif && q.meme && q.mem === '' && q.base === '');
+    R.ok(quitteVide('reserves') && pareil(G, ATT.reserves), '18 « Réserves » rempli de trois espaces : rien ne bouge pendant la frappe ; champ quitté : vidé à l\'écran et au dossier, sans nouveau '
+      + 'rendu de la page, le texte gris paraît, celui que le PDF imprime ; croquis activé, désactivé, absent (PDF délesté, complet) (' + JS(F.reserves) + ' ; ' + vu(G) + ')');
+    R.ok(quitteVide('observations') && obsPareil(G, ATT.observations), '19 « Observations » rempli d\'espaces et d\'un retour à la ligne : de même (' + JS(F.observations) + ' ; ' + vuObs(G) + ')');
+    R.ok(quitteVide('soussigne') && sousPareil(G, ATT.soussigne), '19 « Je, soussigné » rempli d\'espaces, une personne nommée dans la fiche contact : de même (' + JS(F.soussigne) + ' ; '
+      + JS(Object.keys(G).map(k => [k, G[k].sous, G[k].pdfSous])) + ')');
+    await versConstat(p); const r0 = await lireReserves(p);
+    R.ok(troisPareil({a: r0}, ATT), '18, 19 page affichée de nouveau : de même (' + vuTrois({a: r0}) + ')');
+    /* 18, 19 (D1, D3) : dossier enregistré avec ces blancs par une version d'avant, l'application rouverte ; ils restent au dossier */
+    await poser(p, BLANCS); await p.reload(); await p.waitForSelector('[data-act="c-concl"]'); await C.pause(p, 500);
+    const g0 = await garde(p), r1 = await lectures(p), g1 = await garde(p), b1 = JSON.parse(g1).slice(0, 2);
+    R.ok(troisPareil(r1, ATT), '18, 19 dossier enregistré avec ces blancs par une version d\'avant : les trois champs montrés vides, chacun avec le texte gris que le PDF imprime ; croquis activé '
+      + '(PDF délesté, complet), désactivé, absent (' + vuTrois(r1) + ')');
+    R.ok(g1 === g0 && b1.every(c => CHAMPS.every(k => c[k] === BLANCS[k])), '18, 19 témoin : cet affichage n\'écrit rien, les blancs enregistrés restent au dossier');
+    /* 20 (T3) : texte tapé après un espace ; il reste tel quel */
+    await poser(p, {reserves: '', observations: '', soussigne: ''}); await versConstat(p);
+    const S = [], tel = (x, t, actif) => x.val === t && x.mem === t && x.base === t && !x.visible && x.actif === actif && x.meme;
+    for (const k of CHAMPS){ await taper(p, k, ' '); const s0 = await lireChamp(p, k); await frapper(p, SAISI); const s1 = await lireChamp(p, k); await quitter(p); S.push([s0, s1, await lireChamp(p, k)]); }
+    const t0 = await lireReserves(p), t1 = await lireReserves(p, {complet: true}), imprime = x => x.pdf === SAISI && x.pdfObs === SAISI && x.pdfSous === SAISI
+      && x.champ[1] === ' ' + SAISI && x.valObs === ' ' + SAISI && x.sous[1] === ' ' + SAISI;
+    R.ok(S.every(([x, y, z]) => tel(x, ' ', true) && tel(y, ' ' + SAISI, true) && tel(z, ' ' + SAISI, false)) && imprime(t0) && imprime(t1), '20 témoin : espace, puis texte tapés dans chacun '
+      + 'des trois champs : gardés tels quels pendant la frappe, champ quitté et page affichée de nouveau ; imprimés sans l\'espace (PDF délesté, complet) (' + JS(S) + ' ; ' + vuTrois({t0, t1}) + ')');
+    /* 20 (T3) : blancs tapés, puis un bouton touché aussitôt, qui fait quitter le champ : il agit (toucher bref ; clic lent de la souris, qu'un
+       rendu de la page entre l'appui et le relâché ferait perdre) */
+    await poser(p, {reserves: '', observations: '', soussigne: ''}); await versConstat(p);
+    const B = [];
+    for (const [k, r, lent] of [['reserves', 'departemental'], ['reserves', 'territorial', true], ['observations', 'departemental', true], ['soussigne', 'territorial', true]]){
+      await taper(p, k, BLANCS[k]); const b = p.locator('[data-act="c-set"][data-k="reseau"][data-v="' + r + '"]');
+      if (!lent) await b.tap();
+      else { await b.scrollIntoViewIfNeeded(); const q = await b.boundingBox(); await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down(); await C.pause(p, 250); await p.mouse.up(); }
+      /* le bouton agit : la page est rendue de nouveau, lui pressé (attendu 3 s au plus) */
+      await p.waitForFunction(r => { const x = document.querySelector('[data-act="c-set"][data-k="reseau"][data-v="' + r + '"]'); return !!x && x.getAttribute('aria-pressed') === 'true'; }, r, {timeout: 3000}).catch(() => {});
+      const x = await lireChamp(p, k); B.push([k, r, await p.evaluate(() => window.__VT.S.visites[0].constat.reseau), await b.getAttribute('aria-pressed'), x.val, x.visible, x.mem]);
+    }
+    R.ok(B.every(x => x[2] === x[1] && x[3] === 'true'), '20 blancs tapés, puis un bouton touché aussitôt (toucher bref, clic lent) : le bouton agit (' + JS(B) + ')');
+    R.ok(B.every(x => x[4] === '' && x[5] && x[6] === ''), '20 et le champ, quitté par ce toucher, est vidé, texte gris visible');
+    /* 20 (D2) : « Je, soussigné » rempli d'office à la signature du propriétaire (soussigneAuto), remplacé par des blancs : comme vidé à la main */
+    const V = [];
+    for (const t of ['  ', null]){
+      await poser(p, {soussigne: ATT.soussigne, soussigneAuto: true, sigProp: SIG}); await versConstat(p);
+      const f = p.locator('[data-cf="soussigne"]'); await f.tap(); await p.keyboard.press('ControlOrMeta+a'); if (t) await frapper(p, t); else await p.keyboard.press('Delete');
+      await quitter(p); V.push(await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; await T.flushSaves(); const b = await T.DB.get('visites', v.id);
+        return JSON.stringify([v.constat, b.constat].map(c => [c.soussigne, 'soussigneAuto' in c, !!c.sigProp])); }));
+    }
+    R.ok(V[0] === V[1] && V[0] === JS([['', false, true], ['', false, true]]), '20 « Je, soussigné » rempli d\'office à la signature du propriétaire, puis remplacé par des blancs : comme '
+      + 'vidé à la main (nom, marque soussigneAuto, signature ; en mémoire et dans la base) (' + V.join(' ; ') + ')');
+    /* 20 (T3) : constat signé avec ces blancs (dossier d'une version d'avant ; ceux de « Réserves » tapés, le champ encore actif à la signature),
+       puis une réserve ajoutée au dossier : rien d'écrit dans le constat signé, ni par le champ que ce rendu retire, ni par l'affichage */
+    await poser(p, Object.assign({}, BLANCS, {reserves: '', sigProp: '', reseau: ''})); await versConstat(p); await taper(p, 'reserves', BLANCS.reserves);
+    const s0 = await signer(p); await C.pause(p, 300);
+    await creer(p, 4, {observation: 'Tampon fictif cassé', localisation: 'Cour', reseau: 'EP', nc: false}); await versConstat(p);
+    const g2 = await garde(p), r2 = await lectures(p), g3 = await garde(p), b3 = JSON.parse(g3).slice(0, 2);
+    const signe = Object.keys(r2).every(k => JS(r2[k].sous) === JS(['nom du propriétaire ou de son représentant', ATT.soussigne]) && r2[k].pdfSous === ATT.soussigne);
+    R.ok(s0.signe && s0.obs === ATT.observations && pareil(r2, ATT.reserves) && obsPareil(r2, ATT.observations) && signe, '20 constat signé avec des blancs dans les trois champs, puis une '
+      + 'réserve ajoutée au dossier : « Réserves » et « Observations » montrés vides, avec le texte signé en gris, celui que le PDF imprime ; « Je, soussigné » : le nom signé (' + vuTrois(r2) + ')');
+    R.ok(g3 === g2 && b3.every(c => c.signeLe && CHAMPS.every(k => c[k] === BLANCS[k])), '20 témoin : rien d\'écrit dans le constat signé, ni par le champ « Réserves » encore actif à la '
+      + 'signature, ni par l\'affichage : les blancs y restent');
+    /* 21 (T4, D4) : visite refusée, absente, hors zone ; « Conformes avec réserves », une réserve au dossier, champ vide */
+    await retirer(p, 'anom-fictive-4'); await reprendreSigne(p); await poser(p, {reserves: '', observations: '', soussigne: ''}); await versConstat(p);
+    const v0 = await lireReserves(p);
+    await motif(p, 'refus'); const v1 = await lectures(p); await motif(p, 'absent'); const ab = await lireReserves(p); await motif(p, 'hors_zone'); const hz = await lireReserves(p);
+    R.ok(pareil({a: v0}, ATT.reserves) && sansReserves(v1), '21 visite refusée, une réserve au dossier : pas de texte gris dans « Réserves », rien d\'imprimé ; croquis activé (PDF délesté, '
+      + 'complet), désactivé, absent (' + vu(v1) + ')');
+    R.ok(sansReserves({ab, hz}), '21 propriétaire absent, hors zone : de même (' + vu({ab, hz}) + ')');
+    await p.fill('[data-cf="reserves"]', SAISI); await C.pause(p, 300); const m0 = await lireReserves(p);
+    await p.fill('[data-cf="reserves"]', ''); await C.pause(p, 300);
+    R.ok(m0.champ && m0.champ[1] === SAISI && !m0.pdf, '21 témoin : hors zone, « Réserves » se remplit toujours à la main ; le PDF ne l\'imprime toujours pas (' + vu({m0}) + ')');
+    /* signée (délesté), puis le dossier passé en « Visitée » ; « Modifier » ; refusée de nouveau, signée (formulaire complet) ; « Modifier », motif retiré */
+    const s1 = await signer(p, true), w1 = await lireReserves(p);
+    await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; delete v.statutAvantMotif; await T.DB.put('visites', v); await T.flushSaves(); });
+    await versConstat(p); const w2 = await lireReserves(p); await reprendreSigne(p); const v2 = await lireReserves(p);
+    await motif(p, 'refus'); await C.formeConstat(p, 'complet'); const s2 = await signer(p, true); await C.formeConstat(p, ''); const w3 = await lireReserves(p);
+    await reprendreSigne(p); const v3 = await lireReserves(p); await motif(p, 'refus'); const v4 = await lireReserves(p);
+    R.ok(s1.signe && s1.statut === 'hors_zone' && s1.mep === 3 && s2.signe && s2.statut === 'refus' && s2.mep === 2 && sansReserves({w1, w2, w3}) && w1.pdf === null && w3.pdf === '',
+      '21 une fois signée (délesté, puis le dossier passé en « Visitée » ; formulaire complet) : de même (' + JS([s1, s2]) + ' ; ' + vu({w1, w2, w3}) + ')');
+    R.ok(pareil({a: v2}, ATT.reserves) && sansReserves({v3}) && pareil({a: v4}, ATT.reserves), '21 « Modifier », visite faite, non signée : le texte gris montre de nouveau la réserve, imprimée ; '
+      + 'encore refusée : toujours aucun ; motif retiré : il reparaît (' + vu({v2, v3, v4}) + ')');
+    /* 20 (D2) : page quittée sans quitter le champ (retours rapides) : le champ retiré par le nouvel affichage n'écrit rien dans l'autre dossier */
+    const ids = await p.evaluate(async () => { const T = window.__VT, v1 = T.S.visites[0], t = '2026-11-18T09:00:00.000Z', ids = [];
+      for (const n of [2, 3]){ const v = JSON.parse(JSON.stringify(v1)); Object.assign(v, {id: 'v-fictive-' + n, numero: String(n), adresse: '14 rue Fictive', ordre: (v1.ordre || 0) + n, createdAt: t, updatedAt: t});
+        if (n === 2) v.constat.reserves = 'Autre réserve fictive'; else delete v.constat; await T.DB.put('visites', v); T.S.visites.push(v); ids.push('#/e/' + v.etudeId + '/v/' + v.id); }
+      return ids; });
+    const N = [];
+    for (const [i, h, attendu] of [[1, ids[0] + '/constat', '[data-cf="reserves"]'], [2, ids[1], '[data-act="vc-ouvrir"]']]){
+      await poser(p, {reserves: ''}); await versConstat(p); const g = await garde(p, i); await taper(p, 'reserves', BLANCS.reserves);
+      const actif = (await lireChamp(p, 'reserves')).actif; await p.evaluate(h => { location.hash = h; }, h);
+      await p.waitForFunction(([h, q]) => window.__VT.S.shownHash === h && !!document.querySelector(q), [h, attendu]); await C.pause(p, 400);
+      N.push([actif, await garde(p, i) === g, JSON.parse(g)[0] === null]);
+    }
+    R.ok(JS(N) === JS([[true, true, false], [true, true, true]]), '20 témoin : blancs tapés, champ encore actif, puis page d\'un autre dossier (« Réserves » rempli ; sans constat) : cet autre '
+      + 'dossier ne change pas, aucun constat n\'y est créé (' + JS(N) + ')');
+  } finally { R.ok(!A.erreurs.length, 'H : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
-  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF, pageG]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
+  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF, pageG, pageH]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
   try { await temoin(); } catch (e){ R.ok(false, 'témoin : exception : ' + (e && e.message || e)); }
   R.fin();
 })();

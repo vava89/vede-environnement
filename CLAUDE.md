@@ -44,7 +44,9 @@
   compte alors sur les deux lignes (Q29 a du 21 déc. 2026) ; m216 aussi : une anomalie du croquis restée « à arbitrer » à sa dernière
   lecture, croquis activé, n'est toujours pas comptée conforme (Q24 a du 20 déc. 2026) ; m217 aussi : le texte gris du champ
   « Réserves » montre ce qui s'imprimera, les seules réserves (Q26 a du 20 déc. 2026) ; m228 aussi : celui du champ « Observations » est,
-  constat signé, le texte de la signature, et ne reprend pas les anomalies quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026).
+  constat signé, le texte de la signature, et ne reprend pas les anomalies quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026) ;
+  m229 aussi : un champ « Réserves », « Observations » ou « Je, soussigné » fait d'espaces seuls est montré vide, avec ce texte gris (les
+  espaces s'effacent quand on le quitte), et « Réserves » n'en a pas quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

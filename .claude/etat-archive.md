@@ -165,3 +165,12 @@
 
 ## Réponse du 22 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 17 ; choix mot pour mot ; aucun commentaire)
 - Q42 (d21-q1, « Choisir la nature d'une anomalie « à arbitrer » : la retenir aussitôt ? ») : a, « Oui : la nature choisie, elle est « Retenue » et entre au dossier » (2026-12-22 05:11 UTC) : m227
+
+## Réponses du 22 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 18 ; choix mot pour mot ; aucun commentaire)
+- Q43 (d22-q1, « Publier la v1.7.8 ») : a, « Quand les cinq derniers cas rares sont faits, sans me redemander » (2026-12-22 16:24 UTC ; note de l'option : « Après une relecture d'ensemble et la batterie complète ; vers le 24 décembre, si le quota de la semaine suffit. PR, fusion, puis mise en ligne. ») : m228 à m232, puis v1.7.8
+- Q44 (d22-q2, « « Rejet au sol » posé dehors : d'abord dans la parcelle ») : a, « Oui : d'abord dans la parcelle » (2026-12-22 16:24 UTC) : déjà appliqué
+- Q45 (d22-q3, « Parcelle de l'installation : sans les infiltrations au sol ») : a, « Oui : les infiltrations au sol ne comptent pas » (2026-12-22 16:24 UTC) : déjà appliqué
+- Q46 (d22-q4, « Bouton qui disparaît : les deux touchers suivants ignorés ») : a, « Oui : deux touchers ignorés » (2026-12-22 16:25 UTC) : déjà appliqué
+- Q47 (d22-q5, « Choisir la nature retient l'anomalie : la même règle partout ») : a, « Oui : la même règle pour toutes » (2026-12-22 16:25 UTC) : déjà appliqué
+- Q48 (d22-q6, « Double toucher dans Contrôles : le second ignoré ») : a, « Oui : ignorer ce second toucher » (2026-12-22 16:25 UTC) : déjà appliqué
+- Message du 22 déc. (16:26 UTC [p]) : « Utilise temporairement plus d'agents pour aller plus vite, j'ai une réinitialisation offerte cette semaine. »

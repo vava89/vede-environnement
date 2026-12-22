@@ -2297,7 +2297,7 @@ function constatEval(v, list){
   }
   return E;
 }
-/* m203 : « … (à arbitrer) » pour une anomalie du dossier à arbitrer (Q14 a) ; le texte des réserves ne la contient pas. m217 (Q26 a) : ce texte des réserves est aussi le texte gris du champ « Réserves » (constatHtml), ce que le PDF imprime champ vide, même champ rempli au rendu (vidé ensuite, il le redit) ; constat signé : E.reservesText, gelé */
+/* m203 : « … (à arbitrer) » pour une anomalie du dossier à arbitrer (Q14 a) ; le texte des réserves ne la contient pas. m217 (Q26 a) : ce texte des réserves est aussi le texte gris du champ « Réserves » (constatHtml), ce que le PDF imprime champ vide, même champ rempli au rendu (vidé ensuite, il le redit) ; constat signé : E.reservesText, gelé ; visite non effectuée : aucun (m229) */
 function constatObsAuto(E, reservesSeules){ return E.anoms.filter(function(a){ return !reservesSeules || natureAnom(a) === 'reserve'; }).map(function(a){ return obsLine(a).replace(/\n/g, ', ') + (reservesSeules ? '' : natureSuffixe(a)); }).join(' ; '); }
 function constatContenu(v){ var c = v.constat; return !!c && !!(c.signeLe || c.sigTech || c.sigProp || c.croquis || !croqEmpty(croqModel(c)) || c.conclusion || c.reseau || c.rows.some(rowActive)); }
 /* Comparaison tolérante d'une identité figée : accents mal décodés par les versions précédentes (« allÃ©e »), apostrophes perdues, ponctuation, espaces, casse */
@@ -2446,16 +2446,16 @@ function constatHtml(){
   h += '<section class="sec"><h2 class="h2">Conclusion</h2><span class="lbl">Habitation desservie par un réseau</span><div class="seg">' + [['departemental', 'Départemental'], ['territorial', 'Territorial']].map(function(k){ return '<button type="button" data-act="c-set" data-k="reseau" data-v="' + k[0] + '" aria-pressed="' + (c.reseau === k[0]) + '"' + dis + '>' + k[1] + '</button>'; }).join('') + '</div>'
     + '<div class="grid2">' + (c.reseau === 'territorial' ? cFieldX('Géré par', 'reseauGest', c.reseauGest, '', dis) : '') + cFieldX('Situé dans la rue', 'reseauRue', c.reseauRue, '', dis) + '</div>'
     + '<span class="lbl">Installations considérées' + (E.auto ? ' <span class="opt">proposé d\'après les installations et anomalies : ' + esc(conclLabel(E.auto).toLowerCase()) + '</span>' : '') + '</span><div class="seg">' + CONCL.map(function(k){ return '<button type="button" data-act="c-concl" data-v="' + k[0] + '" aria-pressed="' + (E.conclusion === k[0]) + '"' + dis + '>' + esc(k[1]) + '</button>'; }).join('') + '</div>'
-    + (E.conclusion === 'reserves' ? cField('Réserves', 'reserves', c.reserves, lock ? E.reservesText : constatObsAuto(E, true), dis) : '') + '</section>';
+    + (E.conclusion === 'reserves' ? cField('Réserves', 'reserves', cstPlein(c.reserves) ? c.reserves : '', constatNonEffectue(v) ? '' : lock ? E.reservesText : constatObsAuto(E, true), dis) : '') + '</section>';
   function precoBox(p){ var on = E.precos[p[0]], auto = E.precosAuto.has(p[0]) && c.precos[p[0]] == null; return '<label class="check pc"><input type="checkbox" data-cp="' + p[0] + '"' + (on ? ' checked' : '') + dis + '><span>' + esc(p[1]) + (auto ? ' <span class="tag-auto">proposé</span>' : '') + '</span></label>'; }
   h += '<section class="sec"><h2 class="h2">Préconisations en domaine privé</h2><p class="muted small">Cochées d\'après les raccordements et les anomalies ; décochez ou complétez si besoin. Les autres travaux (té, tampon, clapet…) figurent dans les observations.</p><div class="pc-list">' + PRECO_PRIV.map(precoBox).join('') + '</div>'
     + '<h2 class="h2 mt">Préconisations en domaine public</h2><div class="pc-list">' + PRECO_PUB.map(precoBox).join('') + '</div></section>';
-  var oa = constatObsAuto(E);   /* m228 : texte gris du champ vide = ce que le PDF imprime : visite non effectuée, rien (constatPourDessin ne garde que la saisie ; ni mention au libellé) ; constat signé, E.obsText, gelé ; sinon, les anomalies du jour */
-  h += '<section class="sec"><label class="field"><span class="lbl">Observations' + (constatNonEffectue(v) ? '' : ' <span class="opt">vide : reprend les anomalies du dossier</span>') + '</span><textarea data-cf="observations" rows="3" placeholder="' + esc((constatNonEffectue(v) ? '' : lock ? E.obsText : oa) || 'Observations') + '"' + dis + '>' + esc(c.observations || '') + '</textarea></label>'
+  var oa = constatObsAuto(E);   /* m228 : texte gris du champ vide = ce que le PDF imprime : visite non effectuée, rien (constatPourDessin ne garde que la saisie ; ni mention au libellé) ; constat signé, E.obsText, gelé ; sinon, les anomalies du jour. m229 : « Réserves », plus haut, de même : visite non effectuée, rien (D4 : le PDF n'imprime pas les réserves, même saisies) ; ces deux champs et « Je, soussigné », faits de blancs seuls, vides pour le PDF (constatEval), sont montrés vides : leur texte gris paraît, le dossier ne change pas (D1) ; ces blancs s'effacent quand on quitte le champ (D2 : onConstatQuitte) */
+  h += '<section class="sec"><label class="field"><span class="lbl">Observations' + (constatNonEffectue(v) ? '' : ' <span class="opt">vide : reprend les anomalies du dossier</span>') + '</span><textarea data-cf="observations" rows="3" placeholder="' + esc((constatNonEffectue(v) ? '' : lock ? E.obsText : oa) || 'Observations') + '"' + dis + '>' + esc(cstPlein(c.observations) ? c.observations : '') + '</textarea></label>'
     + (oa ? '<button type="button" class="btn sm" data-act="c-obs-fill"' + dis + '>Reprendre les anomalies pour les modifier</button>' : '') + '</section>';
   var iss = constatIssues(v, list);
   h += '<section class="sec"><h2 class="h2">Signatures</h2>' + (iss.length && !lock ? '<div class="issues" role="status"><div class="it">' + svg(I.warn) + 'À vérifier avant de signer</div><ul>' + iss.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : (lock ? '' : '<p class="okline">' + svg(I.check) + 'Constat complet, prêt à signer</p>'))
-    + cFieldX('Je, soussigné', 'soussigne', lock ? E.soussigne : c.soussigne, (!lock && signataireAuto(v0)) || 'nom du propriétaire ou de son représentant', dis)
+    + cFieldX('Je, soussigné', 'soussigne', lock ? E.soussigne : cstPlein(c.soussigne) ? c.soussigne : '', (!lock && signataireAuto(v0)) || 'nom du propriétaire ou de son représentant', dis)
     + (!lock && !String(c.soussigne || '').trim() && signataireAuto(v0) ? '<p class="muted small">Champ vide : « ' + esc(signataireAuto(v0)) + ' » sera imprimé, d\'après la fiche contact.</p>' : '')
     + (!lock && !String(c.soussigne || '').trim() && !signataireAuto(v0) && ctc(v0, 'rencontre') === 'autre' ? '<p class="muted small">La personne rencontrée n\'a pas de nom dans la fiche contact : saisissez-le ici ou dans la fiche contact.</p>' : '')
     + (!lock && c.soussigneAuto && c.sigProp && signataireAuto(v0) && signataireAuto(v0) !== String(c.soussigne || '').trim() ? '<p class="muted small">La fiche contact indique maintenant « ' + esc(signataireAuto(v0)) + ' ». Le nom imprimé reste celui de la personne qui a signé ; pour le changer, faites signer à nouveau.</p>' : '')
@@ -6409,6 +6409,17 @@ document.addEventListener('input', function(ev){
   else if (t.id === 'q'){ S.search = t.value; var ul = $('#vlist'); if (ul) ul.innerHTML = listRowsHtml(); }
   else if (t.id === 'imp-name' && S.imp) S.imp.name = t.value;
 });
+/* m229 (D2) : champ « Réserves », « Observations » ou « Je, soussigné » du constat quitté avec des blancs seuls, vides pour le PDF : ils sont
+   effacés, à l'écran et au dossier, comme un champ vidé à la main, et le texte gris, ce que le PDF imprimera, paraît aussitôt. Sans rendu
+   de la page : le toucher qui fait quitter le champ est souvent celui d'un bouton, que le rendu retirerait avant son clic. « change » part
+   aussi du champ encore actif qu'un rendu retire ; le dossier affiché peut alors être un autre : rien n'y est écrit si son constat n'a pas
+   ces mêmes blancs, et aucun constat n'y est créé. Constat signé : onConstatField n'écrit rien */
+function onConstatQuitte(t){
+  var v = curVisit(), c = v && v.constat, blancs = t.value;
+  if (!blancs || cstPlein(blancs)) return;
+  t.value = '';
+  if (c && c[t.dataset.cf] === blancs) onConstatField(t, false);
+}
 document.addEventListener('change', function(ev){
   var t = ev.target; if (!t || !t.closest || t.closest('#modal-root')) return;
   if (t.id === 'in-excel') return onExcelFile(t);
@@ -6416,6 +6427,7 @@ document.addEventListener('change', function(ev){
   if (t.id === 'in-camera' || t.id === 'in-gallery') return onPhotoFiles(t);
   if (t.matches('[data-imp]')) return onImpChange(t);
   if (t.matches('select[data-cf],select[data-cr],[data-cp]')) return onConstatField(t, true);
+  if (t.matches('[data-cf="reserves"],[data-cf="observations"],[data-cf="soussigne"]')) return onConstatQuitte(t);
   if (t.type === 'checkbox' || t.type === 'date'){ if (t.matches('[data-vf]')) onVisitField(t); else if (t.matches('[data-af]')) onAnomField(t); }
 });
 window.addEventListener('error', function(e){ if (e && e.message && !/ResizeObserver|Script error/.test(e.message)) toast('Erreur : ' + e.message, 4500); });

@@ -19,7 +19,7 @@ lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée u
 son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes) : m226. 15. Ctrl+Z ou écran tourné
 pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement) : mesuré le 21 déc., 25 tuyaux sur 14 121 changent d'étiquette avec le sens du tracé (4 000 croquis aléatoires, tuyaux qui se suivent réunis) ; à corriger (la plus longue partie). 18. Panneau ouvert : « ↺ », « ↻ » et
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214. 19. Champ « Réserves » fait
-d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) [p]. 20. Constat signé : le
+d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) : m229. 20. Constat signé : le
 texte gris des « Observations » est recalculé sur le dossier du jour, alors que le PDF imprime celles de la signature (antérieur ; relecture
 de m217) : m228. 21. Tuyau sans réseau qui ne porte que des EP (descente, grille) vers un drain d'infiltration qui atteint au-delà un
 réseau EU ou unitaire (pièce MIX) : brun, alors que celui d'un WC est rouge depuis m218 (antérieur, v1.7.2 ; relecture de m218) : avec
@@ -35,9 +35,11 @@ relecture de m225) : écarté le 22 déc. (un tel trait peut aussi être la clô
 27. Contrôles : après « Retenue », la carte remonte parfois d'une rangée et le second toucher d'un double toucher tombe sur « Non-conformité » de
 la même anomalie : sa nature change sans message (antérieur ; relecture de m227, D6 n'ignore que les touchers sur une autre anomalie) [p].
 28. Constat, visite non effectuée et « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas
-(antérieur ; relecture de m228) : joint au point 19. 29. Constat signé, dossier changé depuis : « proposé d'après les installations et
+(antérieur ; relecture de m228) : m229. 29. Constat signé, dossier changé depuis : « proposé d'après les installations et
 anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
-changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, à mettre au formulaire.
+changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50. 30. Constat, visite non effectuée, non signé :
+« Je, soussigné » vide montre en gris le nom de la fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom (antérieur ;
+relecture de m229).
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -52,7 +54,8 @@ large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : 
 parcelle), D6 (infiltrations au sol non comptées pour la parcelle de l'installation) ; m226 D2 (après un bouton qui disparaît, deux touchers du plan
 ignorés au lieu d'un) ; m227 D1 et D3 (vaut aussi pour une anomalie « à arbitrer » d'elle-même, comme la boîte manquante ou le tampon absent,
 et par la puce déjà allumée), D6 (second toucher ignoré sur tout le panneau quand la liste vient de changer).
-À mettre au formulaire : m228 D5 et D6 (visite non effectuée : ni texte gris ni mention) ; point 29.
+Réponses du 22 déc. : Q43 à Q48, toutes a. Au formulaire (version 19 du 22 déc., facultatives) : Q49, m228 D5 et D6 (visite non effectuée : ni texte
+gris ni mention) ; Q50, point 29.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -1133,3 +1136,53 @@ Scénarios (tests/navigateur/arbitrer.js, pages F et G, 14 à 17 ; texte imprim�
   - Limites [p] : texte trop long, réduit puis coupé (« … ») au PDF, entier en gris (comme m217) ; champ fait d'espaces seuls : pas de texte gris (cas n° 19) ; Chromium seul. Antérieur, non corrigé (mesuré) :
     visite non effectuée, « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas.
   - Dérogation à la v1.5.1 (D4, croquis désactivé ou absent) : inscrite à CLAUDE.md. Batterie complète verte.
+
+## m229 : constat, texte gris juste pour un champ fait de blancs seuls, et pour « Réserves » d'une visite non effectuée (cas rares n° 19 et 28, Q20 a)
+
+Défaut 1 (n° 19) : vides, les champs « Réserves », « Observations » et « Je, soussigné » du constat montrent en gris ce qui s'imprimera. Un champ
+qui ne contient que des espaces ou des retours à la ligne est vide pour le PDF (constatEval : trim), pas pour l'écran : le texte gris était
+caché, et rien ne disait que le PDF imprimerait les réserves, les anomalies ou le nom. Défaut 2 (n° 28, relecture de m228) : visite non
+effectuée, « Conformes avec réserves » : le texte gris de « Réserves » disait les réserves du dossier ; le PDF n'en imprime aucune
+(constatPourDessin). m228 l'avait corrigé pour « Observations » seul. Q20 a du 20 déc. 2026 : chaque cas rare a son correctif.
+
+Étape 0 (17de7c6, dossier fictif ; écran et PDF du constat, délesté et complet) :
+- Défaut 1 : les trois champs l'ont, pendant la frappe, champ quitté, page affichée de nouveau ; les blancs restent au dossier et le PDF imprime la
+  réserve, les anomalies, le nom de la fiche contact. La phrase « Champ vide : « … » sera imprimé » paraît déjà sous « Je, soussigné » (trim).
+- Défaut 2 : visite refusée, absente ou hors zone, signée ou non : la réserve du dossier en gris ; PDF : ni conclusion ni réserves (délesté),
+  pointillés (complet).
+- Autres textes gris du constat : « jj/mm/aaaa » et trois « ex. … » (parcelle, maison mitoyenne, sous-sol) : des exemples, pas ce qui s'imprime. Rien à corriger.
+- Hors du constat, relevé seulement : en-tête de l'étude (« Département de … », « Commune de … »), des blancs seuls cachent le texte gris pendant la
+  saisie ; « Enregistrer » les retire, le texte gris est revenu à la réouverture.
+- « change » (Chromium) part quand le champ est quitté, avant le clic du bouton touché, et sur Entrée dans un champ d'une ligne ; il part aussi du champ encore
+  actif qu'un nouvel affichage retire : la page peut déjà être celle d'un autre dossier (retours rapides). D'où la garde de D2.
+
+Décisions :
+- D1. À l'affichage, un de ces trois champs fait de blancs seuls (cstPlein, le trim du PDF) est montré vide : son texte gris paraît. Rien n'est écrit,
+  rien ne change à l'impression ; un texte précédé d'un espace est montré tel quel.
+- D2 [p]. Champ quitté (« change ») avec des blancs seuls : effacés à l'écran et au dossier, comme vidé à la main (soussigneAuto compris) ; rien ne bouge
+  pendant la frappe. Aucun nouveau rendu : il retirerait le bouton touché avant son clic. Constat signé : rien d'écrit. Garde : rien d'écrit non
+  plus si le constat du dossier affiché n'a pas ces mêmes blancs, et aucun constat créé.
+- D3. Croquis activé, désactivé ou absent : de même.
+- D4 [p]. Visite non effectuée (constatNonEffectue), signée ou non : « Réserves » vide n'a pas de texte gris (testé avant le constat signé, comme D5 de
+  m228). Le champ, sa saisie et le reste de l'écran ne changent pas.
+
+Scénarios (tests/navigateur/arbitrer.js, page H, 18 à 21 ; texte et nom imprimés lus dans le PDF du constat) :
+- T1 (18). « Réserves », trois espaces : intacts pendant la frappe ; champ quitté : vide à l'écran et au dossier (mémoire et base), même élément de la page, texte
+  gris visible, égal au texte imprimé (délesté, complet), croquis activé, désactivé, absent ; de même page affichée de nouveau, et pour un
+  dossier enregistré avec ces blancs, qui les garde.
+- T2 (19). « Observations » (espaces et retour à la ligne) et « Je, soussigné » (une personne nommée dans la fiche contact) : de même.
+- T3 (20). Espace puis texte : gardés tels quels, imprimés sans l'espace. Bouton touché aussitôt après les blancs (toucher bref, clic lent) : il agit.
+  « Je, soussigné » rempli d'office à la signature, remplacé par des blancs : comme vidé à la main. Constat signé avec des blancs, puis une réserve
+  ajoutée : vide, texte signé en gris, rien d'écrit. Page d'un autre dossier ouverte, champ encore actif : cet autre dossier ne change pas.
+- T4 (21). Visite refusée (délesté, complet ; croquis activé, désactivé, absent), absente, hors zone : ni texte gris ni réserve imprimée ; saisie à la main gardée ;
+  de même une fois signée (délesté, complet) et le dossier passé en « Visitée » ; « Modifier », visite faite : le texte gris reparaît.
+
+### Carte « Fait » de m229
+- **m229 constat : un champ fait de blancs seuls est montré vide, avec le texte gris que le PDF imprime ; visite non effectuée : plus de texte gris dans « Réserves » (cas rares n° 19 et 28, Q20 a)**. Fait : 22 déc., test qui reproduit, puis correction.
+  - Fichiers : index.html (constatHtml, en place : l. 2449, 2454, 2458 ; commentaires l. 2300 et 2453 ; après 6411, onConstatQuitte et l'écouteur « change ») ; tests/navigateur/arbitrer.js (page H, 18 à 21) ;
+    tests/LISEZMOI.md. LISEZMOI.txt : rien (il ne décrit pas ce texte gris). Témoin temoins/arbitrer.json : inchangé. Étape 0 : les trois champs ont le défaut 1, les autres textes gris sont des exemples.
+  - Tests : page H seule : 7/19 sur 17de7c6 (les six témoins et la console passés), 19/19 après ; arbitrer.js 91/91 ; seize mutations de la correction, toutes vues ;
+    voisins : constat-deleste 668/668, constat-boite 119/119, dossier 495/495, rejets 143/143, bareme 54/54, reprendre 47/47, reserves 18/18, fumee 10/10, cadrage 155/155, equipements 180/180 ; vm : constat, compat, regles, bareme, rejets, sans-p verts.
+  - Limites [p] : texte trop long, coupé au PDF, entier en gris (comme m217) ; Chromium seul. Antérieur, non corrigé (mesuré) : visite non effectuée, « Je, soussigné » vide montre en gris le nom de la
+    fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom.
+  - D4 [p] : suite de Q49, posée le 22 déc. ; D2 [p] : au formulaire avec la v1.7.8. Dérogation à la v1.5.1 (D3, croquis désactivé ou absent) : inscrite à CLAUDE.md. Batterie complète verte.
