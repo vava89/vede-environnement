@@ -21,7 +21,7 @@ pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machin
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214. 19. Champ « Réserves » fait
 d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) [p]. 20. Constat signé : le
 texte gris des « Observations » est recalculé sur le dossier du jour, alors que le PDF imprime celles de la signature (antérieur ; relecture
-de m217) [p]. 21. Tuyau sans réseau qui ne porte que des EP (descente, grille) vers un drain d'infiltration qui atteint au-delà un
+de m217) : m228. 21. Tuyau sans réseau qui ne porte que des EP (descente, grille) vers un drain d'infiltration qui atteint au-delà un
 réseau EU ou unitaire (pièce MIX) : brun, alors que celui d'un WC est rouge depuis m218 (antérieur, v1.7.2 ; relecture de m218) : avec
 avis, Q30 ; Q30 a (21 déc.) : m224. 22. Plan PDF : la légende n'explique pas le brun d'un ouvrage MIX (regard, boîte sans réseau, fosse) quand aucun tuyau brun
 n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC, par m224 à celui d'une descente ; relecture de m218). 23. Notice : EU au-delà du drain,
@@ -34,6 +34,10 @@ fond » par un trait ouvert appuyé sur la façade : « Rejet au sol » d'une so
 relecture de m225) : écarté le 22 déc. (un tel trait peut aussi être la clôture du jardin, où l'infiltration est à sa place ; rien ne le dit).
 27. Contrôles : après « Retenue », la carte remonte parfois d'une rangée et le second toucher d'un double toucher tombe sur « Non-conformité » de
 la même anomalie : sa nature change sans message (antérieur ; relecture de m227, D6 n'ignore que les touchers sur une autre anomalie) [p].
+28. Constat, visite non effectuée et « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas
+(antérieur ; relecture de m228) : joint au point 19. 29. Constat signé, dossier changé depuis : « proposé d'après les installations et
+anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
+changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, à mettre au formulaire.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -44,10 +48,11 @@ lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écra
 6. Choix faits seul (au formulaire : Q31 à Q41, 21 déc.) : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
 l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvrir à l'écran du croquis et dans le DXF) ; m220, la puce
 allumée touchée vaut un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat) ; m221, collecteur sans p complété en EU (D1), marques garde et gardeP écrites dès l'ouverture, protection
-large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : Q22. À mettre au formulaire : m225 D2 (de préférence dans la
+large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : Q22. Au formulaire (version 18 du 22 déc., Q44 à Q48 ; Q43 : mise en ligne de la v1.7.8) : m225 D2 (de préférence dans la
 parcelle), D6 (infiltrations au sol non comptées pour la parcelle de l'installation) ; m226 D2 (après un bouton qui disparaît, deux touchers du plan
 ignorés au lieu d'un) ; m227 D1 et D3 (vaut aussi pour une anomalie « à arbitrer » d'elle-même, comme la boîte manquante ou le tampon absent,
 et par la puce déjà allumée), D6 (second toucher ignoré sur tout le panneau quand la liste vient de changer).
+À mettre au formulaire : m228 D5 et D6 (visite non effectuée : ni texte gris ni mention) ; point 29.
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -1085,3 +1090,46 @@ Scénarios (tests/navigateur/reprendre.js, pages E et F ; T1 à T7 par la souris
   - Limites [p] : D6 : garde d'une seule fois (un troisième toucher agit), pour tous les boutons du panneau, lignes d'« À compléter » et d'« À vérifier » comprises ; une puce de la même anomalie venue sous le doigt agit ; seul un champ de
     saisie n'est pas filtré. Anomalie elle-même retouchée au dossier entre la puce et « Annuler » : la copie garde la nature choisie avec cette saisie. « À arbitrer » ou « Écartée » touchée ensuite demande la confirmation « Retirer l'anomalie… »
     (nature choisie : saisie, m220). Module seul : même geste, statut seul. Chromium seul. Antérieur, non corrigé : texte saisi hors du dossier sur une fosse peut-être traversée, qui y entre ensuite par le dessin : il reste après « Annuler ».
+
+## m228 : constat signé, texte gris du champ « Observations » : les observations signées (cas rare n° 20, Q20 a)
+
+Défaut : à l'écran du constat, le champ « Observations » laissé vide montre en gris ce qui s'imprimera. Une fois le constat signé, le PDF
+imprime le texte figé à la signature (c.fige.observations), mais le texte gris était recalculé sur les anomalies du jour : une anomalie
+ajoutée, modifiée ou supprimée ensuite changeait le texte gris d'un constat signé, qui n'est pourtant jamais modifié. Même défaut que
+« Réserves » avant m217. Q20 a du 20 déc. 2026 : chaque cas rare a son correctif.
+
+Étape 0 (98bba4b, dossier fictif, écran et PDF du constat relevés) :
+- Signé, puis une anomalie ajoutée : texte gris du jour ; PDF : le texte de la signature. Signé sans c.fige (v1.3.0) : du jour tous les deux.
+- Visite refusée, absente ou hors zone, signée ou non : le texte gris dit les anomalies du dossier, alors que le PDF n'imprime que la saisie
+  (constatPourDessin) : pas de rubrique (délesté) ou les seuls pointillés (formulaire complet), même si c.fige.observations garde le calcul.
+  D5 et D6 s'appliquent. « À visiter » et « À revoir » : imprimé comme une visite faite, texte gris juste.
+
+Décisions :
+- D1. Constat signé : le texte gris est E.obsText (F.observations), celui qu'il imprime ; rien de signé : « Observations ». Non signé :
+  inchangé, les anomalies du dossier avec leurs mentions (constatObsAuto(E), et non E.obsText, qui vaut la saisie quand le champ est
+  rempli au rendu : vidé ensuite, il la montrerait encore ; comme D4 de m217).
+- D2. Le bouton « Reprendre les anomalies pour les modifier » ne change pas. D3. Signé sans c.fige : E.obsText est du jour, rien ne change.
+- D4. Croquis activé, désactivé ou absent : de même.
+- D5 [p]. Visite non effectuée (constatNonEffectue), signée ou non : « Observations » en gris ; testé avant le constat signé (v est alors
+  la visite de la signature, constatFige). D6 [p]. La mention du libellé, « vide : reprend les anomalies du dossier », n'y paraît pas.
+- index.html, en place : 2454 (texte gris et mention) et 2453 (commentaire). Ce qui s'imprime ne change pas.
+
+Scénarios (tests/navigateur/arbitrer.js, pages F et G, 14 à 17 ; texte imprimé lu dans le PDF du constat) :
+- T1 (14). Avec dessin, trois anomalies, signé « Observations » vide, puis une anomalie ajoutée : texte gris de la signature, égal au texte
+  imprimé, croquis activé, désactivé, absent. T2 (15). Cette anomalie, puis une de celles du constat signé, supprimées : de même.
+- T3 et T3 bis (16). Visite refusée, deux anomalies : « Observations », sans la mention, rien d'imprimé (délesté, complet), croquis activé,
+  désactivé, absent ; absente, hors zone : de même ; motif retiré : les anomalies de nouveau, avec la mention ; bouton de reprise : il
+  remplit la saisie, imprimée ; refus signé, puis dossier passé en « Visitée » avec une anomalie de plus : rien non plus ; « Modifier » :
+  les anomalies de nouveau, avec la mention.
+- T4 (17). Signé sans aucune anomalie, puis une ajoutée : « Observations », les seuls pointillés. Témoins : signé sans c.fige ; non signé,
+  une anomalie ajoutée ; saisie à la main, puis vidée sans nouveau rendu ; saisie signée, puis une anomalie supprimée : la saisie.
+
+### Carte « Fait » de m228
+- **m228 constat signé : le texte gris des « Observations » est celui de la signature, que le PDF imprime (cas rare n° 20, Q20 a)**. Fait : 22 déc., test qui reproduit, puis correction.
+  - Fichiers : index.html (constatHtml, en place : l. 2454, texte gris et mention du libellé ; l. 2453, commentaire) ; tests/navigateur/arbitrer.js (page F, 14 et 15 ; page G neuve, 16 et 17) ;
+    tests/LISEZMOI.md. LISEZMOI.txt : rien (il ne décrit pas ce texte gris). Témoin temoins/arbitrer.json : inchangé. Étape 0 : D5 vérifié, D5 et D6 appliqués.
+  - Tests : pages F et G seules : 15/22 sur 98bba4b (14, 15, 17 signé sans anomalie, 16 sauf ses trois témoins KO), 22/22 après ; arbitrer.js 72/72 ; huit mutations de la correction, toutes vues ;
+    voisins : constat-deleste 668/668, constat-boite 119/119, dossier 495/495, rejets 143/143, bareme 54/54, reprendre 47/47, reserves 18/18, fumee 10/10 ; vm : constat, compat, regles, bareme, rejets, sans-p verts.
+  - Limites [p] : texte trop long, réduit puis coupé (« … ») au PDF, entier en gris (comme m217) ; champ fait d'espaces seuls : pas de texte gris (cas n° 19) ; Chromium seul. Antérieur, non corrigé (mesuré) :
+    visite non effectuée, « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas.
+  - Dérogation à la v1.5.1 (D4, croquis désactivé ou absent) : inscrite à CLAUDE.md. Batterie complète verte.

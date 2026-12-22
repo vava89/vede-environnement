@@ -11,6 +11,12 @@
 // 13 (D2) : constat signé, une réserve ajoutée ensuite : le texte gris reste celui que le constat signé imprime. Le témoin (7) ne relève
 // plus ce texte gris (il a changé) ; relevé de nouveau sur e33eceb : seule l'empreinte v2.ecran change. Sur 8691153 : pages E et F 4/11
 // (9, 10, 11, 12 vidé et 13 en échec ; témoins passés) ; après m217 : 11/11.
+// m228 (cas rare n° 20, Q20 a ; section m228 de .claude/conception-mineurs.md, D1 à D6, T1 à T4) : champ « Observations » vide : son texte gris
+// est le texte que le PDF du constat y imprime. 14 (T1) : constat signé, une anomalie ajoutée au dossier ; 15 (T2) : une de ses anomalies
+// supprimée : le texte gris reste celui de la signature, croquis activé, désactivé, absent. 16 (T3, T3 bis) : visite refusée, absente ou hors
+// zone, signée ou non : « Observations », sans la mention « vide : reprend les anomalies du dossier », rien d'imprimé ; visite faite : comme avant.
+// 17 (T4) : signé sans anomalie, puis une anomalie ajoutée ; témoins : constat non signé, signé sans gel (v1.3.0), saisie à la main. Le témoin (7)
+// ne change pas. Sur 98bba4b : pages F et G 15/22 (14, 15, 16 sauf ses trois témoins, 17 signé sans anomalie en échec) ; après m228 : 22/22.
 'use strict';
 const C = require('./commun'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('arbitrer');
@@ -418,10 +424,15 @@ async function temoin(){
 
 /* ---------- E : texte gris du champ « Réserves » (9 à 13 ; m217) ---------- */
 
+/* m228 : texte que le PDF du constat (relevé L) imprime dans « Observations » : ses lignes, entre le titre souligné et le cadre des
+   signatures, mises bout à bout ; '' : les pointillés (formulaire complet) ; null : pas de rubrique (délesté, rien à imprimer) */
+const obsImprimees = L => { const i = L.findIndex(x => x[0] === 't' && x[4] === 'Observations :'), t = [];
+  for (let j = i + 2; i >= 0 && L[j] && L[j][0] === 't'; j++) t.push(L[j][4]); return i < 0 ? null : t.join(' '); };
 /* constat affiché : champ « Réserves » ([texte gris, valeur] ; null : absent) et texte gris des observations, l'écran rendu de nouveau
    (o.rendre === false : lu tel quel) ; conclusion, texte des réserves (E.reservesText) et observations automatiques du calcul, sur les
    anomalies de l'écran (anomsOf) ; croquis prêt ; bloc du croquis à l'écran (avec dessin, croquis prêt) ; texte que le PDF du constat
    imprime dans le champ : celui qui suit « conformes avec réserves » sur sa ligne ('' : rien ou les pointillés ; null : case introuvable).
+   m228 : valeur et libellé (HTML) du champ « Observations », état de son bouton de reprise, et pdfObs, son texte imprimé (obsImprimees).
    o.complet : formulaire complet le temps du relevé (sinon le délesté, forme par défaut) ; o.sansModule : croquis absent, le module retiré
    le temps de la lecture (écran et PDF), l'écran rendu ensuite avec lui */
 const lireReserves = async (p, o) => {
@@ -434,7 +445,9 @@ const lireReserves = async (p, o) => {
       /* render est asynchrone (il attend les enregistrements) : attendu, le module encore retiré */
       if (rendre){ await T.render(); await attendre(100); }
       const q = s => document.querySelector(s), f = q('[data-cf="reserves"]'), ob = q('[data-cf="observations"]'), E = T.constatEval(v, T.anomsOf(v.id));
+      const b = q('[data-act="c-obs-fill"]');
       return {champ: f ? [f.placeholder, f.value] : null, grisObs: ob ? ob.placeholder : null, concl: E.conclusion, res: E.reservesText, obs: E.obsText,
+        valObs: ob ? ob.value : null, libObs: ob ? ob.closest('label').querySelector('.lbl').innerHTML : null, bouton: b ? (b.disabled ? 'désactivé' : 'actif') : 'absent',
         pret: !!(T.S.croq && T.S.croq.actif && window.VCroquis && window.VCroquis.editeur && window.VCroquis.reconcilier), bloc: !!q('.croq-fill')};
     } finally { if (sm){ if (M) Object.defineProperty(window, 'VCroquis', M); else delete window.VCroquis; if (rendre){ await T.render(); await attendre(100); } } }
   }, [!!o.sansModule, o.rendre !== false]);
@@ -442,6 +455,7 @@ const lireReserves = async (p, o) => {
   if (o.complet) await C.formeConstat(p, '');
   const i = L.findIndex(x => x[0] === 't' && /^conformes avec réserves\s*$/.test(x[4])), s = i < 0 ? null : L[i + 1];
   e.pdf = i < 0 ? null : s && s[0] === 't' && s[1] === L[i][1] && s[3] === L[i][3] ? s[4] : '';
+  e.pdfObs = obsImprimees(L);
   return e;
 };
 /* croquis activé ou désactivé dans les Réglages, puis le constat affiché de nouveau */
@@ -459,6 +473,20 @@ const pareil = (G, t) => Object.keys(G).every(k => { const r = G[k];
   return r.concl === 'reserves' && JS(r.champ) === JS([t, '']) && r.res === t && r.pdf === t && r.pret === (k === 'a' || k === 'c'); });
 const vu = G => Object.keys(G).map(k => k + ' ' + JS({gris: G[k].champ && G[k].champ[0], pdf: G[k].pdf, res: G[k].res, pret: G[k].pret, bloc: G[k].bloc})).join(' ; ');
 const choisirReserves = async p => { await p.click('[data-act="c-concl"][data-v="reserves"]'); await C.pause(p, 300); };
+/* m228 : chaque lecture : champ « Observations » vide, texte gris t et texte imprimé t (t vide : « Observations » en gris, rien d'imprimé) */
+const obsPareil = (G, t) => Object.keys(G).every(k => G[k].valObs === '' && G[k].grisObs === (t || 'Observations') && (G[k].pdfObs || '') === t);
+/* m228 : chaque lecture : libellé du champ, avec ou sans sa mention, et état du bouton « Reprendre les anomalies pour les modifier » */
+const libellePareil = (G, mention, bouton) => Object.keys(G).every(k => G[k].bouton === bouton
+  && G[k].libObs === 'Observations' + (mention ? ' <span class="opt">vide : reprend les anomalies du dossier</span>' : ''));
+const vuObs = G => Object.keys(G).map(k => k + ' ' + JS({gris: G[k].grisObs, pdf: G[k].pdfObs, champ: G[k].valObs, lib: G[k].libObs, bouton: G[k].bouton})).join(' ; ');
+/* constat signé par son geste (c-lock), signatures fictives (seul : celle du technicien) ; observations et statut figés */
+const signer = (p, seul) => p.evaluate(async ([png, seul]) => { const T = window.__VT, c = T.S.visites[0].constat; c.sigTech = png; if (!seul) c.sigProp = png;
+  await T.ACTIONS['c-lock'](); await T.flushSaves(); return {signe: !!c.signeLe, obs: c.fige ? c.fige.observations : null, statut: c.fige ? c.fige.visite.statut : null, mep: c.fige ? c.fige.mep : null}; }, [SIG, !!seul]);
+/* « Modifier » du constat signé touché, puis confirmé */
+const reprendreSigne = async p => { await p.click('[data-act="c-unlock"]'); await p.waitForSelector('#modal-root .danger-solid'); await C.pause(p, 400);
+  await p.click('#modal-root .danger-solid'); await p.waitForSelector('[data-act="c-unlock"]', {state: 'detached'}); await C.pause(p, 400); };
+/* motif d'une visite non effectuée touché (le même de nouveau : retour à la visite faite) */
+const motif = async (p, m) => { await p.click('[data-act="c-motif"][data-v="' + m + '"]'); await C.pause(p, 400); };
 
 /* sans dessin : 11 (aucune réserve), puis 9 et 10 (une réserve saisie au dossier) */
 async function pageE(){
@@ -480,7 +508,7 @@ async function pageE(){
   } finally { R.ok(!A.erreurs.length, 'E : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
-/* avec dessin (regard EP à tampon béton : réserve A1 déduite du croquis) : 9, 12, 10, puis 13 (constat signé) */
+/* avec dessin (regard EP à tampon béton : réserve A1 déduite du croquis) : 9, 12, 10, puis 13 à 15 (constat signé ; 14, 15 : observations, m228) */
 async function pageF(){
   const A = await C.ouvrir(), p = A.p;
   try {
@@ -519,17 +547,90 @@ async function pageF(){
     R.ok(pareil({d, x}, t) && !d.bloc && !x.bloc, '10 avec dessin, croquis désactivé, puis absent (écran sans le bloc du croquis) : de même (' + vu({d, x}) + ')');
     /* 13 (D2) : signé champ vide, puis une réserve ajoutée au dossier : l'écran montre ce que le constat signé imprime */
     const sg = await p.evaluate(async png => { const T = window.__VT, v = T.S.visites[0], c = v.constat; c.sigTech = png; c.sigProp = png;
-      await T.ACTIONS['c-lock'](); await T.flushSaves(); return {signe: !!c.signeLe, concl: c.fige ? c.fige.conclusion : null, res: c.fige ? c.fige.reserves : null}; }, SIG);
+      await T.ACTIONS['c-lock'](); await T.flushSaves(); return {signe: !!c.signeLe, concl: c.fige ? c.fige.conclusion : null, res: c.fige ? c.fige.reserves : null,
+        obs: c.fige ? c.fige.observations : null}; }, SIG);
     await creer(p, 4, {observation: 'Grille fictive encombrée', reseau: 'EP', nc: false});
     await versConstat(p);
     const s = await lireReserves(p), nat4 = await natures();
     R.ok(sg.signe && sg.concl === 'reserves' && sg.res === t && /A4 reserve/.test(nat4) && pareil({a: s}, t), '13 constat signé champ vide, puis une '
       + 'réserve ajoutée au dossier : le texte gris reste la réserve signée, celle que le constat imprime (' + JS({sg, nat4}) + ' ; ' + vu({a: s}) + ')');
+    /* 14 (m228, T1) : la même anomalie A4, ajoutée après la signature, n'entre pas non plus dans le texte gris des observations */
+    const r4 = await lectures(p);
+    R.ok(obs3(sg.obs) && /A2 .*A3 .*A4 /.test(nat4) && obsPareil(r4, sg.obs) && libellePareil(r4, true, 'désactivé'), '14 constat signé « Observations » vide (trois '
+      + 'anomalies), puis une anomalie ajoutée : le texte gris reste celui de la signature, le texte imprimé ; croquis activé, désactivé, absent (' + vuObs(r4) + ')');
+    /* 15 (m228, T2) : A4 retirée, puis A2, qui était au constat signé */
+    await retirer(p, 'anom-fictive-4'); await retirer(p, 'anom-fictive-2'); await versConstat(p);
+    const r5 = await lectures(p), nat5 = await natures();
+    R.ok(/A3 nc/.test(nat5) && !/A2|A4/.test(nat5) && obsPareil(r5, sg.obs) && libellePareil(r5, true, 'désactivé'), '15 puis une anomalie du constat signé supprimée du '
+      + 'dossier : de même (' + nat5 + ' ; ' + vuObs(r5) + ')');
   } finally { R.ok(!A.erreurs.length, 'F : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- G : texte gris du champ « Observations » (16 et 17 ; m228) ---------- */
+
+/* sans dessin : 17 (témoins, constat signé sans anomalie), 16 (visite non effectuée, non signée puis signée), puis 17 (saisie à la main) */
+async function pageG(){
+  const A = await C.ouvrir(), p = A.p, SAISI = 'Observation fictive saisie à la main';
+  const EVIER = 'Fuite fictive sur l\'évier', WC = 'Fuite fictive sur le WC (à arbitrer)', GRILLE = 'Grille fictive encombrée (réserve)';
+  /* mêmes anomalies, dans n'importe quel ordre */
+  const memes = (t, L) => JS(String(t).split(' ; ').sort()) === JS(L.slice().sort());
+  try {
+    await C.etudeEtDossier(p); await preparer(p); await versConstat(p);
+    /* 17 (T4) : rien au dossier à la signature (formulaire complet), puis une anomalie ajoutée */
+    const n0 = await lireReserves(p);
+    await C.formeConstat(p, 'complet'); const s0 = await signer(p); await C.formeConstat(p, '');
+    await creer(p, 3, {observation: EVIER, installation: 'evier', nc: true}); await versConstat(p);
+    const n1 = await lireReserves(p);
+    R.ok(obsPareil({n0}, '') && libellePareil({n0}, true, 'absent') && s0.signe && s0.mep === 2 && s0.obs === '' && obsPareil({n1}, '') && n1.pdfObs === ''
+      && libellePareil({n1}, true, 'désactivé'), '17 constat signé sans aucune anomalie (formulaire complet), puis une anomalie ajoutée : « Observations » en gris, '
+      + 'les seuls pointillés imprimés (' + vuObs({n0, n1}) + ')');
+    /* 17 (D3) : signé avant que la signature ne fige (v1.3.0) : le constat imprime les anomalies du jour, le texte gris aussi */
+    await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; delete v.constat.fige; await T.DB.put('visites', v); await T.flushSaves(); });
+    const n2 = await lireReserves(p);
+    R.ok(obsPareil({n2}, EVIER) && libellePareil({n2}, true, 'désactivé'), '17 témoin : signé sans gel (v1.3.0) : le texte gris est celui du jour, que ce constat imprime (' + vuObs({n2}) + ')');
+    /* 17 (T4) : non signé, une anomalie ajoutée */
+    await reprendreSigne(p); const n3 = await lireReserves(p);
+    await creer(p, 2, {observation: 'Fuite fictive sur le WC', installation: 'wc', arbitrer: true}); await versConstat(p);
+    const r2 = await lectures(p), deux = r2.a.obs;
+    R.ok(obsPareil({n3}, EVIER) && memes(deux, [EVIER, WC]) && obsPareil(r2, deux) && libellePareil(Object.assign({n3}, r2), true, 'actif'), '17 témoin : constat non '
+      + 'signé, une anomalie ajoutée : le texte gris la montre, avec sa mention ; croquis activé (PDF délesté, complet), désactivé, absent (' + vuObs(Object.assign({n3}, r2)) + ')');
+    /* saisie à la main, l'écran rendu, puis vidée sans nouveau rendu */
+    await p.fill('[data-cf="observations"]', SAISI); await C.pause(p, 300); const m0 = await lireReserves(p);
+    await p.fill('[data-cf="observations"]', ''); await C.pause(p, 300); const m1 = await lireReserves(p, {rendre: false});
+    R.ok(m0.valObs === SAISI && m0.pdfObs === SAISI && obsPareil({m1}, deux), '17 témoin : saisie à la main, puis vidée : le texte gris redit les anomalies, imprimées de nouveau ('
+      + vuObs({m0, m1}) + ')');
+    /* 16 (T3, T3 bis) : visite refusée, non signée ; absente, hors zone ; signée ; retour à une visite faite */
+    await motif(p, 'refus'); const r = await lectures(p);
+    R.ok(obsPareil(r, '') && r.a.pdfObs === null && r.c.pdfObs === '', '16 visite refusée, deux anomalies au dossier : « Observations » en gris, rien d\'imprimé ; croquis activé '
+      + '(PDF délesté, complet), désactivé, absent (' + vuObs(r) + ')');
+    await motif(p, 'absent'); const ab = await lireReserves(p); await motif(p, 'hors_zone'); const hz = await lireReserves(p);
+    R.ok(obsPareil({ab, hz}, ''), '16 propriétaire absent, hors zone : de même (' + vuObs({ab, hz}) + ')');
+    R.ok(libellePareil(Object.assign({ab, hz}, r), false, 'actif'), '16 visite refusée, absente ou hors zone : libellé sans « vide : reprend les anomalies du dossier », bouton de reprise gardé');
+    await motif(p, 'hors_zone'); const vf = await lireReserves(p);
+    R.ok(obsPareil({vf}, deux) && libellePareil({vf}, true, 'actif'), '16 motif retiré, visite faite : le texte gris montre de nouveau les anomalies, avec la mention du libellé (' + vuObs({vf}) + ')');
+    await motif(p, 'refus'); await p.click('[data-act="c-obs-fill"]'); await C.pause(p, 300); const rp = await lireReserves(p);
+    R.ok(rp.valObs === deux && rp.pdfObs === deux, '16 témoin : visite refusée, bouton de reprise touché : les anomalies deviennent la saisie, imprimée (' + vuObs({rp}) + ')');
+    await p.fill('[data-cf="observations"]', ''); await C.pause(p, 300);
+    const s1 = await signer(p, true), g1 = await lireReserves(p);
+    /* dossier passé en « Visitée » et une anomalie ajoutée après la signature du refus */
+    await creer(p, 1, {observation: 'Grille fictive encombrée', reseau: 'EP', nc: false});
+    await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; delete v.statutAvantMotif; await T.DB.put('visites', v); await T.flushSaves(); });
+    await versConstat(p); const g2 = await lireReserves(p);
+    R.ok(s1.signe && s1.statut === 'refus' && s1.mep === 3 && obsPareil({g1, g2}, '') && libellePareil({g1, g2}, false, 'désactivé'), '16 refus signé, puis dossier passé en « Visitée » avec une '
+      + 'anomalie de plus : « Observations » en gris, sans la mention, rien d\'imprimé (' + JS(s1) + ' ; ' + vuObs({g1, g2}) + ')');
+    await reprendreSigne(p); const g3 = await lireReserves(p), trois = g3.obs;
+    R.ok(memes(trois, [EVIER, WC, GRILLE]) && obsPareil({g3}, trois) && libellePareil({g3}, true, 'actif'),
+      '16 « Modifier », visite faite, non signée : le texte gris montre de nouveau les anomalies, avec la mention du libellé (' + vuObs({g3}) + ')');
+    /* 17 (T4) : saisie à la main, puis signée, puis une anomalie supprimée */
+    await p.fill('[data-cf="observations"]', SAISI); await C.pause(p, 300);
+    const s2 = await signer(p); await retirer(p, 'anom-fictive-1'); await versConstat(p); const m2 = await lireReserves(p);
+    R.ok(s2.signe && s2.obs === SAISI && m2.valObs === SAISI && m2.pdfObs === SAISI && libellePareil({m2}, true, 'désactivé'), '17 témoin : observations saisies à la main, '
+      + 'puis signées : le champ montre la saisie, imprimée (' + JS(s2) + ' ; ' + vuObs({m2}) + ')');
+  } finally { R.ok(!A.erreurs.length, 'G : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
-  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
+  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF, pageG]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
   try { await temoin(); } catch (e){ R.ok(false, 'témoin : exception : ' + (e && e.message || e)); }
   R.fin();
 })();

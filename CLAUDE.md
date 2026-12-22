@@ -43,7 +43,8 @@
   lave-linge compté (Q21 a et Q22 a du 20 déc. 2026), sauf quand seule la localisation le nomme (« Salle de bain - W.C. ») : l'anomalie
   compte alors sur les deux lignes (Q29 a du 21 déc. 2026) ; m216 aussi : une anomalie du croquis restée « à arbitrer » à sa dernière
   lecture, croquis activé, n'est toujours pas comptée conforme (Q24 a du 20 déc. 2026) ; m217 aussi : le texte gris du champ
-  « Réserves » montre ce qui s'imprimera, les seules réserves (Q26 a du 20 déc. 2026).
+  « Réserves » montre ce qui s'imprimera, les seules réserves (Q26 a du 20 déc. 2026) ; m228 aussi : celui du champ « Observations » est,
+  constat signé, le texte de la signature, et ne reprend pas les anomalies quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
