@@ -13,28 +13,28 @@ ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrag
 longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
 dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
 au sol » placé dans le bâti (m118). 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1) : écarté le 19 déc. (compressImage redessine toute photo sur un canevas, qui applique l'orientation ; seule une photo gardée brute, décodage au-delà de 12 s, reste tournée). 9. « e.p.st » d'un tracé
-sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
-(m202 lim. 1 et 3). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
+sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229) : écarté le 21 déc. après mesure (fa845db ; la nature choisie est gardée quand le dessin change, au retrait et au retour). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
+(m202 lim. 1 et 3) : écarté le 21 déc. après mesure (menu de l'étude et « Exporter » des fiches PDF, deux touchers à 120 et 300 ms : un seul fichier, rien d'autre d'ouvert). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
 son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
-pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement, jamais vue). 18. Panneau ouvert : « ↺ », « ↻ » et
+pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement) : mesuré le 21 déc., 25 tuyaux sur 14 121 changent d'étiquette avec le sens du tracé (4 000 croquis aléatoires, tuyaux qui se suivent réunis) ; à corriger (la plus longue partie). 18. Panneau ouvert : « ↺ », « ↻ » et
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214. 19. Champ « Réserves » fait
 d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) [p]. 20. Constat signé : le
 texte gris des « Observations » est recalculé sur le dossier du jour, alors que le PDF imprime celles de la signature (antérieur ; relecture
 de m217) [p]. 21. Tuyau sans réseau qui ne porte que des EP (descente, grille) vers un drain d'infiltration qui atteint au-delà un
 réseau EU ou unitaire (pièce MIX) : brun, alors que celui d'un WC est rouge depuis m218 (antérieur, v1.7.2 ; relecture de m218) : avec
-avis, Q30. 22. Plan PDF : la légende n'explique pas le brun d'un ouvrage MIX (regard, boîte sans réseau, fosse) quand aucun tuyau brun
-n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC ; relecture de m218). 23. Notice : EU au-delà du drain,
+avis, Q30 ; Q30 a (21 déc.) : m224. 22. Plan PDF : la légende n'explique pas le brun d'un ouvrage MIX (regard, boîte sans réseau, fosse) quand aucun tuyau brun
+n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC, par m224 à celui d'une descente ; relecture de m218). 23. Notice : EU au-delà du drain,
 un regard posé au 1er sommet du drain ou au départ du trop-plein est « plusieurs réseaux » (NC), ce qu'elle ne dit pas (antérieur ;
 relecture de m218) [p]. 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
 n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219). 25. Une règle du croquis réglée « à arbitrer »
 rend encore « à arbitrer », hors du dossier, une anomalie de nature choisie (m208) ou fixée (m220) dont le statut n'a pas été décidé dans
-Contrôles (antérieur ; limite de m220) [p].
+Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
 au barème, non gardée (m204 lim. 12, m207 lim. 3 ; Q25 a du 20 déc. : m220) ; Q26, texte gris de « Réserves » (point 12) ; Q27, tuyau de WC brun vers un drain
-qui rejoint les EU (pièce MIX, m166 ; Q27 a du 20 déc. : m218) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire) ; Q30 (version 15 du 21 déc.), tuyau d'une descente brun vers un drain qui rejoint les EU (point 21). Écartés : M1 de m136 (page autonome du
+qui rejoint les EU (pièce MIX, m166 ; Q27 a du 20 déc. : m218) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire) ; Q30 (version 15 du 21 déc.), tuyau d'une descente brun vers un drain qui rejoint les EU (point 21 ; Q30 a du 21 déc. : m224) ; Q42 (version 17 du 22 déc., facultative), nature choisie dans Contrôles sans « Retenue » (point 25). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
 6. Choix faits seul (au formulaire : Q31 à Q41, 21 déc.) : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
@@ -423,7 +423,7 @@ directement, par une fosse septique ou par une boîte sans réseau où n'arrive 
     de majoriteRes : les mêmes 9 du code), 206/207 sur la 1re version (notice), 207/207 après ; vm : apercu 181/181, coupe-rendu 66/66, coupe 140/140, tropplein 48/48,
     boite, escalier, dessin, compat, aleatoire verts ; navigateur : drain, constat-boite, reserves verts ; sonde (1 800 croquis) : 52 pièces de MIX à EU, analyse et constat identiques.
   - Limites [p] : regard ou boîte posé sur ce tuyau : « plusieurs réseaux » (D2) ; raccord de passage d'une chaîne de coupe (resPt = resMorceau) : rouge, non testé ;
-    tuyau surtout MIX (resPiece) dont les pièces rouges sont les plus nombreuses : EU (rare) ; pièce MIX qui ne porte que des EP (descente) : MIX ; témoin de d20 changé (D4) ;
+    tuyau surtout MIX (resPiece) dont les pièces rouges sont les plus nombreuses : EU (rare) ; pièce MIX qui ne porte que des EP (descente) : MIX, renvoyée à m224 (Q30 a : EP, verte) ; témoin de d20 changé (D4) ;
     EU au-delà, un regard au 1er sommet du drain ou au départ du trop-plein est « plusieurs réseaux » (NC), comme avant : notice non détaillée. Batterie : au fil principal.
 
 ## m219 : l'état des lieux ne tient plus compte des éléments « Projet », qu'il ne dessine pas (Q23 a)
@@ -828,3 +828,65 @@ vaisselle - Salle de bain - W.C. » : WC, Lave-linge et Salle de bain ; 194, la 
     ajouts de la ligne d'une pièce, avec celle de l'appareil, égaux à l'oracle de D1 (première version : 72 retraits) ; autres marques : 0.
   - Limites [p] : WC dans le texte, lave-linge seulement localisé (« Cuisine (lave-linge) ») : la cuisine perd sa ligne ; évier ou lavabo
     localisé : ligne « Évier » seule si comptée (D2) ; « Automatique » ne montre que l'appareil ; signé avec la marque 2 : règle de m215.
+
+## m224 : tuyau d'une descente vers un drain d'infiltration qui atteint au-delà un réseau EU ou unitaire : vert (Q30 a)
+
+Défaut (limite [p] de la carte de m218) : avec le croquis, le tuyau sans réseau d'une descente ou d'une grille (eaux pluviales seules) qui
+mène à un drain d'infiltration était brun « Plusieurs réseaux atteints » quand l'eau du drain atteint au-delà un réseau EU ou unitaire ;
+celui d'un WC y est rouge depuis m218. Réponse du 21 déc. 2026 au formulaire, Q30 a : « Oui, vert comme les autres tuyaux de descente » ;
+note : « La couleur dit l'eau que porte le tuyau, comme pour le WC (Q27 a) ; le rejet aux EU reste non conforme. »
+
+Étape 0 (fa845db ; vm, et Chromium pour T4) :
+- T1-T2 (descente, grille ; directe ou par une boîte sans réseau ; boîte EU, collecteur unitaire) : pièces dans an.eauxPieces ({EU: 0,
+  EP: 1}), resPiece, resMorceau et resLigne MIX (drain EP), « Ø100 » en #7a4a00 ; écran, PDF et DXF bruns (VEDE-RESEAU-A-PRECISER) ;
+  légende « Plusieurs réseaux atteints », « Canalisation EP » et celle de l'aval ; sans réseau EU au-delà du drain, vert. Défaut confirmé.
+- T3 (a) : tuyau du WC EU, tuyau de la descente et tuyau commun MIX. T3 (b) : MIX. Regard au tampon béton : MIX, NC.
+- T4 : tête « Plusieurs réseaux atteints », anomalies ajoutées à la main en EU, toutes NC, « Tronçon ajouté : plusieurs réseaux atteints ».
+- Témoin qui encode le brun : d21 T3 (a) de tests/vm/drain.js ; aucun dans d18 à d20, coupe-rendu, coupe ni les autres tests vm. Le brun
+  de p15 T3 (tests/vm/avant-projet.js, graine 13) n'est pas de ce cas : un tuyau indiqué EU se jette dans les tuyaux bruns (D5).
+
+Décisions appliquées :
+- D1 (Q30 a). resMorceau rend EP la pièce déduite d'un tuyau sans réseau, présente dans an.eauxPieces, qui ne porte que des EP (EP > 0,
+  EU = 0), quand resPiece vaut MIX. majoriteRes : un tuyau MIX passe en EP quand ses pièces vertes sont plus nombreuses que celles de
+  toute autre couleur ; à égalité, il garde la sienne. Suivent le trait, « EP Ø… », la tête de la fiche, la légende et le DXF (VEDE-EP).
+  Légende : la ligne de chaque couleur dessinée vaut dès qu'une pièce n'a pas la couleur de l'analyse, verte comme rouge (condition de
+  m165 élargie) : sans cela, la pièce brune d'un tuyau vert (eaux mêlées plus loin) n'avait pas sa ligne « Plusieurs réseaux atteints ».
+  Exception (reprise, les deux défauts des relecteurs) : « EU = 0 » au compte ne prouve pas qu'aucune eau usée ne passe ; il ne voit que
+  les appareils dessinés, et les EU sur leurs seuls plus courts chemins (m165). La pièce MIX où des EU peuvent passer reste MIX, brune :
+  analyser pose sur son entrée d'an.eauxPieces la marque « doute », non énumérable (comptes, règle rouge et reste de l'analyse
+  inchangés). Y sont menées au drain, comme l'eau d'une source EP (plus courts chemins ; tuyaux au sens indiqué, puis leur bout aval),
+  l'eau de chaque appareil EU et celle du bout aval de chaque tuyau au réseau EU ou unitaire indiqué (drains exclus, m142). Sens suivi :
+  l'indiqué, sinon celui que l'eau des sources prend, si la flèche du plan ne le contredit pas, sinon les deux.
+- D2 [p], mesuré : tête « Réseau EP déduit », « Tronçon ajouté : réseau EP déduit » ; anomalie ajoutée à la main sur ce tuyau en EP au
+  lieu d'EU : NC comme avant, sauf « Tronçon : racines », en réserve (réserve d'origine sur un ouvrage EP, comme sur les autres tuyaux
+  de descente). Une anomalie déjà enregistrée garde son réseau.
+- D3. Inchangés, vérifiés : resPiece et l'analyse, an.eauxDrains, pièce où passent des EU et des EP, réseau EU atteint avant le drain,
+  rejets, anomalies calculées, constat, regards et boîtes posés sur le tuyau, tuyau d'un WC.
+- D4. Plans déjà faits : rien n'est gardé de la couleur ; le tuyau passe du brun au vert à la prochaine impression. Sans croquis : sans objet.
+- D5. d21 T3 (a) : tuyau de la descente vert. p15 T3 (graine 13) : empreinte de 1392438 gardée ; la première version y verdissait, à tort,
+  trois tuyaux où se jette un tuyau indiqué EU. L'oracle `majorite` de coupe-rendu.js suit.
+
+Scénarios (tests/vm/drain.js, d22, epAuDelaDrain ; tests/navigateur/drain.js, c3) :
+- T1-T2 : pièces, tuyaux et drain EP, « EP Ø100 », écran, PDF, DXF verts, légende sans « Plusieurs réseaux atteints » (descente, grille ;
+  directe, par une boîte ; boîte EU, collecteur unitaire). T1 (r) : deux pièces, regard au tampon béton : tuyau vert, regard MIX, NC.
+- Majorité et légende (quatre tuyaux de plusieurs couleurs, deux sens du tracé) ; tuyau coupé : deux parties et raccord de passage verts.
+- T3 (a) : d21. Reprise, une descente et un trop-plein EU au-delà du drain ; trait, étiquette, resLigne et légende d'accord : défaut 1,
+  boucle au sens indiqué où arrive aussi un WC (6 croquis : deux branches, sens partiels, fosse et by-pass, épandage à trois drains) :
+  tuyaux communs bruns ; défaut 2, tuyau indiqué EU ou unitaire, sans appareil, qui arrive au regard ou au puisard de la descente (9
+  croquis) : tuyau commun brun ; témoins (9 croquis) : aucune eau usée sur les tuyaux de la descente, verts ; an.eauxPieces garde ses
+  comptes et n'énumère qu'eux.
+- T3 (b), témoins : bifurcations avant le drain, trop-pleins sans réseau, 15 valeurs altérées de an.eauxPieces : MIX, brun ; 20 croquis :
+  analyse, anomalies, conclusion, constatDeduit et boitesConstat attendus, égaux avec et sans an.eauxPieces.
+- T4 : c3 (trait, tête de la fiche, « Tronçon : racines » en EP et en réserve au croquis et au dossier, message de fin de tracé).
+- Hors batterie (scratchpad) : différentiel contre fa845db, croquis de tests/vm/drain.js et croquis aléatoires.
+
+### Carte « Fait » de m224
+- **m224 tuyau d'une descente vers un drain qui atteint au-delà un réseau EU ou unitaire : vert (Q30 a)**. Fait : 21 et 22 déc., test qui reproduit, puis correction ; une
+  reprise pour deux mineurs, corrigés (D1, exception) : le tuyau où des eaux usées passent sans être au compte reste « plusieurs réseaux ». Batterie complète verte.
+  - Étape 0 (fa845db) : T1-T2 bruns (MIX, « Ø100 », « Plusieurs réseaux atteints ») : défaut confirmé ; témoin du brun, changé (D5) : d21 T3 (a). p15 T3 d'avant-projet.js : inchangé.
+  - Fichiers : croquis/croquis.js (parcours et analyser : marque « doute » ; resMorceau, majoriteRes, légende, commentaires) ; tests/vm : drain.js (d22 ; d21 T3 (a)),
+    coupe-rendu.js (oracle) ; tests/navigateur/drain.js (c3) ; LISEZMOI.txt, croquis/LISEZMOI.txt (Drains), tests/LISEZMOI.md.
+  - Tests : drain.js 209/223 sur fa845db, 219/223 sur la première version, 223/223 après ; 12 autres fichiers vm verts, dont avant-projet 139/139 ; navigateur : drain 49/53, puis 53/53.
+    Sonde contre fa845db (8 087 croquis, 14 087 analyses) : analyse, anomalies, conclusion, constat identiques ; changent 1 567 pièces et 1 015 tracés du cas de D1, de MIX à EP.
+  - Limites [p] : EU non vues, tuyau commun vert : fosse sans appareil ou boîte EU reliée par un tuyau sans réseau, boucle sans sens indiqué, aucun réseau EU au-delà du drain (m165) ;
+    égalité de pièces (point 17) ou aucune eau : MIX ; regard, boîte sans réseau, raccord : bruns, sans ligne à la légende (point 22) ; anomalie déjà enregistrée : garde son réseau.
