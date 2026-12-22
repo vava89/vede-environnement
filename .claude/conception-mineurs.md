@@ -24,9 +24,9 @@ texte gris des « Observations » est recalculé sur le dossier du jour, alors q
 de m217) : m228. 21. Tuyau sans réseau qui ne porte que des EP (descente, grille) vers un drain d'infiltration qui atteint au-delà un
 réseau EU ou unitaire (pièce MIX) : brun, alors que celui d'un WC est rouge depuis m218 (antérieur, v1.7.2 ; relecture de m218) : avec
 avis, Q30 ; Q30 a (21 déc.) : m224. 22. Plan PDF : la légende n'explique pas le brun d'un ouvrage MIX (regard, boîte sans réseau, fosse) quand aucun tuyau brun
-n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC, par m224 à celui d'une descente ; relecture de m218). 23. Notice : EU au-delà du drain,
+n'est dessiné (antérieur ; étendu par m218 au regard posé sur le tuyau d'un WC, par m224 à celui d'une descente ; relecture de m218) : m231. 23. Notice : EU au-delà du drain,
 un regard posé au 1er sommet du drain ou au départ du trop-plein est « plusieurs réseaux » (NC), ce qu'elle ne dit pas (antérieur ;
-relecture de m218) [p]. 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
+relecture de m218) : m231 (notices). 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
 n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219) : m230. 25. Une règle du croquis réglée « à arbitrer »
 rend encore « à arbitrer », hors du dossier, une anomalie de nature choisie (m208) ou fixée (m220) dont le statut n'a pas été décidé dans
 Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42 ; Q42 a (22 déc.) : m227. 26. Extension dessinée en « Complément du
@@ -1247,3 +1247,63 @@ Scénarios (tests/vm/avant-projet.js, p16) :
     une place écrite depuis l'aperçu de l'état des lieux (« Espacer » et son gel, à la main) peut couvrir, à l'écran du croquis et dans le DXF, la bulle cachée, qu'ils dessinent (T4 ; voie b de m219) ; légende « Anomalie,
     voir la page 2 » même sans bulle imprimée (D3, à trancher si gênant) ; le raccord caché reste un obstacle (D4).
     Batterie complète verte.
+
+## m231 : plan PDF, la légende explique le brun d'un ouvrage relié à plusieurs réseaux, même sans tuyau brun (points 22 et 23)
+
+Défaut : sur le plan PDF, un ouvrage dont le réseau est « plusieurs réseaux » (regard, boîte sans réseau, fosse…) est dessiné en brun
+(couleurPt, RES.MIX), mais la légende n'avait la ligne « Plusieurs réseaux atteints » que pour un tuyau brun. Depuis m218 et m224, un regard
+posé sur le tuyau rouge d'un WC, ou vert d'une descente, vers un drain qui rejoint les EU est brun sans tuyau brun : sa couleur n'était
+expliquée nulle part. Antérieur ; vu par la relecture de m218. Avec le croquis seulement ; constat, écran et DXF non touchés.
+
+Étape 0 (17de7c6, dessins fictifs). À la légende, un symbole n'a que la ligne de sa sorte, à la couleur du premier objet de cette sorte ;
+la couleur, elle, n'est dite que par les lignes des tuyaux et des collecteurs. Sans tuyau ni collecteur de la couleur :
+- brun : non expliqué, pour chaque ouvrage qui peut l'être (regard, boîte sans réseau, fosse, raccord, té, poste, clapet, regard public) :
+  58 plans sur 120 (60 croquis du générateur, deux modes). Seul corrigé ;
+- rouge (WC ou boîte EU seuls), vert (descente, boîte EP, puisard), unitaire (boîte unitaire), gris (regard sans réseau) : non expliqués
+  non plus. Notés, non corrigés.
+
+Décisions :
+- D1. Un ouvrage dessiné en brun donne la ligne « Plusieurs réseaux atteints », une seule fois, au rang des tuyaux : après leurs lignes, avant
+  les drains et les symboles ; un tuyau brun garde la sienne à sa place.
+- D2 [p]. Même échantillon que pour un tuyau (trait brun) : la ligne dit ce que veut dire la couleur.
+- D3. Aucune ligne pour un ouvrage que le plan ne dessine pas (« Projet » à l'état des lieux, « À supprimer » à l'avant-projet, raccord caché)
+  ou qu'il dessine d'une autre couleur (« Projet » à l'avant-projet : bleu). Sans ouvrage brun, la légende ne change pas. [p] Un raccord
+  montré et brun (un point de 0,7 mm) compte comme les autres : un WC vers un drain qui rejoint les EU a la ligne, même sans regard.
+- D4 (point 23, notices). Mesuré sur 17de7c6, regards au tampon béton sur un drain d'infiltration, réseau EU ou unitaire au-delà, que le
+  tuyau qui y arrive soit celui d'un WC, d'une descente ou commun aux deux :
+  - au sommet où arrive le tuyau (d'ordinaire le premier) et au départ du trop-plein : « plusieurs réseaux », « Regard : tampon béton », non
+    conforme (tampon fonte : aucune anomalie) ; trop-plein au sens indiqué : son départ est du réseau atteint, non conforme aussi ;
+  - ailleurs sur le drain, ou au premier sommet si aucun tuyau n'y arrive, ou quand rien (ou un réseau EP) n'est atteint au-delà : regard
+    EP, réserve.
+  Une phrase dans croquis/LISEZMOI.txt (puce « Drains ») et dans LISEZMOI.txt, juste après la condition (le drain atteint un réseau EU ou
+  unitaire) et sans se limiter au tuyau commun ; aucun code.
+- croquis/croquis.js : legende (dernier paramètre, caches : les raccords que le plan ne montre pas, cachesJ) et son appel dans pdfPlan.
+
+Scénarios (tests/vm/drain.js, d23 ; plan PDF, texte et couleurs relevés) :
+- T1. Regard sur le tuyau rouge d'un WC (m218), puis vert d'une descente (m224), vers un drain, trop-plein au réseau EU : aucun tuyau brun,
+  la ligne y est, une fois.
+- T2. Boîte sans réseau et fosse, de même ; puis chaque sorte d'ouvrage traversé, seule brune du plan ; « À supprimer » à l'état des lieux.
+- T3, témoins. Tuyau brun et ouvrages bruns : une seule ligne, à la place que donne le tuyau ; aucun brun : aucune ligne ; ouvrage brun
+  « Projet » (deux modes), « À supprimer » (avant-projet), raccord caché (quatre cas) : aucune ligne.
+- Légende entière, avec et sans tuyau brun : même rang et même trait. Générateur, 60 croquis, deux modes : la ligne y est, une fois, si et
+  seulement si le plan dessine du brun.
+- D4 : mesure (témoin, 12 croquis : WC, descente ou les deux ; réseau EU ou unitaire ; trop-plein au sens déduit ou indiqué) et contrôle
+  des deux notices (contenu et place de la phrase).
+- Croquis déjà faits : à la prochaine impression, ceux qui ont un ouvrage brun sans tuyau brun gagnent la ligne ; rien d'autre ne bouge.
+  Empreintes concernées : compat (pdf-plan de 16 croquis), apercu ((s) d, six plans du croquis construit), avant-projet (quatre).
+
+Reprise après relecture (deux mineurs, LISEZMOI.txt seul) : la phrase de D4 y suivait celle du tuyau commun, et semblait ne valoir que pour
+lui ; elle disait « plusieurs réseaux », sans exception, le regard au départ du trop-plein, alors qu'il est du réseau atteint si le sens est
+indiqué. Phrase déplacée avant le tuyau commun (qui « garde alors la couleur brune ») et complétée, comme dans croquis/LISEZMOI.txt.
+
+### Carte « Fait » de m231
+- **m231 plan PDF : la légende explique le brun d'un ouvrage relié à plusieurs réseaux, même sans tuyau brun (points 22 et 23)**. Fait : 22 déc., test qui reproduit, puis correction, et une reprise.
+  - Fichiers : croquis/croquis.js (legende, son appel dans pdfPlan) ; croquis/LISEZMOI.txt, LISEZMOI.txt, tests/LISEZMOI.md ; tests/vm : drain.js (d23 ; légende de d21 et d22),
+    apercu.js (six empreintes), compat.js et compat.json (pdf-plan de 16 croquis, origine m231). index.html : non.
+  - Étape 0 : sans tuyau ni collecteur de la couleur, la légende n'explique ni le brun d'un symbole (corrigé), ni le rouge, le vert, l'unitaire ou le gris (notés). D4 mesuré : EU ou unitaire
+    au-delà du drain, regard au sommet où arrive le tuyau ou au départ du trop-plein : « plusieurs réseaux » (sens du trop-plein indiqué : réseau atteint), tampon béton non conforme ; ailleurs : EP, réserve.
+  - Reprise : LISEZMOI.txt, phrase de D4 placée avant celle du tuyau commun et complétée (trop-plein au sens indiqué) ; d23 : mesure sur 12 croquis, contrôle de la place et du contenu de la phrase.
+  - Tests : drain 217/230 sur 17de7c6, 229/230 sur la première version, 230/230 après ; douze altérations de la correction, toutes vues ; compat 264/280 puis 280/280, apercu 180/181 puis 181/181 ; 19 autres vm verts ; 1 202 plans
+    comparés à 17de7c6 : 650 identiques, 552 avec la seule ligne en plus ; navigateur, verts : drain, sorties, apercu, mise-en-page, cotes, coupe, equipements, dossier, rejets, fumee.
+  - Réunion avec m230 : avant-projet.js, quatre empreintes relevées de nouveau (p12 ×3, p15 T3) ; sans la ligne ajoutée, celles d'avant (158/158). Batterie complète verte.
+  - Limites [p] : un raccord montré et brun (0,7 mm) donne la ligne ; avant-projet, regard « Projet » (bleu) : échantillon « Regard » brun (antérieur) ; au-delà de 19 lignes, légende plus serrée.

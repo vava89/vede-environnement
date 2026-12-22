@@ -12013,7 +12013,7 @@ function pdfPlan(doc, fond, o){
   });
   y += 1; pdf.line(X + 3, y, X + W - 3, y); y += 5;
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(20, 20, 20); pdf.text('Légende', X + 3, y); y += 4;
-  var leg = legende(doc, an, mode, ext, oL, nBul), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
+  var leg = legende(doc, an, mode, ext, oL, nBul, cachesJ), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
   leg.forEach(function(it){
     var cy = y + hRow / 2 - .4;
     if (it.k === 'ln'){ var c = (RES[it.res] || RES.INC).rgb; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(it.col ? .7 : .45); pdf.setLineDashPattern(it.st === 'projet' ? [3, 1.8] : it.st === 'presume' || it.res === 'INC' ? [1.6, 1.2] : [], 0); pdf.line(X + 3, cy, X + 11, cy); pdf.setLineDashPattern([], 0); }
@@ -12057,11 +12057,14 @@ function pdfPlan(doc, fond, o){
 }
 /* Légende du plan : les sortes d'éléments que le plan dessine (actif : l'état des lieux sans le « Projet » ; l'avant-projet sans les
    « À supprimer », m186). Ligne de bulle : sur l'avant-projet, s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan) ;
-   sur l'état des lieux, s'il a une anomalie numérotée liée à un objet */
-function legende(doc, an, mode, ext, oL, nBul){
+   sur l'état des lieux, s'il a une anomalie numérotée liée à un objet. « Plusieurs réseaux atteints » (m231) : un tuyau ou un ouvrage
+   (regard, boîte sans réseau, fosse, raccord…) dessiné en brun ; caches : raccords que le plan ne montre pas (raccordsCaches), sans ligne */
+function legende(doc, an, mode, ext, oL, nBul, caches){
   var vus = {}, out = [], st = {}, tabL = null;
+  /* ligne de la couleur d'un réseau, une seule fois */
+  function ligneRes(r){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } }
   doc.el.forEach(function(e){
-    if (!actif(e, mode)) return;
+    if (!actif(e, mode) || caches[e.id]) return;
     if (e.k === 'ln'){
       if (e.t === 'col'){ var k = 'col' + e.p.res; if (!vus[k]){ vus[k] = 1; out.push({k: 'ln', res: e.p.res, col: true, lib: 'Collecteur ' + libRes(e.p.res), o: 0}); } return; }
       if (e.t === 'lim') { if (!vus.lim){ vus.lim = 1; out.push({k: 'ln', res: 'LIM', lib: 'Complément du fond', o: 9}); } return; }
@@ -12079,9 +12082,10 @@ function legende(doc, an, mode, ext, oL, nBul){
          soit le sens du tracé ; un autre tuyau, la seule ligne de resLigne */
       var rr = [r], pm = r !== 'PRJ' && an && an.pieces ? piecesLegende(e, an, tabL || (tabL = piecesParTrace(an))) : [], cm = pm.map(function(p){ return resMorceau(p, an); });
       if (pm.some(function(p, i){ return cm[i] !== an.resPiece[p.id].res; })) ['EU', 'EP', 'UN', 'INC', 'MIX'].forEach(function(k){ if (cm.indexOf(k) >= 0) rr.push(k); });
-      rr.forEach(function(r){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } });
+      rr.forEach(ligneRes);
       return;
     }
+    if (e.k === 'pt' && couleurPt(e, an) === RES.MIX.rgb) st.brun = 1;
     /* destination (m126, décision D8) : une ligne par nom et abréviation, « Étang (Ét) », comme « Rejet en milieu naturel (MN) » ; son
        échantillon porte l'abréviation (it.p) ; ni le jugement des EP ni la case du constat n'y paraissent */
     if (e.k === 'pt' && estDest(e.t)){
@@ -12098,6 +12102,7 @@ function legende(doc, an, mode, ext, oL, nBul){
     }
     if (e.k === 'pt' && e.t !== 'jonction' && T[e.t] && !vus[e.t]){ vus[e.t] = 1; out.push({k: 'pt', t: e.t, rgb: couleurPt(Object.assign({}, e, {p: Object.assign({}, e.p, {st: 'existant'})}), an), lib: T[e.t].lib + (T[e.t].ab && T[e.t].ab !== T[e.t].lib ? ' (' + T[e.t].ab + ')' : ''), o: 3}); }
   });
+  if (st.brun) ligneRes('MIX'); /* m231 : après les lignes des tuyaux ; un tuyau brun garde la sienne à sa place */
   if (st.presume) out.push({k: 'ln', res: 'INC', st: 'presume', lib: 'Tracé présumé (tirets)', o: 2});
   if (st.collecte) out.push({k: 'drain', drain: 'collecte', lib: 'Drain', o: 2});
   if (st.infiltration) out.push({k: 'drain', drain: 'infiltration', lib: 'Drain d\'infiltration', o: 2});
