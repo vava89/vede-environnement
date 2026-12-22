@@ -16,7 +16,7 @@ au sol » placé dans le bâti (m118) : m225. 8. Photo à orientation EXIF tourn
 sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229) : écarté le 21 déc. après mesure (fa845db ; la nature choisie est gardée quand le dessin change, au retrait et au retour). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3) : écarté le 21 déc. après mesure (menu de l'étude et « Exporter » des fiches PDF, deux touchers à 120 et 300 ms : un seul fichier, rien d'autre d'ouvert). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
 lim. 9 et 10 ; la première écartée le 19 déc., sans effet : new-anom crée une anomalie EU ou EP et pickType n'offre que les types de
-son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes). 15. Ctrl+Z ou écran tourné
+son réseau ; la seconde : avec avis, Q26 ; Q26 a du 20 déc. : m217). 13. Panneau ouvert : « Voir » centre sur tout le canevas (m185) : m213. 14. G5, G6 (gestes) : m226. 15. Ctrl+Z ou écran tourné
 pendant un geste : m222. 16. « W.C. », « W-C », « lave-linges », « machines à laver » non reconnus au rangement (limite de m210) : avec avis, Q21 et Q22 ; Q21 a et Q22 a du 20 déc. : m215. 17. Égalité dans resLigne (m166 ; texte d'une étiquette seulement) : mesuré le 21 déc., 25 tuyaux sur 14 121 changent d'étiquette avec le sens du tracé (4 000 croquis aléatoires, tuyaux qui se suivent réunis) ; à corriger (la plus longue partie). 18. Panneau ouvert : « ↺ », « ↻ » et
 « Nord » tournent le plan autour du centre du canevas entier (antérieur ; relecture de m213) : m214. 19. Champ « Réserves » fait
 d'espaces seuls : il cache le texte gris, alors que le PDF imprime les réserves (antérieur ; relecture de m217) [p]. 20. Constat signé : le
@@ -29,21 +29,22 @@ un regard posé au 1er sommet du drain ou au départ du trop-plein est « plusie
 relecture de m218) [p]. 24. Plan de l'état des lieux : la bulle d'une anomalie portée par un raccord caché (raccordsCaches), que le plan
 n'imprime pas, est posée et gêne les bulles imprimées (antérieur, m186 ; relecture de m219). 25. Une règle du croquis réglée « à arbitrer »
 rend encore « à arbitrer », hors du dossier, une anomalie de nature choisie (m208) ou fixée (m220) dont le statut n'a pas été décidé dans
-Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42. 26. Extension dessinée en « Complément du
+Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce « Réserve » ou « Non-conformité » n'entre pas au dossier, il faut « Retenue ») : avec avis, Q42 ; Q42 a (22 déc.) : m227. 26. Extension dessinée en « Complément du
 fond » par un trait ouvert appuyé sur la façade : « Rejet au sol » d'une source du bâti peut poser l'infiltration dedans (antérieur, m118 ;
 relecture de m225) : écarté le 22 déc. (un tel trait peut aussi être la clôture du jardin, où l'infiltration est à sa place ; rien ne le dit).
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
 au barème, non gardée (m204 lim. 12, m207 lim. 3 ; Q25 a du 20 déc. : m220) ; Q26, texte gris de « Réserves » (point 12) ; Q27, tuyau de WC brun vers un drain
-qui rejoint les EU (pièce MIX, m166 ; Q27 a du 20 déc. : m218) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire) ; Q30 (version 15 du 21 déc.), tuyau d'une descente brun vers un drain qui rejoint les EU (point 21 ; Q30 a du 21 déc. : m224) ; Q42 (version 17 du 22 déc., facultative), nature choisie dans Contrôles sans « Retenue » (point 25). Écartés : M1 de m136 (page autonome du
+qui rejoint les EU (pièce MIX, m166 ; Q27 a du 20 déc. : m218) ; Q28, étiquette d'une partie coupée (m190 lim. 8 ; Q28 b du 20 déc. : étiquette calculée gardée, rien à faire) ; Q30 (version 15 du 21 déc.), tuyau d'une descente brun vers un drain qui rejoint les EU (point 21 ; Q30 a du 21 déc. : m224) ; Q42 (version 17 du 22 déc., facultative), nature choisie dans Contrôles sans « Retenue » (point 25 ; Q42 a du 22 déc. : m227). Écartés : M1 de m136 (page autonome du
 croquis seulement) ; M7 (anomalie à arbitrer, texte juste une fois tranchée) ; M8 (voulu ; rebranchement rare) ; noms de puits (m194
 lim. 1 : refusés à la saisie, jugés « puits » sinon) ; repli de m209 (écran seulement ; à revoir après l'essai sur le terrain) ; point
 6. Choix faits seul (au formulaire : Q31 à Q41, 21 déc.) : m210 D1 (salle d'eau = salle de bain), D4 ; m212, ordre de D1 (d'abord la place libre qui ne touche rien) ; m213 D4, D5 ; m214 D3 ; m219, voie b de D2 (une place que l'aperçu de
 l'état des lieux écrit dans e.lab ignore les « Projet », qu'elle peut couvrir à l'écran du croquis et dans le DXF) ; m220, la puce
 allumée touchée vaut un choix (natChoix aussi : une réserve de rejet non réglée compte alors au constat) ; m221, collecteur sans p complété en EU (D1), marques garde et gardeP écrites dès l'ouverture, protection
 large après toute complétion (anomalie à photos figée aussi) ; D6 de m210 : Q22. À mettre au formulaire : m225 D2 (de préférence dans la
-parcelle), D6 (infiltrations au sol non comptées pour la parcelle de l'installation).
+parcelle), D6 (infiltrations au sol non comptées pour la parcelle de l'installation) ; m226 D2 (après un bouton qui disparaît, deux touchers du plan
+ignorés au lieu d'un).
 
 ## m210 : pièce nommée autrement (« SDB », « salle d'eau », pluriels)
 
@@ -960,3 +961,66 @@ Scénarios (tests/navigateur/rejets.js, b6, rejetHorsDuBati ; siphon de sol, pla
   - Limites [p] : comme avant dans un nombre pair de polygones (cour, bâtiment dessiné deux fois) ou dans le seul trait de complément fermé ; passage de 0,8 m : l'infiltration y reste (D1) ;
     sans limite fermée au fond, elle peut aller chez le voisin ; tronçon en ligne droite à travers la maison ; à fort zoom, la source peut sortir de l'écran jusqu'à « Annuler » (vue déplacée
     entre-temps : gardée) ; parcelle qui ne l'emportait que par ses infiltrations : plus de mesure (D6) ; extension en trait ouvert : point 26 ; téléphone de 360 px de haut, outil gardé : bulle d'aide sur l'infiltration ; Chromium seul.
+
+## m226 : triple toucher quand la fiche fait glisser le plan (cas rare n° 14, G5 et G6, Q20 a)
+
+Défaut (archive) : un toucher choisit un objet que la fiche couvrirait ; le plan glisse pour le montrer ; le deuxième toucher, aussitôt et
+au même endroit, est ignoré ; le troisième agissait. Étape 0, mesurée sur 5cc8acd (1280 x 800, 63 px par mètre, objet aux deux tiers de la
+largeur, plan glissé de 54 px ; touchers à 120, 250 et 400 ms ; mêmes résultats au doigt, au stylet et à la souris, sauf mention, fiche
+fermée au départ ou ouverte sur un autre objet). Le deuxième toucher est toujours ignoré ; ensuite :
+- « Choisir », objet ou texte : le troisième vide le choix et ferme la fiche (G5), le quatrième ne fait rien. Tracé : rien, sauf à 400 ms :
+  à la souris, le troisième ajoute un sommet ; au doigt et au stylet, la bulle « + point » finit ouverte.
+- Voisin amené sous le doigt (G6), avec « Choisir » et avec un outil d'objet : le troisième le choisit et le plan glisse encore ; le
+  quatrième est ignoré. Outil d'objet sans voisin : les deux rechoisissent l'objet posé, un seul objet.
+- Outil de tracé : ni fiche ni glissement, garde pas en jeu. « Terminer » et panneau « Cotes » (m101 ; jamais de glissement) : deux
+  touchers ignorés, puis le suivant agit. Rien à changer.
+- « Fermer » de la fiche, touché vite : le deuxième est ignoré ; le troisième pose un objet, choisit celui de dessous ou commence un tracé ;
+  bulle « + point » : il vide le choix. D2 s'applique.
+- À cheval sur le bord de la fiche (fiche, fiche, plan) : trois touchers ignorés de suite, au lieu de deux.
+
+Décisions appliquées :
+- D1, D3. Dans tapPlan, le toucher ignoré renouvelle sa garde (S.gardeFiche, S.clicHors) à l'heure de son lever, marquée « suite » : le
+  toucher qui le suit à moins de 600 ms et de 48 px est ignoré, avec le même message, et cette garde-là n'est plus renouvelée. clicGarde et
+  les remises à zéro des tests suivent d'eux-mêmes.
+- Outil d'objet : S.dernierePose repart de chaque toucher ignoré qui suit la pose ou le choix, sur le plan, la fiche ou une barre
+  (relancerPose) : à 48 px pendant 600 ms, comme les gardes qui l'ignorent, puis à 24 px jusqu'à 700 ms, comme avant. Sinon le quatrième
+  toucher, revenu de l'autre côté du bord de la fiche, posait un second objet que 5cc8acd ne posait pas (deux installations au constat).
+  Pose plus ancienne ou faite ailleurs (« Fermer » touché aussitôt après) : sa garde ne bouge pas.
+- « Une seule fois » pour toute la chaîne, plan, fiche et barres : une garde « suite » n'arme pas S.avaleRepete (secondToucher) ; le clic
+  avalé d'un toucher ignoré sur la fiche ou la barre d'aide, qui armait S.clicHors, ne vaut plus que pour ce qui reste à ignorer
+  (suiteHors) ; deux gardes en cours, même à deux endroits (plan glissé et bouton disparu : « Cotes » de la fiche touché aussitôt après le
+  choix d'un objet), ne font qu'une chaîne : le premier toucher ignoré les marque toutes les deux, le second les lève.
+- D2 [p]. Confirmée par l'étape 0 : même règle après un bouton qui vient de disparaître.
+- D4. Un toucher ailleurs, sur le plan ou sur un bouton, met fin à la suite (écouteur des appuis) : celui qui revient au même endroit agit.
+  Double toucher sans glissement, fin de tracé (1 s), garde de la fiche et des barres : inchangés ; aucun message nouveau.
+
+Scénarios (tests/navigateur/gestes.js, tripleIgnore ; touchers datés, envoyés par le protocole de Chromium, à 200 ms sauf mention) :
+- T1 (G5) et T2 (G6) : au doigt, au stylet et à la souris ; T2 avec l'outil Regard aussi ; voisin placé d'après le glissement mesuré.
+- T3 : fiche ouverte sur un autre objet ; triple clic de la souris à 400 ms sur un tracé : aucun sommet ajouté.
+- T4 : un toucher ailleurs, puis un retour au même endroit ; 700 ms plus tard ; outil Regard, quatre touchers : un seul regard ; plan qui n'a
+  pas glissé ; au bord de la fiche, de la barre de navigation et de la barre d'aide, neuf suites de quatre touchers : deux ignorés, puis le
+  suivant agit ; de même quand le clic du premier toucher vise la fiche (clic simulé).
+- T5 (D2) : « Fermer » touché trois fois avec « Choisir », Regard et Tronçon : rien de choisi, de posé ni de commencé ; un toucher ailleurs,
+  puis un retour au même endroit : les deux agissent.
+- T6 (reprise) : outil Regard, à cheval sur le bord de la fiche ou de la barre de navigation, sept suites de quatre touchers à 260, 420 et
+  500 ms : un seul regard, le quatrième le choisit encore ; de même à 45 px l'un de l'autre, fiche ouverte 290 ms après le lever (simulé).
+  Témoins : un second regard est posé à 60 px du toucher ignoré, à 32 px 650 ms après lui, ou après une pose plus ancienne.
+- T7 (reprise) : « Cotes » touché aussitôt après le choix d'un évier (140 et 180 ms), puis le plan entre les deux gardes ou au premier
+  endroit ; le plan, puis la fiche ; « Fermer » aussitôt après une pose faite ailleurs : deux touchers ignorés, le suivant agit.
+- Hors dépôt (scratchpad), version finale contre 5cc8acd : matrice de l'étape 0, 216 cas : le troisième toujours ignoré, le quatrième agit ;
+  toutes les suites de quatre touchers après le choix, au bord de la fiche et de la barre de navigation, à 130 ms, 128 par pointeur : plus
+  de deux ignorés de suite, 8 avant, 0 après ; deuxième ou troisième qui agit, 80 avant, 16 après (première limite de la carte) ; outil
+  Regard, 256 suites de quatre touchers de 150 à 560 ms, au doigt et à la souris : second objet, 36 avant (54 avant la reprise), 0 après ;
+  512 suites de cinq : 127 avant, 32 après (deuxième limite) ; 1 800 suites au hasard : 77 différences, toutes voulues, aucune erreur ;
+  21 versions altérées du code : 19 vues par tripleIgnore, les deux autres équivalentes.
+
+### Carte « Fait » de m226
+- **m226 triple toucher quand la fiche fait glisser le plan : le troisième toucher est ignoré comme le deuxième (cas rare n° 14, G5 et G6, Q20 a)**. Fait : 22 déc., test qui reproduit, puis correction ; une reprise
+  (deux mineurs de la relecture : second objet posé par le quatrième toucher à cheval sur le bord de la fiche ; trois touchers ignorés de suite quand deux gardes se suivent).
+  - Étape 0 (5cc8acd) : défaut confirmé au doigt, au stylet et à la souris, de 120 à 400 ms ; « Fermer » touché trois fois posait un objet, choisissait celui de dessous ou commençait un tracé : D2 appliquée.
+  - Fichiers : croquis/croquis.js (tapPlan, relancerPose et suiteHors neuves, secondToucher, écouteur des appuis, commentaire de clicGarde) ; tests/navigateur/gestes.js (tripleIgnore) ; tests/LISEZMOI.md.
+  - Tests : tripleIgnore 6/25 sur 5cc8acd, 22/25 avant la reprise, 25/25 après ; gestes.js 148/148 ; navigateur : souris, bulle-point, cotes, pendant-geste, glissade, escalier, dessin, accroches, boite,
+    equipements, rejets, cadrage, drain, coupe, apercu, fumee verts ; vm : dessin, escalier verts. Batterie complète verte.
+  - Limites [p] : comme avant : « Choisir », deuxième toucher ignoré sur la barre de navigation, troisième sur le plan à côté : il agit (D4) ; outil d'objet, un bouton de cette barre vient d'agir et de changer
+    la vue : le cinquième toucher peut poser un second objet ; toucher tombé sur l'anneau de rotation : ni effet ni message ; glissé parti du même endroit : jamais filtré. Neuf : après un bouton de la fiche,
+    de la palette, de la barre d'aide ou d'un menu, deux touchers du plan ignorés au lieu d'un (D2) ; second objet voulu à moins de 48 px d'un toucher ignoré : attendre 0,6 s. Chromium seul.

@@ -162,3 +162,6 @@
 - Q39 (d20-q9, « Collecteur réparé à l'ouverture du croquis ») : a, « EU, comme un collecteur neuf » (2026-12-21 20:46 UTC) : déjà appliqué
 - Q40 (d20-q10, « Anomalie gardée après la réparation d'un croquis : quand la signaler ») : a, « Dès l'ouverture du croquis » (2026-12-21 20:46 UTC) : déjà appliqué
 - Q41 (d20-q11, « Anomalie figée après une réparation sans rapport ») : a, « Oui, après toute réparation » (2026-12-21 20:46 UTC) : déjà appliqué
+
+## Réponse du 22 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 17 ; choix mot pour mot ; aucun commentaire)
+- Q42 (d21-q1, « Choisir la nature d'une anomalie « à arbitrer » : la retenir aussitôt ? ») : a, « Oui : la nature choisie, elle est « Retenue » et entre au dossier » (2026-12-22 05:11 UTC) : m227

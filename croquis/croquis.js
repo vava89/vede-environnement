@@ -6734,7 +6734,8 @@ function editeur(racine, opts){
   /* clic qui suit de près un toucher ou un clic du plan (double clic : 380 ms, 24 px, même vue, comme le double toucher de tapPlan) */
   function suiteDeClic(p){ var d = S.dernierTap; return !!d && Date.now() - d.t < 380 && Math.hypot(p.x - d.x, p.y - d.y) < 24 && d.vue === cleVue(); }
   /* clic que les gardes de tapPlan ignorent (600 ms, 48 px) : second clic d'un double clic sur un bouton qui vient de disparaître (S.clicHors :
-     « Ajouter un point » du menu posé sur le trait, bouton de la fiche), ou plan qui vient de glisser pour montrer la fiche (S.gardeFiche) */
+     « Ajouter un point » du menu posé sur le trait, bouton de la fiche), ou plan qui vient de glisser pour montrer la fiche (S.gardeFiche) ;
+     troisième clic aussi (m226 : la garde repart du clic ignoré) */
   function clicGarde(p){
     var t = Date.now(), ch = S.clicHors, gf = S.gardeFiche;
     return !!(ch && t - ch.t < 600 && Math.hypot(p.x - ch.x, p.y - ch.y) < 48) || !!(gf && gf.glisse && t - gf.t < 600 && Math.hypot(p.x - gf.tx, p.y - gf.ty) < 48);
@@ -6994,6 +6995,15 @@ function editeur(racine, opts){
   }
   /* vue du plan après un toucher : un double toucher suppose qu'elle n'a pas bougé entre les deux touchers */
   function cleVue(){ return [S.vue.cx, S.vue.cy, S.vue.s, S.vue.rot || 0].join(','); }
+  /* outil d'objet : la garde du double toucher d'une pose ou d'un choix (S.dernierePose) repart de chaque toucher ignoré qui la suit, sur le
+     plan, la fiche ou une barre (m226 ; suite : 48 px pendant 600 ms, comme les gardes qui l'ignorent) : le suivant aussitôt choisit encore
+     l'objet, sans en poser un second. Limites, celles de la garde de la fiche : 900 ms (fiche ouverte 300 ms au plus après le lever,
+     majPanneau, puis 600 ms) et 57 px (48 px de l'appui, dont le lever s'écarte de 9 px au plus). Pose plus ancienne, ou faite ailleurs
+     (« Fermer » touché aussitôt après) : sa garde ne bouge pas. t : heure du toucher ignoré */
+  function relancerPose(x, y, t){
+    var d = S.dernierePose;
+    if (S.outil.k === 'pt' && d && el(d.id) && t - d.t < 900 && Math.hypot(x - d.x, y - d.y) < 57) S.dernierePose = {t: Date.now(), x: x, y: y, id: d.id, vue: cleVue(), suite: true};
+  }
   /* cibleRoule : ce que désigne un toucher qui roule quand ce n'est pas ce qui est sous le doigt levé (Relier : départ resté sur un objet et son
      propre tracé, ou glissé court qui ne vise pas l'arrivée) */
   function tapPlan(x, y, tAppui, cibleRoule){
@@ -7002,13 +7012,22 @@ function editeur(racine, opts){
     var now = Date.now(), tq = Math.min(now, tAppui || now), double = S.dernierTap && tq - S.dernierTap.t < 380 && Math.hypot(x - S.dernierTap.x, y - S.dernierTap.y) < 24 && S.dernierTap.vue === cleVue();
     S.dernierTap = {t: now, x: x, y: y};
     /* second toucher d'un double toucher : sur un bouton qui vient de disparaître (fiche fermée, palette), ou après une pose ou un choix qui a
-       fait glisser la vue pour montrer la fiche ; ignoré une fois, avec l'explication */
+       fait glisser la vue pour montrer la fiche ; ignoré, avec l'explication, et le toucher qui le suit aussitôt au même endroit (triple
+       toucher, m226) aussi : la garde repart du toucher ignoré, une seule fois (suite) ; le suivant agit. Deux gardes en cours, même à deux
+       endroits (bouton de la fiche touché aussitôt après le choix d'un objet), ne font qu'une suite */
     var ch = S.clicHors, gf = S.gardeFiche;
-    if (ch && tq - ch.t < 600 && Math.hypot(x - ch.x, y - ch.y) < 48){ S.clicHors = null; toast('Le bouton touché vient de disparaître : touchez de nouveau le plan pour y dessiner.', 3500); return; }
-    if (gf && gf.glisse && tq - gf.t < 600 && Math.hypot(x - gf.tx, y - gf.ty) < 48){ S.gardeFiche = null;
-      /* outil d'objet : la garde du double toucher repart de ce toucher ignoré (comme choisirPose), le suivant aussitôt choisit encore l'objet */
-      var dpg = S.dernierePose; if (S.outil.k === 'pt' && dpg && el(dpg.id)) S.dernierePose = {t: Date.now(), x: x, y: y, id: dpg.id, vue: cleVue()};
-      toast('Le plan vient de glisser pour montrer la fiche : touchez-le de nouveau.', 3500); return; }
+    if (ch && !(tq - ch.t < 600 && Math.hypot(x - ch.x, y - ch.y) < 48)) ch = null;
+    if (gf && !(tq - gf.t < 600 && Math.hypot(x - gf.tx, y - gf.ty) < 48)) gf = null;
+    if (ch || (gf && gf.glisse)){
+      if ((ch && ch.suite) || (gf && gf.suite)) S.clicHors = S.gardeFiche = null;
+      else {
+        if (ch) S.clicHors = {t: now, x: x, y: y};
+        if (gf) S.gardeFiche = Object.assign({}, gf, {t: now, tx: x, ty: y});
+        [S.clicHors, S.gardeFiche].forEach(function(g){ if (g) g.suite = true; });
+      }
+      relancerPose(x, y, tq);
+      toast(ch ? 'Le bouton touché vient de disparaître : touchez de nouveau le plan pour y dessiner.' : 'Le plan vient de glisser pour montrer la fiche : touchez-le de nouveau.', 3500); return;
+    }
     var o = S.outil;
     /* pose par cotes (m101) : le toucher choisit la ligne de référence, puis l'endroit ; rien d'autre */
     if (S.cotes){ tapCotes(x, y); return; }
@@ -7058,9 +7077,9 @@ function editeur(racine, opts){
       if (z2 && z2.type === 'bulle' && el(z2.objId)){ choisirPose(z2.objId); return; }
       /* second toucher d'un double toucher, ou toucher répété aussitôt, là où le doigt vient de poser un objet que l'accroche a déplacé (bout
          d'un tuyau, point d'un tracé), une zone suspecte, ou de choisir un objet : il choisit cet objet, sans en poser un second ; la garde
-         repart de ce toucher (triple toucher) */
+         repart de ce toucher (triple toucher) ; dp.suite : elle repart d'un toucher ignoré (relancerPose) */
       var dp = S.dernierePose;
-      if (dp && tq - dp.t < 700 && Math.hypot(x - dp.x, y - dp.y) < 24 && dp.vue === cleVue() && el(dp.id)){ choisirPose(dp.id); return; }
+      if (dp && tq - dp.t < 700 && Math.hypot(x - dp.x, y - dp.y) < (dp.suite && tq - dp.t < 600 ? 48 : 24) && dp.vue === cleVue() && el(dp.id)){ choisirPose(dp.id); return; }
       poserObjet(o.t, x, y, o.modele); return;
     }
     if (o.k === 'tx'){ poserTexte(x, y); return; }
@@ -8176,7 +8195,8 @@ function editeur(racine, opts){
      à côté d'elle) : habitude « toucher à nouveau pour terminer » après une fin automatique, ou second toucher d'un double toucher qui a posé
      ou choisi un objet ; ignoré une fois, au même endroit seulement, et avec lui, une seule fois, le toucher qui le suit aussitôt (triple
      toucher : avant la fin de la fenêtre de la garde, 600 ms après une pose ou un choix, 1 s après une fin, comptée depuis le relâcher du
-     toucher ignoré, à moins de 48 px ; le suivant agit). Rend l'explication, ou '' */
+     toucher ignoré, à moins de 48 px ; le suivant agit). Après un toucher du plan ignoré (garde « suite » de tapPlan, m226), celui-ci est le
+     dernier de la chaîne. Rend l'explication, ou '' */
   function secondToucher(ev, fiche){
     var t = Date.now(), r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, ar = S.avaleRepete;
     if (ar && t - ar.t < ar.w && Math.hypot(x - ar.x, y - ar.y) < 48){ S.avaleRepete = null; return ar.m; }
@@ -8190,8 +8210,11 @@ function editeur(racine, opts){
       : fa.cotes ? (fiche ? 'Le panneau « Cotes » vient de s\'ouvrir sous le doigt : touchez-le de nouveau pour vous en servir.' : bouton ? 'Ce bouton vient de se placer sous le doigt (panneau « Cotes » ouvert) : touchez-le de nouveau pour vous en servir.' : 'Cette barre vient de se placer sous le doigt (panneau « Cotes » ouvert).')
       : fiche ? 'La fiche vient de s\'ouvrir sous le doigt : touchez-la de nouveau pour la modifier.' : bouton ? 'Ce bouton vient de se placer sous le doigt (fiche ouverte) : touchez-le de nouveau pour vous en servir.' : 'Cette barre vient de se placer sous le doigt (fiche ouverte) : fermez la fiche pour toucher le plan dessous.';
     /* t : relâcher du toucher ignoré, noté par les écouteurs qui avalent son relâcher (à défaut, son appui) */
-    S.finAuto = null; S.gardeFiche = null; S.avaleRepete = {t: t, x: x, y: y, m: m, w: fin ? 1000 : 600}; return m;
+    S.finAuto = null; S.gardeFiche = null; S.avaleRepete = fa.suite ? null : {t: t, x: x, y: y, m: m, w: fin ? 1000 : 600}; return m;
   }
+  /* clic avalé : il arme pourtant la garde du plan (S.clicHors, en capture) ; elle vaut pour le seul toucher qui reste à ignorer dans la
+     chaîne, ou pour aucun (m226) ; la garde d'une pose en repart, comme sur le plan */
+  function suiteHors(){ if (S.clicHors){ if (S.avaleRepete) S.clicHors.suite = true; else S.clicHors = null; } relancerPose(S.appui.x, S.appui.y, S.appui.t); }
   var msgAvale = '';
   /* le relâcher et le clic du toucher ignoré sont avalés, quel que soit le compte d'appuis du clic (nul quand l'appui a été annulé) ;
      l'attente est levée par l'appui suivant (un toucher voulu agit) et par toute touche du clavier (le clavier n'est jamais filtré) */
@@ -8209,7 +8232,7 @@ function editeur(racine, opts){
         if (Date.now() >= barreAvale) return;
         ev.stopPropagation(); ev.preventDefault();
         if (type === 'pointerup' && S.avaleRepete) S.avaleRepete.t = Date.now();
-        if (type === 'click'){ barreAvale = 0; toast(barreMsg, 3500); }
+        if (type === 'click'){ barreAvale = 0; suiteHors(); toast(barreMsg, 3500); }
       }, true);
     });
   });
@@ -8221,7 +8244,7 @@ function editeur(racine, opts){
       if (t >= panAvale) return;
       ev.stopPropagation(); ev.preventDefault();
       if (type === 'pointerup' && S.avaleRepete) S.avaleRepete.t = t;
-      if (type === 'click'){ panAvale = 0; toast(msgAvale, 3500); }
+      if (type === 'click'){ panAvale = 0; suiteHors(); toast(msgAvale, 3500); }
     }, true);
   });
   function terminerTrace(auto){
@@ -9591,7 +9614,12 @@ function editeur(racine, opts){
   /* dernier appui (garde de la fiche) et dernier clic sur la fiche, la palette, la barre d'aide ou le menu de poignée (m109 : un double clic
      sur l'un de ses boutons), qui peuvent disparaître ou se déplacer (garde du plan), en coordonnées du plan */
   function surPlan(ev){ var r = cv.getBoundingClientRect(); return {t: Date.now(), x: ev.clientX - r.left, y: ev.clientY - r.top}; }
-  R.addEventListener('pointerdown', function(ev){ S.appui = surPlan(ev); }, true);
+  R.addEventListener('pointerdown', function(ev){
+    var a = S.appui = surPlan(ev), ch = S.clicHors, gf = S.gardeFiche;
+    /* un toucher ailleurs met fin à la suite des touchers ignorés (m226) : le toucher qui revient au même endroit agit */
+    if (ch && ch.suite && Math.hypot(a.x - ch.x, a.y - ch.y) >= 48) S.clicHors = null;
+    if (gf && gf.suite && Math.hypot(a.x - gf.tx, a.y - gf.ty) >= 48) S.gardeFiche = null;
+  }, true);
   R.addEventListener('pointerup', function(){ S.relache = Date.now(); }, true);
   R.addEventListener('click', function(ev){ if (ev.detail && (pan.contains(ev.target) || pal.contains(ev.target) || aide.contains(ev.target) || menuEl.contains(ev.target))) S.clicHors = surPlan(ev); }, true);
   ['pointerup', 'pointercancel'].forEach(function(t){ R.addEventListener(t, function(){ if (!panBas) return; panBas = false; if (panMajAttente) setTimeout(majPanneauDifferee, 0); }, true); });

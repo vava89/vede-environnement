@@ -3,7 +3,12 @@
 // c : plan vu de près, un regard touché juste au-delà d'un coude libre prend ce coude, sans second sommet caché sous le symbole ;
 // m : une descente touchée près d'une façade, à côté d'un tuyau qui passe, se cale sur la façade ; témoin : posée sur l'extrémité libre
 //     d'un tuyau, elle la prend et reste au bout du tuyau ;
-// t : triple toucher quand la fiche fait glisser le plan : un seul objet posé.
+// t : triple toucher quand la fiche fait glisser le plan : un seul objet posé. m226 (cas rare n° 14, G5 et G6) : les deux touchers qui suivent
+//     aussitôt sont ignorés, au doigt, au stylet et à la souris : avec « Choisir », l'objet reste choisi, et le voisin amené sous le doigt ne
+//     l'est pas ; aucun sommet ajouté à un tracé ; de même après « Fermer », rien de posé ni de choisi dessous ; le toucher suivant agit, sur
+//     le plan, la fiche ou une barre (deux ignorés au plus, même quand deux gardes se suivent : « Cotes » touché aussitôt après le choix) ;
+//     avec un outil d'objet, il choisit encore l'objet posé, sans en poser un second, à cheval sur le bord de la fiche ou d'une barre aussi.
+//     Témoins : un toucher ailleurs, ou plus tard, agit ; sans glissement, aucun n'est ignoré ;
 // p : une boîte qui a pris la place d'un raccord puis passe « Projet » : l'état des lieux garde ses tuyaux raccordés (« pas de boîte »
 //     reste au dossier) ;
 // s : un regard qui a pris la place d'un raccord, aussitôt supprimé : ses tuyaux restent raccordés (un raccord revient à sa place) ;
@@ -185,6 +190,155 @@ async function triple(){
     await C.toucherPage(p, q, 420); await C.toucherPage(p, q, 600);
     const n = pts(await C.docCroquis(p)).filter(e => e.t === 'regard').length;
     R.ok(n === 1, 't : triple toucher, un seul regard posé (' + n + ')');
+    R.ok(!A.erreurs.length, 't : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
+/* m226 : touchers rapprochés, datés, par le protocole de Chromium. type : touch (doigt), pen (stylet) ou mouse (souris) ; suite : points de la
+   page ; dt : ms d'un appui au suivant (un nombre, ou un par toucher). Rend, après chaque toucher : s (élément choisi), f (fiche ouverte), n et
+   som (éléments, sommets), b (points du tracé commencé), v (vue), m (explication montrée), c (clics reçus par la fiche et les barres),
+   e (étape du mode « Cotes ») */
+async function rapproches(p, type, suite, dt){
+  const cdp = await p.context().newCDPSession(p), lu = [], attendre = h => new Promise(r => setTimeout(r, Math.max(0, h - Date.now())));
+  const envoyer = (quoi, q, n) => type === 'touch'
+    ? quoi !== 'va' && cdp.send('Input.dispatchTouchEvent', quoi === 'bas' ? {type: 'touchStart', touchPoints: [{x: q.x, y: q.y, id: 1}]} : {type: 'touchEnd', touchPoints: []})
+    : cdp.send('Input.dispatchMouseEvent', Object.assign({x: q.x, y: q.y, pointerType: type}, quoi === 'va' ? {type: 'mouseMoved', button: 'none', buttons: 0}
+      : {type: quoi === 'bas' ? 'mousePressed' : 'mouseReleased', button: 'left', buttons: quoi === 'bas' ? 1 : 0, clickCount: n}));
+  const lire = () => p.evaluate(() => {
+    const S = window.__vcEd.etat, pan = document.querySelector('.vc .vc-panneau'), mot = document.querySelector('.vc .vc-toast');
+    const x = {s: S.sel ? S.sel.id : '', f: pan.hidden ? '' : pan.dataset.id, n: S.doc.el.length, som: S.doc.el.reduce((k, e) => k + (e.v ? e.v.length : 0), 0),
+      b: S.brouillon ? S.brouillon.pts.length : 0, v: {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s}, m: mot.textContent, c: window.__clics, e: S.cotes ? S.cotes.etape : ''};
+    mot.textContent = ''; window.__clics = 0; return x;
+  });
+  try {
+    await lire();
+    let t = Date.now() + 30, n = 0;
+    for (let i = 0; i < suite.length; i++){
+      const q = suite[i], memes = i && Math.hypot(q.x - suite[i - 1].x, q.y - suite[i - 1].y) < 5, e = i ? (Array.isArray(dt) ? dt[i - 1] : dt) : 0;
+      if (i){ await attendre(t + e - 60); lu.push(await lire()); }
+      n = memes && e < 500 ? n + 1 : 1; if (!memes) await envoyer('va', q);
+      await attendre(t + e); t = Date.now(); await envoyer('bas', q, n); await attendre(t + 40); await envoyer('haut', q, n);
+    }
+    await C.pause(p, 300); lu.push(await lire());
+  } finally { await cdp.detach(); }
+  return lu;
+}
+/* t (m226 ; cas rare n° 14, G5 et G6) : la fiche a fait glisser le plan au premier toucher ; les deux touchers qui suivent aussitôt sont ignorés */
+async function tripleIgnore(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    const v0 = await C.vue(p), cx = v0.cx, cy = v0.cy, s = 63, main = {k: 'main'}, regard = {k: 'pt', t: 'regard', pal: 'reg'};
+    const r = await p.evaluate(() => {
+      window.__clics = 0; document.querySelector('.vc').addEventListener('click', ev => { if (ev.target.closest('.vc-panneau, .vc-nav, .vc-aide')) window.__clics++; });
+      const b = document.querySelector('.vc .vc-cv').getBoundingClientRect(); return {l: b.left, t: b.top, w: b.width, h: b.height};
+    });
+    const page = (fx, fy) => ({x: Math.round(r.l + fx * r.w), y: Math.round(r.t + fy * r.h)}), rect = q => p.evaluate(q => { const b = document.querySelector('.vc ' + q).getBoundingClientRect(); return {x: b.left, y: b.top, w: b.width, h: b.height}; }, q);
+    /* scène : (cx, cy) au point q de la page, aucune garde en cours ; choisi : élément dont la fiche est déjà ouverte */
+    const scene = async (els, outil, q, choisi) => {
+      await C.injecter(p, {el: els}); await C.outil(p, outil);
+      await p.evaluate(id => { window.__vcEd.selectionner(id || null); const S = window.__vcEd.etat; S.clicHors = null; S.gardeFiche = null; S.avaleRepete = null; S.appui = null; S.dernierePose = null; S.cotes = null; }, choisi);
+      await C.regler(p, cx - (q.x - r.l - r.w / 2) / s, cy + (q.y - r.t - r.h / 2) / s, s); await C.pause(p, 60);
+    };
+    const o = (id, dx, dy) => C.P(id, 'regard', cx + dx / s, cy - (dy || 0) / s), glissePx = (a, b) => Math.hypot(a.v.cx - b.v.cx, a.v.cy - b.v.cy) * s;
+    const GLISSE = /vient de glisser/, PARTI = /vient de dispara/, memeVue = (a, b) => glissePx(a, b) < .5, dire = L => L.map(x => (x.s || 'rien') + (x.m ? ' (' + x.m.slice(0, 32) + '…)' : '')).join(', ');
+    const q = page(2 / 3, .4), noms = {touch: 'doigt', pen: 'stylet', mouse: 'souris'};
+    const garde = (L, id, k, mot) => L.slice(1, k).every(x => x.s === id && x.f === id && x.n === L[0].n && x.som === L[0].som && memeVue(x, L[0]) && mot.test(x.m));
+    let gx = 0;
+    for (const type of ['touch', 'pen', 'mouse']){
+      /* G5 : trois touchers ; un quatrième, plus tard, agit */
+      await scene([o('R1', 0)], main, q); const L = await rapproches(p, type, [q, q, q, q], [200, 200, 800]);
+      gx = (L[0].v.cx - (cx - (q.x - r.l - r.w / 2) / s)) * s;
+      R.ok(gx > 40 && L[0].s === 'R1' && garde(L, 'R1', 3, GLISSE) && !L[3].s && !L[3].f && !L[3].m, 't : « Choisir », ' + noms[type] + ', plan glissé de ' + Math.round(gx)
+        + ' px : les deuxième et troisième touchers sont ignorés, le regard reste choisi, fiche ouverte ; un quatrième, 700 ms plus tard, agit (' + dire(L) + ')');
+      /* G6 : un voisin amené sous le doigt par le glissement */
+      await scene([o('R1', 0), o('V1', gx)], main, q); const M = await rapproches(p, type, [q, q, q], 200);
+      R.ok(M[0].s === 'R1' && garde(M, 'R1', 3, GLISSE), 't : « Choisir », ' + noms[type] + ', voisin amené sous le doigt : il n\'est pas choisi, la vue ne bouge plus (' + dire(M) + ', vue '
+        + Math.round(glissePx(M[2], M[0])) + ' px)');
+    }
+    /* outil d'objet : voisin amené sous le doigt ; sans voisin, quatre touchers : un seul objet */
+    await scene([o('V1', gx)], regard, q); let L = await rapproches(p, 'touch', [q, q, q], 200);
+    R.ok(L[0].n === 2 && L[0].s !== 'V1' && garde(L, L[0].s, 3, GLISSE), 't : outil Regard, voisin amené sous le doigt : le regard posé reste choisi, rien d\'autre n\'est posé (' + L[2].n + ' objets, '
+      + (L[2].s === 'V1' ? 'voisin choisi' : 'voisin non choisi') + ')');
+    await scene([], regard, q); L = await rapproches(p, 'touch', [q, q, q, q], 200);
+    R.ok(L[0].n === 1 && garde(L, L[0].s, 3, GLISSE) && L[3].n === 1 && L[3].s === L[0].s && !L[3].m, 't : outil Regard, quatre touchers : un seul regard ; le quatrième le choisit encore (' + L.map(x => x.n).join(', ') + ')');
+    /* fiche déjà ouverte sur un autre objet ; triple clic de la souris sur un tracé (400 ms) */
+    await scene([o('A1', -300), o('R1', 0)], main, q, 'A1'); L = await rapproches(p, 'touch', [q, q, q], 200);
+    R.ok(L[0].s === 'R1' && garde(L, 'R1', 3, GLISSE), 't : fiche déjà ouverte sur un autre objet : de même (' + dire(L) + ')');
+    await scene([C.L('T1', 'tr', [[cx - 100 / s, cy], [cx + 100 / s, cy]], {})], main, q); L = await rapproches(p, 'mouse', [q, q, q], 400);
+    R.ok(L[0].s === 'T1' && garde(L, 'T1', 3, GLISSE), 't : souris, triple clic sur un tracé : aucun sommet ajouté (' + L[2].som + ' sommets)');
+    /* témoins : ailleurs, ou plus tard, le toucher agit ; sans glissement, rien n'est ignoré */
+    await scene([o('R1', 0), o('V1', gx)], main, q); L = await rapproches(p, 'touch', [q, q, {x: q.x, y: q.y - 90}, q], 200);
+    R.ok(L[1].s === 'R1' && GLISSE.test(L[1].m) && !L[2].s && !L[2].m && L[3].s === 'V1' && !L[3].m, 't : témoin, après le toucher ignoré, un toucher ailleurs agit aussitôt,'
+      + ' et celui qui revient au même endroit aussi (' + dire(L) + ')');
+    await scene([o('R1', 0)], main, q); L = await rapproches(p, 'touch', [q, q, q], [200, 800]);
+    R.ok(L[1].s === 'R1' && GLISSE.test(L[1].m) && !L[2].s && !L[2].m, 't : témoin, au même endroit 700 ms après le toucher ignoré, il agit (' + dire(L) + ')');
+    const g = page(1 / 3, .4);
+    await scene([o('R1', 0)], main, g); L = await rapproches(p, 'touch', [g, g, g], 200); await scene([], regard, g); const N = await rapproches(p, 'touch', [g, g, g], 200);
+    R.ok(L.every(x => x.s === 'R1' && !x.m && memeVue(x, L[0])) && N.every(x => x.n === 1 && x.s === N[0].s && !x.m), 't : témoin, le plan n\'a pas glissé : aucun toucher ignoré, l\'objet reste choisi, un seul posé ('
+      + dire(L) + ' ; ' + N.map(x => x.n).join(', ') + ')');
+    /* après deux touchers ignorés, le suivant agit : sur le plan (P), la fiche (F), la barre de navigation (B) ou d'aide (A), à moins de 48 px */
+    await scene([o('R1', 0)], regard, q, 'R1'); const fi = await rect('.vc-panneau'), nav = await rect('.vc-nav'), ai = await rect('.vc-aide'), faux = [];
+    const lieux = {F: {P: {x: fi.x - 20, y: q.y}, F: {x: fi.x + 8, y: q.y}}, B: {P: {x: nav.x + nav.w - 10, y: nav.y - 14}, B: {x: nav.x + nav.w / 2, y: nav.y + 20}},
+      A: {P: {x: ai.x + ai.w + 8, y: ai.y - 11}, A: {x: ai.x + ai.w - 8, y: ai.y + 9}}};
+    for (const k of ['PPPF', 'PPFF', 'PPFP', 'PFPP', 'PFFP', 'PPBB', 'PPBP', 'PPAP', 'PAAP']){
+      const ou = lieux[k.replace(/P/g, '')[0]], K = (await scene([o('R1', 0)], /A/.test(k) ? regard : main, ou.P), await rapproches(p, 'touch', k.split('').map(c => ou[c]), 200));
+      const ign = i => K[i].s === 'R1' && !!K[i].m && !K[i].c && memeVue(K[i], K[0]), agit = k[3] === 'P' ? !K[3].m && (/A/.test(k) || !K[3].s) : K[3].c === 1 && !/vient de/.test(K[3].m);
+      if (!(K[0].s === 'R1' && ign(1) && ign(2) && agit)) faux.push(k + ' : ' + dire(K) + ', clics ' + K.map(x => x.c).join(''));
+    }
+    R.ok(!faux.length, 't : au bord de la fiche ou d\'une barre : deux touchers ignorés, puis le suivant agit' + (faux.length ? ' ; ' + faux.join(' ; ') : ''));
+    /* navigateur dont le clic du premier toucher vise la fiche qui vient de s'ouvrir sous le doigt (clic simulé) : les deux gardes du plan sont
+       en cours ensemble, pour une seule chaîne */
+    await scene([o('R1', 0)], main, lieux.F.F);
+    await p.evaluate(() => document.querySelector('.vc .vc-cv').addEventListener('pointerup', ev => setTimeout(() => document.querySelector('.vc .vc-pcorps')
+      .dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, detail: 1, clientX: ev.clientX, clientY: ev.clientY})), 0), {once: true}));
+    L = await rapproches(p, 'touch', 'FPFP'.split('').map(c => lieux.F[c]), 200);
+    R.ok(L[0].s === 'R1' && L[1].s === 'R1' && !!L[1].m && L[2].s === 'R1' && !!L[2].m && !L[3].s && !L[3].m, 't : de même quand le clic du premier toucher vise la fiche (' + dire(L) + ')');
+    /* outil d'objet, fiche fermée : la garde de la pose repart de chaque toucher ignoré, sur le plan (P), la fiche (F) ou la barre (B) : le
+       quatrième toucher, à côté, choisit encore l'objet (deux objets : deux installations au constat). Loin : à 45 px l'un de l'autre, lever
+       de la pose à 8 px de son appui et analyse de 290 ms avant l'ouverture de la fiche, simulés sur la garde de la pose */
+    const bord = (dx, dy) => ({x: fi.x + dx, y: q.y + dy}), deux = [], quatre = async (k, dt, loin) => {
+      const ou = loin ? {P: bord(-37, 0), F: bord(8, 0)} : lieux[/B/.test(k) ? 'B' : 'F']; await scene([], regard, ou.P);
+      if (loin) await p.evaluate(() => document.querySelector('.vc .vc-cv').addEventListener('pointerup', () => setTimeout(() => { const d = window.__vcEd.etat.dernierePose; d.t -= 290; d.x -= 8; }, 0), {once: true}));
+      const K = await rapproches(p, 'touch', k.split('').map(c => ou[c]), dt);
+      if (!(K.every(x => x.n === 1 && x.s && x.s === K[0].s) && K[1].m && !K[3].m)) deux.push(k + ' à ' + dt + ' ms' + (loin ? ', loin' : '') + ' (' + K.map(x => x.n).join(', ') + ')');
+    };
+    for (const dt of [260, 420, 500]) for (const k of ['PFFP', 'PPFP', 'PFPP', 'FFFP', 'PBBP', 'PPBP', 'PBPP']) await quatre(k, dt);
+    for (const k of ['PPPP', 'PFFP']) await quatre(k, 500, true);
+    R.ok(!deux.length, 't : outil Regard, au bord de la fiche ou de la barre de navigation : un seul regard, le quatrième toucher le choisit encore' + (deux.length ? ' ; ' + deux.join(' ; ') : ''));
+    /* témoins : un second regard est posé à 60 px du toucher ignoré ; à 32 px, plus de 600 ms après lui ; quand la pose est plus ancienne (fiche
+       touchée 1,2 s après elle, puis le plan) */
+    await scene([], regard, q); L = await rapproches(p, 'touch', [q, q, {x: q.x, y: q.y + 60}], 200);
+    await scene([], regard, q); const T = await rapproches(p, 'touch', [q, q, {x: q.x, y: q.y + 32}], [200, 690]);
+    await scene([], regard, bord(-20, 0)); const M = await rapproches(p, 'touch', [bord(-20, 0), bord(2, 20), bord(-20, 0), bord(-20, 0), bord(-20, 0)], [1200, 200, 200, 200]);
+    R.ok([L, T].every(K => GLISSE.test(K[1].m) && K[1].n === 1 && K[2].n === 2 && !K[2].m) && !M[1].m && PARTI.test(M[2].m) && M[3].n === 1 && M[4].n === 2, 't : témoins, outil Regard : second regard'
+      + ' posé à 60 px du toucher ignoré, à 32 px 650 ms après lui, ou après une pose plus ancienne (' + [L, T, M].map(K => K.map(x => x.n).join(', ')).join(' ; ') + ')');
+    /* « Cotes » de la fiche touché aussitôt après le choix d'un objet : deux gardes du plan sont en cours, à deux endroits (le bouton disparu, q2 ;
+       le plan glissé, q1) ; une seule chaîne : deux touchers ignorés au plus, entre les deux (q3) ou en revenant au premier endroit ; le
+       suivant agit (trait de complément choisi) */
+    await scene([C.P('E1', 'evier', cx, cy)], main, g, 'E1'); const co = await rect('.vc-panneau [data-a="cotesObjet"]');
+    const q2 = {x: Math.round(co.x + 14), y: Math.round(co.y + co.h / 2)}, q1 = {x: q2.x - 56, y: q2.y - 22}, q3 = {x: q2.x - 34, y: q2.y + 3}, trois = [];
+    for (const dt of [140, 180]) for (const [nom, fin] of [['entre les deux', q3], ['au premier endroit', q1]]){
+      await scene([C.P('E1', 'evier', cx, cy), C.L('M1', 'lim', [[cx - 400 / s, cy - 12 / s], [cx + 400 / s, cy - 12 / s]], {})], main, q1);
+      L = await rapproches(p, 'touch', [q1, q2, q2, fin, fin], dt);
+      if (!(L[0].s === 'E1' && L[1].e === 'cote' && PARTI.test(L[2].m) && !!L[3].m && L[3].e === 'cote' && !L[4].m && L[4].e === 'endroit')) trois.push(nom + ' à ' + dt + ' ms (' + L.map(x => (x.e || '-') + (x.m ? ' ignoré' : '')).join(', ') + ')');
+    }
+    R.ok(!trois.length, 't : « Cotes » touché aussitôt après le choix : deux touchers du plan ignorés, le suivant agit' + (trois.length ? ' ; ' + trois.join(' ; ') : ''));
+    /* de même du plan à la fiche : objet choisi, fond de la fiche touché à côté, puis le plan (ignoré), puis deux fois la fiche */
+    await scene([o('R1', 0)], main, bord(-20, -20)); L = await rapproches(p, 'touch', [bord(-20, -20), bord(10, 20), bord(-14, 30), bord(2, 20), bord(2, 20)], 140);
+    R.ok(L.every(x => x.s === 'R1') && !L[1].m && PARTI.test(L[2].m) && !!L[3].m && !L[4].m && L[4].c === 1, 't : un toucher ignoré sur le plan, un sur la fiche, le suivant agit (' + dire(L) + ')');
+    /* « Fermer » de la fiche touché trois fois : rien n'est posé, ni choisi, ni commencé dessous (outil Regard : 400 ms de l'un à l'autre) */
+    await scene([o('R1', 0)], main, g, 'R1'); const cr = await rect('.vc-panneau [data-a="fermerPanneau"]'), qf = {x: Math.round(cr.x + cr.w / 2), y: Math.round(cr.y + cr.h / 2)};
+    for (const [nom, outil] of [['Choisir', main], ['Regard', regard], ['Tronçon', {k: 'ln', id: 'tr', pal: 'trace'}]]){
+      await scene([o('R1', 0)].concat(outil.k === 'main' ? [o('Z1', qf.x - g.x, qf.y - g.y)] : []), outil, g, 'R1'); L = await rapproches(p, 'touch', [qf, qf, qf], outil.k === 'pt' ? 400 : 200);
+      R.ok(L.every(x => !x.f && x.n === L[0].n && !x.b && (outil.k !== 'main' || !x.s)) && L.slice(1).every(x => PARTI.test(x.m)), 't : « Fermer » touché trois fois, outil ' + nom
+        + ' : rien de posé, de choisi ni de commencé dessous (' + dire(L) + ', ' + L.map(x => x.n + (x.b ? ' et un tracé' : '')).join(', ') + ')');
+    }
+    await scene([o('R1', 0), o('Z1', qf.x - g.x, qf.y - g.y)], main, g, 'R1'); L = await rapproches(p, 'touch', [qf, qf, {x: qf.x, y: qf.y + 90}, qf], 200);
+    R.ok(!L[1].s && PARTI.test(L[1].m) && !L[2].s && !L[2].m && L[3].s === 'Z1' && !L[3].m, 't : témoin, après « Fermer » et un toucher ignoré, un toucher ailleurs agit aussitôt, et celui qui revient au même'
+      + ' endroit aussi (' + dire(L) + ')');
+    await scene([], regard, g); L = await rapproches(p, 'touch', [g, qf, qf, qf, qf], 200);
+    R.ok(L[0].n === 1 && L[0].f && !L[1].f && PARTI.test(L[2].m) && PARTI.test(L[3].m) && L[3].n === 1 && L[4].n === 2 && !L[4].m, 't : « Fermer » touché aussitôt après une pose faite ailleurs : deux touchers'
+      + ' ignorés, le suivant pose un second regard (' + L.map(x => x.n).join(', ') + ')');
     R.ok(!A.erreurs.length, 't : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
   } finally { await A.fermer(); }
 }
@@ -960,7 +1114,7 @@ async function avantLeSeuil(){
 }
 
 (async () => {
-  for (const f of [raccord, coude, mur, triple, projet, supprime, bout, oriente, queue, disque, accroche, poigneeLibre, sansChangement, avantLeSeuil]){
+  for (const f of [raccord, coude, mur, triple, tripleIgnore, projet, supprime, bout, oriente, queue, disque, accroche, poigneeLibre, sansChangement, avantLeSeuil]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + (e && e.stack || e)); }
   }
   R.fin();
