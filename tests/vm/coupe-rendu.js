@@ -31,8 +31,8 @@
 // tracé tiré du point de coupe, ou recoupés (partie gardée ou neuve) ; côtés 0, 1 et 2. Modes : état des lieux à tous les côtés ;
 // avant-projet (graine % 3 === 0) comparé à l'oracle sans retrait ; après un retrait, sa structure : partie retirée absente du plan (ni
 // segment, ni marque, ni « Masquées »), étiquette propre de la partie gardée (sa longueur l1, son ancre), et resLigne de la partie retirée
-// (majorité des pièces de l'oracle sur sa plage ; un drain d'infiltration, celui de l'état des lieux).
-// Cas construits : (a) tuyau sans réseau EU/MIX/MIX (étiquette « L 18 m » de la tête, légende sans « Canalisation EU », réseau MIX de
+// (majorité des pièces de l'oracle sur sa plage, à égalité la plus longue, m232 ; un drain d'infiltration, celui de l'état des lieux).
+// Cas construits : (a) tuyau sans réseau EU/MIX/MIX (étiquette « L 18 m » de la tête, légende avec « Canalisation EU », m233, réseau MIX de
 // la partie retirée) ; (b) statuts échangés sur l'avant-projet (la partie présente porte l'étiquette de la référence, texte personnalisé
 // ou calculé avec sa longueur, à la place de la référence ou à la sienne, la même à l'écran et au plan : M2 de la relecture ; trois
 // parties) ; (c) ancre d'un tuyau droit coupé sur un regard, sur un « + point », au pied d'un segment ; (d) point de coupe sur les plans
@@ -47,7 +47,10 @@
 // « À supprimer » d'un tuyau présumé coupé (18 b) : à l'écran, au plan PDF et au DXF, le motif de la partie retirée égale celui du tuyau
 // entier « À supprimer », celui du reste celui du tuyau entier présumé ; au réseau non déterminé, des tirets dans les deux cas ;
 // (h) démonstration coupée (S50) : tuyau de l'évier existant coupé au sommet, partie côté boîte EP « À supprimer », tuyau projeté du
-// point de coupe au regard, point de coupe caché à l'état des lieux et vu sur l'avant-projet (S47).
+// point de coupe au regard, point de coupe caché à l'état des lieux et vu sur l'avant-projet (S47) ; (i) tuyau sans réseau d'une pièce EU et
+// d'une pièce EP (m232, D3), coupé, tracé dans les deux sens : à l'état des lieux, chaque partie a le réseau du tuyau entier, celui de sa plus
+// longue pièce ; sur l'avant-projet, la partie retirée a celui de la plus longue pièce sur sa seule plage ; de même avec une pièce EU et une
+// plus longue au réseau non déterminé, qui n'efface pas l'EU.
 // Graines fixes, rejouées à chaque lancement, chacune avec l'empreinte de son cas (lieu, côtés, tuyau, ses sommets et les points de coupe ;
 // une graine périmée échoue) : 42 cas du rendu (dent ou flèche juste sur un sommet, dent au bout du tuyau) et 25 de l'oracle (tuyau qui
 // repasse sur lui-même, disque rempli, dent des deux côtés qui touche l'autre branche d'un V aigu).
@@ -336,12 +339,20 @@ function surOracle(Vx, dO, id, Xs, anO, dC, parts){
   const plage = W => { for (let t = 0; t + W.length <= Pp.length; t++) if (W.every((w, i) => Math.hypot(w.x - Pp[t + i].x, w.y - Pp[t + i].y) < 1e-9)) return [t, t + W.length - 1]; return null; };
   return {Pp, pieces, plage};
 }
-function majorite(pcs, A, Vx){
-  const vu = {}, vm = {}; let k = null;
-  pcs.forEach(p => { const r = A.resPiece[p.id].res, m = Vx.resMorceau(p, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
-  Object.keys(vu).forEach(r => { if (!k || vu[r] > vu[k]) k = r; });
-  if (k === 'EP' && vm.EU && Object.keys(vm).every(r => r === 'EU' || vm[r] < vm.EU)) return 'EU';
-  return k;
+/* comme majoriteRes de croquis.js : à égalité du nombre de morceaux [{q, a, b}] (sommets a..b de P), le réseau connu des plus longs en tout,
+   à 1 mm près EU, UN, EP, MIX (m232, D1) ; INC s'il est seul en tête ; EP, ou MIX depuis m218 (Q27 a), passe en EU quand les pièces rouges
+   sont les plus nombreuses ; MIX, en EP quand ce sont les vertes (m224, Q30 a) */
+function majorite(mcs, P, A, Vx){
+  const vu = {}, vm = {}, lg = {};
+  mcs.forEach(c => {
+    const r = A.resPiece[c.q.id].res, m = Vx.resMorceau(c.q, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1;
+    for (let i = c.a + 1; i <= c.b; i++) lg[r] = (lg[r] || 0) + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+  });
+  const n = Math.max(0, ...Object.values(vu)), tete = Object.keys(vu).filter(r => vu[r] === n && r !== 'INC'), lm = Math.max(...tete.map(r => lg[r]));
+  const k = ['EU', 'UN', 'EP', 'MIX'].find(r => tete.includes(r) && lm - lg[r] < .001001) || (vu.INC ? 'INC' : null);
+  const plus = c => vm[c] && Object.keys(vm).every(r => r === c || vm[r] < vm[c]);
+  if ((k === 'EP' || k === 'MIX') && plus('EU')) return 'EU';
+  return k === 'MIX' && plus('EP') ? 'EP' : k;
 }
 /* compare le rendu de la coupe dC à celui de l'oracle dO dans un mode ; cas : {id (tuyau d'origine), Xs (points de coupe), parts} ;
    seulPdf : le plan PDF et les réseaux seulement (étiquettes et bulles d'office). Rend les écarts [{sorte, sortie, det}] */
@@ -461,7 +472,7 @@ function comparer(Mx, dC, dO, mode, cas, seulPdf){
   return ec;
 }
 /* avant-projet après un retrait : partie retirée absente du plan, étiquette propre de la partie gardée (S16, S29) ; resLigne de la partie
-   retirée (S28 : majorité des pièces de l'oracle sur sa plage ; un drain d'infiltration, celui de l'état des lieux) */
+   retirée (S28 : majorité des pièces de l'oracle sur sa plage, longueurs prises sur elle ; un drain d'infiltration, celui de l'état des lieux) */
 function structure(Mx, dC, dO, cas){
   const Vx = Mx.V, ec = [], ko = det => ec.push({sorte: 'autre', sortie: 'structure', det});
   const idxC = Vx.indexDoc(dC), ret = cas.parts.filter(id => idxC[id] && idxC[id].p.st === 'supprimer'), retS = new Set(ret);
@@ -492,7 +503,7 @@ function structure(Mx, dC, dO, cas){
   /* réseau d'une partie retirée, absente de l'analyse de l'avant-projet */
   ret.forEach(id => {
     const l = idxC[id], pl = so.plage(Vx.lignePts(l, idxC)); if (!pl){ ko('plage de ' + id + ' introuvable'); return; }
-    const att = Vx.drainDe(l) === 'infiltration' ? Vx.resLigne(Po, anE) : majorite(so.pieces.filter(pc => Math.max(pc.a, pl[0]) < Math.min(pc.b, pl[1])).map(pc => pc.q), anE, Vx);
+    const att = Vx.drainDe(l) === 'infiltration' ? Vx.resLigne(Po, anE) : majorite(so.pieces.map(pc => ({q: pc.q, a: Math.max(pc.a, pl[0]), b: Math.min(pc.b, pl[1])})).filter(c => c.a < c.b), so.Pp, anE, Vx);
     const r = Vx.resLigne(l, anC); if (att != null && r !== att) ko('resLigne(' + id + ') = ' + r + ' au lieu de ' + att); else cas.st.resRetires++;
   });
   return ec;
@@ -665,8 +676,8 @@ bloc('(a)', function(){
     sansEcart(dc, d0, r, ['edl', 'avp'].slice(0, cote ? 1 : 2), '(a) côté ' + cote + ' : écran, PDF, DXF et réseaux comme l\'oracle');
     const an = V.analyser(copie(dc), 'edl'), Gd = V.indexDoc(dc).P, Nn = V.indexDoc(dc)[r.neuve.id], rel = M.pdf(dc, 'edl');
     const leg = rel.pages.map(pg => pg.ordres.filter(o => o.m === 'text').map(o => (o.lignes || []).map(l => l.t).join(' ')).join('\n')).join('\n');
-    if (cote === 0) R.ok(V.texteEtiquette(Gd, an).indexOf('L 18 m') >= 0 && V.texteEtiquette(Nn, an) === '' && !/Canalisation EU/.test(leg) && /Plusieurs r/.test(leg),
-      '(a) côté 0 : la tête porte « L 18 m », l\'autre partie rien ; légende sans « Canalisation EU » (S29, S33)');
+    if (cote === 0) R.ok(V.texteEtiquette(Gd, an).indexOf('L 18 m') >= 0 && V.texteEtiquette(Nn, an) === '' && /Canalisation EU/.test(leg) && /Plusieurs r/.test(leg),
+      '(a) côté 0 : la tête porte « L 18 m », l\'autre partie rien ; légende : « Plusieurs réseaux atteints » et « Canalisation EU » (S29, S33 ; m233, une ligne par couleur dessinée)');
     else R.ok(V.resLigne(Nn, an) === 'MIX' && V.resLigne(Gd, an) === 'MIX' && r.neuve.p.st === 'supprimer', '(a) côté 1 : la partie retirée (pièce EU seule) est MIX, comme sa référence (S28)');
   });
 });
@@ -929,6 +940,33 @@ bloc('(h)', function(){
   const vu = mode => M.pdf(dm, mode).marques.some(m => m.k === 'symb' && m.id === X.id), ok4 = !!X && !vu('edl') && vu('avp');
   R.ok(ok1 && ok2 && ok3 && ok4, '(h) démonstration : tuyau de l\'évier existant coupé au sommet, partie côté boîte EP « À supprimer », tuyau projeté du point de coupe au regard, une chaîne de deux parties, point de coupe caché à l\'état des lieux et vu sur l\'avant-projet (S47, S50)'
     + (ok1 && ok2 && ok3 && ok4 ? '' : ' : ' + [ok1 ? '' : 'tuyau de l\'évier (' + deEv.length + ' tuyau(x), statuts ' + deEv.map(e => e.p.st).join('/') + ')', ok2 ? '' : 'tuyau projeté', ok3 ? '' : 'chaînes ' + JSON.stringify(ch), ok4 ? '' : 'point de coupe sur les plans'].filter(Boolean).join(', ')));
+});
+/* (i) tuyau sans réseau d'une pièce EU (a m, du WC à la boîte EU) et d'une autre (b m, jusqu'à la boîte EP, ou jusqu'à un bout libre : réseau
+   non déterminé), coupé à x m du WC, tracé dans les deux sens, la partie neuve aussi retournée après la coupe (m232, D3). Défaut reproduit :
+   le réseau de la première pièce tracée */
+bloc('(i)', function(){
+  const base = (a, b, inv, libre) => {
+    const bout = libre ? [a + b, 0] : 'BP', d = doc({o: [['W', 'wc', 0, 0], ['B', 'boite', a, 0, {res: 'EU'}]].concat(libre ? [] : [['BP', 'boite', a + b, 0, {res: 'EP'}]]),
+      l: [['P', 'tr', '', '', inv ? [bout, 'B', 'W'] : ['W', 'B', bout], inv ? -1 : 1, {diam: '100', long: String(a + b)}]]});
+    d.el.find(e => e.id === 'P').lab = {dx: 0, dy: 2}; return d;
+  };
+  /* [a, b, x, réseau du tuyau entier, de la plage côté WC, de l'autre plage, bout libre] */
+  [[3, 2, 2, 'EU', 'EU', 'EP'], [2, 3, 3, 'EP', 'EU', 'EP'], [2, 6, 4, 'EU', 'EU', 'INC', true]].forEach(([a, b, x, tout, cW, cP, libre]) => [false, true].forEach(inv => {
+    const n = '(i) EU ' + a + ' m, ' + (libre ? 'bout libre ' + b + ' m plus loin' : 'EP ' + b + ' m') + ', coupé à ' + x + ' m' + (inv ? ', tracé vers le WC' : '') + ' : ', det = [];
+    const d0 = base(a, b, inv, libre), an0 = V.analyser(copie(d0), 'edl'), P0 = V.indexDoc(d0).P, r0 = V.resLigne(P0, an0);
+    if (r0 !== tout) det.push('tuyau entier ' + r0);
+    [0, 1, 2].forEach(cote => [false, true].forEach(ret => {
+      const dc = base(a, b, inv, libre), r = V.couper(dc, 'P', {seg: {x, y: 0}, cote}), ix = V.indexDoc(dc), Nn = ix[r.neuve.id], lieu = 'côté ' + cote + (ret ? ', partie neuve retournée' : '');
+      if (ret){ Nn.v.reverse(); Nn.p.sens = -Nn.p.sens; }
+      const an = V.analyser(copie(dc), 'edl'), aa = V.analyser(copie(dc), 'avp'), parts = [ix.P, Nn], rs = parts.map(l => V.resLigne(l, an));
+      if (rs.join() !== [tout, tout].join() || V.texteEtiquette(ix.P, an) !== V.texteEtiquette(P0, an0)) det.push(lieu + ' : ' + rs.join('/') + ' « ' + V.texteEtiquette(ix.P, an) + ' »');
+      parts.filter(l => l.p.st === 'supprimer').forEach(l => {
+        const att = l.v.some(q => q.a === 'W') ? cW : cP, lu = V.resLigne(l, aa); if (lu !== att) det.push(lieu + ', avant-projet, partie retirée ' + lu + ' au lieu de ' + att);
+      });
+      if (!cote && !ret) sansEcart(dc, d0, r, ['edl', 'avp'], n + 'écran, PDF, DXF et réseaux comme l\'oracle');
+    }));
+    R.ok(!det.length, n + 'chaque partie ' + tout + ' à l\'état des lieux, comme le tuyau entier ; sur l\'avant-projet, la partie retirée côté WC ' + cW + ', de l\'autre ' + cP + (det.length ? ' ; en écart : ' + det.join(' ; ') : ''));
+  }));
 });
 
 /* ---------- croquis tirés ---------- */

@@ -133,6 +133,9 @@
 - formulaire des 11 et 12 déc. (identifiants d11- à d14-, Q1 à Q18) ; réponses du 12 déc. : Q1 à Q5 et Q10 à Q16 a, Q18 a, Q6 a (relecture d'ensemble, puis v1.7.6), Q7 a ; Q8 et Q9 : « La photo est intégrée au dossier mais n'est pas publiée sur les constats et plans » (remplace S13 c). Suite : 13 (.claude/conception-bareme.md ; Q14 a : m203 ; 13.2 : m204 ; 13.3 : m206 ; 13.4 : m207 et m208) et le repli du 14, m209 (.claude/conception-repli.md, où est la réponse Q17 d ; essai sur le plan de démonstration), faits ;
 - formulaire du 19 déc. (d15 à d17 ; version 13) : Q19 (v1.7.7 ; en attendant : non), Q20 (a jusqu'à m214 ; en attendant, b : rien, quota et places gardés pour la liste ; mineurs : .claude/conception-mineurs.md), Q21 et Q22 (« W.C. », WC de la salle de bain), Q23 à Q28 (petits défauts, facultatif) : en attendant, rien ;
 
+## Retiré de l'état le 21 déc. 2026 (mot pour mot)
+- Contenu : En v1.7.7 : m201 (sortie touchée deux fois, ID1), m202 (toucher fait pendant un PDF lourd ; « Plan PDF » du dossier gardé), m203 (« À arbitrer » au dossier, 13.1), m204 (barème des types, 13.2 ; Q15 a), m205 (façade sur la fiche Préco ; Q13 a), m206 (barème du croquis, 13.3), m207 (« Reprendre », 13.4 D9 ; Q18 a), m208 (rejet en réserve, D10 ; Q16 a), m209 (repli sur l'adresse ; Q17 d), m210 (pièce nommée « SDB », « salle d'eau »), m211 (flèche du trop-plein), m212 (bulle seule de l'avant-projet posée hors d'un tuyau), m213 (zoom et « Voir » sur la partie libre), m214 (rotation autour de la partie libre) ; formulaire des 11 et 12 déc. (d11- à d14-, Q1 à Q18 ; réponses dans l'archive) : fait (13 : m203 à m208, .claude/conception-bareme.md ; repli du 14 : m209, .claude/conception-repli.md).
+
 ## Réponses des 19 et 20 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 13 ; choix mot pour mot)
 - Q19 (d15-q1, « Publier la v1.7.7 ») : a, « Oui : publier la v1.7.7 maintenant (la relecture d'ensemble est faite) » (2026-12-19 16:21 UTC)
 - Q20 (d15-q2, « En attendant votre liste ») : a, « Les cas rares aussi, un correctif chacun » (2026-12-19 16:22 UTC)
@@ -144,3 +147,37 @@
 - Q26 (d17-q4, « Texte gris du champ « Réserves » ») : a, « Exactement ce qui s'imprimera : les seules réserves, avec ou sans croquis » (2026-12-20 19:57 UTC)
 - Q27 (d17-q5, « Tuyau d'un WC vers un drain qui rejoint les EU ») : a, « Oui, rouge comme les autres tuyaux de WC » (2026-12-20 19:58 UTC)
 - Q28 (d17-q6, « Étiquette d'une partie de tuyau coupé ») : b, « Non, laisser l'étiquette calculée » (2026-12-20 19:58 UTC)
+
+## Réponses du 21 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 16 ; choix mot pour mot ; aucun commentaire)
+- Q29 (d18-q1, « Pièce double écrite seulement dans la localisation ») : a, « Sur les deux lignes : la pièce et l'appareil » (2026-12-21 19:20 UTC) : m223
+- Q30 (d19-q1, « Tuyau d'une descente vers un drain qui rejoint les EU ») : a, « Oui, vert comme les autres tuyaux de descente » (2026-12-21 19:21 UTC) : m224
+- Q31 (d20-q1, « « Salle d'eau » comptée comme salle de bain ») : a, « Oui : une salle d'eau compte comme une salle de bain » (2026-12-21 19:22 UTC) : déjà appliqué
+- Q32 (d20-q2, « Mots de m210, croquis désactivé ou absent ») : a, « Oui, partout » (2026-12-21 19:22 UTC) : déjà appliqué
+- Q33 (d20-q3, « Bulle seule posée sur un tuyau (avant-projet) ») : a, « Oui : à côté, à la place la plus proche qui ne touche rien » (2026-12-21 20:43 UTC) : déjà appliqué
+- Q34 (d20-q4, « Zoom « + » et « − », panneau ouvert ») : a, « Oui, autour du centre de la partie visible » (2026-12-21 20:44 UTC) : déjà appliqué
+- Q35 (d20-q5, « Zoom, fiche ouverte : l'élément choisi reste en vue ») : a, « Oui, le plan glisse juste assez » (2026-12-21 20:44 UTC) : déjà appliqué
+- Q36 (d20-q6, « Rotation, fiche ouverte : l'élément choisi reste en vue ») : a, « Oui, comme pour le zoom » (2026-12-21 20:44 UTC) : déjà appliqué
+- Q37 (d20-q7, « Étiquette de l'état des lieux sur un élément « Projet » (écran et DXF) ») : a, « Une seule place, même si elle couvre un « Projet » à l'écran ou dans le DXF » (2026-12-21 20:45 UTC) : déjà appliqué
+- Q38 (d20-q8, « Puce de nature déjà allumée, touchée ») : a, « Oui : toucher la puce allumée vaut un choix » (2026-12-21 20:45 UTC) : déjà appliqué
+- Q39 (d20-q9, « Collecteur réparé à l'ouverture du croquis ») : a, « EU, comme un collecteur neuf » (2026-12-21 20:46 UTC) : déjà appliqué
+- Q40 (d20-q10, « Anomalie gardée après la réparation d'un croquis : quand la signaler ») : a, « Dès l'ouverture du croquis » (2026-12-21 20:46 UTC) : déjà appliqué
+- Q41 (d20-q11, « Anomalie figée après une réparation sans rapport ») : a, « Oui, après toute réparation » (2026-12-21 20:46 UTC) : déjà appliqué
+
+## Réponse du 22 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 17 ; choix mot pour mot ; aucun commentaire)
+- Q42 (d21-q1, « Choisir la nature d'une anomalie « à arbitrer » : la retenir aussitôt ? ») : a, « Oui : la nature choisie, elle est « Retenue » et entre au dossier » (2026-12-22 05:11 UTC) : m227
+
+## Réponses du 22 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 18 ; choix mot pour mot ; aucun commentaire)
+- Q43 (d22-q1, « Publier la v1.7.8 ») : a, « Quand les cinq derniers cas rares sont faits, sans me redemander » (2026-12-22 16:24 UTC ; note de l'option : « Après une relecture d'ensemble et la batterie complète ; vers le 24 décembre, si le quota de la semaine suffit. PR, fusion, puis mise en ligne. ») : m228 à m232, puis v1.7.8
+- Q44 (d22-q2, « « Rejet au sol » posé dehors : d'abord dans la parcelle ») : a, « Oui : d'abord dans la parcelle » (2026-12-22 16:24 UTC) : déjà appliqué
+- Q45 (d22-q3, « Parcelle de l'installation : sans les infiltrations au sol ») : a, « Oui : les infiltrations au sol ne comptent pas » (2026-12-22 16:24 UTC) : déjà appliqué
+- Q46 (d22-q4, « Bouton qui disparaît : les deux touchers suivants ignorés ») : a, « Oui : deux touchers ignorés » (2026-12-22 16:25 UTC) : déjà appliqué
+- Q47 (d22-q5, « Choisir la nature retient l'anomalie : la même règle partout ») : a, « Oui : la même règle pour toutes » (2026-12-22 16:25 UTC) : déjà appliqué
+- Q48 (d22-q6, « Double toucher dans Contrôles : le second ignoré ») : a, « Oui : ignorer ce second toucher » (2026-12-22 16:25 UTC) : déjà appliqué
+- Message du 22 déc. (16:26 UTC [p]) : « Utilise temporairement plus d'agents pour aller plus vite, j'ai une réinitialisation offerte cette semaine. »
+
+## Fusions v1.7.1 à v1.7.6 (ligne retirée de l'état des travaux le 22 déc. 2026)
+- v1.7.1 (PR #13, 16 nov. : m116 à m136, 21) ; v1.7.2 (PR #14, 23 nov. : m137 à m156, 20) ; v1.7.3 (PR #15, 28 nov. : m158 à m168, 11) ; v1.7.4 (PR #16, 29 nov. : m169 à m177, 9 ; relue : aucun défaut né d'elle) ; v1.7.5 (PR #17, 6 déc. : m178 à m189, 12) ; v1.7.6 (PR #18, 12 déc. : m190 à m200, 11 ; relue : deux mineurs, corrigés par m200).
+
+## Retiré de l'état le 23 déc. 2026, à la v1.7.8 (mot pour mot)
+- Contenu (v1.7.3 à v1.7.7 : archive). Depuis la v1.7.7 (détail : commits, cartes « Fait » de .claude/conception-mineurs.md) : m215 (« W.C. », « lave-linges » ; marque 2), m216 (croquis désactivé, anomalie « à arbitrer »), m217 et m228 (textes gris de « Réserves » et « Observations »), m218 et m224 (tuyau d'un WC ou d'une descente vers un drain), m219 (état des lieux : « Projet » ignorés), m220 (nature choisie gardée, natFixe), m221 (élément sans « p »), m222 (touches pendant un geste), m223 (localisation double ; marque 3), m225 (« Rejet au sol » hors du bâti), m226 (troisième toucher), m227 (Contrôles : choisir la nature retient ; Q42 a), m229 (champ du constat fait d'espaces seuls ; n° 19 et 28), m230 (état des lieux : bulle d'un raccord caché ni posée ni obstacle ; n° 24), m231 (légende : le brun d'un ouvrage ; n° 22 et 23), m232 (étiquette d'un tuyau à égalité de pièces : la plus longue partie ; n° 17), m233 (plan : couleur d'un tuyau commun, légende), m234 (constat : ligne ajoutée, énumération, nom gris ; doubles touchers de la fiche et de Contrôles ; complément du 23 déc. : endroit propre, lettre A, nombres, pièce en défaut).
+- Formulaire : Q19 à Q48 (réponses des 19 au 22 déc. mot pour mot dans l'archive) toutes a, sauf Q28 b (étiquette calculée gardée). Q43 a (22 déc.) : la v1.7.8 se met en ligne SANS REDEMANDER (PR, fusion, mise en ligne) quand les cas rares (faits), la relecture d'ensemble (faite ; ses défauts : m233 et m234) et la batterie complète sont finis. Posées le 22 déc., facultatives : Q49 (m228), Q50 (point 29). Écartés : 10, 11 et 26.

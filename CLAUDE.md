@@ -20,7 +20,8 @@
   puits. La nature est écrite quand on choisit le type ; elle suit le réseau, et la règle imposée que porte le texte, tant que l'opérateur ne
   l'a pas choisie lui-même. La liste rapide et les règles du croquis se règlent aussi (réserves d'origine : « obstrué ou encombré » et
   « racines » sur un ouvrage EP) ; restent imposés en plus : by-pass, fosse douteuse. Un croquis garde le barème de sa création jusqu'à « Reprendre le barème des Réglages » (Q18 a du 12 déc. 2026) :
-  ce qui n'a été ni décidé dans Contrôles ni choisi au dossier suit, liste rapide comprise. Un rejet trouvé par le croquis et mis en
+  ce qui n'a été ni décidé dans Contrôles ni choisi au dossier suit, liste rapide comprise. Choisir la nature d'une anomalie « à arbitrer »
+  du croquis, dans Contrôles ou sur la fiche de l'objet, la retient aussitôt, sauf la fosse douteuse (Q42 a du 22 déc. 2026). Un rejet trouvé par le croquis et mis en
   réserve (réglé, ou choisi après la mise à jour dans Contrôles ou l'anomalie ; Q16 a) rend sa ligne du constat conforme, avec réserve,
   tant que le raccordement vient du croquis ; jamais celui des EU dans un puits.
 - Rejet dans un puits (EP ou EU ; Q15 a du 12 déc. 2026) = NC, non modifiable dans la fiche ni les Réglages, sans exception aux gestes généraux de Contrôles ; un puits perdu
@@ -36,7 +37,20 @@
   elle nomme aussi un appareil de la pièce (lave-vaisselle ; douche ou baignoire),
   ligne « Boîte à l'intérieur ou à l'extérieur de la propriété », colonne « Puits » (réponses du 17 nov. 2026) ; le constat délesté
   de la v1.7.3 y vaut aussi : délesté par défaut, formulaire complet au choix de l'étude, quel que soit le croquis ;
-  m171 aussi : un toucher qui suit de près un glissé vif n'est pas avalé (réponse du 8 déc. 2026).
+  m171 aussi : un toucher qui suit de près un glissé vif n'est pas avalé (réponse du 8 déc. 2026) ; m210 aussi : « SDB », « salle
+  d'eau » (comptée comme une salle de bain) et les pluriels (« cuisines ») sont reconnus (Q31 a et Q32 a du 21 déc. 2026) ; m215 aussi :
+  « W.C. », « W-C », « lave-linges », « machines à laver » sont reconnus, et la pièce écrite en entier situe aussi le WC ou le
+  lave-linge compté (Q21 a et Q22 a du 20 déc. 2026), sauf quand seule la localisation le nomme (« Salle de bain - W.C. ») : l'anomalie
+  compte alors sur les deux lignes (Q29 a du 21 déc. 2026) ; m216 aussi : une anomalie du croquis restée « à arbitrer » à sa dernière
+  lecture, croquis activé, n'est toujours pas comptée conforme (Q24 a du 20 déc. 2026) ; m217 aussi : le texte gris du champ
+  « Réserves » montre ce qui s'imprimera, les seules réserves (Q26 a du 20 déc. 2026) ; m228 aussi : celui du champ « Observations » est,
+  constat signé, le texte de la signature, et ne reprend pas les anomalies quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026) ;
+  m229 aussi : un champ « Réserves », « Observations » ou « Je, soussigné » fait d'espaces seuls est montré vide, avec ce texte gris (les
+  espaces s'effacent quand on le quitte), et « Réserves » n'en a pas quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026) ;
+  m234 aussi : une ligne ajoutée à la main est reconnue quelle que soit l'écriture (« W.C. extérieur », « WC à l'étage », « WC 2 »), et chaque
+  installation que le texte énumère garde sa ligne (« WC et salle de bain », « WC à l'étage et lave-linge » : les deux) ; ce que la v1.7.7
+  rangeait l'est encore, à trois exceptions près (section m234, D8) ; visite non effectuée, « Je, soussigné » ne montre plus de nom gris
+  (relecture d'ensemble du 22 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

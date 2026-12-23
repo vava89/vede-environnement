@@ -20,13 +20,14 @@
 //   (m140 : « à 0,80 m de la limite, à l'intérieur de la propriété », apostrophe comprise).
 // Tous échouent sur df95377 (VCroquis.texteLimite absente, aucune ligne), sauf les témoins ; l1, l2, l8, l9, l12, l13, l15, l16, e2, e4 et
 // s1 à s3 échouent aussi sur 1ee93f4 (ancienne écriture).
-// p1 à p10 (m104) : VCroquis.geo.parcelleInstallation(lignes, objets) : sur le fond et le croquis de démonstration, la parcelle de 12 m sur
+// p1 à p11 (m104) : VCroquis.geo.parcelleInstallation(lignes, objets) : sur le fond et le croquis de démonstration, la parcelle de 12 m sur
 //   34 m qui porte l'installation (p1) ; la boîte EU y est à 0,80 m, à l'intérieur (p2). Fond fictif construit dans le test (parcelles A, B,
 //   D fermées, C ouverte ou fermée, bâti dans B) : la limite fermée qui contient le plus d'objets existants l'emporte ; les objets « projet »
 //   et « à supprimer » ne comptent pas ; le bâti n'est pas une limite (p3 : 1 objet dans A, 2 dans B, tous deux dans le bâti : B) ;
 //   égalité au plus haut : null (p4) ; égalité plus bas : sans effet (p5) ; parcelle ouverte : null, témoin fermée (p6) ; aucun objet,
 //   objets dans la rue, objets « projet » seulement : null ; un raccord compte (p7) ; un escalier et un trait de complément fermé ne
-//   comptent pas (p8) ; entrées invalides : null sans exception (p9) ; fond masqué : null (p10).
+//   comptent pas (p8) ; entrées invalides : null sans exception (p9) ; fond masqué : null (p10) ; les infiltrations au sol, que « Rejet au
+//   sol » pose parfois sur la parcelle voisine, ne comptent pas (p11, m225 ; échoue sur 3b2dd48 : B, puis aucune parcelle).
 // m1 à m7 (m104) : VCroquis.geo.distanceLimite(p, ligne) sur la parcelle A : à 0,80 m à l'intérieur, d = 0,8 à 1e-9, côté 'int', pied sur
 //   le côté 0 (m1) ; à 0,20 m : douteux (m2) ; à 0,30 m : pas douteux, seuil strict (m3) ; à l'extérieur : 'ext' (m4) ; côté le plus proche
 //   (m5) ; sur la limite : 0, 'ext', douteux (m6) ; ligne ouverte, point ou ligne invalide : null sans exception (m7).
@@ -271,7 +272,7 @@ function parcelle(){
   R.ok(!!md && typeof md === 'object' && Math.abs(md.d - .8) < .001 && md.cote === 'int' && md.douteux === false && G.distPolygone(md.proj, pd.P).d < 1e-6,
     'p2 démonstration : la boîte EU est à 0,80 m de cette limite, à l\'intérieur, côté sûr ; le pied est sur la limite (obtenu ' + JSON.stringify(md) + ')');
 
-  /* p3 à p10 : fond fictif (parcelles A, B, D fermées, C ouverte) */
+  /* p3 à p11 : fond fictif (parcelles A, B, D fermées, C ouverte) */
   const f1 = parcellesFictives(false), f2 = parcellesFictives(true);
   const cas = (n, f, objs, att, plus) => {
     const d = croquisLim(objs); if (plus) plus(d);
@@ -310,6 +311,11 @@ function parcelle(){
   inv.forEach(([n, f]) => { const vu = sur(f); R.ok(vu === null, 'p9 entrée invalide (' + n + ') : null, sans exception (obtenu ' + (vu && typeof vu === 'object' ? nomParcelle(vu) : JSON.stringify(vu)) + ')'); });
   const v10 = sur(() => G.parcelleInstallation(G.lignesRef(d9, null), d9.el));
   R.ok(v10 === null, 'p10 fond masqué (lignes du fond absentes) : aucune parcelle (obtenu ' + (v10 && typeof v10 === 'object' ? nomParcelle(v10) : JSON.stringify(v10)) + ')');
+  /* p11 (reprise de m225) : siphons dans la maison, infiltrations posées devant sa façade, sur la parcelle du jardin */
+  cas('p11 les infiltrations au sol ne comptent pas (A : 3 objets ; B : 2 objets et 2 infiltrations)', f1,
+    [['S1', 'siphon_sol', 19, 10], ['S2', 'siphon_sol', 19, 14], ['W', 'wc', 5, 20], ['G1', 'grille', 30, 25], ['G2', 'grille', 34, 25], ['I1', 'infiltration', 21, 10], ['I2', 'infiltration', 21, 14]], 'A');
+  cas('p11 les mêmes sur les deux parcelles (A : 2 objets ; B : 1 objet et 1 infiltration)', f1,
+    [['S1', 'siphon_sol', 19, 10], ['W', 'wc', 5, 20], ['G1', 'grille', 30, 25], ['I1', 'infiltration', 21, 10]], 'A');
 
   /* m : distance à la limite A (0 à 20 m sur 0 à 30 m), mesurée depuis le plan */
   const A = G.lignesRef(d9, f1, null, ['limite']).find(l => nomParcelle(l) === 'A'), C = G.lignesRef(d9, f1, null, ['limite']).find(l => nomParcelle(l) === 'C');

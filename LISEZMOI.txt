@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.7)
+VÉDÉ Terrain, version installable hors connexion (v1.7.8)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -51,7 +51,10 @@ CROQUIS DE TERRAIN (facultatif)
   le constat imprimé est délesté par défaut et n'a ni « Autres : » ni
   ligne vide (voir « Constat » plus bas), la pièce nommée avec un lavabo
   ou un évier dans une anomalie saisie à la main le situe seulement
-  quand la ligne « Évier » est comptée, la section Boîte de branchement
+  quand la ligne « Évier » est comptée (de même un WC ou un lave-linge
+  dont la ligne est comptée, nommé dans le texte de l'anomalie ;
+  « W.C. », « W-C », « lave-linges » et « machines à laver » sont
+  reconnus), la section Boîte de branchement
   a sa ligne « Boîte à l'intérieur ou à l'extérieur de la propriété »
   (sans croquis, vide d'office ; voir plus bas), et le tableau des
   installations a sa colonne « Puits » : une ligne mise à la main sur
@@ -197,7 +200,12 @@ CROQUIS DE TERRAIN (facultatif)
   L'infiltration va à l'opposé de la façade la plus proche (façade du fond
   affiché, à 3 m au plus ; sinon vers le bas de l'écran). Elle n'est posée
   ni dans un bâti ou un trait de complément fermé, ni sur un mur ou un
-  trait, ni contre un autre objet ; si aucune place ne convient, elle va
+  trait, ni contre un autre objet. Si la source est à l'intérieur d'un
+  bâti, à plus de 0,75 m de la façade (un siphon de sol, par exemple),
+  l'infiltration est posée dehors, à 1 m devant la façade la plus proche
+  de ce bâti, ou devant la suivante si elle est mitoyenne, de préférence
+  dans la parcelle ; la vue glisse pour la montrer, et « Annuler » rend
+  la vue d'avant (depuis m225). Faute de place, l'infiltration va
   1 m sous la source. « Annuler » retire les deux. Dans la fiche d'un
   tronçon, les puces « Drain » (Non, Collecte, Infiltration) en font un
   drain : « Collecte » le met en eaux pluviales s'il n'a pas de réseau,
@@ -216,12 +224,29 @@ CROQUIS DE TERRAIN (facultatif)
   eaux qu'il porte : rouge s'il ne porte que des eaux usées (le tuyau
   d'un WC), vert dès que l'eau d'une descente ou d'une grille passe par
   lui ; ce que le drain atteint au-delà de lui (trop-plein parti plus
-  loin sur le drain, ouvrage posé sur lui) ne change pas cette couleur,
-  sauf un réseau EU ou unitaire ainsi atteint : le tuyau garde alors la
-  couleur « Plusieurs réseaux atteints », comme en v1.7.2. Un regard
-  posé sur ce tuyau, comme celui posé sur le drain, reste un regard EP
-  (tampon béton : réserve). Ce que le drain d'infiltration atteint
-  au-delà de lui (trop-plein parti du drain vers une boîte de
+  loin sur le drain, ouvrage posé sur lui) ne change pas cette couleur.
+  Un regard posé sur ce tuyau, comme celui posé sur le drain, reste un
+  regard EP (tampon béton : réserve). Quand le drain atteint ainsi un
+  réseau EU ou unitaire, le tuyau d'un WC reste rouge, comme les autres
+  tuyaux de WC (depuis m218), celui d'une descente ou d'une grille reste
+  vert, comme les autres tuyaux de descente (depuis m224), et un regard
+  posé sur l'un d'eux reste « plusieurs réseaux ». Dans ce cas, un
+  regard posé sur le drain là où arrive le tuyau (d'ordinaire, au
+  premier sommet du drain) ou au départ de son trop-plein est aussi
+  « plusieurs réseaux » (tampon béton : non conforme ; de même au
+  départ d'un trop-plein au sens indiqué, où il est du réseau atteint).
+  Le tuyau commun, où passent à la fois des eaux usées (un WC, un
+  tuyau indiqué EU ou unitaire qui y arrive) et des eaux pluviales
+  (la descente, un tuyau indiqué EP ou unitaire qui y arrive), garde
+  alors la couleur brune « Plusieurs réseaux atteints » de la légende,
+  comme en v1.7.2. La légende du PDF a la ligne « Plusieurs réseaux
+  atteints » dès qu'un ouvrage (regard, boîte sans réseau, fosse…) est
+  dessiné en brun, même sans tuyau brun (depuis m231). Depuis m233, elle
+  a une ligne pour chaque couleur d'un tuyau (un bout gris au-delà d'un
+  raccord : « Réseau non déterminé »), et la ligne « Anomalie, voir la
+  page 2 » seulement si une bulle d'anomalie se voit sur le dessin.
+  Le constat ne change pas. Ce que le drain d'infiltration
+  atteint au-delà de lui (trop-plein parti du drain vers une boîte de
   branchement, puits, puisard ou infiltration posés sur le drain) est un
   rejet de plus, jugé selon sa règle : la source disperse dans le sol et,
   au-delà du drain, va au réseau EP, dans un puisard ou une infiltration
@@ -275,7 +300,8 @@ CROQUIS DE TERRAIN (facultatif)
   propriété » (sans distance : « à l'intérieur de la propriété »).
   Avec le fond de plan, la fiche mesure la boîte dans la parcelle de
   l'installation : la parcelle fermée qui contient le plus d'objets
-  existants dessinés (sans elle, en cas d'égalité par exemple, rien
+  existants dessinés, infiltrations au sol non comptées (depuis m225 ;
+  sans cette parcelle, en cas d'égalité par exemple, rien
   n'est mesuré). La fiche écrit « Sur le plan : ≈ 0,80 m, à l'intérieur
   de la propriété » et propose le côté en pointillé ; à moins de 0,30 m
   de la limite, elle écrit « côté à confirmer » et ne propose rien.
@@ -375,15 +401,42 @@ CROQUIS DE TERRAIN (facultatif)
   raccordement ; répondre « Oui » à « Conforme » pour cette ligne donne
   un rappel. Une boîte manquante ou un tampon absent ne jouent que sur
   la conclusion.
-  Décidez dans le croquis (Contrôles) : retenez l'anomalie ou
-  écartez-la. Un constat déjà signé ne change pas : signé pendant un
+  Décidez dans le croquis (Contrôles, ou la fiche de l'objet) :
+  retenez l'anomalie ou écartez-la. Choisir sa nature (« Réserve » ou
+  « Non-conformité », même déjà allumée) la retient aussi : elle entre
+  au dossier (réponse du 22 déc. 2026). Pour une fosse peut-être
+  traversée, la nature est notée sans rien trancher : touchez
+  « Retenue » ou « Écartée ».
+  Quand un bouton qui change les anomalies (« Retenue », « Supprimer »,
+  « Retirer du plan », « Ajouter une anomalie », la liste rapide), ou la
+  réponse à un dialogue, amène autre chose sous le doigt, un second
+  toucher trop rapide est ignoré : un message invite à toucher de
+  nouveau. De même quand le bouton ouvre un dialogue (« Supprimer du
+  dossier ») : le second toucher n'y répond pas, le dialogue attend
+  votre réponse. Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
   arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
   une mise à jour de l'application juge autrement un croquis que l'on
   n'a pas modifié depuis la signature) ; touchez « Modifier » pour le
-  mettre à jour et le faire signer à nouveau. Sans croquis (désactivé
-  ou absent), rien ne change, sauf une anomalie du dossier mise « À
-  arbitrer » (ci-dessous).
+  mettre à jour et le faire signer à nouveau. Croquis désactivé ou
+  absent (réponse du 20 déc. 2026), la tablette suit ce que le croquis
+  laissait à arbitrer à sa dernière lecture du dossier, croquis activé
+  (elle est gardée avec le dossier et ses sauvegardes ; quand elle
+  change, l'étude affiche « modifications non exportées ») : la ligne
+  n'est pas « oui » d'office, la conclusion proposée reste vide, et un
+  rappel avant la signature dit de réactiver le croquis (ou, sur une
+  tablette où son module n'est pas chargé, d'en décider dans le
+  croquis) ; la signature note cet arbitrage. Cette lecture se fait,
+  croquis activé, à l'affichage du constat, à la fermeture du croquis,
+  à « Reprendre du croquis », et au PDF, à l'envoi ou à la signature du
+  constat : une décision prise ensuite dans Contrôles la remplace à la
+  fermeture du croquis, ou dès que le constat est affiché croquis
+  activé. Un dossier dont on n'a, croquis activé, ni ouvert le constat
+  ni refermé le croquis depuis cette version (ni fait le PDF du
+  constat, son envoi ou sa signature) n'a pas de lecture gardée : rien
+  n'y change ; ouvrez son constat une fois, croquis activé, avant de
+  désactiver le croquis. Une anomalie du dossier mise « À arbitrer » :
+  ci-dessous.
 - Dans le dossier, croquis activé, désactivé ou absent, la nature d'une
   anomalie se choisit par trois puces : « Non-conformité », « Réserve »
   ou « À arbitrer » (sans choix, celle de la règle : non-conformité,
@@ -399,7 +452,8 @@ CROQUIS DE TERRAIN (facultatif)
   de ses puces (« nature à arbitrer ») et le plan PDF l'imprime « À
   arbitrer » : « Non-conformité » ou « Réserve », là ou dans l'anomalie,
   tranche. Une anomalie déduite du dessin, reliée au croquis, n'a pas la
-  puce « À arbitrer » : décidez dans le croquis (Contrôles).
+  puce « À arbitrer » : décidez dans le croquis (Contrôles), où
+  « À arbitrer » la sort du dossier et où choisir sa nature l'y remet.
 - Tant qu'on n'y touche pas, une anomalie déduite suit le dessin (texte mis
   à jour, retirée si le dessin ne la produit plus). Dès qu'on la modifie
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la
@@ -428,7 +482,8 @@ CROQUIS DE TERRAIN (facultatif)
   sa fiche sur le Nom : puces Bidet, Urinoir, Ballon d'eau chaude… en EU,
   Évacuation de balcon, Avaloir de terrasse, Cour anglaise en EP, puis les
   noms déjà donnés dans le croquis. Un nom qui désigne un objet de la
-  palette est refusé : le message dit quel objet poser. Il compte sur une
+  palette est refusé (« WC », « W.C. », « W-C », « Lave-linges »…) : le
+  message dit quel objet poser. Il compte sur une
   ligne à son nom (une ligne par nom et par réseau), ou sur
   la ligne du formulaire choisie dans sa fiche (« Compté au constat ») ;
   ses anomalies vont sur sa ligne. De même, les anomalies d'une
@@ -490,10 +545,45 @@ CROQUIS DE TERRAIN (facultatif)
   bain », « Cuisine »), le situe seulement, avec ou sans croquis : la
   ligne reste « Évier ». Une douche, une baignoire ou un lave-vaisselle
   nommés avec lui ont aussi leur ligne. Sans ligne « Évier » comptée,
-  l'évier comme le lavabo reste sur la ligne de sa pièce. Un constat
-  signé avant la v1.7.2 garde la règle d'alors (l'évier sur les lignes
-  de l'évier et de sa pièce, le lavabo jamais sur celle de sa pièce) :
-  il ne paraît pas changé depuis la signature. Les écarts entre le
+  l'évier comme le lavabo reste sur la ligne de sa pièce. De même, la
+  pièce nommée avec un WC ou un lave-linge dont la ligne est comptée
+  (« W.C. de la salle de bain », « Lave-linge » localisé « Cuisine »)
+  le situe seulement, avec ou sans croquis : seule la ligne de
+  l'appareil compte ; sans elle, l'anomalie va sur la ligne de la
+  pièce. Nommé seulement dans la localisation (« Rejet au réseau EP »
+  localisé « Salle de bain - W.C. »), le WC ou le lave-linge laisse sa
+  ligne à la pièce : l'anomalie compte sur les deux lignes. De même
+  quand le texte les énumère (« WC et salle de bain : évacuation commune
+  percée », « Cuisine, lave-linge ») : l'anomalie compte sur chacune de
+  leurs lignes. Une ligne ajoutée à la main au constat reçoit l'anomalie
+  dont le texte, au besoin avec la localisation, reprend les mots de son
+  libellé, dans l'ordre (« WC à l'étage », « WC 2 », « Lave-linge du
+  garage »), à la place de la ligne du formulaire de même nom ; « W.C. »
+  y vaut « WC », et « machine à laver », « lave-linge » ; un numéro ou
+  une lettre doit suivre le même mot (« WC 2 » n'est pas « 2 WC ») ;
+  l'endroit peut être dit en tête (« Étage : WC bouché »), sauf si le
+  texte en donne un autre à l'installation (« Étage : WC du RDC
+  bouché » n'est pas « WC à l'étage »). Quand le
+  texte parle aussi d'un autre endroit ou de plusieurs installations
+  (« WC à l'étage bouché, celui du RDC aussi », « WC du RDC et de
+  l'étage »), la ligne du formulaire compte également. Les autres
+  installations que le texte énumère gardent la leur : « WC à l'étage et
+  lave-linge : évacuation commune percée » compte aussi sur
+  « Lave-linge » (pas avec un libellé comme « WC étage », reconnu seul,
+  comme avant). Les mots entre parenthèses d'un libellé peuvent manquer
+  au texte : « WC (étage) », seule ligne ajoutée de ce nom, prend
+  l'anomalie de tout WC ; pour un second WC, écrivez plutôt « WC à
+  l'étage ». Une pièce ajoutée avec un numéro (« Salle de bain 2 ») ne
+  prend pas l'anomalie de l'appareil compté qu'elle situe (« WC de la
+  salle de bain 2 ») ; « Salle de bain étage » la prend, comme avant.
+  Sont reconnus « WC », « W.C. », « W-C », « toilettes »,
+  « lave-linge », « machine à laver », et pour la pièce « salle de
+  bain », « SDB », « salle d'eau », « cuisine », pluriels compris. Un
+  constat signé avant la v1.7.2 garde la règle d'alors (l'évier sur les
+  lignes de l'évier et de sa pièce, le lavabo jamais sur celle de sa
+  pièce) ; signé en v1.7.7 ou avant, il garde le rangement d'alors du
+  WC, du lave-linge, de la pièce et des lignes ajoutées : il ne paraît
+  pas changé depuis la signature. Les écarts entre le
   croquis et le constat sont rappelés avant la signature. Un constat
   signé n'est jamais modifié, et le croquis n'y rappelle plus d'écart.
   Le constat imprimé est délesté par défaut, avec ou sans croquis : il
@@ -623,7 +713,18 @@ CROQUIS DE TERRAIN (facultatif)
   seule, à l'emplacement de l'ouvrage ; cet emplacement compte pour
   l'échelle automatique et pour « Plan coupé ». L'écran du croquis, la
   page 2 du plan PDF, le DXF et le plan de l'état des lieux gardent ces
-  éléments.
+  éléments. Le plan de l'état des lieux, qui ne dessine pas les éléments
+  « Projet », ne les évite plus pour poser d'office les étiquettes et les
+  bulles (m219) : déplacer ou replacer l'étiquette d'un « Projet » dans
+  l'aperçu de l'avant-projet ne le change plus. Sur un plan déjà fait,
+  une étiquette ou une bulle posée d'office peut changer de place à la
+  prochaine impression. Une étiquette ou une bulle placée depuis l'aperçu
+  de l'état des lieux l'est, elle aussi, sans tenir compte des « Projet »
+  ni des bulles que ce plan n'imprime pas (m230) ; l'écran du croquis et
+  le DXF, qui les dessinent, reprennent cette place : l'étiquette ou la
+  bulle peut y couvrir un élément « Projet », sa bulle ou celle d'un
+  raccord que ce plan ne montre pas, comme le piquage d'un tuyau
+  « Projet » sur un tuyau existant (la déplacer au besoin).
   « Aperçu du plan », premier bouton de Sorties, montre la page 1 du PDF
   à l'échelle du livrable, compte et entoure d'orange les étiquettes,
   textes et bulles qui se chevauchent ou que le cadre coupe,
@@ -723,9 +824,16 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   aussi, tant que son texte est celui de sa ligne et que sa nature et
   son statut sont ceux que donnait le barème du croquis ; pour un
   croquis commencé avant cette version, ceux d'origine ou ceux que
-  posait alors la liste rapide (non-conformité retenue). Un choix égal
-  à ces valeurs ne s'en distingue pas et suit aussi. Les décisions de
-  Contrôles et les natures choisies dans le dossier sont gardées.
+  posait alors la liste rapide (non-conformité retenue). Les décisions
+  de Contrôles et les natures choisies dans le dossier sont gardées.
+  Depuis m220, une nature que l'on choisit pour une anomalie reliée au
+  croquis (« Non-conformité » ou « Réserve », dans Contrôles ou dans
+  l'anomalie du dossier, croquis activé) est gardée même si c'est celle
+  que donnaient déjà le barème ou le dessin : ni le dessin, ni les
+  Réglages, ni « Reprendre » ne la changent ensuite, et la fenêtre ne la
+  nomme pas. Un choix identique fait avec une version précédente ne s'en
+  distingue pas et suit encore. Choisir ensuite une anomalie type donne
+  la nature du type. Une anomalie saisie à la main : comme avant.
   Avant d'agir, une fenêtre nomme les anomalies qui entrent au dossier,
   celles qui en sortent (leurs photos sont supprimées avec elles) et
   les natures qui changent. « Annuler » rend le barème d'avant, mais
@@ -999,3 +1107,20 @@ MISE À JOUR DE L'APPLICATION
   met à jour le constat non signé qui suit le croquis, à l'ouverture du
   constat comme à la fermeture du croquis ; n'y signez pas un tel
   constat.
+- Une tablette restée en v1.7.7, ou plus ancienne, croquis désactivé ou
+  absent, ignore ce que le croquis laissait à arbitrer : elle y déclare
+  encore conforme la ligne et propose « Conformes ». N'y signez pas le
+  constat d'un dossier dont une anomalie du croquis reste à arbitrer.
+- Un constat signé sur une tablette à jour peut paraître changé depuis
+  la signature (installations ou anomalies) sur une tablette restée en
+  v1.7.7, ou plus ancienne, quand une anomalie nomme un WC, un
+  lave-linge, une cuisine, une salle de bain ou une ligne ajoutée à la
+  main : il est intact. N'y touchez pas « Modifier », qui efface les
+  signatures : mettez d'abord la tablette à jour.
+- Sur une tablette restée en v1.7.7, ou plus ancienne, ne touchez pas
+  « Reprendre le barème des Réglages » dans un dossier où l'opérateur a
+  choisi la nature d'une anomalie du croquis : elle la change quand
+  même, et la tablette à jour tient ensuite cette nature pour son choix.
+- N'y ouvrez pas non plus un croquis dont le fichier était abîmé et que
+  la tablette à jour a complété : elle retirerait du dossier l'anomalie
+  que celle-ci a gardée.

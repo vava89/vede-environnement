@@ -272,11 +272,12 @@ function normaleExt(ligne, i){
 }
 /* Parcelle de l'installation (souhait 10, décision D5). lignes : lignes de référence (lignesRef) ; objets : les éléments du croquis (doc.el).
    Parmi les lignes de nature 'limite', fermées et d'aire non nulle, rend celle qui contient le plus d'objets ponctuels existants (k 'pt',
-   ni « projet » ni « à supprimer ») ; un tracé, un escalier ou un texte ne compte pas ; un objet sur le bord n'est pas dedans.
+   ni « projet » ni « à supprimer ») ; un tracé, un escalier ou un texte ne compte pas, ni une infiltration au sol (« Rejet au sol » la
+   pose parfois sur la parcelle voisine, m225) ; un objet sur le bord n'est pas dedans.
    Égalité au plus haut, aucun objet contenu, aucune limite fermée ou entrée invalide : null, sans exception. */
 function parcelleInstallation(lignes, objets){
   if (!Array.isArray(lignes) || !Array.isArray(objets)) return null;
-  var pts = objets.filter(function(o){ var st = o && o.p && o.p.st; return !!o && typeof o === 'object' && o.k === 'pt' && estPt(o) && st !== 'projet' && st !== 'supprimer'; });
+  var pts = objets.filter(function(o){ var st = o && o.p && o.p.st; return !!o && typeof o === 'object' && o.k === 'pt' && o.t !== 'infiltration' && estPt(o) && st !== 'projet' && st !== 'supprimer'; });
   var best = null, nBest = 0, egal = false;
   lignes.forEach(function(l){
     if (!l || typeof l !== 'object' || l.nat !== 'limite' || !l.ferme || !Array.isArray(l.P) || l.P.length < 3 || !l.P.every(estPt)) return;
@@ -1789,6 +1790,22 @@ function defautsLn(t, o){
   return p;
 }
 VC.defautsPt = defautsPt; VC.defautsLn = defautsLn;
+/* m221 (cas rare n° 9, Q20 a du 20 déc. 2026) : objet ou tracé dont « p » n'est pas un objet (absent, null, texte, tableau : fichier ancien,
+   copie ou dossier abîmé ; « e.p.st » levait une exception depuis la v0.1.0) : il reçoit le p de la création d'un élément de son type
+   (defautsPt, defautsLn : existant). Un p objet n'est pas touché (aucun champ ajouté) ; un texte libre n'a pas de p. Seule normalisation,
+   appelée à chaque entrée d'un croquis : ouverture, état d'annulation, fonctions publiques qui reçoivent un croquis. Complète en mémoire
+   seulement : la forme complétée part avec la prochaine écriture du plan. Rend les id des éléments complétés ([] sans aucun) : la
+   réconciliation qui suit ne retire alors aucune anomalie du dossier que le dessin complété ne produit plus (reconcilier, relecture de m221 :
+   la nature perdue avec p, tampon béton, descente non visitable, destination jugée puits) */
+function completerP(doc){
+  var els = doc && doc.el, ids = []; if (!Array.isArray(els)) return ids;
+  for (var i = 0; i < els.length; i++){
+    var e = els[i]; if (!e || typeof e !== 'object' || (e.p && typeof e.p === 'object' && !Array.isArray(e.p))) continue;
+    if (e.k === 'pt') e.p = defautsPt(e.t); else if (e.k === 'ln') e.p = defautsLn(e.t); else continue;
+    ids.push(e.id);
+  }
+  return ids;
+}
 VC.geo.escalier = escalier;
 /* Valeurs d'un escalier neuf (outil « Escalier », m107 ; décision D7) : départ D et fin F posés à l'outil, lignes de référence du plan
    (VC.geo.lignesRef : seules sont retenues les lignes fermées et d'aire non nulle de bâti ou, depuis m139, de « Complément du fond » ;
@@ -2013,7 +2030,7 @@ function contracterCoupes(objs, lignes, idx){
    gargouille, milieu naturel, boîte de branchement dont le réseau est indiqué. Tout autre objet est traversé. Un tronçon orienté (p.sens)
    ne se remonte pas. */
 function analyser(doc, mode){
-  mode = mode || 'edl';
+  completerP(doc); mode = mode || 'edl';
   var idx = indexDoc(doc), objs = {}, lignes = {}, adj = {}, pieces = [];
   doc.el.forEach(function(e){ if (!actif(e, mode)) return; if (e.k === 'pt' && T[e.t]) objs[e.id] = e; else if (e.k === 'ln' && (e.t === 'tr' || e.t === 'col')) lignes[e.id] = e; });
   /* coupes (m187, S12, S13) : chaque chaîne de parties devient dans lignes le tracé virtuel de sa référence, le tuyau d'origine */
@@ -2094,7 +2111,8 @@ function analyser(doc, mode){
      Les parents gardés permettent de suivre le chemin de l'eau jusqu'à chaque exutoire atteint, sans les branches voisines. m156 (AC1) :
      avec o.traverserInf, preds garde aussi, pour chaque nœud atteint, tous les nœuds d'où la marche l'atteint par un plus court chemin
      (graphe des plus courts chemins de ce parcours, tel qu'il a marché : sens, garde-fou, liens du drain, exutoires non traversés) ;
-     sans elle, preds est null. m211 : predsP, les mêmes avec la pièce prise ({n, p}), pour le sens de l'eau sur le chemin du trop-plein */
+     sans elle, preds est null. m211 : predsP, les mêmes avec la pièce prise ({n, p}), pour le sens de l'eau sur le chemin du trop-plein.
+     o.sens(p) (m224) : sens à suivre au lieu de p.sens (1 : celui du tracé, -1 : l'inverse, 0 : les deux) */
   function parcours(departs, o){
     o = o || {}; var estTerm = o.terminal || terminal;
     var vus = {}, parent = {}, dist = {}, file = [], term = [], tvus = {}, pcs = {}, trav = {}, preds = o.traverserInf ? {} : null, predsP = o.traverserInf ? {} : null;
@@ -2107,9 +2125,9 @@ function analyser(doc, mode){
       var n = file.shift(), tp = trav[n];
       (adj[n] || []).forEach(function(p){
         if (o.sansLiens && p.lien) return;
-        var autre = p.a === n ? p.b : p.a;
-        if (p.sens === 1 && p.b === n && p.a !== n) return;
-        if (p.sens === -1 && p.a === n && p.b !== n) return;
+        var autre = p.a === n ? p.b : p.a, sg = o.sens ? o.sens(p) : p.sens;
+        if (sg === 1 && p.b === n && p.a !== n) return;
+        if (sg === -1 && p.a === n && p.b !== n) return;
         if (tp && !p.sens && !p.lien && (srcs.indexOf(p.l.id) >= 0 || arriveeVers(autre, n))) return;
         pcs[p.id] = p;
         if (preds && !(o.sauf && o.sauf[autre]) && (!vus[autre] || dist[autre] === dist[n] + 1)){ var pq = preds[autre] || (preds[autre] = []); if (pq.indexOf(n) < 0) pq.push(n); (predsP[autre] || (predsP[autre] = [])).push({n: n, p: p}); }
@@ -2430,8 +2448,9 @@ function analyser(doc, mode){
        compte aussi sur chaque tuyau orienté que son eau prend dans son sens, au-delà d'un puisard aussi (rxp, même laissé), puis sur les
        plus courts chemins de son bout aval jusqu'au drain (avalDrain) : dans le doute, vert ; pas une source EU (en boucle, la branche
        plus longue ne porte pas ses eaux). La boucle des pièces n'en garde que celles des tuyaux sans réseau qui, avant le drain (sans
-       ses liens, m166), ne mènent qu'à des drains d'infiltration (an.eauxPieces) : elles en prennent la couleur (resMorceau), sauf une
-       pièce MIX (réseau EU ou unitaire au-delà du drain), qui reste MIX */
+       ses liens, m166), ne mènent qu'à des drains d'infiltration (an.eauxPieces) : elles en prennent la couleur (resMorceau) ; une pièce
+       MIX (réseau EU ou unitaire au-delà du drain) aussi si elle ne porte que des EU (m218, Q27 a) ou que des EP (m224, Q30 a), sauf si
+       des eaux de l'autre nature peuvent y passer sans être au compte (« doute », plus bas), sinon elle reste MIX */
     var nat = !ld && T[objs[id].t].nat === 'EU' ? 'EU' : 'EP', gx = null, vusP = {}, versD = false;
     (rx || r).term.forEach(function(t){
       if (t.via !== 'drain') return;
@@ -2567,7 +2586,8 @@ function analyser(doc, mode){
     /* m165 : pièce d'un tuyau sans réseau (pas un drain) dont chaque exutoire atteint avant le drain, sans ses liens, est un drain
        d'infiltration : ses eaux (eauxP). m166 (relecture d'ensemble de la v1.7.3, CL1) : ce que le drain atteint au-delà de lui (trop-plein
        parti d'un autre de ses sommets, ouvrage posé sur lui) ne change pas la couleur, comme pour la source (m129) ; ce qui part du sommet
-       où arrive le tuyau est avant le drain (bifurcation). Un réseau EU ou unitaire au-delà laisse la pièce MIX (resPiece, resMorceau).
+       où arrive le tuyau est avant le drain (bifurcation). Un réseau EU ou unitaire au-delà laisse la pièce MIX (resPiece) ; resMorceau
+       la dessine rouge si elle ne porte que des EU (m218, Q27 a), verte si elle ne porte que des EP (m224, Q30 a), sauf « doute » (plus bas).
        Le parcours sans les liens n'est refait que si r mêle un drain d'infiltration et un autre exutoire ; sinon la réponse est la même :
        ce qu'il atteint, r l'atteint aussi, et il atteint un drain dès que r en atteint un (le premier lien d'un chemin de r part d'un
        sommet atteint sans lien, d'où il gagne le drain de ce sommet) */
@@ -2600,6 +2620,31 @@ function analyser(doc, mode){
     var da = dist[p.a], db = dist[p.b];
     if (Object.prototype.hasOwnProperty.call(sensTp, p.id)){ if (sensTp[p.id] && !(da === 0 && db === 0) && !(sensVu[p.id] & (sensTp[p.id] > 0 ? 2 : 1))) sensPiece[p.id] = sensTp[p.id]; return; }
     if (da != null && db != null && da !== db) sensPiece[p.id] = da > db ? 1 : -1;
+  });
+  /* m224 (Q30 a), m233 : « aucune EU », ou « aucune EP », au compte d'une pièce MIX (eauxP) ne prouve pas qu'il n'en passe aucune : il ne
+     voit que les sources dessinées (pas l'eau d'un tuyau au réseau indiqué, sans appareil à son départ), et les EU sur leurs seuls plus
+     courts chemins (m165). Une telle pièce où l'eau de cette nature (nat) peut passer porte la marque « doute » (non énumérable, comme
+     cheminTp : le reste de l'analyse ne change pas) et resMorceau la laisse MIX. suivre mène au drain l'eau de chaque source nat et celle du
+     bout aval de chaque tuyau au réseau nat ou unitaire indiqué (pour les EP, de chaque drain de collecte aussi), comme eauxP celle d'une
+     source EP : les plus courts chemins (un puisard traversé, même si le tuyau y arrive droit), chaque tuyau orienté pris dans son sens,
+     puis son bout aval. Sens suivis (sensEau) : le sens indiqué, sinon celui que l'eau des sources y prend (sensVu) si la flèche du plan ne
+     le contredit pas, sinon les deux. Une pièce EP (le drain n'atteint rien, ou qu'un réseau EP) ne porte pas la marque : règle de m165 */
+  var sensEau = function(p){ var v = sensVu[p.id], f = sensPiece[p.id]; return p.sens || (v === 1 && f !== -1 ? 1 : v === 2 && f !== 1 ? -1 : 0); };
+  ['EU', 'EP'].forEach(function(nat){
+    var ks = Object.keys(eauxPieces).filter(function(k){ return resPiece[k].res === 'MIX' && !eauxPieces[k][nat]; }), pris = {}, vusN = {};
+    if (!ks.length) return;
+    var suivre = function(n){
+      if (vusN[n]) return; vusN[n] = true;
+      var tn = terminal(n), q = parcours([n], {traverserInf: true, traverserDepart: !!tn && /^(INF|SOL)$/.test(tn.res), sens: sensEau});
+      q.term.forEach(function(t){ if (t.via === 'drain') remonter(q.predsP, t.noeud, pris); });
+      Object.keys(q.pieces).forEach(function(k){ var p = q.pieces[k]; if (p.sens){ pris[k] = true; suivre(p.sens === 1 ? p.b : p.a); } });
+    };
+    srcs.forEach(function(id){ if (objs[id] && T[objs[id].t].nat === nat) suivre(id); });
+    pieces.forEach(function(p){
+      if (drainDe(p.l) ? nat === 'EU' : p.l.p.res !== nat && p.l.p.res !== 'UN') return;
+      var sg = sensEau(p); if (sg !== -1) suivre(p.b); if (sg !== 1) suivre(p.a);
+    });
+    ks.forEach(function(k){ if (pris[k]) Object.defineProperty(eauxPieces[k], 'doute', {value: true}); });
   });
   /* Réseau des regards et des objets traversés */
   var resPt = {};
@@ -2687,9 +2732,9 @@ VC.abObj = abObj;
    ignorés, typographiques compris : « ’ » du clavier de l'iPad, trait d'union insécable ; s final de chaque mot [p]) au libellé d'un type
    du catalogue, génériques compris, ou à celui de sa ligne « Autres », avec ou sans
    ses parenthèses (« Chaudière ») ; un nom qui contient un mot d'un appareil que le formulaire range déjà (ceux de l'application, ROW_KW et
-   rowSides, « SDB » compris : m210), plus lave-mains, vasque, salle d'eau, bac à laver [p] et puits */
-var NOM_MOTS = [[/\b(lavabos?|vasques?|lave mains?)\b/, 'lavabo'], [/\b(wc|toilettes?)\b/, 'wc'], [/\beviers?\b/, 'evier'], [/\bdouches?\b/, 'douche'],
-  [/\bbaignoires?\b/, 'baignoire'], [/\bsalles? (de bains?|d eau)\b|\bs\.? ?d\.? ?b\b/, 'sdb'], [/\bcuisines?\b/, 'cuisine'], [/\b(lave linges?|machines? a laver)\b/, 'lavelinge'],
+   rowSides, « SDB » compris : m210 ; « W.C. », « W-C », « W C », « lavelinge » compris : m215, D1), plus lave-mains, vasque, salle d'eau, bac à laver [p] et puits */
+var NOM_MOTS = [[/\b(lavabos?|vasques?|lave mains?)\b/, 'lavabo'], [/\bw\.? ?cs?\b|\btoilettes?\b/, 'wc'], [/\beviers?\b/, 'evier'], [/\bdouches?\b/, 'douche'],
+  [/\bbaignoires?\b/, 'baignoire'], [/\bsalles? (de bains?|d eau)\b|\bs\.? ?d\.? ?b\b/, 'sdb'], [/\bcuisines?\b/, 'cuisine'], [/\b(lave ?linges?|machines? a laver)\b/, 'lavelinge'],
   [/\bbacs? a laver\b/, 'evier'], [/\blave vaisselles?\b/, 'lavevaisselle'], [/\bsiphons? (de |du )?garage\b/, 'siphon_garage'], [/\bsiphons? de sol\b/, 'siphon_sol'],
   [/\bgrilles?\b/, 'grille'], [/\bcaniveaux?\b/, 'caniveau'], [/\b(descentes?|gouttieres?)\b/, 'descente'], [/\bpuits\b/, 'puits']];
 function nomRefuse(nom){
@@ -2899,12 +2944,14 @@ function controles(doc, an){
 /* ---------- Anomalies retenues : déduites (avec la décision du technicien) et ajoutées à la main ; numérotation stable ----------
    ext : anomalies du dossier de l'application (mode intégré, voir anomaliesInteg) */
 function anomaliesDoc(doc, an, ext, o){
-  if (ext) return anomaliesInteg(doc, an, ext, null, !!(o && o.telQuel));
+  completerP(doc); if (ext) return anomaliesInteg(doc, an, ext, null, !!(o && o.telQuel));
   var liste = [];
   an.anomalies.forEach(function(a){
     var d = doc.decisions[a.cle] || {};
     var st = d.st || (a.arbitrer ? 'arbitrer' : 'retenue');
-    liste.push(Object.assign({}, a, {st: st, obs: d.obs || a.obs, preco: d.preco != null && d.preco !== '' ? d.preco : a.preco, bulle: d.bulle || null, nc: d.nc != null ? d.nc : a.nc}));
+    var it = Object.assign({}, a, {st: st, obs: d.obs || a.obs, preco: d.preco != null && d.preco !== '' ? d.preco : a.preco, bulle: d.bulle || null, nc: d.nc != null ? d.nc : a.nc});
+    if (d.nc != null && d.natFixe === true) it.natFixe = true;   /* m220 (Q25 a) : nature fixée dans Contrôles */
+    liste.push(it);
   });
   (doc.anomManu || []).forEach(function(m){ if (m.objId && !an.objs[m.objId] && !indexDoc(doc)[m.objId]) return; liste.push(Object.assign({auto: false, cle: m.id}, m, {st: m.st || 'retenue'})); });
   var ordre = doc.ordre || (doc.ordre = []);
@@ -2951,11 +2998,16 @@ VC.ncAnomalie = function(r){
   return !/\btampons?\b[^.;]*\bb[ée]ton\b/i.test(String(r.observation || ''));
 };
 function lienCle(r){ var c = r && r.croquis && r.croquis.cle; return typeof c === 'string' ? c : ''; }
-/* m203 : une nature « à arbitrer » (r.arbitrer), choisie dans le dossier et rendue par la copie d'une anomalie retirée, est une saisie */
+/* m220 (Q25 a) : nature fixée par l'opérateur (natFixe), choisie à partir de m220 dans Contrôles ou dans l'anomalie du dossier, même égale à
+   celle du barème ou du dessin : ni le dessin, ni le barème, ni « Reprendre » ne la changent ensuite. Lue seulement sur une nature écrite
+   (non-conformité ou réserve). Un choix d'avant m220, sans la marque, égal à la nature du dessin, suit comme avant (D2) */
+function natFixee(r){ return !!r && r.natFixe === true && typeof r.nc === 'boolean' && r.arbitrer !== true; }
+/* m203 : une nature « à arbitrer » (r.arbitrer), choisie dans le dossier et rendue par la copie d'une anomalie retirée, est une saisie ;
+   m220 : une nature fixée aussi */
 function recIntact(r){
   var au = r && r.croquis && r.croquis.auto; if (!au || r.croquis.garde) return false;
   return !(r.photos || []).length && !r.brouillon && !r.photoNonRequise && (r.observation || '') === (au.obs || '') && (r.preconisation || '') === (au.preco || '') && r.reseau === au.reseau
-    && !String(r.localisation || '').trim() && (r.installation || '') === (au.installation || '') && (r.nc == null || r.nc === au.nc) && r.arbitrer !== true;
+    && !String(r.localisation || '').trim() && (r.installation || '') === (au.installation || '') && (r.nc == null || r.nc === au.nc) && r.arbitrer !== true && !natFixee(r);
 }
 /* champs de la copie d'une anomalie retirée que le technicien avait retouchés : la copie y diffère de la valeur que le dessin donnait alors
    (sv.auto) ; sans valeurs du dessin notées (copie plus ancienne), tout revient tel quel */
@@ -2963,11 +3015,11 @@ function copieRetouchee(sv){
   var sa = sv && sv.auto && typeof sv.auto === 'object' ? sv.auto : null;
   if (!sa) return {obs: true, preco: true, reseau: true, nc: true, installation: true};
   return {obs: String(sv.observation || '') !== String(sa.obs || ''), preco: String(sv.preconisation || '') !== String(sa.preco || ''), reseau: sv.reseau !== sa.reseau,
-    nc: typeof sv.nc === 'boolean' && sv.nc !== sa.nc, installation: String(sv.installation || '') !== String(sa.installation || '')};
+    nc: typeof sv.nc === 'boolean' && (sv.nc !== sa.nc || natFixee(sv)), installation: String(sv.installation || '') !== String(sa.installation || '')};   /* m220 : nature fixée, retouchée */
 }
 /* m203 (souhait 13, D5) : natArb, anomalie du dossier mise « À arbitrer » dans son éditeur (r.arbitrer === true, r.nc retirée) : ni
    non-conformité ni réserve tant que sa nature n'est pas choisie (Contrôles : decNc) */
-function depuisRec(r){ var o = {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; if (r.arbitrer === true) o.natArb = true; if (r.natChoix === true) o.natChoix = true; return o; }
+function depuisRec(r){ var o = {appId: r.id, reseau: r.reseau === 'EP' ? 'EP' : 'EU', obs: r.observation || '', preco: r.preconisation || '', nc: VC.ncAnomalie(r), photos: (r.photos || []).length, brouillon: !!r.brouillon, loc: r.localisation || ''}; if (r.arbitrer === true) o.natArb = true; if (r.natChoix === true) o.natChoix = true; if (natFixee(r)) o.natFixe = true; return o; }
 /* anomalies du dessin : déduites, plus celles ajoutées sur un objet du croquis (doc.anomManu) */
 function reglesInteg(doc, an, idx){
   var out = an.anomalies.slice();
@@ -2975,6 +3027,7 @@ function reglesInteg(doc, an, idx){
     if (m.objId && !an.objs[m.objId] && !idx[m.objId]) return;
     var x = {cle: m.id, objId: m.objId || null, reseau: m.reseau === 'EP' ? 'EP' : 'EU', obs: m.obs || '', preco: m.preco || '', nc: m.nc !== false, auto: false, manu: true, stManu: m.st, cat: 'autre', codes: [], bulle: m.bulle || null, mCopie: m.surCopie || null};
     if (m.natBareme === true) x.natBareme = true;   /* m206 (D7, S-N3) : nature de la liste rapide venue de doc.bareme */
+    if (m.natFixe === true && typeof m.nc === 'boolean') x.mFixe = true;   /* m220 (Q25 a) : nature fixée dans Contrôles (integEdl la lit) */
     out.push(x);
   });
   return out;
@@ -2984,15 +3037,21 @@ function reglesInteg(doc, an, idx){
    (natBareme, m206 ; D4), tant que l'enregistrement garde le réseau de l'anomalie */
 function ncJugee(d, res){ return VC.ncAnomalie({reseau: d.reseau, observation: d.obs}) !== !!d.nc && (!!d.nc || res === 'EP' || (d.natBareme === true && res === d.reseau)); }
 /* État voulu sur l'état des lieux : liste numérotée comme le dossier, enregistrements à retirer */
-function integEdl(doc, an, ext, forcer, telQuel){
+function integEdl(doc, an, ext, forcer, telQuel, garder){
   forcer = forcer || {};
   var idx = indexDoc(doc), regles = reglesInteg(doc, an, idx), parRegle = {}, parCle = {}, liste = [], retirer = {}, sauv = doc.sauvegardes || {};
   regles.forEach(function(a){ parRegle[a.cle] = a; });
   ext.forEach(function(r){ var c = lienCle(r); if (c && parRegle[c] && !parCle[c]) parCle[c] = r; });
-  var reprises = {}, evinces = {}, libres = ext.filter(function(r){ var cr = r.croquis; return !!cr && !lienCle(r) && typeof cr.regle === 'string' && typeof cr.texte === 'string' && !(typeof cr.objId === 'string' && cr.objId); });
+  var reprises = {}, evinces = {}, libres = ext.filter(function(r){ var cr = r.croquis; return !!cr && !lienCle(r) && typeof cr.regle === 'string' && (typeof cr.texte === 'string' || typeof cr.texteAv === 'string') && !(typeof cr.objId === 'string' && cr.objId); });
+  /* m221 (cinquième reprise, D8) : une anomalie figée déliée garde aussi le texte d'avant (texteAv) : une règle la reprend par son texte,
+     sinon, aucune règle admise ne le portant, par texteAv. Sixième reprise (D8 complétée) : le texte prime sur le texte d'avant, pour une
+     même anomalie comme entre anomalies : reprise par son texte, seul le texte d'une autre déliée de même règle l'empêche (comme avant
+     D8 ; un texteAv ne gêne jamais une anomalie qui se reprend par son texte) ; reprise par texteAv, le texte ou le texteAv d'une autre */
   libres.forEach(function(r){
-    var cr = r.croquis, memes = libres.filter(function(x){ return x !== r && x.croquis.regle === cr.regle && x.croquis.texte === cr.texte; });
-    var rs = regles.filter(function(a){ var d0 = doc.decisions[a.cle] || {}, x = parCle[a.cle]; return !a.manu && !(x ? false : sauv[a.cle]) && (!x || (!reprises[x.id] && !evinces[x.id] && recIntact(x))) && a.cle.split(':')[0] === cr.regle && a.obs === cr.texte && (d0.st || (a.arbitrer ? 'arbitrer' : 'retenue')) === 'retenue'; });
+    var cr = r.croquis, admises = function(t){ return regles.filter(function(a){ var d0 = doc.decisions[a.cle] || {}, x = parCle[a.cle]; return !a.manu && !(x ? false : sauv[a.cle]) && (!x || (!reprises[x.id] && !evinces[x.id] && recIntact(x))) && a.cle.split(':')[0] === cr.regle && a.obs === t && (d0.st || (a.arbitrer ? 'arbitrer' : 'retenue')) === 'retenue'; }); };
+    var t = typeof cr.texte === 'string' ? cr.texte : null, rs = t !== null ? admises(t) : [];
+    if (!rs.length && typeof cr.texteAv === 'string'){ t = cr.texteAv; rs = admises(t); }
+    var parAv = t !== cr.texte, memes = libres.filter(function(x){ return x !== r && x.croquis.regle === cr.regle && (x.croquis.texte === t || (parAv && x.croquis.texteAv === t)); });
     /* une règle libre d'abord ; sinon une règle dont l'enregistrement, créé par ce croquis, est intact : il laisse la place à l'anomalie gardée */
     var rl = rs.filter(function(a){ return !parCle[a.cle]; }), choix = rl.length ? rl : rs;
     if (choix.length === 1 && !memes.length){ var x0 = parCle[choix[0].cle]; if (x0) evinces[x0.id] = x0; parCle[choix[0].cle] = r; reprises[r.id] = choix[0].cle; }
@@ -3002,17 +3061,25 @@ function integEdl(doc, an, ext, forcer, telQuel){
     var it = Object.assign({}, a, {st: st, bulle: d.bulle || a.bulle || null, r0: {obs: a.obs, preco: a.preco || '', reseau: a.reseau, nc: !!a.nc}});
     if (a.natBareme === true) it.r0.natBareme = true;   /* m206 (D4, S-N3) : le suivi lit la nature réglée comme un jugement (ncJugee) */
     delete it.stManu;
+    var fige = !!r && !a.manu && !!r.croquis && r.croquis.gardeP === true;
     if (r && st !== 'retenue'){
-      /* un enregistrement qui a des photos n'est retiré qu'après confirmation (forcer) ; hors de l'éditeur, rien n'est retiré */
-      if (telQuel || ((r.photos || []).length && !forcer[r.id])) it.st = st = 'retenue';
+      /* un enregistrement qui a des photos n'est retiré qu'après confirmation (forcer) ; hors de l'éditeur, rien n'est retiré. m221 (seconde
+         reprise, D5) : de même pour celui dont la règle, encore produite, ne retient plus l'anomalie sans geste de l'opérateur (« à arbitrer »
+         d'office : ni décision ni saisie à la main), juste après une complétion (garder) ou depuis (marque croquis.gardeP, que reconcilier
+         écrit) : retenu avec son contenu du dossier, il ne suit pas le dessin (it.gardeP) ; « Retirer », confirmé, le retire */
+      var gp = (garder || fige) && !a.manu && !d.st;
+      if (telQuel || (((r.photos || []).length || gp) && !forcer[r.id])){ it.st = st = 'retenue'; if (gp) it.gardeP = true; }
       else { retirer[r.id] = r; r = null; }
     }
+    /* m221 (troisième reprise, D6) : marqué gardeP et gardé, il reste figé, que sa règle soit « à arbitrer » ou le retienne de nouveau :
+       reconcilier ne le réécrit pas et n'en ôte pas la marque */
+    if (r && fige) it.gardeP = true;
     if (r) Object.assign(it, depuisRec(r));
     else {
       /* une anomalie retirée du dossier reprend sa saisie (copie : texte, localisation, ligne, nature…) quand on la retient de nouveau ;
          une retouche faite ensuite dans le croquis prime sur la copie, et « Annuler » la défait sans toucher à la copie. Ce que personne
          n'avait retouché dans la copie suit le dessin d'aujourd'hui (le texte, le réseau ou la nature ont pu changer entre-temps) */
-      var sv = sauv[a.cle] && typeof sauv[a.cle] === 'object' ? sauv[a.cle] : null, rt = (a.manu ? a.mCopie : d.surCopie) || {}, vt = a.manu ? {obs: a.obs, preco: a.preco, nc: a.nc} : d;
+      var sv = sauv[a.cle] && typeof sauv[a.cle] === 'object' ? sauv[a.cle] : null, rt = (a.manu ? a.mCopie : d.surCopie) || {}, vt = a.manu ? {obs: a.obs, preco: a.preco, nc: a.nc} : d, fx = false;
       var apres = function(k){ return !!sv && rt[k] === (sv.seq || 0) && vt[k] != null && (k !== 'obs' || String(vt[k]).trim() !== ''); };
       if (sv){
         var ret = copieRetouchee(sv);
@@ -3024,11 +3091,11 @@ function integEdl(doc, an, ext, forcer, telQuel){
            jugement (ncJugee : jugement des EP d'une destination, m127), sinon la règle de l'application, sur le texte et le réseau retenus
            (texte « … tampon béton » : réserve ; un tampon béton passé en EP dont le texte nomme un défaut reste non conforme). Rien n'est
            écrit à la recréation quand cette règle donne la nature retenue (ncLibre) */
-        if (apres('nc')) it.nc = !!vt.nc;
+        if (apres('nc')){ it.nc = !!vt.nc; fx = a.manu ? a.mFixe === true : d.natFixe === true; }
         /* m203 : copie d'une anomalie mise « À arbitrer » dans le dossier (sans nc) : retenue de nouveau ou retrait annulé, elle revient à
            arbitrer, comme une nature écrite ; nc, celle de la règle, n'est pas écrit (natArb : la création écrit arbitrer) */
         else if (sv.arbitrer === true){ it.natArb = true; it.nc = VC.ncAnomalie({reseau: it.reseau, observation: it.obs}); it.ncLibre = true; }
-        else if (typeof sv.nc === 'boolean' && (ret.nc || sv.nc === !!a.nc)) it.nc = sv.nc;
+        else if (typeof sv.nc === 'boolean' && (ret.nc || sv.nc === !!a.nc)){ it.nc = sv.nc; fx = natFixee(sv); }
         else {
           var nL = VC.ncAnomalie({reseau: it.reseau, observation: it.obs});
           it.nc = ncJugee(a, it.reseau) ? !!a.nc : nL;
@@ -3038,10 +3105,12 @@ function integEdl(doc, an, ext, forcer, telQuel){
            dans le croquis (choisie : elle ne suit plus le réseau) ; l'application ne la garde que si la nature rendue est celle du type */
         if (sv.natType && !apres('nc')) it.natType = sv.natType;
       }
-      else if (a.manu){ it.obs = a.obs; it.preco = a.preco; it.nc = a.nc; }
-      else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; }
+      else if (a.manu){ it.obs = a.obs; it.preco = a.preco; it.nc = a.nc; fx = a.mFixe === true; }
+      else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; fx = d.nc != null && d.natFixe === true; }
       /* m208 (D10) : marque d'une nature choisie à partir de 13.4 (Contrôles, ou la copie d'un enregistrement), rendue à la création */
       if (d.natChoix === true || (sv && sv.natChoix === true)) it.natChoix = true;
+      /* m220 (Q25 a) : nature fixée par l'opérateur (fx : celle qui est retenue vient de son choix), rendue à la création */
+      if (fx) it.natFixe = true;
       /* hors de l'éditeur (plans PDF) : seulement ce qui est dans le dossier */
       if (telQuel && st === 'retenue') it.st = st = 'horsdossier';
       it.creer = st === 'retenue';
@@ -3053,8 +3122,10 @@ function integEdl(doc, an, ext, forcer, telQuel){
     if ((c && parCle[c] === r) || reprises[r.id]) return;
     /* enregistrement intact remplacé par l'anomalie gardée qui revient */
     if (evinces[r.id] && !telQuel){ retirer[r.id] = r; return; }
-    /* le dessin ne produit plus cette anomalie : retirée si personne n'y a touché, sinon gardée et signalée */
-    if (c && !parRegle[c] && (recIntact(r) || (doc.decisions[c] && doc.decisions[c].supprimee === true)) && !telQuel){ retirer[r.id] = r; return; }
+    /* le dessin ne produit plus cette anomalie : retirée si personne n'y a touché, sinon gardée et signalée. m221 (relecture) : un élément
+       du croquis vient d'être complété (garder : completerP) ; sa nature a pu tenir au p perdu, même sur un autre objet (destination jugée
+       puits) : gardée et signalée, jamais retirée d'office */
+    if (c && !parRegle[c] && ((recIntact(r) && !garder) || (doc.decisions[c] && doc.decisions[c].supprimee === true)) && !telQuel){ retirer[r.id] = r; return; }
     var oid = r.croquis && r.croquis.objId, d = doc.decisions['app:' + r.id] || {};
     liste.push(Object.assign({cle: 'app:' + r.id, auto: false, dossier: true, objId: oid && idx[oid] ? oid : null, st: 'retenue', bulle: d.bulle || null, orpheline: !!c, cat: 'autre', codes: []}, depuisRec(r)));
   });
@@ -3074,9 +3145,10 @@ function anomaliesInteg(doc, an, ext, forcer, telQuel){
   base.forEach(function(a){ parCle[a.cle] = a; if (a.num) k = Math.max(k, a.num); });
   an.anomalies.forEach(function(a){
     var b = parCle[a.cle], d = doc.decisions[a.cle] || {}, st = b ? b.st : d.st || (a.arbitrer ? 'arbitrer' : 'retenue'), it = Object.assign({}, a, {st: st, bulle: d.bulle || null});
-    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'natChoix', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
-    /* produite par le seul projet : contrôle de l'avant-projet, hors du dossier, sans numéro du dossier */
-    else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; it.projet = true; it.num = null; }
+    /* m221 (D6) : gardeP, anomalie figée de l'état des lieux (retenue par défaut dans Contrôles, dialogue de « Retirer ») */
+    if (b) ['appId', 'obs', 'preco', 'nc', 'natArb', 'natChoix', 'natFixe', 'gardeP', 'reseau', 'photos', 'brouillon', 'loc', 'num'].forEach(function(f){ if (b[f] !== undefined) it[f] = b[f]; });
+    /* produite par le seul projet : contrôle de l'avant-projet, hors du dossier, sans numéro du dossier (m220 : nature fixée dans Contrôles) */
+    else { it.obs = d.obs || a.obs; it.preco = d.preco != null && d.preco !== '' ? d.preco : a.preco; it.nc = d.nc != null ? d.nc : a.nc; it.projet = true; it.num = null; if (d.nc != null && d.natFixe === true) it.natFixe = true; }
     if (st !== 'retenue') it.num = null;
     liste.push(it);
   });
@@ -3084,7 +3156,8 @@ function anomaliesInteg(doc, an, ext, forcer, telQuel){
   liste.sort(function(a, b){ return (a.num || 1e9) - (b.num || 1e9); });
   return liste;
 }
-/* Copie d'une anomalie retirée du dossier, hors de l'annulation du croquis : la retenir de nouveau, ou annuler, la rend telle quelle.
+/* Copie d'une anomalie retirée du dossier, hors de l'annulation du croquis (sauf le pas d'une puce de Contrôles, qui garde la sienne :
+   avecCopie, m227) : la retenir de nouveau, ou annuler, la rend telle quelle.
    seq : rang de la copie ; une retouche faite ensuite dans le croquis note ce rang (surCopie) et prime sur elle */
 function copieRetrait(doc, cle, r){
   if (!doc.sauvegardes || typeof doc.sauvegardes !== 'object' || Array.isArray(doc.sauvegardes)) doc.sauvegardes = {};
@@ -3092,6 +3165,7 @@ function copieRetrait(doc, cle, r){
   doc.sauvegardes[cle] = {id: r.id, createdAt: r.createdAt, observation: r.observation || '', preconisation: r.preconisation || '', localisation: r.localisation || '', installation: r.installation || '',
     reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, arbitrer: r.arbitrer === true ? true : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
     natChoix: r.natChoix === true ? true : undefined,   /* m208 (D10) : nature choisie à partir de 13.4, gardée avec elle */
+    natFixe: natFixee(r) ? true : undefined,   /* m220 (Q25 a) : nature fixée par l'opérateur, gardée avec elle */
     auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
     /* m204 : nature venue d'une anomalie type (r.natType {reseau, nature}, lue seulement valide), rendue avec la copie */
     natType: natTypeCopie(r.natType)};
@@ -3102,13 +3176,15 @@ function natTypeCopie(x){
 VC.copieRetrait = copieRetrait;
 /* Opérations qui mettent les anomalies du dossier en accord avec le croquis (état des lieux) :
    {creer: [champs], maj: [{id, champs}], retirer: [id], doc: bool}. Le texte d'un enregistrement retiré par une décision
-   est gardé dans doc.decisions : retenir à nouveau l'anomalie le rend. o.forcer : enregistrements à photos dont le retrait est confirmé. */
+   est gardé dans doc.decisions : retenir à nouveau l'anomalie le rend. o.forcer : enregistrements à photos dont le retrait est confirmé.
+   o.completes (m221, relecture) : id des éléments que l'éditeur a complétés à l'ouverture ou à la restauration d'un état ; avec ceux que
+   completerP complète ici, aucune anomalie n'est retirée parce que le dessin ne la produit plus : gardée et signalée (croquis.garde) */
 function reconcilier(doc, an, ext, o){
-  o = o || {};
+  o = o || {}; var completes = completerP(doc).concat(o.completes || []);
   if (!an || an.mode !== 'edl') an = analyser(doc, 'edl');
   var forcer = {}; (o.forcer || []).forEach(function(id){ forcer[id] = true; });
   if (!doc.sauvegardes || typeof doc.sauvegardes !== 'object' || Array.isArray(doc.sauvegardes)) doc.sauvegardes = {};
-  var R = integEdl(doc, an, ext, forcer), ops = {creer: [], maj: [], retirer: [], doc: false, autres: {}}, lignes = null, autresG = null, parId = {};
+  var R = integEdl(doc, an, ext, forcer, false, completes.length > 0), ops = {creer: [], maj: [], retirer: [], doc: false, autres: {}}, lignes = null, autresG = null, parId = {};
   ext.forEach(function(r){ parId[r.id] = r; });
   /* ligne du constat de l'équipement en cause (WC, gouttières avant…) : l'anomalie rend cette ligne non conforme. Une anomalie posée à la
      main sur un objet (bibliothèque ou saisie libre) va sur la ligne de cet objet, un lavabo sur « Évier » : le mot « lavabo » de son texte
@@ -3131,6 +3207,7 @@ function reconcilier(doc, an, ext, o){
       var li0 = ligneDe(a), inst = li0 === null ? '' : li0, sv = sauv[a.cle], c = {reseau: a.reseau, observation: a.obs, preconisation: a.preco || '', nc: !!a.nc, installation: inst, categorie: a.cat || 'autre',
         croquis: {cle: a.cle, objId: a.objId || null, codes: (a.codes || []).slice(), auto: {obs: a.r0.obs, preco: a.r0.preco, reseau: a.r0.reseau, nc: a.r0.nc, installation: inst}}};
       if (a.natChoix === true) c.natChoix = true;   /* m208 (D10) : marque de la nature choisie (integEdl) */
+      if (a.natFixe === true) c.natFixe = true;   /* m220 (Q25 a) : nature fixée par l'opérateur (integEdl), écrite par l'application */
       if (sv){
         /* retenue de nouveau (ou retrait annulé) : l'anomalie revient telle qu'elle était dans le dossier */
         var ret = copieRetouchee(sv), sa = sv.auto && typeof sv.auto === 'object' ? sv.auto : null;
@@ -3151,16 +3228,47 @@ function reconcilier(doc, an, ext, o){
       ops.creer.push(c);
       return;
     }
-    /* gardée alors que le dessin ne la produit plus : marquée (jamais retirée d'office), sans codes de préconisation, sans objet effacé */
+    /* gardée alors que le dessin ne la produit plus : marquée (jamais retirée d'office), sans codes de préconisation, sans objet effacé ;
+       m221 (troisième reprise, D6) : figée (gardeP), elle garde ses codes, rendus tels quels si la règle revient */
     if (a.orpheline && a.appId && parId[a.appId]){
       var ro = parId[a.appId], cr = Object.assign({}, ro.croquis), chg = false;
-      if ((cr.codes || []).length){ cr.codes = []; chg = true; }
+      if ((cr.codes || []).length && cr.gardeP !== true){ cr.codes = []; chg = true; }
       if (!cr.garde){ cr.garde = true; chg = true; }
       if (cr.orpheline !== true){ cr.orpheline = true; chg = true; }
       if (cr.objId && !idxD[cr.objId]){ cr.objEfface = cr.objId; cr.objId = null; chg = true; }
       /* objet de sa règle de nouveau effacé (« Rétablir ») : l'anomalie revient à la place choisie par le technicien, confirmée */
       if (!cr.objId && typeof cr.place === 'string' && idxD[cr.place]){ cr.objId = cr.place; cr.confirmee = true; delete cr.objEfface; chg = true; }
       if (chg) ops.maj.push({id: ro.id, champs: {croquis: cr}});
+      return;
+    }
+    /* m221 (seconde reprise, D5 ; troisième, D6) : retenue par la protection (integEdl : gardeP), elle est figée : son contenu du dossier
+       (texte, réseau, nature, ligne, codes) ne suit pas le dessin, que sa règle soit « à arbitrer » ou la retienne de nouveau ; marquée
+       garde et gardeP, marque que la synchronisation n'ôte jamais. Revenue après la voie orpheline (« Supprimer » puis « Annuler ») : plus
+       orpheline ni confirmée, sur l'objet de sa règle ; rien d'autre ne change.
+       Quatrième reprise (D7) : quand sa règle la retient, croquis.texte suit le dessin comme dans la voie ordinaire (texte de la règle s'il
+       diffère de celui que « auto » porte, sinon ôté) : déliée (vcDelier : « Supprimer ce croquis », « Nouveau croquis », sauvegarde restaurée
+       sans son plan), un croquis refait à l'identique la reprend au lieu d'en créer une seconde. Le texte d'avant est noté la première fois
+       (texteGel, null s'il n'y en avait pas) et rendu quand la règle redevient « à arbitrer » (« Annuler » : enregistrement d'avant) ; ni
+       le contenu du dossier ni « auto » ne changent */
+    if (a.gardeP && a.appId && parId[a.appId]){
+      var rp = parId[a.appId], crp = Object.assign({}, rp.croquis), chP = false;
+      if (crp.garde !== true || crp.gardeP !== true){ crp.garde = true; crp.gardeP = true; chP = true; }
+      if (crp.orpheline != null || crp.confirmee != null){ delete crp.orpheline; delete crp.confirmee; chP = true; }
+      if ((crp.objId || null) !== (a.objId || null)){ crp.objId = a.objId || null; chP = true; }
+      if (crp.objId && crp.objEfface != null){ delete crp.objEfface; chP = true; }
+      if (a.r0 && !a.arbitrer){
+        var txP = a.r0.obs, besP = !crp.auto || crp.auto.obs !== txP;
+        if (besP ? crp.texte !== txP : crp.texte != null){
+          if (crp.texteGel === undefined) crp.texteGel = typeof crp.texte === 'string' ? crp.texte : null;
+          if (besP) crp.texte = txP; else delete crp.texte;
+          chP = true;
+        }
+      }
+      else if (a.arbitrer && crp.texteGel !== undefined){
+        if (typeof crp.texteGel === 'string') crp.texte = crp.texteGel; else delete crp.texte;
+        delete crp.texteGel; chP = true;
+      }
+      if (chP) ops.maj.push({id: rp.id, champs: {croquis: crp}});
       return;
     }
     var r = a.appId && a.r0 && parId[a.appId]; if (!r) return;
@@ -3177,8 +3285,9 @@ function reconcilier(doc, an, ext, o){
          texte « … tampon béton » : réserve ; un tampon béton passé en EP dont le texte nomme un défaut reste non conforme) ; une nature
          retouchée reste la sienne */
       var resN = ch.reseau || r.reseau, jugeN = ncJugee(a.r0, resN);
-      /* m203 : nature à arbitrer dans le dossier (natArb) : rien n'est écrit (une nature reçue tranche l'arbitrage), la valeur notée suit */
-      if (a.natArb){ if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; } }
+      /* m203 : nature à arbitrer dans le dossier (natArb) : rien n'est écrit (une nature reçue tranche l'arbitrage), la valeur notée suit ;
+         m220 (Q25 a) : de même pour une nature fixée par l'opérateur (natFixe), même égale à celle du dessin noté */
+      if (a.natArb || natFixee(r)){ if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; } }
       else if (r.nc != null){ if (r.nc === au.nc && a.r0.nc !== au.nc){ ch.nc = jugeN ? a.r0.nc : null; nAu.nc = a.r0.nc; n++; } }
       else {
         if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; }
@@ -3198,14 +3307,16 @@ function reconcilier(doc, an, ext, o){
     var codes = (a.codes || []).slice(), codesChange = JSON.stringify(r.croquis.codes || []) !== JSON.stringify(codes);
     /* anomalie gardée reprise par la règle (croquis refait) : elle en prend la clé */
     var reprise = lienCle(r) !== a.cle, crN = Object.assign({}, r.croquis, {cle: a.cle, objId: a.objId || null, codes: codes}, au ? {auto: nAu} : {});
-    if (reprise){ delete crN.regle; delete crN.place; delete crN.cleAvant; }
+    if (reprise){ delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv; }   /* m221 (D8) : texteAv, d'une déliée seulement */
     /* texte actuel du dessin, gardé quand « auto » ne le porte pas (anomalie reprise, ou observation retouchée avant que le dessin change) :
        après une suppression du croquis, un croquis refait la reprend encore */
     var tx = a.r0.obs, besoin = !au || nAu.obs !== tx, texteChg = false;
     if (besoin && crN.texte !== tx){ crN.texte = tx; texteChg = true; }
     else if (!besoin && crN.texte != null){ delete crN.texte; texteChg = true; }
     if (crN.objId) delete crN.objEfface;
-    /* la règle la produit de nouveau : plus orpheline (ni confirmée comme telle) */
+    /* la règle la produit de nouveau : plus orpheline (ni confirmée comme telle). m221 (D6) : une anomalie figée (gardeP) ne passe pas ici
+       (voie précédente) : la marque n'est ôtée que par une puce de Contrôles qui la retire (« Écartée », « À arbitrer »), confirmée par
+       « Retirer », ou par « Délier » (vcDelier, index.html : « Supprimer ce croquis », « Nouveau croquis », sauvegarde restaurée sans son plan) */
     var plusOrph = crN.orpheline != null || crN.confirmee != null; if (plusOrph){ delete crN.orpheline; delete crN.confirmee; }
     if (n || codesChange || reprise || texteChg || plusOrph || (r.croquis.objId || null) !== (a.objId || null)) ops.maj.push({id: r.id, champs: Object.assign(ch, {croquis: crN})});
   });
@@ -3350,6 +3461,7 @@ function raccInfo(r, groupe, arb, arbL, etEP, an, resB){
   return {code: '', lib: '', ok: null};
 }
 function constatDeduit(doc, an, nat){
+  completerP(doc);
   /* m208 : par ligne, les clés des ensembles E de ses sources, et b : une source a resBareme */
   var resL = {};
   var rows = ROWS_STD.map(function(s){ return {id: s[0], groupe: s[1], label: s[2], std: true, nb: 0, codes: [], libs: [], non: [], oks: [], meth: [], objets: [], types: []}; }), autres = {}, recup = {}, sansCote = [];
@@ -3439,9 +3551,9 @@ VC.constatDeduit = constatDeduit; VC.RACC_LIB = RACC_LIB;
    p.prof sont lus tels qu'ils sont enregistrés, sans recalcul d'après le plan. Distance : deux décimales, 0,00 = « en limite » ; une
    distance négative ou illisible est ignorée, comme sur l'étiquette. Zéro ou plusieurs boîtes sur un réseau : dist, cote et prof vides.
    nDist et nProf : nombre de boîtes du réseau qui portent une distance et une profondeur ; avec plusieurs boîtes, le constat rappelle ce qui
-   n'est pas repris (m149 : un côté seul n'est plus une distance, il ne compte pas dans nDist). Ne modifie ni doc ni an. */
+   n'est pas repris (m149 : un côté seul n'est plus une distance, il ne compte pas dans nDist). Ne modifie pas an ; du croquis, seul le p des éléments qui n'en ont pas est complété (completerP, m221). */
 function boitesConstat(doc, an){
-  var out = {EU: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}, EP: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}}, vues = [];
+  completerP(doc); var out = {EU: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}, EP: {n: 0, dist: '', cote: '', prof: '', nDist: 0, nProf: 0}}, vues = [];
   /* distance, côté (à part depuis m149) et profondeur d'une boîte, écrits comme dans les champs du constat ; en limite, pas de côté */
   function mesures(p){
     var cote = p.limCote === 'int' ? 'intérieur' : p.limCote === 'ext' ? 'extérieur' : '', d = num(p.limDist), pr = num(p.prof), t, dist = '';
@@ -3566,12 +3678,16 @@ function methLib(m){ return (m || []).map(function(k){ for (var i = 0; i < METH.
 /* Réseau dessiné d'une pièce de tuyau (m165, réponse du 23 nov. 2026 : « Le passer en rouge ») : celui de l'analyse (resPiece), sauf pour
    la pièce d'un tuyau sans réseau qui, avant le drain, ne mène qu'à des drains d'infiltration (an.eauxPieces ; m166 : ce que le drain
    atteint au-delà de lui ne compte pas) : elle prend la couleur des eaux qu'elle porte, comme le drain : EU si elle ne porte que des EU,
-   sinon EP ; une pièce MIX (réseau EU ou unitaire au-delà du drain) reste MIX. Changent sa couleur et ce qui lit resLigne (étiquette,
-   tête de la fiche, message de fin de tracé, réseau proposé à une anomalie ajoutée à la main) ; rejets, anomalies calculées, constat
-   et regards, non */
+   sinon EP ; une pièce MIX (réseau EU ou unitaire au-delà du drain) est de même EU si elle ne porte que des EU (m218, Q27 a du 20 déc.
+   2026 : « rouge comme les autres tuyaux de WC »), EP si elle ne porte que des EP (m224, Q30 a du 21 déc. 2026 : « vert comme les autres
+   tuyaux de descente ») ; si elle porte les deux, ou si des eaux de l'autre nature peuvent y passer sans être au compte (doute, posé par
+   analyser ; m224 pour une pièce sans EU, m233 pour une pièce sans EP), elle reste MIX. Changent sa couleur et ce qui lit resLigne
+   (étiquette, tête de la fiche, message de fin de tracé, réseau proposé à une anomalie ajoutée à la main) ; rejets, anomalies calculées,
+   constat et regards, non */
 function resMorceau(p, an){
   var rp = an.resPiece[p.id], ep = an.eauxPieces, q = ep && typeof ep === 'object' && Object.prototype.hasOwnProperty.call(ep, p.id) ? ep[p.id] : null;
-  return rp.deduit === true && rp.res === 'EP' && q && typeof q === 'object' && typeof q.EU === 'number' && q.EU > 0 && q.EP === 0 ? 'EU' : rp.res;
+  if (rp.deduit !== true || (rp.res !== 'EP' && rp.res !== 'MIX') || !q || typeof q !== 'object' || q.doute) return rp.res;
+  return typeof q.EU === 'number' && q.EU > 0 && q.EP === 0 ? 'EU' : typeof q.EP === 'number' && q.EP > 0 && q.EU === 0 ? 'EP' : rp.res;
 }
 /* m188 (souhait 6 de la v1.7.0 ; .claude/conception-coupe.md) : place d'un tracé dans une chaîne de coupe de l'analyse an (an.partDe,
    m187 S14 : {ref, j0, j1, rev}), sinon null */
@@ -3597,14 +3713,26 @@ function morceauxDe(e, an, tab){
   });
   return out;
 }
-/* réseau de la plupart des pièces pcs (resPiece de l'analyse A ; à égalité, celui que le tracé rencontre le premier) ; EP passe en EU
-   quand les pièces rouges (resMorceau) sont plus nombreuses que celles de toute autre couleur (à égalité, il reste vert) ; null sans pièce */
-function majoriteRes(pcs, A){
-  var vu = {}, vm = {}, k = null;
-  pcs.forEach(function(p){ var r = A.resPiece[p.id].res, m = resMorceau(p, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
+/* réseau de la plupart des pièces, d'après les morceaux mcs ({q, a, b} : la pièce q et ses sommets a..b dans son tracé, comme morceauxDe ;
+   resPiece de l'analyse A) ; à égalité, celui dont les morceaux sont les plus longs en tout, le long du tracé, et, à 1 mm près, un ordre
+   fixe, EU, UN, EP, MIX [p] (m232, Q20 a) : ni le sens du tracé ni l'ordre du dessin ne comptent, et un morceau au réseau non déterminé
+   (INC) ne l'emporte pas sur un réseau connu, même s'il est plus long [p] ; EP, ou MIX depuis m218 (Q27 a), passe en EU quand les pièces
+   rouges (resMorceau) sont plus nombreuses que celles de toute autre couleur ; MIX passe de même en EP quand ce sont les pièces vertes
+   (m224, Q30 a) ; à égalité, il garde sa couleur ; null sans pièce */
+function majoriteRes(mcs, A){
+  var vu = {}, vm = {}, lg = {}, k = null, tete, lm;
+  mcs.forEach(function(c){ var r = A.resPiece[c.q.id].res, m = resMorceau(c.q, A); vu[r] = (vu[r] || 0) + 1; vm[m] = (vm[m] || 0) + 1; });
   Object.keys(vu).forEach(function(r){ if (!k || vu[r] > vu[k]) k = r; });
-  if (k === 'EP' && vm.EU && Object.keys(vm).every(function(r){ return r === 'EU' || vm[r] < vm.EU; })) return 'EU';
-  return k;
+  tete = Object.keys(vu).filter(function(r){ return vu[r] === vu[k]; });
+  if (tete.length > 1){
+    tete = tete.filter(function(r){ return r !== 'INC'; });
+    mcs.forEach(function(c){ var r = A.resPiece[c.q.id].res; lg[r] = (lg[r] || 0) + longueur(lignePts(c.q.l, A.objs).slice(c.a, c.b + 1)); });
+    lm = Math.max.apply(null, tete.map(function(r){ return lg[r]; }));
+    k = ['EU', 'UN', 'EP', 'MIX'].filter(function(r){ return tete.indexOf(r) >= 0 && !(lg[r] < lm - .001 - GEO_EPS); })[0];
+  }
+  function plus(c){ return vm[c] && Object.keys(vm).every(function(r){ return r === c || vm[r] < vm[c]; }); }
+  if ((k === 'EP' || k === 'MIX') && plus('EU')) return 'EU';
+  return k === 'MIX' && plus('EP') ? 'EP' : k;
 }
 function resLigne(e, an){
   if (e.t === 'col') return RES[e.p.res] ? e.p.res : 'EU';
@@ -3618,11 +3746,14 @@ function resLigne(e, an){
      lisent ; le plan PDF d'avant-projet ne le dessine plus (m186). Ses segments ne sont pas des pièces de
      l'analyse ; son p.res n'est pas lu. Un tuyau sans réseau qui, avant le drain, ne mène qu'à de tels drains prend de même, pièce par
      pièce, la couleur des eaux qu'il porte (m165, resMorceau : rouge s'il ne porte que des EU ; m166 : ce que le drain atteint au-delà de
-     lui ne compte pas, sauf un réseau EU ou unitaire, qui laisse la pièce MIX). Lui-même prend le réseau de la plupart de ses pièces
-     (resPiece ; à égalité, celui que le tracé rencontre le premier, comme en v1.7.2 : le sens du tracé compte alors) ; s'il est EP, il
-     passe en EU quand ses pièces rouges sont plus nombreuses que celles de toute autre couleur (à égalité, il reste vert) */
+     lui ne compte pas ; un réseau EU ou unitaire au-delà laisse la pièce MIX, rouge depuis m218 si elle ne porte que des EU, verte
+     depuis m224 si elle ne porte que des EP). Lui-même prend le réseau de la plupart de ses pièces (resPiece ; à égalité, celui de sa
+     plus longue partie au réseau connu, quel que soit le sens du tracé : m232, majoriteRes) ; s'il est EP ou MIX, il passe en EU quand
+     ses pièces rouges sont plus nombreuses que celles de toute autre couleur, et, s'il est MIX, en EP quand ce sont ses pièces vertes
+     (m224) ; à égalité, il garde sa couleur */
   /* m188 (S28, C4, M4) : une partie d'une chaîne de coupe du mode (an.partDe), tête comprise, prend le réseau de sa référence (cle) : la
-     majorité et la règle rouge portent sur toutes les pièces du tracé virtuel, un drain d'infiltration lit les eaux de la référence */
+     majorité et les règles rouge et verte portent sur toutes les pièces du tracé virtuel, un drain d'infiltration lit les eaux de la
+     référence */
   var pc = placeChaine(e, an), cle = pc ? pc.ref : e.id;
   if (drainDe(e) === 'infiltration'){
     var q = an && an.eauxDrains && Object.prototype.hasOwnProperty.call(an.eauxDrains, cle) ? an.eauxDrains[cle] : null;
@@ -3633,10 +3764,11 @@ function resLigne(e, an){
   if (RES[e.p.res] && e.p.res !== 'PRJ') return e.p.res;
   if (!an) return 'INC';
   /* m188 (S28) : partie absente du mode (avant-projet après un retrait : an.ref.partDe la connaît, an.lignes non) : la même majorité, sur
-     les seules pièces de sa plage à l'état des lieux (morceauxDe) ; ses traits restent colorés par morceaux */
+     les seules pièces de sa plage à l'état des lieux (morceauxDe), à égalité leurs seules longueurs sur elle (m232, D3 [p]) ; ses traits
+     restent colorés par morceaux */
   if (!pc && an.ref && placeChaine(e, an.ref) && !(an.lignes && Object.prototype.hasOwnProperty.call(an.lignes, e.id)))
-    return majoriteRes(morceauxDe(e, an.ref).map(function(m){ return m.q; }), an.ref) || 'INC';
-  var k = majoriteRes(an.pieces.filter(function(p){ return p.l.id === cle; }), an);
+    return majoriteRes(morceauxDe(e, an.ref), an.ref) || 'INC';
+  var k = majoriteRes(an.pieces.filter(function(p){ return p.l.id === cle; }).map(function(p){ return {q: p, a: p.i0, b: p.i1}; }), an);
   if (!k && an.ref) return resLigne(e, an.ref);
   return k || 'INC';
 }
@@ -4179,8 +4311,9 @@ function propreAvp(doc, sorte, cle){
 function seulProjet(e){ return !!(e.p && e.p.st === 'projet'); }
 /* place posée par « Espacer » (m181 ; C1 de sa relecture) : une valeur lue par lirePropre qui est une position marquée ecart, sans main.
    Sur l'avant-projet, celle de l'étiquette d'un élément « Projet » est sa valeur propre (ecrirePos, labPlan, reporterProjet) : e.lab ne
-   change pas. L'état des lieux, qui écarte ses étiquettes et ses bulles de e.lab (obstaclesPlan), ne bouge donc pas quand « Espacer »
-   agit sur l'avant-projet. Les gestes qui écrivent cette seule étiquette l'ôtent : les écritures de l'aperçu (ecrirePos) ; à l'écran du
+   change pas. L'état des lieux, qui écartait ses étiquettes et ses bulles de e.lab (obstaclesPlan), ne bouge donc pas quand « Espacer »
+   agit sur l'avant-projet (depuis m219, il ne tient plus compte d'un élément « Projet »). Les gestes qui écrivent cette seule étiquette
+   l'ôtent : les écritures de l'aperçu (ecrirePos) ; à l'écran du
    croquis, le glisser, « Affichée » ou « Masquée » et « Replacer » de la fiche (oterEspacerProjet) ; le changement de type
    (reposerPropre) ; « Reprendre les positions de l'état des lieux » (reprendreEdl). Comme les autres valeurs propres (A13), les reposes
    d'office la gardent : « Replacer toutes les étiquettes », et replacerEtiq (« Réunir », « Séparer », « Défaire », texte commun changé,
@@ -4465,9 +4598,12 @@ function segBoite(s, b){
 function segSeg(a, b, c, d, e, f, g, h){ var den = (c - a) * (h - f) - (d - b) * (g - e); if (!den) return false; var t = ((e - a) * (h - f) - (f - b) * (g - e)) / den, u = ((e - a) * (d - b) - (f - b) * (c - a)) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
 /* Encombrement du plan (repère du plan) : symboles, étiquettes déjà posées, segments de tracés. Une étiquette vide ne pose rien : celle
    d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte). Sur
-   l'avant-projet (m186), un élément « À supprimer » n'y est plus : le plan ne le dessine pas. Limites de m186 : un raccord caché
-   (raccordsCaches) reste un obstacle ; les bulles n'y sont pas, la bulle seule d'un ouvrage retiré comprise (une étiquette posée d'office
-   peut la toucher) */
+   l'avant-projet (m186), un élément « À supprimer » n'y est plus : le plan ne le dessine pas ; de même sur l'état des lieux (m219, Q23 a),
+   un élément « Projet » : ni son symbole, ni ses segments, ni son étiquette (e.lab, que l'aperçu de l'avant-projet écrit). Sans mode
+   (écran du croquis, DXF : ils dessinent tout), rien ne change ; mais une place que l'aperçu de l'état des lieux écrit dans e.lab
+   (replacerEtiquettes, gel d'« Espacer », comme une place posée à la main) vaut aussi pour eux : elle peut y couvrir un « Projet »
+   (D2 de m219, accepté). Limites de m186 : un raccord caché (raccordsCaches) reste un obstacle ;
+   les bulles n'y sont pas, la bulle seule d'un ouvrage retiré comprise (une étiquette posée d'office peut la toucher) */
 function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
   /* m188 (S48, M3) : la boîte d'un point de coupe que le plan cache (coupesCachees, S47 : il ne tient que ses deux parties) n'est pas un
      obstacle ; les autres raccords cachés le restent. caches (facultatif ; pdfPlan passe raccordsCaches, avec les anomalies) : seulement
@@ -4475,7 +4611,7 @@ function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
      compte des anomalies [p] */
   var m = E / 1000, rot = doc.rot || 0, boites = [], segs = [], cc = mode === 'edl' || mode === 'avp' ? coupesCachees(doc, mode) : null;
   doc.el.forEach(function(e){
-    if (mode === 'avp' && !actif(e, 'avp')) return;
+    if ((mode === 'avp' || mode === 'edl') && !actif(e, mode)) return;
     if (e.k === 'pt' && !(cc && cc[e.id] && (!caches || caches[e.id]))){ var A = versPlan(e.x, e.y, rot), r = rayonSymbole(e.t) * m; boites.push([A.x - r, A.y - r, A.x + r, A.y + r]); }
     /* m188 (S3, S30, S48) : un tuyau coupé compte une fois, comme avant la coupe : la tête de sa chaîne par les segments du tracé virtuel,
        sans les sommets insérés par la coupe encore alignés (ptsAncre) ; ses autres parties ne comptent pas */
@@ -4590,17 +4726,17 @@ function derniersMorceaux(traces, an, tab){
    (le tracé virtuel, pour une partie d'une chaîne) ; un tracé sans morceau : toute la partie (pc), sinon toutes les dents */
 function plageDents(m, pc){ return m.mc ? {i0: m.mc.a, i1: m.mc.b} : pc ? {i0: pc.j0, i1: pc.j1} : m.p; }
 /* m188 (S33) : pièces d'un tracé lues par la légende pour m165 : celles de ses morceaux (morceauxDe), réunies sur toute la chaîne pour une
-   partie d'une chaîne de coupe [p] (la légende reste celle d'avant la coupe), dans l'ordre de l'analyse. tab : piecesParTrace(an), bâtie
-   une fois par légende (sans coût quadratique) */
-function piecesLegende(e, an, tab){
+   partie d'une chaîne de coupe [p] (la légende reste celle d'avant la coupe), sauf une partie « Projet », dessinée en bleu (m233), dans
+   l'ordre de l'analyse. idx : indexDoc du croquis ; tab : piecesParTrace(an) ; bâtis une fois par légende (sans coût quadratique) */
+function piecesLegende(e, an, tab, idx){
   var pc = placeChaine(e, an), vu = {};
   tab = tab || piecesParTrace(an);
   if (!pc || !an.chaines || !an.chaines[pc.ref]) return (tab[e.id] || []).slice();
-  an.chaines[pc.ref].parts.forEach(function(id){ morceauxDe({id: id}, an, tab).forEach(function(mc){ vu[mc.q.id] = true; }); });
+  an.chaines[pc.ref].parts.forEach(function(id){ if (idx[id].p.st !== 'projet') morceauxDe({id: id}, an, tab).forEach(function(mc){ vu[mc.q.id] = true; }); });
   return (tab[pc.ref] || []).filter(function(p){ return vu[p.id] === true; });
 }
 function dessinerCroquis(ctx, doc, an, vue, dpr, o){
-  o = o || {};
+  completerP(doc); o = o || {};
   var E = o.E || 200, k = vue.s * E / 1000, idx = indexDoc(doc), zones = [], mode = o.mode || 'edl', rot = doc.rot || 0;
   var parLigne = piecesParTrace(an);
   function px(mm, mn, mx){ return clamp(mm * k, mn, mx == null ? 1e6 : mx); }
@@ -4713,18 +4849,22 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
    aussi). Sur l'avant-projet seulement, la bulle d'un objet que le plan ne dessine pas (« À supprimer », ou raccord caché) est une bulle
    seule : sans place enregistrée, elle se pose sur l'emplacement de l'objet ({dx: 0, dy: 0}) et devient un obstacle (m212 : pdfPlan
    l'écarte du tuyau dessiné que son disque toucherait ; l'obstacle reste au centre [p]) ; une place enregistrée, propre ou héritée, est
-   gardée telle quelle. Sans mode et sur l'état des lieux, rien ne change */
+   gardée telle quelle. Sur l'état des lieux, la bulle d'un objet que le plan ne dessine pas (« Projet », m219, Q23 a ; raccord caché,
+   m230), que placeB de pdfPlan n'imprime pas, n'est ni posée ni un obstacle, même placée (absent). Sans mode (écran du croquis, DXF : ils
+   dessinent tout), rien ne change ; mais une place de bulle que l'aperçu de l'état des lieux écrit (« Espacer » et son gel, à la main) y
+   vaut aussi : elle peut y couvrir cette bulle-là (accepté, comme pour une étiquette : obstaclesPlan) */
 function placerBulles(doc, an, liste, E, idx, mode, caches){
   var m = E / 1000, rot = doc.rot || 0, obs = obstaclesPlan(doc, an, E, idx, null, mode, caches), res = {}, r = TAILLE_BULLE * m;
   function boite(q){ return [q.x - r, q.y - r, q.x + r, q.y + r]; }
   function seule(ob){ return mode === 'avp' && (!actif(ob, 'avp') || !!(caches && caches[ob.id])); }
+  function absent(ob){ return mode === 'edl' && (!actif(ob, 'edl') || !!(caches && caches[ob.id])); }
   (liste || []).forEach(function(a){
     if (!a.num || !a.objId || !idx[a.objId]) return;
-    var bP = bullePlan(doc, a, mode), ob = idx[a.objId]; if (!bP && !seule(ob)) return;
+    var bP = bullePlan(doc, a, mode), ob = idx[a.objId]; if (absent(ob) || (!bP && !seule(ob))) return;
     var P0 = ancreBulle(ob, idx, an), A = versPlan(P0.x, P0.y, rot), dd = bP ? decalLab(bP, E) : {dx: 0, dy: 0}; obs.boites.push(boite({x: A.x + dd.dx, y: A.y + dd.dy})); res[a.cle] = dd;
   });
   (liste || []).forEach(function(a){
-    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId] || seule(idx[a.objId])) return;
+    if (!a.num || bullePlan(doc, a, mode) || !a.objId || !idx[a.objId] || seule(idx[a.objId]) || absent(idx[a.objId])) return;
     var ob = idx[a.objId], P0 = ancreBulle(ob, idx, an), A = versPlan(P0.x, P0.y, rot), R = (ob.k === 'pt' ? rayonSymbole(ob.t) : 1.2) * m, best = null, bs = Infinity;
     [1.15, 2.1, 3.1].forEach(function(f, fi){
       [135, 45, 180, 0, 225, 315, 90, 270].forEach(function(deg, k){
@@ -4867,7 +5007,7 @@ function coupePlan(doc, mode, E, pts){
   });
 }
 function echelleAuto(doc, mode){
-  var pts = pointsPlan(doc, mode), b = pts.b; if (!b) return 200;
+  completerP(doc); var pts = pointsPlan(doc, mode), b = pts.b; if (!b) return 200;
   var w = (b[2] - b[0]) + 6, h = (b[3] - b[1]) + 6;
   for (var i = 0; i < ECHELLES.length; i++) if (w * 1000 / ECHELLES[i] <= CADRE.w * .92 && h * 1000 / ECHELLES[i] <= CADRE.h * .92 && !coupePlan(doc, mode, ECHELLES[i], pts)) return ECHELLES[i];
   return ECHELLES[ECHELLES.length - 1];
@@ -4876,7 +5016,7 @@ function echelleDoc(doc){ return doc.echelle > 0 ? doc.echelle : echelleAuto(doc
 /* le dessin dépasse-t-il le cadre du plan à son échelle (réglée : reglageEchelle ; sinon automatique, où seul le 1/5000 peut être
    coupé) : une partie manquerait au PDF */
 function depasseCadre(doc, mode){
-  mode = mode || 'edl';
+  completerP(doc); mode = mode || 'edl';
   var pts = pointsPlan(doc, mode); if (!pts.b) return false;
   /* échelle du plan : celle de l'avant-projet quand elle lui est propre (m169) */
   return coupePlan(doc, mode, echellePlan(doc, mode), pts);
@@ -4888,7 +5028,7 @@ function depasseCadre(doc, mode){
    automatique de chaque plan (puce « Auto » ; 0 sans avant-projet) ; coupeEdl et coupeAvp, le plan dépasse son cadre ; que des booléens
    pour les clés auto*, avpPropre et coupe* */
 function echellesPlans(doc){
-  var projet = aProjet(doc), a = doc.plans && doc.plans.avp, rE = reglageEchelle(doc, 'edl'), rA = projet ? reglageEchelle(doc, 'avp') : 0;
+  completerP(doc); var projet = aProjet(doc), a = doc.plans && doc.plans.avp, rE = reglageEchelle(doc, 'edl'), rA = projet ? reglageEchelle(doc, 'avp') : 0;
   var eE = echelleAuto(doc, 'edl'), eA = projet ? echelleAuto(doc, 'avp') : 0;
   return {edl: rE || eE, avp: projet ? rA || eA : 0, autoEdl: !rE, autoAvp: projet && !rA, avpPropre: projet && !!a && echelleOk(a.echelle),
     eAutoEdl: eE, eAutoAvp: eA, coupeEdl: depasseCadre(doc, 'edl'), coupeAvp: projet && depasseCadre(doc, 'avp')};
@@ -5478,8 +5618,9 @@ function baremeComplet(doc){
    entrée suit le nouveau barème si son texte est encore celui de sa ligne (nom de l'objet, « : », libellé), si sa nature et son statut sont
    ceux que donnait l'ancien et si sa nature n'a pas été choisie au dossier (son enregistrement : « À arbitrer », ou une nature écrite autre
    que celle que le croquis y a notée : decNc de Contrôles, ou l'anomalie) ; les autres gardent les leurs. Croquis sans barème (d'avant
-   m206) : la pose de la v1.7.6, NC et retenue, est intacte aussi, comme l'origine. Un choix égal à ces valeurs ne s'en distingue pas : il
-   suit aussi [p] */
+   m206) : la pose de la v1.7.6, NC et retenue, est intacte aussi, comme l'origine. Un choix d'avant m220 égal à ces valeurs ne s'en
+   distingue pas : il suit aussi [p]. m220 (Q25 a) : une nature fixée par l'opérateur (natFixe : celle de l'enregistrement, sinon celle de
+   l'entrée, choisie dans Contrôles hors du dossier) est gardée, même égale */
 function suivreListeRapide(doc, ancien, recs){
   var I = indexDoc(doc), d0 = {bareme: ancien}, sans = !ancien || typeof ancien !== 'object' || Array.isArray(ancien), lien = {};
   (recs || []).forEach(function(r){ var c = lienCle(r); if (c && !lien[c]) lien[c] = r; });
@@ -5489,6 +5630,7 @@ function suivreListeRapide(doc, ancien, recs){
     (BIBLIO_MANU[fam] || []).forEach(function(b, k){ if (i < 0 && nom + ' : ' + b[0] === m.obs) i = k; });
     if (i < 0) return;
     var r = lien[m.id], au = r && r.croquis && r.croquis.auto;
+    if (natFixee(r || m)) return;
     if (r && (r.arbitrer === true || (r.nc != null && !(au && r.nc === au.nc)))) return;
     var nc = m.nc !== false, st = m.st || 'retenue', o0 = natureManu(d0, fam, i, m.reseau);
     if ((nc !== o0.nc || st !== o0.st) && !(sans && nc && st === 'retenue')) return;
@@ -5517,7 +5659,7 @@ function editeur(racine, opts){
   function ext(){ if (!INTEG) return null; try { var r = opts.anomalies(); return Array.isArray(r) ? r : null; } catch(e){ return null; } }
   /* conclusion choisie dans le constat du dossier (hôte), pour le plan PDF ; vide sinon */
   function conclHote(){ if (typeof opts.conclusionConstat !== 'function') return ''; try { return String(opts.conclusionConstat() || ''); } catch(e){ return ''; } }
-  var S = {doc: null, fond: null, reseau: null, an: null, liste: [], vue: new Vue(), dpr: 1, outil: {k: 'main'}, sel: null, brouillon: null, zones: [], ptr: {}, geste: null,
+  var S = {doc: null, fond: null, reseau: null, an: null, liste: [], vue: new Vue(), dpr: 1, outil: {k: 'main'}, sel: null, brouillon: null, zones: [], ptr: {}, geste: null, redimGeste: null,
     undo: [], redo: [], panneau: null, mode: 'edl', aff: {fond: true, reseau: true, etiquettes: true, attenuer: false}, dessinDemande: false, dernierTap: null, accrocheVue: null, aligner: null, palette: null,
     aides: Object.assign({}, AIDES_DEFAUT, opts.aides || {}), apercu: null, relier: null, survol: null,
     /* destinations ajoutées (m128 ; D3, D10) : modèles de la tablette, proposés dans la palette Équipements */
@@ -5542,7 +5684,12 @@ function editeur(racine, opts){
        {marques} entourées pendant 3 s ; ouEst : barre « Où est … ? » ({r, choisi}) ; chercheInit : numéro qui préremplit « Chercher sur
        le plan » ; vueDossier (m183) : vue {cx, cy, s, rot} du dernier cadrage sur la parcelle trouvée (Ajuster). Rien de cela n'entre
        dans le croquis. */
-    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null, vueDossier: null};
+    cible: null, reperage: null, repere: null, ouEst: null, chercheInit: null, vueDossier: null,
+    /* puces de Contrôles (m227) : copieAv, copie de l'anomalie portée par l'état qu'on vient de rendre (avecCopie, synchroniser) ; nDos :
+       nombre d'actions faites sur le dossier (barriere) ; dosDe : ce nombre à la dernière action faite sur chaque enregistrement, par
+       identifiant ; gardeAnom : null, ou {t, x, y, cle, reste}, dernière puce qui a changé la liste, ou (m234) dernier bouton qui a changé
+       la fiche ou fermé un dialogue (garderAnom) */
+    copieAv: null, nDos: 0, dosDe: {}, gardeAnom: null};
   racine.innerHTML = '<div class="vc" tabindex="-1">'
     + '<canvas class="vc-cv" aria-label="Plan du croquis"></canvas>'
     + '<header class="vc-barre">'
@@ -5597,17 +5744,30 @@ function editeur(racine, opts){
   function analyse(){ S.an = analyser(S.doc, S.mode); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
   /* mode intégré : le dossier suit le croquis (création, mise à jour, retrait des anomalies reliées) */
   function synchroniser(forcer){
+    var cA = S.copieAv; S.copieAv = null;
     var recs = ext(); if (!INTEG || !opts.anomaliesMaj || !S.doc || !recs) return;
-    var ops;
-    try { ops = reconcilier(S.doc, S.mode === 'edl' ? S.an : null, recs, {forcer: forcer}); } catch(e){ return; }
-    if (ops.creer.length || ops.maj.length || ops.retirer.length){ majDossier(ops); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
+    /* m227 (D5) : pas d'une puce de Contrôles rendu : la copie portée par l'état rendu (avecCopie) prend la place de l'actuelle, avant que
+       l'anomalie revienne au dossier (telle quelle, même identifiant), ou une fois retirée ; la liste, qui la montre, est refaite avec elle.
+       Cette anomalie retouchée depuis au dossier (S.dosDe : son enregistrement, celui de la copie portée ou de l'actuelle ; pas sa clé,
+       qu'un placement change) : la copie actuelle est gardée, avec cette saisie. Une action sur une autre anomalie n'y change rien */
+    var rA = cA ? recs.filter(function(r){ return lienCle(r) === cA[0]; })[0] || {} : null;
+    if (rA && [rA, cA[1], (S.doc.sauvegardes || {})[cA[0]]].some(function(x){ return !!x && (S.dosDe[x.id] || 0) > cA[2]; })) rA = null;
+    var rendreCopie = function(){ var sv = S.doc.sauvegardes = S.doc.sauvegardes || {}; if (cA[1]) sv[cA[0]] = cA[1]; else delete sv[cA[0]]; };
+    if (rA && !rA.id){ rendreCopie(); S.liste = anomaliesDoc(S.doc, S.an, recs); }
+    var ops, fait = true;
+    try { ops = reconcilier(S.doc, S.mode === 'edl' ? S.an : null, recs, {forcer: forcer, completes: S.completes}); } catch(e){ return; }
+    if (rA && rA.id && ops.retirer.indexOf(rA.id) >= 0) rendreCopie();
+    if (ops.creer.length || ops.maj.length || ops.retirer.length){ fait = majDossier(ops); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
+    /* m221 (relecture) : éléments complétés à l'ouverture ou à la restauration (S.completes) : les anomalies que le dessin complété ne
+       produit plus sont marquées gardées dans le dossier ; ensuite, la marque suffit */
+    if (fait) S.completes = [];
   }
   /* retouche d'une anomalie retirée du dossier : elle prime sur la copie à laquelle elle s'applique */
   function noterRetouche(cible, k, cle){
     var sv = S.doc.sauvegardes && typeof S.doc.sauvegardes === 'object' ? S.doc.sauvegardes[cle] : null; if (!sv || typeof sv !== 'object') return;
     cible.surCopie = Object.assign({}, cible.surCopie && typeof cible.surCopie === 'object' ? cible.surCopie : {}); cible.surCopie[k] = sv.seq || 0;
   }
-  function majDossier(ops){ try { opts.anomaliesMaj({creer: ops.creer || [], maj: ops.maj || [], retirer: ops.retirer || []}); } catch(e){ toast('Liste du dossier non mise à jour : ' + (e && e.message || e), 5000); } }
+  function majDossier(ops){ try { opts.anomaliesMaj({creer: ops.creer || [], maj: ops.maj || [], retirer: ops.retirer || []}); return true; } catch(e){ toast('Liste du dossier non mise à jour : ' + (e && e.message || e), 5000); return false; } }
   /* état que « Annuler » rétablit : le dessin, les décisions sur ses anomalies, l'orientation, l'échelle, les gestionnaires par défaut et les
      textes du croquis (Réglages) ; dans l'application, numéro, adresse, commune et date de visite sont repris du dossier : ils n'en font pas partie */
   var TEXTES_DOC = ['nom', 'numero', 'adresse', 'commune', 'date', 'technicien'];
@@ -5625,16 +5785,28 @@ function editeur(racine, opts){
     S.nInst++; noterCommun();
   }
   /* vue gardée avec un pas de rotation (reprise de m214) : l'état de l'historique (chaîne d'etatCourant, complétée avant son accolade
-     finale) porte « vues » : [sa vue, celle de l'état qui le suivait], notées par « ↺ », « ↻ », « Nord » et « Nord en haut », puis par
-     Annuler et Rétablir quand ils tournent le plan */
+     finale) porte « vues » : [sa vue, celle de l'état qui le suivait], notées par « ↺ », « ↻ », « Nord » et « Nord en haut », par « Rejet
+     au sol » quand la vue glisse devant une façade (m225), puis par Annuler et Rétablir quand ils changent la vue */
   function vueDe(){ return {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s, rot: S.vue.rot || 0}; }
   function memeVue(a, b){ return !!a && !!b && a.cx === b.cx && a.cy === b.cy && a.s === b.s && a.rot === b.rot; }
   function avecVues(etat, v0, v1){ return etat.slice(0, -1) + ',"vues":' + JSON.stringify([v0, v1]) + '}'; }
-  /* orientation rendue (m214) : la vue n'a pas bougé depuis ce pas de rotation : sa vue gardée, telle quelle, quel que soit le panneau
+  /* m227 (Q42 a, D5) : de même, l'état gardé par une puce de Contrôles (dec, decNc) porte « copie » : [clé de l'anomalie, copie de son
+     enregistrement au dossier dans cet état, sinon celle de son retrait (doc.sauvegardes), sinon null, nombre d'actions faites jusque-là
+     sur le dossier (S.nDos, compté par barriere)]. synchroniser la remet : sans elle, « Annuler » laisserait au croquis la copie du
+     retrait, où la nature que la puce vient de choisir resterait affichée, et fixée ; « Rétablir » ferait un autre enregistrement, ou
+     rendrait une autre nature */
+  function avecCopie(etat, cle){
+    var r = (ext() || []).filter(function(x){ return lienCle(x) === cle; })[0], d = {seq: S.doc.seq, sauvegardes: r ? {} : S.doc.sauvegardes || {}};
+    if (r) copieRetrait(d, cle, r);
+    return etat.slice(0, -1) + ',"copie":' + JSON.stringify([cle, d.sauvegardes[cle] || null, S.nDos]) + '}';
+  }
+  /* orientation rendue (m214) : la vue n'a pas bougé depuis un pas qui la garde : sa vue gardée, telle quelle, quel que soit le panneau
      (Annuler ferme la fiche ; reprise) ; sinon, panneau ouvert, le plan tourne autour du centre de la partie libre (tournerVue), comme par
      « ↺ », « ↻ » ou « Nord » */
   function restaurer(json){
-    var o = JSON.parse(json), vs = o.vues; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
+    var o = JSON.parse(json), vs = o.vues; S.copieAv = o.copie || null; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
+    /* éléments sans propriétés (m221) : complétés comme à l'ouverture, notés pour la synchronisation qui suit (relecture) */
+    S.completes = (S.completes || []).concat(completerP(S.doc));
     if (vs && vs[0] && vs[0].rot === S.doc.rot && memeVue(vs[1], vueDe())){ S.vue.cx = vs[0].cx; S.vue.cy = vs[0].cy; S.vue.s = vs[0].s; S.vue.rot = S.doc.rot; } else tournerVue(S.doc.rot);
     if ('echelle' in o) S.doc.echelle = o.echelle || 0;
     if ('gest' in o) S.doc.gest = o.gest || {EU: 'D', EP: 'D', UN: 'D'};
@@ -5693,16 +5865,17 @@ function editeur(racine, opts){
   }
   function enregistrer(){ clearTimeout(tEnr); tEnr = null; if (S.doc && opts.enregistrer) try { S.doc.vue = {cx: S.vue.cx, cy: S.vue.cy, s: S.vue.s}; opts.enregistrer(S.doc); } catch(e){} }
   /* action sur une anomalie du dossier depuis le croquis (placement, retrait du plan, texte, nature, suppression) : hors de l'annulation
-     du dessin ; une barrière dans l'historique empêche « Annuler » de défaire à sa place, sans le dire, le geste de dessin précédent */
+     du dessin ; une barrière dans l'historique empêche « Annuler » de défaire à sa place, sans le dire, le geste de dessin précédent.
+     id : l'enregistrement touché, noté pour le pas d'une puce de Contrôles (S.dosDe, synchroniser ; m227) */
   var BARRIERE = 'barriere';
-  function barriere(){ if (S.undo[S.undo.length - 1] !== BARRIERE){ S.undo.push(BARRIERE); if (S.undo.length > 100) S.undo.shift(); } }
+  function barriere(id){ S.dosDe[id] = ++S.nDos; if (S.undo[S.undo.length - 1] !== BARRIERE){ S.undo.push(BARRIERE); if (S.undo.length > 100) S.undo.shift(); } }
   /* « Annuler » et « Rétablir » mettent fin aux saisies en cours, pose par cotes comprise (m101 : son trait de référence a pu disparaître),
      et au mode « Réunir » (m135 : rien n'y est écrit). garder (aperçu, m170) : le pas défait ou refait n'est qu'un déplacement de l'aperçu
      (sa garde d'identité) ; il ne change ni les éléments, ni leurs id, ni leurs points. L'objet choisi, le tracé en cours et les autres
      saisies restent alors tels quels, comme à la fermeture de l'aperçu : ce qu'ils retiennent vaut encore après restaurer */
-  /* pas pris sur la pile de, état courant poussé sur la pile vers ; quand le plan tourne, avec la vue d'avant et celle d'après (avecVues,
-     reprise de m214) : le pas inverse la rend telle quelle */
-  function rendrePas(de, vers){ var c = etatCourant(), v = vueDe(); restaurer(de.pop()); vers.push(memeVue(v, vueDe()) ? c : avecVues(c, v, vueDe())); }
+  /* pas pris sur la pile de, état courant poussé sur la pile vers ; quand la vue change, avec la vue d'avant et celle d'après (avecVues,
+     reprise de m214) : le pas inverse la rend telle quelle ; pas d'une puce de Contrôles : avec la copie de l'anomalie (avecCopie, m227) */
+  function rendrePas(de, vers){ var c = etatCourant(), v = vueDe(); restaurer(de.pop()); if (S.copieAv) c = avecCopie(c, S.copieAv[0]); vers.push(memeVue(v, vueDe()) ? c : avecVues(c, v, vueDe())); }
   function annuler(garder){
     fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null;
     if (!S.undo.length) return toast('Rien à annuler');
@@ -5717,7 +5890,16 @@ function editeur(racine, opts){
     /* menu de poignée (m109) : placé pour l'ancienne taille, il pourrait sortir de l'éditeur sans se voir et prendre le clic suivant ; fermé */
     if (w !== S.vue.w || h !== S.vue.h) fermerMenu();
     if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
-    S.dpr = d; S.vue.w = w; S.vue.h = h; redessiner(); placerBarres();
+    /* geste en cours (doigt ou bouton appuyé ; écran tourné, m222) : le plan garde sa place sur le canevas, pas son centre ; ce que le
+       doigt tient reste dessous, et les repères d'écran du geste (disque de rotation, départ du tracé, vue, pince) restent justes. La
+       taille d'avant est notée (S.redimGeste) : au lever, la vue est recentrée comme hors geste (recentrerApresGeste) */
+    var m0 = S.geste ? S.vue.monde(0, 0) : null;
+    if (m0 && !S.redimGeste && (w !== S.vue.w || h !== S.vue.h)) S.redimGeste = {w: S.vue.w, h: S.vue.h};
+    S.dpr = d; S.vue.w = w; S.vue.h = h;
+    if (m0){ var m1 = S.vue.monde(0, 0); S.vue.cx += m0.x - m1.x; S.vue.cy += m0.y - m1.y; }
+    /* rotation au disque en cours : la place libre de la bulle de l'angle (g.cadre) est reprise, la fiche n'étant plus au même endroit */
+    if (S.geste && S.geste.cadre) S.geste.cadre = cadreLibre();
+    redessiner(); placerBarres();
     /* aperçu du plan ouvert (m168) : sa zone est remesurée et redessinée */
     if (S.pp) redimApercu();
   }
@@ -6306,6 +6488,16 @@ function editeur(racine, opts){
     S.geste = null;
   }
   cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+  /* geste traversé par un redimensionnement (m222) : quand plus rien n'appuie sur le plan (lever ou annulation), la vue devient celle d'un
+     redimensionnement hors geste : le point du plan au centre du canevas d'avant passe au centre. Fiche ouverte, l'élément choisi qui
+     était dans la partie libre n'est pas poussé sous la fiche (rendreVisible, D5 de m213). Taille revenue à celle d'avant : rien */
+  function recentrerApresGeste(){
+    var t = S.redimGeste; if (!t || S.geste || Object.keys(S.ptr).length) return;
+    S.redimGeste = null; if (t.w === S.vue.w && t.h === S.vue.h) return;
+    var ch = choisiLibre(zoneVue()), c = S.vue.monde(t.w / 2, t.h / 2);
+    S.vue.cx = c.x; S.vue.cy = c.y; if (ch) rendreVisible(ch.id); redessiner(); enregistrerVue();
+  }
+  cv.addEventListener('pointerup', recentrerApresGeste); cv.addEventListener('pointercancel', recentrerApresGeste);
   /* pointeur sorti du plan (sur une barre, hors de la fenêtre) : plus de survol, ni d'attente du menu de poignée (m109) */
   cv.addEventListener('pointerleave', function(){ S.survol = null; if (attendFinEscalier() || S.plus) redessiner(); annulerPause(); });
   /* clic droit ou appui long, quel que soit le pointeur : aucun menu du navigateur sur le plan */
@@ -6584,7 +6776,8 @@ function editeur(racine, opts){
   /* clic qui suit de près un toucher ou un clic du plan (double clic : 380 ms, 24 px, même vue, comme le double toucher de tapPlan) */
   function suiteDeClic(p){ var d = S.dernierTap; return !!d && Date.now() - d.t < 380 && Math.hypot(p.x - d.x, p.y - d.y) < 24 && d.vue === cleVue(); }
   /* clic que les gardes de tapPlan ignorent (600 ms, 48 px) : second clic d'un double clic sur un bouton qui vient de disparaître (S.clicHors :
-     « Ajouter un point » du menu posé sur le trait, bouton de la fiche), ou plan qui vient de glisser pour montrer la fiche (S.gardeFiche) */
+     « Ajouter un point » du menu posé sur le trait, bouton de la fiche), ou plan qui vient de glisser pour montrer la fiche (S.gardeFiche) ;
+     troisième clic aussi (m226 : la garde repart du clic ignoré) */
   function clicGarde(p){
     var t = Date.now(), ch = S.clicHors, gf = S.gardeFiche;
     return !!(ch && t - ch.t < 600 && Math.hypot(p.x - ch.x, p.y - ch.y) < 48) || !!(gf && gf.glisse && t - gf.t < 600 && Math.hypot(p.x - gf.tx, p.y - gf.ty) < 48);
@@ -6596,9 +6789,11 @@ function editeur(racine, opts){
   }
   function demarrerGlisser(g){
     var c = g.cible, e = el(c.id) || el(c.objId);
-    if (c.k === 'milieu'){ var I = idx(), P = lignePts(e, I), a = P[c.i - 1], b = P[c.i]; e.v.splice(c.i, 0, {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; }
+    /* sommet inséré (poignée du milieu, « + ») : analyse refaite aussitôt, comme au lever (m232) ; sinon, pendant le geste, les rangs i0 à i1
+       de ses pièces auraient un sommet de retard : trait sans son dernier segment, longueurs fausses (majoriteRes) */
+    if (c.k === 'milieu'){ var I = idx(), P = lignePts(e, I), a = P[c.i - 1], b = P[c.i]; e.v.splice(c.i, 0, {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; analyse(); }
     /* « + » de la souris (m110) : sommet libre inséré au pied, puis glissé comme les autres (accroche, redressement, attaches) */
-    if (c.k === 'segment'){ e.v.splice(c.i, 0, {x: c.x, y: c.y, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; }
+    if (c.k === 'segment'){ e.v.splice(c.i, 0, {x: c.x, y: c.y, a: null}); c.k = 'sommet'; S.sel = {id: e.id, sommet: c.i}; analyse(); }
     if (c.k === 'sommet'){
       var v = e.v[c.i], o = v.a && el(v.a);
       /* point intermédiaire posé sur un raccord où arrive un autre tracé (branchement sur le collecteur) : le raccord se déplace et les tracés
@@ -6618,7 +6813,7 @@ function editeur(racine, opts){
       if (e.t === 'zone') libererZones(S.doc, e.id);
     }
     /* disque de rotation (m154) : angle de départ (et p.a tel qu'il était, pour le rendre si rien ne change), direction du doigt autour
-       du centre à l'appui, place libre du plan pour la bulle */
+       du centre à l'appui, place libre du plan pour la bulle (reprise au redimensionnement, m222) */
     if (c.k === 'tourner'){
       var ct = S.vue.ecran(e.x, e.y), a0 = +e.p.a;
       g.tour = {a: isFinite(a0) ? a0 : 0, avait: 'a' in e.p, val: e.p.a, phi: Math.atan2(ct.y - g.y0, g.x0 - ct.x)}; g.cadre = cadreLibre();
@@ -6724,7 +6919,7 @@ function editeur(racine, opts){
     }
     /* anomalie que le dessin ne produit plus, placée par le technicien : confirmée, elle n'est plus rappelée (un doublon sur l'objet l'est, par l'application) */
     var cle0 = typeof cr.cle === 'string' ? cr.cle : '';
-    delete cr.confirmee; delete cr.place; delete cr.cleAvant;
+    delete cr.confirmee; delete cr.place; delete cr.cleAvant; delete cr.texteAv;   /* m221 (D8) : placée, plus de texte d'avant */
     if (cle0 && !S.liste.some(function(a){ return a.cle === cle0; })){
       var mK = (S.doc.anomManu || []).filter(function(x){ return x.id === cle0; })[0], oK = mK ? mK.objId : cle0.split(':')[1];
       /* sur son objet, ou son objet effacé : elle garde sa clé (le dessin qui la produit de nouveau la reprend, sans doublon) ; placée ailleurs
@@ -6735,7 +6930,7 @@ function editeur(racine, opts){
     }
     delete cr.objEfface;
     ops.maj.push({id: id, champs: {croquis: cr}});
-    majDossier(ops); barriere();
+    majDossier(ops); barriere(id);
     apresDossier(true); selectionner(objId);
     if (avant && avant !== objId) libererRaccord(avant);
     var it = S.liste.filter(function(a){ return a.appId === id; })[0]; toast(msg || 'Anomalie ' + (it ? numLib(it) + ' ' : '') + 'placée sur le plan', msg ? 6000 : 2600);
@@ -6844,6 +7039,15 @@ function editeur(racine, opts){
   }
   /* vue du plan après un toucher : un double toucher suppose qu'elle n'a pas bougé entre les deux touchers */
   function cleVue(){ return [S.vue.cx, S.vue.cy, S.vue.s, S.vue.rot || 0].join(','); }
+  /* outil d'objet : la garde du double toucher d'une pose ou d'un choix (S.dernierePose) repart de chaque toucher ignoré qui la suit, sur le
+     plan, la fiche ou une barre (m226 ; suite : 48 px pendant 600 ms, comme les gardes qui l'ignorent) : le suivant aussitôt choisit encore
+     l'objet, sans en poser un second. Limites, celles de la garde de la fiche : 900 ms (fiche ouverte 300 ms au plus après le lever,
+     majPanneau, puis 600 ms) et 57 px (48 px de l'appui, dont le lever s'écarte de 9 px au plus). Pose plus ancienne, ou faite ailleurs
+     (« Fermer » touché aussitôt après) : sa garde ne bouge pas. t : heure du toucher ignoré */
+  function relancerPose(x, y, t){
+    var d = S.dernierePose;
+    if (S.outil.k === 'pt' && d && el(d.id) && t - d.t < 900 && Math.hypot(x - d.x, y - d.y) < 57) S.dernierePose = {t: Date.now(), x: x, y: y, id: d.id, vue: cleVue(), suite: true};
+  }
   /* cibleRoule : ce que désigne un toucher qui roule quand ce n'est pas ce qui est sous le doigt levé (Relier : départ resté sur un objet et son
      propre tracé, ou glissé court qui ne vise pas l'arrivée) */
   function tapPlan(x, y, tAppui, cibleRoule){
@@ -6852,13 +7056,22 @@ function editeur(racine, opts){
     var now = Date.now(), tq = Math.min(now, tAppui || now), double = S.dernierTap && tq - S.dernierTap.t < 380 && Math.hypot(x - S.dernierTap.x, y - S.dernierTap.y) < 24 && S.dernierTap.vue === cleVue();
     S.dernierTap = {t: now, x: x, y: y};
     /* second toucher d'un double toucher : sur un bouton qui vient de disparaître (fiche fermée, palette), ou après une pose ou un choix qui a
-       fait glisser la vue pour montrer la fiche ; ignoré une fois, avec l'explication */
+       fait glisser la vue pour montrer la fiche ; ignoré, avec l'explication, et le toucher qui le suit aussitôt au même endroit (triple
+       toucher, m226) aussi : la garde repart du toucher ignoré, une seule fois (suite) ; le suivant agit. Deux gardes en cours, même à deux
+       endroits (bouton de la fiche touché aussitôt après le choix d'un objet), ne font qu'une suite */
     var ch = S.clicHors, gf = S.gardeFiche;
-    if (ch && tq - ch.t < 600 && Math.hypot(x - ch.x, y - ch.y) < 48){ S.clicHors = null; toast('Le bouton touché vient de disparaître : touchez de nouveau le plan pour y dessiner.', 3500); return; }
-    if (gf && gf.glisse && tq - gf.t < 600 && Math.hypot(x - gf.tx, y - gf.ty) < 48){ S.gardeFiche = null;
-      /* outil d'objet : la garde du double toucher repart de ce toucher ignoré (comme choisirPose), le suivant aussitôt choisit encore l'objet */
-      var dpg = S.dernierePose; if (S.outil.k === 'pt' && dpg && el(dpg.id)) S.dernierePose = {t: Date.now(), x: x, y: y, id: dpg.id, vue: cleVue()};
-      toast('Le plan vient de glisser pour montrer la fiche : touchez-le de nouveau.', 3500); return; }
+    if (ch && !(tq - ch.t < 600 && Math.hypot(x - ch.x, y - ch.y) < 48)) ch = null;
+    if (gf && !(tq - gf.t < 600 && Math.hypot(x - gf.tx, y - gf.ty) < 48)) gf = null;
+    if (ch || (gf && gf.glisse)){
+      if ((ch && ch.suite) || (gf && gf.suite)) S.clicHors = S.gardeFiche = null;
+      else {
+        if (ch) S.clicHors = {t: now, x: x, y: y};
+        if (gf) S.gardeFiche = Object.assign({}, gf, {t: now, tx: x, ty: y});
+        [S.clicHors, S.gardeFiche].forEach(function(g){ if (g) g.suite = true; });
+      }
+      relancerPose(x, y, tq);
+      toast(ch ? 'Le bouton touché vient de disparaître : touchez de nouveau le plan pour y dessiner.' : 'Le plan vient de glisser pour montrer la fiche : touchez-le de nouveau.', 3500); return;
+    }
     var o = S.outil;
     /* pose par cotes (m101) : le toucher choisit la ligne de référence, puis l'endroit ; rien d'autre */
     if (S.cotes){ tapCotes(x, y); return; }
@@ -6908,9 +7121,9 @@ function editeur(racine, opts){
       if (z2 && z2.type === 'bulle' && el(z2.objId)){ choisirPose(z2.objId); return; }
       /* second toucher d'un double toucher, ou toucher répété aussitôt, là où le doigt vient de poser un objet que l'accroche a déplacé (bout
          d'un tuyau, point d'un tracé), une zone suspecte, ou de choisir un objet : il choisit cet objet, sans en poser un second ; la garde
-         repart de ce toucher (triple toucher) */
+         repart de ce toucher (triple toucher) ; dp.suite : elle repart d'un toucher ignoré (relancerPose) */
       var dp = S.dernierePose;
-      if (dp && tq - dp.t < 700 && Math.hypot(x - dp.x, y - dp.y) < 24 && dp.vue === cleVue() && el(dp.id)){ choisirPose(dp.id); return; }
+      if (dp && tq - dp.t < 700 && Math.hypot(x - dp.x, y - dp.y) < (dp.suite && tq - dp.t < 600 ? 48 : 24) && dp.vue === cleVue() && el(dp.id)){ choisirPose(dp.id); return; }
       poserObjet(o.t, x, y, o.modele); return;
     }
     if (o.k === 'tx'){ poserTexte(x, y); return; }
@@ -7470,14 +7683,35 @@ function editeur(racine, opts){
     P.forEach(function(q){ cx += q.x; cy += q.y; });
     return P.length && Math.cos(a) * (s.x - cx / P.length) + Math.sin(a) * (s.y - cy / P.length) < 0 ? a + Math.PI : a;
   }
+  /* source e dans un bâti du fond affiché, trop loin de la façade pour un essai à 1 m (m225) : place de l'infiltration devant le côté de ce
+     bâti le plus proche d'elle, ou null. Du pied de la perpendiculaire sur ce côté : 1 m sur sa normale extérieure, puis à ±30° et ±60°
+     d'elle ; aucune place libre : le côté suivant, du plus proche au plus éloigné (une façade mitoyenne est ainsi passée). Les places qui
+     restent dans la parcelle de la source (limites fermées du fond affiché qui l'entourent) passent d'abord. Autour de la source, un nombre
+     pair de polygones de bâti (cour dessinée comme un bâti dans un autre) n'est pas un bâti */
+  function devantFacade(e, bat, libre){
+    function dedans(q){ return function(l){ return dansPolygone(q, l.P) === true; }; }
+    var B = bat.filter(function(l){ return l.nat === 'bati'; }).filter(dedans(e)), cotes = [], places = [];
+    if (B.length % 2 === 0) return null;
+    B.forEach(function(l){ l.P.forEach(function(a, k){
+      var n = normaleExt(l, k), p = projSeg(e, a, l.P[(k + 1) % l.P.length]);
+      if (n) cotes.push({d: p.d, rg: cotes.length, x: p.x, y: p.y, a: Math.atan2(n.y, n.x)});
+    }); });
+    cotes.sort(function(c, f){ return c.d - f.d || c.rg - f.rg; }).forEach(function(c){ [0, 30, -30, 60, -60].forEach(function(d){
+      var a = c.a + d * Math.PI / 180; places.push({x: c.x + Math.cos(a), y: c.y + Math.sin(a)});
+    }); });
+    var lims = refsCotes(['limite']).filter(function(l){ return l.ferme && l.aire !== 0; }).filter(dedans(e));
+    function premiere(ici){ var r = null; places.some(function(q){ if (lims.every(dedans(q)) === ici && libre(q)) r = q; return r; }); return r; }
+    return premiere(true) || premiere(false);
+  }
   /* le bouton : une infiltration au sol à 1 m de la source e, et un tronçon sans réseau (p.res '') attaché aux deux. Essais dans le sens du
      rejet, puis à ±30°, ±60°, ±90° de lui ; sans façade à 3 m ou moins (bâti du fond affiché, trait de complément), le sens est le bas de
      la vue. Un essai est écarté :
      - dans un bâti : polygone fermé du fond affiché, ou trait de complément fermé, sauf celui qui entoure la source (une limite, par exemple) ;
      - à 0,25 m ou moins d'un côté de bâti ou d'un trait de complément : sur le mur ou tout contre lui (le bord compte comme dehors) ;
      - à 0,6 m ou moins d'un objet.
-     Si tous le sont : 1 m sous la source, vers le bas de la vue. L'infiltration et le tronçon prennent le statut de la source ; un seul pas
-     d'annulation ; l'infiltration est choisie à la fin */
+     Si tous le sont : devant une façade du bâti où est la source (devantFacade, m225) ; sinon 1 m sous la source, vers le bas de la vue.
+     L'infiltration et le tronçon prennent le statut de la source ; un seul pas d'annulation ; l'infiltration est choisie à la fin. Devant
+     une façade, la vue peut glisser loin de la source : le pas garde la vue d'avant (avecVues), qu'« Annuler » rend */
   function rejetAuSol(e){
     if (!rejetSolPossible(e)) return;
     var refs = refsCotes(['bati', 'complement']);
@@ -7490,7 +7724,8 @@ function editeur(racine, opts){
     var rot = S.doc.rot || 0, bas = Math.atan2(-Math.cos(rot), Math.sin(rot)), ar = areteProche(e, 3), a0 = ar ? sensRejet(e, ar, refs, bat) : bas;
     var essais = [0, 30, -30, 60, -60, 90, -90].map(function(d){ return a0 + d * Math.PI / 180; }).concat([bas])
       .map(function(a){ return {x: e.x + Math.cos(a), y: e.y + Math.sin(a)}; });
-    var q = essais.filter(libre)[0] || essais[essais.length - 1], st = (e.p && e.p.st) || 'existant';
+    var q = essais.filter(libre)[0], dv = q ? null : devantFacade(e, bat, libre), st = (e.p && e.p.st) || 'existant';
+    q = q || dv || essais[essais.length - 1];
     instantane();
     var o = {id: uid(), k: 'pt', t: 'infiltration', x: q.x, y: q.y, p: defautsPt('infiltration'), lab: null};
     o.p.st = st;
@@ -7500,7 +7735,8 @@ function editeur(racine, opts){
     if (!T.infiltration.sansEtiquette) o.lab = placerEtiquette(S.doc, S.an, o, E(), idx()) || null;
     if (texteEtiquette(l, S.an)) l.lab = placerEtiquette(S.doc, S.an, l, E(), idx());
     S.sel = {id: o.id, sommet: null}; S.panneau = 'fiche';
-    changement(); rendreVisible(o.id);
+    var v0 = vueDe(); changement(); rendreVisible(o.id, !!dv);
+    if (dv && !memeVue(v0, vueDe())) S.undo.push(avecVues(S.undo.pop(), v0, vueDe()));
   }
   /* --- pose par cotes (m101 ; convention 11.1 de la conception du lot « Outils de dessin ») ---
      S.cotes = {etape, pour: {t}, cands, k, w0, ref, c, essai, refus, t0} ; null hors du mode.
@@ -8003,7 +8239,8 @@ function editeur(racine, opts){
      à côté d'elle) : habitude « toucher à nouveau pour terminer » après une fin automatique, ou second toucher d'un double toucher qui a posé
      ou choisi un objet ; ignoré une fois, au même endroit seulement, et avec lui, une seule fois, le toucher qui le suit aussitôt (triple
      toucher : avant la fin de la fenêtre de la garde, 600 ms après une pose ou un choix, 1 s après une fin, comptée depuis le relâcher du
-     toucher ignoré, à moins de 48 px ; le suivant agit). Rend l'explication, ou '' */
+     toucher ignoré, à moins de 48 px ; le suivant agit). Après un toucher du plan ignoré (garde « suite » de tapPlan, m226), celui-ci est le
+     dernier de la chaîne. Rend l'explication, ou '' */
   function secondToucher(ev, fiche){
     var t = Date.now(), r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, ar = S.avaleRepete;
     if (ar && t - ar.t < ar.w && Math.hypot(x - ar.x, y - ar.y) < 48){ S.avaleRepete = null; return ar.m; }
@@ -8017,8 +8254,11 @@ function editeur(racine, opts){
       : fa.cotes ? (fiche ? 'Le panneau « Cotes » vient de s\'ouvrir sous le doigt : touchez-le de nouveau pour vous en servir.' : bouton ? 'Ce bouton vient de se placer sous le doigt (panneau « Cotes » ouvert) : touchez-le de nouveau pour vous en servir.' : 'Cette barre vient de se placer sous le doigt (panneau « Cotes » ouvert).')
       : fiche ? 'La fiche vient de s\'ouvrir sous le doigt : touchez-la de nouveau pour la modifier.' : bouton ? 'Ce bouton vient de se placer sous le doigt (fiche ouverte) : touchez-le de nouveau pour vous en servir.' : 'Cette barre vient de se placer sous le doigt (fiche ouverte) : fermez la fiche pour toucher le plan dessous.';
     /* t : relâcher du toucher ignoré, noté par les écouteurs qui avalent son relâcher (à défaut, son appui) */
-    S.finAuto = null; S.gardeFiche = null; S.avaleRepete = {t: t, x: x, y: y, m: m, w: fin ? 1000 : 600}; return m;
+    S.finAuto = null; S.gardeFiche = null; S.avaleRepete = fa.suite ? null : {t: t, x: x, y: y, m: m, w: fin ? 1000 : 600}; return m;
   }
+  /* clic avalé : il arme pourtant la garde du plan (S.clicHors, en capture) ; elle vaut pour le seul toucher qui reste à ignorer dans la
+     chaîne, ou pour aucun (m226) ; la garde d'une pose en repart, comme sur le plan */
+  function suiteHors(){ if (S.clicHors){ if (S.avaleRepete) S.clicHors.suite = true; else S.clicHors = null; } relancerPose(S.appui.x, S.appui.y, S.appui.t); }
   var msgAvale = '';
   /* le relâcher et le clic du toucher ignoré sont avalés, quel que soit le compte d'appuis du clic (nul quand l'appui a été annulé) ;
      l'attente est levée par l'appui suivant (un toucher voulu agit) et par toute touche du clavier (le clavier n'est jamais filtré) */
@@ -8036,7 +8276,7 @@ function editeur(racine, opts){
         if (Date.now() >= barreAvale) return;
         ev.stopPropagation(); ev.preventDefault();
         if (type === 'pointerup' && S.avaleRepete) S.avaleRepete.t = Date.now();
-        if (type === 'click'){ barreAvale = 0; toast(barreMsg, 3500); }
+        if (type === 'click'){ barreAvale = 0; suiteHors(); toast(barreMsg, 3500); }
       }, true);
     });
   });
@@ -8048,7 +8288,7 @@ function editeur(racine, opts){
       if (t >= panAvale) return;
       ev.stopPropagation(); ev.preventDefault();
       if (type === 'pointerup' && S.avaleRepete) S.avaleRepete.t = t;
-      if (type === 'click'){ panAvale = 0; toast(msgAvale, 3500); }
+      if (type === 'click'){ panAvale = 0; suiteHors(); toast(msgAvale, 3500); }
     }, true);
   });
   function terminerTrace(auto){
@@ -8106,8 +8346,10 @@ function editeur(racine, opts){
   function selectionner(id){ S.sel = id ? {id: id, sommet: null} : null; if (id) S.panneau = 'fiche'; majPanneau(); if (id) rendreVisible(id); redessiner(); }
   /* l'élément choisi ne doit pas rester caché sous la fiche : la vue glisse juste assez, jusqu'à 70 px en deçà du bord du panneau. Panneau
      ouvert (m213) : bord de la partie libre de m185 (zoneVue) qui touche le panneau ; sans elle, bord gauche du panneau, ou son haut quand
-     il prend presque toute la largeur. Ailleurs (bords du canevas), rien ne glisse */
-  function rendreVisible(id){
+     il prend presque toute la largeur. Ailleurs (bords du canevas), rien ne glisse, sauf avec bords (m225 : infiltration posée devant une
+     façade, loin de sa source) : jusqu'à 70 px en deçà des bords de la partie dégagée (zoneDegagee), ou en son milieu si elle est étroite ;
+     rien de dégagé : comme sans bords */
+  function rendreVisible(id, bords){
     var e = el(id); if (!e || pan.hidden) return;
     var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}, p = S.vue.ecran(a.x, a.y), r = pan.getBoundingClientRect(), r0 = R.getBoundingClientRect(), dx = 0, dy = 0, zo = zoneVue();
     if (zo){
@@ -8116,6 +8358,11 @@ function editeur(racine, opts){
     }
     else if (r.width < r0.width * .9){ var lim = r.left - r0.left - 70; if (p.x > lim) dx = p.x - lim; }
     else { var limy = r.top - r0.top - 70; if (p.y > limy) dy = p.y - limy; }
+    var zd = bords && zoneDegagee();
+    if (zd && zd.w > 0 && zd.h > 0){
+      var mx = Math.min(70, zd.w / 2), my = Math.min(70, zd.h / 2), x = p.x - dx, y = p.y - dy;
+      dx += Math.min(0, x - zd.x - mx) || Math.max(0, x - zd.x - zd.w + mx); dy += Math.min(0, y - zd.y - my) || Math.max(0, y - zd.y - zd.h + my);
+    }
     if (!dx && !dy) return;
     var c0 = S.vue.monde(S.vue.w / 2, S.vue.h / 2), c1 = S.vue.monde(S.vue.w / 2 + dx, S.vue.h / 2 + dy);
     S.vue.cx += c1.x - c0.x; S.vue.cy += c1.y - c0.y; enregistrerVue();
@@ -8771,6 +9018,18 @@ function editeur(racine, opts){
   /* nToast : numéro du dernier message (m195 : finReunir n'efface que le message d'entrée du mode « Réunir », s'il est le dernier) */
   var tToast = null, nToast = 0;
   function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); nToast++; tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
+  /* dialogue qui s'ouvre (demander, « Nouvelle destination »). Au doigt, le clic que le navigateur produit à la fin du toucher qui l'a ouvert tombe
+     dessus : sans appui sur lui, il est avalé (400 ms). m234 : de même le second toucher d'un double toucher (moins de 600 ms après l'ouverture, à moins
+     de 48 px du toucher qui l'a ouvert), qui y répondait sans que la question soit lue (« Supprimer du dossier » : anomalie et photos perdues). Le
+     clavier n'est jamais filtré (Entrée ou Espace sur un bouton) */
+  function gardeOuverture(d){
+    var t0 = Date.now(), appui = false, ap = S.appui && t0 - S.appui.t < 700 ? S.appui : null;
+    d.addEventListener('pointerdown', function(){ appui = true; }, true);
+    d.addEventListener('click', function(ev){
+      var q = surPlan(ev), dt = Date.now() - t0;
+      if (ev.detail && (!appui && dt < 400 || ap && dt < 600 && Math.hypot(q.x - ap.x, q.y - ap.y) < 48)){ ev.stopPropagation(); ev.preventDefault(); }
+    }, true);
+  }
   /* dialogue de l'éditeur. m144 : o.cls, classe de plus ; o.sansAnnuler, sans bouton « Annuler » (le focus va sur o.autre) ; o.annulerFn,
      appelée quand il se ferme sans réponse (Échap, fond, fermerNiveau par d.vcFermer) ; m207 : o.liste, lignes sous le texte ; rend le dialogue */
   function demander(titre, val, fn, o){
@@ -8790,11 +9049,7 @@ function editeur(racine, opts){
       if (r === '1') fn(inp ? inp.value : true); else if (r === '2' && o.autreFn) o.autreFn(); else if (r === '0' && o.annulerFn) o.annulerFn();
     }
     d.vcFermer = function(){ fermer('0'); };
-    /* au doigt, le clic que le navigateur produit à la fin du toucher qui a ouvert ce dialogue tombe dessus : sans appui sur le dialogue, il est avalé (400 ms) ;
-       le clavier n'est jamais filtré (Entrée ou Espace sur un bouton) */
-    var t0 = Date.now(), appui = false;
-    d.addEventListener('pointerdown', function(){ appui = true; }, true);
-    d.addEventListener('click', function(ev){ if (ev.detail && !appui && Date.now() - t0 < 400){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+    gardeOuverture(d);
     d.addEventListener('click', function(ev){ var b = ev.target.closest('[data-r]'); if (b) fermer(b.dataset.r); else if (ev.target === d) fermer('0'); });
     /* Entrée valide depuis le champ seulement : sur un bouton, c'est le bouton choisi qui agit (jamais « Valider » à la place d'« Annuler ») */
     d.addEventListener('keydown', function(ev){ if (ev.key === 'Escape'){ ev.stopPropagation(); fermer('0'); } else if (ev.key === 'Enter' && inp && ev.target === inp && inp.tagName !== 'TEXTAREA'){ ev.preventDefault(); fermer('1'); } });
@@ -8867,10 +9122,7 @@ function editeur(racine, opts){
       d.remove();
       choisirOutil({k: 'pt', t: 'exutoire', pal: pal || 'equ', modele: destDe({p: m}), mid: m.id});
     }
-    /* au doigt, le clic de fin du toucher qui a ouvert la fiche est avalé (400 ms sans appui sur elle), comme dans demander */
-    var t0 = Date.now(), appui = false;
-    d.addEventListener('pointerdown', function(){ appui = true; }, true);
-    d.addEventListener('click', function(ev){ if (ev.detail && !appui && Date.now() - t0 < 400){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+    gardeOuverture(d);
     d.addEventListener('click', function(ev){
       var b = ev.target.closest('button');
       if (b && b.dataset.a === 'ndest'){ if (v[b.dataset.k] !== b.dataset.v){ v[b.dataset.k] = b.dataset.v; puces(b.dataset.k); } return; }
@@ -8886,6 +9138,8 @@ function editeur(racine, opts){
     var b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.p){ S.panneau === b.dataset.p ? fermerPanneau() : ouvrirPanneau(b.dataset.p); return; }
     var a = b.dataset.a;
+    /* m222 : pendant un geste du plan (doigt ou bouton appuyé), « Annuler » et « Rétablir » d'un autre pointeur ne font rien */
+    if ((a === 'annuler' || a === 'refaire') && S.geste) return;
     if (a === 'annuler') annuler(); else if (a === 'refaire') refaire();
     else if (a === 'retour'){ if (S.brouillon && S.brouillon.pts.length >= 2) terminerTrace('discret'); else S.brouillon = null; enregistrer(); if (opts.retour) opts.retour(); }
   });
@@ -8909,15 +9163,19 @@ function editeur(racine, opts){
       else if (ev.key === 'Tab' && ppEl) tabApercu(ev);
       return;
     }
-    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); ev.shiftKey ? refaire() : annuler(); }
+    /* m222 : pendant un geste du plan (doigt ou bouton appuyé), annuler, rétablir, supprimer ou terminer le tracé changeraient ce que le
+       geste tient : rien, sans message, comme dans l'aperçu (m170) ; le geste finit comme sans la touche */
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); if (!S.geste) ev.shiftKey ? refaire() : annuler(); }
     else if (ev.key === 'Escape'){ if (!opts.echapHote) fermerNiveau(); }
-    else if (ev.key === 'Enter' && S.brouillon && (ev.target === R || ev.target === cv || ev.target === document.body || ev.target === document.documentElement)) terminerTrace();
+    else if (ev.key === 'Enter' && S.brouillon && !S.geste && (ev.target === R || ev.target === cv || ev.target === document.body || ev.target === document.documentElement)) terminerTrace();
     /* l'objet choisi n'est supprimé au clavier que le focus sur le plan : pas quand il est tombé sur la page (fiche reconstruite pendant une
        saisie), où « Retour arrière » corrigerait une faute de frappe */
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && S.sel && (ev.target === R || ev.target === cv)){ ev.preventDefault(); supprimerSel(); }
   });
   function supprimerSel(){
-    if (!S.sel) return; var e = el(S.sel.id); if (!e) return;
+    /* pendant un geste du plan (m222) : rien, que la demande vienne du clavier ou du bouton « Supprimer » de la fiche (souris, autre
+       doigt) ; le geste tient peut-être l'objet choisi */
+    if (!S.sel || S.geste) return; var e = el(S.sel.id); if (!e) return;
     /* bout de coupe (m190, S43) : refusé avant le test du nombre de sommets (une partie de deux sommets partirait entière) */
     if (e.k === 'ln' && S.sel.sommet != null && boutDeCoupe(S.doc, e, S.sel.sommet)){ toast(MSG_PC, 4000); return; }
     if (e.k === 'ln' && S.sel.sommet != null && e.v.length > 2){ retirerSommet(e); return; }
@@ -9031,8 +9289,9 @@ function editeur(racine, opts){
       if (ty.rappel) h += '<p class="vc-muet">' + esc(ty.rappel) + '</p>';
       /* autre appareil (m133) : nom, abréviation, réseau et ligne du constat, en tête de la fiche */
       if (ty.nomLibre) h += autreHtml(e, ty);
-      /* source EP qu'aucun tracé ne tient (m118 ; D10) : « Rejet au sol » pose d'un toucher une infiltration à 1 m et le tronçon qui l'y relie */
-      if (rejetSolPossible(e)) h += champ('Rejet', '<div class="vc-chips"><button type="button" class="vc-chip" data-a="rejetSol">Rejet au sol</button></div>', 'infiltration au sol à 1 m, reliée par un tronçon');
+      /* source EP qu'aucun tracé ne tient (m118 ; D10) : « Rejet au sol » pose d'un toucher une infiltration à 1 m (de la source ou, m225, de
+         la façade) et le tronçon qui l'y relie */
+      if (rejetSolPossible(e)) h += champ('Rejet', '<div class="vc-chips"><button type="button" class="vc-chip" data-a="rejetSol">Rejet au sol</button></div>', 'infiltration au sol à 1 m, hors du bâti, reliée par un tronçon');
       if (fam && fam.types.length > 1 && e.t !== 'jonction') h += champ('Type', '<select class="vc-in" data-a="type" aria-label="Type">' + fam.types.filter(function(t){ return t !== 'jonction'; }).map(function(t){ return '<option value="' + t + '"' + (t === e.t ? ' selected' : '') + '>' + esc(T[t].lib) + '</option>'; }).join('') + '</select>');
       /* autre destination (m127 ; D3, D10) : ses cinq champs, aux valeurs que lisent les règles (destDe), un pas d'annulation chacun ; le nom
          et l'abréviation s'enregistrent en quittant le champ (destTxt), les puces aussitôt (dest) */
@@ -9404,9 +9663,21 @@ function editeur(racine, opts){
   /* dernier appui (garde de la fiche) et dernier clic sur la fiche, la palette, la barre d'aide ou le menu de poignée (m109 : un double clic
      sur l'un de ses boutons), qui peuvent disparaître ou se déplacer (garde du plan), en coordonnées du plan */
   function surPlan(ev){ var r = cv.getBoundingClientRect(); return {t: Date.now(), x: ev.clientX - r.left, y: ev.clientY - r.top}; }
-  R.addEventListener('pointerdown', function(ev){ S.appui = surPlan(ev); }, true);
+  R.addEventListener('pointerdown', function(ev){
+    var a = S.appui = surPlan(ev), ch = S.clicHors, gf = S.gardeFiche;
+    /* un toucher ailleurs met fin à la suite des touchers ignorés (m226) : le toucher qui revient au même endroit agit */
+    if (ch && ch.suite && Math.hypot(a.x - ch.x, a.y - ch.y) >= 48) S.clicHors = null;
+    if (gf && gf.suite && Math.hypot(a.x - gf.tx, a.y - gf.ty) >= 48) S.gardeFiche = null;
+  }, true);
   R.addEventListener('pointerup', function(){ S.relache = Date.now(); }, true);
-  R.addEventListener('click', function(ev){ if (ev.detail && (pan.contains(ev.target) || pal.contains(ev.target) || aide.contains(ev.target) || menuEl.contains(ev.target))) S.clicHors = surPlan(ev); }, true);
+  /* m234 : de même un bouton d'un dialogue, qui se ferme : ce qu'il cachait (le plan, un bouton de la fiche ou de Contrôles) vient sous le doigt */
+  R.addEventListener('click', function(ev){
+    var mod = ev.target.closest('.vc-modal'); if (mod) garderAnom(ev, null, true);
+    if (ev.detail && (mod || pan.contains(ev.target) || pal.contains(ev.target) || aide.contains(ev.target) || menuEl.contains(ev.target))) S.clicHors = surPlan(ev);
+  }, true);
+  /* texte de la page choisi en entier (Ctrl+A) : un glissé au stylet ou à la souris lancerait le glisser-déposer du navigateur, qui prend la main
+     sans relâcher, et le geste resterait ouvert (m234) ; les champs de saisie gardent le leur */
+  R.addEventListener('dragstart', function(ev){ if (!(ev.target.closest && ev.target.closest('input,textarea'))) ev.preventDefault(); });
   ['pointerup', 'pointercancel'].forEach(function(t){ R.addEventListener(t, function(){ if (!panBas) return; panBas = false; if (panMajAttente) setTimeout(majPanneauDifferee, 0); }, true); });
   pcorps.addEventListener('focusout', function(){ if (panMajAttente) setTimeout(majPanneauDifferee, 0); });
   /* état montré par une puce au début du toucher (avant l'enregistrement d'une saisie voisine, qui peut le changer) */
@@ -9464,9 +9735,21 @@ function editeur(racine, opts){
     var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}; S.vue.cx = a.x; S.vue.cy = a.y; if (S.vue.s < 25) S.vue.s = 40; recentrerVue(zoneVue());
     selectionner(id);
   }
+  /* bouton touché qui fait venir autre chose sous le doigt, dans la fiche ou Contrôles (m227, m234) ; cle : anomalie dont les puces agissent
+     encore ; reste : la liste des anomalies n'a pas changé (message) */
+  function garderAnom(ev, cle, reste){ if (ev.detail) S.gardeAnom = {t: Date.now(), x: ev.clientX, y: ev.clientY, cle: cle || null, reste: !!reste}; }
   pcorps.addEventListener('click', function(ev){
     var b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' && b.type !== 'checkbox' || b.tagName === 'TEXTAREA' || b.tagName === 'SELECT') return;
     var a = b.dataset.a, e = S.sel && el(S.sel.id);
+    /* m227 (D6) : une puce de Contrôles ou de la fiche (dec, decNc) vient de changer la liste des anomalies : la carte touchée a changé de
+       place. Le second toucher d'un double toucher (moins de 600 ms, à moins de 48 px) n'agit que sur une puce de la même anomalie ; tout
+       autre bouton venu sous le doigt (puce d'une autre anomalie, « Ouvrir dans le dossier »…) est ignoré une fois. m234 : de même après
+       « Supprimer » (sans dialogue), « Retirer du plan », « Ajouter une anomalie », la liste rapide, son « Ajouter », son « Fermer » et ses
+       anomalies du dossier, et après un dialogue fermé ; la case d'un calque n'est pas cochée ni décochée. Le clavier n'est jamais filtré */
+    var ga = S.gardeAnom; S.gardeAnom = null;
+    if (ga && ev.detail && Date.now() - ga.t < 600 && Math.hypot(ev.clientX - ga.x, ev.clientY - ga.y) < 48 && !((a === 'dec' || a === 'decNc') && b.dataset.cle === ga.cle)){
+      toast('Ce bouton vient de se placer sous le doigt' + (ga.reste ? '' : ' (la liste des anomalies a changé)') + ' : touchez-le de nouveau pour vous en servir.', 3500); ev.preventDefault(); return;
+    }
     if (a === 'cotes' || a === 'cotesPoser' || a === 'cotesDeplacer' || a === 'cotesFermer'){ actionCotes(a, b); return; }
     /* fiche d'un objet ponctuel (m102) : « Déplacer par cotes » ou « Mesurer depuis une façade » */
     if (a === 'cotesObjet' && e){ entrerCotes(e.id, b.dataset.v === 'mesurer'); return; }
@@ -9582,35 +9865,46 @@ function editeur(racine, opts){
     if (a === 'dec' || a === 'decNc'){
       var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cur = S.liste.filter(function(x){ return x.cle === cle; })[0];
       /* anomalie du dossier : la nature se règle sur l'enregistrement ; un retrait qui emporte des photos se confirme */
-      /* m208 (D10) : natChoix marque une nature choisie à partir de 13.4 (une réserve d'un rejet compte alors au constat) */
-      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1'; if (cur.natArb || !!cur.nc !== nv0){ majDossier({maj: [{id: cur.appId, champs: {nc: nv0, natChoix: true}}]}); barriere(); apresDossier(); } return; }
+      /* m208 (D10) : natChoix marque une nature choisie à partir de 13.4 (une réserve d'un rejet compte alors au constat) ; m220 (Q25 a) :
+         natFixe, une nature choisie, même égale à celle du barème ou du dessin (puce déjà allumée) : ni le dessin ni « Reprendre » ne la
+         changent ensuite. Puce touchée de nouveau : rien ne change. Seulement sur un enregistrement relié (produit par le dessin, ou orphelin
+         qui garde son lien), comme set-nat : une anomalie saisie à la main au dossier, comme avant (D1, D4) */
+      if (a === 'decNc' && INTEG && cur && cur.appId){ var nv0 = b.dataset.v === '1', lie = !cur.dossier || !!cur.orpheline; if (cur.natArb || !!cur.nc !== nv0 || (lie && cur.natFixe !== true)){ majDossier({maj: [{id: cur.appId, champs: lie ? {nc: nv0, natChoix: true, natFixe: true} : {nc: nv0, natChoix: true}}]}); barriere(cur.appId); apresDossier(); } return; }
       var rec0 = a === 'dec' && INTEG && cur && cur.appId && b.dataset.v !== 'retenue' ? recDe(cur.appId) : null;
       if (rec0 && (cur.photos || !recIntact(rec0))){
         var v0 = b.dataset.v, id0 = cur.appId;
-        demander('Retirer l\'anomalie ' + numLib(cur) + ' du dossier ?', '', function(){ instantane(); if (m) m.st = v0; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = v0; changement({forcer: [id0]}); },
-          {confirmer: true, danger: true, ok: 'Retirer', texte: (cur.photos ? (cur.photos > 1 ? 'Ses ' + cur.photos + ' photos, dans le dossier, seront supprimées avec elle. ' : 'Sa photo, dans le dossier, sera supprimée avec elle. ') : 'Elle a été complétée dans le dossier. ')
-            + 'Sa saisie est gardée dans le croquis : la retenir de nouveau la rend telle quelle, tant que le croquis existe.'});
+        demander('Retirer l\'anomalie ' + numLib(cur) + ' du dossier ?', '', function(){ instantane(avecCopie(etatCourant(), cle)); if (m) m.st = v0; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = v0; changement({forcer: [id0]}); },
+          {confirmer: true, danger: true, ok: 'Retirer', texte: (cur.photos ? (cur.photos > 1 ? 'Ses ' + cur.photos + ' photos, dans le dossier, seront supprimées avec elle. ' : 'Sa photo, dans le dossier, sera supprimée avec elle. ') : cur.gardeP ? '' : 'Elle a été complétée dans le dossier. ')
+            /* m221 (D6) : figée (gardeP), elle est recréée comme une anomalie ordinaire, qui suit le dessin hors de ce que la copie a de retouché */
+            + (cur.gardeP ? 'Sa saisie est gardée dans le croquis, tant qu\'il existe : retenue de nouveau, elle suivra le dessin, sauf ce qui a été changé à la main dans le dossier.'
+              : 'Sa saisie est gardée dans le croquis : la retenir de nouveau la rend telle quelle, tant que le croquis existe.')});
         return;
       }
+      /* m227 (Q42 a) : la nature d'une anomalie « À arbitrer » choisie ici la retient aussi, du même pas d'annulation, même par la puce déjà
+         allumée (croquis de m220 à m226, ou remise « À arbitrer » ensuite) ; sauf une anomalie douteuse à l'état des lieux (fosse peut-être
+         traversée) : c'est son existence qui est en question, seule la nature est notée ; une anomalie « Écartée » le reste aussi */
+      var rg = (S.an.ref ? S.an.ref.anomalies : []).concat(S.an.anomalies).filter(function(x){ return x.cle === cle; })[0], retient = a === 'decNc' && !!cur && cur.st === 'arbitrer' && !(rg && rg.douteuse);
       /* décision (l'enregistrée, sinon celle par défaut) ou nature déjà choisies : rien ne change, pas de pas d'annulation ; m203 : une
-         anomalie retirée dont la copie est à arbitrer (natArb) n'a aucune puce allumée : la puce touchée choisit sa nature */
-      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !cur.natArb && !!cur.nc === (b.dataset.v === '1'))) return;
-      instantane();
+         anomalie retirée dont la copie est à arbitrer (natArb) n'a aucune puce allumée : la puce touchée choisit sa nature ; m220 (Q25 a) :
+         une nature en vigueur mais pas encore fixée (natFixe) est choisie par la puce touchée, qui la fixe (un pas d'annulation) ; m221 (D6) :
+         une anomalie figée (gardeP) est retenue par défaut, même quand sa règle est « à arbitrer » */
+      if (a === 'dec' ? ((m ? m.st : (S.doc.decisions[cle] || {}).st) || (!m && cur && cur.arbitrer && !cur.gardeP ? 'arbitrer' : 'retenue')) === b.dataset.v : !!(cur && !retient && !cur.natArb && !!cur.nc === (b.dataset.v === '1') && cur.natFixe === true)) return;
+      instantane(avecCopie(etatCourant(), cle));
       if (a === 'dec'){ if (m) m.st = b.dataset.v; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = b.dataset.v; }
-      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; noterRetouche(cibleN, 'nc', cle); if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
-      changement(); return;
+      else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; cibleN.natFixe = true; noterRetouche(cibleN, 'nc', cle); if (retient) cibleN.st = 'retenue'; if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
+      changement(); if (a === 'dec' || retient) garderAnom(ev, cle); return;
     }
     if (a === 'anomSuppr'){
       var cleS = b.dataset.cle, curS = S.liste.filter(function(x){ return x.cle === cleS; })[0];
       /* la suppression est notée dans le dessin (decisions) : « Annuler » l'efface, « Rétablir » la refait */
       var supprManu = function(){ instantane(); S.doc.anomManu = (S.doc.anomManu || []).filter(function(x){ return x.id !== cleS; }); (S.doc.decisions[cleS] = S.doc.decisions[cleS] || {}).supprimee = true; if (INTEG && curS && curS.appId){ var rS = recDe(curS.appId); if (rS) copieRetrait(S.doc, cleS, rS); majDossier({retirer: [curS.appId]}); } changement(); if (curS) libererRaccord(curS.objId); };
       if (INTEG && curS && curS.appId) demander('Supprimer l\'anomalie ' + numLib(curS) + ' ?', '', supprManu, {confirmer: true, danger: true, ok: 'Supprimer', texte: 'Elle est retirée du croquis et de la liste du dossier' + (curS.photos ? ', avec ' + (curS.photos > 1 ? 'ses ' + curS.photos + ' photos' : 'sa photo') : '') + '.'});
-      else supprManu();
+      else { supprManu(); garderAnom(ev); }
       return;
     }
     /* anomalies du dossier (mode intégré) */
     if (a === 'recPlacer'){ var idP = b.dataset.id; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = idP; majAide(); return; }
-    if (a === 'recIci' && e){ S.ajoutAnom = null; placerRec(b.dataset.id, e.id); return; }
+    if (a === 'recIci' && e){ S.ajoutAnom = null; placerRec(b.dataset.id, e.id); garderAnom(ev); return; }
     if (a === 'recDeplacer'){
       var rD = recDe(b.dataset.id); if (!rD) return;
       var oD = rD.croquis && typeof rD.croquis.objId === 'string' ? rD.croquis.objId : null;
@@ -9618,17 +9912,17 @@ function editeur(racine, opts){
       var crD = Object.assign({}, rD.croquis || {}, {objId: null}), cA = crD.cleAvant;
       delete crD.confirmee; delete crD.place; delete crD.cleAvant;
       if (typeof cA === 'string' && !crD.cle && !S.liste.some(function(x){ return x.cle === cA; }) && !(ext() || []).some(function(x){ return x !== rD && x.croquis && x.croquis.cle === cA; })){ crD.cle = cA; delete crD.regle; }
-      majDossier({maj: [{id: rD.id, champs: {croquis: crD}}]}); barriere(); apresDossier(); libererRaccord(oD); return;
+      majDossier({maj: [{id: rD.id, champs: {croquis: crD}}]}); barriere(rD.id); apresDossier(); libererRaccord(oD); garderAnom(ev); return;
     }
     if (a === 'recOuvrir' && opts.ouvrirAnomalie){ enregistrer(); opts.ouvrirAnomalie(b.dataset.id); return; }
     if (a === 'recSuppr'){
       var cs = S.liste.filter(function(x){ return x.appId === b.dataset.id; })[0]; if (!cs) return;
-      demander('Supprimer l\'anomalie ' + numLib(cs) + ' du dossier ?', '', function(){ majDossier({retirer: [cs.appId]}); barriere(); apresDossier(); libererRaccord(cs.objId); },
+      demander('Supprimer l\'anomalie ' + numLib(cs) + ' du dossier ?', '', function(){ majDossier({retirer: [cs.appId]}); barriere(cs.appId); apresDossier(); libererRaccord(cs.objId); },
         {confirmer: true, danger: true, ok: 'Supprimer', texte: 'Elle est effacée de la liste du dossier' + (cs.photos ? ' avec ' + (cs.photos > 1 ? 'ses ' + cs.photos + ' photos' : 'sa photo') : '') + '. Cette suppression ne s\'annule pas.'});
       return;
     }
-    if (a === 'anomAjout' && e){ S.ajoutAnom = e.id; majPanneau(); return; }
-    if (a === 'anomAjoutStop'){ S.ajoutAnom = null; majPanneau(); return; }
+    if (a === 'anomAjout' && e){ S.ajoutAnom = e.id; majPanneau(); garderAnom(ev, null, true); return; }
+    if (a === 'anomAjoutStop'){ S.ajoutAnom = null; majPanneau(); garderAnom(ev, null, true); return; }
     if ((a === 'anomLib' || a === 'anomLibre') && e){
       var obs, preco, nom = e.k === 'ln' ? 'Tronçon' : libObj(e);
       if (a === 'anomLib'){ var bl = (BIBLIO_MANU[famDe(e)] || [])[+b.dataset.i]; if (!bl) return; obs = nom + ' : ' + bl[0]; preco = bl[1]; }
@@ -9637,7 +9931,7 @@ function editeur(racine, opts){
       var ty = e.k === 'pt' ? T[e.t] : null, net = ty && ty.nat ? ty.nat : (/^(EU|EP)$/.test(e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) ? (e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) : 'EU');
       /* m206 (D7) : nature et statut de la liste rapide d'après doc.bareme (ligne EP ou « autres réseaux ») ; saisie libre : NC */
       (S.doc.anomManu = S.doc.anomManu || []).push(Object.assign({id: uid(), objId: e.id, reseau: net, obs: obs, preco: preco}, natureManu(S.doc, famDe(e), a === 'anomLib' ? +b.dataset.i : null, net)));
-      S.ajoutAnom = null; changement(); return;
+      S.ajoutAnom = null; changement(); garderAnom(ev); return;
     }
     if (a === 'voir'){ centrerSur(b.dataset.id); return; }
     if (a === 'mode'){ S.mode = b.dataset.v === 'avp' ? 'avp' : 'edl'; analyse(); majBarre(); majPanneau(); redessiner(); return; }
@@ -9851,7 +10145,7 @@ function editeur(racine, opts){
     if (a === 'recTxt'){
       var champ = b.dataset.k === 'preco' ? 'preconisation' : 'observation', ch = {};
       if (champ === 'observation' && !String(v).trim()){ toast('L\'observation ne peut pas être vide'); majPanneauBientot(); return; }
-      ch[champ] = String(v); majDossier({maj: [{id: b.dataset.id, champs: ch}]}); barriere(); apresDossier(true); return;
+      ch[champ] = String(v); majDossier({maj: [{id: b.dataset.id, champs: ch}]}); barriere(b.dataset.id); apresDossier(true); return;
     }
     if (a === 'decTxt'){
       instantane(); var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cibleT = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {});
@@ -11040,7 +11334,7 @@ function editeur(racine, opts){
     S.baremeApp = o.bareme && typeof o.bareme === 'object' && !Array.isArray(o.bareme) ? o.bareme : null;
     S.placer = null; S.cotes = null; finReunir(); S.couper = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
-    S.ptr = {}; S.geste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
+    S.ptr = {}; S.geste = null; S.redimGeste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
     /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés ;
        vue du dossier oubliée (m183) */
     S.cible = o.cible ? {refCad: String(o.cible.refCad == null ? '' : o.cible.refCad)} : null; S.reperage = null; S.repere = null; S.ouEst = null; S.chercheInit = null; S.vueDossier = null; clearTimeout(tRepere);
@@ -11050,6 +11344,10 @@ function editeur(racine, opts){
     ptrAvales = {}; fermerAccroches();
     clearTimeout(tToast); R.querySelector('.vc-toast').classList.remove('on');
     doc.el = doc.el || []; doc.decisions = doc.decisions || {}; doc.ordre = doc.ordre || []; doc.anomManu = doc.anomManu || []; doc.gest = doc.gest || {EU: 'D', EP: 'D', UN: 'D'};
+    /* éléments sans propriétés (m221) : le p de leur création, en mémoire (la forme complétée part avec la prochaine écriture du plan) ;
+       leurs id (S.completes) : la synchronisation qui suit garde et signale, sans les retirer, les anomalies du dossier que le dessin
+       complété ne produit plus (relecture de m221) */
+    S.completes = completerP(doc);
     /* croquis d'avant la v1.6.1 : une zone suspecte ne tient aucun tuyau (raccord à sa place si elle en reliait plusieurs) */
     libererZones(doc);
     /* positions propres d'éléments absents ou conteneurs invalides (m169) */
@@ -11349,7 +11647,7 @@ function placeLachee(mq, X, Y, Ech){
 }
 VC.cadrePlan = cadrePlan; VC.placeLachee = placeLachee;
 function pdfPlan(doc, fond, o){
-  o = o || {};
+  completerP(doc); o = o || {};
   /* o.cible : objet qui reçoit les ordres à la place de jsPDF (releveur de l'aperçu du plan, releveurPdf) ; pdfPlan rend alors ce que rend son
      output('blob') : le releveur lui-même. o.marque : fonction appelée avant les ordres d'un élément (symbole, étiquette, texte libre, bulle,
      nord, échelle, mention) avec sa description, puis avec null ; une fois avec {k: 'segs', liste}. m172 (A7) : une fois, sans null après,
@@ -11635,7 +11933,7 @@ function pdfPlan(doc, fond, o){
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
   /* bulles du plan (positions propres de l'avant-projet, m169) ; nBul (m186) : les bulles dont le cercle touche le cadre du dessin, pour
-     la ligne « Préconisation, voir la page 2 » de la légende de l'avant-projet. m198 : placesB, la place de chaque bulle (placeB), avant
+     la ligne de bulle de la légende (dans les deux modes depuis m233). m198 : placesB, la place de chaque bulle (placeB), avant
      la boucle ; autresB, les carrés des bulles qui ne sont pas dans le cas de m198 ; bullesP, ceux des bulles de ce cas déjà posées */
   var listeB = mode === 'avp' ? anomaliesDoc(doc, an.ref, ext, oL) : liste, posB = placerBulles(doc, an, listeB, Ech, idx, mode, cachesJ), nBul = 0, bullesP = [], autresB = [];
   function carreBulle(x, y){ var r = TAILLE_BULLE; return [x - r - .3, y - r - .3, x + r + .3, y + r + .3]; }
@@ -11747,7 +12045,7 @@ function pdfPlan(doc, fond, o){
   });
   y += 1; pdf.line(X + 3, y, X + W - 3, y); y += 5;
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(20, 20, 20); pdf.text('Légende', X + 3, y); y += 4;
-  var leg = legende(doc, an, mode, ext, oL, nBul), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
+  var leg = legende(doc, an, mode, idx, nBul, cachesJ), hRow = clamp((F.y + F.h - 24 - y) / Math.max(1, leg.length), 3.6, 5.6);
   leg.forEach(function(it){
     var cy = y + hRow / 2 - .4;
     if (it.k === 'ln'){ var c = (RES[it.res] || RES.INC).rgb; pdf.setDrawColor(c[0], c[1], c[2]); pdf.setLineWidth(it.col ? .7 : .45); pdf.setLineDashPattern(it.st === 'projet' ? [3, 1.8] : it.st === 'presume' || it.res === 'INC' ? [1.6, 1.2] : [], 0); pdf.line(X + 3, cy, X + 11, cy); pdf.setLineDashPattern([], 0); }
@@ -11790,12 +12088,16 @@ function pdfPlan(doc, fond, o){
   return pdf.output('blob');
 }
 /* Légende du plan : les sortes d'éléments que le plan dessine (actif : l'état des lieux sans le « Projet » ; l'avant-projet sans les
-   « À supprimer », m186). Ligne de bulle : sur l'avant-projet, s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan) ;
-   sur l'état des lieux, s'il a une anomalie numérotée liée à un objet */
-function legende(doc, an, mode, ext, oL, nBul){
+   « À supprimer », m186). Ligne de bulle : s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan ; m233 : à l'état des
+   lieux aussi, où l'anomalie d'un ouvrage « Projet » ou d'un raccord caché n'a pas de bulle). « Plusieurs réseaux atteints » (m231) : un
+   tuyau ou un ouvrage (regard, boîte sans réseau, fosse, raccord…) dessiné en brun ; idx : indexDoc(doc) ; caches : raccords que le plan
+   ne montre pas (raccordsCaches), sans ligne */
+function legende(doc, an, mode, idx, nBul, caches){
   var vus = {}, out = [], st = {}, tabL = null;
+  /* ligne de la couleur d'un réseau, une seule fois */
+  function ligneRes(r){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } }
   doc.el.forEach(function(e){
-    if (!actif(e, mode)) return;
+    if (!actif(e, mode) || caches[e.id]) return;
     if (e.k === 'ln'){
       if (e.t === 'col'){ var k = 'col' + e.p.res; if (!vus[k]){ vus[k] = 1; out.push({k: 'ln', res: e.p.res, col: true, lib: 'Collecteur ' + libRes(e.p.res), o: 0}); } return; }
       if (e.t === 'lim') { if (!vus.lim){ vus.lim = 1; out.push({k: 'ln', res: 'LIM', lib: 'Complément du fond', o: 9}); } return; }
@@ -11807,14 +12109,14 @@ function legende(doc, an, mode, ext, oL, nBul){
       if (e.p.st === 'presume') st.presume = 1;
       /* drain (m121) : sa sorte, s'il est dessiné ; il garde aussi la ligne de son réseau */
       var dr = drainDe(e); if (dr && e.v.length >= 2) st[dr] = 1;
-      /* m165 : un tuyau dont une pièce est dessinée en rouge (resMorceau) sans être EU dans l'analyse a aussi la ligne de chaque couleur
-         que dessinent ses pièces (m166, relecture d'ensemble de la v1.7.3, CL2 : la pièce verte d'un tuyau rouge donne la ligne EP), dans
-         un ordre fixe, quel que soit le sens du tracé ; un autre tuyau, la seule ligne de resLigne */
-      var rr = [r], pm = r !== 'PRJ' && an && an.pieces ? piecesLegende(e, an, tabL || (tabL = piecesParTrace(an))) : [], cm = pm.map(function(p){ return resMorceau(p, an); });
-      if (pm.some(function(p, i){ return cm[i] === 'EU' && an.resPiece[p.id].res !== 'EU'; })) ['EU', 'EP', 'UN', 'INC', 'MIX'].forEach(function(k){ if (cm.indexOf(k) >= 0) rr.push(k); });
-      rr.forEach(function(r){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } });
+      /* la ligne de resLigne, puis (m165, m166, relecture d'ensemble de la v1.7.3, CL2) celle de chaque autre couleur que dessinent ses
+         pièces (resMorceau : la pièce verte d'un tuyau rouge, la pièce brune d'un tuyau vert), dans un ordre fixe, quel que soit le sens du
+         tracé ; depuis m233, même si aucune pièce n'est dessinée d'une autre couleur que celle de l'analyse (bout gris au-delà d'un raccord) */
+      var cm = r !== 'PRJ' && an && an.pieces ? piecesLegende(e, an, tabL || (tabL = piecesParTrace(an)), idx).map(function(p){ return resMorceau(p, an); }) : [];
+      ligneRes(r); ['EU', 'EP', 'UN', 'INC', 'MIX'].forEach(function(k){ if (cm.indexOf(k) >= 0) ligneRes(k); });
       return;
     }
+    if (e.k === 'pt' && couleurPt(e, an) === RES.MIX.rgb) st.brun = 1;
     /* destination (m126, décision D8) : une ligne par nom et abréviation, « Étang (Ét) », comme « Rejet en milieu naturel (MN) » ; son
        échantillon porte l'abréviation (it.p) ; ni le jugement des EP ni la case du constat n'y paraissent */
     if (e.k === 'pt' && estDest(e.t)){
@@ -11831,11 +12133,12 @@ function legende(doc, an, mode, ext, oL, nBul){
     }
     if (e.k === 'pt' && e.t !== 'jonction' && T[e.t] && !vus[e.t]){ vus[e.t] = 1; out.push({k: 'pt', t: e.t, rgb: couleurPt(Object.assign({}, e, {p: Object.assign({}, e.p, {st: 'existant'})}), an), lib: T[e.t].lib + (T[e.t].ab && T[e.t].ab !== T[e.t].lib ? ' (' + T[e.t].ab + ')' : ''), o: 3}); }
   });
+  if (st.brun) ligneRes('MIX'); /* m231 : après les lignes des tuyaux ; un tuyau brun garde la sienne à sa place */
   if (st.presume) out.push({k: 'ln', res: 'INC', st: 'presume', lib: 'Tracé présumé (tirets)', o: 2});
   if (st.collecte) out.push({k: 'drain', drain: 'collecte', lib: 'Drain', o: 2});
   if (st.infiltration) out.push({k: 'drain', drain: 'infiltration', lib: 'Drain d\'infiltration', o: 2});
   if (an.pieces.some(function(p){ return an.sensPiece[p.id]; })) out.push({k: 'fleche', lib: 'Sens d\'écoulement', o: 4});
-  if (mode === 'avp' ? nBul > 0 : anomaliesDoc(doc, an, ext, oL).some(function(a){ return a.num && a.objId; })) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
+  if (nBul > 0) out.push({k: 'bulle', lib: mode === 'avp' ? 'Préconisation, voir la page 2' : 'Anomalie, voir la page 2', o: 5});
   out.sort(function(a, b){ return a.o - b.o; });
   return out;
 }
@@ -12822,7 +13125,7 @@ function versCp1252(s){
 }
 function dxfTxtSortie(s){ return String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').replace(/Ø/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p').replace(/ | /g, ' '); }
 function ecrireDxf(doc, an, liste){
-  an = an || analyser(doc, 'edl'); liste = liste || anomaliesDoc(doc, an);
+  completerP(doc); an = an || analyser(doc, 'edl'); liste = liste || anomaliesDoc(doc, an);
   var Ech = echelleDoc(doc), m = Ech / 1000, u = doc.u || 1, O = doc.origine || {x: 0, y: 0}, idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
   var L = [];
   function g(c, v){ var cs = String(c); L.push(cs.length < 3 ? ('   ' + cs).slice(-3) : cs, String(v)); }

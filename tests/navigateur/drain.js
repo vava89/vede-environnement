@@ -48,6 +48,14 @@
 //   du WC ni les dents du drain ; aucun vert le long du tuyau) ; la tête de sa fiche a un trait rouge, rgb(224,0,0), et dit « Réseau EU
 //   déduit · … ». Aucune erreur dans la console.
 //   Échoue sur 37d48ba (tuyau vert, « Réseau EP déduit »), sauf l'absence d'erreur dans la console.
+// c3 (m224, réponse Q30 a du 21 déc. 2026 : « Oui, vert comme les autres tuyaux de descente ») : une descente reliée par un tuyau sans
+//   réseau au 1er sommet d'un drain d'infiltration dont le trop-plein mène à une boîte EU. À l'écran, le trait du tuyau est vert (#00a050 :
+//   au moins un trait d'au moins 1 m ; ni rouge ni brun le long du tuyau) ; la tête de sa fiche a un trait vert, rgb(0,160,80), et dit
+//   « Réseau EP déduit · … » ; « Ajouter une anomalie », puis « Tronçon : racines » : l'anomalie part en EP, en réserve (réserve d'origine sur
+//   un ouvrage EP), au croquis et au dossier ; le même tuyau tracé à la main : « Tronçon ajouté : réseau EP déduit · 8 m ». Aucune erreur
+//   dans la console.
+//   Échoue sur fa845db (tuyau brun, « Plusieurs réseaux atteints » ; anomalie en EU, non conforme ; « plusieurs réseaux atteints » au message
+//   de fin), sauf l'absence d'erreur dans la console.
 'use strict';
 const C = require('./commun.js');
 const R = C.rapport('drain');
@@ -324,10 +332,10 @@ async function outils(){
 
 /* c1 (m142, décision D8 de la conception v1.7.2) : drain d'infiltration relié au seul WC, rouge à l'écran et dans la tête de sa fiche ;
    anomalie saisie à la main sur lui : réseau EU [p] */
-const ROUGE = '#e00000', VERT = '#00a050';
+const ROUGE = '#e00000', VERT = '#00a050', BRUN = '#965a00';
 /* segments du canevas redessiné (tous les chemins, avec la couleur du trait) dont les deux bouts sont à moins de r px du segment [a, b] du
-   croquis ; seulement ceux du rouge EU et du vert EP (le fond de plan et le reste ont d'autres couleurs) ; lmin (c2) : seulement ceux
-   d'au moins lmin px (0 par défaut) */
+   croquis ; seulement ceux du rouge EU, du vert EP et du brun « plusieurs réseaux » (c3) (le fond de plan et le reste ont d'autres
+   couleurs) ; lmin (c2) : seulement ceux d'au moins lmin px (0 par défaut) */
 async function traitsLe(p, a, b, r, lmin){
   await p.evaluate(() => {
     const P = CanvasRenderingContext2D.prototype; window.__espD = [];
@@ -344,7 +352,7 @@ async function traitsLe(p, a, b, r, lmin){
     const E = window.__espD || [], V = window.__vcEd.etat.vue, A = V.ecran(a[0], a[1]), B = V.ecran(b[0], b[1]); window.__espD = null;
     const ux = B.x - A.x, uy = B.y - A.y, L2 = ux * ux + uy * uy;
     const d = q => { const t = Math.max(0, Math.min(1, ((q[0] - A.x) * ux + (q[1] - A.y) * uy) / L2)); return Math.hypot(q[0] - A.x - t * ux, q[1] - A.y - t * uy); };
-    return E.filter(s => d(s.a) <= r && d(s.b) <= r && Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) >= lmin && /^#(e00000|00a050)$/.test(s.coul)).map(s => s.coul);
+    return E.filter(s => d(s.a) <= r && d(s.b) <= r && Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) >= lmin && /^#(e00000|00a050|965a00)$/.test(s.coul)).map(s => s.coul);
   }, [a, b, r, lmin || 0]);
 }
 async function couleur(){
@@ -367,8 +375,9 @@ async function couleur(){
     }, PAN);
     R.ok(f.trait === 'rgb(224,0,0)' && /^Dispersion dans le sol · /.test(f.etat) && f.nRes === 0,
       'c1 tête de la fiche du drain : trait rouge rgb(224,0,0), « Dispersion dans le sol · … » (texte inchangé), puces Réseau toujours masquées (obtenu ' + JSON.stringify(f) + ')');
-    /* « Ajouter une anomalie », puis la première suggestion des tronçons : son réseau suit la couleur du drain [p] */
-    const b1 = await p.$(PAN + ' button[data-a="anomAjout"]'); if (b1){ await b1.click(); await C.pause(p, 250); }
+    /* « Ajouter une anomalie », puis (650 ms après : plus tôt, un second toucher au même endroit est ignoré, m234) la première suggestion des tronçons :
+       son réseau suit la couleur du drain [p] */
+    const b1 = await p.$(PAN + ' button[data-a="anomAjout"]'); if (b1){ await b1.click(); await C.pause(p, 650); }
     const b2 = await p.$(PAN + ' button[data-a="anomLib"][data-i="0"]'); if (b2){ await b2.click(); await C.pause(p, 500); }
     const m = await p.evaluate(() => (window.__vcEd.doc().anomManu || []).map(a => ({objId: a.objId, reseau: a.reseau, obs: a.obs})));
     const dos = await C.dossierAnomalies(p), dm = dos.find(a => /présumé cassé ou déboîté/.test(a.obs || ''));
@@ -403,9 +412,50 @@ async function tuyau(){
     R.ok(!A.erreurs.length, 'c2 aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
   } finally { await A.fermer(); }
 }
+/* c3 (m224, réponse Q30 a du 21 déc. 2026 : « Oui, vert comme les autres tuyaux de descente ») : tuyau sans réseau d'une descente vers un
+   drain d'infiltration dont le trop-plein mène à une boîte EU : vert à l'écran et dans la tête de sa fiche ; réseau EP pour une anomalie
+   saisie à la main sur lui et au message de fin de tracé */
+async function tuyauAuDela(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p);
+    const el = avecL => { const s = C.P('s', 'descente', 0, 8), j = C.J('J', 0, 0), k = C.J('K', 5, 0), b = C.P('B', 'boite', 5, -6, {res: 'EU'}), I = C.index([s, j, k, b]);
+      return {el: [s, j, k, b].concat(avecL ? [C.L('L', 'tr', ['s', 'J'], I)] : [], [C.L('T', 'tr', ['J', 'K', [10, 0]], I, {drain: 'infiltration'}), C.L('Q', 'tr', ['K', 'B'], I)])}; };
+    await C.injecter(p, el(true)); await C.regler(p, 5, 3, 40);
+    const eaux = await p.evaluate(() => { const a = window.__vcEd.etat.an; return a ? JSON.stringify([a.resPiece['L:0'], a.eauxPieces]) : 'absent'; });
+    /* le long du tuyau (à moins de 0,25 m), avant de le choisir : ses seuls traits d'au moins 1 m */
+    const t = await traitsLe(p, [0, 8], [0, 0], .25 * 40, 40), n = c => t.filter(x => x === c).length;
+    R.ok(n(VERT) >= 1 && !n(BRUN) && !n(ROUGE),
+      'c3 écran : le tuyau sans réseau de la descente vers le drain d\'infiltration dont le trop-plein mène aux EU est vert (' + VERT + '), sans trait brun ni rouge le long '
+      + 'du tuyau (jusqu\'à m223 : brun ; obtenu ' + n(VERT) + ' vert(s), ' + n(BRUN) + ' brun(s), ' + n(ROUGE) + ' rouge(s) ; resPiece et an.eauxPieces ' + eaux + ')');
+    await fiche(p, 'L');
+    const f = await p.evaluate(PAN => {
+      const c = document.querySelector(PAN), s = c && c.querySelector('.vc-ftete svg path'), e = c && c.querySelector('.vc-ftete .vc-etat');
+      return {trait: s ? s.getAttribute('stroke') : '', etat: e ? e.textContent : ''};
+    }, PAN);
+    R.ok(f.trait === 'rgb(0,160,80)' && /^Réseau EP déduit · /.test(f.etat),
+      'c3 tête de la fiche du tuyau : trait vert rgb(0,160,80), « Réseau EP déduit · … » (jusqu\'à m223 : brun, « Plusieurs réseaux atteints ») (obtenu ' + JSON.stringify(f) + ')');
+    /* « Ajouter une anomalie », puis « Tronçon : racines » : réseau du trait, et la nature réglée pour ce réseau (réserve d'origine en EP) */
+    const b1 = await p.$(PAN + ' button[data-a="anomAjout"]'); if (b1){ await b1.click(); await C.pause(p, 250); }
+    const b2 = await p.evaluateHandle(PAN => [...document.querySelectorAll(PAN + ' button[data-a="anomLib"]')].find(b => /racines/.test(b.textContent)) || null, PAN), e2 = b2.asElement();
+    if (e2){ await e2.click(); await C.pause(p, 500); }
+    const m = await p.evaluate(() => (window.__vcEd.doc().anomManu || []).map(a => ({objId: a.objId, reseau: a.reseau, nc: a.nc, obs: a.obs})));
+    const dos = await C.dossierAnomalies(p), dm = dos.find(a => /racines/.test(a.obs || ''));
+    R.ok(!!b1 && !!e2 && m.length === 1 && m[0].objId === 'L' && m[0].reseau === 'EP' && m[0].nc === false && m[0].obs === 'Tronçon : racines' && !!dm && dm.reseau === 'EP' && dm.nc === false,
+      'c3 anomalie saisie à la main sur ce tuyau (« Tronçon : racines ») : réseau EP, comme son trait, en réserve (réserve d\'origine sur un ouvrage EP), au croquis et au '
+      + 'dossier (jusqu\'à m223 : EU, non conforme ; obtenu ' + JSON.stringify(m) + ' ; dossier ' + JSON.stringify(dm || null) + (b1 && e2 ? '' : ' ; bouton absent') + ')');
+    /* le même tuyau tracé à la main, de la descente au 1er sommet du drain */
+    await C.injecter(p, el(false)); await C.regler(p, 5, 3, 40);
+    await C.outil(p, {k: 'ln', id: 'tr', pal: 'tr'}); await effacerToast(p); await C.toucher(p, 0, 8); await C.toucher(p, 0, 0);
+    const msg = await toastVu(p); await C.pause(p, 1100);
+    R.ok(msg === 'Tronçon ajouté : réseau EP déduit · 8 m', 'c3 message de fin de tracé de ce tuyau : « Tronçon ajouté : réseau EP déduit · 8 m » (jusqu\'à m223 : « plusieurs '
+      + 'réseaux atteints » ; obtenu « ' + msg + ' »)');
+    R.ok(!A.erreurs.length, 'c3 aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
 
 (async () => {
-  for (const f of [puces, methodes, outils, couleur, tuyau]){
+  for (const f of [puces, methodes, outils, couleur, tuyau, tuyauAuDela]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception ' + (e && e.message || e)); }
   }
   R.fin();
