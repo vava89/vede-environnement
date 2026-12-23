@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.7)
+VÉDÉ Terrain, version installable hors connexion (v1.7.8)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -1111,3 +1111,16 @@ MISE À JOUR DE L'APPLICATION
   absent, ignore ce que le croquis laissait à arbitrer : elle y déclare
   encore conforme la ligne et propose « Conformes ». N'y signez pas le
   constat d'un dossier dont une anomalie du croquis reste à arbitrer.
+- Un constat signé sur une tablette à jour peut paraître changé depuis
+  la signature (installations ou anomalies) sur une tablette restée en
+  v1.7.7, ou plus ancienne, quand une anomalie nomme un WC, un
+  lave-linge, une cuisine, une salle de bain ou une ligne ajoutée à la
+  main : il est intact. N'y touchez pas « Modifier », qui efface les
+  signatures : mettez d'abord la tablette à jour.
+- Sur une tablette restée en v1.7.7, ou plus ancienne, ne touchez pas
+  « Reprendre le barème des Réglages » dans un dossier où l'opérateur a
+  choisi la nature d'une anomalie du croquis : elle la change quand
+  même, et la tablette à jour tient ensuite cette nature pour son choix.
+- N'y ouvrez pas non plus un croquis dont le fichier était abîmé et que
+  la tablette à jour a complété : elle retirerait du dossier l'anomalie
+  que celle-ci a gardée.
