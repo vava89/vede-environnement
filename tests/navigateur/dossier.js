@@ -353,7 +353,9 @@
 //     fermées ; remplies (texte, choix, fichier, tracé), ouvertes et rien de perdu, Échap et Retour les ferment ; T6 nombre, observation et
 //     nom tapés : liste des points à vérifier à jour en une seconde, écran non redessiné, focus, curseur et place du champ gardés ; T7
 //     (témoin) constat signé : écran, dossier et PDF inchangés par ces gestes. T1 et T2 : aussi croquis désactivé et absent. Ces cinq
-//     fonctions seules, sur c1f3e96 (avant m249) : 56/127 ; après : 127/127.
+//     fonctions seules, sur c1f3e96 (avant m249) : 56/127 ; après : 127/127. Complément, T8 : le 1 posé par « Oui », « Non » ou une méthode
+//     sur une ligne sans nombre cède au nombre du croquis (reprise et suivi) ; tapé, ou changé par + ou −, il reste. Sur fc3f280 : 10/15 ;
+//     après : 15/15.
 // usage : node tests/navigateur/dossier.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -408,6 +410,136 @@ async function lavabo(){
     R.ok(r.rows.indexOf('Évier ×1') >= 0 && !r.rows.some(x => /^Salle de bain|\(Autres\)$/.test(x)), '3 lavabo seul repris du croquis : ' + r.rows.join(' ; '));
     R.ok(!A.erreurs.length, '3 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
   } finally { await A.fermer(); }
+}
+
+/* ===== m247 : le téléphone du propriétaire tel que saisi, le second numéro quand le premier est vide, « Je, soussigné » sans « autre »
+   (section m247 de .claude/conception-mineurs.md, T4 à T7 ; la fiche aux textes longs, T1 à T3, et sa date, T6 : fiche-facade.js) =====
+   TEL247 : [saisi, affiché et imprimé, ce qu'affichait et imprimait la v1.7.8 (gardé par un constat déjà signé), liens de l'en-tête du dossier,
+   imprimé au constat quand le numéro n'y tiendrait pas en entier derrière son annotation] ; le dernier : collé d'un carnet d'adresses, entre deux
+   signes invisibles */
+const MOB = '06 39 98 00 01', MOB2 = '06 39 98 00 02', FIXE = '01 99 00 00 01', ETR = '+32 2 555 01 01', ETR10 = '32 25 55 01 01', FILS = MOB + ' (fils)', LMOB = 'tel:0639980001';
+const TEL247 = [[ETR, ETR, ETR10, 'tel:+3225550101'], ['32 2 555 01 01', '32 2 555 01 01', ETR10, 'tel:3225550101'], [FILS, FILS, MOB, LMOB], ['Mme : 0639980001', 'Mme : 0639980001', MOB, LMOB],
+  ['Gardien (le matin, à la loge), sinon ' + MOB, 'Gardien (le matin, à la loge), sinon ' + MOB, MOB, LMOB, MOB],
+  ['Gardien (le matin, à la loge) : + 32 2 555 01 01', 'Gardien (le matin, à la loge) : + 32 2 555 01 01', ETR10, '', '+ 32 2 555 01 01'],
+  ['+33 6 39 98 00 01', '+33 6 39 98 00 01', '+33 6 39 98 00 01', 'tel:+33639980001'], ['0033 6 39 98 00 01', '0033 6 39 98 00 01', '0033 6 39 98 00 01', 'tel:0033639980001'],
+  [FIXE + ' poste 12', FIXE + ' poste 12', FIXE + ' poste 12', 'tel:0199000001'], [MOB + ' / ' + FIXE, MOB + ' / ' + FIXE, MOB + ' / ' + FIXE, LMOB + ' tel:0199000001'], ['voir gardien', 'voir gardien', 'voir gardien', ''],
+  ...['639980001', '0639980001', '06.39.98.00.01', '06-39-98-00-01', '06/39/98/00/01', '(06) 39 98 00 01', '  06 39 98 00 01 ', '\u202a0639980001\u202c'].map(s => [s, MOB, MOB, LMOB])];
+/* état e du dossier n° 1, en mémoire (v : champs du dossier, contact : corrections de la fiche contact, constat : le constat, garder : tel qu'il
+   est), et page du dossier, rendue */
+const outils247 = p => p.evaluate(() => { const T = window.__VT, v0 = T.S.visites[0], base = '#/e/' + v0.etudeId + '/v/' + v0.id;
+  window.__m247 = {poser: e => { const v = T.S.visites[0]; if (e.garder) return v;
+      Object.assign(v, {statut: 'visitee', dateVisite: '2026-11-18', nom: 'Nom Fictif', adresse: '12 rue Fictive', commune: '99000 Ville-Exemple', domicile: '12 rue Fictive', domVille: '99000 Ville-Exemple', tel: '', mail: ''}, e.v);
+      v.contact = e.contact ? Object.assign({}, e.contact) : null; delete v.contactBase; delete v.manuel; if (e.constat) v.constat = JSON.parse(JSON.stringify(e.constat)); return v; },
+    aller: async s => { if (location.hash !== base + s){ const q = new Promise(r => addEventListener('hashchange', r, {once: true})); location.hash = base + s; await q; } await T.render(); }}; });
+/* ce qui montre le téléphone, le signataire et la qualité, pour chaque état : écrans (en-tête du dossier et ses liens, constat, aperçu de la fiche),
+   constat PDF (délesté, formulaire complet), fiche PDF, exports (« Téléphone | Tél. 2 | Qualité » du CSV et du classeur) */
+async function vuCtc(p, etats, constatSeul){
+  const out = await p.evaluate(async ([etats, seul]) => { const M = window.__m247, out = etats.map(() => ({})), txt = x => x ? x.textContent.trim() : '';
+    const ecran = async (s, lire) => { for (let i = 0; i < etats.length; i++){ M.poser(etats[i]); await M.aller(s); lire(out[i]); } };
+    await ecran('/constat', o => { const dl = document.querySelector('.ct-sum'), val = l => { const t = [...dl.querySelectorAll('dt')].find(x => x.textContent === l); return t ? txt(t.nextElementSibling) : ''; }, s = document.querySelector('[data-cf="soussigne"]');
+      o.constat = val('Téléphone').replace(/^non renseigné$/, ''); o.rencontre = val('Personne rencontrée'); o.soussigne = s.value || s.placeholder;
+      o.change = [...document.querySelectorAll('.inline-warn, p.muted.small')].map(txt).filter(t => /depuis la signature/.test(t)).join(' | '); });
+    if (seul) return out;
+    await ecran('', o => { const b = document.querySelector('.contact-l'), d = [...b.children].find(x => !x.className); o.tete = txt(d); o.liens = d ? [...d.querySelectorAll('a')].map(a => a.getAttribute('href')).join(' ') : ''; });
+    await ecran('/fiche', o => { o.apercu = document.querySelectorAll('.fiche .f-fields tr')[3].cells[0].textContent.replace(/^Téléphone : /, ''); });
+    etats.forEach((e, i) => { const T = window.__VT, X = window.XLSX, v = M.poser(e), cols = L => ['Téléphone', 'Tél. 2', 'Qualité'].map(k => String(L[1][L[0].indexOf(k)] || '')).join(' | ');
+      out[i].csv = cols(T.etudeCsv(T.S.etude, [v], []).replace(/^\ufeff/, '').split('\r\n').map(l => l.split(';')));
+      out[i].xlsx = cols(X.utils.sheet_to_json(X.read(T.recapXlsx(T.S.etude, [v], []), {type: 'array'}).Sheets.Visites, {header: 1, defval: ''})); });
+    return out; }, [etats, !!constatSeul]);
+  const apres = (L, re) => { const i = L.findIndex(x => x[0] === 't' && re.test(x[4])), n = L[i + 1]; return i >= 0 && n && n[0] === 't' && n[3] === L[i][3] ? n[4] : ''; };
+  const poser = e => p.evaluate(e => { window.__m247.poser(e); }, e);
+  for (const f of ['deleste', 'complet']){ await C.formeConstat(p, f);
+    for (let i = 0; i < etats.length; i++){ await poser(etats[i]); const L = await C.relevePdf(p); out[i][f] = apres(L, /^Tél\. :$/); out[i]['nom ' + f] = apres(L, /^Je, soussigné\s*$/); } }
+  for (let i = 0; !constatSeul && i < etats.length; i++){ await poser(etats[i]); const L = await C.relevePdf(p, {fiche: {photos: false}}), x = L.find(x => x[0] === 't' && /^Téléphone :/.test(x[4])); out[i].fiche = x ? x[4].replace(/^Téléphone : /, '') : null; }
+  return out;
+}
+const ecarts247 = (lu, att) => Object.keys(att).filter(k => lu[k] !== att[k]).map(k => k + ' ' + JSON.stringify(lu[k]) + ' au lieu de ' + JSON.stringify(att[k])).join(' ; ');
+const memeTel = (t, o) => Object.assign({constat: t, deleste: t, complet: t, apercu: t, fiche: t}, o);
+async function telephones(){
+  const A = await C.ouvrir({fuseau: 'Europe/Paris'}), p = A.p;
+  const voir = async (nom, etats) => { const L = await vuCtc(p, etats.map(e => e[1])); L.forEach((lu, i) => { const x = ecarts247(lu, etats[i][2]); R.ok(!x, 'm247 ' + nom + ' ' + etats[i][0] + (x ? ' : ' + x : '')); }); };
+  try {
+    await C.etudeEtDossier(p); await outils247(p);
+    const nu = await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; v.constat = T.constatEval(v, []).c; Object.assign(v.constat.rows.find(r => r.id === 'wc'), {nb: '1', raccord: 'EU_D', methodes: ['visuel']}); await T.flushSaves(); return JSON.parse(JSON.stringify(v.constat)); });
+
+    /* T5 (D) : numéros étrangers, annotés, préfixés, et les écritures d'un numéro français */
+    await voir('T5', TEL247.map(([s, t, , l, c]) => ['« ' + s + ' » : « ' + t + ' »' + (c ? ' ; au constat PDF « ' + c + ' »' : ''), {v: {tel: s}},
+      memeTel(t, Object.assign({tete: s.indexOf(' / ') > 0 ? MOB + ', ' + FIXE : t, liens: l, csv: t + ' |  | ', xlsx: t + ' |  | '}, c ? {deleste: c, complet: c} : {}))]));
+
+    /* T6 (F) : « Je, soussigné » d'une autre personne ; sa ligne au constat et la colonne « Qualité » ne changent pas */
+    const autre = (rNom, rQualite) => ({contact: {rencontre: 'autre', rNom, rQualite}}), GEN = 'nom du propriétaire ou de son représentant', sig = (n, r, q) => ({soussigne: n || GEN, 'nom deleste': n, 'nom complet': n, rencontre: r, csv: ' |  | ' + q, xlsx: ' |  | ' + q});
+    await voir('T6', [['qualité « Autre » : le nom seul', autre('Nom Second', 'Autre'), sig('Nom Second', 'Nom Second, Autre', 'Autre')], ['qualité « autre » : le nom seul', autre('Nom Second', 'autre'), sig('Nom Second', 'Nom Second, autre', 'autre')],
+      ['qualité « Locataire »', autre('Nom Second', 'Locataire'), sig('Nom Second, locataire', 'Nom Second, Locataire', 'Locataire')], ['qualité « Autre locataire »', autre('Nom Second', 'Autre locataire'), sig('Nom Second, autre locataire', 'Nom Second, Autre locataire', 'Autre locataire')],
+      ['qualité vide', autre('Nom Second', ''), sig('Nom Second', 'Nom Second', '')], ['qualité « Autre », sans nom : aucun nom', autre('', 'Autre'), sig('', 'Autre', 'Autre')], ['le propriétaire', {contact: {rencontre: 'proprietaire'}}, sig('Nom Fictif', 'le propriétaire', '')]]);
+
+    /* T6 bis (D8, Q57 a) : « Autre téléphone », imprimé seulement quand le premier est vide ; l'écran du constat montre les deux, comme avant, et les
+       exports gardent leurs deux colonnes. t1 : tableau ; contact ; [imprimé, exports] */
+    const deux = (nom, t1, contact, t, exp, ecran) => [nom, {v: {tel: t1}, contact}, memeTel(t, {constat: ecran || t, csv: exp + ' | ', xlsx: exp + ' | '})];
+    await voir('T6 bis', [deux('premier vide, second rempli : le second', '', {tel2: MOB2}, MOB2, ' | ' + MOB2), deux('premier fait d\'espaces : le second', '', {tel: '   ', tel2: MOB2}, MOB2, ' | ' + MOB2), deux('premier rempli, second vide', MOB, {tel2: ''}, MOB, MOB + ' | '),
+      deux('les deux : le premier seul', MOB, {tel2: MOB2}, MOB, MOB + ' | ' + MOB2, MOB + ', ' + MOB2), deux('aucun', '', {}, '', ' | '), deux('premier du tableau effacé à la main : le second', MOB, {tel: '', tel2: MOB2}, MOB2, ' | ' + MOB2),
+      deux('premier effacé à la main, pas de second : aucun', MOB, {tel: ''}, '', ' | '), deux('second annoté', '', {tel2: MOB2 + ' (fille)'}, MOB2 + ' (fille)', ' | ' + MOB2 + ' (fille)'), deux('second étranger', '', {tel2: ETR}, ETR, ' | ' + ETR),
+      deux('second de neuf chiffres', '', {tel2: '639980002'}, MOB2, ' | ' + MOB2)]);
+
+    /* T4 (C) : corrections tapées dans la fiche contact, face au tableau et à ses mises à jour */
+    const maj = async tel => { await p.evaluate(async tel => { const T = window.__VT, X = window.XLSX, wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['N° dossier', 'Adresse de la visite', 'Commune', 'Propriétaire', 'Téléphone', 'Mail'], ['1', '12 rue Fictive', '99000 Ville-Exemple', 'Nom Fictif', tel, 'nom.fictif@exemple.org']]), 'Feuil1');
+      T.startImport('tableau-fictif.xlsx', X.write(wb, {bookType: 'xlsx', type: 'array'}), 'update'); await T.applyUpdate(); }, tel); await p.waitForSelector('#vlist .vrow'); await C.pause(p, 300); };
+    const page = () => p.evaluate(() => window.__m247.aller('/contact')), taper = async (k, t) => { await p.fill('[data-ctf="' + k + '"]', t); await p.evaluate(() => window.__VT.flushSaves()); };
+    const lu = async () => { await page(); return p.evaluate(() => { const v = window.__VT.S.visites[0], w = document.querySelector('[data-ctwrap="tel"]'), g = s => { const x = w.querySelector(s); return x ? x.textContent.trim() : ''; }, a = w.querySelector('.ct-go');
+      return {tableau: v.tel, garde: v.contact && v.contact.tel !== undefined ? v.contact.tel : null, champ: w.querySelector('input').value, rappel: g('.ct-imp'), lien: a ? a.getAttribute('href') + ' ' + a.textContent.trim() : ''}; }); };
+    const dit = (nom, l, att) => { const x = ecarts247(l, att); R.ok(!x, 'm247 T4 ' + nom + (x ? ' : ' + x : '')); };
+    await p.evaluate(() => { window.__m247.poser({}); return window.__VT.flushSaves(); }); await maj(MOB); await page(); await taper('tel', FILS);
+    dit('« ' + FILS + ' » tapé en correction de « ' + MOB + ' » : gardé, avec le rappel du tableau et le lien « Appeler »', await lu(), {tableau: MOB, garde: FILS, champ: FILS, rappel: 'Tableau : ' + MOB + ' Reprendre', lien: LMOB + ' Appeler'});
+    const [v4] = await vuCtc(p, [{garder: true}]); dit('la correction annotée est affichée, imprimée et exportée', v4, memeTel(FILS, {tete: FILS + ', nom.fictif@exemple.org', liens: LMOB + ' mailto:nom.fictif@exemple.org', csv: FILS + ' |  | ', xlsx: FILS + ' |  | '}));
+    await maj('06.39.98.00.01'); dit('tableau remis à jour, même numéro écrit « 06.39.98.00.01 » : gardée, sans annoncer de changement', await lu(), {tableau: '06.39.98.00.01', garde: FILS, rappel: 'Tableau : 06.39.98.00.01 Reprendre'});
+    await maj('06 39 98 00 09'); dit('tableau changé : gardée, changement annoncé', await lu(), {garde: FILS, champ: FILS, rappel: 'Le tableau a changé depuis votre correction : 06 39 98 00 09 Reprendre Garder ma correction'});
+    await maj('0639980001 (Fils)'); dit('tableau annoté de même, à la casse près : gardée, sans rappel', await lu(), {garde: FILS, rappel: ''});
+    await maj('0639980001 (fils)'); dit('tableau annoté de même : la correction disparaît', await lu(), {tableau: '0639980001 (fils)', garde: null, champ: '0639980001 (fils)'});
+    await page(); await taper('tel', MOB); dit('« ' + MOB + ' » tapé en correction d\'un tableau annoté : gardé', await lu(), {garde: MOB, rappel: 'Tableau : 0639980001 (fils) Reprendre'});
+    await maj(MOB); await page(); await taper('tel', '06.39.98.00.01'); dit('« 06.39.98.00.01 » contre « ' + MOB + ' » : toujours égaux', await lu(), {garde: null, champ: MOB, rappel: ''});
+    await taper('tel', ''); await taper('tel2', MOB2); dit('premier effacé à la main', await lu(), {tableau: MOB, garde: '', champ: '', rappel: 'Effacé sur le terrain. Tableau : ' + MOB + ' Reprendre'});
+    const [v6] = await vuCtc(p, [{garder: true}]); R.ok(!ecarts247(v6, memeTel(MOB2, {})), 'm247 T6 bis premier effacé dans la page Contact, second tapé : le second au constat et sur la fiche ' + ecarts247(v6, memeTel(MOB2, {})));
+    await maj(''); await page(); await taper('tel', 'voir gardien'); dit('« voir gardien » tapé, case vide au tableau : gardé', await lu(), {tableau: '', garde: 'voir gardien', champ: 'voir gardien'});
+
+    /* T7 (D7) : constats signés avant m247 (marques et texte figé de chaque version), puis par cette version. [cas, tableau, contact, avant, maintenant] */
+    const AUT = {rencontre: 'autre', rNom: 'Nom Second', rQualite: 'Autre', rMail: 'nom.second@exemple.org'}, SOU = 'Nom Second, autre';
+    const T7 = [['numéro étranger', ETR, {}, ETR10, ETR], ['numéro annoté du tableau', FILS, {}, MOB, FILS], ['correction annotée', MOB, {tel: FILS}, MOB, FILS], ['premier vide, second rempli', '', {tel2: MOB2}, '', MOB2], ['numéro ordinaire', '0639980001', {tel2: MOB2}, MOB, MOB]];
+    /* le constat de l'état e, signé par « Valider le constat signé » */
+    const signer247 = e => p.evaluate(async ([e, png]) => { const T = window.__VT, v = window.__m247.poser(e); await window.__m247.aller('/constat'); v.constat.sigTech = png; await T.ACTIONS['c-lock'](); await T.flushSaves(); return JSON.parse(JSON.stringify(v.constat)); }, [Object.assign({constat: nu}, e), SIG]);
+    const sans = c => { delete c.fige.telTxt; c.fige.soussigne = SOU; return c; }, marques = (mep, mots) => c => { sans(c); delete c.fige.mep; delete c.fige.mots; if (mep) c.fige.mep = mep; if (mots) c.fige.mots = mots; return c; };
+    const GENS = [['v1.3.0, sans texte figé', c => { delete c.fige; c.soussigne = SOU; return c; }], ['figé après coup (constatGeler)', c => { marques()(c); c.fige.base = Object.assign({}, c.fige.visite); return c; }], ['v1.7.1, sans marque', marques()],
+      ['v1.7.2, formulaire complet', marques(2)], ['v1.7.6, délesté', marques(3)], ['v1.7.7', marques(3, 1)], ['v1.7.8', marques(3, 3)], ['cette version', c => c]];
+    for (const [nom, tel, ct, avant, apres] of T7){
+      const e = {v: {tel}, contact: Object.assign({}, AUT, ct)}, signe = await signer247(e);
+      const L = await vuCtc(p, GENS.map(g => Object.assign({constat: g[1](JSON.parse(JSON.stringify(signe)))}, e)), true), x = [];
+      L.forEach((l, i) => { const neuf = i === GENS.length - 1, t = neuf ? apres : avant, n = neuf ? 'Nom Second' : SOU, d = ecarts247(l, {constat: t, deleste: t, complet: t, soussigne: n, 'nom deleste': n, 'nom complet': n, change: ''}); if (d) x.push(GENS[i][0] + ' : ' + d); });
+      R.ok(!!signe.signeLe && !x.length, 'm247 T7 constat signé, ' + nom + ' : « ' + avant + ' » et « ' + SOU + ' » gardés s\'il l\'a été avant m247 (sept générations), « ' + apres + ' » et « Nom Second » sinon, rien n\'est dit changé' + (x.length ? ' : ' + x.join(' | ') : ''));
+      if (nom !== 'correction annotée' && nom !== 'premier vide, second rempli') continue;
+      /* signé par cette version, puis la fiche contact change : le constat garde son numéro et le changement est annoncé, sauf celui d'un numéro qu'il n'imprime pas */
+      const suite = nom === 'correction annotée' ? [['annotation retirée', {tel: MOB}, 1], ['second numéro ajouté, non imprimé', {tel: FILS, tel2: MOB2}, 0]] : [['second numéro changé', {tel2: FIXE}, 1], ['second mis en premier', {tel: MOB2}, 0]];
+      const S = await vuCtc(p, suite.map(s => ({v: {tel}, contact: Object.assign({}, AUT, s[1]), constat: signe})), true), dit7 = 'Coordonnées du propriétaire modifiées depuis la signature : le constat signé garde celles du jour de la signature.';
+      suite.forEach((s, i) => { const d = ecarts247(S[i], {constat: apres, deleste: apres, complet: apres, change: s[2] ? dit7 : ''}); R.ok(!d, 'm247 T7 signé par cette version, ' + s[0] + ' ensuite : numéro gardé, ' + (s[2] ? 'changement annoncé' : 'rien d\'annoncé') + (d ? ' : ' + d : '')); });
+    }
+    /* chacun des textes de T5 : un constat signé en v1.7.8 ou en v1.3.0 (sans texte figé) l'affiche et l'imprime comme avant ; signé en v1.7.8, le
+       numéro annoté ensuite : rien n'est dit changé, comme avant. [au dossier, affiché et imprimé, constat] */
+    const s5 = await signer247({v: {tel: MOB}}), signeA = (tel, g) => { const c = JSON.parse(JSON.stringify(s5)); sans(c).fige.visite.tel = tel; return g ? GENS[0][1](c) : c; }, T5 = [[FILS, MOB, signeA(MOB)]];
+    TEL247.forEach(([s, , avant]) => T5.push([s, avant, signeA(s)], [s, avant, signeA(s, true)]));
+    const L5 = await vuCtc(p, T5.map(x => ({v: {tel: x[0]}, constat: x[2]})), true), x5 = L5.map((l, i) => ecarts247(l, {constat: T5[i][1], deleste: T5[i][1], complet: T5[i][1], change: ''})).filter(Boolean);
+    R.ok(!!s5.signeLe && !x5.length, 'm247 T7 chacun des ' + TEL247.length + ' textes de T5, constat signé en v1.3.0 ou en v1.7.8 : affiché et imprimé comme avant, rien n\'est dit changé' + (x5.length ? ' : ' + x5.length + ' écart(s), ' + x5[0] : ''));
+    /* signé par la personne rencontrée en v1.7.8 (« Nom Second, autre » écrit d'office), pas encore validé : la fiche contact n'a pas changé, rien n'est annoncé ;
+       autre nom ou autre qualité : annoncé */
+    const annonce = []; for (const ct of [{}, {rNom: 'Nom Troisième'}, {rQualite: 'Locataire'}]) annonce.push(await p.evaluate(async e => { window.__m247.poser(e); await window.__m247.aller('/constat');
+      const x = [...document.querySelectorAll('p.muted.small')].map(q => q.textContent).find(q => /^La fiche contact indique maintenant/.test(q)), m = /«\s*(.*?)\s*»/.exec(x || ''); return m ? m[1] : ''; }, {contact: Object.assign({}, AUT, ct), constat: Object.assign({}, nu, {soussigne: SOU, soussigneAuto: true, sigProp: SIG})}));
+    R.ok(annonce.join(' | ') === ' | Nom Troisième | Nom Second, locataire', 'm247 T7 signé par le propriétaire en v1.7.8, pas encore validé : rien d\'annoncé pour la même fiche contact, un autre nom ou une autre qualité annoncés (' + annonce.join(' | ') + ')');
+    /* signé avant m247, puis « Modifier » : les règles nouvelles ; mail au constat signé : la personne rencontrée sans « autre » (D6) */
+    const e8 = {v: {tel: ETR}, contact: AUT}, c8 = sans(await signer247(e8));
+    const [s0] = await vuCtc(p, [Object.assign({constat: c8}, e8)], true); await p.evaluate(() => window.__m247.aller('/constat')); await modifierSigne(p); const [s1] = await vuCtc(p, [{garder: true}], true);
+    const d8 = [ecarts247(s0, {deleste: ETR10, 'nom deleste': SOU}), ecarts247(s1, {constat: ETR, deleste: ETR, complet: ETR, soussigne: 'Nom Second', 'nom deleste': 'Nom Second'})].filter(Boolean).join(' puis '); R.ok(!!c8.signeLe && !d8, 'm247 T7 signé avant m247, puis « Modifier » : les règles nouvelles' + (d8 ? ' : ' + d8 : ''));
+    const m8 = await p.evaluate(async c => { const T = window.__VT, v = T.S.visites[0]; v.constat = c; await T.render(); T.mailModal(v); for (let i = 0; i < 80 && !document.querySelector('#m-dests'); i++) await new Promise(r => setTimeout(r, 50));
+      const t = s => { const x = document.querySelector(s); return x ? (x.value || x.textContent).trim() : null; }; return {dest: t('#m-dests'), objet: t('#m-objet'), message: t('#m-msg')}; }, c8);
+    R.ok(m8.dest === 'nom.second@exemple.org Nom Second : recevra les coordonnées du propriétaire' && !!m8.objet && !/autre/i.test(m8.objet + m8.message), 'm247 T6 mail au constat signé : destinataire « Nom Second », ni « autre » à l\'objet ni au message (' + JSON.stringify(m8.dest) + ' ; ' + JSON.stringify(m8.objet) + ')');
+  } catch (err){ R.ok(false, 'm247 T4 à T7 exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, 'm247 T4 à T7 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
 /* Constat d'un dossier : dessin (objets [id, type, x, y, propriétés], tracés [id, de, à]) injecté, croquis fermé, constat repris du croquis, puis
@@ -3312,6 +3444,42 @@ async function signeInchange(){
   finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* T8 (complément de m249) : le 1 posé par l'application (réponse ou méthode sur une ligne sans nombre) n'est pas une saisie : la première « Reprendre du croquis » y met le
+   nombre du croquis, qu'il suit ensuite ; un nombre tapé, changé par + ou - ou effacé après la reprise reste au technicien. Croquis fictif : deux WC et un évier vers une boîte EU */
+async function nombrePose(){
+  const t = 'm249 T8 ', A = await C.ouvrir(), p = A.p, TR = [['T1', 'w1', 'B'], ['T3', 'e', 'B']], T2 = ['T2', 'w2', 'B'];
+  /* dessin : w WC (0 à 2), un évier, une boîte EU ; puis retour au dossier et constat affiché */
+  const dessiner = async w => { const v0 = await C.vue(p), els = [['w1', 'wc', -6, 0], ['w2', 'wc', -2, 0]].slice(0, w).concat([['e', 'evier', 3, 0], ['B', 'boite', 0, -4, {res: 'EU'}]]).map(([id, ty, x, y, q]) => C.P(id, ty, v0.cx + x, v0.cy + y, q)), I = C.index(els);
+    TR.concat([T2]).forEach(([id, x, y]) => { if (I[x]) els.push(C.L(id, 'tr', [x, y], I)); });
+    await C.injecter(p, {el: els}); await p.evaluate(() => { const S = window.__vcEd.etat; S.doc.rev = (S.doc.rev || 0) + 1; window.__vcEd.enregistrer(); }); await C.pause(p, 400); await C.fermerCroquis(p); await constat(); };
+  const constat = async () => { await p.evaluate(() => { const v = window.__VT.S.visites[0]; v.statut = 'visitee'; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; }); await p.waitForSelector('[data-act="c-croq-fill"]'); await C.pause(p, 700); };
+  const redessiner = async w => { await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await p.waitForSelector('[data-act="vc-ouvrir"]'); await C.pause(p, 300); await C.ouvrirCroquis(p, {dejaCommence: true}); await dessiner(w); };
+  /* constat neuf, jamais repris, pour le même croquis */
+  const neuf = async () => { await p.evaluate(() => { const T = window.__VT; T.S.visites[0].constat = null; T.render(); }); await p.waitForSelector('[data-act="c-croq-fill"]'); await C.pause(p, 400); };
+  const lire = () => p.evaluate(() => { const v = window.__VT.S.visites[0], r = ((v.constat || {}).rows || []).find(x => x.id === 'wc') || {}, q = [...document.querySelectorAll('.issues li')].map(x => x.textContent).filter(x => /^WC : \d+ sur le croquis/.test(x));
+    return [String(r.nb || 'vide'), r.conforme || '-', (r.methodes || []).join() || '-'].join(' ') + (q.length ? ' ; ' + q.join(' | ') : ''); });
+  const tap = async s => { await p.locator(s).scrollIntoViewIfNeeded(); await p.tap(s); await C.pause(p, 450); };
+  const oui = () => tap('[data-act="c-conf"][data-row="wc"][data-v="oui"]'), non = () => tap('[data-act="c-conf"][data-row="wc"][data-v="non"]'), meth = () => tap('[data-act="c-meth"][data-row="wc"][data-m="visuel"]'), plus = () => tap('[data-act="c-nb"][data-row="wc"][data-d="1"]'),
+    taper = async x => { await p.fill('[data-cr="nb"][data-row="wc"]', x); await C.pause(p, 450); }, reprendre = async () => { await tap('[data-act="c-croq-fill"]'); await C.pause(p, 700); };
+  const voir = async (quoi, att) => { const x = await lire(); R.ok(x === att, t + quoi + ' : ' + x + (x === att ? '' : ' (attendu : ' + att + ')')); };
+  const ECART = n => ' ; WC : 2 sur le croquis de terrain, ' + n + ' au constat.';
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false}); await dessiner(2);
+    await neuf(); await oui(); await voir('« Oui » avant toute reprise', '1 oui -' + ECART(1)); await reprendre(); await voir('« Oui », puis « Reprendre du croquis » (deux WC)', '2 oui eau');
+    await neuf(); await non(); await reprendre(); await voir('« Non », puis reprise', '2 non eau');
+    await neuf(); await meth(); await voir('méthode « Visuel » avant toute reprise', '1 - visuel' + ECART(1)); await reprendre(); await voir('méthode, puis reprise (la méthode du technicien reste)', '2 - visuel');
+    await neuf(); await oui(); await taper('1'); await reprendre(); await voir('« Oui », puis 1 tapé : le nombre tapé reste', '1 oui eau' + ECART(1));
+    await neuf(); await oui(); await plus(); await plus(); await reprendre(); await voir('« Oui », puis + deux fois : 3 reste', '3 oui eau' + ECART(3));
+    await neuf(); await reprendre(); await taper(''); await oui(); await reprendre(); await voir('nombre repris puis effacé, « Oui », reprise : le 1 reste', '1 oui eau' + ECART(1));
+    /* le nombre repris suit le croquis : un WC de moins, plus aucun, puis deux */
+    await neuf(); await oui(); await reprendre(); await redessiner(1); await voir('« Oui », reprise, puis un seul WC au croquis : le nombre suit', '1 oui eau');
+    await redessiner(0); await voir('plus de WC au croquis : nombre vidé, réponse gardée', 'vide oui -'); await oui(); await non(); await voir('« Non » touché ensuite', '1 non -');
+    await reprendre(); await voir('reprise d\'un croquis sans WC : le 1 reste', '1 non -'); await redessiner(2); await voir('deux WC dessinés de nouveau : le nombre suit', '2 non eau');
+    const m = await p.evaluate(() => JSON.stringify(window.__VT.S.visites[0].constat).indexOf('nbPose')); R.ok(m < 0, t + 'nombre repris du croquis : la marque est ôtée');
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try {
     await reglagesAides();
@@ -3332,6 +3500,7 @@ async function signeInchange(){
     await cas('1 NC choisie en EP, dessin changé pendant le retrait puis rétabli', 'relier();', 'true', false, {nature: 'NC', constat: 'non_conformes'});
     await cas('2 réserve choisie en EU, dessin changé pendant le retrait puis rétabli', '', 'false', true, {nature: 'réserve', constat: 'reserves'});
     await lavabo();
+    await telephones();
     await depuis162();
     await fosseSurLigne();
     await puits();
@@ -3362,6 +3531,7 @@ async function signeInchange(){
     await fenetresTouchees();
     await listeAuFil();
     await signeInchange();
+    await nombrePose();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   R.fin();
 })();

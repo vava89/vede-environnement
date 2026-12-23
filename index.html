@@ -390,7 +390,7 @@ function fmtDT(iso){ if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) r
 var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 function fmtDateLong(s){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); if (!m) return String(s || ''); var d = new Date(+m[1], +m[2] - 1, +m[3]); return JOURS[d.getDay()] + ' ' + (+m[3] === 1 ? '1er' : String(+m[3])) + ' ' + MOIS[+m[2] - 1] + ' ' + m[1]; }
-function fmtTel(t){ var d = String(t == null ? '' : t).replace(/\D/g, ''); return d.length === 10 ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : String(t == null ? '' : t); }
+function fmtTel(t){ t = String(t == null ? '' : t).trim(); var d = t.replace(/[\s.\-\u2010-\u2015\u2212\/\\()\p{Cf}]/gu, ''); return /^0\d{9}$/.test(d) ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : t; }
 function natCmp(a, b){ return String(a).localeCompare(String(b), 'fr', {numeric: true, sensitivity: 'base'}); }
 function norm(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 function safeName(s, max){ var t = String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/\u0153/g, 'oe').replace(/\u0152/g, 'OE').replace(/\u00e6/g, 'ae').replace(/\u00c6/g, 'AE').replace(/\u00b0/g, 'o').replace(/[\\\/:*?"<>|\u0000-\u001f\u00ab\u00bb\u201c\u201d]/g, ' ').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim(); t = t.slice(0, max || 80).replace(/[. ]+$/, '').trim(); return t || 'sans-nom'; }
@@ -1347,10 +1347,10 @@ function anomItemHtml(v, a, k){
 var CONTACT_IMP = {nom: 'nom', domicile: 'domicile', domVille: 'domVille', tel: 'tel', mail: 'mail'};
 var QUALITES = ['Locataire', 'Occupant', 'Gardien', 'Syndic', 'Agence immobilière', 'Membre de la famille', 'Voisin', 'Autre'];
 var CONTACT_LIB = {nom: 'nom', domicile: 'adresse', domVille: 'ville', tel: 'téléphone', mail: 'mail'};
-/* Valeur comparable : chiffres seuls pour un téléphone, mail en minuscules sans espaces, sinon espaces réduits et minuscules */
-function ctcNorm(k, s){ s = String(s == null ? '' : s); if (/^(tel|tel2|rTel)$/.test(k)) return s.replace(/\D/g, ''); if (/^(mail|rMail)$/.test(k)) return s.replace(/\s+/g, '').toLowerCase(); return s.replace(/\s+/g, ' ').trim().toLowerCase(); }
-/* Égalité stricte, espaces près : une correction de la seule casse (« M. DUPONT » → « M. Dupont ») est une vraie correction, gardée */
-function ctcExact(k, a, b){ if (/^(tel|tel2|rTel|mail|rMail)$/.test(k)) return ctcNorm(k, a) === ctcNorm(k, b); var f = function(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }; return f(a) === f(b); }
+/* Valeur comparable : chiffres et lettres pour un téléphone (m247 : une annotation compte), mail en minuscules sans espaces, sinon espaces réduits et minuscules */
+function ctcNorm(k, s){ s = String(s == null ? '' : s); if (/^(tel|tel2|rTel)$/.test(k)) return telCle(s).toLowerCase(); if (/^(mail|rMail)$/.test(k)) return s.replace(/\s+/g, '').toLowerCase(); return s.replace(/\s+/g, ' ').trim().toLowerCase(); }
+/* Égalité stricte, espaces près (mise en forme près pour un téléphone) : une correction de la seule casse (« M. DUPONT » → « M. Dupont ») est une vraie correction, gardée */
+function ctcExact(k, a, b){ if (/^(mail|rMail)$/.test(k)) return ctcNorm(k, a) === ctcNorm(k, b); var f = /^(tel|tel2|rTel)$/.test(k) ? telCle : function(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }; return f(a) === f(b); }
 function ctcHas(v, k){ return !!(v && v.contact && Object.prototype.hasOwnProperty.call(v.contact, k)); }
 function ctcImp(v, k){ var f = CONTACT_IMP[k]; return f && v && v[f] != null ? String(v[f]) : ''; }
 function ctc(v, k){
@@ -1360,11 +1360,11 @@ function ctc(v, k){
 /* Signataire proposé au constat (« Je, soussigné ») : la personne rencontrée avec sa qualité, sinon le propriétaire ;
    une autre personne que le propriétaire, sans nom, ne donne aucun nom (jamais celui du propriétaire absent) */
 function signataireAuto(v){
-  if (ctc(v, 'rencontre') === 'autre'){ var n = ctc(v, 'rNom').trim(), q = ctc(v, 'rQualite').trim(); return n ? n + (q ? ', ' + qualiteTxt(q) : '') : ''; }
+  if (ctc(v, 'rencontre') === 'autre'){ var n = ctc(v, 'rNom').trim(), q = qualiteTxt(ctc(v, 'rQualite')); return n ? n + (q ? ', ' + q : '') : ''; }
   return ctc(v, 'nom').trim();
 }
-/* Qualité dans une phrase : « Locataire » devient « locataire » ; sigles et noms propres restent tels quels (« gérant de la SCI Les Lilas ») */
-function qualiteTxt(q){ q = String(q || '').trim(); return /^[A-ZÀ-Þ][a-zà-ÿ]/.test(q) ? q.charAt(0).toLowerCase() + q.slice(1) : q; }
+/* Qualité dans une phrase : « Locataire » devient « locataire » ; sigles et noms propres restent tels quels (« gérant de la SCI Les Lilas ») ; « Autre » ne dit rien : le nom seul (m247) */
+function qualiteTxt(q){ q = String(q || '').trim(); return /^autre$/i.test(q) ? '' : /^[A-ZÀ-Þ][a-zà-ÿ]/.test(q) ? q.charAt(0).toLowerCase() + q.slice(1) : q; }
 var CTC_EXPORT_HEAD = ['Tél. 2', 'Personne rencontrée', 'Qualité', 'Tél. personne rencontrée', 'Mail personne rencontrée', 'Coordonnées corrigées sur le terrain', 'Envoi du constat par mail'];
 function ctcExport(v){
   var r = ctc(v, 'rencontre');
@@ -1468,7 +1468,7 @@ function onContactField(t){
 }
 function setContact(v, k, val){ putContact(v, k, val); v.updatedAt = nowISO(); saveLater('visites', v); touchEtude(); }
 function ctSummaryHtml(v){
-  var t = [fixTel(ctc(v, 'tel')), fixTel(ctc(v, 'tel2'))].filter(Boolean).map(fmtTel).join(', '), rows = [['Nom', ctc(v, 'nom')], ['Adresse', ficheDomicile(v)], ['Téléphone', t], ['Mail', ctc(v, 'mail')]];
+  var t = v.constat && v.constat.signeLe ? telConstat(v) : [fixTel(ctc(v, 'tel')), fixTel(ctc(v, 'tel2'))].filter(Boolean).map(fmtTel).join(', '), rows = [['Nom', ctc(v, 'nom')], ['Adresse', ficheDomicile(v)], ['Téléphone', t], ['Mail', ctc(v, 'mail')]];
   var pr = rencontreTxt(v); if (pr) rows.push(['Personne rencontrée', pr]);
   return '<dl class="ct-sum">' + rows.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd>' + (String(r[1] || '').trim() ? esc(r[1]) : '<span class="muted">non renseigné</span>') + '</dd>'; }).join('') + '</dl>';
 }
@@ -1506,7 +1506,7 @@ function visitHtml(){
     + '<nav class="pn" aria-label="Dossiers voisins">' + (prev ? '<a class="btn sm" href="' + base + esc(prev.id) + '" aria-label="Dossier précédent, ' + esc(prev.numero) + '">' + svg(I.back, 18) + esc(prev.numero) + '</a>' : '')
     + (next ? '<a class="btn sm" href="' + base + esc(next.id) + '" aria-label="Dossier suivant, ' + esc(next.numero) + '">' + esc(next.numero) + svg(I.next, 18) + '</a>' : '') + '</nav></div>';
   var dom = ficheDomicile(v), c = [], ch = '';
-  ['tel', 'tel2'].forEach(function(k){ var val = ctc(v, k), ts = telsDe(val); if (ts.length) ts.forEach(function(t){ c.push('<a href="tel:' + esc(telHref(t)) + '">' + esc(fmtTel(t)) + '</a>'); }); else if (val.trim()) c.push(esc(val)); });
+  ['tel', 'tel2'].forEach(function(k){ var val = ctc(v, k), ts = telsDe(val); if (ts.length) ts.forEach(function(t){ c.push('<a href="tel:' + esc(telHref(t)) + '">' + esc(fmtTel(ts.length > 1 ? t : fixTel(val))) + '</a>'); }); else if (val.trim()) c.push(esc(val)); });
   var ms = mailsDe(ctc(v, 'mail')); if (ms.length) ms.forEach(function(m){ c.push('<a href="mailto:' + esc(m) + '">' + esc(m) + '</a>'); }); else if (ctc(v, 'mail').trim()) c.push(esc(ctc(v, 'mail')));
   if (c.length) ch += '<div>' + c.join(', ') + '</div>';
   if (dom) ch += '<div class="muted">Domicile : ' + esc(dom) + '</div>';
@@ -1828,8 +1828,8 @@ function ficheInner(e, v, list, fa){
   h += '<div class="f-num">N° ' + esc(v.numero) + '</div><table class="f-fields"><tbody>'
     + '<tr><td>Propriétaire :</td><td class="v">' + esc(ctc(v, 'nom')) + '</td></tr><tr><td>Adresse de la visite parcellaire :</td><td class="v">' + esc(v.adresse) + '</td></tr>'
     + '<tr class="g"><td>Adresse du domicile :</td><td><em>' + esc(ficheDomicile(v)) + '</em></td></tr>'
-    + '<tr><td>Téléphone : ' + esc(fmtTel(fixTel(ctc(v, 'tel')))) + '</td><td>Mail : ' + esc(ctc(v, 'mail')) + '</td></tr>'
-    + '<tr><td>Visite de la propriété réalisée le :</td><td>' + esc(fmtDate(v.dateVisite)) + '</td></tr></tbody></table>';
+    + '<tr><td>Téléphone : ' + esc(telProprio(v)) + '</td><td>Mail : ' + esc(ctc(v, 'mail')) + '</td></tr>'
+    + '<tr><td>Visite de la propriété réalisée le :</td><td>' + esc(constatNonEffectue(v) ? '' : fmtDate(v.dateVisite)) + '</td></tr></tbody></table>';
   if (fa) h += '<div class="f-facade"><img src="' + esc(fa) + '" alt="Photo de la façade"></div>';   /* m205 : photo de la façade, sous l'identification */
   h += '<table class="f-tab"><thead><tr><th>Anomalies observées</th><th>Préconisations de travaux</th></tr></thead><tbody>';
   ['EP', 'EU'].forEach(function(net){
@@ -1921,8 +1921,8 @@ function drawTable(doc, y0, v, list, photo){
     var rh = right.reduce(function(t, bl){ return t + bl.length * lh; }, 0) + Math.max(right.length - 1, 0) * gap;
     return {left: left, right: right, gap: gap, hh: Math.max(left.length * lh, rh, lh) + 2 * pad - 1};
   }
-  // Sous la photo de la façade (m205) : si l'en-tête des colonnes et le début des eaux pluviales (la mesure du premier ensure) ne tiennent
-  // plus sur la page, le tableau commence à la page suivante, au lieu d'y laisser son en-tête seul ; sans photo, rien ne change
+  // Sous la photo de la façade (m205) ou une identification de plus de cinq lignes (m247) : si l'en-tête des colonnes et le début des eaux pluviales (la mesure du premier ensure) ne tiennent
+  // plus sur la page, le tableau commence à la page suivante, au lieu d'y laisser son en-tête seul ; sinon, rien ne change
   if (photo){
     var ep = list.filter(function(a){ return a.reseau === 'EP'; }), o0 = String(v.obsEP || '').trim(), h0 = 14;
     if (ep.length) h0 = rowOf(ep[0]).hh; else if (o0){ setF(doc, 'normal', fs); h0 += doc.splitTextToSize(pdfText('Observation : ' + o0), R - L - 4 - 2 * pad).length * lh + 2 * pad - 1; }
@@ -1972,17 +1972,17 @@ function drawFiche(doc, e, v, list, fa){
   doc.text('préconisations de mise en conformité de l’assainissement', MID, t + 53, {align: 'center'});
   setF(doc, 'italic', 10, PDFC.bleu); doc.text(pdfText('N° ' + v.numero), L + 2, t + 72);
   var y = t + 89;
-  function field(label, value, lc, vc, vs){ setF(doc, 'normal', 9.5, lc); doc.text(pdfText(label), L + 2, y); if (value){ setF(doc, vs || 'normal', 9.5, vc); doc.text(doc.splitTextToSize(pdfText(value), R - MID)[0], MID, y); } y += 16; }
+  function field(label, value, lc, vc, vs){ y = ficheRang(doc, y, [[label, L + 2, MID - L - 8, 'normal', lc]].concat(value ? [[value, MID, R - MID, vs || 'normal', vc]] : [])); }
   field('Propriétaire :', ctc(v, 'nom'), PDFC.noir, PDFC.bleuVal);
   field('Adresse de la visite parcellaire :', v.adresse, PDFC.noir, PDFC.bleuVal);
   field('Adresse du domicile :', ficheDomicile(v), PDFC.gris, PDFC.gris, 'italic');
-  setF(doc, 'normal', 9.5); doc.text(pdfText('Téléphone : ' + fmtTel(fixTel(ctc(v, 'tel')))), L + 2, y); doc.text(doc.splitTextToSize(pdfText('Mail : ' + ctc(v, 'mail')), R - MID)[0], MID, y); y += 16;
-  field('Visite de la propriété réalisée le :', fmtDate(v.dateVisite), PDFC.noir, PDFC.noir);
+  y = ficheRang(doc, y, [['Téléphone : ' + telProprio(v), L + 2, MID - L - 8, 'normal'], ['Mail : ' + ctc(v, 'mail'), MID, R - MID, 'normal']]);
+  field('Visite de la propriété réalisée le :', constatNonEffectue(v) ? '' : fmtDate(v.dateVisite), PDFC.noir, PDFC.noir);
   // Photo de la façade (m205) : sous l'identification, cadre de 150 pt de haut au plus (largeur de la page au plus), proportions gardées,
-  // centrée ; le tableau descend de sa hauteur et de 10 pt, ou commence à la page suivante si son début n'y tient plus (drawTable)
+  // centrée ; le tableau descend de sa hauteur et de 10 pt, ou commence à la page suivante si son début n'y tient plus (drawTable) ; elle-même y passe si l'identification ne lui laisse pas sa place (m247)
   var posee = false;
-  if (fa){ try { var fk = Math.min((R - L) / fa.w, 150 / fa.h), fw = fa.w * fk, fh = fa.h * fk; doc.addImage(fa.url, fa.fmt, MID - fw / 2, y + 8, fw, fh, fa.alias); y += fh + 10; posee = true; } catch(err){} }
-  return drawTable(doc, y + 8, v, list, posee);
+  if (fa){ try { var fk = Math.min((R - L) / fa.w, 150 / fa.h), fw = fa.w * fk, fh = fa.h * fk; if (y + 8 + fh > 806){ doc.addPage(); y = 32; } doc.addImage(fa.url, fa.fmt, MID - fw / 2, y + 8, fw, fh, fa.alias); y += fh + 10; posee = true; } catch(err){} }
+  return drawTable(doc, y + 8, v, list, posee || Math.abs(y - t - 169) > 1);
 }
 async function drawPhotos(doc, v, list){
   var ph = [];
@@ -2282,7 +2282,7 @@ function constatEval(v, list){
     var liveConf = {}; rows.forEach(function(x){ liveConf[x.r.id] = rowActive(x.r) ? x.conf : ''; });
     var FV = F.base || F.visite || {}, vk = function(k){ return CONTACT_IMP[k] ? ctc(v, k) : v[k]; };
     var dif = function(k){ return idCmp(k, FV[k]) !== idCmp(k, vk(k)); }, why = [];
-    E.coordChange = ['domicile', 'domVille', 'tel', 'mail'].some(dif);
+    E.coordChange = ['domicile', 'domVille', 'mail'].some(dif) || telChange(v, F, FV);
     /* ce qui a changé, dans l'ordre du constat, pour le dire au lieu d'un message général */
     if (dif('statut')) why.push('statut de la visite'); if (dif('dateVisite')) why.push('date de visite'); if (dif('nom')) why.push('nom du propriétaire'); if (dif('adresse') || dif('commune')) why.push('adresse du branchement');
     if (JSON.stringify(liveConf) !== JSON.stringify(F.conf)) why.push('installations ou anomalies'); if (E.conclusion !== F.conclusion) why.push('conclusion');
@@ -2458,7 +2458,7 @@ function constatHtml(){
     + cFieldX('Je, soussigné', 'soussigne', lock ? E.soussigne : cstPlein(c.soussigne) ? c.soussigne : '', (!lock && !constatNonEffectue(v) && signataireAuto(v0)) || 'nom du propriétaire ou de son représentant', dis)
     + (!lock && !constatNonEffectue(v) && !String(c.soussigne || '').trim() && signataireAuto(v0) ? '<p class="muted small">Champ vide : « ' + esc(signataireAuto(v0)) + ' » sera imprimé, d\'après la fiche contact.</p>' : '')
     + (!lock && !String(c.soussigne || '').trim() && !signataireAuto(v0) && ctc(v0, 'rencontre') === 'autre' ? '<p class="muted small">La personne rencontrée n\'a pas de nom dans la fiche contact : saisissez-le ici ou dans la fiche contact.</p>' : '')
-    + (!lock && !constatNonEffectue(v) && c.soussigneAuto && c.sigProp && signataireAuto(v0) && signataireAuto(v0) !== String(c.soussigne || '').trim() ? '<p class="muted small">La fiche contact indique maintenant « ' + esc(signataireAuto(v0)) + ' ». Le nom imprimé reste celui de la personne qui a signé ; pour le changer, faites signer à nouveau.</p>' : '')
+    + (!lock && !constatNonEffectue(v) && c.soussigneAuto && c.sigProp && signataireAuto(v0) && [String(c.soussigne || '').trim(), String(c.soussigne || '').trim().replace(/, autre$/i, '')].indexOf(signataireAuto(v0)) < 0 ? '<p class="muted small">La fiche contact indique maintenant « ' + esc(signataireAuto(v0)) + ' ». Le nom imprimé reste celui de la personne qui a signé ; pour le changer, faites signer à nouveau.</p>' : '')
     + '<div class="sigs"><div class="sig"><span class="lbl">Signature du technicien</span><div class="sig-box">' + (imgData(c.sigTech) ? '<img src="' + imgData(c.sigTech) + '" alt="Signature du technicien">' : '<span class="muted">Non signé</span>') + '</div><button type="button" class="btn" data-act="c-sign" data-who="tech"' + dis + '>' + (c.sigTech ? 'Refaire' : 'Signer') + '</button></div>'
     + '<div class="sig"><span class="lbl">Signature du propriétaire</span><div class="sig-box">' + (imgData(c.sigProp) ? '<img src="' + imgData(c.sigProp) + '" alt="Signature du propriétaire">' : '<span class="muted">Non signé</span>') + '</div><button type="button" class="btn" data-act="c-sign" data-who="prop"' + dis + '>' + (c.sigProp ? 'Refaire' : 'Faire signer') + '</button></div></div>'
     + (!lock && c.sigTech && (c.sigProp || constatNonEffectue(v)) ? '<button type="button" class="btn primary big wide" data-act="c-lock">' + svg(I.check) + 'Valider le constat signé</button>' : '') + '</section>';
@@ -2475,7 +2475,7 @@ function getPath(o, path){ return path.split('.').reduce(function(t, k){ return 
 function onConstatField(t, commit){
   var v = curVisit(); if (!v) return; var c = constatOf(v); if (c.signeLe) return;
   if (t.dataset.cf){ setPath(c, t.dataset.cf, t.value); if (t.dataset.cf === 'soussigne') delete c.soussigneAuto; }
-  else if (t.dataset.cr){ var r = rowById(c, t.dataset.row); if (!r) return; r[t.dataset.cr] = t.dataset.cr === 'nb' ? t.value.replace(/[^\d]/g, '') : t.value; }
+  else if (t.dataset.cr){ var r = rowById(c, t.dataset.row); if (!r) return; r[t.dataset.cr] = t.dataset.cr === 'nb' ? t.value.replace(/[^\d]/g, '') : t.value; if (t.dataset.cr === 'nb') delete r.nbPose; }
   else if (t.dataset.cp){ c.precos[t.dataset.cp] = t.checked; }
   constatTouch(v);
   if (commit) render(); else refreshRappelsSoon();
@@ -3271,7 +3271,7 @@ function drawConstatP1(doc, v, E){
   cTxt(doc, 'Réf. cadastrales :', 313.8, 161.8, {sz: 11, col: P.violet}); cFill(doc, c.refCad, 400, 566, 161.8);
   cTxt(doc, 'Adresse du branchement :', 42.6, 182.1, {sz: 11, col: P.violet}); cFill(doc, [v.adresse, v.commune].filter(Boolean).join(' - '), 177.3, 566, 182.1, {col: P.violetF});
   cTxt(doc, 'Adresse du propriétaire :', 42.6, 202.4, {sz: 11, col: P.violet}); cFill(doc, ficheDomicile(v), 177.3, 566, 202.4, {st: 'italic', col: P.brun});
-  cTxt(doc, 'Tél. :', 156, 222.6, {sz: 10.5, col: P.violet}); cFill(doc, fmtTel(fixTel(ctc(v, 'tel'))), 180, 316, 222.6);
+  cTxt(doc, 'Tél. :', 156, 222.6, {sz: 10.5, col: P.violet}); cFill(doc, telPlace(doc, telConstat(v)), 180, 316, 222.6);
   cTxt(doc, 'mail :', 324, 222.6, {sz: 11, col: P.violet}); cFill(doc, ctc(v, 'mail'), 352, 541.5, 222.6);
   cHead(doc, 'Type de propriété :', 42.6, 246.2); cFill(doc, c.typePropriete, 145, 306, 246.2);
   cHead(doc, 'Nombre de logements :', 312.1, 246.2); cFill(doc, c.nbLogements, 430, 550.3, 246.2);
@@ -3600,7 +3600,7 @@ function cstPlein(s){ return !!String(s || '').trim(); }
 /* m159 (DL9) : valeurs de l'identification de la page 1, telles que drawConstatP1 les passe à cFill */
 function cstIdent(v, c){
   return {nom: ctc(v, 'nom'), refCad: c.refCad, adresse: [v.adresse, v.commune].filter(Boolean).join(' - '), domicile: ficheDomicile(v),
-    tel: fmtTel(fixTel(ctc(v, 'tel'))), mail: ctc(v, 'mail'), typePropriete: c.typePropriete, nbLogements: c.nbLogements};
+    tel: telConstat(v), mail: ctc(v, 'mail'), typePropriete: c.typePropriete, nbLogements: c.nbLogements};
 }
 /* m159 (DL9, DL16, DL20) : mise en page du constat délesté, calcul pur (v figée et E de constatPourDessin ; mesure : cstMesure).
    Rend les éléments gardés de la page 1, puis (m160) ceux de la page 2 (cstPage2), chacun dans l'ordre de sa page, puis (m161) le
@@ -3906,7 +3906,7 @@ function drawConstatDeleste(doc, v, E){
   dec('adresse', function(){ cTxt(doc, 'Adresse du branchement :', 42.6, 182.1, {sz: 11, col: P.violet}); cFill(doc, I.adresse, 177.3, 566, 182.1, {col: P.violetF}); });
   dec('domicile', function(){ cTxt(doc, 'Adresse du propriétaire :', 42.6, 202.4, {sz: 11, col: P.violet}); cFill(doc, I.domicile, 177.3, 566, 202.4, {st: 'italic', col: P.brun}); });
   dec('telMail', function(){
-    if (cstPlein(I.tel)){ cTxt(doc, 'Tél. :', 156, 222.6, {sz: 10.5, col: P.violet}); cFill(doc, I.tel, 180, 316, 222.6); }
+    if (cstPlein(I.tel)){ cTxt(doc, 'Tél. :', 156, 222.6, {sz: 10.5, col: P.violet}); cFill(doc, telPlace(doc, I.tel), 180, 316, 222.6); }
     if (cstPlein(I.mail)){ cTxt(doc, 'mail :', 324, 222.6, {sz: 11, col: P.violet}); cFill(doc, I.mail, 352, 541.5, 222.6); }
   });
   dec('typeLog', function(){
@@ -4089,6 +4089,39 @@ function drawConstatP2Deleste(doc, v, E, els){
   });
   if (D.observations) cstDecale(doc, D.observations.dy, function(){ cstObservations(doc, E); });
   cstSignatures(doc, v, E, {deleste: true}); cstMentions(doc);
+}
+/* m247 (section m247 de .claude/conception-mineurs.md) : téléphones, et identification de la fiche Préco imprimée en entier.
+   telCle : chiffres et lettres d'un téléphone (« 06 39 98 00 01 (fils) » n'est pas « 06 39 98 00 01 »), sans sa mise en forme (D4) */
+function telCle(s){ return String(s == null ? '' : s).replace(/[^\d\p{L}]/gu, ''); }
+/* téléphone imprimé du propriétaire : le premier ou, s'il est vide, « Autre téléphone » (D8, Q57 a) */
+function telProprio(v){ var t = ctc(v, 'tel'); return fmtTel(fixTel(t.trim() ? t : ctc(v, 'tel2'))); }
+/* téléphone du constat : signé, celui de la signature (fige.telTxt) ; signé avant m247, le premier numéro, dix chiffres deux par deux (D7) */
+function telConstat(v){
+  var c = v.constat, t, d; if (!c || !c.signeLe) return telProprio(v);
+  if (c.fige && c.fige.telTxt != null) return c.fige.telTxt;
+  t = fixTel(ctc(v, 'tel')); d = t.replace(/\D/g, ''); return d.length === 10 ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : t;
+}
+/* téléphone t dans sa place du constat PDF (136 pt) : quand un texte écrit avant le numéro ferait couper celui-ci, le numéro seul, comme avant */
+function telPlace(doc, t){
+  var d = t.replace(/\D/g, ''); return d.length === 10 && cFit(doc, t, 136, 10.5).s.replace(/\D/g, '') !== d ? fmtTel(t.replace(/^[\s\S]*?(?=[+(][\s+(]*[1-9]|[+(]*\d)|\D+$/g, '')) : t;
+}
+/* téléphone changé depuis la signature (mention du constat signé) : celui qui s'imprime ; signé avant m247, les chiffres du premier (D7) */
+function telChange(v, F, FV){
+  if (F.telTxt != null) return ctcNorm('tel', F.telTxt) !== ctcNorm('tel', telProprio(v));
+  return String(FV.tel == null ? '' : FV.tel).replace(/\D/g, '') !== ctc(v, 'tel').replace(/\D/g, '');
+}
+/* rangée de l'identification de la fiche (D1) : chaque colonne [texte, x, largeur, style, couleur] en entier, coupée à sa largeur (une ligne
+   vide au bout, laissée par un espace final, ne compte pas) ; la rangée prend la hauteur de la plus haute et continue en haut de la page
+   suivante au besoin. Rend la ligne de la rangée d'après */
+function ficheRang(doc, y, cols){
+  var T = cols.map(function(c){ setF(doc, c[3], 9.5); var l = doc.splitTextToSize(pdfText(c[0]), c[2]); while (l.length > 1 && !l[l.length - 1].trim()) l.pop(); return l; });
+  var n = Math.max.apply(null, T.map(function(l){ return l.length; }));
+  for (var i = 0; i < n; i++){
+    if (y > 806){ doc.addPage(); y = 48; }
+    cols.forEach(function(c, k){ if (T[k][i] != null){ setF(doc, c[3], 9.5, c[4]); doc.text(T[k][i], c[1], y); } });
+    y += i < n - 1 ? 11.4 : 16;
+  }
+  return y;
 }
 /* m159 (DL5, DL20) : visite figée (constatFige) et évaluation telles que drawConstat les dessine ; une visite non effectuée n'a ni
    conformité, ni conclusion, ni préconisation, ni méthode. Rend {vv, E} */
@@ -5143,11 +5176,12 @@ function constatDepuisCroquis(v, res, suivi){
   function poser(r, vals){
     var a = P.rows[r.id]; if (!a || typeof a !== 'object') a = {};
     ['nb', 'raccord', 'methodes'].forEach(function(f){
-      var cur = f === 'methodes' ? vcMethKey(r.methodes) : String(r[f] == null ? '' : r[f]).trim(), val = f === 'methodes' ? vcMethKey(vals.methodes) : vals[f];
+      /* m249 : le 1 posé par l'application (réponse ou méthode sur une ligne sans nombre, nbPose) n'est pas une saisie : lu comme un nombre vide */
+      var cur = f === 'methodes' ? vcMethKey(r.methodes) : f === 'nb' && r.nbPose ? '' : String(r[f] == null ? '' : r[f]).trim(), val = f === 'methodes' ? vcMethKey(vals.methodes) : vals[f];
       var vide = f === 'methodes' ? cur === '[]' : cur === '';
       if (a[f] !== undefined ? cur !== a[f] : !vide) return;          /* retouché par le technicien : on n'y touche pas */
       if (a[f] === undefined && (val === '' || val === '[]')) return;   /* rien à proposer */
-      if (cur !== val){ r[f] = f === 'methodes' ? JSON.parse(val) : val; n++; }
+      if (cur !== val){ r[f] = f === 'methodes' ? JSON.parse(val) : val; if (f === 'nb') delete r.nbPose; n++; }
       a[f] = val;
     });
     P.rows[r.id] = a;
@@ -5733,9 +5767,9 @@ function padContacts(cv, ctx, opts){
   };
 }
 var CONSTAT_ACTIONS = {
-  'c-nb': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; var n = Math.max(0, (parseInt(r.nb, 10) || 0) + (+el.dataset.d)); r.nb = n ? String(n) : ''; constatTouch(v); render(); },
-  'c-conf': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; r.conforme = r.conforme === el.dataset.v ? '' : el.dataset.v; if (r.conforme && !rowActive(r)) r.nb = '1'; constatTouch(v); render(); },
-  'c-meth': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; r.methodes = r.methodes || []; var i = r.methodes.indexOf(el.dataset.m); if (i >= 0) r.methodes.splice(i, 1); else { r.methodes.push(el.dataset.m); if (!rowActive(r)) r.nb = '1'; } constatTouch(v); render(); },
+  'c-nb': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; var n = Math.max(0, (parseInt(r.nb, 10) || 0) + (+el.dataset.d)); r.nb = n ? String(n) : ''; delete r.nbPose; constatTouch(v); render(); },
+  'c-conf': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; r.conforme = r.conforme === el.dataset.v ? '' : el.dataset.v; if (r.conforme && !rowActive(r)){ r.nb = '1'; r.nbPose = true; } constatTouch(v); render(); },
+  'c-meth': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; r.methodes = r.methodes || []; var i = r.methodes.indexOf(el.dataset.m); if (i >= 0) r.methodes.splice(i, 1); else { r.methodes.push(el.dataset.m); if (!rowActive(r)){ r.nb = '1'; r.nbPose = true; } } constatTouch(v); render(); },
   'c-gmeth': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; c.methodes = c.methodes || {}; c.methodes[el.dataset.m] = !c.methodes[el.dataset.m]; constatTouch(v); render(); },
   'c-toggle': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; setPath(c, el.dataset.k, !getPath(c, el.dataset.k)); constatTouch(v); render(); },
   'c-set': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; setPath(c, el.dataset.k, getPath(c, el.dataset.k) === el.dataset.v ? '' : el.dataset.v); constatTouch(v); render(); },
@@ -5785,6 +5819,9 @@ var CONSTAT_ACTIONS = {
        « Constat imprimé » de l'étude donne ce jour-là (constatMepEtude : 3 pour « Délesté » ou sans choix, 2 pour « Formulaire
        complet ») ; signer de nouveau après « Modifier » (c-unlock, qui efface c.fige) note celle du jour */
     c.fige.mep = constatMepEtude();
+    /* m247 (D7) : téléphone du propriétaire, tel qu'imprimé ce jour-là, jamais au gel (constatGeler) : un constat signé sans lui garde le
+       premier numéro dans sa mise en forme d'avant (telConstat, telChange) */
+    c.fige.telTxt = telProprio(v);
     /* m210 (D3) : marque des mots de la pièce, notée à la signature, jamais au gel (constatGeler) : 1, ceux de m210 (« SDB », « salle
        d'eau », pluriels ; ROW_KW) et la pièce, nommée par ces seuls mots, qui situe seulement un WC ou un lave-linge compté (D6 ; anomRows) ; un constat signé sans
        elle (avant m210) range ses anomalies comme avant (constatEval, éditeur de l'anomalie), pour qu'il ne paraisse pas changé depuis la signature.

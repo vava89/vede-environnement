@@ -32,6 +32,11 @@ INSTALLATION SUR LA TABLETTE
   les dossiers un par un (numéro, adresse, code postal et ville). Le
   propriétaire et la personne rencontrée se saisissent ensuite dans la
   fiche contact de chaque dossier.
+- La fiche contact garde un téléphone annoté ou étranger tel que saisi
+  (« 06 39 98 00 01 (fils) », « +32 2 555 01 01 »). « Autre téléphone »
+  s'imprime, au constat et sur la fiche Préco, seulement quand le
+  premier est vide. La fiche Préco imprime en entier le nom, les
+  adresses, le téléphone et le mail : un texte long continue à la ligne.
 - Dans toute étude, importée ou non, le bouton « Dossier » de la liste
   (ou « Ajouter un dossier » dans le menu de l'étude) ajoute un dossier.
   Un dossier créé à la main peut être modifié (numéro, adresse) ou
@@ -631,12 +636,12 @@ CROQUIS DE TERRAIN (facultatif)
   constat signé avant la v1.7.2 garde à la réimpression ses trois lignes
   (présentation de la v1.7.1).
   À la saisie du constat, avec ou sans croquis : « Oui » ou « Non » sur
-  une ligne sans nombre y écrit 1 ; « Reprendre les anomalies pour les
-  modifier » et « Sans objet » demandent avant de remplacer une autre
-  saisie ; une paume posée sur le cadre de signature n'écrit pas avec le
-  doigt ou le stylet. Une fenêtre où vous avez saisi, choisi ou signé
-  quelque chose ne se ferme plus en touchant à côté : touchez l'un de
-  ses boutons.
+  une ligne sans nombre y écrit 1, que « Reprendre du croquis » remplace
+  par le nombre dessiné ; « Reprendre les anomalies pour les modifier »
+  et « Sans objet » demandent avant de remplacer une autre saisie ; une
+  paume posée sur le cadre de signature n'écrit pas avec le doigt ou le
+  stylet. Une fenêtre où vous avez saisi, choisi ou signé quelque chose
+  ne se ferme plus en touchant à côté : touchez l'un de ses boutons.
 - Aides au dessin (Réglages, ou bouton aimant et palette d'accrochage
   dans le croquis) : traits parallèles au côté de bâti le plus proche,
   angles droits, accroche aux coins et façades, fin automatique d'un

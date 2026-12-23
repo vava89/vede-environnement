@@ -1670,8 +1670,7 @@ Limites :
 - Paume posée la première, sans bouger : un point ou un tiret de moins de 12 px du doigt ne paraît pas, et le point de la paume reste (mesuré) ; dès que le doigt a tracé
   12 px, le point de la paume est ôté et les points suivants paraissent. Paume glissée de 12 px ou plus : elle laisse son propre trait, jamais relié à celui du doigt (mesuré).
 - Une fenêtre encore intacte se ferme si la paume touche à côté avant le premier trait (D5).
-- « Oui » ou « Non » touché sur une ligne avant la première « Reprendre du croquis » : le nombre y reste à 1 ; quand le croquis en compte plus, le rappel « WC : 2 sur le
-  croquis de terrain, 1 au constat. » le dit. Une méthode touchée d'abord faisait déjà de même.
+- « Oui » ou « Non » touché sur une ligne avant la première « Reprendre du croquis » : le nombre y restait à 1 ; levé par son complément, commité avec m247.
 - Fenêtres internes du croquis (croquis.js, hors champ) : « + Nouvelle destination » se ferme en touchant à côté, le nom tapé est perdu (mesuré) ; « Texte sur le plan » et
   « Étage » passent par la même fermeture (lu). Même défaut que D : à corriger avec l'éditeur du croquis.
 - Contacts simulés dans Chromium ; tablette, stylet réels et Safari non essayés [p].
@@ -1685,3 +1684,72 @@ Limites :
   - Contre la v1.7.8 : 40 constats signés au hasard, écran, PDF et dossier identiques ; 40 non signés, de même, sauf 31 rappels neufs « nombre non précisé » (D2).
   - Limites : paume posée la première, un point du doigt de moins de 12 px ne paraît pas ; glissée de 12 px ou plus, elle laisse son propre trait ; dans le croquis, « + Nouvelle destination »,
     « Texte sur le plan » et « Étage » perdent encore leur texte en touchant à côté (croquis.js, hors champ) ; tablette et stylet réels non essayés [p].
+
+## m247 : fiche Préco PDF imprimée en entier ; téléphone annoté ou étranger gardé tel que saisi ; « Autre téléphone » quand le premier est vide (recherche large sur la v1.7.8, 23 déc. 2026 ; Q57 a)
+
+Étape 0 (c1f3e96, données fictives ; f1.js, g2.js et c1.js de la recherche relancés, écran et appels de dessin du PDF) :
+- A (majeur, livrable). Fiche Préco PDF : nom, adresse de la visite, domicile et mail n'impriment que leur première ligne, sans « … » (de trois
+  mails, le premier seul). L'aperçu montre tout.
+- B. « Téléphone : » avec trois numéros s'écrit par-dessus « Mail : ».
+- C (saisie perdue). « 06 39 98 00 01 (fils) » tapé en correction de « 06 39 98 00 01 » est effacé aussitôt (ctcExact ne compare que les chiffres) ; de même
+  « voir gardien » dans une case vide. Dans le tableau, « (fils) » n'est ni affiché ni imprimé (fmtTel ne garde que les chiffres).
+- D. « +32 2 555 01 01 » (dix chiffres) devient « 32 25 55 01 01 ». E. Visite refusée, absente ou hors zone, avec une date : la fiche dit « réalisée le :
+  22/12/2026 », le constat laisse la date vide. F. Qualité « Autre » : « Je, soussigné Nom Second, autre ».
+- Premier numéro vide : le second ne s'imprime ni au constat ni sur la fiche ; l'écran du constat non signé montre les deux, celui du constat signé le
+  premier seul (constatFige).
+- Constat signé : le texte figé garde le numéro brut (fige.visite.tel), mis en forme au dessin (l. 1471, 3274, 3603) et comparé par ses chiffres (l. 2285). Une
+  règle nouvelle le changerait : d'où la marque de D7.
+- L'autre personne de la page Contact n'a qu'un numéro, jamais imprimé au constat ni sur la fiche : rien à faire (D8). Mail du constat : ni signataire ni
+  téléphone à l'objet et au message ; la qualité n'est que dans le libellé du destinataire.
+
+Décisions ([p] : choix fait seul) :
+- D1 (ficheRang). Une rangée de l'identification imprime ses deux colonnes en entier, chacune dans sa largeur, et prend la hauteur de la plus haute ; 11,4 pt entre
+  deux lignes d'une case, comme au tableau, 16 pt d'une rangée à l'autre. La photo de la façade et le tableau descendent d'autant. [p] Ce qui ne tient plus passe à la
+  page suivante : suite de la rangée, photo entière, tableau plutôt que son en-tête seul (la règle de m205 sous la photo).
+- D2. Chaque texte sur une ligne : fiche identique à l'octet. Une ligne vide au bout, laissée par une espace finale, ne compte pas.
+- D3 (fmtTel). Deux par deux seulement pour dix chiffres commençant par 0, avec espaces, points, tirets, barres, parenthèses ; [p] ou signes invisibles
+  (numéro collé d'un carnet d'adresses). Tout autre texte : tel que saisi, sans les espaces du bord.
+- D4 (telCle). Deux téléphones sont égaux quand leurs chiffres et leurs lettres le sont ; la casse compte pour garder une correction, pas pour dire que le tableau a changé.
+- D5. Visite non effectuée : le libellé de la date, sans date, au PDF et à l'aperçu.
+- D6 (qualiteTxt). « Autre », seul, ne s'ajoute plus au nom : « Je, soussigné » et destinataire du mail. Exports, page Contact et ligne « Personne rencontrée » : inchangés.
+  Constat que cette personne a signé avant m247, pas encore validé : « La fiche contact indique maintenant… » ne paraît que si la fiche a changé (relecture).
+- D7. « Valider le constat signé » note le téléphone imprimé (c.fige.telTxt), jamais le gel d'un constat ancien (constatGeler). Signé sans lui : le premier numéro,
+  l'ancienne mise en forme et l'ancienne comparaison (telConstat, telChange). Signé avec : ce texte ; [p] « Coordonnées… modifiées depuis la signature » ne parle que du
+  numéro qu'il imprime. « Modifier » : les règles nouvelles.
+- D8 (telProprio ; Q57 a). Premier numéro vide ou fait d'espaces, effacé à la main compris : le second, au constat (deux présentations) et sur la fiche (aperçu et
+  PDF). Sinon le premier seul. [p] L'écran du constat non signé montre toujours les deux ; exports : leurs deux colonnes.
+- D9 [p]. En-tête du dossier : un numéro annoté s'y lit en entier, le lien appelle le numéro ; de plusieurs numéros, un lien par numéro, comme avant.
+- D10 [p] (telPlace). Constat PDF, 136 pt pour le téléphone : une longue annotation écrite avant le numéro l'aurait fait couper ; le numéro seul, comme avant, avec son « + »
+  même suivi d'une espace (« … : + 32 2 555 01 01 » ; relecture).
+
+Scénarios (données fictives) :
+- fiche-facade.js : T1, nom, adresse, domicile, mail longs, un à un, ensemble, sans espace, sur plus d'une page, avec et sans photo, 0, 3 et 25 anomalies ; T2, trois numéros,
+  numéro annoté, mail court, long, vide ; T3, vingt fiches ordinaires contre le témoin relevé sur c1f3e96 (« ordinaires ») ; T6, date selon le statut.
+- dossier.js, fonction telephones (en-tête du dossier et ses liens, écran et PDF du constat dans les deux présentations, aperçu et PDF de la fiche, CSV, classeur) : T4,
+  correction annotée face au tableau et à ses mises à jour ; T5, dix-neuf écritures ; T6, qualité « Autre », « autre », « Locataire », « Autre locataire », vide, sans nom, et mail ;
+  T6 bis, premier et second numéros, premier effacé à la main ; T7, constats signés de sept générations et de celle-ci, fiche contact changée ensuite, « Modifier ».
+- Hors batterie : T8, fiches aux textes longs ; D2, fiches ordinaires ; D7, constats signés par la v1.7.8, ramenés à huit générations ; au hasard, trois graines ou plus.
+
+Limites :
+- Constat PDF : la place du téléphone (136 pt) ne change pas ; un texte plus long y rétrécit, puis finit par « … », comme les autres coordonnées (m248).
+- « 06,39,98,00,01 » et « Tél. 06… » s'impriment tels que saisis (D3) ; la v1.7.8 les mettait en forme.
+- Antérieur, gardé par D2 : sans photo ni texte long, une première anomalie d'une quarantaine de lignes laisse l'en-tête du tableau seul en page 1 (et, au-delà d'une cinquantaine, une page presque vide).
+- Constat pas encore validé dont la personne « Autre » a déjà signé : « Nom Second, autre » reste imprimé, comme au moment de la signature.
+- En-tête du dossier : un numéro étranger annoté n'a pas de lien d'appel, comme avant ; un numéro français annoté en a un.
+- Signes absents de la police : m248. Chromium seul.
+
+Complément de m249 (défaut mineur né de m249, trouvé par ses deux relecteurs) : « Oui » ou « Non » touché avant la première « Reprendre du croquis » posait un 1 que la reprise
+prenait pour une saisie ; le croquis comptait deux WC, le constat en gardait un (deux en v1.7.8). Le 1 posé par une réponse ou une méthode porte une marque (`nbPose`, ôtée dès que le
+nombre est tapé, changé par + ou −, ou repris) : la reprise et le suivi le lisent comme un nombre vide. Une méthode touchée d'abord, déjà fautive en v1.7.8, est réglée de même. Un
+croquis qui ne compte rien pour la ligne laisse le 1. dossier.js, T8 : 10/15 sur fc3f280, 15/15 après ; les sept cas du relecteur rendent les nombres de la v1.7.8, ou le nombre
+du croquis après une méthode.
+
+### Carte « Fait » de m247
+- **m247 fiche Préco PDF : nom, adresses, téléphone et mail en entier ; un téléphone annoté ou étranger reste tel que saisi ; « Autre téléphone » s'imprime quand le premier est vide**. Fait : 23 déc.
+  - Fichiers : index.html (avant 3863, vingt-trois lignes changées en place ; après : telCle, telProprio, telConstat, telPlace, telChange, ficheRang, et la marque telTxt à « Valider ») ;
+    tests/navigateur/dossier.js, fiche-facade.js et son témoin (« ordinaires ») ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests, sur c1f3e96 puis après : fiche-facade.js 31/46 et 46/46 ; dossier.js, fonction telephones, 26/61 et 61/61, avec le complément de m249 (T8) 1241/1241 en entier ; trente-neuf altérations, toutes vues.
+    Verts aussi : sorties, facade, constat-deleste, constat-boite, arbitrer, reserves, bareme, sans-p, fumee ; tous les tests sans navigateur.
+  - Hors batterie, trois graines ou plus : 3 000 fiches aux textes longs, aucun défaut (v1.7.8 : 176 textes perdus et 78 recouvrements sur 200) ; 3 200 fiches ordinaires identiques ; 210 constats
+    signés par la v1.7.8, écran et PDF identiques.
+  - Limites : téléphone du constat PDF dans 136 pt, réduit puis coupé par « … » au-delà (m248) ; « 06,39,98,00,01 » et « Tél. 06… » tels que saisis, mis en forme avant ; Chromium seul.
