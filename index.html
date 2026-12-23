@@ -538,12 +538,12 @@ function touchEtude(){ if (!S.etude) return; S.etude.updatedAt = nowISO(); saveL
 function visCmp(a, b){ if (a.manuel && b.manuel) return natCmp(a.numero, b.numero) || ((a.ordre || 0) - (b.ordre || 0)); return ((a.ordre || 0) - (b.ordre || 0)) || natCmp(a.numero, b.numero); }
 function byCreated(a, b){ return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0; }
 /* L'étude et ses dossiers changent ensemble : un autre affichage ne voit jamais la nouvelle étude avec les dossiers de la précédente (ou aucun) */
-async function loadEtude(eid){
-  var e = await DB.get('etudes', eid);
+async function loadEtude(eid, seq){
+  var n = PHOTO_N, e = await DB.get('etudes', eid);
   if (!e) return false;
   var vs = await DB.byIndex('visites', 'etudeId', eid), an = await DB.byIndex('anomalies', 'etudeId', eid), pv = await DB.keysByIndex('plans', 'etudeId', eid);
-  vs.sort(visCmp);
-  an.sort(byCreated);
+  if (seq && seq !== renderSeq) return true; if (n !== PHOTO_N) return loadEtude(eid, seq);   /* m242 : affichage dépassé par un plus récent : il ne pose plus son étude ; photo de l'étude enregistrée pendant cette lecture (dbChanger) : tout relire */
+  vs.sort(visCmp); an.sort(byCreated);
   S.etude = e; S.visites = vs; S.anoms = an; S.plansV = new Set(pv); VC_RESUMES.clear();
   S.search = ''; S.filter = 'toutes'; S.lpEtude = null;
   return true;
@@ -680,11 +680,11 @@ function onPopState(){
   else { NAV.lastPopHash = normHash(location.hash); render(); }
 }
 function mqWide(){ try { return window.matchMedia('(min-width: 960px)').matches; } catch(e){ return false; } }
-async function cleanupDraft(aid){
-  var a = null; for (var i = 0; i < S.anoms.length; i++) if (S.anoms[i].id === aid) a = S.anoms[i];
-  if (!a || !a.brouillon) return;
+async function cleanupDraft(aid, o){
+  var a = o || null; for (var i = 0; i < S.anoms.length; i++) if (S.anoms[i].id === aid) a = S.anoms[i];
+  if (!a || !a.brouillon || PHOTOS_COURS[aid]) return;   /* m242 (D3) : une photo en cours compte comme un contenu ; o : anomalie d'une étude quittée, lue en base */
   var empty = !String(a.observation || '').trim() && !String(a.preconisation || '').trim() && !String(a.localisation || '').trim() && !(a.photos || []).length;
-  if (empty){ pending.delete('anomalies:' + a.id); await DB.del('anomalies', a.id); S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); }
+  if (empty){ PHOTO_N++; pending.delete('anomalies:' + a.id); await DB.del('anomalies', a.id); S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); }
 }
 
 var renderSeq = 0;
@@ -698,7 +698,7 @@ async function render(){
     if (!sameHash){ S.lastHash = S.curHash; S.curHash = location.hash || '#/'; }
     S.route = route;
     if (route.eid && (!S.etude || S.etude.id !== route.eid)){
-      var found = await loadEtude(route.eid);
+      var found = await loadEtude(route.eid, seq);
       if (seq !== renderSeq) return;
       if (!found){ toast('Étude introuvable sur cet appareil.'); S.route = {name: 'home'}; goUpTo('#/'); return; }
     }
@@ -1524,8 +1524,8 @@ function visitHtml(){
   h += '<div id="issues-box">' + issuesHtml(v, list) + '</div>';
   h += '<section class="sec"><div class="sec-head"><h2 class="h2">Anomalies</h2>' + tallyHtml(list) + '</div>'
     + '<div class="addrow"><button type="button" class="btn eu big" data-act="new-anom" data-net="EU">' + svg(I.plus) + 'Anomalie EU</button><button type="button" class="btn ep big" data-act="new-anom" data-net="EP">' + svg(I.plus) + 'Anomalie EP</button></div>';
-  h += list.length ? '<div class="alist">' + list.map(function(a, k){ return anomItemHtml(v, a, k); }).join('') + '</div>'
-    : '<label class="check big"><input type="checkbox" data-vf="aucuneAnomalie"' + (v.aucuneAnomalie ? ' checked' : '') + '><span>Aucune anomalie constatée</span></label>';
+  /* m242 (D6) : seules les anomalies et ce qui manque sont refaits quand un ajout de photos finit sur cet écran (photosDossier) */
+  h += '<div id="an-liste">' + anListeHtml(v, list) + '</div>';
   var cst = v.constat, cE = cst && cst.signeLe && cst.fige ? constatEval(v, list) : null;
   var cstTxt = !cst ? 'Pas encore commencé.' : cst.signeLe ? 'Signé le ' + fmtDT(cst.signeLe) + '.' + (cE && cE.changed ? ' Le dossier a changé depuis la signature.' : cE && cE.coordChange ? ' Coordonnées modifiées depuis la signature (le constat garde celles du jour).' : '') : (cst.sigTech || cst.sigProp ? 'En cours de signature.' : 'Commencé, à signer.');
   h += '</section>' + vcCarteHtml(v) + '<section class="sec card cst-card"><div><h2 class="h2">Constat de visite</h2><p class="muted small">' + esc(cstTxt) + ' Installations, raccordements, méthodes de contrôle, conclusion et signatures.</p></div>'
@@ -1569,7 +1569,7 @@ function anomHtml(){
     + natureHtml(a) + '</div>';
   if (vcPret() && planDe(v.id)) h += '<div class="btnrow"><button type="button" class="btn" data-act="vc-voir">' + svg(I.plan) + (a.croquis && a.croquis.objId ? 'Voir sur le croquis' : 'Placer sur le croquis') + '</button>'
     + (a.croquis && a.croquis.cle ? '<span class="muted small">Déduite du croquis : le texte modifié ici n\'est plus remplacé par le dessin.</span>' : '') + '</div>';
-  h += '<span class="lbl">Photos</span><div class="photos" id="ph-grid"></div>';
+  h += '<span class="lbl">Photos</span><div class="photos" id="ph-grid" data-aid="' + esc(a.id) + '"></div>';
   h += '<div class="btnrow"><button type="button" class="btn" data-act="photo-cam">' + svg(I.camera) + 'Prendre une photo</button><button type="button" class="btn" data-act="photo-gal">' + svg(I.image) + 'Depuis la galerie</button></div>';
   h += '<label class="check" id="nophoto-wrap"' + ((a.photos || []).length ? ' hidden' : '') + '><input type="checkbox" data-af="photoNonRequise"' + (a.photoNonRequise ? ' checked' : '') + '><span>Pas de photo pour cette anomalie</span></label>';
   h += '<label class="check"><input type="checkbox" id="save-type"><span>Ajouter à mes anomalies types</span></label>';
@@ -1600,15 +1600,15 @@ function onAnomField(t){
   if (S.wide) refreshListSoon();
 }
 async function renderThumbs(a){
-  var grid = $('#ph-grid'); if (!grid || !a) return;
-  var items = [], ids = a.photos || [];
+  var grid = $('#ph-grid'); if (!grid || !a || grid.dataset.aid !== a.id) return;   /* m242 (D4) : jamais dans la grille d'une autre anomalie */
+  var items = [], ids = a.photos || [], n = grid.passage = (grid.passage || 0) + 1;
   for (var i = 0; i < ids.length; i++){
     var p = await DB.get('photos', ids[i]); if (!p) continue;
     var url = URL.createObjectURL(photoBlob(p)); S.urls.push(url);
     items.push('<button type="button" class="ph" data-act="view-photo" data-pid="' + esc(p.id) + '" aria-label="Agrandir la photo ' + (items.length + 1) + '"><img src="' + url + '" alt=""></button>');
   }
-  grid.innerHTML = items.join('') || '<p class="muted small">Aucune photo pour l\'instant.</p>';
-  var w = $('#nophoto-wrap'); if (w) w.hidden = (a.photos || []).length > 0;
+  if (grid.passage !== n || $('#ph-grid') !== grid) return;   /* photos lues trop tard : page changée, ou ajout plus récent déjà en route vers la grille */
+  grid.innerHTML = items.join('') || '<p class="muted small">Aucune photo pour l\'instant.</p>'; var w = $('#nophoto-wrap'); if (w) w.hidden = (a.photos || []).length > 0;
 }
 async function compressImage(file){
   var MAX = 1600, Q = 0.82;
@@ -1635,42 +1635,42 @@ async function compressImage(file){
 }
 /* octets JPEG ou PNG : une photo gardée brute par compressImage (délai dépassé) reste montrable ; un autre format non décodé, non */
 function jpegOuPng(ab){ var u = bytes(ab || new ArrayBuffer(0)); return (u[0] === 0xFF && u[1] === 0xD8 && u[2] === 0xFF) || (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4E && u[3] === 0x47); }
-/* cible : {facade: id du dossier} pour la photo de la façade (une seule, qui remplace la précédente) ; sans cible, l'anomalie affichée */
+/* cible : {facade: id du dossier} pour la photo de la façade (une seule, qui remplace la précédente), {anom: id} pour une anomalie ; sans cible, l'anomalie
+   affichée. m242 : le technicien continue pendant l'ajout ; l'objet qui porte les photos est donc repris par son identifiant avant chaque écriture (D2) */
 async function addPhotos(files, cible){
-  var fa = !!(cible && cible.facade), v = fa ? S.visites.find(function(x){ return x.id === cible.facade; }) : null, a = fa ? null : curAnom(), o = v || a;
-  if (!o) return 0;
-  var vid = fa ? v.id : a.visiteId, added = 0;
+  var fa = !!(cible && cible.facade), st = fa ? 'visites' : 'anomalies', id = fa ? cible.facade : (cible && cible.anom) || (S.route && S.route.aid);
+  var o = id ? photoVivant(st, id) || await DB.get(st, id) : null;
+  if (!o){ if (cible) toast(await photosMessage(null, 0, fa ? 1 : files.length, (fa ? 'dossier supprimé' : 'anomalie supprimée') + ' entre-temps'), 4500); return 0; }   /* effacé avant le retour du sélecteur (brouillon vide quitté) */
+  var vid = fa ? id : o.visiteId, eid = o.etudeId, added = 0, ko = 0, raison = '';
   if (fa) files = files.slice(0, 1);
+  PHOTOS_COURS[id] = (PHOTOS_COURS[id] || 0) + 1; var rang = fa ? ++FACADE_N : 0;
   for (var i = 0; i < files.length; i++){
+    var p = null, ok = false;
     try {
       var c = await compressImage(files[i]);
-      if (VIS_SUPPR.has(vid)) return added;   /* dossier supprimé pendant l'ajout : rien n'est réécrit */
+      if (VIS_SUPPR.has(vid)) break;   /* dossier supprimé pendant l'ajout : rien n'est réécrit */
       /* façade : une image que le navigateur n'a pas su lire (HEIC sur PC, par exemple) ne remplace pas la photo en place */
       if (fa && !c.w && !jpegOuPng(c.data)){ toast('Image illisible : la photo de la façade n\'a pas changé', 4500); continue; }
-      var p = {id: uid(), anomalieId: fa ? null : a.id, visiteId: vid, etudeId: o.etudeId, data: c.data, type: c.type, w: c.w, h: c.h, createdAt: nowISO()};
-      if (fa) p.role = 'facade';
-      await DB.put('photos', p);
-      if (VIS_SUPPR.has(vid)){ await DB.del('photos', p.id); return added; }
-      if (fa){
-        /* la nouvelle photo est enregistrée d'abord, l'ancienne retirée ensuite */
-        var old = v.facade && v.facade.pid;
-        v.facade = {pid: p.id, createdAt: p.createdAt}; v.updatedAt = nowISO();
-        await DB.put('visites', v); added++;
-        if (old && old !== p.id) await DB.del('photos', old);
-        continue;
+      if (await photoPorteur(st, id, vid, eid)){
+        p = {id: uid(), anomalieId: fa ? null : id, visiteId: vid, etudeId: eid, data: c.data, type: c.type, w: c.w, h: c.h, createdAt: nowISO()};
+        if (fa) p.role = 'facade';
+        await DB.put('photos', p); if (fa){ if (FACADE_POSEE[id] > rang){ await DB.del('photos', p.id); break; } FACADE_POSEE[id] = rang; } ok = await photoPoser(st, id, eid, p);   /* une façade choisie après celle-ci est déjà au dossier : elle reste */
       }
-      a.photos = (a.photos || []).concat(p.id); a.photoNonRequise = false; a.updatedAt = nowISO();
-      await DB.put('anomalies', a); added++;
-    } catch(e){ reportError(e, 'Photo non enregistrée'); }
+      if (ok) added++; else { ko++; raison = raison || 'anomalie supprimée entre-temps'; }
+    } catch(e){ if (window.console) console.error(e); ko++; raison = raison || (e && e.message ? e.message : String(e)); }
+    if (p && !ok){ if (fa && FACADE_POSEE[id] === rang) FACADE_POSEE[id] = 0; await DB.del('photos', p.id).catch(function(){}); }   /* ni anomalie ni façade ne la porte */
   }
-  touchEtude();
-  if (added) toast(fa ? 'Photo de la façade enregistrée' : added > 1 ? added + ' photos ajoutées' : 'Photo ajoutée');
-  if (fa) await renderFacade(v); else await renderThumbs(a);
-  if (S.wide) refreshListSoon();
+  PHOTOS_COURS[id]--;
+  o = await photoPorteur(st, id, vid, eid); if (!o) return added;   /* supprimé entre-temps : ni réécrit ni annoncé */
+  if (added && S.etude && S.etude.id === eid) touchEtude(); else if (added) await dbChanger('etudes', eid, function(e){ e.updatedAt = nowISO(); }).catch(function(){});
+  if (!fa && !added && !photoAffichee(id)){ await cleanupDraft(id, o); photosTitre(vid); }
+  if (added || ko) toast(fa && added ? 'Photo de la façade enregistrée' : await photosMessage(o, added, ko, raison), ko ? 4500 : 0);
+  if (fa){ await renderFacade(o); if (S.wide) refreshListSoon(); return added; }
+  await renderThumbs(o); photosDossier(vid);
   return added;
 }
 /* #in-camera et #in-gallery servent aux anomalies et à la façade : la cible est posée par le bouton qui ouvre le sélecteur */
-var PHOTO_CIBLE = null;
+var PHOTO_CIBLE = null, PHOTOS_COURS = {}, PHOTO_N = 0, FACADE_N = 0, FACADE_POSEE = {};   /* m242 : ajouts en cours, par anomalie ou dossier (cleanupDraft) ; écritures en base faites hors de S (loadEtude) ; rang des façades choisies, et de celle posée, par dossier */
 async function onPhotoFiles(input){ var files = Array.prototype.slice.call(input.files || []), cible = PHOTO_CIBLE; PHOTO_CIBLE = null; input.value = ''; if (files.length) await addPhotos(files, cible); }
 /* photo de la façade (facultative) : un enregistrement « photos » sans anomalie (role 'facade'), relié par v.facade {pid, createdAt} */
 function facadeHtml(v, url){
@@ -1706,15 +1706,15 @@ async function facadeSupprimer(){
 }
 /* facade : la photo de la façade, sans « Supprimer la photo » (Remplacer et Supprimer sont dans son encadré) */
 async function viewPhoto(pid, facade){
-  var a = facade ? null : curAnom(); if (!a && !facade) return;
+  var a = facade ? null : photoAnomalie(pid);   /* m242 (D4) : l'anomalie du dossier qui la porte ; aucune : la photo se regarde, sans plus */
   var p = await DB.get('photos', pid); if (!p) return;
-  var t = a ? 'Photo ' + ((a.photos || []).indexOf(pid) + 1) : 'Photo de la façade', url = URL.createObjectURL(photoBlob(p));
+  var t = a ? 'Photo ' + (a.photos.indexOf(pid) + 1) : facade ? 'Photo de la façade' : 'Photo', url = URL.createObjectURL(photoBlob(p));
   var r = await openModal({title: t, html: '<img class="photo-full" src="' + url + '" alt="' + t + '">', noAutofocus: true,
     actions: (a ? [{label: 'Supprimer la photo', value: 'del', cls: 'danger'}] : []).concat({label: 'Fermer', value: null, cls: 'primary'})});
   URL.revokeObjectURL(url);
   if (r !== 'del' || !a) return;
   if (!(await confirmModal('Supprimer cette photo ?', 'La photo sera effacée de l\'anomalie.', 'Supprimer', true))) return;
-  a.photos = (a.photos || []).filter(function(x){ return x !== pid; }); a.updatedAt = nowISO();
+  a = photoAnomalie(pid); if (!a) return; a.photos = a.photos.filter(function(x){ return x !== pid; }); a.updatedAt = nowISO();
   await DB.put('anomalies', a); await DB.del('photos', pid); touchEtude();
   await renderThumbs(a); toast('Photo supprimée');
 }
@@ -6410,7 +6410,13 @@ async function etudeMenu(){
     var obE = (await outboxAll()).filter(function(x){ return x.eid === e.id; });
     var ok = await confirmModal('Supprimer l\'étude ?', 'L\'étude « ' + e.nom + ' », ses ' + plural(S.visites.length, 'dossier', 'dossiers') + ', ses anomalies, ses photos' + (S.plansV.size ? ', ses croquis de terrain et ses fonds de plan' : '') + ' seront effacés de cet appareil. Exportez-la d\'abord si besoin.'
       + (obE.length ? ' ' + (obE.length > 1 ? obE.length + ' mails de cette étude, encore dans la boîte d\'envoi, ne partiront pas.' : 'Un mail de cette étude, encore dans la boîte d\'envoi, ne partira pas.') : ''), 'Supprimer', true);
-    if (ok){ for (var oi = 0; oi < obE.length; oi++) await outboxDel(obE[oi].id); await deleteEtudeData(e.id); S.etude = null; S.visites = []; S.anoms = []; S.plansV = new Set(); await outboxAll(); toast('Étude supprimée'); go('#/'); }
+    if (ok){
+      /* m242 : dossiers marqués, puis écritures en attente faites, avant l'effacement : une photo en cours ne fait rien revenir ; marques retirées s'il échoue */
+      var vk = S.visites.map(function(x){ return x.id; }); vk.forEach(function(x){ VIS_SUPPR.add(x); });
+      try { await flushSaves(); for (var oi = 0; oi < obE.length; oi++) await outboxDel(obE[oi].id); await deleteEtudeData(e.id); }
+      catch(err){ vk.forEach(function(x){ VIS_SUPPR.delete(x); }); throw err; }
+      S.etude = null; S.visites = []; S.anoms = []; S.plansV = new Set(); await outboxAll(); toast('Étude supprimée'); go('#/');
+    }
   }
 }
 async function ficheHeaderForm(){
@@ -6520,6 +6526,76 @@ async function seedBiblio(){
   } catch(e){ if (window.console) console.warn(e); }
 }
 
+/* ---------- Photos en cours d'enregistrement (m242) ---------- */
+/* L'ajout dure plusieurs secondes et le technicien continue : l'anomalie (ou le dossier, pour la façade) peut avoir été quittée, supprimée, relue avec
+   son étude. photoVivant : l'objet de l'étude chargée ; photoPorteur : le même, ou celui de la base quand une autre étude est chargée ; null s'il
+   n'existe plus */
+function photoVivant(st, id){ return (S.etude && (st === 'visites' ? S.visites : S.anoms).filter(function(x){ return x.id === id; })[0]) || null; }
+async function photoPorteur(st, id, vid, eid){ return VIS_SUPPR.has(vid) ? null : S.etude && S.etude.id === eid ? photoVivant(st, id) : (await DB.get(st, id)) || null; }
+function photoAnomalie(pid){ return S.anoms.filter(function(a){ return a.visiteId === S.route.vid && (a.photos || []).indexOf(pid) >= 0; })[0] || null; }
+function photoAffichee(aid){ return !!S.route && S.route.name === 'anom' && S.route.aid === aid; }
+/* change un enregistrement en base, lecture et écriture dans la même transaction ; rend null s'il n'existe pas */
+function dbChanger(st, id, fn){
+  var o = null; PHOTO_N++;
+  return DB._run(st, 'readwrite', function(s){ var r = s.get(id); r.onsuccess = function(){ o = r.result || null; if (o){ fn(o); s.put(o); } }; return null; }).then(function(){ return o; });
+}
+/* photo déjà écrite : posée sur l'objet vivant, enregistré aussitôt ; faux s'il n'existe plus */
+async function photoPoser(st, id, eid, p){
+  var old = null, o = null, nr;
+  function poser(x){
+    if (st === 'visites'){ old = x.facade || null; x.facade = {pid: p.id, createdAt: p.createdAt}; } else { x.photos = (x.photos || []).concat(p.id); nr = x.photoNonRequise; x.photoNonRequise = false; }
+    x.updatedAt = nowISO();
+  }
+  if (VIS_SUPPR.has(p.visiteId)) return false;
+  if (!S.etude || S.etude.id !== eid) o = await dbChanger(st, id, poser);
+  else if ((o = photoVivant(st, id))){
+    poser(o);
+    try { await DB.put(st, o); }
+    catch(e){   /* refusé par la base : la photo n'y reste pas (addPhotos l'efface), l'objet ne la garde pas non plus */
+      if (st !== 'visites'){ o.photos = o.photos.filter(function(x){ return x !== p.id; }); o.photoNonRequise = nr; }
+      else if (o.facade && o.facade.pid === p.id){ if (old) o.facade = old; else delete o.facade; }
+      throw e;
+    }
+  }
+  /* façade : la nouvelle photo est enregistrée d'abord, l'ancienne retirée ensuite */
+  if (old && old.pid !== p.id) await DB.del('photos', old.pid).catch(function(){});
+  return !!o;
+}
+/* m242 (D5) : un seul message, à la fin ; il nomme l'anomalie quand elle n'est plus affichée, puis son dossier et son étude s'ils ne le sont pas non plus */
+async function photosMessage(a, n, ko, raison){
+  var m = n > 1 ? n + ' photos ajoutées' : n ? (ko ? '1 photo ajoutée' : 'Photo ajoutée') : ko > 1 ? ko + ' photos non enregistrées' : 'Photo non enregistrée';
+  if (n && !photoAffichee(a.id)){
+    var ici = S.etude && S.etude.id === a.etudeId, l = ici ? anomsOf(a.visiteId) : (await DB.byIndex('anomalies', 'visiteId', a.visiteId)).sort(byCreated), v = ici ? photoVivant('visites', a.visiteId) : await DB.get('visites', a.visiteId);
+    var e = S.route.eid === a.etudeId ? null : ici ? S.etude : await DB.get('etudes', a.etudeId);
+    m += ' à A' + (l.map(function(x){ return x.id; }).indexOf(a.id) + 1) + (v && S.route.vid !== v.id ? ' du dossier ' + v.numero : '') + (e ? ' de l\'étude « ' + e.nom + ' »' : '');
+  }
+  return m + (n && ko ? ', ' + ko + (ko > 1 ? ' non enregistrées' : ' non enregistrée') : '') + (ko ? ' : ' + raison : '');
+}
+/* anomalies du dossier (écran de visite) */
+function anListeHtml(v, list){
+  return list.length ? '<div class="alist">' + list.map(function(a, k){ return anomItemHtml(v, a, k); }).join('') + '</div>'
+    : '<label class="check big"><input type="checkbox" data-vf="aucuneAnomalie"' + (v.aucuneAnomalie ? ' checked' : '') + '><span>Aucune anomalie constatée</span></label>';
+}
+/* brouillon effacé (photo refusée) : une autre anomalie du dossier, affichée, peut changer de numéro ; écran étroit : le titre de la page aussi */
+function photosTitre(vid){
+  var a = curAnom(), v = curVisit(), h = $('.ed-head h2'), b = $('.bar-title'), n = a ? 'nomalie A' + (anomsOf(vid).indexOf(a) + 1) : ''; if (!a || !h || a.visiteId !== vid) return;
+  h.textContent = 'Dossier ' + v.numero + ', a' + n; if (/^Anomalie A\d+$/.test(b.textContent)) b.textContent = 'A' + n;
+}
+/* m242 (D6) : dossier ou liste affichés à la fin de l'ajout : anomalies, « À compléter » et drapeaux refaits, eux seuls ; ne bouge pas à l'écran le champ en
+   cours de saisie ou, sinon, le bloc ou la carte qui en occupe le milieu (Safari ne le retient pas de lui-même) */
+function photosDossier(vid){
+  var v = photoVivant('visites', vid), r = S.shownRoute, box = $('#an-liste'); if (!v) return;
+  if (!box || !r || r.name !== 'visit' || r.vid !== vid){ refreshListSoon(); return; }
+  var l = anomsOf(vid), q = $('#dp') || $('#main'), sec = box.parentNode, boite = $('#issues-box'), z = q.getBoundingClientRect(), f = document.activeElement;
+  var haut = function(x){ return x.getBoundingClientRect().top; }, bas = function(x){ return x.getBoundingClientRect().bottom; }, enfants = function(x){ return Array.prototype.slice.call(x.children); };
+  if (!q.contains(f) || f === q || box.contains(f) || boite.contains(f) || bas(f) < z.top || haut(f) > z.bottom)
+    f = $$('a.anom', box).concat(enfants(sec), enfants(sec.parentNode)).filter(function(x){ return x !== box && x !== sec && x !== boite && bas(x) > (z.top + z.bottom) / 2; }).sort(function(a, b){ return haut(a) - haut(b); })[0];
+  var y = f ? haut(f) : 0, lien = f && box.contains(f) ? f.getAttribute('href') : '';
+  $('.sec-head').innerHTML = '<h2 class="h2">Anomalies</h2>' + tallyHtml(l); box.innerHTML = anListeHtml(v, l); boite.innerHTML = issuesHtml(v, l); refreshListPane();
+  if (lien) f = $$('a.anom', box).filter(function(x){ return x.getAttribute('href') === lien; })[0];
+  if (f && q.contains(f) && (y = haut(f) - y)) q.scrollTop += y;
+}
+
 /* ---------- Actions ---------- */
 var ACTIONS = {
   back: function(el){ go(el.dataset.href); },
@@ -6582,8 +6658,8 @@ var ACTIONS = {
     $$('[data-act="set-net"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === a.reseau)); }); pucesNat(a);
   },
   'pick-type': function(){ return pickType(); },
-  'photo-cam': function(){ PHOTO_CIBLE = null; flushSaves(); $('#in-camera').click(); },
-  'photo-gal': function(){ PHOTO_CIBLE = null; flushSaves(); $('#in-gallery').click(); },
+  'photo-cam': function(){ PHOTO_CIBLE = {anom: $('#ph-grid').dataset.aid}; flushSaves(); $('#in-camera').click(); },
+  'photo-gal': function(){ PHOTO_CIBLE = {anom: $('#ph-grid').dataset.aid}; flushSaves(); $('#in-gallery').click(); },
   'view-photo': function(el){ return viewPhoto(el.dataset.pid); },
   'facade-cam': function(){ var v = curVisit(); if (v) facadeSource(v, 'cam'); },
   'facade-gal': function(){ var v = curVisit(); if (v) facadeSource(v, 'gal'); },
@@ -6605,9 +6681,11 @@ var ACTIONS = {
     var a = curAnom(), v = curVisit(); if (!a || !v) return;
     var n = anomsOf(v.id).indexOf(a) + 1, np = (a.photos || []).length;
     if (!(await confirmModal('Supprimer l\'anomalie A' + n + ' ?', np ? 'L\'anomalie et ' + (np > 1 ? 'ses ' + np + ' photos' : 'sa photo') + ' seront effacées.' : 'L\'anomalie sera effacée.', 'Supprimer', true))) return;
-    pending.delete('anomalies:' + a.id);
-    await DB.delMany('photos', a.photos || []); await DB.del('anomalies', a.id);
-    S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); await vcAnomalieSupprimee(v, a);
+    /* m242 : d'abord hors de l'état, comme effacerDossier : une photo en cours ne la réécrit pas ; remise si l'effacement échoue */
+    pending.delete('anomalies:' + a.id); S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; });
+    try { await DB.delMany('photos', a.photos || []); await DB.del('anomalies', a.id); }
+    catch(e){ if (S.visites.indexOf(v) >= 0){ S.anoms.push(a); S.anoms.sort(byCreated); } throw e; }
+    await vcAnomalieSupprimee(v, a);
     /* m194 : le résumé du croquis (rappels des anomalies à retirer, à signaler, à reporter) se refait d'après la liste du dossier sans
        elle, comme à l'ouverture de l'étude (vcResumeSiBesoin) ; le plan d'abord enregistré (vcAnomalieSupprimee peut l'avoir écartée) */
     await flushSaves(); VC_RESUMES.delete(v.id); touchEtude(); toast('Anomalie supprimée');

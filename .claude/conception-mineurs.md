@@ -1753,3 +1753,110 @@ du croquis après une méthode.
   - Hors batterie, trois graines ou plus : 3 000 fiches aux textes longs, aucun défaut (v1.7.8 : 176 textes perdus et 78 recouvrements sur 200) ; 3 200 fiches ordinaires identiques ; 210 constats
     signés par la v1.7.8, écran et PDF identiques.
   - Limites : téléphone du constat PDF dans 136 pt, réduit puis coupé par « … » au-delà (m248) ; « 06,39,98,00,01 » et « Tél. 06… » tels que saisis, mis en forme avant ; Chromium seul.
+
+## m242 : photos en cours de traitement, chacune à l'anomalie (ou à la façade) pour laquelle on l'a prise (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Traiter une photo (compressImage) prend de 0,2 à 1 s sur un ordinateur, davantage sur une tablette ; dix photos de la galerie, plusieurs
+secondes. Pendant ce temps, le technicien continue. addPhotos gardait l'objet du départ et le réécrivait à la fin, quoi qu'il soit devenu.
+
+Étape 0 (c1f3e96, données fictives ; traitement tenu ouvert le temps d'un geste) :
+- A (majeur, perte de donnée). Photos choisies sur A1, A2 affichée à la fin : la grille d'A2 montre les photos d'A1 (« Photo 0 »), sa case « Pas de
+  photo pour cette anomalie » disparaît, et « Supprimer la photo » depuis A2 efface pour de bon la photo d'A1, qui en garde l'identifiant.
+- B (majeur). Anomalie neuve encore vide, photo, « Retour » avant la fin : le brouillon vide est effacé (cleanupDraft), puis réécrit en base avec sa
+  photo : « Photo ajoutée », l'anomalie n'est nulle part à l'écran ni dans les sorties, et reparaît à la réouverture de l'étude.
+- C (majeur). Anomalie supprimée à la main ou retirée par le croquis pendant le traitement : « Photo ajoutée », et elle revient en base avec sa photo.
+  De même avec son étude : une anomalie et une photo sans étude ; et l'étude elle-même revient, vide, quand la photo finit au moment où l'on
+  confirme sa suppression (touchEtude, écrit 0,3 s plus tard). Avec son dossier : rien ne revenait (VIS_SUPPR).
+- D (mineur). Une photo sur trois refusée par la base : « Photo non enregistrée » aussitôt recouvert par « 2 photos ajoutées ».
+- E (confirmé). Étude quittée puis rouverte (A, B, A) : la photo est en base, pas à l'écran ; la saisie faite entre-temps est effacée en base ; la
+  saisie suivante efface la liste des photos. Façade : de même (note du dossier écrite entre-temps effacée). Étude B affichée à la fin : c'est
+  elle qui est marquée modifiée, pas l'étude des photos.
+- F (relecteurs, antérieur ; majeur pour la saisie). Un affichage dépassé par le suivant posait quand même son étude en mémoire (loadEtude). Deux
+  touchers de suite sur l'étude, une photo finie entre les deux : elle manque à l'écran, et la saisie suivante l'efface de l'anomalie (vrai double
+  toucher, 400 dossiers, processeur ralenti quatre fois : 11 photos sur 12, quatre essais sur six). Deux études touchées de suite : l'écran montre la
+  seconde, la mémoire porte la première, et ce qu'on tape n'est pas enregistré.
+- G (relecteurs, antérieurs et mineurs). Deux façades choisies de suite : la dernière finie l'emportait, pas la dernière choisie. Base qui refuse toute
+  écriture : « Enregistrement : … » recouvrait le message des photos au bout de 0,3 s.
+- Page changée pendant que l'appareil photo s'ouvre : la photo prise pour A4 va à l'anomalie affichée au retour ; brouillon vide quitté à ce moment :
+  effacé, et la photo est perdue sans un mot (de même pour la façade d'un dossier supprimé).
+- Écran du dossier, après « Valider » puis la fin : la carte dit toujours « sans photo », « À compléter » dit « A1 : aucune photo. », large et
+  étroit ; la liste n'était refaite qu'en deux colonnes.
+
+Décisions :
+- D1. La cible est retenue au toucher : « photo-cam » et « photo-gal » posent PHOTO_CIBLE = {anom: …}, l'anomalie de la grille où se trouve le bouton
+  (data-aid) ; sans cible, l'anomalie affichée, comme avant.
+- D2. Avant chaque écriture (photo, puis enregistrement qui la porte), l'objet est repris par son identifiant (photoPorteur, photoPoser) : dans S si
+  l'étude affichée est la sienne, sinon en base, lu et écrit dans la même transaction (dbChanger). Il n'existe plus : rien n'est écrit, la photo
+  déjà écrite est retirée, aucun message. Revenu sous le même identifiant (« Annuler » du croquis) : il reçoit la photo. Une étude en cours de
+  lecture quand la base change ainsi est relue (PHOTO_N, loadEtude). L'étude marquée modifiée est celle des photos.
+- D3. Une photo en cours compte comme un contenu (PHOTOS_COURS, cleanupDraft). À la fin, aucune photo enregistrée et anomalie quittée : ménage habituel,
+  en base aussi quand une autre étude est affichée.
+- D4. La grille porte son identifiant et un numéro de passage : seul le dernier affichage demandé l'écrit, et jamais celui d'une autre anomalie ; la case
+  « Pas de photo » suit la même règle. viewPhoto agit sur l'anomalie du dossier qui porte la photo ; aucune : « Fermer » seul.
+- D5. Un seul message, à la fin (photosMessage) : « 3 photos ajoutées » ; « … à A1 » quand elle n'est plus affichée, et [p] « … à A1 du dossier 12 »,
+  puis « … de l'étude « … » », quand son dossier et son étude ne le sont pas non plus ; « 2 photos ajoutées, 1 non enregistrée : <raison> » et « 3 photos non enregistrées : <raison> », 4,5 s,
+  avec la raison du premier échec ; chaque échec à la console.
+- D6. Dossier affiché à la fin (photosDossier) : cartes, comptes EU et EP, « À compléter » et liste refaits, eux seuls ; le champ en cours de saisie
+  garde son curseur et sa place à l'écran (Safari n'ancre pas le défilement) ; sans champ en cours de saisie, c'est ce qui occupe le milieu de
+  l'écran qui ne bouge pas. Écran étroit : la liste aussi. Brouillon effacé : l'anomalie affichée qui le suivait prend son numéro (photosTitre).
+- D7. Rien d'autre ne change : compression, ordre et noms des photos, façade quand rien ne se croise.
+- D8 [p]. « Supprimer » retire l'anomalie de l'état avant la base (comme effacerDossier) et l'y remet si l'effacement échoue ; la suppression d'une étude
+  marque ses dossiers (VIS_SUPPR) et écrit d'abord ce qui attend ; marques retirées si elle échoue.
+- D9 [p]. Anomalie refusée par la base alors que sa photo y est écrite : la photo est retirée des deux et comptée « non enregistrée ».
+- D10 [p]. Cible déjà effacée quand l'image revient du sélecteur : « Photo non enregistrée : anomalie supprimée entre-temps » (façade : « dossier
+  supprimé entre-temps »), 4,5 s ; la photo n'a jamais été montrée, son absence se dit.
+- D11. Un affichage dépassé ne pose plus son étude en mémoire (loadEtude reçoit le rang de l'affichage).
+- D12. Façade : la dernière choisie reste, même si une plus ancienne finit après elle ; celle-ci est retirée de la base, sans message. La dernière
+  refusée par la base : la plus ancienne est posée.
+- D13. L'étude n'est marquée modifiée que si une photo y a été ajoutée ; le message des photos n'est donc plus recouvert.
+
+Scénarios (tests/navigateur/photos.js, suite neuve ; à la fin de chacun, mémoire et base comparées en entier) :
+- T1 (1 à 1h). A2 affichée à la fin, par « Retour », par « Valider » puis anomalie neuve, ou photos d'A1 lues en retard : sa grille reste vide ; dossier
+  affiché en deux colonnes pendant une saisie (avec et sans ancrage du défilement) et en écran étroit, puis liste ; photo agrandie depuis A2 ;
+  galerie ou appareil photo ouverts sur A4, une autre anomalie affichée avant le choix : la photo va à A4 ; dossier défilé, sans champ en cours de
+  saisie : le milieu de l'écran ne bouge pas.
+- T2 (2 à 2h). Brouillon vide quitté pendant sa photo : gardé avec elle, étude rouverte comprise ; photo refusée : effacé, à l'écran et en base, autre
+  étude affichée ou non, relue au même moment ou non ; affiché de nouveau : gardé jusqu'à ce qu'on le quitte ; quitté avant que l'image revienne :
+  la photo non enregistrée est dite ; effacé pendant que l'anomalie suivante est affichée : son numéro suit. Témoin : brouillon vide sans photo.
+- T3 (3a à 3k). Anomalie supprimée pendant le traitement, photo déjà écrite, suppression en cours d'écriture ; retirée par le croquis, puis revenue ;
+  dossier supprimé ; étude supprimée (photo finie pendant, juste avant la fin, après, au moment de la confirmation) : rien ne revient ni ne
+  s'écrit, aucun message d'ajout. Témoins : suppression refusée par la base, l'anomalie reste et reçoit la photo.
+- T4 (4 à 4f). Une photo sur trois refusée, les trois, une seule, l'anomalie refusée, échec partiel sur une anomalie quittée : messages de D5 ; base qui
+  refuse tout : le message reste.
+- T5 (5 à 5g). Étude rouverte pendant le traitement, anomalie et façade : photo sur l'objet affiché, saisies gardées ; autre étude affichée à la fin ;
+  étude relue juste avant ou juste après l'écriture ; deux affichages de la même étude, puis de deux études, qui se croisent.
+- T6 (6 à 6c). Deux ajouts croisés : toutes les photos, dans l'ordre d'enregistrement ; grille complète même quand le premier affichage finit en dernier ;
+  deux façades : la dernière choisie, sauf si la base la refuse.
+- T7 (7). Témoins : ajout simple et triple, « Pas de photo », suppression d'une photo, façade remplacée.
+- T8, hors batterie. Banc au hasard, 192 gestes par graine (photos, saisies, « Valider », retours, suppressions, retraits et retours par le croquis,
+  façade, autre dossier, autre étude, refus de la base) : douze graines après (2, 3, 6 à 9 avant la retouche de D10 ; 10 à 15 après),
+  aucun écart entre l'écran, la mémoire et la base ; sur c1f3e96, 11 écarts (graine 2) et 24 (graine 3).
+- T9, hors batterie (relecteur « exactitude », rien de tenu ; 400 dossiers, processeur ralenti quatre fois). Double toucher sur l'étude pendant l'ajout de
+  12 photos : v1.7.8, 4 essais sur 8 avec perte (19 photos) ; avant D11, 4 sur 8 (4 photos) ; après, aucune. Deux études touchées à 120 ms : « +
+  Dossier » créait le dossier dans l'autre étude, 3 fois sur 4 (v1.7.8) ; après, jamais. Tablette tournée 60 ms après le toucher : avant D11, 4 essais
+  sur 10 avec perte ; après, aucun sur 12.
+
+Limites :
+- Accueil affiché à la fin : « à compléter » n'est à jour qu'au prochain affichage (mesuré, comme avant) ; aperçu de la fiche : de même pour la
+  photo de la façade (lu dans le code).
+- Sauvegarde de la même étude restaurée pendant le traitement : photo finie pendant la restauration, comme avant (mesuré : photo sans anomalie, ou
+  anomalie d'avant réécrite) ; finie après, corrigé. Piste pour m245 : S.etude à null avant deleteEtudeData, dans restoreZip.
+- Anomalie que le croquis ne produit plus, pendant le traitement de sa première photo : retirée sans question, photo comprise (D2) ; une photo déjà
+  enregistrée la retient, comme avant.
+- Application fermée pendant le traitement : photos en cours perdues, comme avant (dit dans LISEZMOI.txt) ; le brouillon vide gardé pour elles reste
+  au dossier, en brouillon.
+- Anomalie qui garde l'identifiant d'une photo effacée par la v1.7.8 (défaut A) : grille vide, carte « 1 », rien ne dit qu'il manque une photo ; ni
+  réparée ni signalée ici (à revoir avec les photos introuvables de m245).
+- Antérieur, vu au passage : « Pas de photo » cochée, photo ajoutée puis supprimée : la case revient cochée à l'écran, mais n'est plus enregistrée.
+
+### Carte « Fait » de m242
+- **m242 photos en cours de traitement : toujours à l'anomalie (ou à la façade) pour laquelle on les a prises ; aucune anomalie effacée ni revenue ; photo
+  non enregistrée dite**. Fait : 23 déc., test qui reproduit, puis correction.
+  - Fichiers : index.html (avant 3863, en place : loadEtude, render, cleanupDraft, visitHtml, anomHtml, renderThumbs, addPhotos, viewPhoto ; après : etudeMenu, bloc
+    « Photos en cours d'enregistrement », photo-cam, photo-gal, del-anom) ; tests/navigateur/photos.js (neuf), tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
+  - Relecture : deux relecteurs, aucun majeur né du correctif ; leurs défauts mineurs et F, G corrigés (D11 à D13, numéro, défilement, étude nommée), sept scénarios
+    de plus (1h, 2h, 4f, 5f, 5g, 6c, 6d).
+  - Tests : photos.js 46/108 sur c1f3e96, 110/110 après ; 39 altérations, toutes vues ; banc au hasard, neuf graines, aucun écart ; facade 43/43, fiche-facade 26/26,
+    fumee 10/10, sorties 37/37, dossier 1038/1038 ; avant la dernière retouche (D10) : gestes 148/148, arbitrer 91/91, reprendre 67/67.
+  - Limites : accueil à jour au prochain affichage ; sauvegarde de la même étude restaurée pendant le traitement (m245) ; anomalie que le croquis ne produit
+    plus pendant sa première photo, retirée sans question ; application fermée, photos en cours perdues ; photo fantôme laissée par la v1.7.8 et case « Pas de photo » (antérieurs).

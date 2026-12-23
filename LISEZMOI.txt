@@ -795,6 +795,17 @@ PHOTO DE LA FAÇADE (facultative)
   avant le tableau, au PDF comme dans l'aperçu ; la photo ne figure ni
   sur les constats ni sur les plans.
 
+PHOTOS PENDANT LEUR ENREGISTREMENT
+- Enregistrer des photos prend quelques secondes. On peut continuer
+  pendant ce temps, sur une autre anomalie, un autre dossier ou une
+  autre étude : elles vont à l'anomalie, ou à la façade, pour laquelle
+  on les a prises, et le message de fin nomme l'anomalie quand elle
+  n'est plus affichée (« 3 photos ajoutées à A1 »). Attendez ce message
+  avant de fermer l'application (les photos en cours seraient perdues)
+  ou de lancer une sortie (elles n'y seraient pas).
+- Une photo que l'appareil n'a pas pu enregistrer est annoncée, avec la
+  raison (« 2 photos ajoutées, 1 non enregistrée : … ») : reprenez-la.
+
 ANOMALIES TYPES ET NATURE DES ANOMALIES
 - Chaque anomalie a une nature : « Non-conformité », « Réserve » ou
   « À arbitrer ». Choisie dans une anomalie (« Choisir une anomalie

@@ -54,7 +54,9 @@
   m249 aussi : « Oui » ou « Non » sur une ligne sans nombre met le nombre à 1, et une question précède le remplacement d'observations ou
   de mesures de la boîte déjà saisies (défauts trouvés le 23 déc. 2026) ;
   m247 aussi : la fiche Préco imprime ses textes en entier, un téléphone annoté ou étranger est gardé tel que saisi, et le second
-  téléphone s'imprime, au constat et sur la fiche, quand le premier est vide (Q57 a du 23 déc. 2026).
+  téléphone s'imprime, au constat et sur la fiche, quand le premier est vide (Q57 a du 23 déc. 2026) ;
+  m242 aussi : une photo en cours d'enregistrement reste à l'anomalie ou à la façade pour laquelle on l'a prise ; une anomalie neuve
+  quittée avant la fin est gardée, une anomalie supprimée ne revient pas (défauts trouvés le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
