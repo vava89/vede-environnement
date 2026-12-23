@@ -50,7 +50,9 @@
   m234 aussi : une ligne ajoutée à la main est reconnue quelle que soit l'écriture (« W.C. extérieur », « WC à l'étage », « WC 2 »), et chaque
   installation que le texte énumère garde sa ligne (« WC et salle de bain », « WC à l'étage et lave-linge » : les deux) ; ce que la v1.7.7
   rangeait l'est encore, à trois exceptions près (section m234, D8) ; visite non effectuée, « Je, soussigné » ne montre plus de nom gris
-  (relecture d'ensemble du 22 déc. 2026).
+  (relecture d'ensemble du 22 déc. 2026) ;
+  m249 aussi : « Oui » ou « Non » sur une ligne sans nombre met le nombre à 1, et une question précède le remplacement d'observations ou
+  de mesures de la boîte déjà saisies (défauts trouvés le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

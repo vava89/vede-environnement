@@ -1612,3 +1612,76 @@ Limites :
   - Limites [p] : raccord posé à la main au milieu d'un tuyau, gris, donc « Réseau non déterminé » (lui donner la couleur du tuyau : autre correctif) ; objet hors du cadre : garde sa ligne ; tracé d'un
     type inconnu, réseaux publics importés : sans ligne ; un plan déjà imprimé change à la prochaine impression ; empreintes à relever de nouveau si m243 change le dessin du plan ; symboles verts avant un drain
     d'infiltration qui ne reçoit que des eaux usées, légende de 30 lignes ou plus (antérieurs ; points 34 et 35 de la liste triée).
+
+## m249 : saisie du constat, rien de saisi ni de signé n'est perdu ou faussé par un toucher (nombre, observations, boîte, absence, signature, fenêtre)
+
+Défauts (audit de la v1.7.8, domaine constat) : A (majeur) « Oui » ou « Non » sur une ligne sans nombre change la conclusion proposée, la ligne ne
+s'imprime pas et rien ne le dit ; B « Reprendre les anomalies pour les modifier » et « Sans objet » remplacent sans demander ce qui est saisi ; C la
+paume posée sur le cadre de signature est reliée au doigt par des traits ; D un toucher à côté de la fenêtre ferme la signature ou une fenêtre
+remplie, tout est perdu ; E « Noter une absence » touché deux fois ; F la liste des points à vérifier ne suit un nombre tapé qu'au geste suivant.
+
+Étape 0 (c1f3e96, dossier fictif, Chromium) :
+- A, B, C, D, F : confirmés. E dépend de l'endroit touché : au bord gauche du bouton, et sur téléphone, la date est écrite deux fois ; au centre ou à droite, sur
+  tablette, le second toucher tombe sur « Retirer la dernière », apparu sous le doigt : l'absence est effacée (150 et 600 ms). Les deux boutons sont donc gardés.
+- C, en pixels d'écart avec le dessin des seuls contacts qui signent : paume posée avant 49 901, restée posée 50 430, pendant le trait 28 875, à la fin 25 762 ; deux
+  doigts 54 918 ; stylet puis paume 2 149 ; paume avant le stylet 37 365 ; un doigt, stylet ou souris seuls : 0.
+- F : la liste est au-dessus de « Je, soussigné » ; raccourcie pendant la frappe, elle ferait remonter ce champ de 55 px (30 px à moitié visible) : le défilement compense.
+- padStrokes ne sert qu'à la signature ; le croquis de position a son propre tracé.
+- Fenêtres de l'application (openModal ; aucune n'a de croix, seulement des boutons au pied). Qui se remplissent : « Nouvelle étude », « Nouveau dossier », « Dossier n », fond de
+  plan du croquis, « En-tête des fiches », « Renommer l'étude », « Exporter les fiches PDF », « Autre installation EU » (la même en EP), signature, « Autre texte » (croquis de
+  position), « Anomalies types », « Nouvelle anomalie type », « Modifier l'anomalie type », « Modifier la destination », mail du constat. Sans saisie : menu de l'étude,
+  « Supprimer l'étude ? », valeur du tableau, « Supprimer la ligne ? », menu du croquis de position. Toutes testées (T4). Même code, non testées une à une : « Modifier le
+  texte », « Réseau de l'élément », « Nom proche », mail déjà en attente, signature enregistrée, photo, façade, « Remplacer le texte ? », les autres confirmations, test d'envoi.
+  Jamais fermées à côté, avant comme après : plein écran (croquis, croquis de position), fenêtres d'attente. Les fenêtres internes du croquis (.vc-modal, croquis.js) sont hors champ.
+
+Décisions (de la spécification) :
+- D1. « Oui » ou « Non » sur une ligne sans nombre (vide ou 0) met le nombre à 1 ; retiré, le nombre reste.
+- D2. Une ligne sans nombre qui garde « Oui » ou « Non » a le rappel « … : nombre non précisé. » ; la règle de la conclusion proposée ne change pas.
+- D3. Observations différentes du texte proposé (espaces mis à part) : « Remplacer vos observations ? » ; une mesure de la boîte autre que « sans objet » : « Remplacer les
+  mesures de la boîte ? » ; sinon, écrit aussitôt, comme avant.
+- D4. Un trait par contact. Le premier contact trace dès la pose, comme avant ; un contact posé pendant qu'un autre trace est retenu jusqu'à 12 px de déplacement, puis tout son
+  trait paraît. Un stylet a touché le cadre : doigts et paume n'y écrivent plus.
+- D5. Une fenêtre où quelque chose a été saisi, choisi ou tracé ne se ferme plus à côté ; boutons, Échap et Retour : comme avant.
+- D6. « Noter une absence » : un second toucher moins d'une seconde après le premier ne fait rien (sortieGardee, m201).
+- D7. La liste des points à vérifier suit la frappe 300 ms après la dernière touche, sans redessiner l'écran.
+- D8. Constat signé : rien ne change. Croquis désactivé ou absent : mêmes règles.
+
+Choix faits à la mise en œuvre [p] :
+- D3 : la question vaut aussi pour des mesures reprises du croquis ; texte de la fenêtre de la boîte : « Les mesures saisies seront remplacées par « sans objet ». ».
+- D4 : la paume posée avant le doigt a déjà laissé un point : il est ôté dès que le doigt dépasse 12 px (au stylet : dès la pose), et elle est retenue à son tour. Un contact que
+  l'appareil annule avant 12 px (paume reconnue) ne laisse rien. « Effacer » rend un cadre neuf : contacts et stylet oubliés.
+- D5 : une fenêtre touchée le reste, même texte effacé ou signature effacée ; un bouton du corps compte comme un choix ; un toucher à côté ignoré n'affiche aucun message.
+- D6 : « Retirer la dernière » partage la même garde (sans elle, le second toucher effaçait l'absence).
+
+Scénarios (données fictives) :
+- T1 (dossier.js). Les dix lignes du formulaire et une ligne ajoutée : « Oui », « Non », retirés (le nombre reste, vide compris), nombre effacé, à 0, puis 3 : nombre, réponse,
+  rappel, croix au PDF, conclusion proposée ; formulaire complet ; croquis désactivé, absent ; deux lignes venues du croquis.
+- T2 (dossier.js). Observations vides, faites d'espaces, égales (aux espaces près) : rien n'est demandé ; différentes : « Annuler », Échap, un toucher à côté, Retour gardent la
+  saisie et l'heure du dossier, « Remplacer » écrit. De même pour la boîte (vide, « sans objet », distance, côté, té). Croquis désactivé, absent : de même.
+- T3 (glissade.js, section f). Un doigt, stylet, souris, doigt levé hors du cadre (témoins) ; paume avant, restée posée, pendant, à la fin ; stylet puis paume et doigt ; paume avant
+  le stylet ; deux doigts ; second doigt de 10 puis 14 px ; contact annulé ; « Effacer » paume posée : pixels égaux au dessin des seuls contacts attendus, tracé comme en v1.7.8.
+- T4 (dossier.js). Les vingt fenêtres ci-dessus : intactes, fermées à côté ; remplies (texte, liste, case, puce, fichier, tracé), ouvertes et rien de perdu ; Échap et Retour les ferment ;
+  rien n'est enregistré sans leur bouton.
+- T5 (sorties.js). « Noter une absence » touché deux fois à 150 et 600 ms (au centre, au bord), à 2 s, à minuit passé ; « Retirer la dernière » de même.
+- T6 (dossier.js). Nombre, observation, nom, nom effacé, au clavier, tablette et téléphone : liste à jour en 300 ms environ, écran non redessiné, focus, curseur et place du champ gardés.
+- T7 (dossier.js, témoin). Constat signé avec une ligne « Non » sans nombre : ces gestes n'y changent ni l'écran, ni le dossier, ni le PDF.
+
+Limites :
+- Paume posée la première, sans bouger : un point ou un tiret de moins de 12 px du doigt ne paraît pas, et le point de la paume reste (mesuré) ; dès que le doigt a tracé
+  12 px, le point de la paume est ôté et les points suivants paraissent. Paume glissée de 12 px ou plus : elle laisse son propre trait, jamais relié à celui du doigt (mesuré).
+- Une fenêtre encore intacte se ferme si la paume touche à côté avant le premier trait (D5).
+- « Oui » ou « Non » touché sur une ligne avant la première « Reprendre du croquis » : le nombre y reste à 1 ; quand le croquis en compte plus, le rappel « WC : 2 sur le
+  croquis de terrain, 1 au constat. » le dit. Une méthode touchée d'abord faisait déjà de même.
+- Fenêtres internes du croquis (croquis.js, hors champ) : « + Nouvelle destination » se ferme en touchant à côté, le nom tapé est perdu (mesuré) ; « Texte sur le plan » et
+  « Étage » passent par la même fermeture (lu). Même défaut que D : à corriger avec l'éditeur du croquis.
+- Contacts simulés dans Chromium ; tablette, stylet réels et Safari non essayés [p].
+
+### Carte « Fait » de m249
+- **m249 saisie du constat : rien de saisi ni de signé n'est perdu ou faussé par un toucher (nombre, observations, boîte, absence, signature, fenêtre)**. Fait : 23 déc., tests d'abord.
+  - Fichiers : index.html (avant 3863, en place : constatIssues, constatHtml, onConstatField, padStrokes ; après : rappelsHtml, refreshRappelsUI, padContacts, « c-conf »,
+    « c-absence », « c-absence-undo », « c-boite-so », « c-obs-fill », openModal) ; tests : dossier.js, glissade.js, sorties.js, constat-boite.js (cas 16) ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests, sur c1f3e96 puis après : dossier.js, fonctions de m249, 56/127 et 127/127 ; glissade 42/53 et 53/53 ; sorties 40/48 et 48/48 ; trente altérations, toutes vues. Verts : quatorze
+    autres suites du navigateur (constat, croquis, gestes) et vm constat, bareme, rejets, sans-p.
+  - Contre la v1.7.8 : 40 constats signés au hasard, écran, PDF et dossier identiques ; 40 non signés, de même, sauf 31 rappels neufs « nombre non précisé » (D2).
+  - Limites : paume posée la première, un point du doigt de moins de 12 px ne paraît pas ; glissée de 12 px ou plus, elle laisse son propre trait ; dans le croquis, « + Nouvelle destination »,
+    « Texte sur le plan » et « Étage » perdent encore leur texte en touchant à côté (croquis.js, hors champ) ; tablette et stylet réels non essayés [p].

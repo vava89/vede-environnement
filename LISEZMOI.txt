@@ -630,6 +630,13 @@ CROQUIS DE TERRAIN (facultatif)
   croquis, et non modifiée, devient « 0,80 m » et le côté se coche. Un
   constat signé avant la v1.7.2 garde à la réimpression ses trois lignes
   (présentation de la v1.7.1).
+  À la saisie du constat, avec ou sans croquis : « Oui » ou « Non » sur
+  une ligne sans nombre y écrit 1 ; « Reprendre les anomalies pour les
+  modifier » et « Sans objet » demandent avant de remplacer une autre
+  saisie ; une paume posée sur le cadre de signature n'écrit pas avec le
+  doigt ou le stylet. Une fenêtre où vous avez saisi, choisi ou signé
+  quelque chose ne se ferme plus en touchant à côté : touchez l'un de
+  ses boutons.
 - Aides au dessin (Réglages, ou bouton aimant et palette d'accrochage
   dans le croquis) : traits parallèles au côté de bâti le plus proche,
   angles droits, accroche aux coins et façades, fin automatique d'un

@@ -345,6 +345,15 @@
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
 //     132 à 134, 140 et 141. Leurs attentes ne changent pas ; sans ce rangement, 29 vérifications sur 240 échouaient (mesure de m163 ;
 //     PDF délesté, marque 3 à la signature).
+// m249 (rien de saisi ni de signé n'est perdu ou faussé par un toucher ; T3 : glissade.js ; T5 : sorties.js) : T1 « Oui » ou « Non » sur une
+//     ligne sans nombre (chaque ligne du formulaire, ligne ajoutée à la main, lignes du croquis) : nombre 1 ; retiré, le nombre reste ;
+//     nombre effacé ou à 0, réponse gardée : rappel « … : nombre non précisé. », ligne non imprimée ; T2 « Reprendre les anomalies pour les
+//     modifier » et « Sans objet » (boîte) : une autre saisie n'est remplacée qu'après « Remplacer » (« Annuler », Échap, un toucher à côté,
+//     Retour) ; vide, espaces ou même texte : écrit sans rien demander ; T4 les fenêtres de l'application touchées à côté : intactes,
+//     fermées ; remplies (texte, choix, fichier, tracé), ouvertes et rien de perdu, Échap et Retour les ferment ; T6 nombre, observation et
+//     nom tapés : liste des points à vérifier à jour en une seconde, écran non redessiné, focus, curseur et place du champ gardés ; T7
+//     (témoin) constat signé : écran, dossier et PDF inchangés par ces gestes. T1 et T2 : aussi croquis désactivé et absent. Ces cinq
+//     fonctions seules, sur c1f3e96 (avant m249) : 56/127 ; après : 127/127.
 // usage : node tests/navigateur/dossier.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -3078,6 +3087,231 @@ async function planCoupe(){
   finally { R.ok(!A.erreurs.length, '153 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- m249 : saisie du constat, rien de saisi ni de signé n'est perdu ou faussé par un toucher (T3 : glissade.js ; T5 : sorties.js) ---------- */
+/* constat du dossier affiché ; geste qui le redessine, attendu : une marque posée sur les signatures, que le rendu ôte */
+const auConstat = async (p, o) => { await p.evaluate(o => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; if (o && !v.constat) v.constat = T.constatEval(v, []).c; Object.assign(v, o && o.v); Object.assign(v.constat || {}, o && o.c);
+    ((o && o.lignes) || []).forEach(x => Object.assign(v.constat.rows.find(r => r.id === x.id), x)); location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; T.render(); }, o || null);
+  await p.waitForSelector('[data-act="c-conf"][data-row="wc"]'); await C.pause(p, 600); };
+const marquer = p => p.evaluate(() => { const s = document.querySelector('.sigs'); if (s) s.dataset.m249 = '1'; });
+const redessine = async (p, fn) => { await marquer(p); await fn();
+  await p.waitForFunction(() => { const s = document.querySelector('.sigs'); return !!s && !s.dataset.m249; }, null, {timeout: 10000}); };
+const toucheConf = (p, id, v) => redessine(p, () => p.tap('[data-act="c-conf"][data-row="' + id + '"][data-v="' + v + '"]'));
+/* croix des rangées labs au PDF du constat, page 1 (libellé à x 70,8, entier ou son début s'il passe à la ligne ; colonne : l'en-tête « Oui » ou « Non »
+   le plus proche au-dessus) : Oui, Non, - (rangée sans croix) ou absente */
+const croixLignes = async (p, labs, o) => { const L = (await C.relevePdf(p, o)).filter(x => x[0] === 't' && x[1] === 1);
+  return labs.map(lab => { const r = L.find(x => Math.abs(x[2] - 70.8) < 0.01 && lab.indexOf(x[4]) === 0 && x[4].length >= Math.min(lab.length, 15)); if (!r) return 'absente';
+    const X = L.filter(x => x[4] === 'X' && Math.abs(x[3] - r[3]) < 8);
+    return ['Oui', 'Non'].filter(h => { const t = L.filter(x => x[4] === h && x[3] < r[3]).pop(); return !!t && X.some(x => Math.abs(x[2] - t[2]) < 3); }).join('+') || '-'; }); };
+/* T1 (D1, D2) : « Oui » ou « Non » touché sur une ligne sans nombre : le nombre passe à 1 ; retiré, le nombre reste ; nombre effacé ou à 0, réponse gardée : rappel */
+const T1_LIGNES = [['wc', 'WC'], ['lavelinge', 'Lave-linge'], ['evier', 'Évier'], ['sdb', 'Salle de bain (douche ou baignoire et lavabo)'], ['cuisine', 'Cuisine (évier, lave-vaisselle)'],
+  ['siphon', 'Siphon de garage'], ['gout_av', 'Gouttière(s) avant'], ['gout_ar', 'Gouttière(s) arrière'], ['grilles', 'Grilles'], ['siphon_sol', 'Siphon de sol']];
+async function ouiNonSansNombre(){
+  const t = 'm249 T1 ', A = await C.ouvrir(), p = A.p;
+  /* état des lignes L ([id, libellé]) : nombre (celui du champ s'il diffère), réponse, rappel « nombre non précisé », croix au PDF ; conclusion proposée */
+  const lire = async L => { const x = await croixLignes(p, L.map(l => l[1])), e = await p.evaluate(ids => { const T = window.__VT, v = T.S.visites[0], E = T.constatEval(v, []), R = [...document.querySelectorAll('.issues li')].map(x => x.textContent);
+      return {concl: E.auto || '-', l: ids.map(id => { const r = v.constat.rows.find(x => x.id === id), n = String(r.nb || ''), ch = document.querySelector('[data-cr="nb"][data-row="' + id + '"]').value;
+        return [(n || 'vide') + (ch === n ? '' : ' (champ ' + ch + ')'), r.conforme || '-', R.indexOf(r.label + ' : nombre non précisé.') >= 0 ? 'rappel' : '-']; })}; }, L.map(l => l[0]));
+    return {concl: e.concl, l: e.l.map((y, i) => y.concat(x[i]).join(' '))}; };
+  const nombre = v => async L => { for (const [id] of L) await p.fill('[data-cr="nb"][data-row="' + id + '"]', v); await redessine(p, () => p.evaluate(() => { window.__VT.render(); })); };
+  const repond = v => async L => { for (const [id] of L) await toucheConf(p, id, v); };
+  const suite = async (nom, L, P) => { for (const [quoi, fn, att, concl] of P){ for (const f of [].concat(fn)) await f(L); if (!att) continue;
+      const e = await lire(L), d = e.l.map((x, i) => x === att ? '' : L[i][1] + ' : ' + x).filter(Boolean);
+      R.ok(!d.length && e.concl === concl, t + nom + quoi + ' : ' + L.length + ' lignes [nombre, réponse, rappel, croix au PDF] ' + att + ', conclusion proposée ' + concl
+        + (d.length || e.concl !== concl ? ' (obtenu : conclusion ' + e.concl + (d.length ? ' ; ' + d.length + ' lignes, dont ' + d.slice(0, 2).join(' | ') : '') + ')' : '')); } };
+  try {
+    await C.etudeEtDossier(p); await auConstat(p);
+    await p.tap('[data-act="c-addrow"][data-g="EP"]'); await p.fill('#m-lab', 'Fontaine'); await redessine(p, () => p.tap('#modal-root button.primary'));
+    const L = T1_LIGNES.concat([[await p.evaluate(() => (window.__VT.S.visites[0].constat.rows.find(r => !r.std) || {}).id), 'Fontaine']]);
+    await suite('', L, [['', nombre('')], ['« Oui » touché, ligne sans nombre', repond('oui'), '1 oui - Oui', 'conformes'], ['« Oui » retiré : le nombre reste', repond('oui'), '1 - - -', '-'],
+      ['« Non » touché', [nombre(''), repond('non')], '1 non - Non', 'non_conformes'], ['nombre effacé, « Non » gardé', nombre(''), 'vide non rappel absente', 'non_conformes'],
+      ['nombre à 0, « Non » gardé', nombre('0'), '0 non rappel absente', 'non_conformes'], ['« Oui » touché sur 0', repond('oui'), '1 oui - Oui', 'conformes'],
+      ['nombre effacé, « Oui » gardé', nombre(''), 'vide oui rappel absente', 'conformes'], ['(témoin) « Oui » retiré, nombre effacé : il reste vide', repond('oui'), 'vide - - absente', '-'],
+      ['(témoin) nombre 3 puis « Non »', [nombre('3'), repond('non')], '3 non - Non', 'non_conformes'], ['(témoin) « Non » retiré', repond('non'), '3 - - -', '-'],
+      ['(témoin) nombre effacé, sans réponse', nombre(''), 'vide - - absente', '-']]);
+    const L2 = [L[0], L[8]], P2 = [['« Non » touché, ligne sans nombre', [nombre(''), repond('non')], '1 non - Non', 'non_conformes'], ['nombre effacé, « Non » gardé', nombre(''), 'vide non rappel absente', 'non_conformes'], ['', repond('non')]];
+    await C.formeConstat(p, 'complet'); await suite('formulaire complet, ', L2, P2.slice(0, 1).concat(P2.slice(2))); await C.formeConstat(p, '');
+    await reglageCroquis(p, false); await suite('croquis désactivé, ', L2, P2); await reglageCroquis(p, true);
+    await redessine(p, () => p.evaluate(() => { Object.defineProperty(window, 'VCroquis', {value: undefined, configurable: true, writable: true}); window.__VT.render(); })); await suite('croquis absent, ', L2, P2);
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+  /* lignes venues du croquis (WC, bidet) : nombre effacé par le technicien, puis « Non » ; nombre changé, puis « Oui » (témoin) ; raccordement du croquis gardé */
+  const e = await constatVu(t + 'croquis', WC_BI, WC_BI_TR, '', false, false, {fin: async p => { const vu = [];
+    const lignes = () => p.evaluate(() => window.__VT.S.visites[0].constat.rows.filter(r => r.raccord).map(r => [r.id, r.label, [r.nb || 'vide', r.conforme || '-', r.raccord].join(' ')])), L = await lignes();
+    for (const [n, v] of [['', 'non'], ['2', 'oui']]){
+      for (const [id] of L){ await p.fill('[data-cr="nb"][data-row="' + id + '"]', n); await toucheConf(p, id, v); }
+      const x = await croixLignes(p, L.map(l => l[1])); vu.push((await lignes()).map((l, i) => l[1] + ' : ' + l[2] + ' ' + x[i]).join(' ; ')); }
+    return vu; }}), F = e.fin || [];
+  R.ok(F[0] === 'WC : 1 non EU_D Non ; Bidet : 1 non EU_D Non', t + 'lignes du croquis, nombre effacé puis « Non » : ' + F[0]);
+  R.ok(F[1] === 'WC : 2 oui EU_D Oui ; Bidet : 2 oui EU_D Oui', t + '(témoin) lignes du croquis, nombre 2 puis « Oui » : ' + F[1]);
+}
+/* fenêtre du dessus : titre, paragraphes et boutons ('' : aucune) ; un toucher à côté d'elle (fond, au bord gauche de la tablette), passé le délai du double appui */
+const fenetreVue = p => p.evaluate(() => { const w = [...document.querySelectorAll('#modal-root .modal-back')].pop(); return w ? [w.querySelector('.m-title'), ...w.querySelectorAll('.m-body p')].map(x => x ? x.textContent : '')
+  .concat([...w.querySelectorAll('.m-foot .btn')].map(b => b.textContent).join(', ')).join('|') : ''; });
+const fenetres = p => p.evaluate(() => document.querySelectorAll('#modal-root .modal-back').length);
+const aCote = async p => { await C.pause(p, 500); const f = await p.evaluate(() => { const e = document.elementFromPoint(12, 400); return !!e && e.classList.contains('modal-back'); }); if (!f) throw new Error('pas de fond de fenêtre en (12, 400)');
+  await p.touchscreen.tap(12, 400); await C.pause(p, 350); };
+const retour = async p => { await p.evaluate(() => { history.back(); }); await C.pause(p, 350); }, echap = async p => { await p.keyboard.press('Escape'); await C.pause(p, 350); };
+/* T2 (D3) : « Reprendre les anomalies pour les modifier » et « Sans objet » (boîte) ne remplacent pas une autre saisie sans le demander */
+async function reprendreSansPerdre(){
+  const t = 'm249 T2 ', A = await C.ouvrir(), p = A.p, SO = JSON.stringify(['distEU', 'distEP', 'coteEU', 'coteEP', 'profEU', 'profEP', 'teEU', 'teEP'].map(k => k + '=sans objet').sort());
+  const QO = 'Remplacer vos observations ?|Le texte saisi sera remplacé par la liste des anomalies.|Annuler, Remplacer', QB = 'Remplacer les mesures de la boîte ?|Les mesures saisies seront remplacées par « sans objet ».|Annuler, Remplacer';
+  /* le bouton act touché, passé le délai du double appui : la fenêtre ouverte, ou '' si l'écran s'est redessiné sans rien demander */
+  const touche = async act => { await C.pause(p, 500); await marquer(p); await p.tap('[data-act="' + act + '"]');
+    await p.waitForFunction(() => document.querySelector('#modal-root .modal-back') || !document.querySelector('.sigs').dataset.m249, null, {timeout: 10000}); return fenetreVue(p); };
+  const maj = () => p.evaluate(() => window.__VT.S.visites[0].updatedAt);
+  const obs = {act: 'c-obs-fill', q: QO, poser: x => redessine(p, () => p.evaluate(x => { const T = window.__VT; T.S.visites[0].constat.observations = x; T.render(); }, x)), lire: () => p.evaluate(() => window.__VT.S.visites[0].constat.observations)};
+  const boite = {act: 'c-boite-so', q: QB, poser: x => redessine(p, () => p.evaluate(x => { const T = window.__VT; T.S.visites[0].constat.boite = JSON.parse(JSON.stringify(x)); T.render(); }, x)),
+    lire: () => p.evaluate(() => { const b = window.__VT.S.visites[0].constat.boite; return JSON.stringify(Object.keys(b).map(k => k + '=' + b[k]).sort()); })};
+  const direct = async (o, nom, x, att) => { await o.poser(x); const f = await touche(o.act), v = await o.lire(); if (f) await echap(p);
+    R.ok(!f && v === att, t + '(témoin) ' + nom + ' : rien n\'est demandé, le bouton écrit (' + (f ? 'fenêtre « ' + f + ' »' : v === att ? 'écrit' : 'obtenu ' + JSON.stringify(v)) + ')'); };
+  /* fenêtre fermée sans « Remplacer » : la saisie et l'heure du dossier restent ; puis « Remplacer » */
+  const demande = async (o, nom, x, att, sorties) => { await o.poser(x); const x0 = await o.lire(), m0 = await maj();
+    for (const [par, fn] of sorties){ const f = await touche(o.act); if (f) await fn(); const v = await o.lire(), m = await maj(), n = await fenetres(p);
+      R.ok(f === o.q && v === x0 && m === m0 && !n, t + nom + ', ' + par + ' : fenêtre « ' + o.q.split('|')[0] + ' », la saisie reste' + (f === o.q && v === x0 && m === m0 && !n ? '' : ' (obtenu : ' + JSON.stringify({f, saisie: v === x0 ? 'gardée' : 'remplacée', heure: m === m0 ? 'gardée' : 'changée', n}) + ')'));
+      if (v !== x0) await o.poser(x); }
+    const f = await touche(o.act); if (f) await redessine(p, () => p.tap('#modal-root .m-foot .primary')); const v = await o.lire(), n = await fenetres(p);
+    R.ok(f === o.q && v === att && !n, t + nom + ', « Remplacer » : écrit' + (f === o.q && v === att && !n ? '' : ' (obtenu : ' + JSON.stringify({f, v: v === att ? 'écrit' : v, n}) + ')')); };
+  const ANN = ['« Annuler »', () => p.tap('#modal-root [data-mi="0"]').then(() => C.pause(p, 350))], TOUT = [ANN, ['Échap', () => echap(p)], ['un toucher à côté', () => aCote(p)], ['Retour', () => retour(p)]];
+  try {
+    await C.etudeEtDossier(p);
+    await constatAnomalie(p, ['cuisine'], {id: 'a-m249', observation: 'Évier : siphon fuyard', preconisation: 'Remplacer le siphon de l\'évier', localisation: 'Cuisine'});
+    const P = await p.evaluate(() => document.querySelector('[data-cf="observations"]').placeholder);
+    await direct(obs, 'observations vides', '', P); await direct(obs, 'observations faites d\'espaces', '  \n ', P); await direct(obs, 'observations égales au texte proposé', P, P);
+    await direct(obs, 'observations égales au texte proposé, espaces et retours à la ligne en plus', '\n' + P.replace(/ /g, '  ') + ' \n', P);
+    await demande(obs, 'observations différentes', 'Observation du technicien, à garder.', P, TOUT); await demande(obs, 'texte proposé complété à la main', P + ' ; revu sur place', P, [ANN]);
+    await direct(boite, 'boîte vide', {}, SO); await direct(boite, 'boîte déjà « sans objet » (écriture de la main)', {distEU: 'Sans objet ', teEP: 'sans objet', profEP: ''}, SO);
+    await demande(boite, 'distance saisie', {distEU: '0,80 m'}, SO, TOUT); await demande(boite, 'côté choisi', {coteEP: 'intérieur', distEU: 'sans objet'}, SO, [ANN]); await demande(boite, 'té saisi', {teEU: 'non'}, SO, [ANN]);
+    for (const mode of ['désactivé', 'absent']){
+      if (mode === 'désactivé') await reglageCroquis(p, false); else await redessine(p, () => p.evaluate(() => { Object.defineProperty(window, 'VCroquis', {value: undefined, configurable: true, writable: true}); window.__VT.render(); }));
+      await demande(obs, 'croquis ' + mode + ', observations différentes', 'Observation du technicien, à garder.', P, [ANN]); await demande(boite, 'croquis ' + mode + ', distance saisie', {distEP: '1,20 m'}, SO, [ANN]);
+    }
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+/* T4 (D5) : chaque fenêtre de l'application qui se remplit : intacte, un toucher à côté la ferme, comme avant ; remplie (texte, choix, fichier, tracé), il ne la ferme
+   plus et rien n'est perdu ; Échap et le retour de l'appareil la ferment, comme avant ; fenêtres sans saisie : fermées comme avant */
+async function fenetresTouchees(){
+  const t = 'm249 T4 ', A = await C.ouvrir(), p = A.p; let k = 0;
+  const M = s => '#modal-root ' + s, val = s => () => p.evaluate(s => { const e = document.querySelector(s); return !e ? 'absent' : e.type === 'checkbox' || e.type === 'radio' ? String(e.checked) : e.getAttribute('aria-pressed') || e.value; }, M(s));
+  const champ = (s, v) => ({dit: 'texte tapé (' + s + ')', fn: () => p.fill(M(s), v), lire: val(s), att: v}), coche = s => ({dit: 'choix coché (' + s + ')', fn: () => p.check(M(s)), lire: val(s), att: 'true'});
+  const liste = (s, v) => ({dit: 'liste changée (' + s + ')', fn: () => p.selectOption(M(s), v), lire: val(s), att: v}), puce = s => ({dit: 'puce touchée (' + s + ')', fn: () => p.tap(M(s)), lire: val(s), att: 'true'});
+  /* ouvrir : le geste qui ouvre la fenêtre ; gestes : ce qui la remplit, un par ouverture ; n0 : fenêtres ouvertes dessous (croquis de position) */
+  const essai = async (nom, ouvrir, gestes, n0) => { n0 = n0 || 0;
+    const ouvre = async () => { await ouvrir(); await p.waitForFunction(n => document.querySelectorAll('#modal-root .modal-back').length === n, n0 + 1, {timeout: 8000}); await C.pause(p, 120); };
+    await ouvre(); await aCote(p); const b = await fenetres(p); if (b > n0) await echap(p);
+    R.ok(b === n0, t + nom + ' (témoin) intacte, touchée à côté : fermée' + (b === n0 ? '' : ' (obtenu : ouverte)'));
+    for (const g of gestes || []){ await ouvre(); await g.fn(); await C.pause(p, 100); await aCote(p); const c = await fenetres(p), v = c > n0 ? await g.lire() : 'perdu', par = k++ % 2 ? ['Retour', retour] : ['Échap', echap];
+      if (c > n0) await par[1](p); const d = await fenetres(p);
+      R.ok(c === n0 + 1 && v === g.att && d === n0, t + nom + ', ' + g.dit + ', touchée à côté : ouverte, rien de perdu ; ' + par[0] + ' la ferme' + (c === n0 + 1 && v === g.att && d === n0 ? '' : ' (obtenu : ' + (c > n0 ? 'ouverte' : 'fermée')
+        + ', ' + JSON.stringify(v) + (d === n0 ? '' : ', encore ouverte après ' + par[0]) + ')')); } };
+  const vers = async (h, s) => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForSelector(s); await C.pause(p, 500); }, bouton = s => () => p.tap(s);
+  const menu = (v, s) => async () => { await p.tap('[data-act="etude-menu"]'); await p.waitForSelector(M('[data-m="ch"][data-v="' + v + '"]')); await C.pause(p, 200); await p.tap(M('[data-m="ch"][data-v="' + v + '"]')); await p.waitForSelector(M(s)); };
+  const encre = () => p.evaluate(() => { const c = document.querySelector('#modal-root canvas.sigpad'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+  try {
+    await essai('« Nouvelle étude »', bouton('[data-act="etude-new"]'), [champ('#m-nom', 'Étude à garder')]);
+    await C.etudeEtDossier(p);
+    const E = await p.evaluate(() => { const v = window.__VT.S.visites[0]; return '#/e/' + v.etudeId; }), V = E + '/v/' + await p.evaluate(() => window.__VT.S.visites[0].id);
+    await essai('fond de plan du croquis', bouton('[data-act="vc-ouvrir"]'), [{dit: 'fichier choisi, refusé', fn: () => p.setInputFiles(M('input[data-m="dxf"]'), {name: 'plan-fictif.dxf', mimeType: 'application/dxf', buffer: Buffer.from('fichier fictif')}).then(() => C.pause(p, 400)),
+      lire: () => p.evaluate(() => /^Chargement impossible/.test(document.querySelector('#modal-root [data-m="etat"]').textContent) ? 'message lu' : 'aucun message'), att: 'message lu'}]);
+    await essai('« Dossier 1 »', bouton('[data-act="v-edit"]'), [champ('#m-adr', '14 rue Fictive')]);
+    await vers(E, '[data-act="v-new"]');
+    await essai('« Nouveau dossier »', bouton('[data-act="v-new"]'), [champ('#m-adr', '16 rue Fictive')]);
+    await essai('menu de l\'étude', bouton('[data-act="etude-menu"]'));
+    await essai('« En-tête des fiches »', menu('entete', '#m-dep'), [champ('#m-dep', 'Département fictif'), liste('#m-cforme', 'complet')]);
+    await essai('« Renommer l\'étude »', menu('rename', '#m-in'), [champ('#m-in', 'Autre étude fictive')]);
+    await essai('« Exporter les fiches PDF »', menu('pdf', '#m-ph'), [coche('input[name="pf"][value="un"]'), coche('#m-ph')]);
+    await essai('« Supprimer l\'étude ? »', async () => { await menu('delete', '.danger-solid')(); });
+    /* constat : installation ajoutée à la main, valeur du tableau, signature ; anomalie saisie à la main */
+    await p.evaluate(() => { window.__VT.S.visites[0].excel = [['Référence fictive', 'AB 123']]; }); await vers(V, '[data-act="v-edit"]');
+    await constatAnomalie(p, ['wc'], {id: 'a-m249', observation: 'WC : siphon fuyard', preconisation: 'Remplacer le siphon', localisation: ''});
+    await essai('« Autre installation EU »', bouton('[data-act="c-addrow"][data-g="EU"]'), [champ('#m-lab', 'Installation fictive')]);
+    await essai('valeur du tableau', bouton('[data-act="c-xls"][data-k="refCad"]'));
+    await p.evaluate(() => { const T = window.__VT, c = T.S.visites[0].constat; c.rows.push({id: 'rm249', groupe: 'EU', label: 'Bidet', std: false, nb: '1', raccord: '', conforme: '', methodes: []}); T.render(); }); await C.pause(p, 300);
+    await essai('« Supprimer la ligne ? »', bouton('[data-act="c-delrow"][data-row="rm249"]'));
+    const cdp = await p.context().newCDPSession(p); let n0 = -1;
+    await essai('signature', bouton('[data-act="c-sign"][data-who="tech"]'), [{dit: 'tracée au doigt', lire: async () => (await encre()) === n0 && n0 > 0 ? 'gardée' : 'changée', att: 'gardée', fn: async () => {
+      const b = await (await p.$('#modal-root canvas.sigpad')).boundingBox(), pt = (x, y) => [{x: b.x + b.width * x, y: b.y + b.height * y, id: 1}], ev = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+      await ev('touchStart', pt(0.3, 0.6)); for (const [x, y] of [[0.35, 0.4], [0.45, 0.6], [0.5, 0.35], [0.6, 0.5]]){ await ev('touchMove', pt(x, y)); await C.pause(p, 20); } await ev('touchEnd', []); await C.pause(p, 80); n0 = await encre(); }}]);
+    /* croquis de position, plein écran : ses fenêtres par-dessus */
+    await p.tap('[data-act="c-croquis"]'); await p.waitForSelector(M('[data-ce="other"]')); await C.pause(p, 400);
+    await essai('« Autre texte » (croquis de position)', bouton(M('[data-ce="other"]')), [champ('#m-in', 'Texte fictif'), coche('#m-keep')], 1);
+    await essai('menu du croquis de position', bouton(M('[data-ce="menu"]')), [], 1);
+    await p.tap(M('[data-ce="done"]')); await p.waitForFunction(() => !document.querySelector('#modal-root .modal-back')); await C.pause(p, 400);
+    await vers(V + '/a/a-m249', '[data-act="pick-type"]');
+    await essai('« Anomalies types »', bouton('[data-act="pick-type"]'), [champ('#m-q', 'tampon'), puce('[data-m="cat"][data-v="all"]')]);
+    await vers('#/bibliotheque', '[data-act="biblio-new"]');
+    const DEUX = {dit: 'deux textes tapés', fn: async () => { await p.fill(M('#m-obs'), 'Anomalie fictive'); await p.fill(M('#m-pre'), 'Travaux fictifs'); }, lire: async () => (await val('#m-obs')()) + ' ; ' + await val('#m-pre')(), att: 'Anomalie fictive ; Travaux fictifs'};
+    await essai('« Nouvelle anomalie type »', bouton('[data-act="biblio-new"][data-net="EU"]'), [DEUX, puce('[data-m="net"][data-v="EP"]'), puce('[data-m="nat"][data-v="reserve"]')]);
+    await essai('« Modifier l\'anomalie type »', bouton('[data-act="biblio-edit"]'), [champ('#m-pre', 'Travaux fictifs')]);
+    await p.evaluate(() => { window.__VT.S.croq.exutoires = [{id: 'dm249', nom: 'Étang', ab: 'Ét', art: 'l\'', ep: 'nc', cst: 'autre'}]; }); await vers('#/reglages', '[data-act="vc-exu-mod"]');
+    await essai('« Modifier la destination »', bouton('[data-act="vc-exu-mod"]'), [champ('#m-dab', 'Eg')]);
+    /* mail du constat signé */
+    await p.evaluate(() => { const T = window.__VT; T.S.visites[0].contact = {nom: 'Nom Fictif', mail: 'nom.fictif@exemple.org'}; }); await vers(V + '/constat', '[data-act="c-sign"]'); await signer(p); await p.waitForSelector('[data-act="c-mail"]'); await C.pause(p, 300);
+    await essai('mail du constat', bouton('[data-act="c-mail"]'), [champ('#m-msg', 'Message fictif'), champ('#m-add', 'autre@exemple.org')]);
+    const x = await p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); const v = T.S.visites[0], b = await T.DB.all('biblio'); return [T.S.visites.length, v.adresse, T.S.etude.nom, JSON.stringify(T.S.etude.fiche), v.constat.rows.filter(r => !r.std).map(r => r.label).join(), T.S.croq.exutoires[0].ab,
+      T.S.anoms.length, b.filter(i => /fictif/.test(i.observation + i.preconisation)).length].join(' ; '); }), att = ['1', '12 rue Fictive', 'Étude fictive', JSON.stringify({departement: '', commune: ''}), 'Bidet', 'Ét', '1', '0'].join(' ; ');
+    R.ok(x === att, t + '(témoin) fenêtres fermées sans leur bouton : rien n\'est enregistré' + (x === att ? '' : ' (obtenu : ' + x + ')'));
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+/* T6 (D7) : un nombre, une observation, un nom tapés au clavier : la liste des points à vérifier suit en une seconde au plus après la dernière frappe ; l'écran n'est pas
+   redessiné, le champ garde le focus (clavier ouvert), son curseur et sa place à l'écran */
+async function listeAuFil(){
+  const t = 'm249 T6 ', NB = 'Évier : nombre non précisé.', OB = 'Installations non conformes sans préconisation ni observation.', NO = 'Nom du signataire manquant (« Je, soussigné ») : renseignez la fiche contact ou le champ du constat.', OKL = 'Constat complet, prêt à signer';
+  for (const [ecran, width, height, places] of [['tablette', 1280, 800, [0.5, 0.8]], ['téléphone', 412, 915, [0.6]]]){
+    const A = await C.ouvrir({viewport: {width, height}}), p = A.p;
+    try {
+      await C.etudeEtDossier(p);
+      for (const place of places){
+        await auConstat(p, {v: {dateVisite: '2026-12-01', contact: {nom: 'Nom Fictif', rencontre: 'autre'}}, c: {reseau: 'departemental', observations: '', soussigne: ''},
+          lignes: [{id: 'wc', nb: '1', raccord: 'EU_D', conforme: 'non', methodes: ['visuel']}, {id: 'evier', nb: '', raccord: 'EU_D', conforme: '', methodes: ['visuel']}]});
+        const rappels = () => p.evaluate(() => [...document.querySelectorAll('.issues li, .okline')].map(x => x.textContent).join(' | ')), l0 = await rappels();
+        R.ok(l0 === [NB, OB, NO].join(' | '), t + ecran + ' (témoin) liste de départ : ' + l0);
+        /* frappes : texte tapé, puis deux flèches vers la gauche et une lettre au milieu : le curseur doit y rester ; efface : le champ vidé au clavier */
+        const taper = async (quoi, sel, texte, milieu, liste, valeur) => {
+          await p.evaluate(([sel, place]) => { const i = document.querySelector(sel), z = document.querySelector('#dp') || document.querySelector('#main'); i.focus({preventScroll: true}); i.setSelectionRange(0, i.value.length);
+            z.scrollTop += i.getBoundingClientRect().top - innerHeight * place; document.querySelector('.sigs').dataset.m249 = '1';
+            const m = window.__m249 = {i, blur: 0, frappe: 0, suite: 0, txt: ''}, lu = () => [...document.querySelectorAll('.issues li, .okline')].map(x => x.textContent).join(' | '); m.txt = lu();
+            i.addEventListener('blur', () => { m.blur++; }); i.addEventListener('input', () => { m.frappe = performance.now(); m.suite = 0; m.haut = i.getBoundingClientRect().top; });
+            new MutationObserver(() => { const x = lu(); if (x !== m.txt){ m.txt = x; m.suite = performance.now(); } }).observe(document.body, {childList: true, subtree: true, characterData: true}); }, [sel, place]);
+          if (texte) await p.keyboard.type(texte, {delay: 40}); else await p.keyboard.press('Delete');
+          if (milieu){ await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.type(milieu); }
+          await p.waitForFunction(() => window.__m249.suite, null, {timeout: 2500}).catch(() => null); await C.pause(p, 120);
+          const e = await p.evaluate(() => { const m = window.__m249; return {liste: m.txt, ms: m.suite ? Math.round(m.suite - m.frappe) : null, actif: document.activeElement === m.i && m.i.isConnected, blur: m.blur, curseur: m.i.selectionStart, valeur: m.i.value,
+            redessine: !(document.querySelector('.sigs') || {dataset: {}}).dataset.m249, dy: Math.round(m.i.getBoundingClientRect().top - m.haut)}; });
+          const cur = milieu ? texte.length - 2 + milieu.length : valeur.length, ok1 = e.liste === liste && e.ms !== null && e.ms <= 1000, ok2 = e.actif && !e.blur && e.curseur === cur && e.valeur === valeur && !e.redessine && Math.abs(e.dy) <= 1;
+          R.ok(ok1, t + ecran + ', champ à ' + place + ' : ' + quoi + ' : la liste suit (' + (e.ms === null ? 'inchangée après 2,5 s' : e.ms + ' ms') + ')' + (e.liste === liste ? '' : ' ; obtenu : ' + e.liste));
+          R.ok(ok2, t + ecran + ', champ à ' + place + ' : ' + quoi + ' : focus, curseur et place du champ gardés, écran non redessiné' + (ok2 ? '' : ' (obtenu : ' + JSON.stringify(e) + ')'));
+        };
+        await taper('nombre', '[data-cr="nb"][data-row="evier"]', '12', '', [OB, NO].join(' | '), '12');
+        await taper('observation', '[data-cf="observations"]', 'Revu sur place', 'x', NO, 'Revu sur plaxce');
+        await taper('nom', '[data-cf="soussigne"]', 'Nom Fictif', 'x', OKL, 'Nom Fictxif');
+        await taper('nom effacé', '[data-cf="soussigne"]', '', '', NO, '');
+      }
+    } catch (err){ R.ok(false, t + ecran + ' exception du test : ' + (err && err.stack || err)); }
+    finally { R.ok(!A.erreurs.length, t + ecran + ' : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+  }
+}
+/* T7 (D8, témoin) : constat signé : ni liste ni « Constat complet », champs et boutons sans effet ; ligne « Non » sans nombre signée telle quelle : écran, gel et PDF inchangés */
+async function signeInchange(){
+  const t = 'm249 T7 (témoin) ', A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p);
+    await constatAnomalie(p, ['cuisine'], {id: 'a-m249', observation: 'Évier : siphon fuyard', preconisation: 'Remplacer le siphon de l\'évier', localisation: 'Cuisine'});
+    await p.evaluate(() => { const v = window.__VT.S.visites[0], c = v.constat; v.absences = ['2026-11-28']; c.observations = 'Observation du technicien.'; c.boite = {distEU: '0,80 m'}; c.rows.find(r => r.id === 'wc').conforme = 'non'; });
+    await signerAffiche(p);
+    const lire = async () => ({pdf: JSON.stringify(await C.relevePdf(p, {etat: true})), v: await p.evaluate(() => JSON.stringify(window.__VT.S.visites[0])), ecran: await p.evaluate(() => { const z = document.querySelector('[data-cf="observations"]').closest('.page') || document.querySelector('#main'); return z.innerHTML; }),
+      vu: await p.evaluate(() => [document.querySelectorAll('.issues, .okline, #c-rappels').length, [...document.querySelectorAll('[data-cf],[data-cr],[data-act="c-conf"],[data-act="c-boite-so"],[data-act="c-obs-fill"],[data-act="c-absence"],[data-act="c-absence-undo"]')].filter(x => !x.disabled).length, window.__VT.S.visites[0].constat.rows.find(r => r.id === 'wc').nb || 'vide'].join(' ; '))});
+    const a = await lire();
+    await p.evaluate(async () => { const T = window.__VT; for (const s of ['[data-act="c-conf"][data-row="wc"][data-v="oui"]', '[data-act="c-boite-so"]', '[data-act="c-obs-fill"]', '[data-act="c-absence"]', '[data-act="c-absence-undo"]']){ const b = document.querySelector(s); await T.ACTIONS[b.dataset.act](b); }
+      const i = document.querySelector('[data-cr="nb"][data-row="wc"]'); i.value = '4'; i.dispatchEvent(new Event('input', {bubbles: true})); }); await C.pause(p, 1200);
+    const f = await fenetreVue(p); await p.evaluate(() => { window.__VT.render(); }); await C.pause(p, 400); const b = await lire();
+    R.ok(a.vu === '0 ; 0 ; vide' && b.vu === a.vu && !f, t + 'constat signé : ni liste ni « prêt à signer », champs et boutons désactivés, nombre du WC vide : ' + b.vu + (f ? ' ; fenêtre « ' + f + ' »' : ''));
+    R.ok(b.v === a.v && b.pdf === a.pdf && b.ecran === a.ecran, t + 'constat signé, gestes appelés quand même : dossier ' + (b.v === a.v ? 'inchangé' : 'changé') + ', PDF ' + (b.pdf === a.pdf ? 'inchangé' : 'changé') + ', écran ' + (b.ecran === a.ecran ? 'inchangé' : 'changé'));
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try {
     await reglagesAides();
@@ -3123,6 +3357,11 @@ async function planCoupe(){
     await arbitrageGarde();
     await rappelConforme();
     await planCoupe();
+    await ouiNonSansNombre();
+    await reprendreSansPerdre();
+    await fenetresTouchees();
+    await listeAuFil();
+    await signeInchange();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   R.fin();
 })();

@@ -2348,7 +2348,7 @@ function constatIssues(v, list){
     var r = x.r, lab = r.label;
     if (rowActive(r) && !r.raccord) out.push(lab + ' : raccordement non précisé.');
     if (rowActive(r) && !(r.methodes || []).length) out.push(lab + ' : méthode de contrôle non précisée.');
-    if (!rowActive(r) && (r.raccord || x.anoms.length)) out.push(lab + ' : nombre non précisé.');
+    if (!rowActive(r) && (r.raccord || r.conforme || x.anoms.length)) out.push(lab + ' : nombre non précisé.');
     if (r.conforme === 'oui' && x.auto === 'non') out.push(lab + ' : déclarée conforme alors ' + (x.ok === false ? 'que son raccordement (' + raccLabel(r.raccord).toLowerCase() + ') ne l\'est pas.' : 'qu\'une anomalie liée est une non-conformité.'));
     else if (r.conforme === 'oui' && x.arbitrer) out.push(lab + ' : déclarée conforme alors qu\'une anomalie reste à arbitrer : décidez dans le croquis (Contrôles).');
     /* m203 (D5) : anomalie du dossier à arbitrer, en plus de celles du croquis */
@@ -2454,7 +2454,7 @@ function constatHtml(){
   h += '<section class="sec"><label class="field"><span class="lbl">Observations' + (constatNonEffectue(v) ? '' : ' <span class="opt">vide : reprend les anomalies du dossier</span>') + '</span><textarea data-cf="observations" rows="3" placeholder="' + esc((constatNonEffectue(v) ? '' : lock ? E.obsText : oa) || 'Observations') + '"' + dis + '>' + esc(cstPlein(c.observations) ? c.observations : '') + '</textarea></label>'
     + (oa ? '<button type="button" class="btn sm" data-act="c-obs-fill"' + dis + '>Reprendre les anomalies pour les modifier</button>' : '') + '</section>';
   var iss = constatIssues(v, list);
-  h += '<section class="sec"><h2 class="h2">Signatures</h2>' + (iss.length && !lock ? '<div class="issues" role="status"><div class="it">' + svg(I.warn) + 'À vérifier avant de signer</div><ul>' + iss.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : (lock ? '' : '<p class="okline">' + svg(I.check) + 'Constat complet, prêt à signer</p>'))
+  h += '<section class="sec"><h2 class="h2">Signatures</h2>' + (lock ? '' : rappelsHtml(iss))
     + cFieldX('Je, soussigné', 'soussigne', lock ? E.soussigne : cstPlein(c.soussigne) ? c.soussigne : '', (!lock && !constatNonEffectue(v) && signataireAuto(v0)) || 'nom du propriétaire ou de son représentant', dis)
     + (!lock && !constatNonEffectue(v) && !String(c.soussigne || '').trim() && signataireAuto(v0) ? '<p class="muted small">Champ vide : « ' + esc(signataireAuto(v0)) + ' » sera imprimé, d\'après la fiche contact.</p>' : '')
     + (!lock && !String(c.soussigne || '').trim() && !signataireAuto(v0) && ctc(v0, 'rencontre') === 'autre' ? '<p class="muted small">La personne rencontrée n\'a pas de nom dans la fiche contact : saisissez-le ici ou dans la fiche contact.</p>' : '')
@@ -2478,7 +2478,7 @@ function onConstatField(t, commit){
   else if (t.dataset.cr){ var r = rowById(c, t.dataset.row); if (!r) return; r[t.dataset.cr] = t.dataset.cr === 'nb' ? t.value.replace(/[^\d]/g, '') : t.value; }
   else if (t.dataset.cp){ c.precos[t.dataset.cp] = t.checked; }
   constatTouch(v);
-  if (commit) render();
+  if (commit) render(); else refreshRappelsSoon();
 }
 /* m171 : un glissé au doigt levé en mouvement lance dans Chromium (vu en test ; [p] sur la tablette, même moteur) une glissade
    (défilement par inertie). Sur un canevas en touch-action: none, rien ne défile et on ne la voit pas ; mais le toucher suivant, tant
@@ -2488,15 +2488,15 @@ function onConstatField(t, commit){
 function sansGlissade(el){ el.addEventListener('touchmove', function(ev){ if (ev.cancelable) ev.preventDefault(); }, {passive: false}); }
 /* Croquis de position et signatures : tracé au doigt ou au stylet sur un canevas */
 function padStrokes(cv, opts){
-  var ctx = cv.getContext('2d'), drawing = false, last = null, dirty = false;
+  var ctx = cv.getContext('2d'), K = padContacts(cv, ctx, opts);   /* m249 (D4) : un trait par contact */
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   function pt(ev){ var b = cv.getBoundingClientRect(); return {x: (ev.clientX - b.left) * cv.width / b.width, y: (ev.clientY - b.top) * cv.height / b.height}; }
-  cv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); drawing = true; last = pt(ev); try { cv.setPointerCapture(ev.pointerId); } catch(e){} ctx.strokeStyle = opts.color(); ctx.lineWidth = opts.width(); ctx.beginPath(); ctx.arc(last.x, last.y, ctx.lineWidth / 2, 0, 2 * Math.PI); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); dirty = true; });
-  cv.addEventListener('pointermove', function(ev){ if (!drawing) return; ev.preventDefault(); var p = pt(ev); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; dirty = true; });
-  function end(){ drawing = false; }
+  cv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch(e){} K.pose(ev, pt(ev)); });
+  cv.addEventListener('pointermove', function(ev){ if (!K.suit(ev)) return; ev.preventDefault(); K.bouge(ev, pt(ev)); });
+  function end(ev){ K.leve(ev); }
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
   sansGlissade(cv);
-  return {isDirty: function(){ return dirty; }, clear: function(){ ctx.clearRect(0, 0, cv.width, cv.height); dirty = false; }};
+  return {isDirty: K.isDirty, clear: K.clear};
 }
 function loadImg(src){ return new Promise(function(res){ var im = new Image(); im.onload = function(){ res(im); }; im.onerror = function(){ res(null); }; im.src = src; }); }
 async function signatureModal(title, existing){
@@ -5680,17 +5680,69 @@ function onMailCfgField(t){
   clearTimeout(mailCfgT);
   mailCfgT = setTimeout(async function(){ var cfg = await mailCfg(); $$('[data-mc]').forEach(function(el){ cfg[el.dataset.mc] = el.value; }); await DB.put('meta', {k: 'mailConfig', v: cfg}); }, 300);
 }
+/* m249 (D7) : points à vérifier avant de signer (constat non signé) ; ils suivent la frappe (onConstatField) 300 ms après la dernière touche,
+   sans redessiner l'écran. La liste est au-dessus de « Je, soussigné » : le défilement compense sa hauteur, pour que le champ où l'on tape ne bouge pas */
+function rappelsHtml(iss){
+  return iss.length ? '<div class="issues" id="c-rappels" role="status"><div class="it">' + svg(I.warn) + 'À vérifier avant de signer</div><ul>' + iss.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>'
+    : '<p class="okline" id="c-rappels">' + svg(I.check) + 'Constat complet, prêt à signer</p>';
+}
+function refreshRappelsUI(){
+  var v = curVisit(), x = $('#c-rappels'), d = document.createElement('div'), a = document.activeElement || document.body, y; if (!v || !x) return;
+  d.innerHTML = rappelsHtml(constatIssues(v, anomsOf(v.id))); if (d.textContent === x.textContent) return;
+  y = a.getBoundingClientRect().top; x.parentNode.replaceChild(d.firstChild, x); ($('#dp') || $('#main')).scrollTop += a.getBoundingClientRect().top - y;
+}
+var refreshRappelsSoon = debounce(refreshRappelsUI, 300);
+/* m249 (D4) : contacts posés sur un cadre tracé (padStrokes), un trait par contact. Un contact posé pendant qu'un autre trace est retenu : rien
+   n'est dessiné tant qu'il n'a pas bougé de 12 px à l'écran, puis tout son trait paraît. Le doigt, le stylet ou la souris seuls tracent dès la pose,
+   comme avant. Paume posée avant le doigt ou le stylet : elle n'a laissé qu'un point ; quand l'autre trace, ce point est ôté (av : le cadre avant la
+   pose) et elle est retenue à son tour ; de même si l'appareil annule un contact qui n'a pas bougé (paume reconnue [p]). Dès qu'un stylet a
+   touché le cadre, les doigts et la paume n'y écrivent plus ; « Effacer » rend un cadre neuf */
+function padContacts(cv, ctx, opts){
+  var T = {}, rang = 0, stylet = false, encre = false, tampon = document.createElement('canvas');
+  function chaque(fn){ Object.keys(T).forEach(function(k){ fn(T[k], k); }); }
+  function copie(){ tampon.width = cv.width; tampon.height = cv.height; tampon.getContext('2d').drawImage(cv, 0, 0); return tampon; }   /* une seule copie vaut à la fois : un seul canevas pour toutes */
+  function ote(c){ ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(c.av, 0, 0); encre = c.encre; c.n = 0; c.trace = false; }
+  function trace(c){
+    chaque(function(o){ if (o !== c) o.av = null; });   /* un autre trait est posé : la copie d'avant ne vaut plus */
+    ctx.strokeStyle = opts.color(); ctx.lineWidth = opts.width(); encre = true;
+    for (; c.n < c.pts.length; c.n++){
+      var p = c.pts[c.n], q = c.pts[c.n - 1]; ctx.beginPath();
+      if (q){ ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke(); } else { ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, 2 * Math.PI); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); }
+    }
+  }
+  return {
+    pose: function(ev, p){
+      var doigt = ev.pointerType === 'touch', pen = ev.pointerType === 'pen', libre = true; if (doigt && stylet) return;
+      if (pen){ stylet = true; chaque(function(o, k){ if (!o.doigt) return; if (o.trace && !o.loin && o.av) ote(o); delete T[k]; }); }
+      chaque(function(o){ if (o.trace) libre = false; });
+      var c = T[ev.pointerId] = {rang: rang++, doigt: doigt, x: ev.clientX, y: ev.clientY, pts: [p], n: 0, trace: libre || pen, loin: false, encre: encre, av: null};
+      if (c.trace){ if (doigt) c.av = copie(); trace(c); }
+    },
+    suit: function(ev){ return !!T[ev.pointerId]; },
+    bouge: function(ev, p){
+      var c = T[ev.pointerId]; c.pts.push(p);
+      if (!c.loin && Math.hypot(ev.clientX - c.x, ev.clientY - c.y) >= 12){
+        c.loin = true;
+        if (!c.trace){ chaque(function(o){ if (o.trace && !o.loin && o.av && o.rang < c.rang) ote(o); }); c.trace = true; }
+      }
+      if (c.trace) trace(c);
+    },
+    leve: function(ev){ var c = T[ev.pointerId]; if (!c) return; if (ev.type === 'pointercancel' && c.trace && !c.loin && c.av) ote(c); delete T[ev.pointerId]; },
+    isDirty: function(){ return encre; },
+    clear: function(){ ctx.clearRect(0, 0, cv.width, cv.height); T = {}; stylet = encre = false; }
+  };
+}
 var CONSTAT_ACTIONS = {
   'c-nb': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; var n = Math.max(0, (parseInt(r.nb, 10) || 0) + (+el.dataset.d)); r.nb = n ? String(n) : ''; constatTouch(v); render(); },
-  'c-conf': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; r.conforme = r.conforme === el.dataset.v ? '' : el.dataset.v; constatTouch(v); render(); },
+  'c-conf': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; r.conforme = r.conforme === el.dataset.v ? '' : el.dataset.v; if (r.conforme && !rowActive(r)) r.nb = '1'; constatTouch(v); render(); },
   'c-meth': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r) return; r.methodes = r.methodes || []; var i = r.methodes.indexOf(el.dataset.m); if (i >= 0) r.methodes.splice(i, 1); else { r.methodes.push(el.dataset.m); if (!rowActive(r)) r.nb = '1'; } constatTouch(v); render(); },
   'c-gmeth': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; c.methodes = c.methodes || {}; c.methodes[el.dataset.m] = !c.methodes[el.dataset.m]; constatTouch(v); render(); },
   'c-toggle': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; setPath(c, el.dataset.k, !getPath(c, el.dataset.k)); constatTouch(v); render(); },
   'c-set': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; setPath(c, el.dataset.k, getPath(c, el.dataset.k) === el.dataset.v ? '' : el.dataset.v); constatTouch(v); render(); },
   'c-concl': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var E = constatEval(v, anomsOf(v.id)); c.conclusion = (el.dataset.v === E.auto || c.conclusion === el.dataset.v) ? '' : el.dataset.v; constatTouch(v); render(); },
   'c-motif': async function(el){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; var m = el.dataset.v; if (v.statut === m){ v.statut = v.statutAvantMotif || (v.dateVisite ? 'visitee' : 'a_visiter'); delete v.statutAvantMotif; } else { if (!constatNonEffectue(v)) v.statutAvantMotif = v.statut; v.statut = m; } constatTouch(v); await flushSaves(); render(); },
-  'c-absence': async function(){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; v.absences = (v.absences || []).concat([todayStr()]); if (v.statut === 'a_visiter' || v.statut === 'a_revoir'){ v.statutAvantMotif = v.statut; v.statut = 'absent'; } constatTouch(v); await flushSaves(); toast('Absence notée le ' + fmtDate(todayStr())); render(); },
-  'c-absence-undo': async function(){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; v.absences = (v.absences || []).slice(0, -1); if (!v.absences.length && v.statut === 'absent' && v.statutAvantMotif){ v.statut = v.statutAvantMotif; delete v.statutAvantMotif; } constatTouch(v); await flushSaves(); render(); },
+  'c-absence': function(el, ev){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; return sortieGardee('absence:' + v.id, async function(){ var j = todayStr(); v.absences = (v.absences || []).concat([j]); if (v.statut === 'a_visiter' || v.statut === 'a_revoir'){ v.statutAvantMotif = v.statut; v.statut = 'absent'; } constatTouch(v); await flushSaves(); toast('Absence notée le ' + fmtDate(j)); render(); }, ev); },
+  'c-absence-undo': function(el, ev){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; return sortieGardee('absence:' + v.id, async function(){ v.absences = (v.absences || []).slice(0, -1); if (!v.absences.length && v.statut === 'absent' && v.statutAvantMotif){ v.statut = v.statutAvantMotif; delete v.statutAvantMotif; } constatTouch(v); await flushSaves(); render(); }, ev); },
   'c-addrow': async function(el){
     var v = curVisit(); if (v.constat && v.constat.signeLe) return; var g = el.dataset.g === 'EP' ? 'EP' : 'EU';
     var label = await openModal({title: 'Autre installation ' + g, noAutofocus: true,
@@ -5702,8 +5754,8 @@ var CONSTAT_ACTIONS = {
     constatTouch(v); render();
   },
   'c-delrow': async function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r || r.std) return; if (!(await confirmModal('Supprimer la ligne « ' + r.label + ' » ?', 'Les anomalies liées à cette installation ne le seront plus.', 'Supprimer', true))) return; c.rows = c.rows.filter(function(x){ return x !== r; }); if (c.croqAuto){ var Pd = vcProvenance(c); if (typeof r.croq === 'string') Pd.refus[r.croq] = true; delete Pd.rows[r.id]; delete Pd.crees[r.id]; } constatTouch(v); render(); },
-  'c-boite-so': function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; c.boite = {distEU: 'sans objet', distEP: 'sans objet', coteEU: 'sans objet', coteEP: 'sans objet', profEU: 'sans objet', profEP: 'sans objet', teEU: 'sans objet', teEP: 'sans objet'}; constatTouch(v); render(); },
-  'c-obs-fill': function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; c.observations = constatObsAuto(constatEval(v, anomsOf(v.id))); constatTouch(v); render(); },
+  'c-boite-so': async function(){ var v = curVisit(), c = constatOf(v), b = c.boite || {}; if (c.signeLe) return; if (Object.keys(b).some(function(k){ return cstPlein(b[k]) && norm(b[k]).trim() !== 'sans objet'; }) && !(await confirmModal('Remplacer les mesures de la boîte ?', 'Les mesures saisies seront remplacées par « sans objet ».', 'Remplacer'))) return; c.boite = {distEU: 'sans objet', distEP: 'sans objet', coteEU: 'sans objet', coteEP: 'sans objet', profEU: 'sans objet', profEP: 'sans objet', teEU: 'sans objet', teEP: 'sans objet'}; constatTouch(v); render(); },
+  'c-obs-fill': async function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var t = constatObsAuto(constatEval(v, anomsOf(v.id))), nu = function(x){ return String(x || '').replace(/\s+/g, ''); }; if (nu(c.observations) && nu(c.observations) !== nu(t) && !(await confirmModal('Remplacer vos observations ?', 'Le texte saisi sera remplacé par la liste des anomalies.', 'Remplacer'))) return; c.observations = t; constatTouch(v); render(); },
   'c-croquis': async function(){ var v = curVisit(); if (!v || (v.constat && v.constat.signeLe)) return; await croquisEditor(v); if (v.constat){ await croquisAJour(v); await flushSaves(); } render(); },
   'c-croquis-del': async function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; if (!(await confirmModal('Effacer le croquis ?', 'Le croquis de position du branchement sera effacé.', 'Effacer', true))) return; c.croquis = ''; delete c.croquisV; constatTouch(v); render(); },
   'c-sign': async function(el){
@@ -6258,7 +6310,7 @@ document.addEventListener('click', function(ev){
 document.addEventListener('input', function(){ APPUI.t = 0; }, true);
 function openModal(o){
   return new Promise(function(resolve){
-    var actions = o.actions || [], w = document.createElement('div'); w.className = 'modal-back' + (o.full ? ' full' : ''); var pushed = false, ouverte = Date.now();
+    var actions = o.actions || [], w = document.createElement('div'); w.className = 'modal-back' + (o.full ? ' full' : ''); var pushed = false, ouverte = Date.now(), touchee = false;
     try { history.pushState({vtModal: 1}, '', location.href); pushed = true; } catch(e){}
     /* o.full : plein écran, sans fond cliquable ; o.backValue : valeur rendue par le retour de l'appareil et par Échap (l'éditeur de croquis enregistre) */
     var entry = {fromBack: function(){
@@ -6281,10 +6333,16 @@ function openModal(o){
     function close(val){ finish(val, false); }
     function onKey(ev){ if (ev.key === 'Escape' && MODALS[MODALS.length - 1] === entry){ if (o.retenir && o.retenir(w)) return; close(o.backValue ? o.backValue(w) : undefined); } }
     document.addEventListener('keydown', onKey);
+    /* m249 (D5) : quelque chose a été saisi, choisi (case, liste, puce ou bouton du corps) ou tracé (canevas) depuis l'ouverture : un toucher à
+       côté, paume comprise, ne ferme plus la fenêtre ; ses boutons, Échap et le retour de l'appareil la ferment comme avant */
+    function toucher(){ touchee = true; }
+    w.addEventListener('input', toucher); w.addEventListener('change', toucher);
+    w.addEventListener('pointerdown', function(ev){ if (ev.target.tagName === 'CANVAS') toucher(); });
     w.addEventListener('click', function(ev){
+      if (ev.target.closest('.m-body button')) toucher();
       var b = ev.target.closest('[data-mi]');
       if (b){ var a = actions[+b.dataset.mi]; if (a.collect){ var r = a.collect(w); if (r === false) return; close(r); } else close('value' in a ? a.value : a.label); return; }
-      if (ev.target === w && !o.full && Date.now() - ouverte > 400) close(undefined);   /* second appui d'un double appui : la fenêtre reste ouverte */
+      if (ev.target === w && !o.full && !touchee && Date.now() - ouverte > 400) close(undefined);   /* second appui d'un double appui : la fenêtre reste ouverte */
     });
     if (o.onMount) o.onMount(w, close);
     if (!o.noAutofocus){ var f = w.querySelector('[data-autofocus]') || w.querySelector('.m-foot .btn.primary, .m-foot .btn.danger-solid'); if (f) setTimeout(function(){ f.focus(); }, 30); }
