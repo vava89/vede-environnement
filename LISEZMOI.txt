@@ -245,6 +245,11 @@ CROQUIS DE TERRAIN (facultatif)
   a une ligne pour chaque couleur d'un tuyau (un bout gris au-delà d'un
   raccord : « Réseau non déterminé »), et la ligne « Anomalie, voir la
   page 2 » seulement si une bulle d'anomalie se voit sur le dessin.
+  Depuis m239, la couleur d'un symbole a aussi sa ligne quand aucun
+  tuyau ni collecteur de cette couleur n'est dessiné : « Eaux usées
+  (EU) », « Eaux pluviales (EP) » (une descente raccordée aux eaux
+  usées), « Réseau unitaire », « Réseau non déterminé » (un regard
+  isolé) ou, à l'avant-projet, « Projet ».
   Le constat ne change pas. Ce que le drain d'infiltration
   atteint au-delà de lui (trop-plein parti du drain vers une boîte de
   branchement, puits, puisard ou infiltration posés sur le drain) est un

@@ -3992,15 +3992,17 @@ function labEcran(e, an){
 /* ---------- Symboles : primitives en millimètres papier, y en haut, centrées sur l'objet ---------- */
 var BLANC = [255, 255, 255];
 function rayonSymbole(t){ var f = (T[t] || {forme: 'app'}).forme; return {app: 1.9, app2: 2.3, descente: 1.25, grille: 1.6, caniveau: 2.7, siphon: 1.5, regard: 1.7, boite: 1.9, te: 1.4, clapet: 1.3, fosse: 2.6, point: .7, puisard: 2.1, puits: 2.1, infiltration: 2.1, exutoire: 2.1, gargouille: 1.9, regpub: 1.7, test: 2, zone: 1}[f] || 1.6; }
-function couleurPt(e, an){
+/* couleur d'un objet : reseauPt en donne la clé dans RES ; la légende du plan PDF en tire ses lignes (m239), sans autre règle */
+function reseauPt(e, an){
   var ty = T[e.t] || {};
-  if (e.p && e.p.st === 'projet') return RES.PRJ.rgb;
-  if (ty.role === 'note') return RES.ANN.rgb;
-  if (ty.role === 'source') return RES[ty.nat].rgb;
-  if (ty.exu) return RES.EP.rgb;
+  if (e.p && e.p.st === 'projet') return 'PRJ';
+  if (ty.role === 'note') return 'ANN';
+  if (ty.role === 'source') return ty.nat;
+  if (ty.exu) return 'EP';
   var r = an && (an.resPt[e.id] || (an.ref && an.ref.resPt[e.id]));
-  return (RES[r] || RES.INC).rgb;
+  return RES[r] ? r : 'INC';
 }
+function couleurPt(e, an){ return RES[reseauPt(e, an)].rgb; }
 /* angPlan : orientation du symbole dans le repère du plan (radians) ; par défaut, l'angle propre de l'objet */
 function primitives(e, rgb, angPlan){
   var ty = T[e.t] || {forme: 'app'}, P = [], a = angPlan != null ? angPlan : ((e.p && e.p.a) || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
@@ -12089,17 +12091,23 @@ function pdfPlan(doc, fond, o){
 }
 /* Légende du plan : les sortes d'éléments que le plan dessine (actif : l'état des lieux sans le « Projet » ; l'avant-projet sans les
    « À supprimer », m186). Ligne de bulle : s'il a une bulle qui touche le cadre du dessin (nBul, compté par pdfPlan ; m233 : à l'état des
-   lieux aussi, où l'anomalie d'un ouvrage « Projet » ou d'un raccord caché n'a pas de bulle). « Plusieurs réseaux atteints » (m231) : un
-   tuyau ou un ouvrage (regard, boîte sans réseau, fosse, raccord…) dessiné en brun ; idx : indexDoc(doc) ; caches : raccords que le plan
-   ne montre pas (raccordsCaches), sans ligne */
+   lieux aussi, où l'anomalie d'un ouvrage « Projet » ou d'un raccord caché n'a pas de bulle). Toute couleur dessinée est expliquée (m239,
+   Q55 a) : une ligne par couleur de tuyau, puis par couleur de symbole que ne montre aucun tuyau ni collecteur (« Eaux usées (EU) »… ; le
+   brun, « Plusieurs réseaux atteints », m231) ; annotations : leur propre ligne ; idx : indexDoc(doc) ; caches : raccords que le plan ne
+   montre pas (raccordsCaches), sans ligne */
 function legende(doc, an, mode, idx, nBul, caches){
-  var vus = {}, out = [], st = {}, tabL = null;
-  /* ligne de la couleur d'un réseau, une seule fois */
-  function ligneRes(r){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } }
+  var vus = {}, out = [], st = {}, coul = {}, tabL = null, SANS = {EU: 'Eaux usées (EU)', EP: 'Eaux pluviales (EP)', UN: 'Réseau unitaire', PRJ: 'Projet'};
+  /* ligne de la couleur d'un réseau, une seule fois ; sans : aucun tuyau n'est dessiné de cette couleur (m239), libellé sans « Canalisation » */
+  function ligneRes(r, sans){ if (/^(EU|EP|UN|INC|MIX|PRJ)$/.test(r) && !vus['l' + r]){ vus['l' + r] = 1; out.push({k: 'ln', res: r, lib: sans && SANS[r] ? SANS[r] : r === 'PRJ' ? 'Canalisation projetée' : r === 'INC' ? 'Réseau non déterminé' : r === 'MIX' ? 'Plusieurs réseaux atteints' : 'Canalisation ' + libRes(r) + (r === 'UN' ? '' : ' (' + RES[r].nom + ')'), o: 1}); } }
+  /* ligne d'un type (clé k), au premier objet dessiné ; échantillon : la couleur du premier qui n'est pas « Projet » (m239), bleu si tous le sont */
+  function ligneType(k, r, it){
+    if (!vus[k]){ vus[k] = it; it.k = 'pt'; it.o = 3; it.rgb = RES[r].rgb; out.push(it); }
+    else if (vus[k].rgb === RES.PRJ.rgb) vus[k].rgb = RES[r].rgb;
+  }
   doc.el.forEach(function(e){
     if (!actif(e, mode) || caches[e.id]) return;
     if (e.k === 'ln'){
-      if (e.t === 'col'){ var k = 'col' + e.p.res; if (!vus[k]){ vus[k] = 1; out.push({k: 'ln', res: e.p.res, col: true, lib: 'Collecteur ' + libRes(e.p.res), o: 0}); } return; }
+      if (e.t === 'col'){ var k = 'col' + e.p.res; if (!vus[k]){ vus[k] = 1; out.push({k: 'ln', res: e.p.res, col: true, lib: 'Collecteur ' + libRes(e.p.res), o: 0}); } if (e.p.st === 'projet') coul.PRJ = 1; return; }
       if (e.t === 'lim') { if (!vus.lim){ vus.lim = 1; out.push({k: 'ln', res: 'LIM', lib: 'Complément du fond', o: 9}); } return; }
       /* escalier : une ligne s'il est dessiné ; tracé d'un type inconnu : aucune ligne */
       if (e.t === 'esc'){ if (!vus.esc && geoEscalier(e, indexDoc(doc))){ vus.esc = 1; out.push({k: 'esc', lib: 'Escalier', o: 10}); } return; }
@@ -12116,24 +12124,26 @@ function legende(doc, an, mode, idx, nBul, caches){
       ligneRes(r); ['EU', 'EP', 'UN', 'INC', 'MIX'].forEach(function(k){ if (cm.indexOf(k) >= 0) ligneRes(k); });
       return;
     }
-    if (e.k === 'pt' && couleurPt(e, an) === RES.MIX.rgb) st.brun = 1;
+    if (e.k !== 'pt') return;
+    var cp = e.t === 'zone' ? 'ANN' : reseauPt(e, an); coul[cp] = 1; /* la couleur que le plan lui donne (zone suspecte : toujours orange) */
     /* destination (m126, décision D8) : une ligne par nom et abréviation, « Étang (Ét) », comme « Rejet en milieu naturel (MN) » ; son
        échantillon porte l'abréviation (it.p) ; ni le jugement des EP ni la case du constat n'y paraissent */
-    if (e.k === 'pt' && estDest(e.t)){
-      var dd = destDe(e), kd = 'dest\n' + dd.nom + '\n' + dd.ab;
-      if (!vus[kd]){ vus[kd] = 1; out.push({k: 'pt', t: e.t, p: dd, rgb: couleurPt(Object.assign({}, e, {p: Object.assign({}, e.p, {st: 'existant'})}), an), lib: dd.nom + (dd.ab !== dd.nom ? ' (' + dd.ab + ')' : ''), o: 3}); }
+    if (estDest(e.t)){
+      var dd = destDe(e);
+      ligneType('dest\n' + dd.nom + '\n' + dd.ab, cp, {t: e.t, p: dd, lib: dd.nom + (dd.ab !== dd.nom ? ' (' + dd.ab + ')' : '')});
       return;
     }
     /* autre appareil (m132 ; D5) : une ligne par type, nom (casse, accents et espaces ignorés : au libellé du premier objet dessiné) et
        lettres du symbole, « Bidet (Bi) », « Autre appareil (?) » sans nom ; son échantillon porte ces lettres (it.p) */
-    if (e.k === 'pt' && T[e.t] && T[e.t].nomLibre){
-      var ng = libDe(e), ag = abObj(e), kg = 'gen\n' + e.t + '\n' + nomCle(ng) + '\n' + ag;
-      if (!vus[kg]){ vus[kg] = 1; out.push({k: 'pt', t: e.t, p: {nom: ng, ab: ag}, rgb: couleurPt(Object.assign({}, e, {p: Object.assign({}, e.p, {st: 'existant'})}), an), lib: ng + (ag !== ng ? ' (' + ag + ')' : ''), o: 3}); }
+    if (T[e.t] && T[e.t].nomLibre){
+      var ng = libDe(e), ag = abObj(e);
+      ligneType('gen\n' + e.t + '\n' + nomCle(ng) + '\n' + ag, cp, {t: e.t, p: {nom: ng, ab: ag}, lib: ng + (ag !== ng ? ' (' + ag + ')' : '')});
       return;
     }
-    if (e.k === 'pt' && e.t !== 'jonction' && T[e.t] && !vus[e.t]){ vus[e.t] = 1; out.push({k: 'pt', t: e.t, rgb: couleurPt(Object.assign({}, e, {p: Object.assign({}, e.p, {st: 'existant'})}), an), lib: T[e.t].lib + (T[e.t].ab && T[e.t].ab !== T[e.t].lib ? ' (' + T[e.t].ab + ')' : ''), o: 3}); }
+    if (e.t !== 'jonction' && T[e.t]) ligneType(e.t, cp, {t: e.t, lib: T[e.t].lib + (T[e.t].ab && T[e.t].ab !== T[e.t].lib ? ' (' + T[e.t].ab + ')' : '')});
   });
-  if (st.brun) ligneRes('MIX'); /* m231 : après les lignes des tuyaux ; un tuyau brun garde la sienne à sa place */
+  /* m231, m239 : après les lignes des tuyaux, les couleurs que n'explique ni l'une d'elles, qui garde sa place, ni celle d'un collecteur */
+  ['EU', 'EP', 'UN', 'INC', 'MIX', 'PRJ'].forEach(function(k){ if (coul[k] && !vus['col' + k]) ligneRes(k, true); });
   if (st.presume) out.push({k: 'ln', res: 'INC', st: 'presume', lib: 'Tracé présumé (tirets)', o: 2});
   if (st.collecte) out.push({k: 'drain', drain: 'collecte', lib: 'Drain', o: 2});
   if (st.infiltration) out.push({k: 'drain', drain: 'infiltration', lib: 'Drain d\'infiltration', o: 2});

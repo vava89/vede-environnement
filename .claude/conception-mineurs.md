@@ -11,7 +11,7 @@ ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrag
 « Replacer toutes les étiquettes » : e.lab écrit, étiquettes de l'état des lieux déplacées (m181 lim. 2 ; conception-v173.md:460) : avec avis, Q23 ; Q23 a (20 déc.) : m219.
 4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186) : m212 pour le disque. 5. Étiquette
 longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
-dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
+dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes sans logo ; avec le logo, toujours imprimé : point 35). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
 au sol » placé dans le bâti (m118) : m225. 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1) : écarté le 19 déc. (compressImage redessine toute photo sur un canevas, qui applique l'orientation ; seule une photo gardée brute, décodage au-delà de 12 s, reste tournée). 9. « e.p.st » d'un tracé
 sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229) : écarté le 21 déc. après mesure (fa845db ; la nature choisie est gardée quand le dessin change, au retrait et au retour). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3) : écarté le 21 déc. après mesure (menu de l'étude et « Exporter » des fiches PDF, deux touchers à 120 et 300 ms : un seul fichier, rien d'autre d'ouvert). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
@@ -42,8 +42,11 @@ changé depuis la signature » est affiché (antérieur ; relecture de m228) : a
 relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
 gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : version suivante. 32. Texte saisi dans Contrôles perdu après « Annuler »
 puis « Rétablir » d'un retrait (même relecture) : version suivante. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
-toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
-tuyau commun, légende) ; m234 (constat : lignes ajoutées, installations énumérées ; croquis : double toucher).
+toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
+usées, tuyaux et drain rouges, mais fosse septique, regard et raccord posés entre les deux verts ; depuis m239 la légende écrit « Eaux pluviales (EP) »
+sur ce plan (antérieur ; relecture de m239) : avec avis. 35. Plan avec logo : une légende de 30 lignes ou plus (29 si l'adresse prend deux lignes)
+touche la note du bas ; 27 lignes au plus pour un dessin courant (antérieur ; relecture de m239) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
+tuyau commun, légende) ; m234 (constat : lignes ajoutées, installations énumérées ; croquis : double toucher). Q55 a (23 déc.) : m239.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -1532,3 +1535,80 @@ Scénarios : tests/navigateur/reprendre.js, cas 26.
   - Gestes, limites : un toucher voulu à moins de 0,6 s au même endroit est ignoré (un message le dit, sauf dans un dialogue qui s'ouvre) ; « Retirer » d'un dialogue touché deux fois : un zoom arrière de trop ; le texte d'un calque venu sous le doigt agit encore ; « Détacher » et, sur téléphone, « Couper » touchés deux fois : le second agit (antérieur, point 33) ; Safari, tablette et stylet réels non essayés.
   - Visite non effectuée, inchangé : la phrase « La personne rencontrée n'a pas de nom… » ; signé, le nom gardé reste montré, le PDF ne l'imprime pas.
   - Question à poser : « Évier et salle de bain » énumérés, la ligne « Évier » seule quand elle est comptée (règle écrite, m115 et m148).
+
+## m239 : plan, la légende explique la couleur de chaque symbole (Q55 a du 23 déc. 2026 : « Oui : toute couleur dessinée est expliquée »)
+
+Défauts, au plan PDF seulement (constat, rejets, anomalies, page 2 et index.html non touchés ; suite de m231 et de m233) :
+- A. Seul le brun d'un symbole avait sa ligne : ni le vert d'une descente raccordée aux EU, ni le rouge et le vert d'un réseau unitaire, ni la
+  couleur d'un appareil, d'un regard ou d'un exutoire sans tuyau.
+- B. L'échantillon d'un type dont l'objet dessiné est « Projet » était gris, rouge ou vert, au lieu du bleu du plan (avant-projet).
+
+Étape 0 (c1f3e96, dessins fictifs, couleurs relevées sur le dessin par VCroquis.releveurPdf) :
+- A et B reproduits sur dix cas. Générateur, 3 300 croquis, deux modes : 2 364 plans sur 6 600 (36 %) ont une couleur de symbole sans ligne
+  (rouge 1 190, vert 996, bleu 231, gris 166, magenta 19 ; une à trois par plan) ; aucune couleur de tuyau n'en manque (m233).
+- Démonstration : 15 lignes à l'état des lieux, 16 à l'avant-projet, au pas de 5,6 mm ; rien ne manquait, rien ne change.
+- Objet d'un type inconnu : dessiné en gris, en bleu s'il est « Projet », sans aucune ligne.
+- Une seule légende : celle du plan PDF, que montre aussi l'aperçu du plan. Ni l'écran du croquis ni le DXF n'en ont : non concernés.
+
+Décisions appliquées (croquis/croquis.js) :
+- D1. reseauPt(e, an) rend la clé de RES d'un objet, couleurPt en prend la couleur, legende les lignes : une seule règle. Après les lignes
+  des tuyaux et avant « Tracé présumé (tirets) », une ligne par couleur de symbole que ni un tuyau ni un collecteur n'explique : « Eaux usées
+  (EU) », « Eaux pluviales (EP) », « Réseau unitaire », « Réseau non déterminé », « Plusieurs réseaux atteints » (m231), « Projet », dans cet
+  ordre ; même échantillon qu'un tuyau (le gris en tirets, comme avant).
+- D2. ligneType (symboles, destinations, autres appareils) : l'échantillon prend la couleur du premier objet dessiné du type qui n'est pas
+  « Projet » ; le bleu s'ils le sont tous. Place et libellé de la ligne : inchangés.
+- D3. Annotations : leur ligne seule. Type inconnu : pas de ligne à son nom, mais celle de son gris ou de son bleu, qui sont des couleurs de D1.
+- D4. Hors de la légende, aucun ordre du PDF ne change (4 400 plans comparés à c1f3e96, un sur quatre avec logo) : 2 727 identiques à l'octet,
+  254 où seul un échantillon de D2 change, 1 419 avec une (1 300), deux (118) ou trois (1) lignes de plus.
+- D5. Légende la plus longue : 27 lignes (2 400 plans courants) et 31 (1 400 plans chargés), avant comme après. Le pas passe sous 5,6 mm dans
+  133 plans courants au lieu de 124, et 849 chargés au lieu de 839. L'application imprime toujours le logo : la légende tient alors jusqu'à
+  29 lignes (28 avec une adresse sur deux lignes) ; au-delà, son dernier libellé touche la note du bas, comme avant m239 (relecture : 19 plans
+  sur 2 400 chargés avec logo, les mêmes avant et après). Aucun plan courant n'y arrive.
+- Choix faits seul [p] : un objet hors du cadre garde sa ligne de couleur, comme sa ligne de type et comme un tuyau ; un collecteur « Projet »
+  (ni les outils ni la fiche ne donnent ce statut : fichier modifié seulement) a la ligne « Projet », car il est dessiné en bleu.
+
+Scénarios (tests/vm/drain.js, d25, couleurDesSymboles ; l'oracle lit le dessin, pas la fonction corrigée) :
+- T1. Descente vers les EU, plan unitaire, appareil, regard, exutoire ou boîte unitaire seuls, raccord posé à la main sur un tuyau, collecteur
+  unitaire sans tuyau, deux modes ; témoins sans ligne de plus : tuyau EP, collecteur EP, tuyau coupé sur ce raccord.
+- T2. Regard « Projet » seul, avec un tuyau « Projet », avant ou après un regard existant ; de même destination et autre appareil.
+- T3. 150 croquis du générateur, deux modes : chaque couleur du dessin a sa ligne, une fois ; aucune d'une couleur absente ; ordre fixe ;
+  échantillon de chaque type.
+- T4. Raccord caché, « Projet » à l'état des lieux, « À supprimer » à l'avant-projet, annotations : pas de ligne ; types inconnus ; ordre fixe
+  pour six ordres des objets et trois réseaux (36 plans).
+- Quatorze altérations de la correction, toutes vues par d25 (collecteur ignoré, échantillon du premier ou du dernier objet, deux ordres,
+  « Projet » d'un collecteur, zone « Projet », libellé, raccord caché, type inconnu, raccord montré, sans gris, sans magenta, place).
+
+Attentes et empreintes d'avant, relevées de nouveau : l'écart ne vient que des lignes ajoutées et des échantillons de D2 (les 1 510 plans que
+dessinent compat, apercu, avant-projet et escalier, refaits par c1f3e96 et par m239, comparés ordre par ordre : rien d'autre) :
+- compat.json, « pdf-plan » de treize croquis : EU de gen-21, 24, 28, 29 ; EP de gen-7, 11, 23 ; les deux de gen-30 ; EP et gris des trois
+  « complement » (avant-projet) ; échantillon seul de gen-6 et 27 (avant-projet). Régénération : copie du commit de m239.
+- apercu.js, (s) d : 57 empreintes sur 72 ; avant-projet.js : treize (p8, p12, p13, p15 T3, p16 T3) ; le plus souvent, le gris d'un regard isolé.
+- escalier.js, i6 : l'objet inconnu ajoute la seule ligne « Réseau non déterminé ». drain.js, d20 CL2 et d24 T2 : de même pour un regard isolé.
+- coupe-rendu.js : un raccord gris de plus dans les coupes « passage » (raison : première limite ci-dessous) ; 78/78 sur c1f3e96 aussi.
+- À relever de nouveau à la réunion si un autre correctif du lot change le dessin du plan (m243).
+
+Limites :
+- Un raccord posé à la main sur le passage d'un tuyau, sans branchement, est dessiné gris même sur un tuyau rouge ou vert (antérieur) : la
+  légende dit donc « Réseau non déterminé ». La ligne disparaît si l'on coupe le tuyau sur lui (« Couleur du tuyau », m187). Lui donner la
+  couleur du tuyau change le dessin : autre correctif.
+- Collecteur « Projet » (fichier modifié seulement) : l'échantillon de sa ligne « Collecteur … » reste rouge, vert ou magenta (antérieur).
+- Tracé d'un type inconnu (croquis d'une version plus récente) : trait fin du gris foncé de « Complément du fond », toujours sans ligne (antérieur).
+- Plan de réseaux publics importé (fichier de l'étude) : imprimé aux couleurs de son fichier, toujours sans ligne (antérieur) : ni symbole ni tuyau du
+  croquis, hors de D1.
+- Avant-projet sans aucun tuyau ni collecteur : cinq lignes de plus en théorie, au lieu de quatre ; trois au plus mesurées.
+- Un plan déjà imprimé change de légende à la prochaine impression.
+- Avant un drain d'infiltration qui ne reçoit que des eaux usées, tuyaux et drain sont rouges, mais la fosse septique, le regard et le raccord
+  posés entre les deux sont verts (antérieur : reseauPt prend le réseau atteint, règle du 16 nov. pour le regard) : la légende écrit alors
+  « Eaux pluviales (EP) » sur un plan sans eau pluviale (relecture ; point 34 de la liste triée).
+- Légende de 30 lignes ou plus : elle touche la note du bas (antérieur, D5 ; point 35 de la liste triée).
+
+### Carte « Fait » de m239
+- **m239 : plan PDF, la légende explique la couleur de chaque symbole, même sans tuyau ni collecteur de cette couleur (Q55 a)**. Fait : 23 déc., test qui reproduit, puis correction.
+  - Fichiers : croquis/croquis.js (reseauPt, couleurPt, legende) ; tests/vm : drain.js (d25 ; attentes de d20 et d24), compat.js et compat.json (13 croquis), apercu.js (57 empreintes),
+    avant-projet.js (13), escalier.js (i6), coupe-rendu.js (second raccord gris au passage) ; croquis/LISEZMOI.txt, LISEZMOI.txt, tests/LISEZMOI.md. index.html : non.
+  - Tests : drain 235/242 sur c1f3e96, puis 242/242 ; compat 267 puis 280/280, avant-projet 148 puis 161/161, apercu 180 puis 181/181, escalier 74 puis 75/75 ; coupe-rendu, 78/78 des deux côtés ; neuf
+    autres vm verts ; quatorze altérations, toutes vues ; navigateur, verts : apercu, arbitrer, boite, coupe, drain, equipements, escalier, fumee, mise-en-page, rejets, sorties.
+  - Contre c1f3e96 (4 400 plans) : rien ne change hors de la légende ; 1 419 ont une à trois lignes de plus, 254 un échantillon. La plus longue reste à 27 lignes (31 pour un dessin chargé), dans le cadre.
+  - Limites [p] : raccord posé à la main au milieu d'un tuyau, gris, donc « Réseau non déterminé » (lui donner la couleur du tuyau : autre correctif) ; objet hors du cadre : garde sa ligne ; tracé d'un
+    type inconnu, réseaux publics importés : sans ligne ; un plan déjà imprimé change à la prochaine impression ; empreintes à relever de nouveau si m243 change le dessin du plan ; symboles verts avant un drain
+    d'infiltration qui ne reçoit que des eaux usées, légende de 30 lignes ou plus (antérieurs ; points 34 et 35 de la liste triée).

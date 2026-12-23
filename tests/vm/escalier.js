@@ -40,12 +40,13 @@
 // x1 à x8 : DXF : calque VEDE-ESCALIERS (gris 8) déclaré seulement s'il sert ; contour en polyligne fermée ; n − 1 marches et la flèche
 //   en lignes ; toutes les marches à 40 marches ; étendue avec le contour ; escalier invalide : rien.
 // i1 à i9 : objet et tracé d'un type inconnu (croquis d'une version plus récente) : dessin, PDF et DXF sans exception, symbole et trait
-//   neutres, sans légende ni étiquette automatique, gardés tels quels à l'export.
+//   neutres, sans ligne de type à la légende (celle du gris de l'objet, depuis m239) ni étiquette automatique, gardés tels quels à l'export.
 // Échouent sur 689e83b : g, m1, m3, e1 à e5, p1, p2, p4 à p8, x1, x3 à x7, i1 à i3, i5 à i7 ; témoins : m2, a1, a2,
 // p3, x2, x8, i4, i8, i9.
 // Échoue sur 6e365ec : d (VCroquis.geo.escalierDefauts absente).
 // Échouent sur b08e6cd : d10, d11, d12, d14 et d16 (le sixième argument est ignoré) ; témoins : d13 et d15.
 // Échouent sur 771b7a7 : d9, d17, d18, d19, d22 (annexe dans une parcelle redessinée), d23, l1 à l3 ; témoins et gardes : d20, d21, r1, r2.
+// Échoue sur c1f3e96 (avant m239) : i6 (pas de ligne « Réseau non déterminé » pour l'objet inconnu, dessiné en gris).
 // Échouent sur m139 avant ses corrections (contour qui entoure, fermeture) : d17 (terrasse), d22 et l3.
 // usage : node tests/vm/escalier.js [-v] [--app=<dossier>]
 'use strict';
@@ -634,7 +635,7 @@ async function typesInconnus(){
     'i1 objet d\'un type inconnu : dessiné à l\'écran (symbole neutre), avec ou sans étiquette saisie, sans exception (obtenu ' + [r1, r1e].map(x => typeof x === 'string' ? x : 'ok').join(' ; ') + ')');
   const pE = await pdf(dE, {mode: 'edl'}), pA = await pdf(dE, {mode: 'avp'});
   R.ok(!pE.err.length && !pA.err.length && !pE.txt.concat(pA.txt).some(t => /undefined|cuve_future|drain_futur/.test(t)) && pE.txt.indexOf('Cuve') >= 0,
-    'i2 plans PDF des deux modes sans exception, sans ligne de légende pour ces éléments, étiquette saisie imprimée' + (pE.err.concat(pA.err).length ? ' : ' + pE.err.concat(pA.err).join(' | ') : ''));
+    'i2 plans PDF des deux modes sans exception, sans ligne de type à la légende pour ces éléments, étiquette saisie imprimée' + (pE.err.concat(pA.err).length ? ' : ' + pE.err.concat(pA.err).join(' | ') : ''));
   const x = sur(() => dxf(dE));
   const ins = typeof x === 'string' ? [] : x.ents.filter(q => q.type === 'INSERT' && q.c['2'] === 'VEDE_OBJET');
   R.ok(typeof x !== 'string' && x.blocs.indexOf('VEDE_OBJET') >= 0 && ins.length === 1 && proche(ins[0].a, [4, 5]) && !/UNDEFINED|CUVE_FUTURE/.test(x.texte),
@@ -646,9 +647,11 @@ async function typesInconnus(){
   R.ok(tU.length > 0 && tU.every(t => t.coul === GRIS) && r1.zones.some(z => z.type === 'ln' && z.id === 'U2'), 'i5 tracé d\'un type inconnu : trait neutre, en gris du complément, à l\'écran (obtenu '
     + JSON.stringify(tU.map(t => t.coul)) + ')');
   const u = d.el.find(e => e.id === 'U2'), et = sur(() => V.texteEtiquette(u, V.analyser(copie(d), 'edl'))), etS = sur(() => V.texteEtiquette(Object.assign(copie(u), {p: Object.assign(copie(u.p), {etiq: 'Drain'})}), null));
-  const pS = await pdf(maison(), {mode: 'edl'}), pU = await pdf(d, {mode: 'edl'}), plus = enPlus(pU.txt, pS.txt);
-  R.ok(et === '' && etS === 'Drain' && !pU.err.length && !plus.length, 'i6 tracé inconnu : aucune étiquette automatique (saisie : gardée), aucune ligne de légende ni texte ajoutés au plan (étiquette '
-    + JSON.stringify(et) + ' ; textes en plus : ' + JSON.stringify(plus) + ')' + (pU.err.length ? ' ' + pU.err.join(' | ') : ''));
+  /* l'objet inconnu, lui, est dessiné en gris : ligne « Réseau non déterminé » de la légende (m239 ; toute couleur dessinée a la sienne) */
+  const pS = await pdf(maison(), {mode: 'edl'}), pU = await pdf(d, {mode: 'edl'}), plus = enPlus(pU.txt, pS.txt), dT = base(); dT.el = dT.el.filter(e => e.id !== 'U1');
+  const plusT = enPlus((await pdf(dT, {mode: 'edl'})).txt, pS.txt);
+  R.ok(et === '' && etS === 'Drain' && !pU.err.length && !plusT.length && plus.join() === 'Réseau non déterminé', 'i6 tracé inconnu : aucune étiquette automatique (saisie : gardée), aucune ligne de légende ni texte '
+    + 'ajoutés au plan ; objet inconnu : la seule ligne de sa couleur, le gris (étiquette ' + JSON.stringify(et) + ' ; textes en plus : ' + JSON.stringify(plusT) + ', ' + JSON.stringify(plus) + ')' + (pU.err.length ? ' ' + pU.err.join(' | ') : ''));
   const x2 = sur(() => dxf(d)), pl = typeof x2 === 'string' ? [] : x2.ents.filter(q => q.type === 'POLYLINE' && q.sommets.length === 2 && proche(q.sommets[0], [0, 9]) && proche(q.sommets[1], [3, 9]));
   R.ok(pl.length === 1 && pl[0].cal === '0', 'i7 DXF : le tracé inconnu est une polyligne du calque 0 (obtenu ' + JSON.stringify(pl.map(q => q.cal)) + ')' + (typeof x2 === 'string' ? ' ' + x2 : ''));
   R.ok(JSON.stringify(u2) === JSON.stringify(u), 'i8 témoin : le tracé est gardé tel quel à l\'export JSON');

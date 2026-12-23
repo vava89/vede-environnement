@@ -175,6 +175,25 @@
 - Q48 (d22-q6, « Double toucher dans Contrôles : le second ignoré ») : a, « Oui : ignorer ce second toucher » (2026-12-22 16:25 UTC) : déjà appliqué
 - Message du 22 déc. (16:26 UTC [p]) : « Utilise temporairement plus d'agents pour aller plus vite, j'ai une réinitialisation offerte cette semaine. »
 
+## Réponses du 23 déc. 2026 au formulaire « Questions ouvertes VÉDÉ » (version 21 ; choix mot pour mot ; aucun commentaire)
+- Q49 (d22-q7, « Visite non effectuée : pas d'anomalies en gris dans « Observations » ») : a, « Oui : l'écran n'annonce que ce que le PDF imprime » (2026-12-23 07:53 UTC) : déjà appliqué (m228)
+- Q50 (d22-q8, « Constat signé, dossier modifié depuis : les mentions « proposé » ») : a, « Les laisser » (2026-12-23 07:54 UTC) : point 29 écarté
+- Q51 (d23-q1, « « Évier et salle de bain » dans une même anomalie ») : b, « Oui : les deux lignes, comme pour « WC et salle de bain » » (2026-12-23 07:51 UTC ; note de l'option : « « Évier de la salle de bain » resterait sur la seule ligne « Évier ». Un correctif, avec la version d'après. ») : m235
+- Q52 (d23-q2, « Croquis : un second toucher rapide n'agit plus ») : a, « Oui : partout la même règle » (2026-12-23 07:52 UTC ; note de l'option : « Le clavier, et un toucher ailleurs, agissent toujours. ») : déjà appliqué, complété par m236
+- Q53 (d23-q3, « État des lieux : bulle d'une anomalie sur un raccord caché ») : a, « Oui : une bulle invisible ne gêne plus les autres » (2026-12-23 07:52 UTC) : déjà appliqué
+- Q54 (d23-q4, « Étiquette d'un tuyau partagé à égalité entre deux réseaux ») : a, « Oui : le réseau de la plus longue partie » (2026-12-23 07:53 UTC) : déjà appliqué
+- Q55 (d23-q5, « Légende du plan : une ligne par couleur dessinée ») : a, « Oui : toute couleur dessinée est expliquée » (2026-12-23 07:53 UTC) : déjà appliqué, complété par m239
+- Messages du 23 déc. (vers 07:54 UTC [p], puis pendant le travail) : « Go » ; « Aucune économie, dès que le quota est à 100% je le réinitialise »
+- Version 22 du formulaire (d24-) : Q56 (d24-q1, « Mise en ligne de la version suivante ») : a, « En deux fois, sans me redemander : d'abord ce qui évite une perte de données, puis le reste » (2026-12-23 13:38 UTC ; note de l'option : « Chaque fois : relecture d'ensemble, batterie complète, PR, fusion, mise en ligne. ») : accord pour deux mises en ligne
+- Q57 (d24-q2, « « Autre téléphone » du propriétaire ») : a, « L'imprimer seulement quand le premier est vide » (13:38 UTC ; note : « Au constat et sur la fiche Préco. ») : m247
+- Q58 (d24-q3, « Constat modifié après la signature du propriétaire ») : a, « Prévenir au moment de « Valider », et proposer de faire signer à nouveau » (13:40 UTC ; note : « On peut passer outre : une faute de frappe corrigée ne demande pas une seconde signature. ») : m255
+- Q59 (d24-q4, « Anomalie rangée sur aucune ligne du constat ») : a, « Oui : un rappel dans la liste des points à vérifier » (13:40 UTC ; note : « « A1 n'est rangée sur aucune ligne du constat ». Il n'empêche pas de signer. ») : m255
+- Q60 (d24-q5, « « EP arrière », « côté rue », « côté jardin » ») : a, « Oui : « EP arrière » et « côté jardin » valent la gouttière arrière ; « EP avant » et « côté rue », la gouttière avant » (13:40 UTC) : m241
+- Q61 (d24-q6, « Croquis : ce qui suit une boîte dont le réseau est indiqué ») : a, « Ce qui est dessiné après la boîte, quand il y a quelque chose ; sinon le réseau indiqué » (13:47 UTC ; note : « Un rejet dans un puits, dessiné après la boîte, devient non conforme. Les croquis où rien ne suit la boîte ne changent pas. ») : m251
+- Q62 (d24-q7, « Tableau CSV ouvert dans un tableur ») : a, « Non : garder le CSV tel quel, et conseiller l'export Excel sur l'écran » (13:47 UTC ; note : « L'export Excel garde tout tel quel. ») : m250
+- Q63 (d24-q8, « Constat signé d'une visite non effectuée » dans « Tous les dossiers visités ») : b, « Non : seulement les visites effectuées » (13:48 UTC) : rien ne change
+- Q64 (d24-q9, « Second tableau dont les numéros ont été refaits ») : a, « Prévenir avant la mise à jour : la liste des dossiers commencés dont l'adresse changerait » (13:48 UTC ; note : « Vous vérifiez, puis vous confirmez ou vous annulez. Vient avec la prochaine version. ») : m246
+
 ## Fusions v1.7.1 à v1.7.6 (ligne retirée de l'état des travaux le 22 déc. 2026)
 - v1.7.1 (PR #13, 16 nov. : m116 à m136, 21) ; v1.7.2 (PR #14, 23 nov. : m137 à m156, 20) ; v1.7.3 (PR #15, 28 nov. : m158 à m168, 11) ; v1.7.4 (PR #16, 29 nov. : m169 à m177, 9 ; relue : aucun défaut né d'elle) ; v1.7.5 (PR #17, 6 déc. : m178 à m189, 12) ; v1.7.6 (PR #18, 12 déc. : m190 à m200, 11 ; relue : deux mineurs, corrigés par m200).
 
