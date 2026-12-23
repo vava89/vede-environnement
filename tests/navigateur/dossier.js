@@ -310,7 +310,7 @@
 //     marque 3 (197). Sur 931c35e : 174/202 pour pieceAutrement, motsAppareil et pieceDouble seules (28 KO : 193, 195 non signé et
 //     marque 3, 196, 197 signé et re-signé, 178 et 186 : marque 2 notée) ; les témoins y passent ; première version de m223, 199/202 (les
 //     trois cas de la reprise : la cuisine perdait sa ligne) ; après, 202/202.
-// 198 à 214 (m234 ; section m234 de `.claude/conception-mineurs.md`, D1 à D12, T1 à T17 ; ligneAjoutee, ligneAjouteeCroquis, nomGris) :
+// 198 à 215 (m234 ; section m234 de `.claude/conception-mineurs.md`, D1 à D13, T1 à T18 ; ligneAjoutee, ligneAjouteeCroquis, nomGris) :
 //     anomalie rangée sur la bonne ligne du constat. Principe : ce que la v1.7.7 rangeait l'est encore, une ligne ajoutée nommée en entier
 //     s'y ajoute ; trois exceptions (D8 : E1, E2, E3). Ligne ajoutée à la main, WC et lave-linge comptés : « W.C. », « WC », « W-C »,
 //     « W C » extérieur, « Lave-linge », « Lavelinge », « Machine(s) à laver » du garage, chaque écriture du libellé contre chaque
@@ -337,8 +337,9 @@
 //     plusieurs endroits (« celui du RDC », « tous les étages »), lieu dit en tête, libellés longs ; attendus de la v1.7.7 et lignes ajoutées
 //     nommées (213, T16). Relecture de la règle : « WC R+1 et RDC », « WC n° 1 et n° 2 », « Avant et arrière » ; nombre qui compte ou
 //     mesure (« 2 bacs », « 1,20 m »), « a débordé » ; endroit d'autre chose (« RDC, chute de l'étage », « jusqu'à l'étage ») ; ouvrage où
-//     vont les eaux ou repère (« sur regard EP 2 », « avant le regard EP 2 ») (214, T17). Pour ces trois fonctions seules, sur aef1d2e
-//     (m229) : 224/451 ; après : 451/451.
+//     vont les eaux ou repère (« sur regard EP 2 », « avant le regard EP 2 ») (214, T17). Complément : endroit collé au nom de
+//     l'installation, lettre A et verbe « a », nombre qui compte, pièce en défaut (215, T18 ; 54 des 92 rangées échouent sur b291c44).
+//     Pour ces trois fonctions seules, sur aef1d2e (m229) : 271/543 ; après : 543/543.
 // m163 (DL3 ; réponse du 24 nov. 2026 à Q1 : a) : le constat imprimé est délesté par défaut. Les cas qui lisent le PDF du constat ou
 //     la marque notée à la signature, écrits pour le formulaire complet, le rangent dans leur étude dès sa création (C.formeConstat ;
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
@@ -1463,6 +1464,35 @@ async function ligneAjoutee(){
     await table('214 (T17, eaux pluviales)', [['Descente EP arrière → regard EP 2', '', 'gout_ar', ajP(...RP)], ['Descente EP arrière sur regard EP 2', '', 'gout_ar', ajP(...RP)], ['Gouttière arrière sur regard EP 2', '', 'gout_ar', ajP(...RP)], ['Trop-plein vers puisard', '', '[Trop-plein]', ajP('Trop-plein', 'Puisard')], ['Descente EP avant vers puisard n° 1', '', 'gout_av', ajP('Puisard n° 1')], ['Rejet EP dans le puisard n° 1', '', 'aucune', ajP('Puisard n° 1')],
       ['Tuyau percé avant le regard EP 2', '', 'aucune', ajP(...RP)], ['Racines jusqu\'au puisard n° 1', '', 'aucune', ajP('Puisard n° 1')], ['Tuyau percé entre le regard EP 1 et le regard EP 2', '', 'aucune', ajP(...RP)], ['Fissure sur regard EP 2', '', '[Regard EP 2]', ajP(...RP)],
       ['Regard EP sans tampon à l\'arrière', '', '[Regard EP arrière]', ajP('Regard EP', 'Regard EP arrière')], ['Regard EP plein sous la descente arrière', '', '[Regard EP]+gout_ar', ajP('Regard EP', 'Regard EP arrière')]]);
+    /* 215 (T18, D8) : l'endroit que l'installation dit elle-même, ou dit en tête plus loin, l'emporte sur la tête et la localisation ; le verbe avoir n'est pas la lettre A ;
+       un nombre qui compte ; la pièce, sujet du défaut, garde sa ligne */
+    await table('215 (T18, endroit propre)', [['Étage : douche bouchée. WC extérieur descellé.', '', 'wc+sdb', aj(ET)], ['Étage : douche bouchée. WC dans le jardin descellé.', '', 'wc+sdb', aj(ET)], ['Étage : douche bouchée. WC dans la cour descellé.', '', 'wc+sdb', aj(ET)],
+      ['Étage : douche bouchée. WC de la buanderie descellé.', '', 'wc+sdb', aj(ET)], ['Étage : douche bouchée. WC de l\'entrée descellé.', '', 'wc+sdb', aj(ET)], ['Étage : douche bouchée. WC sous la véranda descellé.', '', 'wc+sdb', aj(ET)],
+      ['Étage : douche bouchée. WC en annexe descellé.', '', 'wc+sdb', aj(ET)], ['Étage : douche bouchée. WC sur la terrasse descellé.', '', 'wc+sdb', aj(ET)], ['Étage, douche bouchée ; WC de l\'entrée descellé', '', 'wc+sdb', aj(ET)],
+      ['Étage - douche bouchée - WC de l\'entrée descellé', '', 'wc+sdb', aj(ET)], ['Étage : douche bouchée\nWC de l\'entrée descellé', '', 'wc+sdb', aj(ET)], ['À l\'étage, douche bouchée. WC de l\'entrée descellé', '', 'wc+sdb', aj(ET)],
+      ['Étage : douche bouchée. Au RDC, WC de l\'entrée descellé.', '', 'wc+sdb', aj(ET)], ['Cave : siphon bouché. WC de l\'entrée descellé.', '', 'wc', aj('WC à la cave')], ['Étage : WC du couloir bouché', '', E, aj(ET)], ['Étage : douche bouchée. WC descellé.', '', E + '+sdb', aj(ET)],
+      ['Lave-linge de la buanderie bouché', 'Étage', '[Lave-linge à l\'étage]', aj('Lave-linge à l\'étage', 'Lave-linge du RDC')], ['Lave-linge de la buanderie bouché', 'Étage', '[Lave-linge à l\'étage]', aj('Lave-linge à l\'étage')], ['Étage : évier de la cuisine bouché', '', '[Évier à l\'étage]', ajE('Évier à l\'étage')],
+      ['Étage : WC bouché. Évier de la cuisine bouché.', '', 'wc+evier', ajE('Évier à l\'étage')], ['Étage : WC rejeté dans la cour', '', E, aj(ET)], ['Étage : WC côté cour bouché', '', E, aj(ET)], ['À l\'étage, douche bouchée. Au RDC, WC descellé.', '', 'wc+sdb', aj(ET)],
+      ['À l\'étage, douche bouchée, WC descellé', '', E + '+sdb', aj(ET)], ['Étage : douche bouchée. Au RDC, évier bouché et WC descellé.', '', 'wc+evier+sdb', ajE(ET)], ['Étage : douche bouchée. En bas, WC descellé.', '', 'wc+sdb', aj(ET)],
+      ['Étage : douche bouchée. RDC : évier bouché, WC descellé.', '', 'wc+evier+sdb', ajE(ET)], ['Étage : douche bouchée. Au RDC - WC descellé.', '', 'wc+sdb', aj(ET)], ['Étage : douche bouchée.\nAu RDC\nWC descellé.', '', 'wc+sdb', aj(ET)],
+      ['Douche bouchée. À gauche, WC descellé', 'Étage', E + '+sdb', aj(ET)], ['Douche bouchée. Au 1er étage, WC descellé', 'Étage', E + '+sdb', aj(ET)], ['WC dans la cour descellé', 'Extérieur', '[WC à l\'extérieur]', aj('WC à l\'extérieur')],
+      ['WC dans la cour descellé', 'Cave', 'wc', aj('WC à la cave')], ['WC de l\'entrée descellé', 'Extérieur', 'wc', aj('WC à l\'extérieur')], ['RDC : évier bouché. WC de l\'entrée descellé.', '', '[W.C. du RDC]+evier', ajE('W.C. du RDC')],
+      ['WC de l\'entrée bouché', 'Appartement 2', '[WC appartement 2]', aj('WC appartement 2')]]);
+    await table('215 (T18, lettre A)', [['Le WC de l\'appartement a une fuite', '', 'wc', aj('WC appartement A', 'WC appartement B')], ['Le WC a une fuite au niveau du joint', '', 'wc', aj('WC A', 'WC B')], ['La cuisine du logement a son évacuation sur EP', '', 'cuisine', aj('Cuisine logement A')],
+      ['La grille a un barreau cassé', '', 'grilles', ajP('Grille A', 'Grille B')], ['L\'appartement a un WC raccordé aux EP', '', 'wc', aj('Appartement A')], ['WC A bouché', '', '[WC A]', aj('WC A', 'WC B')], ['Le WC a une fuite', 'Appartement A', '[WC appartement A]', aj('WC appartement A', 'WC appartement B')],
+      ['WC bouché', 'appartement a', '[WC appartement A]', aj('WC appartement A', 'WC appartement B')], ['WC A et B bouchés', '', '[WC A]+[WC B]', aj('WC A', 'WC B')], ['LE WC A UNE FUITE', '', 'wc', aj('WC A', 'WC B')], ['WC A : une fuite au pied', '', '[WC A]', aj('WC A', 'WC B')],
+      ['WC A, une fuite au pied', '', '[WC A]', aj('WC A', 'WC B')], ['Le WC du bâtiment a un joint cassé', '', 'wc', aj('WC bâtiment A')], ['WC du bâtiment A non raccordé', '', '[WC bâtiment A]', aj('WC bâtiment A')], ['Appartement A : WC non raccordé, a déboucher', '', '[WC appartement A]', aj('WC appartement A', 'WC appartement B')]]);
+    await table('215 (T18, nombres)', [['Grille et 2 tampons à remplacer', '', 'grilles', ajP('Grille 2')], ['Grille 2 barreaux cassés', '', 'grilles', ajP('Grille 2')], ['WC 2 ème étage bouché', '', 'wc', aj('WC 2')], ['WC et 2 bidets raccordés sur EP', '', 'wc', aj('WC 2')],
+      ['WC + 2 points d\'eau raccordés sur EP', '', 'wc', aj('WC 2')], ['WC 2 ème étage bouché', '', '[WC 2e étage]', aj('WC 2e étage')], ['WC du 2e étage bouché', '', '[WC 2ème étage]', aj('WC 2ème étage')], ['WC numéro 2 bouché', '', '[WC n° 2]', aj('WC n° 2')],
+      ['WC 2 évacuation cassée', '', '[WC 2]', aj('WC 2')], ['WC 2 : évacuation cassée', '', '[WC 2]', aj('WC 2')], ['Regard EP 2 couvercle cassé', '', '[Regard EP 2]', ajP('Regard EP 2')], ['WC 1 er étage bouché', '', '[WC 1er étage]', aj('WC 1er étage')],
+      ['WC 2 HS', '', '[WC 2]', aj('WC 2')], ['WC 1 et 2 raccordés sur la gouttière', '', '[WC 1]+[WC 2]', aj('WC 1', 'WC 2')], ['SDB 1 et 2 raccordées sur la gouttière', '', '[SDB 1]+[SDB 2]', aj('SDB 1', 'SDB 2')], ['WC HS à l\'étage', '', E, aj(ET)],
+      ['WC 2 chasses à remplacer', '', 'wc', aj('WC 2')], ['Évier 1 et 2 points d\'eau sur EP', '', '[Évier 1]', ajE('Évier 1')]]);
+    await table('215 (T18, pièce en défaut)', [['Salle de bain bouchée au même endroit que le WC', '', 'wc+sdb'], ['Cuisine reliée à la même évacuation que le lave-linge, bouchée', '', 'lavelinge+cuisine'], ['Les eaux de la salle de bain se déversent dans le WC', '', 'wc+sdb'],
+      ['WC de la salle de bain bouché', '', 'wc'], ['Lave-linge dans la cuisine raccordé aux EP', '', 'lavelinge'], ['Cuisine : lave-linge raccordé aux EP', '', 'lavelinge'], ['Salle de bain du RDC : WC bouché', '', 'wc'], ['Salle de bain équipée d\'un WC bouché', '', 'wc'],
+      ['Salle de bain située à l\'étage : WC bouché', '', 'wc'], ['Salle de bain non raccordée, comme le WC', '', 'wc+sdb'], ['Cuisine sur EP comme le lave-linge', '', 'lavelinge+cuisine'], ['Évacuation de la salle de bain bouchée près du WC', '', 'wc+sdb'],
+      ['Évacuation du WC de la salle de bain bouchée', '', 'wc'], ['Salle de bain-WC du RDC sur EP', '', 'wc+sdb'], ['WC-lave-mains de la salle de bain bouché', '', 'wc'], ['SDB-WC raccordés sur EP', '', 'wc+sdb'], ['Salle d\'eau-WC sur EP', '', 'wc+sdb'],
+      ['Salle de bain-WC bouchés', '', '[Salle de bain-WC]', aj('Salle de bain-WC')], ['WC-buanderie bouché', '', '[WC-buanderie]', aj('WC-buanderie')], ['Cuisine-lave-linge sur EP', '', 'lavelinge+cuisine'], ['WC-lave-mains de l\'étage bouché', '', '[WC de l\'étage]', aj('WC de l\'étage')],
+      ['Salle de bain dont WC sur EP', '', 'wc+sdb'], ['Salle de bain sur EP (WC compris)', '', 'wc+sdb']]);
     await C.etudeEtDossier(p);
     await C.formeConstat(p, 'complet'); /* m163 : formulaire complet rangé, le défaut étant le délesté */
     /* 201 (T4, D3) au constat (constatEval), sur une copie de la visite : WC, Lave-linge, Salle de bain, Cuisine et la ligne ajoutée comptés */

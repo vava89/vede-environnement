@@ -561,7 +561,9 @@ CROQUIS DE TERRAIN (facultatif)
   garage »), à la place de la ligne du formulaire de même nom ; « W.C. »
   y vaut « WC », et « machine à laver », « lave-linge » ; un numéro ou
   une lettre doit suivre le même mot (« WC 2 » n'est pas « 2 WC ») ;
-  l'endroit peut être dit en tête (« Étage : WC bouché »). Quand le
+  l'endroit peut être dit en tête (« Étage : WC bouché »), sauf si le
+  texte en donne un autre à l'installation (« Étage : WC du RDC
+  bouché » n'est pas « WC à l'étage »). Quand le
   texte parle aussi d'un autre endroit ou de plusieurs installations
   (« WC à l'étage bouché, celui du RDC aussi », « WC du RDC et de
   l'étage »), la ligne du formulaire compte également. Les autres
