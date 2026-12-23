@@ -1185,7 +1185,8 @@ async function destinationNouvelle(){
 async function etangRelie(A){
   const p = A.p, r = await nouveauModele(p, {nom: 'Étang', art: 'l\'', ep: 'nc', cst: 'autre'}), c = await modelesTablette(p);
   const M = Array.isArray(c) && c.length === 1 ? c[0] : null; if (!M || r.ouverte) return null;
-  await fermerTout(p);
+  /* 650 ms : plus tôt, un toucher du plan à l'endroit d'« Enregistrer » est ignoré (m234) */
+  await fermerTout(p); await C.pause(p, 650);
   const els0 = await elements(p); await toucherPlan(p, A.plan(76, 1.5)); await C.pause(p, 400);
   const X = (await nouveaux(p, els0)).find(e => e.t === 'exutoire'); if (!X) return null;
   const els = await elements(p), qd = A.plan(76, 3.6), qw = A.plan(72, 8);

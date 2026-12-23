@@ -375,8 +375,9 @@ async function couleur(){
     }, PAN);
     R.ok(f.trait === 'rgb(224,0,0)' && /^Dispersion dans le sol · /.test(f.etat) && f.nRes === 0,
       'c1 tête de la fiche du drain : trait rouge rgb(224,0,0), « Dispersion dans le sol · … » (texte inchangé), puces Réseau toujours masquées (obtenu ' + JSON.stringify(f) + ')');
-    /* « Ajouter une anomalie », puis la première suggestion des tronçons : son réseau suit la couleur du drain [p] */
-    const b1 = await p.$(PAN + ' button[data-a="anomAjout"]'); if (b1){ await b1.click(); await C.pause(p, 250); }
+    /* « Ajouter une anomalie », puis (650 ms après : plus tôt, un second toucher au même endroit est ignoré, m234) la première suggestion des tronçons :
+       son réseau suit la couleur du drain [p] */
+    const b1 = await p.$(PAN + ' button[data-a="anomAjout"]'); if (b1){ await b1.click(); await C.pause(p, 650); }
     const b2 = await p.$(PAN + ' button[data-a="anomLib"][data-i="0"]'); if (b2){ await b2.click(); await C.pause(p, 500); }
     const m = await p.evaluate(() => (window.__vcEd.doc().anomManu || []).map(a => ({objId: a.objId, reseau: a.reseau, obs: a.obs})));
     const dos = await C.dossierAnomalies(p), dm = dos.find(a => /présumé cassé ou déboîté/.test(a.obs || ''));

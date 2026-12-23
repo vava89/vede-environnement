@@ -28,6 +28,15 @@
 // « Reprendre » n'y touche plus ; 22, témoins : fosse peut-être traversée, « Écartée », déjà retenue ; 23 : anomalie du seul projet ; 24 :
 // double toucher, le second n'agit pas sur l'anomalie amenée sous le doigt ; 25 (et 22, fosse) : « Annuler » et « Rétablir » après une action sur
 // une autre anomalie du dossier, ou après un changement du dessin. Cas 11 à 13 : la décision sans statut y est écrite telle quelle.
+// m234 (volet gestes), page F, cas 26 : double toucher (120 ms) sur un bouton de la fiche, de Contrôles ou d'un dialogue qui fait venir autre
+// chose sous le doigt : seul le premier agit, avec un message ; le toucher voulu qui suit agit. Tests qui reproduisent : « Supprimer » d'une
+// anomalie saisie (l'anomalie voisine était retenue ou supprimée), « Ajouter une anomalie » (la première de la liste était posée), « Fermer » et
+// « Retirer du plan » (l'objet était supprimé), une ligne de la liste rapide (la nature posée changeait), « Annuler » d'un dialogue (un objet
+// était dessiné dessous, ou le croquis quitté pour le dossier) ; « Supprimer du dossier » (la question était validée sans être lue : anomalie
+// et photos perdues) ; « Nouvelle destination » (la fiche se refermait aussitôt) ; case d'un calque (décochée malgré le message) ; texte de la
+// page choisi (Ctrl+A), objet glissé au stylet : le geste restait ouvert. Témoins : le clavier, un toucher à plus de 48 px, une anomalie du
+// dossier placée depuis la liste (seule, ou la première de trois). T9 et T10 : question ouverte sous le doigt, au vrai toucher, puis avec
+// des événements fabriqués d'un seul trait (aucun délai n'y joue) : elle attend un toucher voulu.
 // Plan fictif injecté ; données fictives seulement.
 'use strict';
 const C = require('./commun');
@@ -527,10 +536,10 @@ async function pageF(){
   try {
     await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
     /* plan fictif neuf (dossier vidé de ses anomalies), croquis au barème « cunette à arbitrer » ; croquis rouvert s'il a été quitté */
-    const neuf = async (el, quoi) => {
+    const neuf = async (el, quoi, anomManu) => {
       if (!(await p.$('#modal-root .vc'))) await rouvrir(p);
-      await p.evaluate(async () => { const T = window.__VT, S = window.__vcEd.etat; for (const a of T.S.anoms.splice(0)) await T.DB.del('anomalies', a.id); S.doc.bareme = {v: 1, regles: {cunette: 'arbitrer'}, manu: {}}; S.doc.sauvegardes = {}; });
-      await C.injecter(p, {el, mode: 'edl'}); await C.pause(p, 150); if (quoi) await p.evaluate(id => window.__vcEd.selectionner(id), quoi); else await controles(p); await C.pause(p, 150);
+      await p.evaluate(async () => { const T = window.__VT, S = window.__vcEd.etat; for (const a of T.S.anoms.splice(0)) await T.DB.del('anomalies', a.id); S.doc.bareme = {v: 1, regles: {cunette: 'arbitrer'}, manu: {}}; S.doc.sauvegardes = {}; S.ajoutAnom = null; });
+      await C.injecter(p, {el, mode: 'edl', anomManu}); await C.pause(p, 150); if (quoi) await p.evaluate(id => window.__vcEd.selectionner(id), quoi); else await controles(p); await C.pause(p, 150);
     };
     /* suite d'objets reliés, du premier au collecteur EU (K, à y = y0) */
     const chaine = (objs, y0, plus) => { const o = objs.concat([C.J('j', 0, y0)]), I = C.index(o); return o.concat(objs.map((x, i) => C.L('L' + i, 'tr', [x.id, o[i + 1].id], I)), [C.L('K', 'col', [[-6, y0], 'j', [6, y0]], I)], plus ? plus(I) : []); };
@@ -614,6 +623,102 @@ async function pageF(){
     await toucherPuce(p, 'dec', X1, 'retenue'); j3.push(await vu(p, X1), await obsRec(X1));
     R.ok(JS(j3) === JS(['À arbitrer, Réserve | hors | non_conformes | 0/1 | copie ', APX + '1/0', VUE]),
       '25 (D5), témoin : l\'anomalie elle-même retouchée au dossier, puis « Annuler » : hors du dossier, sa saisie est gardée et revient avec elle (' + JS(j3) + ')');
+
+    /* 26 (m234) : double toucher (120 ms) sur un bouton de la fiche, de Contrôles ou d'un dialogue qui fait venir autre chose sous le doigt :
+       le second n'agit pas, et un message invite à toucher de nouveau. Chaque cas est posé deux fois : un seul toucher, pour relever ce qui vient
+       sous le doigt (témoin de la mise en page), puis deux. double rend [sous le doigt, anomalies changées, objets en plus ou en moins, pas
+       d'annulation, message], puis, avec suite, ce que change un toucher voulu 700 ms plus tard ; bas : défilement, en px depuis le bas */
+    const saisie = (id, o, st) => ({id, objId: o, reseau: 'EU', obs: 'Défaut fictif ' + id, preco: 'Travaux fictifs', nc: true, st});
+    const plat = chaine([w(40), Pv('E', 'evier', 6, 40), Pv('R1', 'regard', 0, 34), Pv('R3', 'regard', 0, 28, {tampon: 'absent'}), bEU(20)], 14);
+    const etat = () => p.evaluate(async () => { if (!document.querySelector('.vc')) return null; const T = window.__VT, ed = window.__vcEd, S = ed.etat; await T.flushSaves();
+      return {a: ed.liste().map(a => a.obs + ' ' + a.st + ' ' + (a.nc ? 'NC' : 'R') + (a.dossier ? (a.objId ? ' placée' : ' hors du plan') : '')), o: S.doc.el.filter(e => e.k === 'pt' && !e.auto).map(e => e.id), u: S.undo.length, m: document.querySelector('.vc .vc-toast').textContent}; });
+    const ecart = (x, y) => x.filter(z => y.indexOf(z) < 0).map(z => '-' + z).concat(y.filter(z => x.indexOf(z) < 0).map(z => '+' + z)).join(', ');
+    const s26 = await p.context().newCDPSession(p), taper = async q => { await s26.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: q.x, y: q.y, id: 1}]}); await s26.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); };
+    const viser = (sel, part, bloc, bas) => p.evaluate(([sel, part, bloc, bas]) => { const b = document.querySelector(sel); if (!b) throw new Error('absent : ' + sel); const c = b.closest('.vc-pcorps'); if (c) c.scrollTop = bas == null ? 0 : c.scrollHeight - c.clientHeight - bas; if (bas == null) b.scrollIntoView({block: bloc}); const r = b.getBoundingClientRect(); return {x: Math.round(r.left + r.width * part), y: Math.round(r.top + r.height / 2)}; }, [sel, part, bloc, bas]);
+    const sousDoigt = q => p.evaluate(q => { const x = document.elementFromPoint(q.x, q.y), b = x && x.closest('button'); return b ? [b.dataset.a || b.dataset.r || '?', (b.dataset.cle || b.dataset.i || '').replace(/^[a-z0-9]{10,}$/, 'neuve'), b.dataset.v || ''].join(' ').trim() : x && x.closest('.vc-pcorps') ? 'fiche' : 'plan'; }, q);
+    const double = async (sel, o) => { const r = []; o = o || {};
+      for (const n of [1, 2]){
+        await neuf(o.el || plat, o.quoi || '', o.manu || []); if (o.avant) await o.avant(); await C.pause(p, 700);
+        const q = o.viser ? await o.viser(sel) : await viser(sel, o.part || .5, o.bloc || 'nearest', o.bas); await p.evaluate(() => { document.querySelector('.vc .vc-toast').textContent = ''; }); const av = await etat();
+        await taper(q); if (n === 2){ await p.waitForTimeout(120); await taper(q); } await C.pause(p, 550);
+        if (n === 1){ r.push(await sousDoigt(q)); continue; }
+        const ap = await etat(); if (!ap){ r.push('croquis quitté'); return r; } r.push(ecart(av.a, ap.a), ecart(av.o, ap.o).replace(/\+\w+/g, '+1'), ap.u - av.u, /vient de se placer sous le doigt|vient de disparaître/.test(ap.m) ? 'message' : '');
+        if (o.suite){ await C.pause(p, 200); await taper(q); await C.pause(p, 550); const s = await etat(); r.push(ecart(ap.a, s.a), ecart(ap.o, s.o).replace(/\+\w+/g, '+1')); }
+      } return r; };
+    const verif = async (nom, sel, o, att) => { let r; await C.pause(p, 650); try { r = await double(sel, o); } catch (e){ r = ['exception : ' + String(e && e.message || e).slice(0, 160)]; } return R.ok(JS(r) === JS(att), '26, ' + nom + (JS(r) === JS(att) ? '' : ' : ' + JS(r) + ' au lieu de ' + JS(att))); };
+    const SUP = PAN + ' [data-a="anomSuppr"][data-cle="m1"]', AJ = PAN + ' [data-a="anomAjout"]', LIB = PAN + ' [data-a="anomLib"][data-i="4"]', liste = () => p.click(AJ);
+    const R3nc = '-Regard EU : sans tampon arbitrer NC, +Regard EU : sans tampon retenue NC', horsPlan = '-Défaut fictif du dossier retenue NC placée, +Défaut fictif du dossier retenue NC hors du plan', m1 = '-Défaut fictif m1 arbitrer NC';
+    const auDossier = (place, nb) => p.evaluate(async ([place, nb]) => { const T = window.__VT, v = T.VC.ctx.v, d = '2026-01-01T00:00:00.000Z'; for (let i = 1; i <= nb; i++){ const a = {id: 'fic-' + i, etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: 'Défaut fictif du dossier' + (i > 1 ? ' ' + i : ''), preconisation: 'Travaux fictifs', localisation: '', nc: true, photos: [], valide: true, createdAt: d, updatedAt: d, croquis: {objId: place}};
+      await T.DB.put('anomalies', a); T.S.anoms.push(a); } window.__vcEd.synchroniser(); window.__vcEd.selectionner('R1'); }, [place, nb || 1]);
+    /* T1, T2 : « Supprimer » d'une anomalie saisie ; une autre anomalie prend sa place */
+    for (const part of [.2, .8]) await verif('« Supprimer » d\'une anomalie saisie, touché deux fois : elle seule est supprimée, l\'anomalie venue sous le doigt n\'est pas retenue ; un toucher voulu la retient', SUP, {manu: [saisie('m1', 'R3', 'arbitrer')], part, bloc: 'center', suite: true}, ['decNc sanstampon:R3 1', m1, '', 1, 'message', R3nc, '']);
+    await verif('« Supprimer » de deux anomalies saisies qui se suivent : la première seule', SUP, {manu: [saisie('m1', 'R1', 'arbitrer'), saisie('m2', 'R1', 'ecartee')], suite: true}, ['anomSuppr m2', m1, '', 1, 'message', '-Défaut fictif m2 ecartee NC', '']);
+    /* T3, T5 : « Ajouter une anomalie », la liste rapide, son « Fermer » et son « Ajouter » */
+    await verif('« Ajouter une anomalie » : rien n\'est choisi dans la liste venue sous le doigt', AJ, {quoi: 'B', suite: true}, ['anomLib 0', '', '', 0, 'message', '+Boîte de branchement : cassé ou fissuré retenue NC', '']);
+    await verif('« Fermer » de la liste rapide : l\'objet n\'est pas supprimé', PAN + ' [data-a="anomAjoutStop"]', {quoi: 'R1', part: .2, bas: 80, avant: liste, suite: true}, ['supprimer', '', '', 0, 'message', '', '-R1']);
+    await verif('une ligne de la liste rapide : une seule anomalie', LIB, {quoi: 'B', part: .8, bas: 0, avant: liste}, ['decNc neuve 0', '+Boîte de branchement : non étanche retenue NC', '', 1, 'message']);
+    await verif('« Ajouter » de la saisie libre : une seule anomalie', PAN + ' [data-a="anomLibre"]', {quoi: 'B', part: .5, bas: 0, avant: async () => { await liste(); await p.fill('#vc-aobs', 'Observation fictive'); }}, ['anomAjout', '+Observation fictive retenue NC', '', 1, 'message']);
+    /* T4 : anomalie du dossier, « Retirer du plan », puis placée depuis la liste (témoin : rien ne vient sous le doigt ; puis trois à placer) */
+    await verif('« Retirer du plan » : l\'anomalie sort du plan, l\'objet n\'est pas supprimé', PAN + ' [data-a="recDeplacer"]', {part: .3, bas: 200, avant: () => auDossier('R1'), suite: true}, ['supprimer', horsPlan, '', 1, 'message', '', '-R1']);
+    await verif('témoin : anomalie du dossier placée ici depuis la liste, touchée deux fois : une seule action', PAN + ' [data-a="recIci"]', {quoi: 'R1', part: .5, bas: 320, avant: async () => { await auDossier(null); await liste(); }}, ['fiche', '-Défaut fictif du dossier retenue NC hors du plan, +Défaut fictif du dossier retenue NC placée', '', 1, '']);
+    await verif('trois anomalies du dossier à placer, la première placée ici : l\'étiquette de l\'objet, venue sous le doigt, n\'est pas masquée', PAN + ' [data-a="recIci"]', {quoi: 'R1', part: .3, bas: 32, avant: async () => { await auDossier(null, 3); await liste(); }}, ['etiqOnOff', '-Défaut fictif du dossier retenue NC hors du plan, +Défaut fictif du dossier retenue NC placée', '', 1, 'message']);
+    /* T6 : dialogue refermé, au-dessus du plan (outil « Regard ») et au-dessus de Contrôles (tablette tenue droite : le doigt tombe à côté
+       d'« Ouvrir dans le dossier », que le navigateur choisit) */
+    const dialogue = outil => async () => { await p.evaluate(async outil => { const T = window.__VT; for (const a of T.S.anoms){ a.localisation = 'Jardin (fictif)'; await T.DB.put('anomalies', a); } window.__vcEd.synchroniser(); window.__vcEd.choisirOutil(outil); window.__vcEd.ouvrirPanneau('controles'); }, outil); await C.pause(p, 300);
+      await taper(await viser(chip('dec', 'acces:A3', 'arbitrer'), .5, 'center')); await C.pause(p, 300); };
+    await verif('« Annuler » d\'un dialogue, au-dessus du plan, outil « Regard » : rien n\'est posé ; un toucher voulu pose', '.vc .vc-modal [data-r="0"]', {el: trois(5), avant: dialogue({k: 'pt', t: 'regard'}), suite: true}, ['plan', '', '', 0, 'message', '', '+1']);
+    await p.setViewportSize({width: 810, height: 1080}); await C.pause(p, 300);
+    await verif('« Annuler » d\'un dialogue, au-dessus de Contrôles : le croquis n\'est pas quitté pour le dossier', '.vc .vc-modal [data-r="0"]', {el: trois(5), avant: dialogue({k: 'main'})}, ['fiche', '', '', 0, 'message']);
+    await p.setViewportSize({width: 1280, height: 800}); await C.pause(p, 300);
+    /* T9 (tablette de 1 024 × 768) : question ouverte sous le doigt. amener : la question est posée une fois (ouvre) pour relever la place de sa réponse
+       rep, refermée au clavier, puis le bouton cible est amené à cette place en faisant défiler le panneau */
+    await p.setViewportSize({width: 1024, height: 768}); await C.pause(p, 300);
+    const amener = async (ouvre, rep, cible) => { await p.evaluate(s => { document.querySelectorAll('.vc .vc-modal').forEach(d => d.vcFermer()); document.querySelector(s).click(); }, ouvre); await C.pause(p, 200);
+      const q = await p.evaluate(r => { const b = document.querySelector('.vc .vc-modal [data-r="' + r + '"]').getBoundingClientRect(); return {l: b.left, r: b.right, y: b.top + b.height / 2}; }, rep); await p.keyboard.press('Escape'); await C.pause(p, 750);
+      return p.evaluate(([s, q]) => { const ds = document.querySelectorAll(s); for (const b of ds){ const c = b.closest('.vc-pcorps'), r = b.getBoundingClientRect(); c.scrollTop += r.top + r.height / 2 - q.y; const r2 = b.getBoundingClientRect(), g = Math.max(r2.left, q.l), d = Math.min(r2.right, q.r);
+        if (Math.abs(r2.top + r2.height / 2 - q.y) < 6 && d - g > 6) return {x: Math.round((g + d) / 2), y: Math.round(q.y)}; } throw new Error('jamais sous la réponse : ' + s + ' ' + ds.length); }, [cible, q]); };
+    const SDD = PAN + ' [data-a="recSuppr"]';
+    await verif('« Supprimer du dossier » : la question reste posée, l\'anomalie n\'est pas supprimée ; un toucher voulu la supprime', SDD, {el: trois(5), avant: async () => { await auDossier(null); await controles(p); await C.pause(p, 200); }, viser: () => amener(SDD, 1, SDD), suite: true},
+      ['1', '', '', 0, '', '-Défaut fictif du dossier retenue NC hors du plan', '']);
+    /* case d'un calque venue sous le doigt : ni cochée ni décochée ; un toucher voulu la change */
+    const calques = () => p.evaluate(() => window.__vcEd.etat.fond.calques.map(c => c.vis ? 1 : 0).join('')), cases = () => p.evaluate(s => [...document.querySelectorAll(s)].map(b => b.checked ? 1 : 0).join(''), PAN + ' [data-a="calque"]');
+    await neuf(plat, '', []); await p.evaluate(() => window.__vcEd.ouvrirPanneau('calques')); const dxf = await p.evaluate(() => window.VCroquis.demoDxf());
+    await p.setInputFiles(PAN + ' input[data-a="fondFichier"]', {name: 'plan-fictif.dxf', mimeType: 'application/octet-stream', buffer: Buffer.from(dxf, 'utf8')}); await p.waitForSelector(PAN + ' [data-a="fondRetirer"]', {state: 'attached'}); await C.pause(p, 400);
+    await p.evaluate(pan => { window.__vcEd.ouvrirPanneau('calques'); document.querySelectorAll(pan + ' details').forEach(d => { d.open = true; }); }, PAN); await C.pause(p, 300);
+    const RF = PAN + ' [data-a="fondRetirer"]', q10 = await amener(RF, 0, PAN + ' [data-a="calque"]'), v0 = await calques(), k0 = await cases();
+    await p.evaluate(s => document.querySelector(s).click(), RF); await C.pause(p, 700); await taper(q10); await p.waitForTimeout(120); await taper(q10); await C.pause(p, 700); const v1 = await calques(), k1 = await cases(), m1c = await p.evaluate(() => document.querySelector('.vc .vc-toast').textContent);
+    await taper(q10); await C.pause(p, 400); const v2 = await calques(), k2 = await cases();
+    R.ok(v0.length > 0 && v1 === v0 && k1 === k0 && /vient de se placer sous le doigt/.test(m1c) && v2 !== v0 && k2 !== k0, '26, case d\'un calque venue sous le doigt quand « Annuler » ferme une question : ni cochée ni décochée ; un toucher voulu la change : ' + JS([v0, v1, v2, k0, k1, k2, m1c]));
+    await p.setViewportSize({width: 1280, height: 800}); await C.pause(p, 300);
+    /* « Nouvelle destination » de la palette : la fiche ouverte par le premier toucher reste ouverte */
+    await neuf(plat, '', []); await p.evaluate(() => { window.__vcEd.fermerPanneau && window.__vcEd.fermerPanneau(); }); await C.pause(p, 700);
+    const nd = await p.evaluate(async () => { if (window.__vcEd.etat.palette !== 'equ') document.querySelector('.vc .vc-o[data-pal="equ"]').click(); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('.vc .vc-pitem[data-item="nv:exutoire"]'); if (!b) return null; b.scrollIntoView({block: 'nearest', inline: 'center'}); const r = b.getBoundingClientRect(); return {x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2)}; });
+    if (nd){ await C.pause(p, 700); await taper(nd); await p.waitForTimeout(120); await taper(nd); await C.pause(p, 500); } const nf = await p.evaluate(() => document.querySelectorAll('.vc .vc-modal').length);
+    R.ok(!!nd && nf === 1, '26, « Nouvelle destination » touchée deux fois : la fiche reste ouverte : ' + JS([nd, nf])); await p.keyboard.press('Escape'); await C.pause(p, 300);
+    /* T10 : la même question, événements fabriqués d'un seul trait (aucun délai ne joue) : clic sans appui sur elle (celui que le navigateur produit
+       à la fin du toucher qui l'a ouverte), second toucher là où le premier l'a ouverte, toucher à 60 px de là. Par essai : ouverte encore,
+       clic annulé ; puis, pour le premier, ouverte encore après un vrai toucher */
+    await neuf(trois(5), '', []); await C.pause(p, 700); await auDossier(null); await controles(p); await C.pause(p, 700);
+    const g10 = await p.evaluate(sdd => { const S = window.__vcEd.etat, nb = () => document.querySelectorAll('.vc .vc-modal').length;
+      const ev = (el, type, x, y) => { const e = new (type === 'click' ? MouseEvent : PointerEvent)(type, {bubbles: true, cancelable: true, clientX: x, clientY: y, detail: type === 'click' ? 1 : 0}); el.dispatchEvent(e); return e.defaultPrevented; };
+      const poser = () => { document.querySelector(sdd).click(); const b = document.querySelector('.vc .vc-modal [data-r="0"]'), r = b.getBoundingClientRect(); return {b, x: r.left + r.width / 2, y: r.top + r.height / 2}; };
+      S.appui = null; const q = poser(), r = [[nb(), ev(q.b, 'click', q.x, q.y), nb()]]; ev(q.b, 'pointerdown', q.x, q.y); ev(q.b, 'click', q.x, q.y); r[0].push(nb());
+      for (const dx of [0, 60]){ ev(document.querySelector(sdd), 'pointerdown', q.x - dx, q.y); const n = poser(); ev(n.b, 'pointerdown', n.x, n.y); r.push([nb(), ev(n.b, 'click', n.x, n.y), nb()]); if (nb()) document.querySelector('.vc .vc-modal').vcFermer(); }
+      return r; }, SDD);
+    R.ok(JS(g10) === JS([[1, true, 1, 0], [1, true, 1], [1, false, 0]]), '26, question ouverte : le clic de fin du toucher et le second toucher au même endroit sont ignorés, un toucher ailleurs agit : ' + JS(g10)); await C.pause(p, 700);
+    /* T8, témoins : le clavier et un toucher plus loin (plus de 48 px) agissent aussitôt */
+    await neuf(plat, '', [saisie('m1', 'R3', 'arbitrer')]); await C.pause(p, 700); const av8 = await etat(); await taper(await viser(SUP, .2, 'center')); await p.focus(chip('decNc', 'sanstampon:R3', 1)); await p.keyboard.press('Enter'); await C.pause(p, 400); const ap8 = await etat();
+    R.ok(ecart(av8.a, ap8.a) === '-Regard EU : sans tampon arbitrer NC, ' + m1 + ', +Regard EU : sans tampon retenue NC' && ap8.u === av8.u + 2, '26, témoin : le clavier n\'est jamais filtré : ' + ecart(av8.a, ap8.a));
+    await neuf(plat, 'B', []); await C.pause(p, 700); const av9 = await etat(); const q9 = await viser(AJ, .5, 'center'); await taper(q9); await p.waitForTimeout(120);
+    const loin = await p.evaluate(([pan, q]) => { const c = document.querySelector(pan).getBoundingClientRect(); for (const b of document.querySelectorAll(pan + ' [data-a="anomLib"]')){ const r = b.getBoundingClientRect(), x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2); if (y > c.top + 12 && y < c.bottom - 12 && Math.hypot(x - q.x, y - q.y) > 60) return {x, y}; } return {x: 0, y: 0}; }, [PAN, q9]); await taper(loin); await C.pause(p, 400); const ap9 = await etat();
+    R.ok(/^\+Boîte de branchement : [^,]+ retenue NC$/.test(ecart(av9.a, ap9.a)) && ap9.u === av9.u + 1, '26, témoin : un toucher plus loin agit aussitôt : ' + JS([q9, loin, ecart(av9.a, ap9.a)]));
+    /* T7 : texte de la page choisi en entier (Ctrl+A), puis objet glissé au stylet : le geste finit, « Annuler » le défait */
+    await neuf(plat, '', []); await p.evaluate(() => { getSelection().removeAllRanges(); document.querySelector('.vc [data-a="ajuster"]').click(); window.__vcEd.choisirOutil({k: 'main'}); window.__vcEd.selectionner('R1'); }); await C.pause(p, 900); await p.evaluate(() => { if (document.activeElement) document.activeElement.blur(); }); await p.keyboard.press('Control+a'); await C.pause(p, 200);
+    const ouR1 = () => p.evaluate(() => { const S = window.__vcEd.etat, e = S.doc.el.find(x => x.id === 'R1'), v = S.vue.ecran(e.x, e.y), r = document.querySelector('.vc .vc-cv').getBoundingClientRect(); return {x: Math.round(r.left + v.x), y: Math.round(r.top + v.y), pos: e.x.toFixed(2) + ' ' + e.y.toFixed(2), geste: S.geste ? S.geste.type || 'ouvert' : null, u: S.undo.length, texte: String(getSelection()).length > 0}; });
+    const stylet = (type, x, y, appuye) => s26.send('Input.dispatchMouseEvent', {type, x, y, button: appuye ? 'left' : 'none', buttons: appuye && type !== 'mouseReleased' ? 1 : 0, clickCount: appuye ? 1 : 0, pointerType: 'pen'});
+    const a7 = await ouR1(); await stylet('mouseMoved', a7.x, a7.y); await stylet('mousePressed', a7.x, a7.y, true); for (let i = 1; i <= 5; i++) await stylet('mouseMoved', a7.x + 14 * i, a7.y + 8 * i, true); await stylet('mouseReleased', a7.x + 70, a7.y + 40, true); await C.pause(p, 500); const b7 = await ouR1();
+    R.ok(a7.texte && b7.geste === null && b7.pos !== a7.pos && b7.u === a7.u + 1, '26, texte de la page choisi, objet glissé au stylet : le geste finit : ' + JS([a7, b7]));
+    await p.evaluate(() => document.querySelector('.vc .vc-barre [data-a="annuler"]').click()); await C.pause(p, 400); const c7 = await ouR1(); R.ok(c7.geste === null && c7.pos === a7.pos && c7.u === a7.u, '26, « Annuler » le défait : ' + JS(c7)); await p.evaluate(() => getSelection().removeAllRanges());
   } finally { R.ok(!A.erreurs.length, 'F : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 

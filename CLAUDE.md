@@ -46,7 +46,11 @@
   « Réserves » montre ce qui s'imprimera, les seules réserves (Q26 a du 20 déc. 2026) ; m228 aussi : celui du champ « Observations » est,
   constat signé, le texte de la signature, et ne reprend pas les anomalies quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026) ;
   m229 aussi : un champ « Réserves », « Observations » ou « Je, soussigné » fait d'espaces seuls est montré vide, avec ce texte gris (les
-  espaces s'effacent quand on le quitte), et « Réserves » n'en a pas quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026).
+  espaces s'effacent quand on le quitte), et « Réserves » n'en a pas quand la visite n'est pas effectuée (Q20 a du 20 déc. 2026) ;
+  m234 aussi : une ligne ajoutée à la main est reconnue quelle que soit l'écriture (« W.C. extérieur », « WC à l'étage », « WC 2 »), et chaque
+  installation que le texte énumère garde sa ligne (« WC et salle de bain », « WC à l'étage et lave-linge » : les deux) ; ce que la v1.7.7
+  rangeait l'est encore, à trois exceptions près (section m234, D8) ; visite non effectuée, « Je, soussigné » ne montre plus de nom gris
+  (relecture d'ensemble du 22 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

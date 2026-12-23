@@ -407,7 +407,13 @@ CROQUIS DE TERRAIN (facultatif)
   au dossier (réponse du 22 déc. 2026). Pour une fosse peut-être
   traversée, la nature est notée sans rien trancher : touchez
   « Retenue » ou « Écartée ».
-  Un constat déjà signé ne change pas : signé pendant un
+  Quand un bouton qui change les anomalies (« Retenue », « Supprimer »,
+  « Retirer du plan », « Ajouter une anomalie », la liste rapide), ou la
+  réponse à un dialogue, amène autre chose sous le doigt, un second
+  toucher trop rapide est ignoré : un message invite à toucher de
+  nouveau. De même quand le bouton ouvre un dialogue (« Supprimer du
+  dossier ») : le second toucher n'y répond pas, le dialogue attend
+  votre réponse. Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
   arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
   une mise à jour de l'application juge autrement un croquis que l'on
@@ -546,15 +552,36 @@ CROQUIS DE TERRAIN (facultatif)
   l'appareil compte ; sans elle, l'anomalie va sur la ligne de la
   pièce. Nommé seulement dans la localisation (« Rejet au réseau EP »
   localisé « Salle de bain - W.C. »), le WC ou le lave-linge laisse sa
-  ligne à la pièce : l'anomalie compte sur les deux lignes. Sont
-  reconnus « WC », « W.C. », « W-C », « toilettes »,
+  ligne à la pièce : l'anomalie compte sur les deux lignes. De même
+  quand le texte les énumère (« WC et salle de bain : évacuation commune
+  percée », « Cuisine, lave-linge ») : l'anomalie compte sur chacune de
+  leurs lignes. Une ligne ajoutée à la main au constat reçoit l'anomalie
+  dont le texte, au besoin avec la localisation, reprend les mots de son
+  libellé, dans l'ordre (« WC à l'étage », « WC 2 », « Lave-linge du
+  garage »), à la place de la ligne du formulaire de même nom ; « W.C. »
+  y vaut « WC », et « machine à laver », « lave-linge » ; un numéro ou
+  une lettre doit suivre le même mot (« WC 2 » n'est pas « 2 WC ») ;
+  l'endroit peut être dit en tête (« Étage : WC bouché »). Quand le
+  texte parle aussi d'un autre endroit ou de plusieurs installations
+  (« WC à l'étage bouché, celui du RDC aussi », « WC du RDC et de
+  l'étage »), la ligne du formulaire compte également. Les autres
+  installations que le texte énumère gardent la leur : « WC à l'étage et
+  lave-linge : évacuation commune percée » compte aussi sur
+  « Lave-linge » (pas avec un libellé comme « WC étage », reconnu seul,
+  comme avant). Les mots entre parenthèses d'un libellé peuvent manquer
+  au texte : « WC (étage) », seule ligne ajoutée de ce nom, prend
+  l'anomalie de tout WC ; pour un second WC, écrivez plutôt « WC à
+  l'étage ». Une pièce ajoutée avec un numéro (« Salle de bain 2 ») ne
+  prend pas l'anomalie de l'appareil compté qu'elle situe (« WC de la
+  salle de bain 2 ») ; « Salle de bain étage » la prend, comme avant.
+  Sont reconnus « WC », « W.C. », « W-C », « toilettes »,
   « lave-linge », « machine à laver », et pour la pièce « salle de
   bain », « SDB », « salle d'eau », « cuisine », pluriels compris. Un
   constat signé avant la v1.7.2 garde la règle d'alors (l'évier sur les
   lignes de l'évier et de sa pièce, le lavabo jamais sur celle de sa
   pièce) ; signé en v1.7.7 ou avant, il garde le rangement d'alors du
-  WC, du lave-linge et de la pièce : il ne paraît pas changé depuis la
-  signature. Les écarts entre le
+  WC, du lave-linge, de la pièce et des lignes ajoutées : il ne paraît
+  pas changé depuis la signature. Les écarts entre le
   croquis et le constat sont rappelés avant la signature. Un constat
   signé n'est jamais modifié, et le croquis n'y rappelle plus d'écart.
   Le constat imprimé est délesté par défaut, avec ou sans croquis : il

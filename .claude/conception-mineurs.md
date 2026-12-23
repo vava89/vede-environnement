@@ -39,7 +39,11 @@ la même anomalie : sa nature change sans message (antérieur ; relecture de m22
 anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
 changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50. 30. Constat, visite non effectuée, non signé :
 « Je, soussigné » vide montre en gris le nom de la fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom (antérieur ;
-relecture de m229). Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un tuyau commun, légende).
+relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
+gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : version suivante. 32. Texte saisi dans Contrôles perdu après « Annuler »
+puis « Rétablir » d'un retrait (même relecture) : version suivante. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
+toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
+tuyau commun, légende) ; m234 (constat : lignes ajoutées, installations énumérées ; croquis : double toucher).
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -1437,3 +1441,89 @@ Scénarios (tests/vm/drain.js, d24, couleursEtLegende) :
   - Réunion avec m232 : avant-projet 161/161, coupe-rendu 78/78 ; empreinte de p15 T3 (avant-projet.js) relevée de nouveau : six plans où m232 change l'étiquette d'un tuyau gagnent la ligne de son bout gris. Batterie complète verte.
   - Limites [p] : drain qui n'atteint rien ou qu'un réseau EP : seuls comptent les appareils dessinés (m165) ; puisard sans appareil ou boîte EP reliés par un tuyau sans réseau : non vus,
     tuyau commun rouge (comme la fosse de m224) ; couleur du drain lui-même inchangée.
+
+## m234 : constat, lignes ajoutées et installations énumérées reconnues, plus de nom gris sans visite ; croquis, un second toucher rapide n'agit plus (relecture d'ensemble du lot m215 à m228 ; point 30)
+
+### Constat
+
+Défauts, mesurés sur aef1d2e (anomRows et constatEval en mémoire, écran et PDF dans Chromium, dossier fictif) :
+- A (majeur ; né de m215 pour « W.C. », « lavelinge », « machines à laver » ; antérieur pour « à », « 2 », « R+1 »). autresMatch compare les mots tels
+  quels et refuse un libellé qui porte un mot d'un caractère : l'anomalie du second WC (« WC à l'étage ») passait sur la ligne « WC », déclarée non
+  conforme à tort ; la ligne ajoutée restait conforme.
+- B (majeur ; né de m215, D2). Un WC ou un lave-linge compté, nommé dans l'observation, retirait sa ligne à la pièce même quand le texte énumère les deux.
+- C (mineur, antérieur). Visite non effectuée, « Je, soussigné » vide : le nom de la fiche contact en gris, « sera imprimé », alors que le PDF n'en imprime aucun.
+
+Cinq versions relues avant celle-ci : les premières perdaient ou déplaçaient, sur des textes courants, une ligne que la v1.7.7 rangeait bien (d'où le principe de D8) ;
+la cinquième lisait mal huit familles de textes plus rares (T17).
+
+Décisions ([p] : choix fait seul) :
+- D1. Une seule écriture du WC et du lave-linge, dans le libellé et dans le texte (motsUn). « Toilettes » n'est pas « WC » ; la machine à laver la vaisselle
+  n'est pas un lave-linge.
+- D2. « à » et « n° » ne comptent pas. Un numéro, une lettre, « EU » ou « EP » tient au mot qui le précède dans le libellé : « WC 2 » n'est ni « 2 WC » ni « WC : 2 fuites ».
+  Un nombre suivi d'un mot qui compte ou mesure (ANOM_QTE : « 2 bacs », « 2 fuites », « 1,20 m ») n'est pas un numéro.
+- D3. Signé sans la marque 3 : règles d'avant, à l'identique. Pas de marque 4 : la marque 3 (m223) n'a jamais été en ligne sans m234.
+- D4. Le rappel de double compte (vcAutresDouble) lit aussi l'écriture unique. autresMatch, vcApparier et vcRessemble ne changent pas.
+- D5. Une pièce nommée dans l'observation ne perd sa ligne que si chaque membre de phrase qui la nomme nomme aussi un WC ou un lave-linge compté. Les membres
+  sont lus sur le texte tapé (« où » n'est pas « ou ») ; « 1,50 m », « R+1 », « 1er ét. : » et les points de « W.C. » ne séparent pas ;
+  « puis », « plus », « mais », « comme » séparent aussi.
+- D6. Inchangés : pièce seulement localisée (m223), évier et lavabo, appareil non compté, EP, installation choisie à la main.
+- D7. Visite non effectuée, constat non signé : ni nom en gris, ni « sera imprimé », ni « Le nom imprimé reste celui de la personne qui a signé ».
+- D8 (anomAjoutees). Le résultat contient toujours celui de la v1.7.7, mots de m215 et m223 et D5 compris ; s'y ajoutent les lignes ajoutées nommées : les mots du libellé
+  dans l'ordre, séparés seulement par de petits mots, des lieux ou des mots d'état (ANOM_ENTRE), dans l'observation, au besoin complétés par un membre de la
+  localisation (si l'observation porte le premier mot, et si la localisation ne nomme pas un autre ouvrage : « RDC, chute de l'étage »), ou dans la localisation seule. Trois exceptions :
+  E1, la ligne du formulaire que le libellé ajouté désigne (« WC à l'étage » : « WC » ; pour une pièce ajoutée, aussi sa douche, sa baignoire, son lave-vaisselle), sauf si
+  le reste du texte la nomme encore, dit un autre endroit ou compte plusieurs installations (« celui du RDC », « tous », « les deux ») ; ne sont pas un autre endroit : le lieu
+  d'une destination (« chute EP de l'étage »), un mot du même niveau dans le même membre (« 1er étage, palier »), un côté quand le libellé n'en dit pas, un membre
+  qui nomme une autre pièce (« Salle de bain du RDC et WC de l'étage ») ;
+  E2, la seule ligne que la v1.7.7 reconnaissait, quand une plus précise est nommée au même endroit (« Regard EP 2 » pour « Regard EP »), ou a tous ses mots dans
+  le même membre, sans autre ouvrage (« Regard EP sans tampon à l'arrière ») ;
+  E3, la pièce qui situe un WC ou un lave-linge ajouté (Q22 a).
+  La v1.7.7 ne reconnaît qu'une ligne ajoutée : elle seule, où que soient ses mots, et les lignes ajoutées nommées dans un autre membre. [p] « WC du RDC et de l'étage »,
+  « WC 1 et 2 », « WC n° 1 et n° 2 », « WC gauche et droite », « WC R+1 et RDC » : le second endroit nomme sa ligne ajoutée ou, à défaut, garde celle du formulaire ; de même une
+  localisation qui en donne deux ; pas s'il commence autre chose (« … et à l'extérieur regard bouché », « … et à l'étage, douche bouchée »).
+- D9. Un libellé que seul m234 reconnaît et dont le reste est le nom d'une ligne du formulaire comptée (« W.C. (étage) »), ou de deux lignes ajoutées de même nom : les mots
+  entre parenthèses comptent. « WC (étage) » prend toute anomalie d'un WC, comme en v1.7.7.
+- D10. « à », « a été », « a débordé » ne sont pas la lettre A (« Grille à nettoyer ») ; « L » après un nombre est une unité ; un numéro n'est pas lu d'un membre à l'autre ; « R+1 » est un mot.
+- D11 [p]. Un ouvrage ajouté que le formulaire n'a pas (regard, puisard) n'est pas nommé quand le texte dit seulement que les eaux y vont, qu'il sert de repère, qu'il manque ou
+  qu'il est à faire (« Descente EP avant à raccorder au puisard », « descente sur regard EP 2 », « avant le regard EP 2 », « Absence de regard à l'arrière »). « Descente EP » ajoutée ne prend pas l'anomalie d'une descente dite avant ou arrière :
+  sa ligne est « Gouttières » du formulaire.
+- D12 [p]. Un lieu dit seul en tête se lit comme une localisation (« Étage : WC bouché », « À l'étage, le WC est bouché ») ; pas « Maison à étage : WC… » ; avec une pièce, seulement
+  devant deux points (« Salle de bain R+1 : douche… »).
+- Croquis activé, désactivé ou absent : mêmes règles.
+
+Scénarios (tests/navigateur/dossier.js, 198 à 214 ; données fictives) : T1, chaque écriture du libellé contre chaque écriture du texte ; T2, « à », « n° », numéros et lettres ;
+T3, énumérations du formulaire et pièce qui situe ; T4, marques 3, 2, 1, sans marque, v1.7.1, éditeur, signature ; T5, écran et PDF, croquis activé, désactivé, absent ;
+T6, double compte ; T7, nom gris ; T9 à T12, lignes ajoutées énumérées, parenthèses, « à », libellés qui énumèrent ; T13, attendus de la v1.7.7 ; T14, « WC 1 et 2 » ;
+T15, un cas par garde ; T16, eaux pluviales, endroit d'une destination, plusieurs endroits, lieu en tête, libellés longs ;
+T17, second endroit sans article, nombre qui compte, endroit d'autre chose, destination ou repère. T8, hors batterie : tirages au hasard contre la v1.7.7 et contre les constats signés.
+
+### Croquis : un second toucher rapide n'agit plus sur ce qui vient sous le doigt
+
+Défauts, mesurés sur c6d9870 (deux touchers à 120 ms, au même point ; stylet pour G4) :
+- G1 (majeur, né de m227). « Supprimer » d'une anomalie saisie à la main : celle qui remonte sous le doigt était retenue ou supprimée à son tour.
+- G2 (antérieurs ; les deux premiers majeurs). « Retirer du plan » et le « Fermer » de la liste rapide amènent « Supprimer » : l'objet était effacé ; « Ajouter une
+  anomalie » posait la première ligne de la liste ; une ligne de la liste rapide changeait la nature posée ; l'« Ajouter » de la saisie libre rouvrait la liste.
+- G3 (antérieur, mineur). Dialogue refermé : le second toucher dessinait un objet ou pressait un bouton de Contrôles.
+- G4 (né de m222, mineur). Texte de la page choisi en entier, puis objet glissé : le navigateur lançait son glisser-déposer, le geste restait ouvert.
+- G5 (majeur, antérieur, en ligne). « Supprimer du dossier » (Contrôles) touché deux fois : le dialogue s'ouvre, le second toucher tombe sur son bouton et valide ; anomalie
+  et photo perdues sans lecture. De même « Nouvelle destination » ; et la case d'un calque venue sous le doigt était cochée ou décochée.
+
+Décisions [p], dans l'esprit de Q46 a et Q48 a :
+- G-D1. Une seule garde, celle de m227 (garderAnom) : 600 ms, 48 px, une fois, avec un message ; le clavier n'est pas filtré ; les puces de la même anomalie agissent.
+- G-D2. Un bouton d'un dialogue compte comme « hors du plan » (S.clicHors). G-D3. Le glisser-déposer du navigateur est annulé dans le croquis, sauf dans les champs.
+- G-D4. Un dialogue qui s'ouvre (gardeOuverture) ignore le toucher qui suit celui du bouton : à moins de 600 ms et de 48 px, ou commencé avant l'ouverture ; il reste ouvert.
+
+Scénarios : tests/navigateur/reprendre.js, cas 26.
+
+### Carte « Fait » de m234
+- **m234 : constat, une ligne ajoutée à la main est reconnue quelle que soit l'écriture (« W.C. extérieur », « WC à l'étage », « WC 2 ») et chaque installation énumérée garde sa ligne ; plus de nom gris sans visite ; croquis, le second toucher d'un double toucher n'agit plus**. Fait : 23 déc.
+  - Fichiers : index.html (avant 3863, en place : ROW_KW, anomRows, « Je, soussigné » ; après : LIGNE_NOM, ANOM_SDB, ANOM_CUI, ANOM_APP, motsUn, anomLu, morceaux, membres, motsLigne, anomAjoutees, vcAutresDouble, commentaire de c-lock) ; croquis/croquis.js (garderAnom et ses appels, gardeOuverture, écouteur de capture, dragstart) ; tests/navigateur : dossier.js, reprendre.js, drain.js et rejets.js (pauses de 650 ms) ; LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md ; CLAUDE.md.
+  - Tests : dossier.js 198 à 214, 224/451 sur aef1d2e, 451/451 après ; dossier.js entier, 946/946 ; reprendre.js cas 26, 50/67 sur c6d9870, 67/67 après ; 127 des 132 altérations du constat vues (les cinq autres, gardes redondantes, ne changent aucun texte essayé), les dix-neuf des gestes aussi.
+  - Hors batterie : 1 628 textes à réponse écrite d'avance, 1 495 bien rangés contre 912 en v1.7.7 (six l'étaient en v1.7.7 et ne le sont plus, limites ci-dessous) ; constats signés avant, 168 000 comparaisons au hasard, aucun écart ; textes au hasard à réponse connue : 8 000 textes, aucune ligne perdue, trois en trop ; 7 487 énumérations, aucune en trop, 162 lignes du formulaire en moins (second lieu inconnu, limite ci-dessous) ; 5 207 textes d'eaux pluviales, 4 232 bien rangés contre 2 423 en v1.7.7, neuf ne le sont plus ; 56 anomalies types inchangées ; 12 848 textes et libellés absurdes : aucune exception, 0,25 s au plus.
+  - Limites, bien rangés en v1.7.7 et plus ici : le lieu du dégât, avec une ligne ajoutée à cet endroit (« WC qui fuit dans la cave », « Évacuation du WC percée à la cave » : « WC à la cave ») ; « WC » localisé « RDC, vu à la cave » ou « RDC, sous l'étage » ; « Salle de bain sur EP (WC compris) », « WC salle de bain cuisine sur EP » (sans séparateur : « WC » seule, m215).
+  - Limites, une ligne du formulaire en plus : « WC à l'étage, évacuation du WC cassée » ; « Cuisine du RDC : bouchée. WC de l'étage : … » ; « Salle de bain 2 : douche et baignoire » ; « Machine à l'étage » et « machine à laver à l'étage » ; sans ligne ajoutée, « WC bouché et mal raccordé dans la salle de bain », « WC (RDC, salle de bain) ».
+  - Limites, comme en v1.7.7 : « WC étage et lave-linge », la ligne ajoutée seule ; « WC (étage) » prend tout WC ; un libellé sans lettre ni chiffre isolés (« WC étage », « Regard arrière »), seul à convenir, est reconnu même quand ses mots sont loin ou dans un autre ordre, ou que le texte n'en parle qu'en passant ; « WC appartement D » ou « L » prend « WC appartement B » ; « Salle de bain étage » prend seule l'appareil qu'elle situe ; « SDB 2 » n'est pas « Salle de bain 2 » ; « Tous les WC (RDC et étage) » : « WC » seule.
+  - Autres limites : localisation à deux lieux dont le second n'est pas un lieu connu ici (« du R+1 et bas », « et entrée », « et du hall ») : la ligne ajoutée seule ; « a gauche » sans accent lu comme la lettre A ; un mot répété dans le même membre ; appareils d'une pièce numérotée, selon l'ordre des mots ; « 2 WC » n'est jamais reconnu ; une ligne ajoutée nommée pour dire qu'elle va bien (« … Le WC de l'étage est bien raccordé. ») est déclarée non conforme ; « Rejet du WC à l'extérieur dans le jardin » pris par « WC à l'extérieur » ; un ouvrage de destination lui-même en défaut (« raccordée au puisard saturé ») n'est pas pris ; texte et localisation contraires : la ligne ajoutée est prise.
+  - Gestes, limites : un toucher voulu à moins de 0,6 s au même endroit est ignoré (un message le dit, sauf dans un dialogue qui s'ouvre) ; « Retirer » d'un dialogue touché deux fois : un zoom arrière de trop ; le texte d'un calque venu sous le doigt agit encore ; « Détacher » et, sur téléphone, « Couper » touchés deux fois : le second agit (antérieur, point 33) ; Safari, tablette et stylet réels non essayés.
+  - Visite non effectuée, inchangé : la phrase « La personne rencontrée n'a pas de nom… » ; signé, le nom gardé reste montré, le PDF ne l'imprime pas.
+  - Question à poser : « Évier et salle de bain » énumérés, la ligne « Évier » seule quand elle est comptée (règle écrite, m115 et m148).
