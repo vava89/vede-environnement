@@ -1562,8 +1562,8 @@ function anomHtml(){
   h += '<label class="field"><span class="lbl">Préconisation de travaux</span><textarea data-af="preconisation" rows="3" placeholder="Une ligne par travaux : chaque ligne apparaît séparément sur la fiche, sans puce">' + esc(a.preconisation || '') + '</textarea></label>';
   h += '<label class="field"><span class="lbl">Localisation <span class="opt">facultatif</span></span><input type="text" data-af="localisation" value="' + esc(a.localisation || '') + '" placeholder="ex. descente en façade arrière"></label>';
   if (v.constat && v.constat.signeLe) h += '<p class="inline-warn">Le constat de ce dossier est signé : les modifications d\'anomalies n\'y figureront pas sans une nouvelle signature.</p>';
-  /* « Automatique » : la ligne où le constat range l'anomalie, comme constatEval (signé sans la marque de la v1.7.2 : règle de la v1.7.1, m148 ; sans celle des mots : mots d'avant, m210 ; avec la marque 1 des mots : règle de m210, m215 ; avec la marque 2 : règle de m215, m223 et m234) */
-  var c0 = v.constat || newConstat(v), cR = c0.rows, autoR = anomRow({rows: cR}, Object.assign({}, a, {installation: ''}), !!c0.signeLe && constatMep(c0) < 2, !!c0.signeLe && !(c0.fige && c0.fige.mots >= 1), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 2), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 3));
+  /* « Automatique » : la ligne où le constat range l'anomalie, comme constatEval (signé sans la marque de la v1.7.2 : règle de la v1.7.1, m148 ; sans celle des mots : mots d'avant, m210 ; avec la marque 1 des mots : règle de m210, m215 ; avec la marque 2 : règle de m215, m223 et m234 ; avec la marque 3 : règle de m234, m235) */
+  var c0 = v.constat || newConstat(v), cR = c0.rows, autoR = anomRow({rows: cR}, Object.assign({}, a, {installation: ''}), !!c0.signeLe && constatMep(c0) < 2, !!c0.signeLe && !(c0.fige && c0.fige.mots >= 1), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 2), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 3), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 4));
   h += '<div class="grid2"><label class="field"><span class="lbl">Installation du constat <span class="opt">rend la ligne non conforme</span></span><select data-af="installation"><option value="">Automatique' + (autoR ? ' : ' + esc(autoR.label) : ', aucune trouvée') + '</option><option value="aucune"' + (a.installation === 'aucune' ? ' selected' : '') + '>Aucune</option>'
     + cR.filter(function(r){ return r.groupe === a.reseau; }).map(function(r){ return '<option value="' + esc(r.id) + '"' + (a.installation === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>'
     + natureHtml(a) + '</div>';
@@ -2173,7 +2173,7 @@ function rowSides(obs, loc){
      la ligne « Évier » est comptée ; sans elle, l'évier comme le lavabo reste sur la ligne de sa pièce (« Cuisine (évier, lave-vaisselle) »,
      « Salle de bain (douche ou baignoire et lavabo) » ; réponse du 18 nov. 2026 : « évier ou lavabo, c'est pareil »). sans, posé par
      anomRows : sans(o), vrai quand la pièce nommée dans o situe seulement l'appareil. Une douche, une baignoire ou un lave-vaisselle lient
-     toujours la leur. m210 (D1) : aussi « SDB », « salle(s) d'eau », pluriels ; (D6) : nommée par ces seuls mots, la pièce situe aussi le WC et le lave-linge comptés (anomRows ; m : nommée par ceux d'avant) ; av : mots d'avant. m215 (D1, Q21 a) : « W.C. », « W.-C. », « W-C », « W C », « WCs », « lave-linges », « lave linges », « lavelinge(s) », « machines à laver » nomment aussi le WC et le lave-linge (MOTS_WC, MOTS_LL : [mots d'avant, du jour] ; am : constat signé sans la marque 2 des mots) ; (D2, Q22 a) : la pièce écrite en entier les situe aussi ; m223 (D1, Q29 a) : nommés seulement dans la localisation, ils ne la situent pas (sans : les deux lignes) ; m234 (D5) : énumérés avec elle (« WC et salle de bain »), non plus */
+     toujours la leur. m210 (D1) : aussi « SDB », « salle(s) d'eau », pluriels ; (D6) : nommée par ces seuls mots, la pièce situe aussi le WC et le lave-linge comptés (anomRows ; m : nommée par ceux d'avant) ; av : mots d'avant. m215 (D1, Q21 a) : « W.C. », « W.-C. », « W-C », « W C », « WCs », « lave-linges », « lave linges », « lavelinge(s) », « machines à laver » nomment aussi le WC et le lave-linge (MOTS_WC, MOTS_LL : [mots d'avant, du jour] ; am : constat signé sans la marque 2 des mots) ; (D2, Q22 a) : la pièce écrite en entier les situe aussi ; m223 (D1, Q29 a) : nommés seulement dans la localisation, ils ne la situent pas (sans : les deux lignes) ; m234 (D5) : énumérés avec elle (« WC et salle de bain »), non plus ; m235 (Q51 b) : l'évier et le lavabo de même (« Évier et salle de bain » : les deux lignes ; pieceEnumeree) */
   ['sdb', function(o, s, sans, av){ var P = av ? /\bsalle de bain/ : /\bsalles? de bain|\bsalles? d\W*eau\b|\bs\.? ?d\.? ?b\b/; return /\bdouches?\b|\bbaignoires?\b/.test(o) || (P.test(o) && !(sans && sans(o, /\bsalle de bain/.test(o), P))); }],
   ['cuisine', function(o, s, sans, av){ var P = av ? /\bcuisine\b/ : /\bcuisines?\b/; return /\blave vaisselle\b/.test(o) || (P.test(o) && !(sans && sans(o, /\bcuisine\b/.test(o), P))); }]];
 function rowFits(r, a){ return !!r && r.groupe === a.reseau; }
@@ -2190,8 +2190,8 @@ function autresMatch(r, o){
 }
 /* Lignes du constat concernées par une anomalie : le choix fait sur l'anomalie, sinon une ligne « Autres » précise (autresMatch), sinon les mots-clés ; en cas de doute, aucune ; m234 : s'y ajoutent les lignes « Autres » que seule sa règle reconnaît (anomAjoutees).
    v171 : règle de la v1.7.1, où la pièce nommée avec un lavabo ne lie jamais sa ligne et où l'évier lie aussi celle de la sienne (constat signé sans la marque
-   de la v1.7.2 : constatEval, et l'option « Automatique » de l'éditeur de l'anomalie) ; av210 (m210, D3 : signé sans la marque des mots) : les mots d'avant ; av215 (m215, D3 : signé sans la marque 2, la marque 1 de m210 comprise) : règle de m210 ; av223 (m223, D3 : signé sans la marque 3, la marque 2 de m215 à m222 comprise) : règle de m215, et aucune de m234 */
-function anomRows(c, a, v171, av210, av215, av223){
+   de la v1.7.2 : constatEval, et l'option « Automatique » de l'éditeur de l'anomalie) ; av210 (m210, D3 : signé sans la marque des mots) : les mots d'avant ; av215 (m215, D3 : signé sans la marque 2, la marque 1 de m210 comprise) : règle de m210 ; av223 (m223, D3 : signé sans la marque 3, la marque 2 de m215 à m222 comprise) : règle de m215, et aucune de m234 ; av235 (m235, D5 : signé sans la marque 4, la marque 3 de m223 à la v1.7.8 comprise) : l'évier ou le lavabo nommé retire toujours sa ligne à la pièce */
+function anomRows(c, a, v171, av210, av215, av223, av235){
   if (a.installation === 'aucune') return [];
   if (a.installation){ var r0 = rowById(c, a.installation); if (rowFits(r0, a)) return [r0]; }
   var obs = norm(a.observation).replace(/[-']/g, ' '), loc = norm(a.localisation || '').replace(/[-']/g, ' '), o = obs + ' ' + loc, aj = c.rows.filter(function(r){ return !r.std && rowFits(r, a) && rowActive(r); });
@@ -2199,13 +2199,13 @@ function anomRows(c, a, v171, av210, av215, av223){
   /* m234 : seule, la ligne « Autres » que la règle d'avant reconnaît ; elle reste, seule comme avant ou avec celles qu'anomAjoutees (plus bas, après les lignes fixes du constat) y joint ; celle-ci s'appuie sur parMots, les mots-clés, et sur sansPour, sans(t) d'après le WC et le lave-linge comptés, ajoutés compris */
   /* sans(t) : la pièce nommée dans t situe seulement l'appareil, sans lier sa ligne (ROW_KW) : en v1.7.1, le lavabo ; sinon l'évier et le lavabo
      quand la ligne « Évier » est comptée (m115, m148 ; sans elle, ils restent sur la ligne de leur pièce : réponse du 18 nov. 2026) ; aussi le WC ou
-     le lave-linge dont la ligne est comptée (m215, D2 : la pièce écrite en entier comprise ; am, signé avant m215 : règle de m210, mots de m210 seuls, D6 [p] ; m, nommée aussi par ceux d'avant : les deux lignes, v1.5.1) ; un évier ou un lavabo nommé avec eux : la ligne « Évier » en décide ; la machine à laver la vaisselle n'y est pas un lave-linge (m215, reprise : sa pièce garde sa ligne, comme en v1.7.7) ; m223 (D1, Q29 a) : hors règles d'avant (am) et hors marque 2 (av223 : u = t, m215), le WC ou le lave-linge reconnu dans t (m215) ne retire sa ligne à la pièce que s'il l'est aussi dans le seul texte de l'observation (u = obs) : nommé seulement dans la localisation, il la lui laisse (l'appareil et la pièce) ; D1 ne fait qu'ajouter la ligne de la pièce (reprise : machine à laver la vaisselle coupée entre l'observation et la localisation, la pièce garde sa ligne) ; m234 (D5), pour les mêmes constats : la pièce nommée dans l'observation ne perd sa ligne que si chaque membre de phrase qui la nomme (P, ses mots ; membres) nomme aussi un WC ou un lave-linge compté : « Salle de bain : WC fuyard » lie le WC seul, « WC et salle de bain », qui ne situe rien, les deux lignes */
+     le lave-linge dont la ligne est comptée (m215, D2 : la pièce écrite en entier comprise ; am, signé avant m215 : règle de m210, mots de m210 seuls, D6 [p] ; m, nommée aussi par ceux d'avant : les deux lignes, v1.5.1) ; un évier ou un lavabo nommé avec eux : la ligne « Évier » en décide, sauf pour la pièce que l'observation énumère avec lui, ou dont elle dit à part un défaut connu (m235, Q51 b : « Évier et salle de bain » ; pieceEnumeree, après membres ; M : membres déjà lus, F : où est la ligne ajoutée) ; la machine à laver la vaisselle n'y est pas un lave-linge (m215, reprise : sa pièce garde sa ligne, comme en v1.7.7) ; m223 (D1, Q29 a) : hors règles d'avant (am) et hors marque 2 (av223 : u = t, m215), le WC ou le lave-linge reconnu dans t (m215) ne retire sa ligne à la pièce que s'il l'est aussi dans le seul texte de l'observation (u = obs) : nommé seulement dans la localisation, il la lui laisse (l'appareil et la pièce) ; D1 ne fait qu'ajouter la ligne de la pièce (reprise : machine à laver la vaisselle coupée entre l'observation et la localisation, la pièce garde sa ligne) ; m234 (D5), pour les mêmes constats : la pièce nommée dans l'observation ne perd sa ligne que si chaque membre de phrase qui la nomme (P, ses mots ; membres) nomme aussi un WC ou un lave-linge compté : « Salle de bain : WC fuyard » lie le WC seul, « WC et salle de bain », qui ne situe rien, les deux lignes */
   var compte = function(id){ var r = rowById(c, id); return rowFits(r, a) && rowActive(r); }, ev = compte('evier'), wc = !av210 && compte('wc'), ll = !av210 && compte('lavelinge'), am = v171 || av210 || av215;
-  var sansPour = function(wc, ll){ return v171 ? function(t){ return /\blavabos?\b/.test(t); } : function(t, m, P){ var u = am || av223 ? t : obs, w = MOTS_WC[am ? 0 : 1], l = function(s){ return am ? MOTS_LL[0].test(s) : MOTS_LL[1].test(s.replace(/\bmachines? a laver (la )?vaisselle\b/g, ' ')); }; return /\blavabos?\b|\beviers?\b/.test(t) ? ev : !(m && am) && ((wc && w.test(t) && w.test(u)) || (ll && l(t) && l(u))) && (am || av223 || membres(a.observation).every(function(x){ return !P.test(x) || (((wc && w.test(x)) || (ll && l(x))) && !PIECE_SUJET.test(x.replace(P, '_'))); })); }; }, sans = sansPour(wc, ll);
+  var sansPour = function(wc, ll){ return v171 ? function(t){ return /\blavabos?\b/.test(t); } : function(t, m, P, M, F){ var u = am || av223 ? t : obs, w = MOTS_WC[am ? 0 : 1], l = function(s){ return am ? MOTS_LL[0].test(s) : MOTS_LL[1].test(s.replace(/\bmachines? a laver (la )?vaisselle\b/g, ' ')); }, situe = function(x){ return ((wc && w.test(x)) || (ll && l(x))) && !PIECE_SUJET.test(x.replace(P, '_')); }; return /\blavabos?\b|\beviers?\b/.test(t) ? ev && (av235 || !pieceEnumeree(a, P, situe, M, F)) : !(m && am) && ((wc && w.test(t) && w.test(u)) || (ll && l(t) && l(u))) && (am || av223 || membres(a.observation).every(function(x){ return !P.test(x) || situe(x); })); }; }, sans = sansPour(wc, ll);
   var parMots = function(obs, loc, o, sans){ var sides = rowSides(obs, loc), out = []; ROW_KW.forEach(function(k){ if (!(typeof k[1] === 'function' ? k[1](o, sides, sans, v171 || av210, am) : k[1].test(o))) return; var r = rowById(c, k[0]); if (rowFits(r, a) && rowActive(r)) out.push(r); }); return out; }, jour = function(s){ return parMots(obs, loc, o, s || sans); };
   return (!av223 && aj.length && anomAjoutees(aj, a, o, sansPour, wc, ll, parMots, seule, jour)) || jour();
 }
-function anomRow(c, a, v171, av210, av215, av223){ return anomRows(c, a, v171, av210, av215, av223)[0] || null; }
+function anomRow(c, a, v171, av210, av215, av223, av235){ return anomRows(c, a, v171, av210, av215, av223, av235)[0] || null; }
 function precosAuto(c, L){
   var s = new Set();
   c.rows.forEach(function(r){
@@ -2232,9 +2232,9 @@ function constatEval(v, list){
      v1.7.1, sans l'exception de l'évier de m148 ni la ligne de sa pièce pour le lavabo sans ligne « Évier » comptée (réponse du 18 nov.
      2026), pour que ses lignes gardent leurs anomalies liées (ou n'en aient toujours aucune) et que le dossier ne paraisse pas changé
      depuis la signature ; l'éditeur de l'anomalie y propose de même la ligne d'alors (anomHtml) ; non signé ou signé avec la marque :
-     règle du jour. m210 (D3) : signé sans la marque des mots (c.fige.mots : avant m210, ou gelé par constatGeler), le rangement d'avant (mots de ROW_KW ; D6 non appliquée par anomRows) ; m215 (D3) : signé sans la marque 2 (la marque 1 : m210 à v1.7.7), la règle de m210 (av215) ; m223 (D3) : signé sans la marque 3 (la marque 2 : m215 à m222), la règle de m215 (av223) ; m234 (D3) : pas de marque de plus, la marque 3 dit aussi sa règle, av223 celles d'avant */
-  var v171 = !!c.signeLe && constatMep(c) < 2, av210 = !!c.signeLe && !(c.fige && c.fige.mots >= 1), av215 = !!c.signeLe && !(c.fige && c.fige.mots >= 2), av223 = !!c.signeLe && !(c.fige && c.fige.mots >= 3);
-  L.forEach(function(a){ anomRows(c, a, v171, av210, av215, av223).forEach(function(r){ if (!link.has(r.id)) link.set(r.id, []); link.get(r.id).push(a); }); });
+     règle du jour. m210 (D3) : signé sans la marque des mots (c.fige.mots : avant m210, ou gelé par constatGeler), le rangement d'avant (mots de ROW_KW ; D6 non appliquée par anomRows) ; m215 (D3) : signé sans la marque 2 (la marque 1 : m210 à v1.7.7), la règle de m210 (av215) ; m223 (D3) : signé sans la marque 3 (la marque 2 : m215 à m222), la règle de m215 (av223) ; m234 (D3) : pas de marque de plus, la marque 3 dit aussi sa règle, av223 celles d'avant ; m235 (D5) : signé sans la marque 4 (la marque 3 : m223 à v1.7.8), la règle de m234 (av235) */
+  var v171 = !!c.signeLe && constatMep(c) < 2, av210 = !!c.signeLe && !(c.fige && c.fige.mots >= 1), av215 = !!c.signeLe && !(c.fige && c.fige.mots >= 2), av223 = !!c.signeLe && !(c.fige && c.fige.mots >= 3), av235 = !!c.signeLe && !(c.fige && c.fige.mots >= 4);
+  L.forEach(function(a){ anomRows(c, a, v171, av210, av215, av223, av235).forEach(function(r){ if (!link.has(r.id)) link.set(r.id, []); link.get(r.id).push(a); }); });
   /* anomalies du croquis restées « à arbitrer » (m119, consigne du 13 nov. 2026 : jamais comptées conformes). Constat non signé : celles du
      résumé du croquis (vcArbitrage) ; croquis désactivé ou absent, celles de sa dernière lecture gardée avec le dossier (vcArbGarde ; m216, Q24 a du 20 déc. 2026). Constat
      signé : celles que la signature a vues (c.fige.arbitrer), pour que le dossier ne paraisse pas changé depuis ; signé sans elles (avant m119, ou rien à arbitrer), rien ne change */
@@ -4801,7 +4801,7 @@ async function vcResume(v){
   if (!doc) return null;
   try { return vcResumeCalc(v, doc); } catch(e){ reportError(e, 'Croquis'); return null; }
 }
-/* m234 : suite d'anomRows, pour un constat non signé ou signé avec la marque 3 (écrite ici : rien ne s'ajoute avant les lignes fixes du constat).
+/* m234 : suite d'anomRows, pour un constat non signé ou signé avec la marque 3 ou 4 (écrite ici : rien ne s'ajoute avant les lignes fixes du constat).
    Le résultat contient celui de la règle d'avant (jour : la ligne « Autres » qu'elle reconnaît seule, sinon les lignes du formulaire que nomment les
    mots-clés), et les lignes « Autres » nommées sans ambiguïté qu'elle ne savait pas lire (« WC à l'étage », « W.C. du sous-sol », « WC 2 ») ou n'osait pas
    choisir (plusieurs reconnues). Trois exceptions, et trois seulement :
@@ -4852,6 +4852,98 @@ function anomLu(t){ return norm(String(t == null ? '' : t).replace(/(^|[^\wÀ-ÿ
    points de « W.C. » et « S.D.B. », ni « 1,50 m », « R+1 », « 1er ét. : » ne séparent ; membres (D5) : les seuls membres, en texte de comparaison */
 function morceaux(t){ return String(t == null ? '' : t).replace(/\b(bains?|eau|sdb|cuisine|wc)-(?=(?:wc|sdb|salle|cuisine|lave-?(?:linge|vaisselle))\b)/gi, '$1 + ').replace(/\b(r) ?\+ ?(?=\d\b)/gi, '$1+').replace(/\b(w\.[ -]*cs?|s\.[ -]*d\.[ -]*b)\b\.?/gi, function(x){ return x.replace(/\W/g, ''); }).split(/([;&!?\r\n]|[,+\/](?!\d)|[.…]\s(?!\s*:)|\s[-–—]+\s|\b(?:et|ou|avec|puis|plus|mais|comme|ainsi\s+qu[e'’]?)\b)/i); }
 function membres(t){ return morceaux(t).filter(function(x, i){ return !(i % 2); }).map(function(x){ return norm(x).replace(/[-']/g, ' '); }); }
+/* m235 (réponse Q51 b du 23 déc. 2026) : la pièce P compte-t-elle aussi, à côté de l'évier ou du lavabo nommé avec elle ? Deux formes seulement ; sinon la ligne « Évier » seule, comme avant :
+   A, la pièce est énumérée avec lui, au même sort (« Évier et salle de bain sur EP ») ; B, elle est dite à part, et un défaut connu, rien d'autre, est dit d'elle (« Évier bouché. Salle de bain sur EP. ») */
+var PIECE_MOTS = ANOM_SDB.source + '|' + ANOM_CUI.source,
+    PIECE_NOM = '(?:evacuations?|rejets?|siphons?|vidanges?|canalisations?|raccordements?|branchements?|ecoulements?|tuyaux?|conduites?|chutes?|bondes?|celles?)(?: commun\\w*)?',
+    PIECE_EAUX = '(?:eaux(?: (?:usees|menageres))?|eu)',
+    PIECE_VA = '(?:(?:raccord|branch|connect|reli|rejet|evacu|devers|ecoul|debouch|part|va|vont)\\w* (?:ses )?(?:' + PIECE_EAUX + ' )?)',
+    PIECE_OU = '(?:sur|dans|vers|aux?|en|\\|) (?:une? )?',
+    PIECE_EU = '(?:(?:sur|dans|vers|aux?|en|\\|) (?:[\\w|]+ ){0,4}?(?:eu|eaux usees|egouts?|assainissement)|eu)\\b',
+    PIECE_FAIT = 'bouche|obstrue|engorge|casse|fissure|perce|deteriore|degrade|desamorce|inverse|fuyard';
+/* un membre : 1 ce qui précède ; 2 « évacuation » ; 3 « de la » ; 4 l'installation ou la pièce ; 5 la suite */
+var PIECE_TETE = new RegExp('^((?:.*?[^a-z0-9])??)(?:(' + PIECE_NOM + '|' + PIECE_EAUX + ') +)?((?:de|du|des|d|\\|)(?: +(?:la|l|deux))? +)?(' + PIECE_MOTS + '|' + ANOM_APP.source + ')\\w*([^]*)$');
+/* un défaut connu, dit sans « la » ni « les » */
+var PIECE_TORT = new RegExp('(?:\\b(?:est|sont|se|s|qui|reste|encore|aussi|egalement|toujours) )*(?:\\b|(?=\\|))(?:' + [
+  PIECE_VA + '*(?:' + PIECE_EAUX + ' )?(?:' + PIECE_OU + ')?(?:(?:reseau|regard|descente|chute|canalisation) )?(?:d )?(?:ep\\b|eaux pluviales|pluvial\\w*)',
+  PIECE_VA + '*' + PIECE_OU + '(?:gouttieres?|descentes?|puisards?|puits|caniveau\\w*|grille)\\b', PIECE_VA + '+' + PIECE_OU + '(?:jardin|sol|cour)\\b',
+  '(?:mal|(?:non|pas)(?!.*(?:\\bep\\b|pluvial))) (?:raccorde|branche|connecte|relie|siphonne)\\w*(?: ' + PIECE_EU + '| au reseau)?', 'pas ' + PIECE_EU,
+  '(?:non|pas|hors)(?: aux| en)? (?:etanche|conform\\w*|normes?|regle)\\b',
+  '(?:evacue|ecoule|vide|fonctionne)(?:nt)? mal\\b', 'ne se? (?:evacue|ecoule|vide)(?:nt)? pas\\b', 'mauvais\\w* (?:etat|' + PIECE_NOM + ')', '(?:lent|difficile)\\b',
+  '(?:sans|pas de?|absence de?|manque de?|aucune?) (?:siphon|evacuation|raccordement|clapet|event|garde d eau)s?', '(?:' + PIECE_NOM + ')(?: eu)? (?:absent|manquant)e?s?\\b(?! d)', '(?:' + PIECE_FAIT + ')e?s?\\b',
+  '(?:fui(?:t|ent)|fuites?|refoul\\w*|reflux|remontees?|debord\\w*|stagn\\w*|odeurs?|defectueu\\w*|vetustes?|n\\.?c|h\\.?s|ko|contre pente|inversion)\\b',
+  '(?:(?:\\| )?(?:reprendre|refaire|raccorder|reparer|remplacer|changer|deboucher|mettre)|doi\\w* etre (?:repris|refait|raccorde|repare|remplace|change|debouche|mis)\\w*)\\b(?: ' + PIECE_EU + '| en conformite| aux normes)?'].join('|') + ')', 'g');
+/* mots qui ne disent rien par eux-mêmes : ce qui est bouché, ce qui l'a montré, à qui est la pièce */
+var PIECE_DIT = new RegExp('\\b(?:' + PIECE_NOM + '|colorants?|fluoresceine|test|positif|presence|vue?s?|retrouve)\\b', 'g'), PIECE_QUI = /\b(?:enfants?|parents?|privati\w*|d ete|x ?\d+)\b/g;
+/* tout va bien, ou réparé */
+var PIECE_BIEN = /\b(?:conformes?|r\.? ?a\.? ?s|ok|en regle|correct\w*|bon(?:ne)?s?|bien|rien|plus|(?:repare|corrige|regularise|debouche|supprime|realise)e?s?|repris|refaite?s?|raccordee?s?(?=\W*$))\b|\?/;
+var PIECE_MEME = /\b(?:l est )?(?:aussi|idem|egalement|pareil|de meme(?: que)?|meme (?:chose|probleme|defaut|anomalie|constat))\b/;
+/* filet : cette lecture n'empêche jamais d'ouvrir un écran ni d'imprimer ; une erreur est dite à la console et la ligne « Évier » reste seule. M : membres et séparateurs du texte (morceaux, anomLu) ;
+   situe(x) : la pièce y situe un WC ou un lave-linge compté (m234, D5) ; F : où la ligne ajoutée est nommée (anomAjoutees) */
+function pieceEnumeree(a, P, situe, M, F){
+  try { return pieceLue(M || morceaux(a.observation).map(anomLu), P, situe, F); } catch (e){ console.error('m235', e); return false; }
+}
+function pieceLue(M, P, situe, F){
+  var EV = /\b(?:evier|lavabo)s?\b/, MOTS = new RegExp(PIECE_MOTS), INST = new RegExp(PIECE_MOTS + '|' + ANOM_APP.source), EU = new RegExp('\\b' + PIECE_EU), X = [], s = '', titre = 0, dans = false;
+  var rien = function(t){ return ANOM_SEUL.test(t.replace(PIECE_QUI, ' ')); }, diese = function(t){ return t.replace(/(?:\b(?:la|les?)\b| )+/g, ' ').replace(PIECE_TORT, ' # '); };
+  /* X : les membres ; t : texte, i : rang, l : ce qui le relie au précédent (3 « et », « + », mais pas « à raccorder comme » ; 2 une virgule ; 1 autre ; 0 autre phrase) ; sous un titre
+     (« Cuisine :\n- siphon cassé\n- évier bouché », « Rejet EP :\n- évier\n- cuisine »), les lignes se suivent */
+  M.forEach(function(x, i){ var m = (/\bplus\s*$/.test(s) && /^\W*(?:de?|sur|aux?|en)\b/.test(x) ? 'plus' : '') + motsUn(x), p = X[X.length - 1]; if (i % 2 || !/\w/.test(m.replace(/^\W*tout\W*$/, ''))){ s += x; return; }
+    if (p && /: *$/.test(p.t)){ titre = 2; if (!INST.test(p.t)) p.i = i; p.t += ' ' + m; }
+    else { if (/[:;.…!?]/.test(s + m)) titre = 0;
+      X.push({t: m, i: i, l: !p ? 0 : /(?:\b(?:et|ou|puis|plus|ainsi qu[e ]?)|[&+\/])\s*$/.test(s) || (/\bcomme\s*$/.test(s) && !/[^i\W](?:er|re)\b/.test(p.t)) ? 3 : /,\s*$/.test(s) ? (p.l === 3 ? 1 : 2) : /[;.…!?\r\n]/.test(s) ? titre : 1}); }
+    s = ''; });
+  if (!X.some(function(x){ return EV.test(x.t); })) return false;
+  /* n : sans l'annonce, h (« Rejet EP : évier… ») ; m : son installation ; v, a : ce qui est dit avant et après ; seul : rien que des lieux après */
+  X.forEach(function(x, k){
+    var deb = x.l < 2 || !INST.test(X[k - 1].n), d = dans, m, a, q;
+    x.v = x.h = ''; x.n = x.t;
+    if (deb) x.n = x.n.replace(/^[^:(]*[:(]/, function(h){ if (INST.test(h)) return h; x.v = x.h = h; return ' '; });
+    dans = /\([^)]*\w[^)]*$/.test(x.n) || (dans && x.n.indexOf(')') < 0);
+    m = d ? null : PIECE_TETE.exec(x.n); a = m ? m[5].replace(/^\W*\)/, ' ') : '';
+    x.seul = !!m && rien(a) && !/^\W*c\W*$/.test(a);
+    q = m && /(?:\b(?:dans|sur|aux?|en|cote|avant)\b|\|)\W*(?:\w{1,3} )?$/.test(m[1]);
+    if (m && (q || /[:(]/.test(m[1]) || !rien(m[1].replace(PIECE_MEME, ' ').replace(/^\W*\w+(?:er|re)\b/, ' '))) && !(deb && (EV.test(m[4]) || (!q && m[3])))) m = null, x.seul = false;
+    x.m = m; if (m) x.v += m[1].replace(/^.*\bsauf\b/, '') + (/^e[au]/.test(m[2]) ? '' : m[2] || ''); x.a = m ? a : x.n; });
+  /* ce qui est dit de l'installation k : la suite, et les membres sans installation, jusqu'à la fin de la phrase */
+  var dit = function(k){ var a = X[k].a; while (X[++k] && X[k].l && !INST.test(X[k].n)) a += ' , ' + X[k].n; return a + (/\?/.test(M[X[k - 1].i + 1]) ? '?' : ''); };
+  var debut = function(k){ while (X[k].l > 1 && X[k - 1].seul) k--; return k; };
+  /* des installations i à j, un défaut connu est dit, et rien d'autre, ni « 0 fuite » ni « bouchée en 2020 » ; « aussi », « idem » : celui de l'installation d'avant */
+  var tort = function(i, j){ var t = diese(X[i].v + ' ' + dit(j)).replace(PIECE_DIT, ' '), u = t.replace(PIECE_MEME, ' ');
+    if (!rien(u) || MOTS.test(u) || PIECE_BIEN.test(u) || /\b(?:0|\d{4})\b/.test(u) || (t === u && !/#/.test(t))) return false; if (/#/.test(t)) return true;
+    for (i--; i >= 0 && !X[i].m;) i--; return i >= 0 && tort(debut(i), i); };
+  /* le membre finit par un lieu dit avec « dans », « sous », « desservant » : ce qui suit « et » en est un second */
+  var lieu = function(t){ var m = /^(?:.*\W)?(?:dans|en|cote|sous(?! sol)|fond|niveau|\w{4,}ant)\b(.*)$/.exec(t); return /\bentre\b[^#]*$/.test(t) || (!!m && rien(m[1])); };
+  return X.some(function(x, k){
+    if (!x.m || !P.test(x.m[4]) || situe(x.t)) return false;
+    if (F && !F.some(function(f){ var d = f[0]; while (d > 0 && !P.test(M[d])) d -= 2; return d <= x.i && x.i <= f[1]; })) return false;
+    var i = debut(k), j = k, e = -1, et = false, autre = false, q, y; while (X[j].seul && X[j + 1] && X[j + 1].l > 1 && (X[j + 1].m || X[j + 1].l === 3)) j++;
+    for (q = i; q <= j; q++){ if (X[q].m && EV.test(X[q].m[4])) e = q; else if (X[q].m && !MOTS.test(X[q].m[4])) autre = true; if (X[q].l === 3) et = true; }
+    var apres = X[k + 1], V = X[e], cui = ANOM_CUI.test(x.m[4]), d = dit(j), f = diese(X[i].v + ' ' + d), avant = x.l > 1 ? diese(X[k - 1].n) : '#';
+    /* un participe au féminin (« Fuite sous l'évier et cuisine inondée ») n'est dit que de la pièce */
+    var femi = /^\W*(?:\w{3} )?\w+ee\b/.test(x.a);
+    /* « de la salle de bain » : comme l'installation juste avant, sans lieu (« de l'évier et de la salle de bain ») */
+    if (x.m[3] && !x.m[2] && !(x.l > 1 && (X[k - 1].m ? V && X[k - 1].m[3] && !/\w/.test(X[k - 1].a) : /^\W*d\w{0,2}\b/.test(X[k - 1].n))) && !(k === i && V && V.m[3])) return false;
+    /* des endroits de l'évier : « Évier bouché dans le garage et la cuisine » (mais « et la cuisine raccordée sur EP »), « RDC / cuisine / évier » ; « Éviers cuisine, garage, salle de bain » */
+    if (x.l === 3 && (lieu(avant) || (/\//.test(M[x.i - 1]) && !X[k - 1].m)) && !(femi && /#/.test(avant))) return false;
+    for (q = k; X[q].l > 1; q--){ y = X[q - 1]; if (y.m && EV.test(y.m[4])){ if (/s$/.test(y.m[4]) && (/\w/.test(y.a) || (!autre && (q < k || x.l < 3))) && !/#/.test(diese(y.a))) return false; break; } }
+    /* A : au même sort que l'évier */
+    if (V && !femi && (et || ((j - i > 1 || (/#/.test(diese(X[i].h)) && !(cui ? /evier/ : /lavabo/).test(V.m[4]))) && (/[\w#]/.test(f) || !MOTS.test(X[j].m[4])) && (e === i || autre)))){
+      if (x.m[2] && !V.m[2] && !V.m[3] && (e < k || /^siphon/.test(x.m[2]))) return false;
+      if (!X[j].m && rien(X[j].n)) return false;
+      /* « Évier SDB et cuisine » (mais « Évier cuisine et salle de bain »), « Cuisine, évier et lavabo » */
+      if (new RegExp('^ (?:' + PIECE_MOTS + ')').test(V.a) && (P.test(V.a) || /evier/.test(V.m[4]) !== /^ cuisine/.test(V.a))) return false;
+      if (k === i && apres.l === 2 && EV.test(apres.n) && !x.m[3] && (x.l > 1 || (cui ? /evier/ : /lavabo/).test(apres.n) || EV.test(X[j].n))) return false;
+      return !EV.test(d) && !PIECE_BIEN.test(f) && !(EU.test(f) && !/#|\b\w\w+[^i\W]er\b|\b(?:prevoir|(?:re)?mettre|non|aucun|defaut)\b/.test(f)) && (/#/.test(f) || !X.slice(j + 1).some(function(y){ return EV.test(y.n); }));
+    }
+    /* B : elle a son défaut à elle ; « Évier, cuisine bouché » : au masculin, celui de l'évier ; « Salle de bain : siphon absent - lavabo fendu » : un titre */
+    if (!/#/.test(avant) && new RegExp('^\\W*(?:' + PIECE_FAIT + ')\\b').test(d)) return false;
+    if (/^[^#]*:/.test(x.a)) for (q = k + 1; X[q] && X[q].l; q++) if (EV.test(X[q].n) && !/:/.test(X[q].n)) return false;
+    if (V) return k === j && !/:/.test(x.a) && /#/.test(diese(d)) && tort(i, j);
+    /* « Évier bouché et salle de bain », « ainsi que la salle de bain et les WC » : le défaut dit juste avant */
+    return tort(i, j) || (X[i].l === 3 && !/\/\s*$/.test(M[X[i].i - 1]) && X.slice(i, j + 1).every(function(y){ return /^[ .]*$/.test(y.a); }) && !(X[j + 1] && X[j + 1].l) && d.indexOf('?') < 0 && !!X[i - 1].m && /#\W*$/.test(diese(X[i - 1].a)) && tort(debut(i - 1), i - 1));
+  });
+}
 /* mots exigés d'un libellé (lu par anomLu et motsUn), en expressions ; un numéro, une lettre, « EU », « EP », « linge » et « vaisselle » tiennent au
    mot d'avant (« WC 2 », ni « 2 WC » ni « WC, 2 fuites » ; « Appartement A », pas « machine à laver » ; la lettre D ou L compte à la fin, sauf l'unité de « Cuve 3000 L ») ;
    null : libellé sans mot, ou qui commence par un numéro ou une lettre */
@@ -4949,7 +5041,7 @@ function anomAjoutees(aj, a, o, sansPour, wc, ll, parMots, seule, jour){
   }
   nommees.forEach(function(q){ if (/\bwc\b|\btoilettes?\b/.test(q.lib)) wc = true; if (/\blave linge\b/.test(q.lib)) ll = true; });
   var sans = sansPour(wc, ll), T = U.slice(), Z = W.slice();
-  nommees = nommees.filter(function(q){ return !q.piece || !sans(o, false, q.piece) || (q.loc.length ? [[0, N.length - 1]] : q.m).some(function(f){ return APP(q).test(N.slice(f[0], f[1] + 1).join('')); }); });
+  nommees = nommees.filter(function(q){ return !q.piece || !(q.loc.length ? sans(o, false, q.piece) : sans(o, false, q.piece, N, q.m)) || (q.loc.length ? [[0, N.length - 1]] : q.m).some(function(f){ return APP(q).test(N.slice(f[0], f[1] + 1).join('')); }); });
   if (!nommees.length) return null;
   /* E1 : les mots des libellés nommés ôtés une fois, là où ils sont dits, puis ce qu'il en reste : la ligne du formulaire que le libellé désigne n'est retirée que
      si le reste ne la nomme plus, ne dit pas un autre endroit (hors d'un membre qui a sa propre installation) et ne compte pas plusieurs installations */
@@ -4968,7 +5060,7 @@ function anomAjoutees(aj, a, o, sansPour, wc, ll, parMots, seule, jour){
     q.loc.forEach(function(k){ q.e.forEach(function(e, n){ ote(Z, k, k, e, n); }); });
     if (q.loc.length && !q.m.length){ var m1 = /^(?:lave (?:linge|vaisselle)|\w+)/.exec(q.lib); if (m1) ote(T, 0, T.length - 1, new RegExp('\\b' + m1[0])); if (q.piece) T = T.map(function(t){ return t.replace(APP(q), '_'); }); }
   });
-  var reste = T.join(''), lieu = Z.join(''), nom = parMots(reste, lieu, reste + ' ' + lieu, sans), R = T.concat(Z.map(function(t){ return '# ' + t; })).filter(function(t){ return /\w/.test(t); });
+  var reste = T.join(''), lieu = Z.join(''), nom = parMots(reste, lieu, reste + ' ' + lieu, function(t, m, P){ return sans(t, m, P, T); }), R = T.concat(Z.map(function(t){ return '# ' + t; })).filter(function(t){ return /\w/.test(t); });
   var plus = function(Q){ return R.some(function(t){ for (var x, vu = false; (x = ANOM_PLUS.exec(t));) vu = vu || ((x[3] !== '_' || !Q.some(precis)) && !Q.some(function(q){ return new RegExp('\\b' + (x[1] || x[2]) + '\\b').test(q.lib); })); return vu; }); };
   return nommees.map(function(q){ return q.r; }).concat(jour(sans).filter(function(r){
     var Q = nommees.filter(function(q){ return q.s.indexOf(r) >= 0; }), P = r.id === 'sdb' ? ANOM_SDB : r.id === 'cuisine' ? ANOM_CUI : null;
@@ -5831,9 +5923,12 @@ var CONSTAT_ACTIONS = {
        m223 (D3, Q29 a) : 3, le WC ou le lave-linge nommé seulement dans la localisation, absent du texte de l'observation, ne retire plus
        sa ligne à la pièce (anomRows : l'appareil et la pièce) ; signé avec la marque 2 (m215 à m222), la règle de m215 (av223 de
        constatEval et de l'éditeur) ; « Modifier » puis signer de nouveau note 3.
-       m234 (D3) : pas de marque 4, la marque 3 n'ayant pas été mise en ligne sans lui : elle vaut aussi pour les lignes ajoutées qu'il
-       reconnaît (anomAjoutees) et pour la pièce énumérée avec le WC ou le lave-linge (membres) ; signé sans elle, les règles d'avant (av223) */
-    c.fige.mots = 3;
+       m234 (D3) : la marque 3, qui n'a pas été mise en ligne sans lui, vaut aussi pour les lignes ajoutées qu'il
+       reconnaît (anomAjoutees) et pour la pièce énumérée avec le WC ou le lave-linge (membres) ; signé sans elle, les règles d'avant (av223).
+       m235 (D5, Q51 b) : 4, la pièce énumérée à côté de l'évier ou du lavabo garde sa ligne (pieceEnumeree) ; signé avec la marque 3 (m223
+       à v1.7.8), la règle de m234 (av235 de constatEval et de l'éditeur) ; un correctif de la même règle mis en ligne avec lui n'en
+       demande pas d'autre */
+    c.fige.mots = 4;
     c.signeLe = nowISO(); constatTouch(v); await flushSaves(); toast('Constat validé et verrouillé'); render();
   },
   'c-unlock': async function(){ var v = curVisit(), c = constatOf(v); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },

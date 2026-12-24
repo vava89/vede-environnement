@@ -34,7 +34,8 @@
   de son libellé, comme en v1.7.0 (réponses du 16 nov. 2026) ; les nouveautés du constat de la v1.7.2 y valent aussi : ni « Autres : »
   ni ligne laissée vide pour écrire à la main, une anomalie qui nomme l'évier ou le lavabo (« c'est pareil », réponse du 18 nov. 2026) et la cuisine
   ou la salle de bain (texte ou localisation) compte sur la ligne de la pièce, ou seulement sur la ligne « Évier » quand celle-ci est comptée, sauf si
-  elle nomme aussi un appareil de la pièce (lave-vaisselle ; douche ou baignoire),
+  elle nomme aussi un appareil de la pièce (lave-vaisselle ; douche ou baignoire) ou si le texte énumère les deux (« Évier et salle de bain ») ou dit
+  de la pièce, à part, un défaut connu (« Évier bouché. Salle de bain sur EP. » ; Q51 b du 23 déc. 2026),
   ligne « Boîte à l'intérieur ou à l'extérieur de la propriété », colonne « Puits » (réponses du 17 nov. 2026) ; le constat délesté
   de la v1.7.3 y vaut aussi : délesté par défaut, formulaire complet au choix de l'étude, quel que soit le croquis ;
   m171 aussi : un toucher qui suit de près un glissé vif n'est pas avalé (réponse du 8 déc. 2026) ; m210 aussi : « SDB », « salle

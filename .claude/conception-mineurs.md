@@ -37,7 +37,7 @@ la même anomalie : sa nature change sans message (antérieur ; relecture de m22
 28. Constat, visite non effectuée et « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas
 (antérieur ; relecture de m228) : m229. 29. Constat signé, dossier changé depuis : « proposé d'après les installations et
 anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
-changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50. 30. Constat, visite non effectuée, non signé :
+changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50 ; Q50 a (23 déc.) : écarté. 30. Constat, visite non effectuée, non signé :
 « Je, soussigné » vide montre en gris le nom de la fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom (antérieur ;
 relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
 gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : m237. 32. Texte saisi dans Contrôles perdu après « Annuler »
@@ -46,7 +46,7 @@ toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : v
 usées, tuyaux et drain rouges, mais fosse septique, regard et raccord posés entre les deux verts ; depuis m239 la légende écrit « Eaux pluviales (EP) »
 sur ce plan (antérieur ; relecture de m239) : avec avis. 35. Plan avec logo : une légende de 30 lignes ou plus (29 si l'adresse prend deux lignes)
 touche la note du bas ; 27 lignes au plus pour un dessin courant (antérieur ; relecture de m239) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
-tuyau commun, légende) ; m234 (constat : lignes ajoutées, installations énumérées ; croquis : double toucher). Q55 a (23 déc.) : m239.
+tuyau commun, légende) ; m234 (constat : lignes ajoutées, installations énumérées ; croquis : double toucher). Q51 b (23 déc.) : m235. Q55 a (23 déc.) : m239.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -2031,3 +2031,72 @@ Limites (les trois premières et la dernière sont antérieures) :
   - Tests : sans-p.js (vm) 63/77 sur c1f3e96, 75/77 sur la première version, 77/77 après ; reprendre.js, page G seule : 1/7, 6/7, 7/7 (74/74 pour le fichier). Verts aussi, navigateur : arbitrer, bareme, boite, constat-boite, dossier, fumee, rejets, reserves, sans-p ;
     vm : aleatoire, analyse, avant-projet, bareme, boite, compat, constat, copie, regles, rejets. Réuni avec m238 : annuler.js 28/28 (g1 à g3 neufs). Batterie complète verte.
   - Limites : « Annuler » après la reprise : corrigé avec m238, à poser avant. Deux gardées au même texte : une troisième est créée. Ligne du constat de la gardée : m252. Deux anomalies de même texte échangées à la main : la vieille décision peut encore s'écrire.
+
+## m235 : constat, « Évier et salle de bain » compte sur les deux lignes (réponse Q51 b du 23 déc. 2026)
+
+Demande (Q51 b, mot pour mot) : « Oui : les deux lignes, comme pour « WC et salle de bain » » ; note de l'option : « « Évier de la salle de bain »
+resterait sur la seule ligne « Évier ». » Avant : l'évier ou le lavabo nommé où que ce soit dans l'observation, ligne « Évier » comptée, retirait sa
+ligne à toute pièce (m115, m148) ; « Évier et salle de bain : évacuation commune percée » laissait la salle de bain déclarée conforme.
+
+Étape 0 (c1f3e96, application en mémoire, textes fictifs à réponse écrite d'avance) :
+- Liste de la spécification : 20 textes justes sur 45, tous ceux qui attendent « Évier » seule, aucun des énumérés.
+- La règle est lue à quatre endroits : constatEval, anomRow (option « Automatique »), l'éditeur d'anomalie, anomAjoutees (et ses reliquats).
+- « Lave-mains », « vasque » et « bac » ne sont pas lus comme un lavabo : inchangé.
+
+Reprise du 24 déc. : la première version comptait tout ce qu'elle ne savait pas écarter. « Cuisine et purge (chaudière) sur EP » y levait une exception
+(ni constat, ni éditeur, ni PDF) ; « salle de bain testée, RAS » y devenait non conforme. La règle est renversée : elle ne compte que deux formes.
+
+Décisions ([p] : choix fait seul) :
+- D1. « Évier » comptée, évier ou lavabo nommé dans l'observation : la pièce garde aussi sa ligne dans les formes A et B seulement (pieceEnumeree). Tout
+  le reste, et le doute : « Évier » seule, comme en v1.7.8.
+- D2. Forme A, énumérée avec lui, au même sort : reliée par « et », « ou », « puis », « plus », « comme », « ainsi que », « & », « + », « / », ou prise
+  dans une liste de trois installations au moins (« Évier et salle de bain sur EP », « Évier, cuisine et WC sur EP », « Rejet EP : évier, SDB »). Ce qui est
+  dit des deux vaut pour les deux, mot inconnu compris, sauf « conforme », « RAS », « réparé », « sur EU ». Une installation inconnue finit la liste sans
+  rien changer (« Évier, salle de bain et siphon de sol sur EP »).
+- D2, forme B [p], dite à part : un défaut connu (liste fermée, PIECE_TORT), et rien d'autre, est dit d'elle (« Évier bouché. Salle de bain sur EP. »).
+  « Aussi », « idem » renvoient à l'installation d'avant, qui doit être en défaut. Un mot hors des listes, une négation, une réparation, une année, « 0 »
+  ou « ? » : « Évier » seule. « Testée », « vérifiée », « reliée à la chute », « inondée » ne disent pas un défaut.
+- D3. Endroits de l'évier, « Évier » seule : « Évier de la cuisine et de la salle de bain », « Éviers buanderie et cuisine bouchés », « RDC / cuisine / évier »,
+  « Cuisine, évier bouché », « Évier bouché, cuisine » ; pièce nommée dans la seule localisation.
+- D4. Même fonction pour une pièce ajoutée à la main et les reliquats d'anomAjoutees. Sans évier ni lavabo dans l'observation, aucun texte ne change.
+- D5. Marque 4 à la signature (c.fige.mots) ; signé avec la marque 3 ou moins, la règle d'alors partout (av235) : rien ne paraît changé. Un correctif de la
+  même règle mis en ligne en même temps (m240) n'en demande pas d'autre.
+- D6. Croquis activé, désactivé ou absent : même règle. Réseau EP, « Installation concernée » choisie, évier non compté, anomalies du croquis : inchangés.
+- D7 [p]. Filet, en plus de la correction : une erreur de la règle est dite à la console et laisse « Évier » seule ; elle n'empêche ni d'ouvrir ni d'imprimer.
+
+Scénarios (tests/navigateur/dossier.js ; ligneAjoutee, evierEtPiece, evierEtPieceErreur) :
+- T1 (216) : deux ou trois lignes. T2 (217) : « Évier » seule, les textes « S » de la spécification, évier non compté, installation choisie, EP.
+- T3 (218) : localisation. T4 (219) : « Salle de bain à l'étage » ajoutée à la main.
+- 223 : formes A et B, chaque mot des listes et chaque garde ; les défauts 1 à 8 de la relecture, un groupe par défaut ; limites.
+- 224 : les quatre textes de l'exception et un cinquième, au constat (écran, PDF), dans l'éditeur, la liste, les rappels, la fiche, le CSV, l'Excel et
+  l'étude exportée. 225 : le filet, règle qui échoue exprès.
+- T5 (220, 222) : non signé et marque 4, m235 ; marques 3, 2, 1, sans marque et v1.7.1, les lignes d'avant ; « Automatique » ; signature ; « Modifier ».
+- T6 (221) : écran et PDF, croquis activé, désactivé, absent ; « à arbitrer » : les deux lignes vides.
+- Attentes d'avant changées : marque 3 devenue 4 à la signature (178, 186, 197, 201), cas « signé avec la marque 3 (m223 à v1.7.8) » en plus (184, 195,
+  201), « Évier et salle de bain » sur les deux lignes (200).
+
+Limites, « Évier » seule comme en v1.7.8 alors que les deux seraient justes (pour les deux lignes, écrire « Évier et salle de bain : », puis le défaut) :
+- Défaut dit avant la pièce, sans deux-points : « Évier bouché. Fuite salle de bain. », « Rejet EP de la salle de bain », « Prévoir le raccordement de la salle
+  de bain ».
+- Mot hors des listes dans la phrase de la pièce : « hors service », « rejet dans le fossé », « fuite non réparée », « petite salle de bain sur EP », « Cuisine
+  et purge (chaudière) sur EP » ; année (« bouchée en 2020 ») ; défaut après un « mais » (« conforme mais fuite au siphon »).
+- Deux noms sans « et » : « Évier, SDB : non conformes », « Évier-SDB sur EP », « Évier (RDC), SDB (étage) : rejet EP ». « Cuisine, évier et salle de bain
+  sur EP » compte « Évier » et « Salle de bain », pas « Cuisine ».
+- « Ni l'évier ni la salle de bain ne sont raccordés », « la salle de bain non plus », « Salle de bain et cuisine (évier) sur EP », « Évier bouché et salle de
+  bain à l'étage », « Évier et SDB jamais raccordés EU ».
+Limites, deux lignes au lieu d'une : « Évier et salle de bain à contrôler », « Colorant versé dans l'évier et la salle de bain » (dit des deux, D2) ;
+« Rejet évier-lavabo cuisine et salle de bain sur EP ».
+Antérieurs, non traités : une ligne ajoutée que l'ancienne règle reconnaît seule (libellé sans « l' » ni chiffre seul, « Salle de bain étage ») prend l'anomalie à
+elle seule, sans « Évier » (autresMatch ; de même pour le WC : un correctif à part, pour les deux ; LISEZMOI le dit) ; sans évier ni lavabo, « WC sur EP. Salle de
+bain sur EU. » compte sur les deux lignes.
+
+### Carte « Fait » de m235
+- **m235 : constat, l'évier et une pièce dans une même anomalie comptent sur les deux lignes quand le texte les énumère, ou dit de la pièce, à part, un défaut connu (Q51 b)**. Fait : 23 et 24 déc., tests d'abord ; reprise : règle réécrite sur deux formes.
+  - Fichiers : index.html (avant 3863, en place : anomHtml « Automatique », anomRows, anomRow, constatEval ; après : pieceEnumeree et son filet, pieceLue, listes PIECE_*, anomAjoutees, marque 4 à la signature) ; tests/navigateur/dossier.js (216 à 225) ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : dossier.js, les trois fonctions, 1487/1906 sur c1f3e96, 931/959 puis arrêt sur l'exception avec la première version, 1906/1906 après ; entier 2437/2437 ; treize voisines du navigateur et les vingt-trois suites hors navigateur vertes.
+  - Relecture : défauts 1 à 8 corrigés, un groupe de textes chacun (223), l'exception aussi à l'écran, au PDF et aux exports (224), filet (225) ; 9 : phrase de LISEZMOI précisée, limite.
+  - Règle : 11 373 octets contre 15 607 ; 561 altérations automatiques, 5 sans effet, toutes équivalentes.
+  - Hors batterie : 8 017 textes à réponse écrite d'avance, 7 466 justes (v1.7.8 : 4 323 ; première version : 6 824), 5 l'étaient et ne le sont plus (902 avec la première version) ; 330 000 tirages au hasard sans le filet : aucune exception, aucune ligne perdue, aucun écart sans évier ni aux marques d'avant ; 1 628 cas de m234, 3 écarts voulus ; 56 anomalies types, aucun.
+  - Limites, « Évier » seule comme en v1.7.8 : défaut dit avant la pièce (« Fuite salle de bain »), mot hors des listes (« hors service »), année, deux noms sans « et » (« Évier, SDB : non conformes »), « Ni l'évier ni la salle de bain ne sont raccordés ».
+  - Limites, une ligne en plus : « Évier et salle de bain à contrôler » (dit des deux). Antérieur : une ligne ajoutée reconnue seule (« Salle de bain étage ») prend l'anomalie sans « Évier », comme pour le WC ; correctif à part.
+  - Tablette et Safari réels non essayés.
