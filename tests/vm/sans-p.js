@@ -41,6 +41,18 @@
 //      d'avant), puis anomalie ordinaire d'un autre croquis, photographiée ou localisée, au texte d'avant de la figée, déliée par une autre
 //      suppression ; refait comme le dernier dessin : reprise par son texte, rien de créé, codes une fois (trois variantes, dont le dossier
 //      à l'ordre inverse) ; témoin : sans texte d'avant, vcAmbigus et la reprise comme avant D8 (s).
+// s5 (m237 ; point 31 de la liste triée, Q42 a du 22 déc. 2026) : croquis supprimé (vcAmbigus, vcDelier) puis refait, règle « à arbitrer »
+//      d'origine (descente vers « Mare », boîte de branchement manquante) : la décision de Contrôles qui la retient fait reprendre
+//      l'anomalie gardée au dossier, avec la nature qu'elle porte (nc, natChoix, natFixe), dans la même réconciliation, dans les deux sens
+//      (a) ; gardée sans nature écrite, choisie avant m220, « à arbitrer » au dossier (b) ; texte et préconisation saisis avant dans
+//      Contrôles pris aussi, le texte de la règle reste au lien (c) ; à la reprise seulement : une nature ou un texte changés ensuite au
+//      dossier restent, même quand le dessin change, ou quand sa règle reprend l'anomalie placée à la main sur un, puis deux objets effacés
+//      ensuite (placerRec, lu dans croquis.js), ou restaurée avec son plan (lienValide) (d) ; seconde suppression, troisième croquis ;
+//      barème repris, aussi quand il retient une nature choisie sans statut (croquis de m220 à m226) (e) ; deux gardées de même règle : la
+//      bonne (f).
+//      Témoins : décision sans nature choisie, saisie vidée ou égale au texte de la règle, anomalie figée (gardeP), jamais gardée, clé d'un
+//      croquis supprimé (jamais gardée au placement suivant), deux gardées au même texte (une troisième porte la nature, comme avant). Avec
+//      les vraies puces, au doigt : tests/navigateur/reprendre.js, 27 à 30.
 // Sur d090864 (avant m221) : 12/54 (la référence de s1, les entrées de la descente au p texte et du tuyau au p tableau, qui ne lèvent rien
 // mais gardent leur p, les six témoins de s3, celui de s4, s4 h et i ; le reste lève l'exception de l'analyse, ou de l'écran pour la
 // jonction, ou, en s4 l à r, celle du p null, non complété ; s4 j et m : aucune marque). Sur la première version de m221 : 27/31 (s4 a à
@@ -52,18 +64,21 @@
 // gardé ; lienValide ne le garde pas ; la reprise de l'autre anomalie par D seule vers « Mare » y était tenue pour fautive : elle est
 // attendue depuis la sixième reprise). Sur sa cinquième reprise : 50/54 (s4 r : l'ordinaire
 // perdait son texte, clé ambiguë, un croquis refait au texte de l'ordinaire en créait une seconde ; s4 s, trois variantes : chacune empêchait
-// la reprise de l'autre, une troisième anomalie créée, codes trois fois).
+// la reprise de l'autre, une troisième anomalie créée, codes trois fois). Sur c1f3e96 (v1.7.8, avant m237) : 63/77 (quatorze cas de s5 :
+// l'anomalie reprise gardait sa nature et son texte, ceux de Contrôles étaient perdus au premier toucher). Sur la première version de m237 :
+// 75/77 (s5 d : placée deux fois à la main, ou restaurée, puis reprise par sa règle : l'ancienne décision défaisait la nature et le texte).
 'use strict';
 const {charger, doc, copie, rendus, rapport} = require('./charger');
 const ch = charger({pdf: true}), V = ch.V, Rd = rendus(ch), R = rapport('sans-p');
 const fs = require('fs'), path = require('path');
 /* fonction de l'application lue dans index.html (jamais affichée) : vcDelier (« Délier » : croquis supprimé, nouveau croquis, sauvegarde
    restaurée sans son plan), avec vcAmbigus (clés « règle|texte » portées deux fois) et vcLienPlan (anomalies reliées au plan) ; lienValide
-   (lien d'une anomalie à la restauration d'une sauvegarde ; codes de préconisation réduits à gestEP) */
-function lireApp(nom, env){
-  const L = fs.readFileSync(path.join(ch.dir, 'index.html'), 'utf8').split('\n'), i0 = L.findIndex(l => l.indexOf('function ' + nom + '(') === 0);
-  if (i0 < 0) throw new Error(nom + ' absente d\'index.html');
-  let i1 = i0; while (i1 < L.length && L[i1] !== '}') i1++;
+   (lien d'une anomalie à la restauration d'une sauvegarde ; codes de préconisation réduits à gestEP) ; croquis : fonction de l'éditeur, lue
+   dans croquis.js (placerRec, anomalie du dossier placée à la main sur un objet) */
+function lireApp(nom, env, croquis){
+  const f = croquis ? 'croquis/croquis.js' : 'index.html', m = croquis ? '  ' : '', L = fs.readFileSync(path.join(ch.dir, f), 'utf8').split('\n'), i0 = L.findIndex(l => l.indexOf(m + 'function ' + nom + '(') === 0);
+  if (i0 < 0) throw new Error(nom + ' absente de ' + f);
+  let i1 = i0; while (i1 < L.length && L[i1] !== m + '}') i1++;
   const ks = Object.keys(env || {}); return new Function(...ks, 'return ' + L.slice(i0, i1 + 1).join('\n'))(...ks.map(k => env[k]));
 }
 const vcDelier = lireApp('vcDelier'), vcAmbigus = lireApp('vcAmbigus'), vcLienPlan = lireApp('vcLienPlan'), lienValide = lireApp('lienValide', {PRECO_ALL: [['gestEP']]});
@@ -567,4 +582,91 @@ async function s4(){
     + 'la reprise comme avant D8 (deux au même texte, textes distincts, figée sans texteGel, deux suppressions) (' + tt + ')');
 }
 
-(async () => { await s1(); await s2(); await s3(); await s4(); })().then(() => R.fin(), e => { R.ok(false, 'exception : ' + (e && e.stack || e)); R.fin(); });
+/* s5 (m237) : croquis supprimé (vcAmbigus, vcDelier) puis refait ; la règle y est « à arbitrer » d'origine ; la décision de Contrôles qui la
+   retient, écrite comme l'éditeur (dec, decNc, decTxt), fait reprendre l'anomalie gardée (reconcilier) */
+async function s5(){
+  const p = {visitable: 'oui', cote: 'av'}, RG = 'Descente EP : rejet dans la mare', PRG = 'Raccordement au branchement EP ou gestion à la parcelle';
+  const etang = {nom: 'Étang', ep: 'arbitrer', cst: 'autre', art: 'l\''}, mare = {nom: 'Mare', ep: 'arbitrer', cst: 'autre', art: 'la'};
+  const DEUX = q => doc({o: [['D', 'descente', 0, 10, p], ['E', 'exutoire', 0, 4, mare], ['D2', 'descente', 30, 10, p], ['E2', 'exutoire', 30, 4, q]], l: [['t1', 'tr', 'EP', '', ['D', 'E']], ['t2', 'tr', 'EP', '', ['D2', 'E2']]]});
+  const MARE = {nom: '« Mare »', cle: 'ep-exu:D', cleN: 'ep-exu:Dn', dessin: () => doc({o: [['D', 'descente', 0, 10, p], ['E', 'exutoire', 0, 4, mare]], l: [['t1', 'tr', 'EP', '', ['D', 'E']]]})};
+  const BOITE = {nom: 'boîte de branchement manquante', cle: 'sansboite:K:EU', cleN: 'sansboite:Kn:EU', dessin: () => doc({o: [['W', 'wc', 0, 20], ['J', 'jonction', 0, 4]], l: [['T', 'tr', 'EU', '', ['W', 'J']], ['K', 'col', 'EU', '', [[-6, 4], 'J', [6, 4]]]]})};
+  const refait = d => { const n = copie(d); n.id = 'd2'; n.el.forEach(e => { e.id += 'n'; (e.v || []).forEach(q => { if (q.a) q.a += 'n'; }); }); n.decisions = {}; n.sauvegardes = {}; n.ordre = []; return n; };
+  const delier = recs => { const amb = vcAmbigus(recs.filter(vcLienPlan)); recs.forEach(a => { if (vcLienPlan(a)) vcDelier(a, amb); }); return recs; };
+  /* comme vcAppliquer (index.html) : une nature écrite tranche l'arbitrage et ne suit plus une anomalie type */
+  let seq = 0; const appliquer = (recs, ops) => { ops.maj.forEach(x => { const r = recs.find(y => y.id === x.id); Object.assign(r, JSON.parse(J(x.champs))); if (typeof x.champs.nc === 'boolean'){ delete r.arbitrer; delete r.natType; } });
+    return recs.filter(r => ops.retirer.indexOf(r.id) < 0).concat(ops.creer.map(c => Object.assign({id: 'n' + (seq++), createdAt: '2026-11-02', photos: [], localisation: ''}, JSON.parse(J(c))))); };
+  const N = nc => ({nc, natChoix: true, natFixe: true}), nat = r => (r.arbitrer === true ? 'à arbitrer' : r.nc === true ? 'NC' : r.nc === false ? 'réserve' : 'sans nature') + (r.natChoix ? ' choisie' : '') + (r.natFixe ? ' fixée' : '');
+  /* dossier fait par un premier croquis (dec : sa décision), puis croquis supprimé ; plus : retouche faite au dossier avant */
+  const gardee = (Q, dec, plus) => { const d = Q.dessin(); d.decisions[Q.cle] = Object.assign({st: 'retenue'}, dec); const recs = dossierDe(d); if (plus) plus(recs[0]); return delier(recs); };
+  /* un geste de Contrôles sur le croquis d : la décision de la clé c, puis une seule réconciliation ; tout ce qui a changé */
+  const geste = (d, recs, c, dec) => { d.decisions[c] = Object.assign({st: 'retenue'}, dec); const ops = V.reconcilier(d, null, recs, {}); return {ops, recs: appliquer(recs, ops)}; };
+  const dit = (d, x, c) => { const it = V.anomaliesDoc(copie(d), V.analyser(copie(d), 'edl'), x.recs).find(a => a.cle === c) || {}, o2 = V.reconcilier(copie(d), null, copie(x.recs), {});
+    return 'créer ' + x.ops.creer.length + ', retirer ' + J(x.ops.retirer) + ' ; dossier : ' + x.recs.map(r => r.id + ' ' + nat(r) + ((r.croquis || {}).cle ? ' ' + r.croquis.cle : ' sans lien')).join(' + ')
+      + ' ; Contrôles : ' + it.st + ' ' + nat(Object.assign({}, it, {arbitrer: it.natArb})) + ' ' + it.appId + ' ; ensuite ' + (o2.creer.length + o2.maj.length + o2.retirer.length); };
+  const attendu = (n, c) => 'créer 0, retirer [] ; dossier : a0 ' + n + ' ' + c + ' ; Contrôles : retenue ' + n + ' a0 ; ensuite 0';
+  const essai = (nom, f, veut) => { let t; try { t = f(); } catch (e){ t = 'exception : ' + e.message; } R.ok(t === veut, 's5 ' + nom + ' (' + t + (t === veut ? '' : ' ; attendu : ' + veut) + ')'); };
+  const refaire = (Q, recs, dec) => { const d = refait(Q.dessin()); return dit(d, geste(d, recs, Q.cleN, dec), Q.cleN); };
+
+  /* a : les deux sens, les deux règles : la nature choisie dès la première réconciliation */
+  for (const Q of [MARE, BOITE]) for (const [n1, n2] of [[false, true], [true, false]])
+    essai('a ' + Q.nom + ', gardée « ' + (n1 ? 'Non-conformité' : 'Réserve') + ' », puce « ' + (n2 ? 'Non-conformité' : 'Réserve') + ' » au croquis refait : prise dès le premier toucher',
+      () => refaire(Q, gardee(Q, N(n1)), N(n2)), attendu((n2 ? 'NC' : 'réserve') + ' choisie fixée', Q.cleN));
+  /* b : gardée sans nature écrite, choisie avant m220 (sans natFixe), à arbitrer dans le dossier : la puce choisie y est écrite et fixée, même égale */
+  essai('b gardée sans nature écrite (« Retenue » seule) : la nature choisie, égale à celle de la règle, est écrite et fixée', () => refaire(MARE, gardee(MARE, {}, r => { delete r.nc; }), N(true)), attendu('NC choisie fixée', MARE.cleN));
+  essai('b gardée « Réserve » choisie avant m220 : « Réserve » de nouveau la fixe', () => refaire(MARE, gardee(MARE, N(false), r => { delete r.natFixe; }), N(false)), attendu('réserve choisie fixée', MARE.cleN));
+  for (const n2 of [true, false]) essai('b gardée « à arbitrer » au dossier : « ' + (n2 ? 'Non-conformité' : 'Réserve') + ' » la tranche', () => refaire(MARE, gardee(MARE, {}, r => { delete r.nc; r.arbitrer = true; }), N(n2)),
+    attendu((n2 ? 'NC' : 'réserve') + ' choisie fixée', MARE.cleN));
+  /* c (D4) : texte et préconisation saisis dans Contrôles avant que l'anomalie soit retenue */
+  const lu = r => J([r.observation, r.preconisation, (r.croquis || {}).texte]), OBS = 'Texte fictif saisi au croquis', PRE = 'Travaux fictifs saisis au croquis', JARDIN = r => { r.observation = RG + ', côté jardin'; r.preconisation = 'Reprise fictive'; };
+  const txt = (dec, plus) => { const d = refait(MARE.dessin()), x = geste(d, gardee(MARE, N(false), plus), MARE.cleN, dec); return x.recs.length + ' ' + nat(x.recs[0]) + ' ' + lu(x.recs[0]); };
+  essai('c texte et préconisation saisis, puis « Non-conformité » : pris avec la nature ; le texte de la règle reste au lien', () => txt(Object.assign({obs: OBS, preco: PRE}, N(true))), '1 NC choisie fixée ' + J([OBS, PRE, RG]));
+  essai('c texte et préconisation saisis, puis « Retenue » : pris, la gardée garde sa nature', () => txt({obs: OBS, preco: PRE}, JARDIN), '1 réserve choisie fixée ' + J([OBS, PRE, RG]));
+  essai('c témoin : saisie vidée, faite d\'espaces ou rendue au texte de la règle : la gardée garde les siens', () => [{obs: '', preco: ''}, {obs: '  ', preco: ''}, {obs: RG, preco: PRG}].map(q => txt(q, JARDIN)).join(' ; '),
+    Array(3).fill('1 réserve choisie fixée ' + J([RG + ', côté jardin', 'Reprise fictive', RG])).join(' ; '));
+  /* d, témoins (D1, D2) : décision sans nature choisie ; nature changée au dossier après la reprise ; figée ; anomalie jamais gardée */
+  essai('d témoin : « Retenue » seule, nature notée sans la marque (croquis d\'avant m220) ou marque sans nature : la gardée garde la sienne',
+    () => [[{}], [{nc: true, natChoix: true}], [{natFixe: true}, r => { delete r.natChoix; delete r.natFixe; }]].map(q => refaire(MARE, gardee(MARE, N(false), q[1]), q[0])).join(' | '),
+    [' choisie fixée', ' choisie fixée', ''].map(x => attendu('réserve' + x, MARE.cleN)).join(' | '));
+  essai('d nature et texte changés au dossier après la reprise : la décision du croquis ne les défait pas, ni aussitôt ni quand le dessin change ensuite (destination renommée)', () => { const d = refait(MARE.dessin()), x = geste(d, gardee(MARE, N(false)), MARE.cleN, Object.assign({obs: OBS}, N(true)));
+    const n1 = nat(x.recs[0]); Object.assign(x.recs[0], {nc: false, observation: 'Autre texte fictif'}); const o = V.reconcilier(d, null, x.recs, {}); let r = appliquer(x.recs, o);
+    el(d, 'En').p.nom = 'Grande mare'; const o2 = V.reconcilier(d, null, r, {}); r = appliquer(r, o2); return n1 + ' puis ' + nat(r[0]) + ' « ' + r[0].observation + ' », ' + o.maj.length + ' ; ' + o2.maj.length + ' « ' + r[0].croquis.texte + ' »'; },
+    'NC choisie fixée puis réserve choisie fixée « Autre texte fictif », 0 ; 1 « Descente EP : rejet dans la grande mare »');
+  /* anomalie reprise avec la nature et le texte de Contrôles, changée ensuite au dossier, que sa règle quitte ; gestes de l'opérateur : placer
+     (placerRec, avec des doublures de ce qu'elle appelle), effacer un objet, restaurer (lienValide), refaire (croquis supprimé, un autre) ;
+     fin : la règle revient, la décision a déjà servi */
+  const quittee = () => { let d = doc({o: [['Dn', 'descente', 0, 10, p], ['En', 'exutoire', 0, 4, mare], ['W', 'wc', 20, 10], ['Z', 'evier', 30, 10]], l: [['t1', 'tr', 'EP', '', ['Dn', 'En']]]}); d.id = 'd2';
+    let recs = geste(d, gardee(MARE, N(false)), MARE.cleN, Object.assign({obs: OBS}, N(true))).recs; Object.assign(recs[0], {nc: false, observation: 'Autre texte fictif'});
+    const passe = () => { recs = appliquer(recs, V.reconcilier(d, null, recs, {})); }, rien = () => {}, lien = () => recs[0].croquis; el(d, 'En').p.ep = 'conforme'; passe();
+    return {lien, placer: o => lireApp('placerRec', {S: {doc: d, liste: V.anomaliesDoc(d, V.analyser(d, 'edl'), recs)}, recDe: id => recs.find(r => r.id === id), el: id => el(d, id), recIntact: V.recIntact, apresDossier: passe,
+        majDossier: q => { recs = appliquer(recs, Object.assign({creer: []}, q)); }, barriere: rien, selectionner: rien, libererRaccord: rien, majAide: rien, numLib: rien, toast: rien}, true)(recs[0].id, o),
+      effacer: o => { d.el = d.el.filter(e => e.id !== o); passe(); }, restaurer: () => { recs.forEach(r => { r.croquis = lienValide(copie(r.croquis)); }); passe(); }, refaire: () => { delier(recs); d = refait(d); passe(); },
+      fin: () => { const l = lien(), libre = !l.cle && !l.objId; el(d, 'En').p.ep = 'arbitrer'; passe(); return 'libre ' + libre + ', ' + recs.length + ' ' + nat(recs[0]) + ' « ' + recs[0].observation + ' » ' + lien().cle; }}; };
+  const SERVI = 'libre true, 1 réserve choisie fixée « Autre texte fictif » ' + MARE.cleN;
+  essai('d témoin : reprise, changée au dossier, placée à la main ailleurs (placerRec : cleAvant), cet objet effacé, puis sa règle revenue : la décision a déjà servi',
+    () => { const x = quittee(); x.placer('W'); x.effacer('W'); return x.fin(); }, SERVI);
+  essai('d de même, placée deux fois à la main, chaque fois sur un objet effacé ensuite : la clé d\'avant reste notée', () => { const x = quittee(); x.placer('W'); x.effacer('W'); x.placer('Z'); x.effacer('Z'); return x.fin(); }, SERVI);
+  essai('d de même, sauvegarde restaurée avec son plan avant que la règle revienne (lienValide) : la clé d\'avant reste notée', () => { const x = quittee(); x.placer('W'); x.effacer('W'); x.restaurer(); return x.fin(); }, SERVI);
+  essai('d témoin : croquis supprimé puis refait : placée au second, elle ne garde pas la clé du premier (« Retirer du plan » la relierait à une règle absente)',
+    () => { const x = quittee(); x.placer('W'); x.effacer('W'); const a = x.lien().cleAvant; x.refaire(); x.placer('Zn'); return a + ' puis ' + x.lien().cleAvant + ', ' + x.lien().regle + ' sur ' + x.lien().objId; }, MARE.cleN + ' puis undefined, ep-exu sur Zn');
+  essai('d témoin : anomalie figée (gardeP, m221) : une décision à nature choisie n\'y écrit rien', () => { const d0 = MARE.dessin(); el(d0, 'E').p.ep = 'nc'; let recs = dossierDe(d0); const d1 = copie(d0); el(d1, 'E').p = null;
+    recs = appliquer(recs, V.reconcilier(d1, null, recs, {})); const av = J(recs), g = (recs[0].croquis || {}).gardeP; el(d1, 'E').p = copie(mare); const x = geste(d1, recs, MARE.cle, N(false)); return 'figée ' + g + ', ' + J(x.ops.maj) + ', identique ' + (J(x.recs) === av); },
+    'figée true, [], identique true');
+  essai('d témoin : anomalie jamais gardée : créée avec la nature et le texte de Contrôles', () => { const d = refait(MARE.dessin()), x = geste(d, [], MARE.cleN, Object.assign({obs: OBS}, N(false))); return x.ops.creer.length + ' ' + nat(x.recs[0]) + ' « ' + x.recs[0].observation + ' »'; },
+    '1 réserve choisie fixée « ' + OBS + ' »');
+  /* e (T3) : seconde suppression, troisième croquis : la nature choisie reste, « Retenue » seule comprise ; un barème repris n'y change rien */
+  essai('e seconde suppression, troisième croquis, « Retenue » seule, puis barème repris (boîte manquante en réserve) : la nature choisie reste', () => { let recs = geste(refait(BOITE.dessin()), gardee(BOITE, N(false)), BOITE.cleN, N(true)).recs; delier(recs);
+    const d3 = refait(BOITE.dessin()), t = dit(d3, geste(d3, recs, BOITE.cleN, {}), BOITE.cleN); d3.bareme = {regles: {sansboite: 'reserve'}}; recs = appliquer(recs, V.reconcilier(d3, null, recs, {})); return t + ' ; repris : ' + nat(recs[0]); },
+    attendu('NC choisie fixée', BOITE.cleN) + ' ; repris : NC choisie fixée');
+  essai('e croquis de m220 à m226 (nature choisie sans statut), barème repris où la boîte manquante est retenue : la nature choisie est prise', () => { const d = refait(BOITE.dessin()), recs = gardee(BOITE, N(false)); d.decisions[BOITE.cleN] = N(true); d.bareme = {regles: {sansboite: 'nc'}};
+    const ops = V.reconcilier(d, null, recs, {}); return dit(d, {ops, recs: appliquer(recs, ops)}, BOITE.cleN); }, attendu('NC choisie fixée', BOITE.cleN));
+  /* f (T4) : deux anomalies gardées de même règle. Textes distincts : celle de l'objet touché, l'autre sans lien. Même texte (vcAmbigus) : ni
+     l'une ni l'autre n'est reprise, une troisième porte la nature choisie (comme avant) */
+  const deux = q => { const d = DEUX(q); d.decisions = {'ep-exu:D': Object.assign({st: 'retenue'}, N(false)), 'ep-exu:D2': Object.assign({st: 'retenue'}, N(false))}; const recs = delier(dossierDe(d)), dn = refait(DEUX(q)), x = geste(dn, recs, 'ep-exu:D2n', N(true)); return dit(dn, x, 'ep-exu:D2n'); };
+  essai('f deux gardées de même règle, « Mare » et « Étang » : la puce de la seconde ne touche que la seconde', () => deux(etang),
+    'créer 0, retirer [] ; dossier : a0 réserve choisie fixée sans lien + a1 NC choisie fixée ep-exu:D2n ; Contrôles : retenue NC choisie fixée a1 ; ensuite 0');
+  seq = 0;
+  essai('f témoin : deux gardées au même texte : aucune n\'est reprise ni changée, une troisième porte la nature choisie', () => deux(mare),
+    'créer 1, retirer [] ; dossier : a0 réserve choisie fixée sans lien + a1 réserve choisie fixée sans lien + n0 NC choisie fixée ep-exu:D2n ; Contrôles : retenue NC choisie fixée n0 ; ensuite 0');
+}
+
+(async () => { await s1(); await s2(); await s3(); await s4(); await s5(); })().then(() => R.fin(), e => { R.ok(false, 'exception : ' + (e && e.stack || e)); R.fin(); });

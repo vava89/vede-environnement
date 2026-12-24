@@ -1,4 +1,4 @@
-// « Annuler » et « Rétablir » du croquis et copies des anomalies retirées du dossier (m238 ; point 32 de la liste triée de
+// « Annuler » et « Rétablir » du croquis et copies des anomalies retirées du dossier (m238 et m237 ; points 32 et 31 de la liste triée de
 // .claude/conception-mineurs.md et limite de m227), dans Chromium, sur des plans fictifs injectés. Chaque suite d'actions est défaite puis
 // refaite pas à pas, une ou plusieurs fois ; à chaque pas, le croquis (dessin, décisions, copies du retrait, textes montrés dans Contrôles et
 // textes qui entreraient au dossier) et les anomalies du dossier doivent être ceux notés au premier passage (D1).
@@ -27,8 +27,11 @@
 //     sur X, l'autre regard garde la sienne (avant : il prenait la gardée, et la sienne disparaissait). f8 : étiquette déplacée dans l'aperçu
 //     du plan, le regard prend la gardée à ce pas ; « Annuler » de l'aperçu rend l'étiquette et les deux anomalies (une première version de
 //     m238 répondait « Rien à annuler dans l'aperçu »).
-// Sur c1f3e96 (9/25) échouent a1 à a3, b1, c2 (« Rétablir » donnait à la copie un rang plus récent), d2, e1, f1 à f3 et f6 à f8 ; c1, c3, d1, d3,
-// d4, e2, f4 et f5 y passent.
+// g1 à g3 (m237) : croquis supprimé puis refait, texte saisi dans Contrôles, puis « Non-conformité » : la gardée est reprise au premier
+//     toucher, avec cette nature et ce texte ; « Annuler » la rend au dossier telle quelle, sans lien, « Rétablir » redonne l'une et l'autre :
+//     sans photo (g1), avec une photo (g2), avec une photo et une nature venue d'une anomalie type, rendue avec sa marque (g3).
+// Sur c1f3e96 (9/28) échouent a1 à a3, b1, c2 (« Rétablir » donnait à la copie un rang plus récent), d2, e1, f1 à f3, f6 à f8 et g1 à g3 ;
+// c1, c3, d1, d3, d4, e2, f4 et f5 y passent.
 // Données fictives seulement.
 // usage : node tests/navigateur/annuler.js [-v] [--app=<dossier>]
 'use strict';
@@ -182,7 +185,8 @@ const refaire = async (p, el, bareme) => {
 async function gardee(p){
   const X = 'cunette:R1', DOS = 'Préconisation fictive du dossier', plan = ids => chaine([w(28)].concat(ids.map((id, i) => r0(id, 24 - 4 * i)), [bEU(8)]), 4);
   const lire = () => p.evaluate(() => window.__VT.S.anoms.map(a => [a.croquis && a.croquis.cle || 'sans lien', a.nc === false ? 'réserve' : 'NC', a.observation, a.preconisation].join(' | ')).sort());
-  const garder = async (ids, b) => { await neuf(p, plan(['R1']), {bareme: ARB}); await puce(p, 'decNc', X, '0'); await saisirDossier(p, X, 'preco', DOS); await refaire(p, plan(ids), b); };
+  const marquer = type => p.evaluate(async type => { const T = window.__VT; for (const a of T.S.anoms){ a.photos = ['photo-fictive']; if (type) a.natType = {reseau: a.reseau, nature: 'reserve'}; await T.DB.put('anomalies', a); } }, type);
+  const garder = async (ids, b, marque) => { await neuf(p, plan(['R1']), {bareme: ARB}); await puce(p, 'decNc', X, '0'); await saisirDossier(p, X, 'preco', DOS); if (marque) await marquer(marque === 2); await refaire(p, plan(ids), b); };
   /* f1 : règle « à arbitrer », texte saisi dans Contrôles, puis « Non-conformité » : l'anomalie gardée est reprise */
   await garder(['R7'], ARB); const Y = 'cunette:R7', av = [await carte(p, Y), await lire()];
   const e1 = await allerRetour(p, [() => saisir(p, Y, 'obs', TXT), () => puce(p, 'decNc', Y, '1')], 2), n1 = (await lire()).length, c1 = (await carte(p, Y)).split(' | '); await annuler(p); await annuler(p); const ap = [await carte(p, Y), await lire()];
@@ -233,6 +237,20 @@ async function gardee(p){
   await C.pause(p, 650); await p.click('.vc .vc-pp [data-pp="annuler"]'); await calcul(); const c8 = await vue8(); await p.click('.vc .vc-pp [data-pp="fermer"]'); await C.pause(p, 450);
   R.ok(JS(a8) === JS([[false, 0], JSON.parse(sans)]) && JS(b8) === JS([[true, 1], [DOS + ' | R1']]) && JS(c8) === JS(a8),
     'f8 étiquette déplacée dans l\'aperçu, l\'autre regard prend la gardée ; « Annuler » de l\'aperçu rend l\'étiquette et les deux anomalies (' + JS([b8, c8]) + ')');
+  await gardeePrise(p, {garder, lire, DOS});
+}
+
+/* g1 à g3 (m237 et m238 réunis) : l'anomalie gardée est reprise dès le premier toucher, avec la nature touchée et le texte saisi dans Contrôles ;
+   « Annuler » la rend au dossier telle quelle, sans lien ; « Rétablir » redonne l'une et l'autre ; sans photo, avec une photo, et avec une
+   photo et une nature venue d'une anomalie type (natType, que « Annuler » rend aussi : elle suit de nouveau le réseau et le texte) */
+async function gardeePrise(p, G){
+  const types = () => p.evaluate(() => JSON.stringify(window.__VT.S.anoms.map(a => a.natType || null)));
+  for (const [n, marque, quoi] of [['g1', 0, 'sans photo'], ['g2', 1, 'avec photo'], ['g3', 2, 'avec photo, nature venue d\'une anomalie type']]){
+    await G.garder(['R7'], ARB, marque); const Y = 'cunette:R7', av = [await carte(p, Y), await G.lire(), await types()];
+    const e = await allerRetour(p, [() => saisir(p, Y, 'obs', TXT), () => puce(p, 'decNc', Y, '1')], 2), pris = [await G.lire(), await types()]; await annuler(p); await annuler(p); const ap = [await carte(p, Y), await G.lire(), await types()];
+    R.ok(!e.length && JS(pris) === JS([[[Y, 'NC', TXT, G.DOS].join(' | ')], '[null]']) && JS(av[1]) === JS([['sans lien', 'réserve', CU, G.DOS].join(' | ')]) && (av[2] !== '[null]') === (marque === 2) && JS(ap) === JS(av),
+      n + ' gardée ' + quoi + ', croquis refait, texte saisi puis « Non-conformité » : prise au premier toucher ; « Annuler » la rend telle quelle (' + vu(e) + ' ; ' + JS([pris, ap]) + ')');
+  }
 }
 
 async function rouvert(p){

@@ -4242,7 +4242,7 @@ function vcAppliquer(v, ops){
     Object.keys(m.champs || {}).forEach(function(k){ if (k !== 'id' && k !== 'visiteId' && k !== 'etudeId' && k !== 'photos' && k !== 'createdAt') a[k] = m.champs[k]; });
     if (a.reseau !== 'EU' && a.reseau !== 'EP') a.reseau = 'EU';
     /* m203 (D3) : une nature venue du croquis (Contrôles : decNc) tranche l'arbitrage de l'anomalie du dossier */
-    if (m.champs && typeof m.champs.nc === 'boolean'){ delete a.arbitrer; delete a.natType; }   /* m204 (D4, S-N4) : nature choisie, elle ne suit plus le réseau */
+    if (m.champs && typeof m.champs.nc === 'boolean'){ delete a.arbitrer; if (!m.champs.natType) delete a.natType; }   /* m204 (D4, S-N4) : nature choisie, elle ne suit plus le réseau ; m237 : sauf celle d'un type, rendue par « Annuler » */
     else if (a.reseau !== res0 || a.observation !== obs0) natSuitReseau(a);   /* m204 (D2, D4) : réseau ou texte changé par le dessin, sans nature : celle venue d'un type les suit, comme set-net et la saisie */
     a.updatedAt = nowISO(); saveLater('anomalies', a); chg = true;
   });
@@ -6108,7 +6108,7 @@ function lienValide(c){
   if (o.cle || o.objId) return o;
   if (!o.codes.length && !o.regle) return null;
   /* m221 (cinquième reprise, D8) : le texte d'avant d'une anomalie figée déliée (texteAv) est gardé comme son texte */
-  var l = {codes: o.codes}; if (o.regle){ l.regle = o.regle; if (o.texte) l.texte = o.texte; if (typeof c.texteAv === 'string' && c.texteAv && c.texteAv.length < 500) l.texteAv = c.texteAv; } return l;
+  var l = {codes: o.codes}; if (o.regle){ l.regle = o.regle; if (o.texte) l.texte = o.texte; if (typeof c.texteAv === 'string' && c.texteAv && c.texteAv.length < 500) l.texteAv = c.texteAv; if (o.cleAvant) l.cleAvant = o.cleAvant; } return l;
 }
 /* croquis d'une sauvegarde : tout est lu et vérifié avant que l'étude de l'appareil soit remplacée */
 async function lireCroquisSauvegarde(zip, data){

@@ -3308,7 +3308,15 @@ function reconcilier(doc, an, ext, o){
     var codes = (a.codes || []).slice(), codesChange = JSON.stringify(r.croquis.codes || []) !== JSON.stringify(codes);
     /* anomalie gardée reprise par la règle (croquis refait) : elle en prend la clé */
     var reprise = lienCle(r) !== a.cle, crN = Object.assign({}, r.croquis, {cle: a.cle, objId: a.objId || null, codes: codes}, au ? {auto: nAu} : {});
-    if (reprise){ delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv; }   /* m221 (D8) : texteAv, d'une déliée seulement */
+    if (reprise){
+      delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv;   /* m221 (D8) : texteAv, d'une déliée seulement */
+      /* m237 (point 31 ; Q42 a) : ce que l'opérateur a choisi (nature fixée) ou saisi (texte, préconisation autres que ceux de la règle) dans
+         Contrôles avant de la retenir prime sur l'anomalie gardée, à la reprise seulement : ensuite, le dossier fait foi (cleAvant : elle
+         tenait déjà à cette règle avant d'être placée ailleurs à la main) */
+      var dR = r.croquis.cleAvant !== a.cle && doc.decisions[a.cle] || {};
+      if (dR.natFixe === true && typeof dR.nc === 'boolean'){ ch.nc = dR.nc; ch.natChoix = true; ch.natFixe = true; }
+      [['obs', 'observation'], ['preco', 'preconisation']].forEach(function(k){ var v = dR[k[0]]; if (String(v || '').trim() && v !== a.r0[k[0]]) ch[k[1]] = v; });
+    }
     /* texte actuel du dessin, gardé quand « auto » ne le porte pas (anomalie reprise, ou observation retouchée avant que le dessin change) :
        après une suppression du croquis, un croquis refait la reprend encore */
     var tx = a.r0.obs, besoin = !au || nAu.obs !== tx, texteChg = false;
@@ -6947,7 +6955,10 @@ function editeur(racine, opts){
     }
     /* anomalie que le dessin ne produit plus, placée par le technicien : confirmée, elle n'est plus rappelée (un doublon sur l'objet l'est, par l'application) */
     var cle0 = typeof cr.cle === 'string' ? cr.cle : '';
-    delete cr.confirmee; delete cr.place; delete cr.cleAvant; delete cr.texteAv;   /* m221 (D8) : placée, plus de texte d'avant */
+    delete cr.confirmee; delete cr.place; delete cr.texteAv;   /* m221 (D8) : placée, plus de texte d'avant */
+    /* m237 : replacée à la main sans avoir retrouvé de règle, elle garde la clé d'avant tant qu'une décision du croquis la porte (reconcilier :
+       cette décision a déjà servi) ; celle d'un croquis supprimé est ôtée */
+    if (cle0 || !S.doc.decisions[cr.cleAvant]) delete cr.cleAvant;
     if (cle0 && !S.liste.some(function(a){ return a.cle === cle0; })){
       var mK = (S.doc.anomManu || []).filter(function(x){ return x.id === cle0; })[0], oK = mK ? mK.objId : cle0.split(':')[1];
       /* sur son objet, ou son objet effacé : elle garde sa clé (le dessin qui la produit de nouveau la reprend, sans doublon) ; placée ailleurs

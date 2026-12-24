@@ -40,7 +40,7 @@ anomalies : … » et l'étiquette « proposé » d'une préconisation suivent l
 changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50. 30. Constat, visite non effectuée, non signé :
 « Je, soussigné » vide montre en gris le nom de la fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom (antérieur ;
 relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
-gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : version suivante. 32. Texte saisi dans Contrôles perdu après « Annuler »
+gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : m237. 32. Texte saisi dans Contrôles perdu après « Annuler »
 puis « Rétablir » d'un retrait (même relecture) : m238. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
 toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
 usées, tuyaux et drain rouges, mais fosse septique, regard et raccord posés entre les deux verts ; depuis m239 la légende écrit « Eaux pluviales (EP) »
@@ -1955,3 +1955,79 @@ Limites :
   action au dossier en sort à « Annuler », sa saisie reste dans Contrôles ; Chromium seul.
 - Tests : annuler.js 25/25 (9/25 sur c1f3e96, dont a1 qui reproduit) ; douze suites du navigateur et treize sans navigateur, vertes ;
   20 altérations vues sur 25 ; 320 suites au hasard, aucune saisie du dossier perdue ; réuni avec m239 et m249 : annuler et reprendre verts.
+
+## m237 : croquis supprimé puis refait, la nature choisie dans Contrôles est prise dès le premier toucher (point 31, Q42 a du 22 déc. 2026)
+
+Défaut : « Supprimer ce croquis » garde au dossier, sans lien (vcDelier), une anomalie dont la nature a été choisie. Croquis refait à
+l'identique, sa règle est « À arbitrer » : « Non-conformité » touchée dans Contrôles retenait bien l'anomalie (m227) et reprenait la gardée,
+mais celle-ci gardait sa nature d'avant (« Réserve »). La carte et la conclusion du constat disaient donc le contraire de la puce touchée ;
+il fallait toucher une seconde fois. La décision portait la nature choisie ; reconcilier ne la lisait pas à la reprise.
+
+Étape 0, mesurée sur c1f3e96 (v1.7.8), en vm et au doigt :
+- Descente vers « Mare » et boîte de branchement manquante, dans les deux sens : après un toucher, carte « Retenue » à l'ancienne nature,
+  dossier et conclusion du constat aussi ; juste au second toucher.
+- Gardée sans nature écrite, ou choisie avant m220 : la puce n'écrivait ni la nature ni la marque natFixe. Gardée « à arbitrer » au
+  dossier : elle le restait, conclusion vide.
+- « Retenue » seule : la gardée garde sa nature (voulu ; témoin).
+- D4 : texte et préconisation saisis dans Contrôles avant la retenue : perdus de même, remplacés par ceux de la gardée.
+- Lien : {codes, regle, texte} une fois déliée, {codes, texte, cle, objId} une fois reprise, sans auto ; ordre des clés du dossier inchangé.
+- D3 : « Rétablir » rend l'anomalie, même identifiant ; « Annuler » : voir D3 plus bas.
+
+Décisions appliquées (croquis.js : reconcilier, bloc de la reprise, et placerRec ; index.html : lienValide ; integEdl ne change pas) :
+- D1. À la reprise (lienCle(r) !== a.cle), une décision à nature choisie (natFixe, nc booléen) écrit nc, natChoix et natFixe dans la même
+  mise à jour (ops.maj) ; vcAppliquer ôte alors « arbitrer » et natType, comme pour toute nature choisie. Décision sans nature choisie, ou
+  notée sans la marque (avant m220) : la gardée garde la sienne.
+- D2. À la reprise seulement ; ensuite le dossier fait foi. Garde [p] : une anomalie qui tenait déjà à cette règle avant d'être placée à la
+  main sur un autre objet (cleAvant) n'est pas concernée. Sans elle, la décision, qui avait déjà servi, défaisait une nature changée ensuite
+  au dossier : objet d'accueil effacé, règle revenue (mesuré par les vrais gestes). Anomalie figée (gardeP, m221) : inchangée.
+  Reprise après relecture : la clé d'avant se perdait à un second placement à la main (placerRec) et à la restauration d'une sauvegarde avec
+  son plan (lienValide) ; la vieille décision l'emportait de nouveau. placerRec la garde maintenant tant qu'une décision du croquis la porte ;
+  celle d'un croquis supprimé est ôtée [p] (sinon « Retirer du plan » relie l'anomalie à une règle absente, et le premier toucher en crée
+  une seconde : mesuré). lienValide la lit (même ligne, 6 645 lignes inchangées).
+- D3. « Annuler » après la reprise : corrigé avec m238, sur lequel m237 est posé : la gardée revient au dossier telle qu'elle était, sans
+  lien, avec ou sans photo. m237 ne part donc pas sans m238 : seul, il laissait la nature et le texte du toucher à une gardée avec photo.
+  Trouvé à la réunion des deux : une nature venue d'une anomalie type revenait sans sa marque (natType), donc ne suivait plus le réseau ;
+  vcAppliquer (index.html) garde la marque quand la mise à jour la rend.
+- D4. Traité de la même manière : le texte ou la préconisation de la décision prime, sauf vide, fait d'espaces ou égal à celui de la règle (ce
+  n'est pas une saisie) ; le texte de la règle reste noté au lien, donc une nouvelle suppression la délie comme avant.
+- D5. Constat signé avec « Réserve », croquis supprimé, refait, « Non-conformité » : le constat signé ne change pas, en mémoire et en base
+  (mesuré). Croquis désactivé ou absent : reconcilier n'est pas appelé, rien.
+
+Scénarios (tests/vm/sans-p.js, s5 ; tests/navigateur/reprendre.js, page G, au doigt) :
+- T1 (s5 a, qui reproduit) : « Mare » et boîte manquante, gardée « Réserve » puis puce « Non-conformité », et l'inverse : nature, marques,
+  identifiant, une seule anomalie, rien à la réconciliation suivante. s5 b : gardée sans nature, choisie avant m220, « à arbitrer ».
+- T2 (27, qui reproduit) : « Réserve », « Supprimer ce croquis », refait à l'identique, un seul toucher sur « Non-conformité » : puce
+  allumée, dossier, conclusion proposée « Non conformes », croquis rouvert ; « Annuler » et « Rétablir », deux fois. 28 : l'inverse, boîte
+  manquante, texte et préconisation saisis avant (D4 ; s5 c, avec ses témoins).
+- T3 (29 ; s5 e) : seconde suppression, troisième croquis, « Retenue » seule : la nature choisie reste ; « Reprendre » n'y change rien.
+- T4 (s5 f) : deux gardées de même règle, textes distincts : la bonne seule change ; au même texte : ni l'une ni l'autre (Limites).
+- D2 (s5 d ; 30, au doigt) : nature et texte changés au dossier après la reprise, puis dessin changé ; anomalie placée à la main sur un, puis
+  deux appareils effacés ensuite, ou restaurée avec son plan, puis reprise par sa règle : ceux du dossier restent. Le vrai placerRec est lu
+  dans croquis.js. Témoins : « Retenue » seule, figée, clé d'un croquis supprimé, jamais gardée (créée avec la nature et le texte de Contrôles).
+- Hors dépôt, suites au hasard (application en vm, comparée pas à pas à c1f3e96) : 450 suites, 13 950 étapes : nature choisie ignorée à une
+  reprise 89 fois avant, 0 après ; texte saisi : 6 et 0 ; les écarts ne commencent que par une reprise. 6 000 suites dirigées vers les
+  placements et les sauvegardes, avec les vrais placerRec, recDeplacer et lienValide : nature ignorée 6 009 fois avant, 0 après ; vieille
+  décision défaisant un choix plus récent : 187 fois sur la première version, 35 après la reprise (Limites).
+- Annuler et rétablir (tests/navigateur/annuler.js, g1 à g3, au vrai croquis) : gardée sans photo, avec une photo, avec une photo et une nature
+  venue d'une anomalie type ; deux allers-retours : 9/28 sur c1f3e96, 28/28 après (avec m238).
+- Seize altérations du changement : quinze vues par sans-p.js ; la dernière (« cle0 || » de placerRec) n'a pas d'effet visible.
+
+Limites (les trois premières et la dernière sont antérieures) :
+- Deux gardées au même texte pour la même règle (vcAmbigus) : aucune n'est reprise, une troisième est créée avec la nature choisie.
+- Une anomalie reprise à l'ancienne nature par la v1.7.8 ou avant garde celle du dossier (D2).
+- La gardée reprise garde la ligne du constat choisie sous le croquis supprimé : rangé dans m252 (défaut E).
+- Contrepartie de la garde : gardée reprise d'office par une règle, placée une fois à la main sur un objet effacé depuis, règle revenue
+  « à arbitrer » : le premier toucher y reste sans effet, comme avant (mesuré).
+- Une seule clé d'avant est notée, et « Retirer du plan » l'ôte si une autre anomalie de même texte tient déjà la règle : si celle-ci quitte la
+  règle à son tour, la vieille décision peut encore s'écrire (34 des 35 suites ; la dernière : une seconde règle de même texte).
+- Texte changé sur la carte de la gardée après une saisie dans Contrôles : retenue ensuite, la saisie de Contrôles l'emporte (D4 ; rare).
+- Croquis de m220 à m226, nature choisie sans statut : prise quand on la retient, ou quand « Reprendre » la retient, pas à l'ouverture.
+
+### Carte « Fait » de m237
+- **m237 croquis supprimé puis refait, la nature choisie dans Contrôles est prise dès le premier toucher (point 31, Q42 a)**. Fait : 23 déc., tests qui reproduisent, puis correction ; une reprise après relecture (clé d'avant perdue).
+  - Étape 0 (c1f3e96) : la gardée reprise gardait sa nature, et le texte et la préconisation saisis dans Contrôles étaient perdus (D4, traité de même) ; juste au second toucher.
+  - Fichiers : croquis/croquis.js (reconcilier, bloc de la reprise ; placerRec : cleAvant) ; index.html (lienValide et vcAppliquer, deux lignes changées) ; tests/vm/sans-p.js (s5) ; tests/navigateur/reprendre.js (page G, cas 27 à 30) et annuler.js (g1 à g3) ;
+    croquis/LISEZMOI.txt (l. 57) ; LISEZMOI.txt (l. 468 à 470) ; tests/LISEZMOI.md.
+  - Tests : sans-p.js (vm) 63/77 sur c1f3e96, 75/77 sur la première version, 77/77 après ; reprendre.js, page G seule : 1/7, 6/7, 7/7 (74/74 pour le fichier). Verts aussi, navigateur : arbitrer, bareme, boite, constat-boite, dossier, fumee, rejets, reserves, sans-p ;
+    vm : aleatoire, analyse, avant-projet, bareme, boite, compat, constat, copie, regles, rejets. Réuni avec m238 : annuler.js 28/28 (g1 à g3 neufs). Batterie complète verte.
+  - Limites : « Annuler » après la reprise : corrigé avec m238, à poser avant. Deux gardées au même texte : une troisième est créée. Ligne du constat de la gardée : m252. Deux anomalies de même texte échangées à la main : la vieille décision peut encore s'écrire.

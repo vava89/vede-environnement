@@ -475,7 +475,9 @@ CROQUIS DE TERRAIN (facultatif)
   réouverture du croquis ; le constat le rappelle d'ici là.
 - Supprimer un croquis (Réglages du croquis) : on choisit de retirer aussi
   les anomalies qu'il a créées et que personne n'a modifiées, ou de les
-  garder dans la liste du dossier, sans lien avec un plan.
+  garder dans la liste du dossier, sans lien avec un plan. Un croquis
+  refait qui retrouve une anomalie gardée la reprend : la nature choisie
+  et le texte saisi dans Contrôles remplacent alors les siens.
 - Constat : « Reprendre du croquis » (section Installations privatives)
   remplit le nombre, le raccordement et les méthodes des installations
   dessinées, sans remplacer ce qui a été saisi. Chaque objet dessiné compte
