@@ -231,7 +231,13 @@ async function pageA(){
       const zip = new window.JSZip();
       zip.file('Sauvegarde fictive/_sauvegarde/vede-terrain-sauvegarde.json', JSON.stringify({format: 'vede-terrain', version: 1, app: 'test', exportedAt: new Date().toISOString(),
         etude: e, visites: [v], anomalies: an, photos: [], biblio: [], plans: [], fonds: []}));
+      /* une saisie juste avant : la liste des dossiers doit se mettre à jour 400 ms plus tard, au moment où la restauration a retiré l'étude (page occupée 450 ms) ;
+         elle ne doit rien écrire dans la console (relevé à la fin de A ; 90/91 à coup sûr sans la garde de refreshListPane) */
+      const champ = document.querySelector('[data-af="localisation"]'), garde = navigator.storage.persist;
+      const saisie = setInterval(() => champ.dispatchEvent(new Event('input', {bubbles: true})), 100); champ.dispatchEvent(new Event('input', {bubbles: true}));
+      navigator.storage.persist = () => { clearInterval(saisie); const t0 = performance.now(); while (performance.now() - t0 < 450); return Promise.resolve(false); };
       const ok = await T.restoreZip(await zip.generateAsync({type: 'blob'})), out = [];
+      clearInterval(saisie); navigator.storage.persist = garde;
       for (let i = 1; i <= 5; i++){ const a = await T.DB.get('anomalies', 'anom-sauvegarde-' + i); out.push(a ? JSON.stringify(a.arbitrer) + ('nc' in a ? '/' + a.nc : '') + ' ' + T.natureAnom(a) : 'absente'); }
       return {ok: !!ok, out: out.join(', ')};
     });

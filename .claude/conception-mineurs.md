@@ -2051,23 +2051,35 @@ Décisions ([p] : choix fait seul) :
   le reste, et le doute : « Évier » seule, comme en v1.7.8.
 - D2. Forme A, énumérée avec lui, au même sort : reliée par « et », « ou », « puis », « plus », « comme », « ainsi que », « & », « + », « / », ou prise
   dans une liste de trois installations au moins (« Évier et salle de bain sur EP », « Évier, cuisine et WC sur EP », « Rejet EP : évier, SDB »). Ce qui est
-  dit des deux vaut pour les deux, mot inconnu compris, sauf « conforme », « RAS », « réparé », « sur EU ». Une installation inconnue finit la liste sans
-  rien changer (« Évier, salle de bain et siphon de sol sur EP »).
-- D2, forme B [p], dite à part : un défaut connu (liste fermée, PIECE_TORT), et rien d'autre, est dit d'elle (« Évier bouché. Salle de bain sur EP. »).
-  « Aussi », « idem » renvoient à l'installation d'avant, qui doit être en défaut. Un mot hors des listes, une négation, une réparation, une année, « 0 »
-  ou « ? » : « Évier » seule. « Testée », « vérifiée », « reliée à la chute », « inondée » ne disent pas un défaut.
+  dit des deux vaut pour les deux, mot inconnu compris, sauf « conforme », « RAS », « sans problème », « réparé », « sur EU » (même si la suite dit le
+  défaut d'un autre local : « … sur EU, canalisation cassée dans le garage »), « testés » et « non visités » à côté du défaut d'un autre. Une installation
+  inconnue finit la liste sans rien changer (« Évier, salle de bain et siphon de sol sur EP »). La pièce redite en règle, dans une phrase d'après ou après
+  une virgule (« Salle de bain raccordée depuis aux EU. », « …, SDB reprise ce jour »), la rend à « Évier » seule ; pas « à raccorder », ni « raccordée aux
+  EU » quand le défaut énuméré n'est pas un exutoire (« bouchés »).
+- D2, forme B [p], dite à part : un défaut connu (PIECE_TORT) est dit d'elle, et tout ce qui est dit d'elle, phrases d'après comprises jusqu'à l'installation
+  suivante, est reconnu (complément du 24 déc. : c'est ce qui fait compter la pièce qui est une liste fermée) : un lieu (« côté descente EP »), ce qui l'a
+  montré (« vu au colorant », « photo 3 »), ce qui reste à faire (« à prévoir », « doit être reprise », « non réparée », « devis demandé » : une marque
+  franche, pas « en urgence », « après travaux », « voir », « caméra »), un autre ouvrage ou un autre local, dans un état connu (« Compteur changé. »,
+  « Garage sur EU. », « Le reste est conforme. »). Mot inconnu, « ? », année sans mot connu, réparation (« Débouchée ce jour. », « Raccordée depuis
+  aux EU. »), défaut passé (« ancien rejet EP », « refoulait »), essai qui n'établit rien (« test à refaire »), mauvais exutoire nié (« non raccordée à la
+  gouttière » ; « non raccordée aux EU, rejet EP » compte) : « Évier » seule. « Aussi », « idem » : le défaut dit juste avant, d'une installation ou d'un
+  local (« Buanderie sur EP, salle de bain aussi »). « Testée », « reliée à la chute », « inondée », « évacuation au sol » ne disent pas un défaut.
 - D3. Endroits de l'évier, « Évier » seule : « Évier de la cuisine et de la salle de bain », « Éviers buanderie et cuisine bouchés », « RDC / cuisine / évier »,
-  « Cuisine, évier bouché », « Évier bouché, cuisine » ; pièce nommée dans la seule localisation.
+  « Cuisine, évier bouché », « Évier bouché, cuisine » ; un tiret entre deux lieux vaut une virgule (« Éviers garage - cuisine sur EP ») ; l'évier et
+  sa cuisine, le lavabo et sa salle de bain, côte à côte sans « et » (« Lavabo - SDB : siphon cassé », « Évier/cuisine bouché ») ; pièce nommée dans la
+  seule localisation.
 - D4. Même fonction pour une pièce ajoutée à la main et les reliquats d'anomAjoutees. Sans évier ni lavabo dans l'observation, aucun texte ne change.
 - D5. Marque 4 à la signature (c.fige.mots) ; signé avec la marque 3 ou moins, la règle d'alors partout (av235) : rien ne paraît changé. Un correctif de la
-  même règle mis en ligne en même temps (m240) n'en demande pas d'autre.
+  même règle mis en ligne en même temps n'en demande pas d'autre ; mis en ligne après (m240, m241), il lui faut la sienne.
 - D6. Croquis activé, désactivé ou absent : même règle. Réseau EP, « Installation concernée » choisie, évier non compté, anomalies du croquis : inchangés.
 - D7 [p]. Filet, en plus de la correction : une erreur de la règle est dite à la console et laisse « Évier » seule ; elle n'empêche ni d'ouvrir ni d'imprimer.
 
 Scénarios (tests/navigateur/dossier.js ; ligneAjoutee, evierEtPiece, evierEtPieceErreur) :
 - T1 (216) : deux ou trois lignes. T2 (217) : « Évier » seule, les textes « S » de la spécification, évier non compté, installation choisie, EP.
 - T3 (218) : localisation. T4 (219) : « Salle de bain à l'étage » ajoutée à la main.
-- 223 : formes A et B, chaque mot des listes et chaque garde ; les défauts 1 à 8 de la relecture, un groupe par défaut ; limites.
+- 223 : formes A et B, les mots des listes et les gardes ; les défauts 1 à 8 de la relecture, un groupe par défaut ; limites ;
+  complément du 24 déc., quinze groupes : « aussi », mauvais exutoire nié, défaut passé ou réparé (phrase d'après comprise), ce qui n'est pas une réparation,
+  endroit, essai sans résultat, l'installation puis sa pièce, défauts courants, limites, les mots des listes, la pièce redite, la phrase d'un autre ouvrage.
 - 224 : les quatre textes de l'exception et un cinquième, au constat (écran, PDF), dans l'éditeur, la liste, les rappels, la fiche, le CSV, l'Excel et
   l'étude exportée. 225 : le filet, règle qui échoue exprès.
 - T5 (220, 222) : non signé et marque 4, m235 ; marques 3, 2, 1, sans marque et v1.7.1, les lignes d'avant ; « Automatique » ; signature ; « Modifier ».
@@ -2076,16 +2088,23 @@ Scénarios (tests/navigateur/dossier.js ; ligneAjoutee, evierEtPiece, evierEtPie
   201), « Évier et salle de bain » sur les deux lignes (200).
 
 Limites, « Évier » seule comme en v1.7.8 alors que les deux seraient justes (pour les deux lignes, écrire « Évier et salle de bain : », puis le défaut) :
-- Défaut dit avant la pièce, sans deux-points : « Évier bouché. Fuite salle de bain. », « Rejet EP de la salle de bain », « Prévoir le raccordement de la salle
-  de bain ».
-- Mot hors des listes dans la phrase de la pièce : « hors service », « rejet dans le fossé », « fuite non réparée », « petite salle de bain sur EP », « Cuisine
-  et purge (chaudière) sur EP » ; année (« bouchée en 2020 ») ; défaut après un « mais » (« conforme mais fuite au siphon »).
-- Deux noms sans « et » : « Évier, SDB : non conformes », « Évier-SDB sur EP », « Évier (RDC), SDB (étage) : rejet EP ». « Cuisine, évier et salle de bain
-  sur EP » compte « Évier » et « Salle de bain », pas « Cuisine ».
+- Défaut dit avant la pièce, sans deux-points : « Évier bouché. Fuite salle de bain. », « Rejet EP de la salle de bain », « Dans la salle de bain, siphon cassé ».
+- Mot hors des listes, dans la phrase de la pièce ou après : « hors service », « rejet dans le fossé », « Cuisine et purge (chaudière) sur EP », « Occupant
+  changé. » ; année (« bouchée en 2020 ») ; « conforme mais fuite au siphon » ; « Siphon changé mais toujours sur EP ».
+- Autre ouvrage dans un état hors des listes : « Descente cassée en pied. », « Fosse vidée. », « Puits fermé. », « Le reste est refait. » ; liste numérotée
+  de trois points ou plus ; défaut nié (« aucun siphon cassé », « plus raccordée sur les EP ») : là, « Évier » seule est la bonne réponse.
+- Travaux dont on ne sait s'ils sont faits ou à faire : « Salle de bain sur EP. Remise en conformité. », « … par le propriétaire », « Boîte de branchement
+  refaite. », « Regard refait. », « Siphon supprimé. ».
+- « Non raccordée (gouttière) », « aucune évacuation dans la cour » : manque-t-il le raccordement, ou celui-là ? « Non raccordée (rejet gouttière) » compte.
+- Deux noms sans « et » : « Évier, SDB : non conformes », « Évier-SDB sur EP », « Évier (RDC), SDB (étage) : rejet EP », « Évier garage - cuisine sur EP »,
+  « Évier - salle de bain - WC sur EP » (« Évier » et « WC »). « Cuisine, évier et salle de bain sur EP » compte « Évier » et « Salle de bain », pas « Cuisine ».
 - « Ni l'évier ni la salle de bain ne sont raccordés », « la salle de bain non plus », « Salle de bain et cuisine (évier) sur EP », « Évier bouché et salle de
-  bain à l'étage », « Évier et SDB jamais raccordés EU ».
+  bain à l'étage », « Évier et salle de bain plus raccordés », « Évier et SDB jamais raccordés EU ».
 Limites, deux lignes au lieu d'une : « Évier et salle de bain à contrôler », « Colorant versé dans l'évier et la salle de bain » (dit des deux, D2) ;
-« Rejet évier-lavabo cuisine et salle de bain sur EP ».
+« Rejet évier-lavabo cuisine et salle de bain sur EP » ; « Salle de bain a refoulé », « a débordé » : un défaut constaté ; énumérées ensemble, puis réparées en
+d'autres mots que ceux de la règle (« Évier et salle de bain bouchés. Plombier passé. », « … Fait. ») : les deux restent au même sort ; « Tout le reste est
+conforme et la salle de bain aussi. » après son défaut ; une ligne ajoutée « SDB 2 » et le texte « SDB 1 sur EU, SDB 2 sur EP » : la ligne « Salle de bain »
+compte en plus (comme le WC de m234).
 Antérieurs, non traités : une ligne ajoutée que l'ancienne règle reconnaît seule (libellé sans « l' » ni chiffre seul, « Salle de bain étage ») prend l'anomalie à
 elle seule, sans « Évier » (autresMatch ; de même pour le WC : un correctif à part, pour les deux ; LISEZMOI le dit) ; sans évier ni lavabo, « WC sur EP. Salle de
 bain sur EU. » compte sur les deux lignes.
@@ -2093,10 +2112,15 @@ bain sur EU. » compte sur les deux lignes.
 ### Carte « Fait » de m235
 - **m235 : constat, l'évier et une pièce dans une même anomalie comptent sur les deux lignes quand le texte les énumère, ou dit de la pièce, à part, un défaut connu (Q51 b)**. Fait : 23 et 24 déc., tests d'abord ; reprise : règle réécrite sur deux formes.
   - Fichiers : index.html (avant 3863, en place : anomHtml « Automatique », anomRows, anomRow, constatEval ; après : pieceEnumeree et son filet, pieceLue, listes PIECE_*, anomAjoutees, marque 4 à la signature) ; tests/navigateur/dossier.js (216 à 225) ; LISEZMOI.txt, tests/LISEZMOI.md.
-  - Tests : dossier.js, les trois fonctions, 1487/1906 sur c1f3e96, 931/959 puis arrêt sur l'exception avec la première version, 1906/1906 après ; entier 2437/2437 ; treize voisines du navigateur et les vingt-trois suites hors navigateur vertes.
+  - Tests : dossier.js, les trois fonctions, 2626/3911 sur c1f3e96, 931/959 puis arrêt sur l'exception avec la première version, 3911/3911 après ; entier 4645/4645 ; treize voisines du navigateur et les vingt-trois suites hors navigateur vertes.
   - Relecture : défauts 1 à 8 corrigés, un groupe de textes chacun (223), l'exception aussi à l'écran, au PDF et aux exports (224), filet (225) ; 9 : phrase de LISEZMOI précisée, limite.
-  - Règle : 11 373 octets contre 15 607 ; 561 altérations automatiques, 5 sans effet, toutes équivalentes.
-  - Hors batterie : 8 017 textes à réponse écrite d'avance, 7 466 justes (v1.7.8 : 4 323 ; première version : 6 824), 5 l'étaient et ne le sont plus (902 avec la première version) ; 330 000 tirages au hasard sans le filet : aucune exception, aucune ligne perdue, aucun écart sans évier ni aux marques d'avant ; 1 628 cas de m234, 3 écarts voulus ; 56 anomalies types, aucun.
+  - Complément (24 déc., après f6a56a8, jamais mis en ligne sans lui) : deux relectures ont montré la pièce comptée non conforme à tort (réparée dans la phrase
+    d'après, « égout pluvial », mauvais exutoire nié, « Lavabo - SDB ») : les listes de gardes étaient ouvertes. La forme B est refaite : fermée du côté qui
+    compte (D2). 2 005 textes dans les groupes « complément » du 223, dont 1 116 faux dans f6a56a8 ; deux autres relecteurs, vingt-trois défauts, tous corrigés sauf un, en limite (« SDB 2 »).
+  - Règle : 34 606 octets contre 15 607 ; 2 307 altérations d'un mot, d'une garde ou d'une branche : 1 542 vues par ces textes, une centaine de plus par 10 499 autres ; 671 sans effet (mot qu'une autre liste connaît, ou que le doute couvre déjà).
+  - Hors batterie : 8 017 textes à réponse écrite d'avance, 7 533 justes (f6a56a8 : 7 466 ; v1.7.8 : 4 323) ; 3 955 textes des quatre relecteurs, 3 839 justes (f6a56a8 : 3 073 ; v1.7.8 : 2 487) ; 10 081 et 10 957 textes au hasard : aucune exception, aucune ligne perdue, « Évier » jamais perdu ; 1 628 cas de m234, 3 écarts voulus ; 56 anomalies types, aucun.
   - Limites, « Évier » seule comme en v1.7.8 : défaut dit avant la pièce (« Fuite salle de bain »), mot hors des listes (« hors service »), année, deux noms sans « et » (« Évier, SDB : non conformes »), « Ni l'évier ni la salle de bain ne sont raccordés ».
   - Limites, une ligne en plus : « Évier et salle de bain à contrôler » (dit des deux). Antérieur : une ligne ajoutée reconnue seule (« Salle de bain étage ») prend l'anomalie sans « Évier », comme pour le WC ; correctif à part.
+  - Au passage, antérieur : après une saisie, la liste des dossiers se redessine 400 ms plus tard ; si l'étude venait d'être quittée (sauvegarde restaurée), une exception partait dans la console, sans effet
+    à l'écran. refreshListPane s'arrête quand aucune étude n'est ouverte. arbitrer.js, A 8, provoque la course à coup sûr : 90/91 sans la garde, 91/91 avec.
   - Tablette et Safari réels non essayés.

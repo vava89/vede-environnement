@@ -562,13 +562,13 @@ CROQUIS DE TERRAIN (facultatif)
   et rien d'autre (« Évier bouché. Salle de bain sur EP. »), l'anomalie
   compte sur les deux lignes, « Évier » et celle de la pièce, du
   formulaire ou ajoutée à la main (pas avec un libellé comme « Salle de
-  bain étage », reconnu seul, comme avant). Sinon, « Évier » seule :
-  pièce en règle, réparée ou vérifiée (« Évier bouché. Salle de bain
-  testée, RAS. »), mots que l'application ne connaît pas, doute
-  (« Évier bouché, cuisine »). Pour les deux lignes, écrivez « Évier et
-  cuisine », puis le défaut. Une douche, une baignoire ou un
-  lave-vaisselle nommés avec lui ont aussi leur ligne. Sans ligne
-  « Évier » comptée,
+  bain étage », reconnu seul, comme avant). Dans le doute, « Évier »
+  seule : pièce en règle, vérifiée ou réparée, même dans la phrase
+  d'après (« Salle de bain sur EP. Raccordée depuis aux EU. »), mot que
+  l'application ne connaît pas, « Évier bouché, cuisine ». Pour les
+  deux lignes, écrivez « Évier et cuisine », puis le défaut. Une
+  douche, une baignoire ou un lave-vaisselle nommés avec lui ont aussi
+  leur ligne. Sans ligne « Évier » comptée,
   l'évier comme le lavabo reste sur la ligne de sa pièce. De même, la
   pièce nommée avec un WC ou un lave-linge dont la ligne est comptée
   (« W.C. de la salle de bain », « Lave-linge » localisé « Cuisine »)

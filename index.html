@@ -1313,7 +1313,7 @@ function listPaneHtml(){
     + '<button type="button" class="btn" data-act="v-new" aria-label="Ajouter un dossier">' + svg(I.plus, 20) + '<span class="lp-add-t">Dossier</span></button></div>'
     + '<div class="chips" id="lp-chips">' + chipsHtml() + '</div></div><ul class="vlist" id="vlist">' + listRowsHtml() + '</ul>';
 }
-function refreshListPane(){ var s = $('#lp-stats'); if (s) s.innerHTML = lpStatsHtml(); var c = $('#lp-chips'); if (c) c.innerHTML = chipsHtml(); var ul = $('#vlist'); if (ul) ul.innerHTML = listRowsHtml(); }
+function refreshListPane(){ if (!S.etude) return;   /* étude quittée avant la mise à jour attendue */ var s = $('#lp-stats'); if (s) s.innerHTML = lpStatsHtml(); var c = $('#lp-chips'); if (c) c.innerHTML = chipsHtml(); var ul = $('#vlist'); if (ul) ul.innerHTML = listRowsHtml(); }
 var refreshListSoon = debounce(refreshListPane, 400);
 
 /* ---------- Dossier de visite ---------- */
@@ -4853,46 +4853,122 @@ function anomLu(t){ return norm(String(t == null ? '' : t).replace(/(^|[^\wÀ-ÿ
 function morceaux(t){ return String(t == null ? '' : t).replace(/\b(bains?|eau|sdb|cuisine|wc)-(?=(?:wc|sdb|salle|cuisine|lave-?(?:linge|vaisselle))\b)/gi, '$1 + ').replace(/\b(r) ?\+ ?(?=\d\b)/gi, '$1+').replace(/\b(w\.[ -]*cs?|s\.[ -]*d\.[ -]*b)\b\.?/gi, function(x){ return x.replace(/\W/g, ''); }).split(/([;&!?\r\n]|[,+\/](?!\d)|[.…]\s(?!\s*:)|\s[-–—]+\s|\b(?:et|ou|avec|puis|plus|mais|comme|ainsi\s+qu[e'’]?)\b)/i); }
 function membres(t){ return morceaux(t).filter(function(x, i){ return !(i % 2); }).map(function(x){ return norm(x).replace(/[-']/g, ' '); }); }
 /* m235 (réponse Q51 b du 23 déc. 2026) : la pièce P compte-t-elle aussi, à côté de l'évier ou du lavabo nommé avec elle ? Deux formes seulement ; sinon la ligne « Évier » seule, comme avant :
-   A, la pièce est énumérée avec lui, au même sort (« Évier et salle de bain sur EP ») ; B, elle est dite à part, et un défaut connu, rien d'autre, est dit d'elle (« Évier bouché. Salle de bain sur EP. ») */
+   A, la pièce est énumérée avec lui, au même sort (« Évier et salle de bain sur EP ») ; B, elle est dite à part (« Évier bouché. Salle de bain sur EP. À reprendre. ») : elle ne compte que si tout ce
+   qui est dit d'elle, jusqu'à l'installation suivante, est connu : un défaut de la liste, puis au besoin un lieu, ce qui l'a montré, des travaux à faire ; un mot inconnu, une réparation : le doute */
 var PIECE_MOTS = ANOM_SDB.source + '|' + ANOM_CUI.source,
     PIECE_NOM = '(?:evacuations?|rejets?|siphons?|vidanges?|canalisations?|raccordements?|branchements?|ecoulements?|tuyaux?|conduites?|chutes?|bondes?|celles?)(?: commun\\w*)?',
     PIECE_EAUX = '(?:eaux(?: (?:usees|menageres))?|eu)',
-    PIECE_VA = '(?:(?:raccord|branch|connect|reli|rejet|evacu|devers|ecoul|debouch|part|va|vont)\\w* (?:ses )?(?:' + PIECE_EAUX + ' )?)',
-    PIECE_OU = '(?:sur|dans|vers|aux?|en|\\|) (?:une? )?',
-    PIECE_EU = '(?:(?:sur|dans|vers|aux?|en|\\|) (?:[\\w|]+ ){0,4}?(?:eu|eaux usees|egouts?|assainissement)|eu)\\b',
-    PIECE_FAIT = 'bouche|obstrue|engorge|casse|fissure|perce|deteriore|degrade|desamorce|inverse|fuyard';
+    PIECE_VA = '(?:(?:raccord|branch|connect|reli|rejet|evacu|devers|ecoul|debouch|part|va|vont|se fait|se font|se vide)\\w* (?:(?:re)?faite?s? )?(?:ses )?(?:' + PIECE_EAUX + ' )?)',
+    PIECE_OU = '(?:sur|dans|vers|aux?|en|\\|) (?:une? |l )?',
+    PIECE_EU = '(?:' + PIECE_OU + ')?(?:(?:reseaux?|collecteurs?|descentes?|chutes?|regards?|boites?|canalisations?|tout \\|) (?:l |d |des? |du )?)*(?:eu|eaux usees|egouts?|assainissement)\\b',
+    PIECE_EP = '(?:ep\\b|eaux pluviales|pluvial\\w*)',
+    PIECE_FAIT = 'bouche|obstrue|engorge|casse|fissure|perce|deteriore|degrade|desamorce|inverse|fuyard|encrasse',
+    PIECE_VIEUX = '(?:ancien(?:ne)?s? )?',
+    PIECE_UNE = /(^|[:(])\W*(?:(?:les?|la|l|une?|deux|\d+(?:e|eme|nde?|ere)?|[a-z]|toute?s?|autres?|petite?s?|grande?s?|seconde?|premiere|(?:deux|trois)ieme|anciennes?|nouvelles?)\b *)+$/;
 /* un membre : 1 ce qui précède ; 2 « évacuation » ; 3 « de la » ; 4 l'installation ou la pièce ; 5 la suite */
 var PIECE_TETE = new RegExp('^((?:.*?[^a-z0-9])??)(?:(' + PIECE_NOM + '|' + PIECE_EAUX + ') +)?((?:de|du|des|d|\\|)(?: +(?:la|l|deux))? +)?(' + PIECE_MOTS + '|' + ANOM_APP.source + ')\\w*([^]*)$');
+/* à côté d'un ouvrage : un lieu ; ni « non raccordée au jardin », « pas aux EP », « à raccorder sur EP », ni le siphon de sol ne sont un défaut de la pièce : le doute */
+var PIECE_PRES = new RegExp('(?:(?:\\b(?:aux?|en|l)|\\|) )*\\b(?:cote|pres|proche|proximite|pied|niveau|derriere|devant|face|gauche|droite|angle|bout|entre|sous|dessus|dessous)(?: (?:de|du|des|d|\\||aux?|une?))* ' + PIECE_VIEUX + '(?:regard|descente|gouttiere|puisard|puits|grille|caniveau|boite)\\w*(?: (?:ep|eu)\\b)?', 'g'),
+    PIECE_NEG = new RegExp('(?:\\||\\bont|\\bavai(?:en)?t) eu (?:une?|des)\\b|^\\W*(?:est )?\\| (?:creer|construire|amenager)\\b|\\b(?:visites?|photos?|acces|passages?|curages?|debouchages?|verifications?|inspections?)(?: (?:est|sont|tres|trop|peu))* (?:difficile|impossible|lente?)s?\\b|:\\W*(?:terrasses?|balcons?|cours?|jardins?|toitures?|garages?|buanderies?|caves?|celliers?|ateliers?|verandas?|studios?) (?:(?:est|sont|(?:raccorde|branche|relie)e?s?) )*(?:sur|aux?|en|dans|vers|\\|) |\\bevacu(?:ations?|e) (?:se (?:fait|font) )?au sol\\b|\\b(?:1ere?|[2-9]e|premiere?|seconde?|derniere?) (?:controle|visite|essai|test|passage|fois|jour)\\b|\\b(?:non|pas|jamais|sans|aucune?|absence|manque)\\b[^,;&.]*\\b(?:eu|eaux usees) & (?:(?:aux?|en|reseaux?|\\|) )*' + PIECE_EP + '|\\b(?:(?:non|pas|jamais|plus|sans|aucune?|absence|manque|ni)(?! (?:(?:de|d|aux|en) )?(?:conform|etanche|norme|regle|siphon|clapet|event|garde))(?: (?:de|d))?(?: [\\w|]+)?' +
+      '(?: (?:cote|sous) \\w+| (?!(?:cote|sous|eu|usees|rejet\\w*|va|part) )[\\w|]+){0,8}?|(?:raccorder|brancher|relier)(?: [\\w|]+){0,4}?)[ (]+(?:' + PIECE_EP +
+      '|(?:gouttieres?|descentes?|puisards?|puits|caniveau\\w*|grilles?|sol|cour|jardin|rue|terrasse|garages?|caves?|buanderies?|facades?|fosses?|drains?)\\b(?! (?:des? |d )?(?:eu|eaux usees)\\b))|\\bcontroles? positifs?\\b|\\bsiphons? (?:de |du )?(?:sol|garage|cour)\\b|\\bevacuations? (?:de |du )?(?:terrasse|balcon|cour|garage|jardin|toiture)\\b|' + PIECE_NOM + '(?: direct\\w*)? (?:' + PIECE_OU + ')?' + PIECE_VIEUX + '(?:(?:reseau|regard) (?:des? |d )?)?(?:' + PIECE_EP +
+      '|gouttieres?|puisards?|puits) (?:est |sont |a ete |ont ete )?(?:bouche|obstrue|condamne)e?s?\\b|\\b(?:(?:tests?|essais?|controles?)(?: (?!positif)[\\w|]+){0,3}?|colorants?|fluoresceine)(?: positifs?)? (?:\\| (?:refaire|reprendre|faire|revoir)|(?:non|pas) fait\\w*|difficile|impossible|negatif\\w*)\\b', 'g');
 /* un défaut connu, dit sans « la » ni « les » */
 var PIECE_TORT = new RegExp('(?:\\b(?:est|sont|se|s|qui|reste|encore|aussi|egalement|toujours) )*(?:\\b|(?=\\|))(?:' + [
-  PIECE_VA + '*(?:' + PIECE_EAUX + ' )?(?:' + PIECE_OU + ')?(?:(?:reseau|regard|descente|chute|canalisation) )?(?:d )?(?:ep\\b|eaux pluviales|pluvial\\w*)',
-  PIECE_VA + '*' + PIECE_OU + '(?:gouttieres?|descentes?|puisards?|puits|caniveau\\w*|grille)\\b', PIECE_VA + '+' + PIECE_OU + '(?:jardin|sol|cour)\\b',
-  '(?:mal|(?:non|pas)(?!.*(?:\\bep\\b|pluvial))) (?:raccorde|branche|connecte|relie|siphonne)\\w*(?: ' + PIECE_EU + '| au reseau)?', 'pas ' + PIECE_EU,
+  PIECE_VA + '*(?:' + PIECE_EAUX + ' )?(?:' + PIECE_OU + PIECE_VIEUX + ')?(?:(?:reseau|regard|descente|chute|canalisation|egout|collecteur) )?' + PIECE_VIEUX + '(?:des? |d )?' + PIECE_EP + '(?: (?:avant|arriere)\\b)?',
+  PIECE_VA + '*' + PIECE_OU + PIECE_VIEUX + '(?:gouttieres?|descentes?|puisards?|puits(?: perdus?)?|caniveau\\w*|grilles?)\\b(?! (?:des? |d )?(?:eu|eaux usees)\\b)(?: (?:avant|arriere)\\b)?',
+  '(?:' + PIECE_VA + '+|' + PIECE_EAUX + ' )' + PIECE_OU + '(?:jardin|sol|cour)\\b',
+  '(?:mal|non|pas) (?:raccorde|branche|connecte|relie|siphonne)\\w*(?: ' + PIECE_EU + '| aux? (?:reseau|collecteur|regard|tout \\| l egout)\\b(?: (?:public|principal|communal))?)?', '(?:pas|(?:au lieu|\\| place)(?: des?| d)?) ' + PIECE_EU, '(?:& )?non ' + PIECE_EU + '(?! &)',
   '(?:non|pas|hors)(?: aux| en)? (?:etanche|conform\\w*|normes?|regle)\\b',
-  '(?:evacue|ecoule|vide|fonctionne)(?:nt)? mal\\b', 'ne se? (?:evacue|ecoule|vide)(?:nt)? pas\\b', 'mauvais\\w* (?:etat|' + PIECE_NOM + ')', '(?:lent|difficile)\\b',
-  '(?:sans|pas de?|absence de?|manque de?|aucune?) (?:siphon|evacuation|raccordement|clapet|event|garde d eau)s?', '(?:' + PIECE_NOM + ')(?: eu)? (?:absent|manquant)e?s?\\b(?! d)', '(?:' + PIECE_FAIT + ')e?s?\\b',
-  '(?:fui(?:t|ent)|fuites?|refoul\\w*|reflux|remontees?|debord\\w*|stagn\\w*|odeurs?|defectueu\\w*|vetustes?|n\\.?c|h\\.?s|ko|contre pente|inversion)\\b',
-  '(?:(?:\\| )?(?:reprendre|refaire|raccorder|reparer|remplacer|changer|deboucher|mettre)|doi\\w* etre (?:repris|refait|raccorde|repare|remplace|change|debouche|mis)\\w*)\\b(?: ' + PIECE_EU + '| en conformite| aux normes)?'].join('|') + ')', 'g');
-/* mots qui ne disent rien par eux-mêmes : ce qui est bouché, ce qui l'a montré, à qui est la pièce */
-var PIECE_DIT = new RegExp('\\b(?:' + PIECE_NOM + '|colorants?|fluoresceine|test|positif|presence|vue?s?|retrouve)\\b', 'g'), PIECE_QUI = /\b(?:enfants?|parents?|privati\w*|d ete|x ?\d+)\b/g;
-/* tout va bien, ou réparé */
+  '(?:evacue|ecoule|vide|fonctionne)(?:nt)? mal\\b', 'ne se? (?:evacue|ecoule|vide)(?:nt)? pas\\b', 'mauvais\\w* (?:etat|odeurs?|' + PIECE_NOM + ')', '(?:lente?|difficile)s?\\b(?! \\|)',
+  '(?:absence de?|manque de?|(?:sans|pas de?|aucune?)(?! (?:\\w+|garde d eau) +(?:#|(?:(?:est|sont) )?(?:non|mal|pas|hors|(?:' + PIECE_FAIT + ')e?s?|defectueu\\w*)\\b))) (?:siphons?|(?:evacuation|raccordement)s?(?: ' + PIECE_EU + '| au reseau)?|clapets?|events?|garde d eau)\\b(?! (?:vu|visible|trouve)e?s?\\b)', '(?:' + PIECE_NOM + ')(?: eu)? (?:absent|manquant)e?s?\\b(?! d)', '(?:' + PIECE_FAIT + ')e?s?\\b',
+  '(?:fui(?:t|ent)|fuites?|(?:refoul|debord|stagn)(?!ai)\\w*|reflux|remontees?|odeurs?(?: egouts?| d egouts?)?|defectueu\\w*|vetustes?|n\\.?c|h\\.?s|ko|contre pente|inversion)\\b'].join('|') + ')(?: (?:(?:aux?|par|sur|sous|dans|du|des?|d|l|une?|niveau|joint|\\|) ){1,5}' + PIECE_NOM + '\\b)?', 'g');
+/* à reprendre : un défaut, et des travaux qui restent à faire */
+var PIECE_REPRENDRE = new RegExp('(?:\\b|(?=\\|))(?:(?:(?:\\| )?(?:reprendre|refaire(?! (?:au |un |\\| )?(?:colorant|fluoresceine|test|essai))|raccorder|reparer|remplacer|changer|deboucher|mettre)|doi\\w* etre (?:repris|refait|raccorde|repare|remplace|change|debouche|mis)\\w*)\\b(?: ' + PIECE_EU + '| en conformite| aux normes)?)', 'g');
+/* tout va bien, ou réparé (forme A) */
 var PIECE_BIEN = /\b(?:conformes?|r\.? ?a\.? ?s|ok|en regle|correct\w*|bon(?:ne)?s?|bien|rien|plus|(?:repare|corrige|regularise|debouche|supprime|realise)e?s?|repris|refaite?s?|raccordee?s?(?=\W*$))\b|\?/;
-var PIECE_MEME = /\b(?:l est )?(?:aussi|idem|egalement|pareil|de meme(?: que)?|meme (?:chose|probleme|defaut|anomalie|constat))\b/;
+/* forme A : rien de mal n'est dit des deux (« testés, RAS », « Pas de souci sur évier et SDB ») */
+var PIECE_SANS = /\b(?:normal(?:e|es|ement|aux)?|(?:sans|pas|aucune?)(?: de| d)? (?:problemes?|soucis?|anomalies?|defauts?|remarques?|reserves?|observations?|difficultes?)|(?:non|pas) concernee?s?)\b/,
+    PIECE_NONVU = /\b(?:(?:non|pas) (?:visite|controle|vu|teste|accessible|verifie)e?s?|inaccessibles?|en travaux)\b/,
+    PIECE_VU = /\b(?:teste|controle|verifie|essaye|visite|vu)e?s?\b/;
+/* forme A, la pièce redite : le défaut est son exutoire (« sur EP ») et elle est dite sur les EU (« Salle de bain raccordée depuis aux EU. ») */
+var PIECE_SORTIE = /\b(?:ep|eaux? pluviales?|pluvial\w*|gouttieres?|puits|puisards?|descentes?|caniveaux?|(?:raccord|branch|reli|connect|rejet|evacu|devers|ecoul)\w*)\b/,
+    PIECE_SUREU = /(?:\b(?:sur|dans|vers|aux?|en)|\|) (?:[\w|]+ ){0,2}?(?:eu|eaux usees|egouts?|assainissement)\b(?!.*\b(?:raccordement|branchement|mise|conformite)s?\b)/,
+    PIECE_LA = /\b(?:desormais|maintenant|depuis|mais|toutefois|cependant|ensuite|enfin|seule?)\b/g;
+/* forme A, « sur EU » sans défaut : la suite dite d'un autre ouvrage (« …, garage sur EP ») n'y change rien */
+var PIECE_SUITE = new RegExp('\\bsauf\\b.*$|[,(]\\W*(?:(?:les?|la|l|une?|celles?|ceux|de|du|des|d|evacuations?|rejets?|eaux|ecoulements?) )*(?:grilles?|gouttieres?|descentes?|garages?|buanderies?|caves?|celliers?|terrasses?|cours?|regards?|' + ANOM_APP.source + ').*$|[,(][^,(]*\\b(?:dans|sous|d[eu]?)\\W+(?:(?:la|le|l)\\W+)?(?:garage|buanderie|cave|cellier|chaufferie)s?\\b.*$'),
+    PIECE_PASEU = /#|\b\w\w+[^i\W]er\b|\b(?:prevoir|(?:re)?mettre|non|pas|aucune?|absence|manque|sans|defaut)\b/, PIECE_RACC = /raccord|branch|reli|connect/;
+/* forme A, réparé dans une phrase d'après (« Débouchés ce jour. », « Travaux faits. »), mais ni « non réparés » ni « doivent être remplacés » */
+var PIECE_FINI = '(?:faite?s?|(?:realise|effectue|termine|execute|acheve)e?s?)',
+    PIECE_OEUVRE = /\b(?:travaux|reparations?|reprises?|raccordements?|debouchages?|mises? (?:en conformite|aux normes)|curages?|nettoyages?|remplacements?|changements?|refections?)\b/,
+    PIECE_FAITS = new RegExp('^\\W*(?:(?:est|sont|ete|bien|ont|a) )*' + PIECE_FINI + '\\b'),
+    PIECE_REPARE = new RegExp('\\b(?:(?:repare|corrige|regularise|debouche|desobstrue|cure|nettoye|supprime|remplace|change|resolu|regle)e?s?|(?:anomalie|reserve|defaut|probleme|conformite)s? levee?s?|repris|refaite?s?|conformes?|' +
+      '(?:travaux|conformite|normes|etat|reparations?|raccordements?|debouchages?|curages?|reprises?)(?: \\w+){0,3} ' + PIECE_FINI + '|maintenant|desormais|depuis|(?:raccorde|branche|relie)e?s? (?:(?:[\\w|]+ ){0,3}(?:eu|eaux usees)|(?:[cl]e )?(?:meme )?jour)|remise?s? (?:en (?:etat|conformite)|aux normes))\\b'),
+    PIECE_RESTE = /\b(?:non(?! conformites? levee)|pas|jamais|aucun[es]?|doi\w*|devr\w*|ser(?:a|ont)|soi(?:t|ent)|fau\w*|prevoir|reste\w*|necessaire|obligatoire|urgente?|delais?|sous (?:\d+|trois|quatre|cinq|six|douze)|fois|apres|lorsque|quand|(?:demande|conseille|recommande|exige|preconise|souhaite)e?s?)\b|\| \w+(?:er|re|ir)\b/,
+    PIECE_TOUT = new RegExp('\\b(?:travaux|conformite|tout|toute?s|tous|ensemble)\\b.*\\b(?:conformes?|' + PIECE_FINI + '|(?:repare|debouche|regle|repris)e?s?)\\b');
+var PIECE_MEME = /\b(?:l est )?(?:aussi|idem|egalement|pareil|de meme|meme (?:chose|probleme|defaut|anomalie|constat))\b(?: +(?:pour|sur|dans|que|\|)(?= ))?/;
+/* forme B, ce qui est connu à côté du défaut (mots de liaison ôtés) : ce qui l'a montré ; un lieu ; des travaux qui restent à faire */
+/* « Séparation EU/EP à prévoir » */
+var PIECE_SEPARE = /\b(separ(?:er|ations?))\W+(?:(?:des?|les?|d) )?(?:reseaux? )?(?:eu|eaux usees)\W+(?:(?:des?|les?|d) )?(?:ep|eaux pluviales)\b/g,
+    PIECE_LIEN = / (?:l|une?|deux|de|du|des|d|ce|cet|cette|sa|son|ses|leurs?|est|sont|qui|elles?|ils?|c|s|se|n|ne|reste(?:nt)?|encore|toujours|donc|y|presente(?:nt)?|tres|meme|direct\w*|(?:partiel|total|complet|entier|fort|leger)\w*ment)(?= )/g,
+    PIECE_DIT = new RegExp(' (?:(?:(?:voir|cf) )?(?:photos?|plans?|croquis|rapports?) (?:(?:n )?\\d+|jointe?s?|envoyee?s?|remise?s?|transmise?s?)|(?:voir|cf) (?:photos?|plans?|croquis|preconisations?|recommandations?|observations?|remarques?|annexes?|schemas?)|installations?(?= #)|(?:(?:proprietaires?|vendeurs?|occupants?|locataires?) (?:absent|present)|(?:proprietaires?|proprios?|vendeurs?|occupants?|locataires?|entreprises?|plombiers?|syndic|agence|notaires?) (?:informe|prevenu|averti|au courant))e?s?|positi(?:f|ve)s?(?= #)|eu(?= #)|(?:(?:quand )?(?:il )?pleut|(?:(?:en )?cas|(?:par )?temps|apres|lors|par|en periode|pendant) (?:des? )?(?:fortes? |grosses? )?pluies?)|' + PIECE_VIEUX + PIECE_NOM + '(?: ancien(?:ne)?s?)?(?: eu(?= #))?|eaux?(?: usees)?(?: menageres)?|en(?= #)|(?:constate|vu|visible|observe|releve|detecte|retrouve|verifie|confirme|note|signale|mentionne)e?s?(?: (?:jour|au colorant|(?:au|dans) regard|(?:par|avec) (?:proprietaire|locataire|occupant)))*|' +
+      '(?:colorants?|colorations?|fluo(?:resceine)?)(?: (?:positi(?:f|ve)|vue?|visible|ressorti|retrouve|present|constate|passe)e?s?)?|(?:tests?|essais?|controles?|visites?|photos?)(?: (?:au colorant|\\| fluoresceine))?(?: (?:refait|fait|realise|effectue)e?s?)?(?: (?:au colorant|\\| fluoresceine))?(?: colorant)?(?: positi(?:f|ve)s?)?(?: jour)?(?: (?:en presence|avec) (?:proprietaire|locataire|occupant))?|deja (?:signale|constate|vu|note|mentionne)e?s?(?: (?:en|depuis) 20\\d\\d)?|positifs? au (?:colorant|test)|lors (?:test|controle|visite)|(?:en )?presence(?: (?:proprietaire|locataire|occupant))?)(?= )', 'g'),
+    PIECE_LIEU = new RegExp(' (?:(?:sur|dans|aux?|en|\\||sous|cote|pour) )?(?:rdc|rez chaussee|(?:1ere?|[2-9]e|premier|second|dernier)(?: etage)?|etages?|sous sol|garage|cave|combles|grenier|palier|buanderie|cellier|chambres?|suite|' + PIECE_VIEUX +
+      '(?:maison|batiment|logement|appartement|studio|pavillon)(?: ancien(?:ne)?)?|annexe|dependance|entree|couloir|bureau|veranda|haut|bas|gauche|droite|fond|arriere|rplus\\d|parental\\w*|parents?|enfants?|amis?|principal\\w*|secondaires?|privati\\w*|commun\\w*|x \\d|' +
+      'interieure?|exterieure?|cour|jardin|rue|terrasse|facade)(?= )| \\| avant(?= )| cote voisine?(?= )', 'g');
+/* ce qui reste à faire, dans le même bout de phrase : une marque (« à prévoir », « doit être repris », « non réparée », « sous 6 mois »), et rien que des mots de travaux ; sans marque, « Reprise ce jour », « Siphon changé » : le doute */
+var PIECE_FAIRE = (function(){
+  var eu = '(?: ' + PIECE_EU + ')?', vite = '(?: (?:maintenant|rapidement|immediatement|vite))?',
+      noms = '(?:nouve(?:au|lle)s? |neu(?:f|ve)s? )?(?:travaux|reparations?|(?:hydro)?curages?(?: haute pression)?|debouchages?|refections?|remplacements?|changements?|contre visites?|reprises?|separations?|deconnexions?|(?:passages?|inspections?|controles?) camera|(?:re)?mises? (?:en (?:conformite|etat)|aux normes)|conformite|anomalies?|defauts?|reserves?|desordres?|problemes?|reseaux?|' +
+        'installations?|plomberie|ensemble|pompes?|postes?|relevage|clapets?|regards?|boites?|' + PIECE_NOM + ')(?: neu(?:f|ve)s?)?' + eu,
+      mois = '(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)', temps = '(?:mois|jours?|ans?|semaines?|annee|vente|signature|delais?)',
+      date = '(?:(?:en|courant|debut|fin|courant|le)(?: (?:debut|fin))? ' + mois + '|\\d\\d? (?:' + mois + '|\\d\\d?)(?: \\d+)?|' + mois + ')',
+      gens = '(?:proprietaires?|proprios?|vendeurs?|acquereurs?|occupants?|locataires?|plombiers?|entreprises?|notaires?|syndic|agence)',
+      verbe = '(?:prevoir|faire (?:venir|passer|intervenir)|faire|realiser|effectuer|programmer|engager|reprendre|refaire|raccorder|reparer|remplacer|changer|deboucher|deconnecter|mettre|remettre|nettoyer|(?:hydro)?curer|desobstruer|corriger|modifier|supprimer|separer|deposer|poser|installer|creer|traiter|' +
+        'regulariser|deplacer|brancher|relier|assainir|lever|condamner|devoyer|revoir|intervenir)',
+      fait = '(?:(?:repris|refait)(?:e|es)?|(?:re)?mis(?:e|es)?(?: en (?:conformite|etat)| aux normes)?|(?:raccorde|branche|relie|repare|remplace|change|debouche|desobstrue|cure|nettoye|corrige|supprime|separe|modifie|traite|regularise|leve|realise|effectue|termine|resolu|regle)e?s?|faite?s?)' + eu,
+      autres = '(?:etre|que?|(?:apres|fin) ' + noms + '(?: ' + fait + ')?|' + noms + '|' + date + '|(?:(?:par|charge|\\|) )*' + gens + '|\\||au plus (?:vite|tot|tard)(?: possible)?|(?:dans )?plus brefs? delais?|au|en|pour|nous|(?:\\d+|trois|quatre|cinq|six|douze) (?:mois|jours?|ans?|semaines?)|(?:devis|courrier|rapport|photos?|plans?|croquis)(?: (?:\\d+|(?:envoye|signe|joint|remis|transmis|accepte)e?s?))?|engage(?:nt)?|(?:complet|total|partiel)\\w*|20\\d\\d|(?:avant|apres|dans|sous|fin|urgence|voir|cf|delai|lors)(?= )|' + temps + ')',
+      nie = new RegExp('(?: (?:a|ont))? (?:doi(?:t|vent)|devr\\w+|ser(?:a|ont)|soi(?:t|ent)|fau(?:t|dra|drait)|non|pas|jamais|rien|aucun[es]?|attendant|attente)(?: ' + autres + '| soi(?:t|ent)| a| ont| ete){0,12}? ' + fait + '(?= )', 'g'),
+      marque = new RegExp(' (?:(?:(?:\\||faut|faudra|faudrait|prevoir|doi(?:t|vent)|devra(?:it)?|devront)(?: ' + gens + ')? )?(?:' + verbe + '|faire ' + verbe + ')' + vite + eu + '|fau(?:t|dra|drait)|(?:necessaire|obligatoire|indispensable|urgente?|imperati(?:f|ve))s?|dues?(?! aux?\\b)|(?:obligatoire|imperative|necessaire|rapide)ment|en (?:cours|attente|attendant)|' +
+        '(?:demande|conseille|recommande|exige|preconise|souhaite|prevu|programme|planifie|attendu)e?s?(?! +#)|(?:sous|dans|avant|delai)(?: delai)? (?:\\d+|trois|quatre|cinq|six|douze) ' + temps + '|contre visites?|' + noms + ' (?:dans annee(?! 20)|avant (?:' + temps + '|' + date + '))|sous ' + temps + '|(?:raccordement|branchement)s?' + eu + ' possibles?|(?:fois|lorsque|quand) ' + noms + '(?: ' + fait + ')?|' +
+        '(?:\\| )?charge ' + gens + '|delai|(?:devis|courrier)(?: ' + noms + ')?(?: (?:envoye|signe|joint|remis|transmis|accepte)s?)?|refus(?:e|ent)?|maintenue?s?|(?!ser|aur|devr|came|ext|inf|ult)\\w+r(?:a|ont)|(?:prevenir|rappeler|contacter|recontacter|informer|relancer)(?: ' + gens + ')?|voir(?: avec)? ' + gens + ')(?= )', 'g'),
+      mots = new RegExp(' ' + autres + '(?= )', 'g'), jour = new RegExp(' (?:20\\d\\d|\\d\\d? ' + mois + '|\\d\\d? \\d\\d?|' + mois + ')(?= )'),
+      ferme = new RegExp(' (?:' + verbe + '|fau(?:t|dra|drait)|doi(?:t|vent)|(?!came|ext|inf|ult)\\w+r(?:a|ont|ait)|non|pas|jamais|(?:demande|conseille|recommande|exige|preconise|souhaite|prevu|programme|planifie|attendu)e?s?|avant ' + date + ')(?= )');
+  /* datée, il faut une marque ferme (« à reprendre avant le 12 mars ») : « Débouchage le 12/03, voir devis », le doute */
+  return function(t){ var u = t.replace(/ apres contre visites?(?= )/g, ' apres travaux').replace(nie, ' !').replace(marque, ' !'); return /!/.test(u) && (!jour.test(t) || ferme.test(t)) ? u.replace(mots, '').replace(/ !/g, '') : t; };
+})();
+/* une phrase d'après dite d'autre chose (« Chaudière changée. ») se passe, sauf si elle touche aux réseaux ; dite d'un autre ouvrage ou d'un autre local (« Regard cassé. », « Garage sur EP. »), elle doit être connue elle aussi */
+var PIECE_TIERS = /^\W*(?:(?:\d|une?|deux|les?|la|l|petite?|grande?) )*(?:compteurs?|chaudieres?|robinets?|toitures?|vmc|ballons?|chauffe eau|dalles?|carrelages?|facades?|murs?|portes?|fenetres?|peintures?|meubles?|(?:pas|aucune?|rien)(?: d)? autres?)\b/,
+    PIECE_AUTRE = /^\W*(?:(?:\d|une?|deux|les?|la|l|petite?|grande?) )*(?:regards?|boites?|tabourets?|grilles?|gouttieres?|descentes?|puisards?|puits|fosses?|tampons?|caniveaux?|garages?|buanderies?|caves?|celliers?|dependances?|ateliers?|verandas?|studios?)\b/,
+    PIECE_ETAT = new RegExp('(^|[,;&])\\W*(?:(?:\\d|une?|deux|les?|la|l|petite?|grande?|(?:pas|absence|manque|aucune?|sans)(?: de| d)?|(?:presence (?:de )?)?racines dans) )*(?:' +
+      '(?:regards?|boites?|tabourets?|(?:puisards?|puits|fosses?)(?!(?: \\w+)? fermee?s?)|tampons?)(?: PLUS)*|(?:grilles?|gouttieres?|descentes?|caniveaux?)(?: PLUS)*(?: (?:raccordee?s? )?(?:sur|aux?|en) eu\\b)?|(?:garages?|buanderies?|caves?|celliers?|dependances?|ateliers?|verandas?|studios?)(?: PLUS)*(?: (?:est )?(?:(?:sur|aux?|en) eu|(?:(?:raccorde|branche|relie)e?s? )?(?:sur|aux?|en) ep)\\b)?)'
+        .replace(/PLUS/g, '(?:(?:de )?branchement|septiques?|perdus?|(?:en )?(?:beton|fonte|pvc)|(?:d )?eaux pluviales|ep|eu|avant|arriere|voisine?|(?:du |de )?(?:garage|cour|jardin|rue|terrasse))') +
+      '(?: (?:est|sont))?(?: (?:conformes?|ouverte?s?|fermee?s?|inond(?:ee?|able)s?|\\| \\d+ (?:cm|m|metres?)|pleine?s?(?: (?:de |d )?(?:eaux?|racines|terre|graisses?|boues?|gravats))?|absente?s?|inexistante?s?|manquante?s?|descellee?s?|rouillee?s?|' +
+      'enterree?s?|introuvables?|inaccessibles?|(?:non|pas) (?!raccord|branch|reli|connect)\\w+|sous (?:enrobe|terre|dalle|terrasse|graviers?)|en (?:limite(?: de propriete)?|(?:bon|mauvais|tres mauvais) etat|service)|\\| (?:remonter|rehausser|creer|poser)))*(?=\\W|$)', 'g'),
+    PIECE_OUVRAGE = /gouttiere|descente|puisard|puits|caniveau|grille|regard|fosse/,
+    PIECE_TOUCHE = /raccord|branch|reli|conform|travaux|evacu|ecoul|siphon|canalis|tuyau|conduite|bonde|vidang|fuite|repar|repris|debouch|\bcur|regard|boite|reseau|\beu\b|\beaux?\b|egout|\b(?:ok|bon|bien|normal|correct|regle|ordre|etat|plus)|\?/,
+    PIECE_SAUF = /^\W*(?:(?:tout )?(?:le )?reste(?: (?:de )?(?:la |l )?(?:installation|logement|maison|pavillon))?|(?:les )?autres? (?:points?|pieces?|installations?|equipements?|appareils?)) (?:est |sont )?(?:conformes?|ok|r\.? ?a\.? ?s|bons?|correcte?s?|en regle|(?:raccordee?s? )?(?:sur|aux?|en) eu|(?:n )?(?:a |ont |\| )?(?:pas|non) (?:ete )?(?:vue?|controlee?|verifiee?|visitee?|testee?|visible|accessible)s?)\W*$/;
 /* filet : cette lecture n'empêche jamais d'ouvrir un écran ni d'imprimer ; une erreur est dite à la console et la ligne « Évier » reste seule. M : membres et séparateurs du texte (morceaux, anomLu) ;
    situe(x) : la pièce y situe un WC ou un lave-linge compté (m234, D5) ; F : où la ligne ajoutée est nommée (anomAjoutees) */
 function pieceEnumeree(a, P, situe, M, F){
   try { return pieceLue(M || morceaux(a.observation).map(anomLu), P, situe, F); } catch (e){ console.error('m235', e); return false; }
 }
 function pieceLue(M, P, situe, F){
-  var EV = /\b(?:evier|lavabo)s?\b/, MOTS = new RegExp(PIECE_MOTS), INST = new RegExp(PIECE_MOTS + '|' + ANOM_APP.source), EU = new RegExp('\\b' + PIECE_EU), X = [], s = '', titre = 0, dans = false;
-  var rien = function(t){ return ANOM_SEUL.test(t.replace(PIECE_QUI, ' ')); }, diese = function(t){ return t.replace(/(?:\b(?:la|les?)\b| )+/g, ' ').replace(PIECE_TORT, ' # '); };
+  var EV = /\b(?:evier|lavabo)s?\b/, MOTS = new RegExp(PIECE_MOTS), INST = new RegExp(PIECE_MOTS + '|' + ANOM_APP.source), EU = /\b(?:(?:sur|dans|vers|aux?|en|\|) (?:[\w|]+ ){0,4}?(?:eu|eaux usees|egouts?|assainissement)|eu)\b/, X = [], LU = {}, s = '', titre = 0, dans = false;
+  var rien = function(t){ return ANOM_SEUL.test(t.replace(/\b(?:enfants?|parents?|privati\w*|d ete|x ?\d+)\b/g, ' ')); };
+  var diese = function(t){ return t.replace(/(?:\b(?:la|les?)\b| )+/g, ' ').replace(PIECE_PRES, ' cote cour ').replace(PIECE_NEG, ' ? ').replace(PIECE_REPRENDRE, ' # | faire ').replace(PIECE_TORT, ' # '); };
   /* X : les membres ; t : texte, i : rang, l : ce qui le relie au précédent (3 « et », « + », mais pas « à raccorder comme » ; 2 une virgule ; 1 autre ; 0 autre phrase) ; sous un titre
      (« Cuisine :\n- siphon cassé\n- évier bouché », « Rejet EP :\n- évier\n- cuisine »), les lignes se suivent */
-  M.forEach(function(x, i){ var m = (/\bplus\s*$/.test(s) && /^\W*(?:de?|sur|aux?|en)\b/.test(x) ? 'plus' : '') + motsUn(x), p = X[X.length - 1]; if (i % 2 || !/\w/.test(m.replace(/^\W*tout\W*$/, ''))){ s += x; return; }
-    if (p && /: *$/.test(p.t)){ titre = 2; if (!INST.test(p.t)) p.i = i; p.t += ' ' + m; }
+  var RECOLLE = new RegExp('^\\W*(?:(?:de?|sur|dans|vers|aux?|en|vite|tot|tard|brefs?|hs)\\b|\\||(?:' + PIECE_FAIT + ')e?s?\\b(?! (?:d[eu]?|des|sur les?)\\b)|(?:raccorde|branche|connecte|relie|rejete|evacue|deverse)e?s?\\b(?! (?:d[eu]?|des)\\b)|n\\.?c\\b|non conforme)');
+  var clos = function(f){ var p = X[X.length - 1]; if (p && /\?/.test(s)) p.t += ' ?'; if (p && f.test(s)) p.t += ' plus'; };
+  M.forEach(function(x, i){ var x1 = /\bplus\s*$/.test(s) && RECOLLE.test(x) ? 'plus' : /\bavec\s*$/.test(s) && /^\W*(?:les?|la|l|une?)?\W*(?:proprietaire|locataire|occupant)/.test(x) ? 'avec' : '', m = x1 + motsUn(x).replace(/\ba (?!encore|notre|votre|autre|derriere|arriere)(?=\w+(?:er|ir|re)\b)/g, '| '), p = X[X.length - 1]; if (i % 2 || !/\w/.test(m.replace(/^\W*tout\W*$/, ''))){ s += x; return; }
+    clos(/\bplus\W*[.;!?\r\n]/);
+    if (p && /: *$/.test(p.t)){ titre = 2; if (!INST.test(p.t)) p.i = i; p.t += (!x1 && /\bplus\s*$/.test(s) ? ' plus ' : ' ') + m; }
+    else if (p && x1 && !INST.test(m)) p.t += ' ' + m;
     else { if (/[:;.…!?]/.test(s + m)) titre = 0;
-      X.push({t: m, i: i, l: !p ? 0 : /(?:\b(?:et|ou|puis|plus|ainsi qu[e ]?)|[&+\/])\s*$/.test(s) || (/\bcomme\s*$/.test(s) && !/[^i\W](?:er|re)\b/.test(p.t)) ? 3 : /,\s*$/.test(s) ? (p.l === 3 ? 1 : 2) : /[;.…!?\r\n]/.test(s) ? titre : 1}); }
+      X.push({t: m, i: i, p: !x1 && /\bplus\s*$/.test(s), l: !p ? 0 : /(?:\b(?:et|ou|puis|plus|ainsi qu[e ]?)|[&+\/])\s*$/.test(s) || (/\bcomme\s*$/.test(s) && !/[^i\W](?:er|re)\b/.test(p.t)) ? 3 : /,\s*$/.test(s) ? (p.l === 3 ? 1 : 2) : /[;.…!?\r\n]/.test(s) ? titre : 1}); }
     s = ''; });
+  clos(/\bplus\W*(?:[.;!?\r\n]|$)/);
   if (!X.some(function(x){ return EV.test(x.t); })) return false;
   /* n : sans l'annonce, h (« Rejet EP : évier… ») ; m : son installation ; v, a : ce qui est dit avant et après ; seul : rien que des lieux après */
   X.forEach(function(x, k){
@@ -4902,46 +4978,83 @@ function pieceLue(M, P, situe, F){
     dans = /\([^)]*\w[^)]*$/.test(x.n) || (dans && x.n.indexOf(')') < 0);
     m = d ? null : PIECE_TETE.exec(x.n); a = m ? m[5].replace(/^\W*\)/, ' ') : '';
     x.seul = !!m && rien(a) && !/^\W*c\W*$/.test(a);
-    q = m && /(?:\b(?:dans|sur|aux?|en|cote|avant)\b|\|)\W*(?:\w{1,3} )?$/.test(m[1]);
+    if (m) m[1] = m[1].replace(PIECE_UNE, '$1 '); q = m && /(?:\b(?:dans|sur|aux?|en|cote|avant)\b|\|)\W*(?:\w{1,3} )?$/.test(m[1].replace(PIECE_MEME, ' '));
     if (m && (q || /[:(]/.test(m[1]) || !rien(m[1].replace(PIECE_MEME, ' ').replace(/^\W*\w+(?:er|re)\b/, ' '))) && !(deb && (EV.test(m[4]) || (!q && m[3])))) m = null, x.seul = false;
-    x.m = m; if (m) x.v += m[1].replace(/^.*\bsauf\b/, '') + (/^e[au]/.test(m[2]) ? '' : m[2] || ''); x.a = m ? a : x.n; });
+    x.m = m; if (m) x.v += m[1].replace(/^(.*)\b(?:sauf|hormis|excepte)\b/, function(z, y){ return /#/.test(diese(y)) ? ' ? ' : ''; }) + (/^e[au]/.test(m[2]) ? '' : m[2] || ''); x.a = m ? a : x.l === 3 ? x.n.replace(/^\W*siphons? (?:de |du )?(?:sol|garage|cour)\b/, ' ') : x.n; });
   /* ce qui est dit de l'installation k : la suite, et les membres sans installation, jusqu'à la fin de la phrase */
-  var dit = function(k){ var a = X[k].a; while (X[++k] && X[k].l && !INST.test(X[k].n)) a += ' , ' + X[k].n; return a + (/\?/.test(M[X[k - 1].i + 1]) ? '?' : ''); };
-  var debut = function(k){ while (X[k].l > 1 && X[k - 1].seul) k--; return k; };
-  /* des installations i à j, un défaut connu est dit, et rien d'autre, ni « 0 fuite » ni « bouchée en 2020 » ; « aussi », « idem » : celui de l'installation d'avant */
-  var tort = function(i, j){ var t = diese(X[i].v + ' ' + dit(j)).replace(PIECE_DIT, ' '), u = t.replace(PIECE_MEME, ' ');
-    if (!rien(u) || MOTS.test(u) || PIECE_BIEN.test(u) || /\b(?:0|\d{4})\b/.test(u) || (t === u && !/#/.test(t))) return false; if (/#/.test(t)) return true;
-    for (i--; i >= 0 && !X[i].m;) i--; return i >= 0 && tort(debut(i), i); };
+  var dit = function(k){ var a = X[k].a; while (X[++k] && X[k].l && !INST.test(X[k].n)) a += ' , ' + X[k].n; return a; };
+  /* le premier et le dernier membre de l'énumération où est k */
+  var debut = function(k){ while (X[k].l > 1 && X[k - 1].seul) k--; return k; }, fin = function(k){ while (X[k].seul && X[k + 1] && X[k + 1].l > 1 && (X[k + 1].m || X[k + 1].l === 3)) k++; return k; };
+  /* B : tout ce qui est dit des installations i à j, d'une phrase à l'autre : 2 un défaut connu dès la première, 1 « aussi », « idem », 0 ni l'un ni l'autre ; -1 un mot inconnu ou un « ? » ; strict : sans rien passer */
+  var lu = function(i, j, strict){
+    var c = i + ' ' + j + (strict ? ' !' : ''), L = [X[i].v], k, r, t, v, w, seul;
+    if (LU[c] !== undefined) return LU[c];
+    for (k = i; k <= j; k++) L[0] += (k > i ? X[k].l === 3 ? ' & ' : ' , ' : ' ') + (X[k].seul && k < j ? '' : X[k].a.replace(/^ *(?:x ?\d|[1-9]\d?|[a-z])\b/, ' '));
+    for (k = j; X[k + 1] && !INST.test(X[k + 1].n); k++) if (X[k + 1].p && !(/#/.test(diese(L[L.length - 1])) && /^\W*#/.test(diese(X[k + 1].t)))) return LU[c] = -1; else if (X[k + 1].l) L[L.length - 1] += (X[k + 1].l === 3 ? ' & ' : ' , ') + X[k + 1].t; else L.push(X[k + 1].t);
+    for (k = 0; k < L.length; k++){
+      L[k] = L[k].replace(PIECE_SEPARE, '$1');
+      if (!strict){ if (k && L[k].split(/[,;&]/).every(function(x){ return PIECE_SAUF.test(x) || (PIECE_TIERS.test(x) && !PIECE_TOUCHE.test(x.replace(/chauffe eau|eau (?:chaude|froide)|mauvais etat/g, ' '))); })) continue;
+        L[k] = L[k].replace(PIECE_ETAT, function(z, y, n, t){ return !k && (y ? y === '&' && /\bep\W*$/.test(z) : !/^ *[,;]/.test(z)) ? z : /^[^,;&]*\b(?:colorant|fluoresceine|tests?|vidange)\b/.test(t.slice(n + z.length)) || (PIECE_OUVRAGE.exec(z) || []).some(function(o){ return (k ? L[0] : t.slice(0, n)).indexOf(o) >= 0; }) ? z + ' ?' : y; }); }
+      t = diese(L[k]); v = ''; seul = strict && k && !/#/.test(t) && !PIECE_MEME.test(t) && /\b(?:vu|vis|const|obs|relev|detect|retrouv|verif|confir)/.test(t); w = t.split(/[,;&]/).map(function(x){
+        x = (' ' + x.replace(/[^\w|?#]+/g, ' ') + ' ').replace(PIECE_MEME, ' ').replace(/ +/g, ' ').replace(' d ete ', ' ').replace(PIECE_LIEN, ''); v += x; return PIECE_FAIRE(x.replace(/# (?:rejet )?(?:gouttiere|puisard|puits|descente|caniveau)\w*/g, '#')).replace(PIECE_DIT, '').replace(seul ? /@/g : PIECE_LIEU, ' @').replace(/ (?:\||[1-9]\d?)(?= #)/g, ''); }).join('');
+      if (/[\w|?]/.test(w)) return LU[c] = -1;
+      if (!k) r = /#/.test(t) ? 2 : PIECE_MEME.test(t) && !/\w/.test(v.replace(PIECE_LIEU, '')) ? 1 : 0;
+    }
+    return LU[c] = r; };
+  /* un défaut connu est dit des installations i à j ; « aussi », « idem » : celui de l'installation d'avant */
+  var tort = function(i, j, strict){ var r = lu(i, j, strict), p = i - 1; if (r !== 1) return r === 2; while (p >= 0 && !X[p].m && !INST.test(X[p].n)) p--; return p >= 0 && !!X[p].m && tort(debut(p), p, true); };
   /* le membre finit par un lieu dit avec « dans », « sous », « desservant » : ce qui suit « et » en est un second */
   var lieu = function(t){ var m = /^(?:.*\W)?(?:dans|en|cote|sous(?! sol)|fond|niveau|\w{4,}ant)\b(.*)$/.exec(t); return /\bentre\b[^#]*$/.test(t) || (!!m && rien(m[1])); };
+  /* où est la pièce : « Salle de bain RDC sur EP. Salle de bain étage conforme. » */
+  var ou = function(t){ return (t.match(/\b(?:rdc|rez|etage|cave|sous sol|haut|bas|parent\w*|enfant\w*|principal\w*|secondaire|gauche|droite|rplus\d|\d)\b/g) || []).join(' '); };
   return X.some(function(x, k){
     if (!x.m || !P.test(x.m[4]) || situe(x.t)) return false;
     if (F && !F.some(function(f){ var d = f[0]; while (d > 0 && !P.test(M[d])) d -= 2; return d <= x.i && x.i <= f[1]; })) return false;
-    var i = debut(k), j = k, e = -1, et = false, autre = false, q, y; while (X[j].seul && X[j + 1] && X[j + 1].l > 1 && (X[j + 1].m || X[j + 1].l === 3)) j++;
+    var i = debut(k), j = fin(k), e = -1, et = false, autre = false, q, y;
     for (q = i; q <= j; q++){ if (X[q].m && EV.test(X[q].m[4])) e = q; else if (X[q].m && !MOTS.test(X[q].m[4])) autre = true; if (X[q].l === 3) et = true; }
-    var apres = X[k + 1], V = X[e], cui = ANOM_CUI.test(x.m[4]), d = dit(j), f = diese(X[i].v + ' ' + d), avant = x.l > 1 ? diese(X[k - 1].n) : '#';
+    var apres = X[k + 1], V = X[e], cui = ANOM_CUI.test(x.m[4]), sien = cui ? /evier/ : /lavabo/, d = dit(j), f = diese(X[i].v + ' ' + d), avant = x.l > 1 ? diese(X[k - 1].n) : '#';
     /* un participe au féminin (« Fuite sous l'évier et cuisine inondée ») n'est dit que de la pièce */
     var femi = /^\W*(?:\w{3} )?\w+ee\b/.test(x.a);
     /* « de la salle de bain » : comme l'installation juste avant, sans lieu (« de l'évier et de la salle de bain ») */
     if (x.m[3] && !x.m[2] && !(x.l > 1 && (X[k - 1].m ? V && X[k - 1].m[3] && !/\w/.test(X[k - 1].a) : /^\W*d\w{0,2}\b/.test(X[k - 1].n))) && !(k === i && V && V.m[3])) return false;
     /* des endroits de l'évier : « Évier bouché dans le garage et la cuisine » (mais « et la cuisine raccordée sur EP »), « RDC / cuisine / évier » ; « Éviers cuisine, garage, salle de bain » */
     if (x.l === 3 && (lieu(avant) || (/\//.test(M[x.i - 1]) && !X[k - 1].m)) && !(femi && /#/.test(avant))) return false;
-    for (q = k; X[q].l > 1; q--){ y = X[q - 1]; if (y.m && EV.test(y.m[4])){ if (/s$/.test(y.m[4]) && (/\w/.test(y.a) || (!autre && (q < k || x.l < 3))) && !/#/.test(diese(y.a))) return false; break; } }
+    for (q = k; X[q].l > 1 || (X[q].l && !/\w/.test(M[X[q].i - 1])); q--){ y = X[q - 1];
+      if (y.m && EV.test(y.m[4])){ if (/s$/.test(y.m[4]) && (/\w/.test(y.a) ? rien(y.a.replace(INST, ' ')) : !autre && (q < k || x.l < 3))) return false; break; }
+      if (!(y.m ? y.seul : rien(y.n)) || /\)/.test(y.n)) break; }
+    /* le lavabo et sa salle de bain, l'évier et sa cuisine, côte à côte sans « et » : un seul lieu (« Lavabo - SDB : siphon cassé », « Évier/cuisine bouché ») */
+    y = X[k - 1]; if (y && y.m && y.seul && sien.test(y.m[4]) && (x.l < 2 || (i === k - 1 && j === k && ((x.l === 2 && !(X[k + 1] && X[k + 1].l > 1 && X[k + 1].m)) || /\/\s*$/.test(M[x.i - 1]))))) return false;
+    /* la même pièce, au même endroit, dite ailleurs ; « Travaux faits. » à la fin vaut pour tout */
+    var ailleurs = X.filter(function(z, q){ return (q < i || q > j) && P.test(z.m ? z.m[4] : z.n) && !(ou(z.t) && ou(x.t) && ou(z.t) !== ou(x.t)); });
+    if (X.slice(j + 1).some(function(z){ return !INST.test(z.n) && PIECE_TOUT.test(z.t) && !PIECE_RESTE.test(z.t); })) return false;
     /* A : au même sort que l'évier */
-    if (V && !femi && (et || ((j - i > 1 || (/#/.test(diese(X[i].h)) && !(cui ? /evier/ : /lavabo/).test(V.m[4]))) && (/[\w#]/.test(f) || !MOTS.test(X[j].m[4])) && (e === i || autre)))){
+    if (V && !femi && (et || ((j - i > 1 || (/#/.test(diese(X[i].h)) && !sien.test(V.m[4]))) && (/[\w#]/.test(f) || !MOTS.test(X[j].m[4])) && (e === i || autre)))){
       if (x.m[2] && !V.m[2] && !V.m[3] && (e < k || /^siphon/.test(x.m[2]))) return false;
       if (!X[j].m && rien(X[j].n)) return false;
       /* « Évier SDB et cuisine » (mais « Évier cuisine et salle de bain »), « Cuisine, évier et lavabo » */
       if (new RegExp('^ (?:' + PIECE_MOTS + ')').test(V.a) && (P.test(V.a) || /evier/.test(V.m[4]) !== /^ cuisine/.test(V.a))) return false;
-      if (k === i && apres.l === 2 && EV.test(apres.n) && !x.m[3] && (x.l > 1 || (cui ? /evier/ : /lavabo/).test(apres.n) || EV.test(X[j].n))) return false;
-      return !EV.test(d) && !PIECE_BIEN.test(f) && !(EU.test(f) && !/#|\b\w\w+[^i\W]er\b|\b(?:prevoir|(?:re)?mettre|non|aucun|defaut)\b/.test(f)) && (/#/.test(f) || !X.slice(j + 1).some(function(y){ return EV.test(y.n); }));
+      if (k === i && apres.l === 2 && EV.test(apres.n) && !x.m[3] && (x.l > 1 || sien.test(apres.n) || EV.test(X[j].n))) return false;
+      /* réparé depuis : une phrase d'après, ou la pièce redite */
+      var sortie = !/#/.test(f) || PIECE_SORTIE.test(X[i].v + ' ' + d);
+      for (q = j + 1; X[q] && X[q].l;) q++;
+      if (!/#/.test(diese(d)) && (PIECE_SANS.test(d) || (/#/.test(f) && PIECE_NONVU.test(d)))) return false;
+      if (!/#/.test(f) && (PIECE_SANS.test(f) || (PIECE_VU.test(f) && X.some(function(z, q){ return (q < i || q > j) && INST.test(z.n) && /#/.test(diese(z.n)); })))) return false;
+      for (; X[q] && !INST.test(X[q].n); q++) if (!PIECE_AUTRE.test(y = X[q].t) && !PIECE_TIERS.test(y) && !PIECE_SAUF.test(y) && ((PIECE_REPARE.test(y) && !PIECE_RESTE.test(y)) || (!/#/.test(f + diese(y)) && (PIECE_BIEN.test(y) || PIECE_SANS.test(y) || EU.test(y))))) return false;
+      var redite = function(t, h, m){ var u = diese(t); if (PIECE_OEUVRE.test(h) && PIECE_FAITS.test(m ? t : t.replace(new RegExp('^.*?(?:' + P.source + ')'), '')) && !PIECE_RESTE.test(t)) return true; h = !/\w{4}/.test(h.replace(PIECE_LA, ' ')); return (m || h) && (PIECE_BIEN.test(u) || (h && !/#/.test(u) && !PIECE_RESTE.test(t) && !/\b(?:etre|peut|peuvent|pourr\w*)\b/.test(t) &&
+        (/\b(?:reprise|faite)s?\b/.test(t) || PIECE_REPARE.test(sortie ? t : t.replace(/\b(?:raccorde|branche|relie)e?s?\b.*?\b(?:eu|eaux usees)\b/g, ' ')) || (sortie && PIECE_SUREU.test(t))))); };
+      if (ailleurs.some(function(z){ return redite(dit(X.indexOf(z)), z.m ? z.v : z.n.slice(0, z.n.search(P)), z.m); })) return false;
+      q = /[(,]([^(,]*)$/.exec(X[j].a); if (q && P.test(q[1]) && redite(q[1].replace(P, '#@').replace(/^[^]*#@/, ''), q[1].slice(0, q[1].search(P)))) return false;
+      y = diese(d.replace(PIECE_SUITE, ' ')); if (EU.test(y) && !PIECE_PASEU.test(y) && !PIECE_PASEU.test(X[i].v) && !PIECE_RACC.test(X[i].v)) return false;
+      return !EV.test(d) && !PIECE_BIEN.test(f) && !(EU.test(f) && !PIECE_PASEU.test(f)) && (/#/.test(f) || !X.slice(j + 1).some(function(y){ return EV.test(y.n); }));
     }
     /* B : elle a son défaut à elle ; « Évier, cuisine bouché » : au masculin, celui de l'évier ; « Salle de bain : siphon absent - lavabo fendu » : un titre */
-    if (!/#/.test(avant) && new RegExp('^\\W*(?:' + PIECE_FAIT + ')\\b').test(d)) return false;
+    if (!/#/.test(avant) && new RegExp('^\\W*(?:(?:est|reste) )?(?:(?:non|mal|pas) (?:raccorde|branche|connecte|relie)|' + PIECE_FAIT + ')\\b').test(d)) return false;
     if (/^[^#]*:/.test(x.a)) for (q = k + 1; X[q] && X[q].l; q++) if (EV.test(X[q].n) && !/:/.test(X[q].n)) return false;
+    if (ailleurs.some(function(z){ var q = X.indexOf(z); return !z.m || lu(debut(q), fin(q)) < 1; })) return false;
+    if (k < j && !et && new RegExp('^\\W*(?:' + PIECE_FAIT + ')e?\\b').test(X[j].a)) return false;
     if (V) return k === j && !/:/.test(x.a) && /#/.test(diese(d)) && tort(i, j);
     /* « Évier bouché et salle de bain », « ainsi que la salle de bain et les WC » : le défaut dit juste avant */
-    return tort(i, j) || (X[i].l === 3 && !/\/\s*$/.test(M[X[i].i - 1]) && X.slice(i, j + 1).every(function(y){ return /^[ .]*$/.test(y.a); }) && !(X[j + 1] && X[j + 1].l) && d.indexOf('?') < 0 && !!X[i - 1].m && /#\W*$/.test(diese(X[i - 1].a)) && tort(debut(i - 1), i - 1));
+    return tort(i, j) || (X[i].l === 3 && !/\/\s*$/.test(M[X[i].i - 1]) && X.slice(i, j + 1).every(function(y){ return /^[ .]*$/.test(y.a); }) && !(X[j + 1] && X[j + 1].l) && lu(i, j) === 0 && !!X[i - 1].m && /#\W*$/.test(diese(X[i - 1].a)) && tort(debut(i - 1), i - 1, true));
   });
 }
 /* mots exigés d'un libellé (lu par anomLu et motsUn), en expressions ; un numéro, une lettre, « EU », « EP », « linge » et « vaisselle » tiennent au
