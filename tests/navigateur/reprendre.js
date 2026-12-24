@@ -45,6 +45,9 @@
 // tuyau effacé, placée à la main deux fois sur un appareil effacé ensuite, tuyau retracé : la « Réserve » reste. Sur c1f3e96 (v1.7.8, avant
 // m237), page G : 1/7 (l'anomalie reprise gardait sa nature et son texte ; seule la console sans erreur passe) ; sur la première version de
 // m237 : 6/7 (cas 30 : non conforme de nouveau).
+// m236 (Q52 a du 23 déc. 2026), page F, cas 31 : « Retenue » touchée deux fois (0,1 s) sur une anomalie à arbitrer dont la carte remonte : le
+// second toucher tombait sur « Non-conformité » de la même anomalie et fixait sa nature, sans message ; il est ignoré ; à 0,7 s, ou au clavier,
+// il agit. Témoins : les puces d'une carte restée en place. La même règle dans le reste de l'éditeur : second-toucher.js.
 // Plan fictif injecté ; données fictives seulement.
 'use strict';
 const C = require('./commun');
@@ -589,10 +592,10 @@ async function pageF(){
        anomalies changées, le message et « quitté » si le croquis s'est fermé */
     const trois = n0 => { const o = [w(40)]; let y = 36; for (let i = 1; i <= n0; i++, y -= 4) o.push(Pv('A' + i, 'regard', 0, y, {acces: 'non'})); for (let i = 1; i <= 3; i++, y -= 4) o.push(Pv('R' + i, 'regard', 0, y, {cunette: 'non'})); return chaine(o.concat([bEU(y)]), y - 4); };
     const unSeul = chaine([w(20), Pv('R1', 'regard', 0, 14, {cunette: 'non', tampon: 'absent'}), bEU(8)], 4);
-    const doublet = async (el, quoi, [a, c, v], type, suite) => {
+    const doublet = async (el, quoi, [a, c, v, part], type, suite) => {
       await neuf(el, quoi);
       const lire = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return window.__vcEd.liste().map(a => { const r = T.S.anoms.find(x => x.id === a.appId); return a.cle + ' ' + a.st + ' ' + (a.nc ? 'NC' : 'R') + (r && r.natFixe ? ' fixe' : ''); }); });
-      const e = await p.$(chip(a, c, v)); await e.scrollIntoViewIfNeeded(); await C.pause(p, 120); const b = await e.boundingBox(), x = Math.round(b.x + b.width / 2), y = Math.round(b.y + b.height / 2), av = await lire();
+      const e = await p.$(chip(a, c, v)); await e.scrollIntoViewIfNeeded(); await C.pause(p, 120); const b = await e.boundingBox(), x = Math.round(b.x + b.width * (part || .5)), y = Math.round(b.y + b.height / 2), av = await lire();
       await p.evaluate(() => { document.querySelector('.vc .vc-toast').textContent = ''; });
       const s = await p.context().newCDPSession(p), coup = n => type === 'mouse'
         ? [s.send('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n}), s.send('Input.dispatchMouseEvent', {type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n})]
@@ -607,14 +610,25 @@ async function pageF(){
       await doublet(trois(0), '', ['decNc', 'cunette:R3', '1'], 'mouse'), await doublet(unSeul, 'R1', ['decNc', 'cunette:R1', '1'], 'touch')];
     R.ok(JS(u) === JS([seule + 'R fixe' + M, seule + 'NC' + M, seule + 'NC fixe' + M, 'cunette:R1 retenue NC fixe' + M]),
       '24 (T8) double toucher sur « Réserve », sur « Retenue », double clic sur « Non-conformité » dans Contrôles, double toucher dans la fiche : une seule anomalie change, message (' + JS(u) + ')');
-    const z = [await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', async (x, y, encore) => { await C.pause(p, 750); await encore(); }),
-      await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', async (x, y) => { await p.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y).closest('button'); if (b) b.focus(); }, [x, y]); await p.keyboard.press('Enter'); }),
-      await doublet(trois(1), '', ['dec', 'cunette:R1', 'retenue'], 'touch')];
-    R.ok(z[0].split(', ').length === 2 && z[1].split(', ').length === 2 && z[2] === 'cunette:R1 retenue NC fixe' && !/message|quitté/.test(z.join()),
-      '24 (T8) 750 ms plus tard, le toucher agit ; le clavier n\'est jamais filtré ; une puce de la même anomalie venue sous le doigt agit (' + JS(z) + ')');
+    const apres = ms => async (x, y, encore) => { await C.pause(p, ms); await encore(); };
+    const clavier = async (x, y) => { await p.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y).closest('button'); if (b) b.focus(); }, [x, y]); await p.keyboard.press('Enter'); };
+    const z = [await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', apres(750)), await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', clavier)];
+    R.ok(z[0].split(', ').length === 2 && z[1].split(', ').length === 2 && !/message|quitté/.test(z.join()),
+      '24 (T8) 750 ms plus tard, le toucher agit ; le clavier n\'est jamais filtré (' + JS(z) + ')');
     const o1 = [await doublet(trois(0), '', ['dec', 'cunette:R1', 'retenue'], 'touch'), await doublet(trois(1), '', ['decNc', 'cunette:R1', '1'], 'touch')];
     R.ok(JS(o1) === JS(['cunette:R1 retenue NC' + M, 'cunette:R1 retenue NC fixe' + M]),
       '24 (T8) « Ouvrir dans le dossier » venu sous le doigt au second toucher : le croquis n\'est pas quitté (' + JS(o1) + ')');
+
+    /* 31 (m236 ; Q52 a) : la même anomalie. « Retenue » fait remonter la carte de R1 d'une rangée : « Non-conformité » vient sous le doigt. A1, déjà
+       retenue, ne bouge pas : ses deux puces de nature, touchées à 0,1 s à moins de 48 px l'une de l'autre, puis « Réserve » touchée deux fois */
+    const r1 = ['dec', 'cunette:R1', 'retenue'], c31 = [];
+    for (const suite of [apres(100), apres(700), clavier]) c31.push(await doublet(trois(1), '', r1, 'touch', suite));
+    R.ok(JS(c31) === JS(['cunette:R1 retenue NC' + M, 'cunette:R1 retenue NC fixe', 'cunette:R1 retenue NC fixe']),
+      '31 (T1) « Retenue » touchée deux fois : la nature de l\'anomalie, dont la carte est remontée, n\'est pas choisie, message ; à 0,7 s et au clavier, elle l\'est (' + JS(c31) + ')');
+    let d31 = 0; const voisine = async (x, y) => { await C.pause(p, 100); const b = await (await p.$(chip('decNc', 'acces:A1', '1'))).boundingBox(), x2 = Math.round(Math.max(b.x + 6, Math.min(b.x + b.width - 6, x))); d31 = Math.hypot(x2 - x, b.y + b.height / 2 - y); await p.touchscreen.tap(x2, Math.round(b.y + b.height / 2)); };
+    const e31 = [await doublet(trois(1), '', ['decNc', 'acces:A1', '0', .2], 'touch', voisine), await doublet(trois(1), '', ['decNc', 'acces:A1', '0'], 'touch', apres(100))];
+    R.ok(JS(e31) === JS(['acces:A1 retenue NC fixe', 'acces:A1 retenue R fixe']) && d31 > 4 && d31 < 46,
+      '31 (T1), témoins : puces restées en place, les deux touchers agissent, sans message (' + JS([e31, Math.round(d31)]) + ')');
 
     /* 25 (D5 ; reprise) : entre la puce et « Annuler », ou entre « Annuler » et « Rétablir », l'observation d'une autre anomalie du dossier (R2, non
        accessible) est retouchée dans Contrôles : la cunette de R1 est rendue comme sans elle. Témoin : retouchée elle-même, elle garde sa saisie */

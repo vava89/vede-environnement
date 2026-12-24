@@ -33,7 +33,7 @@ Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce «
 fond » par un trait ouvert appuyé sur la façade : « Rejet au sol » d'une source du bâti peut poser l'infiltration dedans (antérieur, m118 ;
 relecture de m225) : écarté le 22 déc. (un tel trait peut aussi être la clôture du jardin, où l'infiltration est à sa place ; rien ne le dit).
 27. Contrôles : après « Retenue », la carte remonte parfois d'une rangée et le second toucher d'un double toucher tombe sur « Non-conformité » de
-la même anomalie : sa nature change sans message (antérieur ; relecture de m227, D6 n'ignore que les touchers sur une autre anomalie) [p].
+la même anomalie : sa nature change sans message (antérieur ; relecture de m227, D6 n'ignore que les touchers sur une autre anomalie) : m236.
 28. Constat, visite non effectuée et « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas
 (antérieur ; relecture de m228) : m229. 29. Constat signé, dossier changé depuis : « proposé d'après les installations et
 anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
@@ -42,7 +42,7 @@ changé depuis la signature » est affiché (antérieur ; relecture de m228) : a
 relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
 gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : m237. 32. Texte saisi dans Contrôles perdu après « Annuler »
 puis « Rétablir » d'un retrait (même relecture) : m238. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
-toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
+toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : m236. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
 usées, tuyaux et drain rouges, mais fosse septique, regard et raccord posés entre les deux verts ; depuis m239 la légende écrit « Eaux pluviales (EP) »
 sur ce plan (antérieur ; relecture de m239) : avec avis. 35. Plan avec logo : une légende de 30 lignes ou plus (29 si l'adresse prend deux lignes)
 touche la note du bas ; 27 lignes au plus pour un dessin courant (antérieur ; relecture de m239) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
@@ -2180,7 +2180,7 @@ bain sur EU. » compte sur les deux lignes.
     dans une liste fermée, un lieu inconnu (« loggia ») restant un doute (« Évier » seule) ; « rien n'est raccordé » se lit « n'est pas raccordé », sauf si le texte met
     quelque chose à part.
     - Fichiers : index.html (listes PIECE_*, pieceLue ; rien ne bouge avant 3863) ; dossier.js (223, vingt-cinq groupes) ; LISEZMOI.txt, tests/LISEZMOI.md.
-    - Tests : dossier.js entier 5550/6202 sur c7dab85, 6202/6202 après ; 1 557 textes neufs, dont 651 faux dans c7dab85 ; les 3 799 attentes d'avant
+    - Tests : dossier.js entier 5550/6202 sur c7dab85, 6202/6202 après ; 1 556 textes neufs, dont 651 faux dans c7dab85 ; les 3 799 attentes d'avant
       tenues sans en changer une ; constat-boite, constat-deleste, sorties et, hors navigateur, constat, bareme, rejets : verts.
     - Hors batterie, réponse écrite d'avance : 1 308 phrases neuves, 1 291 justes (c7dab85 : 886 ; v1.7.8 : 636) ; 959 du relecteur, 951 (680 ; 894) ; 9 512 des
       relectures d'avant, 9 199 (9 196 ; 7 636) ; 15 000 phrases composées, 14 735 (11 618 ; 8 531), 15 lignes de trop (2 407) ; le défaut d'un
@@ -2735,3 +2735,55 @@ Lot relu en entier avant sa mise en ligne (huit angles, chaque défaut majeur co
   application fermée avant la relecture, l'objet cite une photo absente, qui n'est pas affichée ; D13 : une case saisie pendant l'attente (constat,
   contact) garde ce que le tableau y avait complété ; antérieur : supprimer une étude entière se fait en plusieurs fois, refusée au milieu elle reste
   entamée ; Safari, tablette et stylet réels non essayés.
+
+## m236 : croquis, un second toucher rapide n'agit jamais sur un bouton que le premier vient d'amener là (points 27 et 33, Q52 a du 23 déc. 2026)
+
+Règle de l'utilisateur : « Oui : partout la même règle » (Q52 a) ; « Un second toucher au même endroit, dans les 0,6 seconde, est ignoré. » ; « Le clavier, et un
+toucher ailleurs, agissent toujours. »
+
+Étape 0, mesurée sur c1f3e96 (vrais touchers à 0,1 s, au même point ; tablette 1 280 × 800 et téléphone 390 × 844) :
+- A (point 27). Contrôles : « Retenue » fait remonter la carte d'une rangée ; le second toucher tombe sur « Non-conformité » de la même anomalie : nature choisie sans
+  message (exception de m227).
+- B (point 33). « Détacher » → « Couper ici » (deux écrans, fiche et menu de la poignée) : outil « Couper » ouvert ; « Couper » → « Choisir » (téléphone). De même
+  « Rejoindre » et « Retirer ce point » → « Supprimer » (tracé effacé), « Séparer » et « Défaire » → « Étiquette commune », croix d'une fiche → « + » du zoom,
+  « Supprimer » → palette (téléphone).
+- C. Réponse d'un dialogue, ou son fond, touchée deux fois : le second toucher tombe sur le zoom, une rotation, « Remplacer le fond » (le sélecteur de fichier s'ouvre)
+  ou « Contrôles ».
+- D (trouvés en plus). « Supprimer » d'un tracé dont un point est choisi : le premier retire le point, le second, sur le même bouton, tout le tracé. Fond de la question
+  « Nom proche » touché deux fois : « Nouvelle destination », dessous, se ferme aussi, la saisie est perdue.
+- Relevé systématique (T5), chaque commande de l'éditeur touchée deux fois : le second toucher actionne autre chose, ou est ignoré sans le dire, après 27 commandes sur
+  2 325 (tablette) et environ 190 sur 2 301 (téléphone).
+
+Décisions appliquées (D1 à D6 de la spécification) :
+- D1, D2. Une seule garde, garderCommande, à la racine de l'éditeur, en capture du « click ». Le premier clic note, avant d'agir, la commande touchée et ses voisines à
+  moins de 64 px (48 px et une marge), celles qu'un doigt pouvait atteindre (ni sous un dialogue, ni sous la fiche). Le second, à moins de 600 ms et de 48 px, agit sur
+  la commande touchée elle-même, où qu'elle soit (« Étiquettes » du panneau Fond monte de 23 px quand la liste des calques se replie), et sur une voisine notée encore
+  à ce point, à 4 px près ; sinon il est ignoré une fois, avec le message de m227.
+  La commande est reconnue à ses attributs data-* (action et ligne de liste), au panneau et à l'objet de la fiche, et au point choisi ; balise, identifiant et texte,
+  prévus par D2, ne départagent aucune commande de T5, et le texte refusait à tort « Remplacer les réseaux », devenu « Charger les réseaux » : retirés.
+- D3. garderAnom (m227, m234), ses huit appels et sa vérification dans la fiche sont retirés : reprendre.js (cas 24, 26 et 31) et second-toucher.js prouvent que la règle
+  générale les couvre. Restent les gardes du plan, des dialogues qui s'ouvrent et de l'aperçu. L'exception « même anomalie » de m227 ne vaut plus que pour une puce déjà là.
+- « Supprimer » : le point choisi du tracé fait partie de la commande ; le second toucher ne supprime donc plus le tracé.
+- Fond d'un dialogue que la fermeture d'un autre découvre : second toucher ignoré, sans message (comme à l'ouverture d'un dialogue).
+- Heure du clic : heureToucher (m202). Repli prévu : non utilisé. Usage réel mesuré : une famille de la palette, puis un objet : le milieu de l'objet est toujours à plus de
+  75 px du doigt ; une commande voisine déjà en place agit (T4, et 2 030 paires relevées sur les deux écrans).
+
+Scénarios (données fictives, Chromium) :
+- T1 : tests/navigateur/reprendre.js, cas 31 (A ; 27 à 30 sont ceux de m237), avec ses témoins : puces restées en place, 0,7 s, clavier. L'ancien témoin « puce de la
+  même anomalie » du cas 24 disait le contraire de la règle : retiré.
+- T2 à T5 : tests/navigateur/second-toucher.js, neuf (B, C, D, témoins du zoom, des rotations, d'« Annuler », des bascules, des voisines, de la distance et du clavier,
+  puis le relevé systématique) ; options --vue, --partie, --scenes, --sonde. « Voir » de Contrôles est essayé à 1 s et non à 0,7 s : la garde de la fiche, inchangée,
+  compte depuis l'ouverture de la fiche, 30 à 105 ms après l'appui. La partie « gestes » passe aussi avec un navigateur ralenti six fois.
+- Tests existants qui touchaient trop vite une commande venue sous le doigt, attente portée à 650 ms dans ce seul cas : cotes.js, scénario f (« Abandonner » puis
+  « Cotes », 21 px) ; apercu.js, l8 et r4 (« Fermer » de l'aperçu puis « Retour », 28 px).
+- Altérations de la garde : 17 vues sur 23 ; les six autres (aperçu, toucher du plan noté aussi, marge, case d'un libellé, objet de la fiche, fond d'un dialogue déjà
+  ouvert) ne changent rien aux commandes d'aujourd'hui : ces précautions restent, demandées par D2, D3 et D6 ou sans coût.
+
+### Carte « Fait » de m236
+- **m236 : croquis, un second toucher rapide au même endroit n'agit jamais sur un bouton que le premier vient d'amener là (points 27 et 33, Q52 a)**. Fait : 24 déc., test qui reproduit, puis correction.
+  - Fichiers : croquis/croquis.js (garderCommande, cleCommande et cleListe neuves, écouteur « click » de la racine, commentaire de S.gardeAnom ; garderAnom et ses huit appels retirés) ; tests/navigateur : second-toucher.js neuf, reprendre.js (cas 31 ; témoin « même anomalie » du cas 24 retiré), cotes.js et apercu.js (attentes de 650 ms) ; tests/tout.sh ; LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : second-toucher.js 112/154 sur c1f3e96, 154/154 après ; reprendre.js 68/69, puis 69/69 ; navigateur, verts : apercu, cotes, coupe, gestes, equipements, souris, boite, drain, cadrage, rejets, bulle-point, accroches, pendant-geste, glissade, escalier, dessin, sans-p, sorties, arbitrer, reserves, bareme ; 17 altérations de la garde vues sur 23.
+  - Porté sur la v1.7.9 : deux conflits (commentaire de m238 ; question posée à la suppression d'une anomalie) tranchés en gardant les deux apports ; second-toucher.js 154/154, reprendre.js 76/76, puis batterie complète.
+  - Limites, un toucher voulu ignoré une fois, avec un message, quand il suit en moins de 0,6 s, à moins de 48 px, sur une commande venue là : « Fermer » de l'aperçu puis « Retour » (28 px), « Abandonner » des cotes puis « Cotes » (21 px). Un champ de saisie ou une liste déroulante venus sous le doigt prennent le focus (D5).
+  - Limites, inchangées : le dialogue qui s'ouvre et l'intérieur de l'aperçu gardent leurs gardes, sans message ; la garde de la fiche (après « Voir », « Rejoindre », « Déplacer » des cotes) refuse encore, une fois, huit suites rapides vers un bouton des barres resté en place (tablette), dix en v1.7.8 ; hors de l'éditeur (ouverture du croquis, « Retour » de l'application touchés deux fois) : m250.
+  - Chromium seul ; tablette et stylet réels non essayés. Vu une fois, machine très chargée, non reproduit : un toucher du banc resté sans réponse du navigateur ; il échoue alors au bout de 20 s, à relancer seul.

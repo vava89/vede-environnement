@@ -5699,8 +5699,9 @@ function editeur(racine, opts){
     /* copies des anomalies retirées du dossier et historique (m227, m238 ; noterCopies, synchroniser) : copiesAv, celles que porte l'état
        qu'on vient de rendre ; pileAv, la pile (S.undo ou S.redo) dont le haut est l'état d'avant le changement en cours, null après une
        action sur le dossier ; nDos : nombre d'actions faites sur le dossier (barriere) ; dosDe : ce nombre à la dernière action faite sur
-       chaque enregistrement, par identifiant ; gardeAnom : null, ou {t, x, y, cle, reste}, dernière puce qui a changé la liste, ou (m234)
-       dernier bouton qui a changé la fiche ou fermé un dialogue (garderAnom) */
+       chaque enregistrement, par identifiant ; gardeAnom (m236) : null, ou {t, x, y, cle, liste, mods, com}, dernier clic du doigt, du stylet ou de la souris sur une
+       commande de l'éditeur (garderCommande) : heure, point, commande touchée, liste des anomalies, dialogues ouverts et commandes proches
+       avec leur place, le tout avant que ce clic n'agisse */
     copiesAv: null, pileAv: null, nDos: 0, dosDe: {}, gardeAnom: null};
   racine.innerHTML = '<div class="vc" tabindex="-1">'
     + '<canvas class="vc-cv" aria-label="Plan du croquis"></canvas>'
@@ -9720,11 +9721,53 @@ function editeur(racine, opts){
     if (gf && gf.suite && Math.hypot(a.x - gf.tx, a.y - gf.ty) >= 48) S.gardeFiche = null;
   }, true);
   R.addEventListener('pointerup', function(){ S.relache = Date.now(); }, true);
-  /* m234 : de même un bouton d'un dialogue, qui se ferme : ce qu'il cachait (le plan, un bouton de la fiche ou de Contrôles) vient sous le doigt */
+  /* m234 : de même un bouton d'un dialogue, qui se ferme : ce qu'il cachait (le plan, une autre commande) vient sous le doigt */
   R.addEventListener('click', function(ev){
-    var mod = ev.target.closest('.vc-modal'); if (mod) garderAnom(ev, null, true);
-    if (ev.detail && (mod || pan.contains(ev.target) || pal.contains(ev.target) || aide.contains(ev.target) || menuEl.contains(ev.target))) S.clicHors = surPlan(ev);
+    var mod = ev.target.closest('.vc-modal'); if (!ev.detail) return;
+    if (mod || pan.contains(ev.target) || pal.contains(ev.target) || aide.contains(ev.target) || menuEl.contains(ev.target)) S.clicHors = surPlan(ev);
+    garderCommande(ev, mod);
   }, true);
+  /* m236 (Q52 a) : un second toucher au même endroit (moins de 600 ms et de 48 px entre les deux clics) n'agit jamais sur une commande que le premier
+     vient d'amener là ; il est ignoré une fois, avec un message. Une seule garde pour tout l'éditeur, avant ses autres écouteurs (elle remplace
+     celles de m227 et de m234, limitées à quelques boutons). Commande : bouton, puce, entrée de menu, « Calques du fond », libellé d'une case ou
+     d'un champ de fichier ; pas un champ de saisie ni une liste déroulante (y placer le focus ne change rien).
+     Au premier clic, avant qu'il n'agisse, sont notées la commande touchée et ses voisines qu'un doigt pouvait atteindre (ni sous un dialogue, ni
+     sous le panneau), avec leur place. Au second agissent la commande touchée elle-même, où qu'elle soit (zoom, rotation, « Annuler », « + » et « − »,
+     bascule), et celle qui était déjà à ce point, à 4 px près. Gardent leurs propres gardes : le plan et ce qu'un toucher du plan amène
+     (secondToucher, S.clicHors), le dialogue qui vient de s'ouvrir (gardeOuverture), l'intérieur de l'aperçu. Le clavier n'est jamais filtré */
+  var COMMANDES = 'button,summary,label';
+  /* ce qui distingue une commande d'une autre : ses attributs data-* (pour un libellé, ceux de sa case ou de son champ de fichier), qui portent
+     l'action et la ligne de liste, puis le panneau et l'objet de la fiche (sauf pour la croix, la même quel que soit le panneau) ; pour
+     « Supprimer » et les puces d'un point, le point choisi : « Supprimer » le retire, puis viserait le tracé entier */
+  function cleCommande(b){
+    var k = (b.querySelector('input') || b).dataset;
+    return [JSON.stringify(k), pcorps.contains(b) ? pan.dataset.n : '', S.sel && /^(supprimer|sommet)/.test(k.a) ? S.sel.sommet : ''].join('|');
+  }
+  function cleListe(){ return (S.liste || []).map(function(a){ return [a.cle, a.appId, a.objId, a.st, a.nc].join('|'); }).join('\n'); }
+  function garderCommande(ev, mod){
+    var g = S.gardeAnom, x = ev.target, b = x.closest(COMMANDES), X = ev.clientX, Y = ev.clientY, t = Date.now(), h = heureToucher(ev); S.gardeAnom = null;
+    /* clic que les gardes de la fiche et des barres vont avaler (secondToucher, protegerPanneau) */
+    if (pan.contains(x) ? t < panAvale || t < panSynth && !panAppui : t < barreAvale && (aide.contains(x) || x.closest('.vc-nav'))) return;
+    var vite = g && h - g.t < 600 && Math.hypot(X - g.x, Y - g.y) < 48 && !x.closest('.vc-pp') && !(mod && g.mods.indexOf(mod) < 0);
+    /* fond d'un dialogue que le premier clic a découvert (« Nom proche » fermé, « Nouvelle destination » dessous) : il le fermerait, sa saisie perdue */
+    if (vite && x === mod && mod !== g.mods[g.mods.length - 1]){ ev.stopPropagation(); return; }
+    if (vite && b){
+      var r = b.getBoundingClientRect(), px = clamp(X, r.left, r.right), py = clamp(Y, r.top, r.bottom), k = cleCommande(b);
+      if (k !== g.cle && !g.com.some(function(c){ return c.cle === k && px >= c.g - 4 && px <= c.d + 4 && py >= c.h - 4 && py <= c.b + 4; })){
+        ev.stopPropagation(); ev.preventDefault();
+        toast('Ce bouton vient de se placer sous le doigt' + (g.liste === cleListe() ? '' : ' (la liste des anomalies a changé)') + ' : touchez-le de nouveau pour vous en servir.', 3500); return;
+      }
+    }
+    if (!b && !mod) return;
+    /* voisines : à moins de 48 px du clic, et 16 px de marge (l'écart de place admis) ; visibles à leur point le plus proche du clic, à 8 px de
+       leur bord (coins arrondis) */
+    g = S.gardeAnom = {t: h, x: X, y: Y, cle: b ? cleCommande(b) : '', liste: cleListe(), mods: [].slice.call(R.querySelectorAll('.vc-modal')), com: []};
+    R.querySelectorAll(COMMANDES).forEach(function(c){
+      var r = c.getBoundingClientRect(), mx = Math.min(8, r.width / 2), my = Math.min(8, r.height / 2);
+      if (!r.width || Math.hypot(clamp(X, r.left, r.right) - X, clamp(Y, r.top, r.bottom) - Y) >= 64) return;
+      if (c.contains(document.elementFromPoint(clamp(X, r.left + mx, r.right - mx), clamp(Y, r.top + my, r.bottom - my)))) g.com.push({cle: cleCommande(c), g: r.left, h: r.top, d: r.right, b: r.bottom});
+    });
+  }
   /* texte de la page choisi en entier (Ctrl+A) : un glissé au stylet ou à la souris lancerait le glisser-déposer du navigateur, qui prend la main
      sans relâcher, et le geste resterait ouvert (m234) ; les champs de saisie gardent le leur */
   R.addEventListener('dragstart', function(ev){ if (!(ev.target.closest && ev.target.closest('input,textarea'))) ev.preventDefault(); });
@@ -9785,21 +9828,9 @@ function editeur(racine, opts){
     var a = e.k === 'ln' ? ancreDe(e, idx(), S.an) : {x: e.x, y: e.y}; S.vue.cx = a.x; S.vue.cy = a.y; if (S.vue.s < 25) S.vue.s = 40; recentrerVue(zoneVue());
     selectionner(id);
   }
-  /* bouton touché qui fait venir autre chose sous le doigt, dans la fiche ou Contrôles (m227, m234) ; cle : anomalie dont les puces agissent
-     encore ; reste : la liste des anomalies n'a pas changé (message) */
-  function garderAnom(ev, cle, reste){ if (ev.detail) S.gardeAnom = {t: Date.now(), x: ev.clientX, y: ev.clientY, cle: cle || null, reste: !!reste}; }
   pcorps.addEventListener('click', function(ev){
     var b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' && b.type !== 'checkbox' || b.tagName === 'TEXTAREA' || b.tagName === 'SELECT') return;
     var a = b.dataset.a, e = S.sel && el(S.sel.id);
-    /* m227 (D6) : une puce de Contrôles ou de la fiche (dec, decNc) vient de changer la liste des anomalies : la carte touchée a changé de
-       place. Le second toucher d'un double toucher (moins de 600 ms, à moins de 48 px) n'agit que sur une puce de la même anomalie ; tout
-       autre bouton venu sous le doigt (puce d'une autre anomalie, « Ouvrir dans le dossier »…) est ignoré une fois. m234 : de même après
-       « Supprimer » (sans dialogue), « Retirer du plan », « Ajouter une anomalie », la liste rapide, son « Ajouter », son « Fermer » et ses
-       anomalies du dossier, et après un dialogue fermé ; la case d'un calque n'est pas cochée ni décochée. Le clavier n'est jamais filtré */
-    var ga = S.gardeAnom; S.gardeAnom = null;
-    if (ga && ev.detail && Date.now() - ga.t < 600 && Math.hypot(ev.clientX - ga.x, ev.clientY - ga.y) < 48 && !((a === 'dec' || a === 'decNc') && b.dataset.cle === ga.cle)){
-      toast('Ce bouton vient de se placer sous le doigt' + (ga.reste ? '' : ' (la liste des anomalies a changé)') + ' : touchez-le de nouveau pour vous en servir.', 3500); ev.preventDefault(); return;
-    }
     if (a === 'cotes' || a === 'cotesPoser' || a === 'cotesDeplacer' || a === 'cotesFermer'){ actionCotes(a, b); return; }
     /* fiche d'un objet ponctuel (m102) : « Déplacer par cotes » ou « Mesurer depuis une façade » */
     if (a === 'cotesObjet' && e){ entrerCotes(e.id, b.dataset.v === 'mesurer'); return; }
@@ -9942,19 +9973,19 @@ function editeur(racine, opts){
       instantane();
       if (a === 'dec'){ if (m) m.st = b.dataset.v; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = b.dataset.v; }
       else { var nv = b.dataset.v === '1'; var cibleN = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {}); cibleN.nc = nv; cibleN.natChoix = true; cibleN.natFixe = true; noterRetouche(cibleN, 'nc', cle); if (retient) cibleN.st = 'retenue'; if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle].nc; }
-      changement(); if (a === 'dec' || retient) garderAnom(ev, cle); return;
+      changement(); return;
     }
     if (a === 'anomSuppr'){
       var cleS = b.dataset.cle, curS = S.liste.filter(function(x){ return x.cle === cleS; })[0];
       /* la suppression est notée dans le dessin (decisions) : « Annuler » l'efface, « Rétablir » la refait */
       var supprManu = function(){ instantane(); S.doc.anomManu = (S.doc.anomManu || []).filter(function(x){ return x.id !== cleS; }); (S.doc.decisions[cleS] = S.doc.decisions[cleS] || {}).supprimee = true; if (INTEG && curS && curS.appId){ var rS = recDe(curS.appId); if (rS) copieRetrait(S.doc, cleS, rS); majDossier({retirer: [curS.appId]}); } changement(); if (curS) libererRaccord(curS.objId); };
       if (INTEG && curS && curS.appId) demander('Supprimer l\'anomalie ' + numLib(curS) + ' ?', '', supprManu, {confirmer: true, danger: true, dossier: true, ok: 'Supprimer', texte: 'Elle est retirée du croquis et de la liste du dossier' + (curS.photos ? ', avec ' + (curS.photos > 1 ? 'ses ' + curS.photos + ' photos' : 'sa photo') : '') + '.'});
-      else { supprManu(); garderAnom(ev); }
+      else supprManu();
       return;
     }
     /* anomalies du dossier (mode intégré) */
     if (a === 'recPlacer'){ var idP = b.dataset.id; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = idP; majAide(); return; }
-    if (a === 'recIci' && e){ S.ajoutAnom = null; placerRec(b.dataset.id, e.id); garderAnom(ev); return; }
+    if (a === 'recIci' && e){ S.ajoutAnom = null; placerRec(b.dataset.id, e.id); return; }
     if (a === 'recDeplacer'){
       var rD = recDe(b.dataset.id); if (!rD) return;
       var oD = rD.croquis && typeof rD.croquis.objId === 'string' ? rD.croquis.objId : null;
@@ -9962,7 +9993,7 @@ function editeur(racine, opts){
       var crD = Object.assign({}, rD.croquis || {}, {objId: null}), cA = crD.cleAvant;
       delete crD.confirmee; delete crD.place; delete crD.cleAvant;
       if (typeof cA === 'string' && !crD.cle && !S.liste.some(function(x){ return x.cle === cA; }) && !(ext() || []).some(function(x){ return x !== rD && x.croquis && x.croquis.cle === cA; })){ crD.cle = cA; delete crD.regle; }
-      majDossier({maj: [{id: rD.id, champs: {croquis: crD}}]}); barriere(rD.id); apresDossier(); libererRaccord(oD); garderAnom(ev); return;
+      majDossier({maj: [{id: rD.id, champs: {croquis: crD}}]}); barriere(rD.id); apresDossier(); libererRaccord(oD); return;
     }
     if (a === 'recOuvrir' && opts.ouvrirAnomalie){ enregistrer(); opts.ouvrirAnomalie(b.dataset.id); return; }
     if (a === 'recSuppr'){
@@ -9971,8 +10002,8 @@ function editeur(racine, opts){
         {confirmer: true, danger: true, dossier: true, ok: 'Supprimer', texte: 'Elle est effacée de la liste du dossier' + (cs.photos ? ' avec ' + (cs.photos > 1 ? 'ses ' + cs.photos + ' photos' : 'sa photo') : '') + '. Cette suppression ne s\'annule pas.'});
       return;
     }
-    if (a === 'anomAjout' && e){ S.ajoutAnom = e.id; majPanneau(); garderAnom(ev, null, true); return; }
-    if (a === 'anomAjoutStop'){ S.ajoutAnom = null; majPanneau(); garderAnom(ev, null, true); return; }
+    if (a === 'anomAjout' && e){ S.ajoutAnom = e.id; majPanneau(); return; }
+    if (a === 'anomAjoutStop'){ S.ajoutAnom = null; majPanneau(); return; }
     if ((a === 'anomLib' || a === 'anomLibre') && e){
       var obs, preco, nom = e.k === 'ln' ? 'Tronçon' : libObj(e);
       if (a === 'anomLib'){ var bl = (BIBLIO_MANU[famDe(e)] || [])[+b.dataset.i]; if (!bl) return; obs = nom + ' : ' + bl[0]; preco = bl[1]; }
@@ -9981,7 +10012,7 @@ function editeur(racine, opts){
       var ty = e.k === 'pt' ? T[e.t] : null, net = ty && ty.nat ? ty.nat : (/^(EU|EP)$/.test(e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) ? (e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) : 'EU');
       /* m206 (D7) : nature et statut de la liste rapide d'après doc.bareme (ligne EP ou « autres réseaux ») ; saisie libre : NC */
       (S.doc.anomManu = S.doc.anomManu || []).push(Object.assign({id: uid(), objId: e.id, reseau: net, obs: obs, preco: preco}, natureManu(S.doc, famDe(e), a === 'anomLib' ? +b.dataset.i : null, net)));
-      S.ajoutAnom = null; changement(); garderAnom(ev); return;
+      S.ajoutAnom = null; changement(); return;
     }
     if (a === 'voir'){ centrerSur(b.dataset.id); return; }
     if (a === 'mode'){ S.mode = b.dataset.v === 'avp' ? 'avp' : 'edl'; analyse(); majBarre(); majPanneau(); redessiner(); return; }

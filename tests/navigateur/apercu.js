@@ -412,11 +412,12 @@ async function ouvrirApercu(p, o){
   await attendre(p);
   if (o.busy) return p.evaluate(() => { window.__ppMo.disconnect(); return window.__ppBusy; });
 }
-async function fermerApercu(p){
+/* ms : 650 quand « Retour », découvert à 28 px de « Fermer », est touché ensuite (m236 : dans les 0,6 s, ce toucher est ignoré) */
+async function fermerApercu(p, ms){
   if (!(await etat(p)).ouvert) return;
   await p.click('.vc .vc-pp [data-pp="fermer"]');
   await p.waitForFunction(() => !document.querySelector('.vc .vc-pp') && !window.__vcEd.etat.pp, null, {timeout: 3000});
-  await C.pause(p, 450);
+  await C.pause(p, ms || 450);
 }
 /* ouverture au début d'un scénario : son échec est rendu par chacun des contrôles qui suivent (comptes justes avant m168) */
 async function ouvrirOuNoter(p){ try { await ouvrirApercu(p); return ''; } catch (e){ return 'aperçu non ouvert : ' + String(e && e.message || e).split('\n')[0]; } }
@@ -3213,7 +3214,7 @@ async function astuce(){
     await controle('l8 : toast « Glissez une étiquette… » à la première ouverture de l\'aperçu depuis le chargement, pas à la deuxième, ni après le croquis fermé et rouvert', async () => {
       await ouvrirApercu(p); const t1 = await toastsNotes(p);
       await fermerApercu(p); await ouvrirApercu(p); const t2 = await toastsNotes(p);
-      await fermerApercu(p);
+      await fermerApercu(p, 650);
       await rouvrirK(p); await noterToasts(p);
       await ouvrirApercu(p); const t3 = await toastsNotes(p);
       await fermerApercu(p);
@@ -3660,12 +3661,12 @@ async function fiche(){
       await p.click('[data-act="vc-ouvrir"]'); await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc() && !!document.querySelector('#modal-root .vc')); await C.pause(p, 300);
       await ouvrirApercu(p);
       const ref = await montreR(p), nRef = await p.evaluate(() => window.__ppT.garder('sortiesR'));
-      await fermerApercu(p); await C.fermerCroquis(p);
+      await fermerApercu(p, 650); await C.fermerCroquis(p);
       const l0 = await lieuR(p);
       await apercuFiche(p);
       const l1 = await lieuR(p), m = await montreR(p), ecS = await p.evaluate(() => window.__ppT.ecartGarde('sortiesR'));
       const n = await p.evaluate(() => window.__ppT.sortieEspionnee('pdfEdl')), ecL = await p.evaluate(() => window.__ppT.ecartApercuLivrable());
-      await fermerApercu(p);
+      await fermerApercu(p, 650);
       const l2 = await lieuR(p);
       await C.fermerCroquis(p);
       const l3 = await lieuR(p), ko = [];

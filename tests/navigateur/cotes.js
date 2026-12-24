@@ -546,7 +546,8 @@ async function valeursEtSorties(){
     const qc = await centre('.vc .vc-aide:not([hidden]) button[data-a="cotes"]');
     if (qc){ await p.touchscreen.tap(qc.x, qc.y); await p.touchscreen.tap(qc.x, qc.y); await C.pause(p, 300); }
     const sousC = qc ? await p.evaluate(q => { const b = document.elementFromPoint(q.x, q.y), c = b && b.closest('button'); return c ? c.dataset.a : ''; }, qc) : '', eDT = await etat(p);
-    await C.pause(p, 400); await boutonAide(p, 'cotesStop');
+    /* 650 ms : « Cotes », revenu sous le doigt, est touché ensuite (m236 : dans les 0,6 s, ce toucher est ignoré) */
+    await C.pause(p, 400); await boutonAide(p, 'cotesStop'); await C.pause(p, 650);
     R.ok(!!qc && sousC === 'cotesStop' && !!eDT && eDT.etape === 'cote' && await etat(p) === null,
       'f : double toucher sur « Cotes » : le second, tombé sur « Abandonner » venu à sa place, ne finit pas le mode ; « Abandonner » touché ensuite le finit ('
       + JSON.stringify(sousC) + ', ' + JSON.stringify(eDT) + ')');

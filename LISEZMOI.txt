@@ -439,13 +439,16 @@ CROQUIS DE TERRAIN (facultatif)
   au dossier (réponse du 22 déc. 2026). Pour une fosse peut-être
   traversée, la nature est notée sans rien trancher : touchez
   « Retenue » ou « Écartée ».
-  Quand un bouton qui change les anomalies (« Retenue », « Supprimer »,
-  « Retirer du plan », « Ajouter une anomalie », la liste rapide), ou la
-  réponse à un dialogue, amène autre chose sous le doigt, un second
-  toucher trop rapide est ignoré : un message invite à toucher de
-  nouveau. De même quand le bouton ouvre un dialogue (« Supprimer du
-  dossier ») : le second toucher n'y répond pas, le dialogue attend
-  votre réponse. Un constat déjà signé ne change pas : signé pendant un
+  Dans tout le croquis, quand un bouton (« Retenue », « Supprimer »,
+  « Détacher », la croix d'une fiche, la réponse à un dialogue…) amène
+  un autre bouton sous le doigt, un second toucher au même endroit, dans
+  les 0,6 seconde, est ignoré : un message invite à toucher de nouveau
+  (réponse du 23 déc. 2026). De même quand le bouton ouvre un dialogue
+  (« Supprimer du dossier ») : le second toucher n'y répond pas, le
+  dialogue attend votre réponse. Un bouton resté en place agit à chaque
+  toucher (« + » et « − » du zoom, rotations, « Annuler ») ; le clavier,
+  et un toucher ailleurs, agissent toujours.
+  Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
   arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
   une mise à jour de l'application juge autrement un croquis que l'on
