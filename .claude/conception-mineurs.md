@@ -2248,3 +2248,143 @@ Limites :
   gestes au hasard : 220 sur l'arbre, 101 sur l'arbre réuni, 0 perte ; suites voisines vertes : dix sur l'arbre, dix sur l'arbre réuni. Batterie : fil principal.
 - Limites : même objet changé des deux côtés avant la relecture : seconde saisie à refaire (message) ; tout premier enregistrement de l'autre, moins de 10 ms avant
   une écriture d'ici : pas vu ; v1.7.8 encore ouverte à côté, stockage simple refusé : comme avant ; curseur perdu quand une relecture change l'écran.
+
+## m246 : le tableau des dossiers est lu juste (.ods, CSV, cellules fusionnées), une mise à jour n'efface ni ne mélange rien sans le dire (recherche large sur la v1.7.8 ; Q64 a, 23 déc. 2026)
+
+Étape 0 (c1f3e96, données fictives ; les onze défauts de la demande confirmés) :
+- A (majeur). Tableau .ods ou .fods : date décalée du fuseau de la tablette (« 18/11/2026 à 01h00 » à Paris, la veille aux Antilles), au dossier et au constat ;
+  une date avec heure aussi. .xlsx et .xls : justes.
+- B, C (majeurs, import impossible). CSV qui commence par « TABLEAU » pris pour un DIF, par « PK » pour un zip, par « < » pour du HTML ; CSV à points-virgules
+  coupé aux virgules quand elles sont plus nombreuses. « ID;Adresse » était déjà lu juste.
+- D, F, G (perte). À la mise à jour, une colonne absente effaçait l'information de tous les dossiers, sans le dire ; la commune saisie à la main était effacée à la
+  deuxième ; une colonne nouvelle restait sur « Aucune ».
+- E, I (mélange). Numéro écrit deux fois, ou numéros refaits : le dossier visité prenait l'adresse et le propriétaire du voisin, sans un mot dans l'aperçu.
+- H, J, K. Commune fusionnée sur plusieurs lignes : au premier dossier seulement ; titre ajouté au-dessus des en-têtes : « Aucun dossier détecté » ; « #N/A » imprimé
+  comme un nom.
+- Trouvé en plus : en .ods, une fusion sur deux colonnes et plusieurs lignes décale les colonnes suivantes (le propriétaire lu dans « Lieu »).
+
+Relecture (deux relecteurs, 24 déc.) : sept défauts de la première version, venus de règles ajoutées en plus de la demande. Bloquants : valeurs d'une autre maison gardées
+d'après le seul numéro ; « 1 12 rue Fictive », « AB AB 259 » quand une colonne « N° » ou « Section » arrive. Majeur : « Téléphone » parti, « Portable » ignoré. Mineurs :
+« 260 » au lieu de « AB 260 » ; constat rempli par la colonne d'un ancien tableau ; notice ; colonne datée ajoutée sans fin. Principe de la reprise : moins de règles, la
+v1.7.8 quand rien n'impose autre chose (D8), jamais une valeur d'un dossier dans un autre.
+
+Complément (vérification de la reprise, 24 déc.) : trois défauts encore. Bloquant : « N° de rue » nouveau mis devant une adresse qui a déjà ce n° ailleurs qu'en tête (« 12 RUE
+FICTIVE 12 »), « Section » de même (« AB 000 AB 259 »). Majeur : étude née avec un rang (« 1 12 rue Fictive »), plus jamais réparée par « N° » sur « Aucune », et la colonne
+refusée revenait au tableau suivant. Mineur : colonne mise sur « Aucune », valeur gardée sans que l'aperçu la nomme. En route, de la même famille : une colonne refusée revenait
+aussi après un tableau partiel, une absence, un changement de nom de l'autre colonne du champ, ou quand elle avait été écartée en mettant « Adresse » à sa place, études de la
+v1.7.8 comprises ; « 12 RUE FICTIVE 12bis » ; « 259 pp » sans sa section. La correction essayée par le vérificateur n'est pas reprise telle quelle : elle perdait le téléphone des
+dossiers réparés, ôtait le n° quand « N° » est en erreur ou que la rue commence par un chiffre, et laissait revenir la colonne.
+
+Décisions ([p] : choix fait seul ; [r] : décision de la reprise, à la place d'un [p] ou en plus ; [c] : du complément) :
+- D1 (A). La date et l'heure que montre le tableur, quel que soit le fuseau. content.xml est corrigé avant SheetJS (dates en texte, cases couvertes vides, erreurs sans
+  valeur, commentaires ôtés), puis lu par la voie d'aujourd'hui. Un .ods à mot de passe passe tel quel.
+- D2 (B, C). Un texte n'est lu comme HTML, XML, DIF ou SYLK que s'il en est un. Le séparateur est celui qui fait reconnaître le plus de colonnes, à égalité celui d'aujourd'hui.
+  [p] Un autre ne gagne que s'il découpe aussi plus de lignes en un même nombre de cases : dans un CSV de tableur, le vrai séparateur les découpe toutes ainsi, donc un CSV
+  lu juste aujourd'hui ne change pas, même quand son titre ou ses en-têtes énumèrent des colonnes (« Adresse, commune, tél »).
+- D3 (H). Fusion de haut en bas sous les en-têtes : chaque ligne couverte reçoit la valeur, sauf dans la colonne du numéro.
+- D4 (F). Colonne absente ou sur « Aucune » : l'information reste au dossier, l'aperçu la nomme. Une case vide dans une colonne présente efface, comme avant. [p] Les autres
+  colonnes du tableau qui disparaissent restent aussi au dossier.
+  - [r] « Gardé » ne vaut que pour un dossier resté au même lieu, commencé ou non. Quand l'adresse de la ligne, recomposée avec ce qui est gardé, n'est pas celle du dossier
+    (les deux remplies), rien n'est gardé : ni champ, ni case en erreur, ni autre colonne ; c'est ce que donnait la v1.7.8. L'aperçu compte ces dossiers et nomme les champs,
+    la liste de D9 aussi. Deux contrôles de T4 (« 14 bis rue Fictive ») ont donc changé.
+  - [r] Référence ou domicile faits de deux colonnes, dont une manque : recomposés avec la valeur gardée de celle-ci (« AB 260 »), au même lieu, sauf quand l'autre la porte
+    désormais, où que ce soit (« AB259 », « AC 261 », « 000 AC 261 » : jamais « AB AB259 »). Adresse : un morceau absent et l'autre changé, c'est un autre lieu.
+  - [c] Un rang n'est pas remis devant l'adresse : « N° », « Num » ou « Numéro » tout court, mis sur « Aucune », quand la ligne a déjà un chiffre (« RUE FICTIVE 12 ») ; s'il n'est plus
+    au tableau, quand elle commence par un chiffre. L'adresse devient celle de la ligne ; c'est la même maison, téléphone et reste sont gardés. « N° de rue », « N° voie » : un vrai
+    n°, gardé quand la ligne ne le porte pas.
+  - [c] Une colonne encore au tableau mais mise sur « Aucune », dont la valeur reste au dossier, est nommée dans l'aperçu (« donc gardé : téléphone, « N° » »).
+  - [r] Une colonne gardée se voit au dossier, mais ne remplit ni le constat ni la fiche à la place d'une case vidée.
+  - [r] « Statut au 05/12/2026 », puis « Statut au 12/12/2026 » : la même colonne, une fois chiffres et dates ôtés ; l'ancienne n'est pas gardée en plus.
+- D5 (D). Dossier créé à la main puis retrouvé : l'adresse et la commune saisies restent tant que la case est vide, même si l'autre des deux change. [p] Saisie : aucune case
+  remplie d'un tableau n'a donné ce champ. Les dossiers retrouvés avant m246 en profitent donc aussi.
+- D6 (E). Numéro en double : même adresse d'abord, puis ce qui reste. [p] Chaque fois, les plus ressemblants, à égalité l'ordre ; au-delà de 10 000 paires, l'ordre seul.
+  L'adresse d'un dossier commencé n'est jamais remplacée par celle qu'un autre du même numéro porte déjà. « 0012 », « 12 » et « 12.0 » sont le même numéro.
+- D7 (G). « Aucune » n'est gardé que si la colonne proposée existait déjà ; une colonne nouvelle est proposée d'office. [p] Noms de colonnes comparés sans casse ni accents.
+  - [r] La colonne qu'on prenait n'est plus là : on prend celle que propose l'import, même déjà là, jamais une colonne prise par un autre champ. Propriétaire et date de visite :
+    seulement si le nom dit la même chose (« Nom », « Date du rendez-vous » ; jamais « Occupant », « Contact », « Demandeur », « Date d'envoi »), sinon « Aucune ». Une case
+    vide de la remplaçante n'efface pas, une case remplie remplace. L'aperçu nomme la colonne prise à la place de l'autre. Un champ réglé exprès sur « Aucune » y reste, même
+    quand sa colonne s'absente puis revient.
+  - [r] Une colonne nouvelle ne modifie jamais un champ déjà rempli par une colonne retrouvée. Une seule exception, jugée sur le contenu (deuxColonnes) : un n° de voie à côté
+    d'une adresse est pris si, réunis, ils redonnent des dossiers, laissé si l'adresse, qui en a déjà un en tête, les redonne seule ; une section, laissée dès que la parcelle la
+    porte. [c] Quand aucun dossier ne le dit, « N° voie » nouveau n'est pris que si la plupart des adresses n'ont pas ce n°, en tête ou ailleurs (« RUE FICTIVE 12 », « Bât. A, 12
+    rue Fictive », « 12bis »). Étendue par le programme à la section et aux deux sens (la consigne ne visait que le n° qui manque désormais aux adresses) : une fonction de douze
+    lignes, à la place de deux règles. Sans elle, 26 contrôles de T12 échouent et le banc des colonnes donne de 73 à 237 régressions sur la v1.7.8 par tirage ; avec, de 0 à
+    2, toutes de la première limite ci-dessous.
+  - [c] « Refusée » : colonne que l'application proposait pour un champ et que l'opérateur en a ôtée, par « Aucune » ou en mettant à sa place l'autre colonne proposée (« Adresse » au
+    lieu de « N° »). Relevée à la mise à jour contre ce que l'application proposait à l'écran (imp.propose, refusees), écrite dans l'étude (source.refus) ; étude neuve ou de la v1.7.8 :
+    relue de son dernier tableau. Ne le sont pas : une colonne que l'application laisse d'elle-même ; celle que l'opérateur remplace par une autre qu'elle ne proposait pas là
+    (« Portable » pour « Téléphone ») ; un champ que l'étude ne lisait pas encore.
+  - [c] Refusée, elle ne revient pas d'elle-même : ni sur un tableau partiel, ni après une absence, ni quand l'autre colonne du champ change de nom. Elle revient si l'opérateur la
+    reprend, ou si un dossier dont l'adresse ne vient pas d'elle (jamais une adresse faite de deux cases) montre qu'il la faut.
+- D8. Statut, constat, anomalies, fiche contact, constats signés, message de fin : rien ne change.
+- D9 (I ; Q64 a). Les dossiers déjà commencés dont l'adresse changerait entrent dans « Vérifiez que ce sont bien les mêmes adresses », ancienne et nouvelle adresse. Si l'ancienne
+  est dans le tableau sous un autre numéro : « Les numéros du tableau semblent avoir été refaits : n'importez pas avant d'avoir vérifié. » Le lien reste le numéro.
+  [p] Une autre commune compte, pas un code postal ajouté ou ôté.
+- D10 (J). La ligne des en-têtes est celle qui porte le plus d'anciens en-têtes, dont le numéro ou l'adresse ; sinon la détection du premier import. [p] L'ancienne ligne reste
+  si elle fait reconnaître le numéro et plus de colonnes que la ligne détectée. Le réglage à la main reste.
+- D11 (K). Case en erreur : lue vide à la création, information gardée à la mise à jour (au même lieu, D4), cases comptées et lignes nommées dans l'aperçu. « N/A » tapé en
+  texte reste. [p] Erreur dans la colonne du numéro : ligne sans numéro, ignorée comme avant.
+
+Scénarios (tests/navigateur/tableau.js, suite neuve ; fichiers fabriqués par le test, choisis à l'écran) : T1, dates et heures à Paris, en Martinique et à La Réunion ; T2, CSV et
+témoins de chaque format ; T3, fusions ; T4, colonnes absentes, nouvelles, refusées, renommées ; T5, dossier à la main, trois mises à jour ; T6, numéros en double ; T8, numéros
+refaits ; T9, ligne des en-têtes ; T10, cases en erreur ; T11, « gardé » à la même adresse seulement (numéros refaits, réutilisés, autre opération, autre commune) ; T12, colonnes
+nouvelles, parties, remplacées, datées ou refusées, le même tableau deux fois ; [c] n° ou section ailleurs qu'en tête, rang ôté des deux façons, refus tenus d'un tableau à
+l'autre, colonne laissée par l'application seulement, tableaux secteur par secteur. T7, hors batterie (bancs/, bancs5/, fin7/ et comp2/ du dossier m246), sur le code final :
+- trois ou quatre tableaux de suite au hasard contre un modèle écrit à part (décisions de la reprise comprises), numéros décalés et colonnes changées, 10 400 mises à jour de
+  dossiers : aucun écart hors de la première limite, 17 300 en v1.7.8 ;
+- colonnes de l'adresse, de la référence, du domicile et du téléphone changées au hasard, dossiers neufs, numéros décalés, quatre tableaux de suite, chaque valeur portant le
+  numéro de sa maison, 34 700 dossiers : trois adresses moins justes qu'en v1.7.8, toutes de la première limite ; le même tableau envoyé deux fois ne change rien ;
+- [c] « N° » ou « N° de rue » nouveau à côté d'adresses complètes, 1 170 tableaux : aucune adresse fausse (792 avant le complément) ; « Section » à côté de parcelles, 910
+  références : justes, dont 8 recomposées avec la section gardée (D4) ;
+- [c] colonnes refusées des trois façons, puis tableaux partiels, absences, noms changés, cases en erreur : 3 600 suites au hasard et 3 600 mises à jour de toutes les colonnes,
+  études de la v1.7.8 comprises : aucune colonne refusée ne revient, aucune valeur d'un autre dossier ;
+- [c] une opération importée secteur par secteur, l'opérateur corrigeant ou non la proposition, 13 500 tableaux : 295 propositions fausses, 3 000 en v1.7.8 ;
+- [c] suites au hasard contre l'oracle du vérificateur, 15 400 mises à jour : 140 adresses et 9 références moins justes qu'en v1.7.8 (863 et 9 avant le complément), toutes des
+  limites ci-dessous ;
+- sans double, ni colonne absente, ni fusion, ni erreur : identique à la v1.7.8 à l'octet près, dix-huit écritures de fichier ;
+- 89 500 CSV au hasard (titres et en-têtes qui énumèrent, lignes courtes, textes sans en-têtes) : aucune lecture juste devenue fausse ; vrais fichiers de LibreOffice (données
+  fictives) lus juste.
+
+Limites :
+- Tableau qui n'a plus aucun n° de voie (même rue), ou plus d'adresse, et dont les lignes sont décalées : rien ne dit que la maison est une autre ; elle garde l'ancien n° et le
+  reste.
+- « N° » seul à côté de rues sans numéro, dossiers sans numéro : pas pris, ce peut être un rang. Sans colonne d'adresse, il est pris pour l'adresse, comme avant ; l'aperçu le
+  montre.
+- « Section » nouvelle à côté de parcelles sans section, qu'aucun dossier ne confirme : pas prise, ou seulement au second envoi du tableau.
+- « N° », « Voie » et « Complément » : le complément n'est pas lu aux dossiers neufs (deux cases pour l'adresse, comme avant), ni quand il arrive à côté d'une adresse lue seule,
+  sauf si « Adresse » change aussi de nom : à prendre à la main.
+- [c] Assumées : une adresse sans numéro garde son rang (« 3 Hameau Fictif ») ; une étude née avec le numéro en double (« 12 12 rue Fictive ») le perd si « N° » et « Voie »
+  remplacent les deux colonnes ; « 8 rue du 8 mai 1945 » sans sa colonne de numéro : numéro perdu, déjà le cas avant ce complément.
+- [c] « 1 Bât. A, 12 rue Fictive », « 1 RUE FICTIVE 12 » : le rang reste si « N° » a disparu ou changé de nom (rien ne le distingue de « 12 rue du 8 mai 1945 ») : redonner la
+  colonne sous son nom et la mettre sur « Aucune ». De même, case en erreur dans une colonne neuve qui remplace à elle seule « N° » et « Adresse » : l'ancienne adresse reste,
+  rang compris.
+- [c] Colonne refusée, puis nécessaire (« N° », d'abord un rang, devient le vrai n° devant « rue Fictive ») : reprise seulement si un dossier le dit, sinon l'adresse est sans n°,
+  comme en v1.7.8. De même, adresse complète choisie, puis des dossiers tous nouveaux en « N° voie » et « Rue » que le tableau portait déjà sans qu'elles servent : le n° n'est
+  pas pris (la v1.7.8 ne prenait que lui). L'aperçu montre l'adresse.
+- [c] Rang « N° » jamais refusé, ôté d'un tableau puis de retour, quand la plupart des adresses ont gardé le leur : repris ; une adresse réparée entre-temps passe pour une autre
+  maison (l'aperçu le dit).
+- [c] Rang ôté et complément d'adresse ajouté dans le même tableau : l'adresse change vraiment, rien n'est gardé des colonnes absentes, l'aperçu le dit (la v1.7.8 perdait tout).
+- [c] « Références cadastrales », « Section » et « Parcelle » ensemble, après un tableau où « Parcelle » portait la section : « 259 », sans sa section (la v1.7.8 la donnait).
+- [c] « 12 bis » devenu « 12bis » compte comme une adresse changée ; « No 263 » sans « Section » : la section n'est pas remise, comme la v1.7.8.
+- [c] Étude née en v1.7.8 : seul son dernier tableau dit ce qui a été refusé ; une colonne que la v1.7.8 a laissée sur « Aucune » sans le dire (défaut G) passe pour refusée.
+  Ligne des en-têtes réglée à la main à la mise à jour : toutes les colonnes sont reproposées, comme avant.
+- Domicile en deux colonnes dont le complément manque : l'ancien complément suit aussi un domicile changé (décision de la reprise).
+- L'export ne montre que les colonnes du dernier tableau ; celles d'avant se voient au dossier.
+- CSV à points-virgules dont les virgules, plus nombreuses, font reconnaître autant de colonnes : coupé aux virgules, comme avant.
+- Numéro en double dont plusieurs adresses changent à la fois : ressemblance, puis ordre.
+- Aperçu de 2 000 dossiers de 25 colonnes : 0,1 à 0,25 s au lieu de 0,02 à 0,05 ; ouverture comprise, une colonne refusée, machine chargée : 1,1 s au lieu de 0,6.
+- Antérieurs vus au passage, identiques en v1.7.8, non corrigés : « Section cadastrale » à côté de « Parcelle » (la référence ne prend que « AB ») ; « Adresse du propriétaire »
+  lue comme le nom du propriétaire.
+
+Réunion avec m235 à m249 (7af771a) : index.html et LISEZMOI.txt sans conflit, tableau.js 443/443 sur l'état réuni ; tests/LISEZMOI.md et tests/tout.sh : ajouts voisins, gardés tous.
+
+### Carte « Fait » de m246
+- **m246 tableau des dossiers : lu juste (.ods, CSV, cellules fusionnées), mise à jour sans rien effacer ni mélanger sans le dire**. Fait : 24 déc. 2026, test qui reproduit
+  d'abord, deux relecteurs, une reprise (sept défauts), un complément (n° de rue répété, rang qui ne s'ôtait plus, valeur gardée non nommée, colonne refusée qui revenait).
+  - Fichiers : index.html (en place avant 3863 : mapFromPrev, sheetRows, loadSheet, onImpChange, fileText, startImport, computeImport, planUpdate, viewImport, applyUpdate,
+    excelVal ; bloc neuf après etudeCsv), tests/navigateur/tableau.js (neuf), tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
+  - Tests : tableau.js 443/443, sur la v1.7.8 168/443, sur la première version 320/443, avant le complément 392/443 ; 169 altérations, toutes vues ; bancs ci-dessus. Verts sur
+    l'état final : fumee, dossier, reprendre, vm constat, boite, bareme, rejets, escalier ; avant la dernière retouche du choix des colonnes : sorties, constat-deleste,
+    constat-boite, facade, fiche-facade, arbitrer, reserves.
+  - Limites : la liste ci-dessus ; d'abord, un tableau sans aucun n° de voie et aux lignes décalées dans la même rue laisse à une maison l'ancien n° ; une adresse sans numéro
+    garde son rang (« 3 Hameau Fictif »).

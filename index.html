@@ -887,15 +887,15 @@ function guessMap(H){
   m.nbLog = take([/(nombre|nb|nbre)\.?\s*(de\s*)?logements?/, /^logements?$/]);
   return m;
 }
-function mapFromPrev(H, prev){
-  var g = guessMap(H), out = {};
-  MAP_KEYS.forEach(function(k){
-    var idx = prev.map && (k in prev.map) ? prev.map[k] : undefined;
-    if (idx === -1){ out[k] = -1; return; }
-    var name = (idx != null && idx >= 0 && prev.headers) ? prev.headers[idx] : null;
-    var j = name ? H.indexOf(name) : -1;
-    out[k] = j >= 0 ? j : (g[k] != null ? g[k] : -1);
-  });
+function mapFromPrev(H, prev, rows){   /* rows : les lignes sous les en-têtes */
+  var g = guessMap(H), N = H.map(cleH), m = prev.map || {}, vieux = prev.headers || [], refus = refusDe(prev), V = vieux.map(cleH).concat(refus), out = {};
+  function neuve(j){ return V.indexOf(N[j]) < 0; }
+  MAP_KEYS.forEach(function(k){ var h = m[k] >= 0 ? vieux[m[k]] : '', j = h ? H.indexOf(h) : -1; out[k] = h && j < 0 ? N.indexOf(cleH(h)) : j; });   /* la colonne d'avant, retrouvée par son nom */
+  CHAMPS_MAJ.forEach(function(c){ var perdu = c[1].some(function(k){ return m[k] >= 0 && out[k] < 0; }), rempli = c[1].some(function(k){ return out[k] >= 0; }); c[1].forEach(function(k, i){   /* sinon celle qu'on propose (refusée : l'autre du champ) : nouvelle, ou à la place d'une autre qui n'est plus là */
+    var j = g[refus.indexOf(N[g[k]]) < 0 ? k : m[k] >= 0 && c[1][1 - i]]; if (!(j >= 0) || out[k] >= 0 || MAP_KEYS.some(function(q){ return out[q] === j; })) return;
+    if (!rempli && neuve(j) || (rempli ? m[k] >= 0 : perdu ? memeSens(k, N[j]) : !(k in m))){ out[k] = j; if (j === g[k]) c[1].forEach(function(q){ if (out[q] !== g[q]) out[q] = -1; }); }   /* tout le champ comme on le propose */
+  }); });
+  deuxColonnes(rows, g, N, out, neuve, function(k){ return m[k] >= 0 ? cleH(vieux[m[k]]) : ''; }, refus);
   return out;
 }
 /* Les dates Excel sont relues depuis leur valeur, puis écrites à la française (jj/mm/aaaa, heure en 9h00).
@@ -917,17 +917,17 @@ function cellText(c, d1904){
   if (c.w != null && String(c.w) !== '') return String(c.w);
   return c.v == null ? '' : String(c.v);
 }
-function sheetRows(ws, d1904){
-  if (!ws || !ws['!ref']) return {rows: [], rowOffset: 0, colOffset: 0};
-  var R = XLSX.utils.decode_range(ws['!ref']), rows = [];
+function sheetRows(ws, d1904, texte){
+  if (!ws || !ws['!ref']) return {rows: [], err: [], rowOffset: 0, colOffset: 0};
+  var R = XLSX.utils.decode_range(ws['!ref']), rows = [], err = [];   /* err : ligne → colonne → texte de l'erreur */
   for (var r = R.s.r; r <= R.e.r; r++){
-    var row = [];
-    for (var c = R.s.c; c <= R.e.c; c++) row.push(cellText(ws[XLSX.utils.encode_cell({r: r, c: c})], d1904).replace(/\u00a0/g, ' '));
+    var row = [], faux = null;
+    for (var c = R.s.c; c <= R.e.c; c++){ var x = ws[XLSX.utils.encode_cell({r: r, c: c})], e = caseErreur(x, texte); if (e) (faux = faux || {})[c - R.s.c] = e; row.push(e ? '' : cellText(x, d1904).replace(/\u00a0/g, ' ')); }
     while (row.length && String(row[row.length - 1]).trim() === '') row.pop();
-    rows.push(row);
+    rows.push(row); err.push(faux);
   }
   while (rows.length && !rows[rows.length - 1].length) rows.pop();
-  return {rows: rows, rowOffset: R.s.r, colOffset: R.s.c};
+  return {rows: rows, err: err, rowOffset: R.s.r, colOffset: R.s.c};
 }
 function bestSheet(wb){
   var best = wb.SheetNames[0], score = -1;
@@ -941,12 +941,12 @@ function bestSheet(wb){
 function loadSheet(imp, sheet, prev){
   imp.sheet = sheet;
   /* calendrier 1904 : seulement pour les classeurs lus en binaire ; SheetJS convertit déjà les dates des fichiers texte (XML 2003) en base 1900 */
-  var wbp = imp.wb.Workbook && imp.wb.Workbook.WBProps, sr = sheetRows(imp.wb.Sheets[sheet], !imp.texte && !!(wbp && wbp.date1904));
-  imp.rows = sr.rows; imp.rowOffset = sr.rowOffset; imp.colOffset = sr.colOffset;
+  var wbp = imp.wb.Workbook && imp.wb.Workbook.WBProps, sr = sheetRows(imp.wb.Sheets[sheet], !imp.texte && !!(wbp && wbp.date1904), imp.texte);
+  imp.rows = sr.rows; imp.err = sr.err; imp.rowOffset = sr.rowOffset; imp.colOffset = sr.colOffset;
   imp.ncols = imp.rows.reduce(function(m, r){ return Math.max(m, r.length); }, 0);
-  imp.headerRow = (prev && prev.sheet === sheet && typeof prev.headerRow === 'number') ? Math.min(prev.headerRow, Math.max(0, imp.rows.length - 1)) : detectHeaderRow(imp.rows);
+  imp.headerRow = (prev && prev.sheet === sheet && typeof prev.headerRow === 'number') ? ligneEntetes(imp.rows, prev) : detectHeaderRow(imp.rows);
   var H = makeHeaders(imp.rows[imp.headerRow] || [], imp.ncols);
-  imp.map = prev ? mapFromPrev(H, prev) : guessMap(H);
+  imp.map = prev ? mapFromPrev(H, prev, imp.rows.slice(imp.headerRow + 1)) : guessMap(H); imp.propose = Object.assign({}, imp.map);
 }
 /* Fichier texte (CSV, tableau HTML ou XML), d'après son contenu et non son extension : décodé ici (UTF-8 avec ou sans BOM, UTF-16, sinon Windows-1252),
    valeurs gardées telles que saisies (dates jj/mm non relues à l'américaine). Classeur (xlsx et ods : zip ; xls : OLE ou binaire) : null, lecture binaire */
@@ -956,7 +956,7 @@ function fileText(buf){
     if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8);
     if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8);
   } catch(e){ return null; }
-  if ((u8[0] === 0x50 && u8[1] === 0x4B) || (u8[0] === 0xD0 && u8[1] === 0xCF)) return null;
+  if ((u8[0] === 0x50 && u8[1] === 0x4B && u8[2] < 9) || (u8[0] === 0xD0 && u8[1] === 0xCF)) return null;
   for (i = 0; i < n; i++) if (u8[i] === 0) return null;
   try { return new TextDecoder('utf-8', {fatal: true}).decode(u8); } catch(e){}
   try { return new TextDecoder('windows-1252').decode(u8); } catch(e){ return null; }
@@ -964,26 +964,26 @@ function fileText(buf){
 function startImport(fileName, buf, mode){
   if (!window.XLSX) throw new Error('module Excel non chargé');
   var txt = fileText(buf);
-  var wb = txt != null ? XLSX.read(txt, {type: 'string', raw: true, cellNF: true, cellDates: false}) : XLSX.read(buf, {type: 'array', cellNF: true, cellDates: false});
+  var wb = txt != null ? lireTexte(txt) : XLSX.read(odsCorrige(buf), {type: 'array', cellNF: true, cellDates: false});
   if (!wb.SheetNames.length) throw new Error('classeur vide');
   var prev = mode === 'update' && S.etude ? (S.etude.source || null) : null;
-  var imp = {mode: mode, eid: mode === 'update' ? S.etude.id : null, fileName: fileName, wb: wb, texte: txt != null, sheet: null, rows: [], rowOffset: 0, colOffset: 0, ncols: 0, headerRow: 0, map: null, name: String(fileName).replace(/\.[^.]+$/, '')};
+  var imp = {mode: mode, eid: mode === 'update' ? S.etude.id : null, fileName: fileName, wb: wb, texte: txt != null, sheet: null, rows: [], err: [], rowOffset: 0, colOffset: 0, ncols: 0, headerRow: 0, map: null, name: String(fileName).replace(/\.[^.]+$/, '')};
   var sheet = (prev && prev.sheet && wb.SheetNames.indexOf(prev.sheet) >= 0) ? prev.sheet : bestSheet(wb);
   loadSheet(imp, sheet, prev);
   S.imp = imp;
   return imp;
 }
 function computeImport(imp){
-  var rows = imp.rows, hr = imp.headerRow, H = makeHeaders(rows[hr] || [], imp.ncols), m = imp.map;
+  var rows = imp.rows, hr = imp.headerRow, H = makeHeaders(rows[hr] || [], imp.ncols), m = imp.map, fus = fusionsDe(imp);
   function cell(r, i){ return (i != null && i >= 0 && i < r.length) ? String(r[i] == null ? '' : r[i]).replace(/\s+/g, ' ').trim() : ''; }
-  var recs = [], ignored = 0, seen = new Set(), dups = 0;
+  var recs = [], ignored = 0, seen = new Map(), dups = [];
   for (var i = hr + 1; i < rows.length; i++){
-    var r = rows[i] || [];
+    var r = rows[i] || [], er = imp.err[i];
     if (!r.some(function(c){ return String(c).trim() !== ''; })) continue;
-    var numero = cell(r, m.numero);
+    var numero = cell(r, m.numero), nk = numKey(numero);
     if (!numero){ ignored++; continue; }
-    if (seen.has(numero)) dups++; else seen.add(numero);
-    recs.push({numero: numero, adresse: [cell(r, m.adr1), cell(r, m.adr2)].filter(Boolean).join(' '), commune: cell(r, m.commune), nom: cell(r, m.nom),
+    if (!seen.has(nk)) seen.set(nk, numero); else if (dups.indexOf(seen.get(nk)) < 0) dups.push(seen.get(nk));
+    if (fus[i]){ r = r.slice(); er = Object.assign({}, er); fus[i].forEach(function(f){ r[f[0]] = f[1]; if (f[2]) er[f[0]] = f[2]; }); } recs.push({numero: numero, err: er, adresse: [cell(r, m.adr1), cell(r, m.adr2)].filter(Boolean).join(' '), commune: cell(r, m.commune), nom: cell(r, m.nom),
       tel: fixTel(cell(r, m.tel)), mail: cell(r, m.mail), domicile: [cell(r, m.dom1), cell(r, m.dom2)].filter(Boolean).join(' '), domVille: cell(r, m.domVille), rdv: cell(r, m.rdv),
       refCad: [cell(r, m.refSec), cell(r, m.refCad)].filter(Boolean).join(' '), demande: sansHeure(cell(r, m.demande)), typeProp: cell(r, m.typeProp), nbLog: cell(r, m.nbLog),
       excel: H.map(function(h, j){ return [h, cell(r, j)]; })});
@@ -992,12 +992,12 @@ function computeImport(imp){
 }
 /* Rapprochement des numéros de dossier : « 0012 », « 12 » et « 12.0 » désignent le même dossier (les versions précédentes relisaient les CSV en nombres) */
 function numKey(x){ var t = String(x == null ? '' : x).trim(); return /^\d+(?:[.,]0+)?$/.test(t) ? String(parseInt(t, 10)) : t; }
-function planUpdate(res){
-  var ex = new Map(), seen = new Set(), added = 0, updated = 0, missing = 0, manu = [], manuGardes = 0;
-  S.visites.forEach(function(v){ var k = numKey(v.numero); if (!ex.has(k)) ex.set(k, v); });
-  res.recs.forEach(function(r){ var k = numKey(r.numero); if (seen.has(k)) return; seen.add(k); var v = ex.get(k); if (v){ updated++; if (v.manuel) manu.push({v: v, r: r}); } else added++; });
-  ex.forEach(function(v, n){ if (!seen.has(n)){ if (v.manuel) manuGardes++; else missing++; } });
-  return {added: added, updated: updated, missing: missing, manu: manu, manuGardes: manuGardes};
+function planUpdate(res, m){
+  var P = apparier(res.recs), pris = new Set(P.values()), missing = 0, manu = [], manuGardes = 0, comm = [], garde = [], brutes = [], perdus = [], perdues = [], ailleurs = 0;
+  P.forEach(function(v, r){ if (v.manuel){ manu.push({v: v, r: r}); return; } var M = valeursMaj(v, r, m), n = M.ailleurs ? nomsMaj(M.garde, M.brutes) : ''; [].push.apply(M.ailleurs ? perdus : garde, M.garde); [].push.apply(M.ailleurs ? perdues : brutes, M.brutes); if (n) ailleurs++; if (!memeAdresse(v, M.val) && commence(v)) comm.push({v: v, r: M.val, perdu: n}); });
+  S.visites.forEach(function(v){ if (!pris.has(v)){ if (v.manuel) manuGardes++; else missing++; } });
+  return {added: res.recs.length - P.size, updated: P.size, missing: missing, manu: manu, manuGardes: manuGardes, comm: comm, refaits: numerosRefaits(comm, res.recs, P),
+    garde: nomsMaj(garde, brutes), ailleurs: ailleurs, perdu: nomsMaj(perdus, perdues)};
 }
 /* Adresse comparable : minuscules, sans accents ni ponctuation */
 function adrCle(s){ return norm(String(s || '')).replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -1041,22 +1041,22 @@ function viewImport(mode){
   b += '<h2 class="h2 mt">Aperçu</h2><div class="gap"></div>';
   b += '<div class="summary">' + (res.recs.length ? '<strong>' + plural(res.recs.length, 'dossier détecté', 'dossiers détectés') + '.</strong>' : '<strong>Aucun dossier détecté.</strong> Vérifiez la feuille, la ligne des en-têtes et la colonne du numéro de dossier.')
     + (res.ignored ? ' ' + plural(res.ignored, 'ligne sans numéro sera ignorée', 'lignes sans numéro seront ignorées') + '.' : '')
-    + (res.dups ? ' Attention : ' + plural(res.dups, 'numéro apparaît', 'numéros apparaissent') + ' plusieurs fois.' : '') + '</div>';
+    + (res.dups.length ? ' Attention : ' + plural(res.dups.length, 'numéro apparaît', 'numéros apparaissent') + ' plusieurs fois : ' + esc(listeTrois(res.dups)) + '.' : '') + avisErreurs(imp, upd) + '</div>';
   if (res.recs.length){
     var cols = [['numero', 'N°'], ['adresse', 'Adresse'], ['commune', 'Commune'], ['nom', 'Propriétaire'], ['tel', 'Tél.'], ['mail', 'Mail'], ['rdv', 'Visite']].filter(function(c){ return c[0] === 'numero' || c[0] === 'adresse' || imp.map[c[0]] >= 0; });
     b += '<div class="tbl-wrap"><table class="prev"><thead><tr>' + cols.map(function(c){ return '<th>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>'
       + res.recs.slice(0, 6).map(function(rc){ return '<tr>' + cols.map(function(c){ return '<td>' + esc(rc[c[0]]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   if (upd){
-    var pl = planUpdate(res);
-    b += '<div class="summary">' + plural(pl.added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(pl.updated, 'dossier mis à jour', 'dossiers mis à jour') + (pl.missing ? ', ' + plural(pl.missing, 'dossier absent', 'dossiers absents') + ' du nouveau tableau (conservés et signalés)' : '') + '.</div>';
-    if (pl.manu.length || pl.manuGardes){
-      var difs = pl.manu.filter(function(m){ return (String(m.r.adresse || '').trim() && adrCle(m.v.adresse) !== adrCle(m.r.adresse)) || (String(m.v.commune || '').trim() && String(m.r.commune || '').trim() && adrCle(m.v.commune) !== adrCle(m.r.commune)); });
+    var pl = planUpdate(res, imp.map);
+    b += '<div class="summary">' + plural(pl.added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(pl.updated, 'dossier mis à jour', 'dossiers mis à jour') + (pl.missing ? ', ' + plural(pl.missing, 'dossier absent', 'dossiers absents') + ' du nouveau tableau (conservés et signalés)' : '') + '.' + (pl.garde ? '<br>Pas dans ce tableau, donc gardé : ' + esc(pl.garde) + '.' : '') + avisRemplace(H, imp.map) + (pl.ailleurs ? '<br>Pour ' + plural(pl.ailleurs, 'dossier', 'dossiers') + ' dont l\'adresse change, ce que ce tableau ne donne pas n\'est pas gardé : ' + esc(pl.perdu) + '.' : '') + '</div>';
+    if (pl.manu.length || pl.manuGardes || pl.comm.length){
+      var difs = pl.manu.filter(function(m){ return (String(m.r.adresse || '').trim() && adrCle(m.v.adresse) !== adrCle(m.r.adresse)) || (String(m.v.commune || '').trim() && String(m.r.commune || '').trim() && adrCle(m.v.commune) !== adrCle(m.r.commune)); }), nm = difs.length, nc = pl.comm.length; difs = difs.concat(pl.comm);
       b += '<div class="summary">' + (pl.manu.length ? plural(pl.manu.length, 'dossier créé à la main porte', 'dossiers créés à la main portent') + ' un numéro du tableau : '
           + (pl.manu.length > 1 ? 'ils en prendront l\'adresse et les informations (une case vide du tableau garde la saisie) ; leurs anomalies, leur constat et leur fiche contact sont gardés.' : 'il en prendra l\'adresse et les informations (une case vide du tableau garde la saisie) ; ses anomalies, son constat et sa fiche contact sont gardés.') : '')
-        + (pl.manuGardes ? (pl.manu.length ? ' ' : '') + plural(pl.manuGardes, 'dossier créé à la main, absent du tableau, est conservé tel quel', 'dossiers créés à la main, absents du tableau, sont conservés tels quels') + '.' : '')
-        + (difs.length ? '<br><strong>Vérifiez que ' + (difs.length > 1 ? 'ce sont bien les mêmes adresses' : 'c\'est bien la même adresse') + ' :</strong><ul class="manu-difs">' + difs.map(function(m){ return '<li>N° ' + esc(m.v.numero) + ' : ' + esc([m.v.adresse, m.v.commune].filter(Boolean).join(', ') || 'sans adresse') + ' (saisi à la main), ' + esc([m.r.adresse, m.r.commune].filter(Boolean).join(', ') || 'sans adresse') + ' (tableau)</li>'; }).join('') + '</ul>'
-          + (difs.length > 1 ? 'Sinon, revenez à l\'étude (flèche retour) et changez d\'abord le numéro de ces dossiers avec « Modifier le numéro ou l\'adresse », sur leur page.' : 'Sinon, revenez à l\'étude (flèche retour) et changez d\'abord le numéro de ce dossier avec « Modifier le numéro ou l\'adresse », sur sa page.') : '') + '</div>';
+        + (pl.manuGardes ? (pl.manu.length ? ' ' : '') + plural(pl.manuGardes, 'dossier créé à la main, absent du tableau, est conservé tel quel', 'dossiers créés à la main, absents du tableau, sont conservés tels quels') + '.' : '') + (nc ? (pl.manu.length || pl.manuGardes ? ' ' : '') + plural(nc, 'dossier déjà commencé changerait d\'adresse : ses anomalies, son constat, ses photos et son croquis restent liés à son numéro.', 'dossiers déjà commencés changeraient d\'adresse : leurs anomalies, leur constat, leurs photos et leur croquis restent liés à leur numéro.') : '')
+        + (difs.length ? '<br><strong>Vérifiez que ' + (difs.length > 1 ? 'ce sont bien les mêmes adresses' : 'c\'est bien la même adresse') + ' :</strong><ul class="manu-difs">' + difs.map(function(m, i){ return '<li>N° ' + esc(m.v.numero) + ' : ' + esc([m.v.adresse, m.v.commune].filter(Boolean).join(', ') || 'sans adresse') + (i < nm ? ' (saisi à la main), ' : ' (dossier commencé), ') + esc([m.r.adresse, m.r.commune].filter(Boolean).join(', ') || 'sans adresse') + ' (tableau)' + (m.perdu ? ' ; non gardé : ' + esc(m.perdu) : '') + '</li>'; }).join('') + '</ul>' + (pl.refaits ? '<strong>Les numéros du tableau semblent avoir été refaits : n\'importez pas avant d\'avoir vérifié.</strong><br>' : '')
+          + (nc ? (nm ? 'Sinon, revenez à l\'étude (flèche retour) : changez d\'abord le numéro des dossiers saisis à la main avec « Modifier le numéro ou l\'adresse », sur leur page ; pour les dossiers commencés, redonnez dans le tableau son ancien numéro à chaque adresse.' : 'Sinon, n\'importez pas : revenez à l\'étude (flèche retour) et redonnez d\'abord, dans le tableau, son ancien numéro à chaque adresse.') : difs.length > 1 ? 'Sinon, revenez à l\'étude (flèche retour) et changez d\'abord le numéro de ces dossiers avec « Modifier le numéro ou l\'adresse », sur leur page.' : 'Sinon, revenez à l\'étude (flèche retour) et changez d\'abord le numéro de ce dossier avec « Modifier le numéro ou l\'adresse », sur sa page.') : '') + '</div>';
     }
     b += '<button type="button" class="btn primary big wide" data-act="apply-update"' + (imp.map.numero < 0 || !res.recs.length ? ' disabled' : '') + '>Mettre à jour l\'étude</button>';
   } else {
@@ -1080,7 +1080,7 @@ function onImpChange(t){
   var imp = S.imp; if (!imp) return;
   var k = t.dataset.imp;
   if (k === 'sheet') loadSheet(imp, t.value, null);
-  else if (k === 'header'){ imp.headerRow = +t.value; imp.map = guessMap(makeHeaders(imp.rows[imp.headerRow] || [], imp.ncols)); }
+  else if (k === 'header'){ imp.headerRow = +t.value; imp.map = guessMap(makeHeaders(imp.rows[imp.headerRow] || [], imp.ncols)); imp.propose = Object.assign({}, imp.map); }
   else if (k === 'map') imp.map[t.dataset.k] = +t.value;
   render();
 }
@@ -1237,25 +1237,25 @@ async function applyUpdate(){
   var imp = S.imp, e = S.etude; if (!imp || !e) return;
   var res = computeImport(imp);
   if (imp.map.numero < 0 || !res.recs.length){ toast('Choisissez la colonne du numéro de dossier.'); return; }
-  var t = nowISO(), byNum = new Map();
-  S.visites.forEach(function(v){ var k = numKey(v.numero); if (!byNum.has(k)) byNum.set(k, v); });
-  var seen = new Set(), toPut = [], added = 0, updated = 0, missing = 0, ordre = 0, corrMoved = 0, manuTrouves = 0, manuGardes = 0, manuEcarts = 0;
+  var t = nowISO();
+  /* chaque ligne et son dossier, comme dans l'aperçu */
+  var paires = apparier(res.recs), vus = new Set(paires.values()), toPut = [], added = 0, updated = 0, missing = 0, ordre = 0, corrMoved = 0, manuTrouves = 0, manuGardes = 0, manuEcarts = 0;
   res.recs.forEach(function(r){
-    var nk = numKey(r.numero); if (seen.has(nk)) return; seen.add(nk);
-    var v = byNum.get(nk);
-    if (v){ var etaitManuel = !!v.manuel, adrM = v.adresse, comM = v.commune; if (etaitManuel){ delete v.manuel; manuTrouves++; } Object.assign(v, {numero: r.numero, adresse: r.adresse, commune: r.commune, nom: r.nom, tel: r.tel, mail: r.mail, domicile: r.domicile, domVille: r.domVille, rdv: r.rdv, excel: r.excel, refCad: r.refCad, demande: r.demande, typeProp: r.typeProp, nbLog: r.nbLog, absentDernierImport: false, ordre: ordre++, updatedAt: t});
-      if (etaitManuel){ if (!String(v.adresse || '').trim()) v.adresse = adrM; if (!String(v.commune || '').trim()) v.commune = comM; }   /* case vide ou colonne absente : la saisie reste */
+    var v = paires.get(r);
+    if (v){ var etaitManuel = !!v.manuel, M = valeursMaj(v, r, imp.map); if (etaitManuel){ delete v.manuel; manuTrouves++; }
+      Object.assign(v, M.val, {excel: M.excel, absentDernierImport: false, ordre: ordre++, updatedAt: t});
+      /* fiche contact : corrections et saisies de terrain gardées */
       var ecart = false;
       if (etaitManuel && v.contact){ v.contactBase = v.contactBase || {}; Object.keys(CONTACT_IMP).forEach(function(k){ if (ctcHas(v, k)){ if (ctcNorm(k, v.contact[k]) !== ctcNorm(k, ctcImp(v, k))) ecart = true; v.contactBase[k] = ctcImp(v, k); } }); }
       completerConstat(v); var bouge = reconcileContact(v) > 0;
       if (etaitManuel){ if (ecart || bouge) manuEcarts++; } else if (bouge) corrMoved++;
       updated++; toPut.push(v); }
-    else { var nv = newVisite(e.id, r, ordre++, t); S.visites.push(nv); toPut.push(nv); added++; }
+    else { var nv = newVisite(e.id, r, ordre++, t); S.visites.push(nv); vus.add(nv); toPut.push(nv); added++; }
   });
   /* dossier créé à la main, absent du tableau : conservé tel quel, après les lignes du tableau (jamais « hors tableau ») */
-  S.visites.forEach(function(v){ if (!seen.has(numKey(v.numero))){ if (v.manuel){ v.ordre = ordre++; v.absentDernierImport = false; v.updatedAt = t; toPut.push(v); manuGardes++; return; } v.absentDernierImport = true; v.ordre = 100000 + (v.ordre || 0); v.updatedAt = t; toPut.push(v); missing++; } });
+  S.visites.forEach(function(v){ if (!vus.has(v)){ if (v.manuel){ v.ordre = ordre++; v.absentDernierImport = false; v.updatedAt = t; toPut.push(v); manuGardes++; return; } v.absentDernierImport = true; v.ordre = 100000 + (v.ordre || 0); v.updatedAt = t; toPut.push(v); missing++; } });
   await DB.putMany('visites', toPut);
-  e.source = {fileName: imp.fileName, sheet: imp.sheet, headerRow: imp.headerRow, headers: res.headers, map: Object.assign({}, imp.map), importedAt: t};
+  e.source = {fileName: imp.fileName, sheet: imp.sheet, headerRow: imp.headerRow, headers: res.headers, map: Object.assign({}, imp.map), refus: refusees(res.headers, imp.map, imp.propose, refusDe(e.source || {})), importedAt: t};
   e.updatedAt = t;
   await DB.put('etudes', e);
   S.imp = null; S.etude = null;
@@ -2048,7 +2048,7 @@ var PRECO_ALL = PRECO_PRIV.concat(PRECO_PUB);
 var CONCL = [['conformes', 'Conformes'], ['non_conformes', 'Non conformes'], ['reserves', 'Conformes avec réserves']];
 function conclLabel(k){ for (var i = 0; i < CONCL.length; i++) if (CONCL[i][0] === k) return CONCL[i][1]; return ''; }
 function raccLabel(k){ for (var i = 0; i < RACC.length; i++) if (RACC[i][0] === k) return RACC[i][1]; return ''; }
-function excelVal(v, re){ var p = (v.excel || []).filter(function(x){ return re.test(norm(x[0])) && String(x[1] || '').trim(); })[0]; return p ? String(p[1]).trim() : ''; }
+function excelVal(v, re){ var p = (v.excel || []).filter(function(x){ return !x[3] && re.test(norm(x[0])) && String(x[1] || '').trim(); })[0]; return p ? String(p[1]).trim() : ''; }
 function vRefCad(v){ return v.refCad || excelVal(v, /ref.*cadastr|cadastr/); }
 function vDemande(v){ return sansHeure(v.demande || excelVal(v, /date.*demande/) || excelVal(v, /^(?!.*demandeur).*demande/)); }
 function newConstat(v){
@@ -6202,6 +6202,239 @@ function etudeCsv(e, vs, as){
     l.forEach(function(a, i){ rows.push(head.concat(['A' + (i + 1), a.reseau || '', catLabel(anomCat(a)), a.observation || '', a.preconisation || '', a.localisation || '', (a.photos || []).length, a.brouillon ? 'non' : 'oui']).concat(tail)); });
   });
   return '\ufeff' + rows.map(function(r){ return r.map(csvCell).join(';'); }).join('\r\n') + '\r\n';
+}
+/* ---------- Tableau des dossiers : lecture et mise à jour (m246) ----------
+   Nom de colonne comparable : minuscules, sans accents, espaces réduits (comme guessMap) ; retenu : les mêmes reviennent à chaque dossier */
+var CLES_H = new Map();
+function cleH(h){ if (!CLES_H.has(h)) CLES_H.set(h, norm(h).replace(/\s+/g, ' ').trim()); return CLES_H.get(h); }
+function plein(x){ return String(x == null ? '' : x).trim() !== ''; }
+/* .ods et .fods : SheetJS décale les dates du fuseau de l'appareil, compte pour une seule les cases couvertes par une fusion et prend une erreur pour un texte.
+   Leur XML est corrigé avant lui : date en texte, telle que la montre le tableur ; cases couvertes vides ; erreur en nombre sans valeur (caseErreur) */
+function dateOffice(d){ var j = d[3] + '/' + d[2] + '/' + d[1], h = (d[4] || '00') + 'h' + (d[5] || '00'); return j === '30/12/1899' ? h : h === '00h00' ? j : j + ' à ' + h; }
+function texteOffice(t){
+  if (t.indexOf('office:value-type') < 0) return t;
+  return t.replace(/<office:annotation(?=[\s>\/])[^>]*?(?:\/>|>[\s\S]*?<\/office:annotation>)/g, '')
+    .replace(/<table:covered-table-cell\b(?:[^>"]|"[^"]*")*?(?:\/>|>[\s\S]*?<\/table:covered-table-cell>)/g, function(b){ var n = /^(?:[^>"]|"[^"]*")*?:number-columns-repeated="(\d+)"/.exec(b); return '<table:table-cell table:number-columns-repeated="' + (n ? n[1] : 1) + '"/>'; })
+    .replace(/<table:table-cell\b(?:[^>"]|"[^"]*")*>/g, function(b){
+      if (/\scalcext:value-type="error"/.test(b)) return b.replace(/\soffice:(?:string-)?value="[^"]*"/g, '').replace(/\soffice:value-type="[^"]*"/, ' office:value-type="float"');
+      var d = /\soffice:value-type="date"/.test(b) && /\soffice:date-value="(\d{4,})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(b);
+      return d ? b.replace(/\soffice:value-type="date"/, ' office:value-type="string" office:string-value="' + dateOffice(d) + '"') + (/\/>$/.test(b) ? '' : '<text:p></text:p>') : b;
+    });
+}
+/* Classeur .ods : le même fichier, content.xml corrigé ; tout autre classeur, ou un .ods qui résiste (mot de passe) : rendu tel quel */
+function odsCorrige(buf){
+  try {
+    var u8 = new Uint8Array(buf); if (!/content\.xml/.test(new TextDecoder('windows-1252').decode(u8))) return buf;
+    var z = XLSX.CFB.read(u8, {type: 'array'}), f = XLSX.CFB.find(z, '/content.xml'), t = f ? new TextDecoder().decode(f.content) : '';
+    if (!/<office:spreadsheet[\s>]/.test(t)) return buf;
+    f.content = new TextEncoder().encode(texteOffice(t)); f.size = f.content.length;
+    return XLSX.CFB.write(z, {fileType: 'zip', type: 'array'});
+  } catch(e){ return buf; }
+}
+/* Fichier texte : SheetJS en choisit le format sur les premiers caractères (« TABLEAU… » pris pour un DIF) et le séparateur sur le nombre (« 12, rue Fictive »).
+   Une ligne « sep=X » mise en tête impose les deux : X est celui d'aujourd'hui, sauf si un autre fait reconnaître plus de colonnes sur la ligne des en-têtes et découpe
+   plus de lignes en un même nombre de cases (un vrai séparateur les découpe toutes ainsi ; un titre ou un en-tête qui énumère des colonnes, non).
+   Un vrai HTML, XML, DIF, SYLK ou « sep= » est lu comme avant */
+function vraiFormat(t){
+  var d = t.slice(0, 1024);
+  if (/^\s*</.test(d)) return /<(?:\?xml|!doctype|html|head|meta|table|script|style|div|(?:\w+:)?workbook|office:document(?:-content)?)[\s>\/]/i.test(d);
+  return /^TABLE[ \t]*\r?\n\s*0\s*,\s*1/.test(d) || (/^ID;P/.test(d) && /[\r\n]E\s*$/.test(t)) || /^(?:\{\\rtf\d|socialcalc:version:|sep=)/.test(d);
+}
+function sepCourant(t){   /* le choix de SheetJS : le plus fréquent des 1024 premiers caractères, hors guillemets */
+  var n = {',': 0, '\t': 0, ';': 0, '|': 0}, q = false;
+  t.slice(0, 1024).split('').forEach(function(c){ if (c === '"') q = !q; else if (!q && c in n) n[c]++; });
+  return [',', '\t', ';', '|'].reduce(function(a, b){ return n[b] > n[a] ? b : a; });
+}
+function lireTexte(t){
+  function lire(s, lignes){ return XLSX.read(s, {type: 'string', raw: true, cellNF: true, cellDates: false, sheetRows: lignes}); }
+  if (vraiFormat(t)) return lire(texteOffice(t), 0);
+  var d = t.slice(0, 1e5), L = d.replace(/(^|[;,\t|\r\n])(?:"[^"]*")+/g, '$1').split(/\r\n|\r|\n/), sep = sepCourant(t), choix = sep, max = -1;
+  function pareilles(s, de){ var N = {}, m = 0; L.slice(de).forEach(function(l){ var n = l.split(s).length; if (n > 1) m = Math.max(m, N[n] = (N[n] || 0) + 1); }); return m; }   /* lignes que s découpe en un même nombre de cases, à partir de celle des en-têtes */
+  [sep].concat([';', ',', '\t', '|'].filter(function(s){ return s !== sep; })).forEach(function(s, i){
+    var wb = lire('sep=' + s + '\n' + d, 40), sr = sheetRows(wb.Sheets[wb.SheetNames[0]]), h = detectHeaderRow(sr.rows), m = guessMap(makeHeaders(sr.rows[h] || [], 0)),
+      n = MAP_KEYS.filter(function(k){ return m[k] >= 0; }).length;
+    if (n > max && (!i || pareilles(s, h + sr.rowOffset) > pareilles(sep, h + sr.rowOffset))){ max = n; choix = s; }
+  });
+  return lire('sep=' + choix + '\n' + t, 0);
+}
+/* Case en erreur d'une formule : son texte (« #N/A »), sinon '' ; dans un fichier texte ou au résultat d'une formule, le texte exact d'une erreur d'Excel ou de LibreOffice
+   (OpenOffice écrit le nombre 0, l'erreur en texte à côté) */
+var ERREUR_TABLEAU = /^(?:#(?:N\/[AD]|GETTING_DATA|#{2,}|(?:VALUE|VALEUR|REF|ERROR|DIV\/0|NAME|NOM|NUM|NOMBRE|NULL|NUL|SPILL|PROPAGATION|CALC|FIELD|CHAMP|BLOCKED|BLOQU[ÉE]|CONNECT|CONNEXION|UNKNOWN|INCONNU|BUSY|OCCUP[ÉE]|EXTERNAL|EXTERNE|PYTHON|MACRO|ADDIN) ?[!?])|Err ?: ?\d{3})$/;
+function caseErreur(c, texte){
+  if (!c) return '';
+  if (c.t === 'e' || (c.t === 'n' && c.v !== c.v)) return String(c.w || '#N/A');
+  var s = texte || c.f ? String(c.t === 's' ? c.v : c.w || '').replace(/[\u00a0\u202f]/g, ' ').trim() : '';
+  return ERREUR_TABLEAU.test(s) ? s : '';
+}
+/* Cellules fusionnées de haut en bas, sous les en-têtes : ligne → [colonne, valeur, erreur] à reporter ; jamais dans la colonne du numéro */
+function fusionsDe(imp){
+  var ws = imp.wb.Sheets[imp.sheet], out = {};
+  ((ws && ws['!merges']) || []).forEach(function(f){
+    var a = f.s.r - imp.rowOffset, j = f.s.c - imp.colOffset, x = (imp.rows[a] || [])[j], e = (imp.err[a] || {})[j];
+    if (a > imp.headerRow && j >= 0 && j !== imp.map.numero && (x || e)) for (var i = a + 1; i <= f.e.r - imp.rowOffset && i < imp.rows.length; i++) (out[i] = out[i] || []).push([j, x || '', e]);
+  });
+  return out;
+}
+/* Ligne des en-têtes à la mise à jour : celle qui porte le plus d'en-têtes du tableau précédent, dont le numéro ou l'adresse (à égalité, la même ligne) ;
+   aucune : l'ancienne ligne si elle fait reconnaître le numéro et plus de colonnes que la ligne détectée, sinon celle-ci */
+function ligneEntetes(rows, prev){
+  var vieux = (prev.headers || []).map(cleH), m = prev.map || {}, cles = ['numero', 'adr1', 'adr2'].map(function(k){ return m[k] >= 0 ? vieux[m[k]] : ''; }).filter(Boolean),
+    a = Math.min(prev.headerRow, Math.max(0, rows.length - 1)), d = detectHeaderRow(rows), choix = -1, max = 0;
+  function reconnues(i){ var g = guessMap(makeHeaders(rows[i] || [], 0)); return g.numero < 0 ? 0 : MAP_KEYS.filter(function(k){ return g[k] >= 0; }).length; }
+  [a, d].concat(rows.slice(0, 20).map(function(r, i){ return i; })).forEach(function(i){
+    var c = (rows[i] || []).map(cleH), n = c.some(function(x){ return x && cles.indexOf(x) >= 0; }) ? c.filter(function(x){ return x && vieux.indexOf(x) >= 0; }).length : 0;
+    if (n > max){ max = n; choix = i; }
+  });
+  return choix >= 0 ? choix : reconnues(a) > reconnues(d) ? a : d;
+}
+/* « a, b et c » ; au-delà de trois : « a, b, c et n autres » */
+function listeTrois(l){ return l.length > 3 ? l.slice(0, 3).join(', ') + ' et ' + plural(l.length - 3, 'autre', 'autres') : l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''); }
+function avisErreurs(imp, upd){
+  var n = 0, noms = [], lignes = [];
+  imp.err.forEach(function(e, i){ if (!e || i <= imp.headerRow) return; lignes.push(i + imp.rowOffset + 1); Object.keys(e).forEach(function(j){ n++; if (noms.indexOf(e[j]) < 0) noms.push(e[j]); }); });
+  return !n ? '' : '<br>' + plural(n, 'case en erreur', 'cases en erreur') + ' dans le tableau (' + esc(noms.join(', ')) + '), ' + (n > 1 ? 'lues vides' : 'lue vide') + ' : ' + (lignes.length > 1 ? 'lignes ' : 'ligne ') + listeTrois(lignes) + '.' + (upd ? ' L\'information déjà au dossier est gardée.' : '');
+}
+/* Rapprochement par numéro (numKey) : ligne → dossier ; une ligne sans dossier est un nouveau dossier. Numéro en double : la même adresse d'abord, puis ce qui reste ;
+   chaque fois les plus ressemblants, à égalité dans l'ordre. L'adresse d'un dossier commencé n'est jamais remplacée par celle qu'un autre du même numéro porte déjà */
+function apparier(recs){
+  var G = new Map(), out = new Map(), pris = new Set();
+  function groupe(n){ var k = numKey(n); if (!G.has(k)) G.set(k, {r: [], v: []}); return G.get(k); }
+  function associer(r, v){ if (!out.has(r) && !pris.has(v)){ out.set(r, v); pris.add(v); } }
+  S.visites.forEach(function(v){ groupe(v.numero).v.push(v); });
+  recs.forEach(function(r){ groupe(r.numero).r.push(r); });
+  G.forEach(function(g){
+    if (g.r.length === 1 && g.v.length === 1) return associer(g.r[0], g.v[0]);
+    var adr = new Map(), valeurs = new Map(), prises = new Set();
+    g.r.concat(g.v).forEach(function(x){
+      adr.set(x, adrCle(x.adresse));
+      valeurs.set(x, new Set((x.excel || []).concat(CHAMPS_MAJ.map(function(c){ return [c[0], x[c[0]]]; })).filter(function(p){ return p[1]; }).map(function(p){ return cleH(p[0]) + '|' + norm(p[1]); })));
+    });
+    g.v.forEach(function(v){ prises.add(adr.get(v)); });
+    [function(r, v){ return adr.get(r) && adr.get(r) === adr.get(v); }, function(r, v){ return !(adr.get(r) && prises.has(adr.get(r)) && commence(v)); }].forEach(function(permis){
+      var L = g.r.filter(function(r){ return !out.has(r); }), D = g.v.filter(function(v){ return !pris.has(v); }), P = [];
+      if (L.length * D.length > 1e4) return L.forEach(function(r){ var v = D.find(function(x){ return !pris.has(x) && permis(r, x); }); if (v) associer(r, v); });
+      L.forEach(function(r){ D.forEach(function(v){ if (permis(r, v)){ var n = 0, V = valeurs.get(v); valeurs.get(r).forEach(function(x){ if (V.has(x)) n++; }); P.push({r: r, v: v, n: n}); } }); });
+      P.sort(function(a, b){ return b.n - a.n; }).forEach(function(p){ associer(p.r, p.v); });
+    });
+  });
+  return out;
+}
+/* Champs d'un dossier donnés par le tableau : les colonnes qui les composent, leur nom dans l'aperçu */
+var CHAMPS_MAJ = [['numero', ['numero'], 'numéro'], ['adresse', ['adr1', 'adr2'], 'adresse'], ['commune', ['commune'], 'commune'], ['nom', ['nom'], 'propriétaire'], ['tel', ['tel'], 'téléphone'], ['mail', ['mail'], 'mail'],
+  ['domicile', ['dom1', 'dom2'], 'adresse du domicile'], ['domVille', ['domVille'], 'ville du domicile'], ['rdv', ['rdv'], 'date de visite'], ['refCad', ['refSec', 'refCad'], 'références cadastrales'], ['demande', ['demande'], 'date de la demande'],
+  ['typeProp', ['typeProp'], 'type de propriété'], ['nbLog', ['nbLog'], 'nombre de logements']];
+/* À la place d'une colonne qui n'est plus là, une autre déjà là : un propriétaire ou une date de visite seulement si son nom le dit (jamais « Occupant », « Contact », « Date d'envoi ») */
+function memeSens(k, h){ return k === 'nom' ? /proprietaire|riverain|^noms?\W*(?:et\W*)?(?:prenoms?\W*)?$/.test(h) : k !== 'rdv' || /date (?:de )?(?:la )?visite|rdv|rendez|creneau|^date$/.test(h); }
+/* Les mots d'une adresse ou d'une référence, pour les comparer : la section et « bis » séparés du numéro, sans zéros devant (« 000AB0259 » : « ab 259 », « 12bis » : « 12 bis », « 2e » reste) */
+function adrMots(s){ return adrCle(s).replace(/([a-z])(?=\d)|(\d)(?=[a-z]{1,2}\d|(?:bis|ter|quater|[a-df-z])\b)/g, '$1$2 ').replace(/\b0+ ?(?=\w)/g, ''); }
+/* Un n° de voie (ou une section) à côté des adresses (ou des parcelles) : pris si, réunis, ils redonnent des dossiers, laissé si l'adresse, qui en a déjà un en tête, les redonne seule, ou si la
+   parcelle porte déjà la section, où que ce soit : ni « 12 12 rue Fictive », ni « AB 259 AB », ni « rue Fictive ». Rien ne le dit : la colonne d'avant reste ; une nouvelle n'est prise que si son nom
+   le dit (« N° voie ») et si, à la plupart des lignes, l'autre n'en a pas (« RUE FICTIVE 12 » en a un) ; une section nouvelle, seulement à la place d'une colonne qui n'est plus là.
+   Refusé (refusees), il n'est repris que si un dossier, dont la valeur ne vient pas de lui, le dit */
+function deuxColonnes(rows, g, N, out, neuve, avant, refus){
+  [['adr1', 'adr2'], ['refSec', 'refCad']].forEach(function(c, i){
+    var k = c[0], q = c[1], j = g[k], pris = out[k] === j, connue = pris && avant(k) === N[j], refusee = refus.indexOf(N[j]) >= 0, avec = out[k] === g[q] || out[q] === g[q], D = new Set(), sait = 0, dit = 0;
+    if (!(j >= 0 && g[q] >= 0) || /complement/.test(N[g[q]]) || MAP_KEYS.some(function(x){ return x !== k && out[x] === j; })) return;
+    S.visites.forEach(function(v){   /* un complément peut suivre */
+      var X = v.excel || [], a = i ? v.refCad : v.adresse, w = adrCle(a), C = refusee ? X.map(function(p){ return adrCle(p[1]); }) : [];   /* refusée : jamais d'après une valeur faite de deux cases, qui peut venir d'elle */
+      if (!X.some(function(p){ return p[2] === k && !p[3]; }) && !C.some(function(x){ return C.some(function(y){ return x + ' ' + y === w; }); })) adrMots(a).split(' ').forEach(function(x, n, l){ D.add(l.slice(0, n + 1).join(' ')); });
+    });
+    rows.forEach(function(r){
+      var a = adrMots(r[g[q]]), b = adrMots(r[j]), tete = !i && /^\d/.test(a), deja = tete || (' ' + a + ' ').indexOf(' ' + b + ' ') >= 0; if (!a || !b) return;
+      sait += D.has(b + ' ' + a) && (pris || !deja) ? 1 : (i ? deja : tete && D.has(a)) ? -1 : 0; dit += deja ? -1 : 1;
+    });
+    if (avec && (sait > 0 || !(sait < 0) && (connue || dit > 0 && (i ? pris : neuve(j) && /voie|rue/.test(N[j]))))){ out[k] = j; out[q] = g[q]; }
+    else if (pris && (avec || !connue)) out[k] = -1;
+  });
+}
+/* Colonnes que l'application proposait (p) et que l'opérateur a ôtées de leur champ, sans mettre à leur place une colonne qu'elle n'y proposait pas (« Adresse complète » pour « N° voie » et « Rue ») : elles n'y
+   reviennent pas d'elles-mêmes, même absentes d'un tableau puis de retour (L : les refus d'avant). Une colonne que l'application laisse d'elle-même n'est pas refusée */
+function refusees(H, m, p, L){
+  var pris = MAP_KEYS.map(function(k){ return m[k] >= 0 ? cleH(H[m[k]]) : ''; });   /* prises de nouveau, ou pour un autre champ : pas refusées */
+  CHAMPS_MAJ.forEach(function(c){
+    var P = c[1].map(function(k){ return p[k]; }), M = c[1].map(function(k){ return m[k]; }).filter(function(j){ return j >= 0; });
+    if (!M.length || M.some(function(j){ return P.indexOf(j) >= 0; })) c[1].forEach(function(k){ if (p[k] >= 0 && k in m) L = L.concat(cleH(H[p[k]])); });
+  });
+  return Array.from(new Set(L)).filter(function(h){ return pris.indexOf(h) < 0; });
+}
+/* Une étude neuve ou de la v1.7.8 n'écrit pas ses refus : ils se lisent dans ses colonnes */
+function refusDe(src){ var H = src.headers || []; return src.refus || refusees(H, src.map || {}, guessMap(H), []); }
+/* Un dossier et sa ligne. Ce que la ligne ne donne pas est gardé : colonne absente ou sur « Aucune », case en erreur, case vide d'une colonne prise à la place d'une autre qui n'est plus là,
+   adresse ou commune qu'aucun tableau n'a donnée (saisie à la main). Toute autre case vide efface. Champ de deux colonnes dont une manque : recomposé avec la valeur gardée de celle-ci,
+   sauf si l'autre la porte déjà ou si c'est un rang. Une autre adresse que celle du dossier, une fois ce rang ôté : une autre maison, rien n'est gardé (ailleurs), sauf l'adresse ou la
+   commune saisie, tant qu'aucun tableau ne la donne.
+   Colonnes du tableau (excel) : celles de la ligne, puis celles que le tableau n'a plus, sauf la même sous un autre nom ; 3e case : le champ que la colonne donnait et ne donne plus ;
+   4e case : gardée, le constat ne la lit pas (excelVal). garde, brutes : les champs et les colonnes que l'aperçu dit gardés, ou perdus (ailleurs). v n'est pas modifié */
+function valeursMaj(v, r, m){
+  var src = S.etude.source || {}, pm = src.map || {}, ph = src.headers || [], er = r.err || {}, avant = v.excel || [], A = avant.map(function(p){ return cleH(p[0]); }), N = r.excel.map(function(p){ return cleH(p[0]); }), val = {}, tient = {}, dits = {}, saisie = {}, garde = [], brutes = [],
+    g = v.absentDernierImport ? guessMap(A) : {};   /* absent du tableau précédent : ses colonnes sont d'un tableau plus ancien */
+  var cles = avant.map(function(p, i){ return p[2] || MAP_KEYS.filter(function(k){ return pm[k] >= 0 && ph[pm[k]] === p[0]; })[0] || MAP_KEYS.filter(function(k){ return g[k] === i; })[0] || ''; });
+  function champ(k){ return CHAMPS_MAJ.filter(function(c){ return c[1].indexOf(k) >= 0; })[0]; }
+  function lu(k){ return m[k] >= 0; }
+  function bon(k){ return lu(k) && !er[m[k]]; }
+  function neuve(k){ return lu(k) && A.indexOf(N[m[k]]) < 0; }   /* sa colonne est nouvelle, ou a changé de nom */
+  function vieille(k, partie){ return (avant.filter(function(p, i){ return cles[i] === k && plein(p[1]) && !(partie && N.indexOf(A[i]) >= 0); })[0] || [])[1]; }   /* ce que donnait la colonne du champ k ; partie : seulement si le tableau ne l'a plus */
+  function dans(a, b){ return (' ' + adrMots(a) + ' ').indexOf(' ' + adrMots(b) + ' ') >= 0; }
+  var excel = r.excel.map(function(p, j){ var i = A.indexOf(N[j]); return [p[0], !er[j] ? p[1] : i >= 0 ? avant[i][1] : MAP_KEYS.map(function(k){ return m[k] === j && vieille(k, true) || ''; }).join('')]; });
+  CHAMPS_MAJ.forEach(function(c){
+    var K = c[1], a = v[c[0]], n = r[c[0]] || '', x = n;
+    if (plein(a) && !(n && adrCle(a) === adrCle(n))){
+      var reste = avant.map(function(p, i){ return [cles[i], (excel[N.indexOf(A[i])] || p)[1], A[i]]; }).filter(function(p){ return K[1] && K.indexOf(p[0]) >= 0 && plein(p[1]) && !(dans(n, p[1])   /* deux colonnes : ce que la ligne ne donne plus */
+          || p[0] === 'refSec' && (/^\s*[a-z]{1,2}\s*\d/i.test(n) || /\b(?!et\b|no\b|pp\b)[a-z]{2}\b/.test(adrMots(n)))   /* « AB259 », « AC 261 », « 000 AC 261 » ont déjà leur section */
+          || p[0] === 'adr1' && !er[m.adr1] && (N.indexOf(p[2]) < 0 ? /^\s*\d/ : /\d/).test(n) && /^(n°|no|num|numero)\.?$/.test(p[2])); }),   /* « N° » tout court devant « 12 rue Fictive », ou laissé de côté devant « RUE FICTIVE 12 » : un rang */
+        autre = K.some(function(k){ return bon(k) && (cles[A.indexOf(N[m[k]])] !== k || vieille(k, true)); });   /* ce n'est pas la colonne qui le donnait */
+      if (!n && /^(?:adresse|commune)$/.test(c[0]) && !K.some(function(k){ return vieille(k); })) x = saisie[c[0]] = a;
+      else if (!K.some(bon)) x = a;
+      else if (n && reste.some(function(p){ return adrCle(p[1] + ' ' + n) === adrCle(a) || adrCle(n + ' ' + p[1]) === adrCle(a); })) x = a;
+      else if (reste.length && !autre) x = K.map(function(k){ return bon(k) ? r.excel[m[k]][1] : (reste.filter(function(p){ return p[0] === k; })[0] || [])[1]; }).filter(plein).join(' ');
+      else if (!n && !K.some(neuve) && K.some(function(k){ return vieille(k, true); })) x = a;
+    }
+    val[c[0]] = x; tient[c[0]] = x !== n; if (x !== n && !K.some(lu)) garde.push(c[2]);
+  });
+  excel.forEach(function(p, j){   /* encore au tableau, mais plus prise */
+    var k = cles[A.indexOf(N[j])], c = k && champ(k); if (!c || !tient[c[0]] || c[1].some(function(q){ return m[q] === j; })) return;
+    p[2] = k; if (c[1].some(bon)){ brutes.push(p[0]); dits[c[0]] = true; }
+  });
+  avant.forEach(function(p, i){
+    var c = champ(cles[i]); if (N.indexOf(A[i]) >= 0 || !plein(p[1])) return;
+    if (c ? c[1].some(neuve) && !(tient[c[0]] && !dans(c[1].map(function(k){ return lu(k) ? excel[m[k]][1] : ''; }).join(' '), p[1])) : N.some(function(h){ return A.indexOf(h) < 0 && sansDate(h) === sansDate(A[i]); })) return;   /* la même, sous un autre nom (« Statut au 05/12 », « Statut au 12/12 ») */
+    excel.push([p[0], p[1], c && tient[c[0]] ? cles[i] : '', 1]); if (!c || c[1].some(lu)){ brutes.push(p[0]); if (c) dits[c[0]] = true; }
+  });
+  var ailleurs = plein(v.adresse) && plein(val.adresse) && !memeAdresse(v, val)
+    && !avant.some(function(p, i){ return cles[i] === 'adr1' && N[m.adr1] !== A[i] && memeAdresse(v, {adresse: p[1] + ' ' + val.adresse, commune: val.commune}); });   /* seul est parti le n° d'une colonne qu'on ne prend plus (un rang) : la même maison */
+  if (ailleurs){
+    garde = CHAMPS_MAJ.filter(function(c){ return tient[c[0]] && !dits[c[0]] && !saisie[c[0]] && !(c[0] === 'adresse' && r.adresse); }).map(function(c){ return c[2]; }); excel = r.excel;
+    CHAMPS_MAJ.forEach(function(c){ val[c[0]] = r[c[0]] || saisie[c[0]] || ''; });
+  }
+  return {val: val, excel: excel, garde: garde, brutes: brutes, ailleurs: ailleurs};
+}
+/* En-tête sans ses chiffres ni ses dates */
+function sansDate(h){ return h.replace(/\b(?:janv(?:ier)?|fevr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|aout|sept?(?:embre)?|oct(?:obre)?|nov(?:embre)?|dec(?:embre)?)\b|[^a-z]+(?:er\b)?/g, ' ').replace(/ +/g, ' ').trim(); }
+/* « téléphone, mail, « Étage » » : les champs dans leur ordre, puis trois colonnes au plus */
+function nomsMaj(champs, colonnes){
+  var C = new Set(champs), B = Array.from(new Set(colonnes));
+  return CHAMPS_MAJ.map(function(c){ return c[2]; }).filter(function(x){ return C.has(x); }).concat(B.slice(0, 3).map(function(x){ return '« ' + x + ' »'; })).join(', ') + (B.length > 3 ? ' et ' + plural(B.length - 3, 'autre colonne', 'autres colonnes') : '');
+}
+/* Aperçu : la colonne prise à la place d'une autre qui n'est plus là, déjà là ou nouvelle (la même sous un autre nom, ou une autre) */
+function avisRemplace(H, m){
+  var src = S.etude.source || {}, pm = src.map || {}, vieux = src.headers || [], V = vieux.map(cleH), N = H.map(cleH);
+  function noms(l){ return listeTrois(l.map(function(h){ return '« ' + h + ' »'; })); }
+  return CHAMPS_MAJ.map(function(c){
+    var partis = c[1].filter(function(k){ return pm[k] >= 0 && N.indexOf(V[pm[k]]) < 0; }).map(function(k){ return vieux[pm[k]]; }),
+      pris = c[1].filter(function(k){ return m[k] >= 0 && !c[1].some(function(q){ return V[pm[q]] === N[m[k]]; }); }).map(function(k){ return H[m[k]]; });
+    return partis.length && pris.length ? '<br>' + esc(noms(pris) + (pris.length > 1 ? ' sont pris' : ' est pris') + ' à la place de ' + noms(partis) + ', absent' + (partis.length > 1 ? 's' : '') + ' de ce tableau.') : '';
+  }).join('');
+}
+/* Dossier déjà commencé : statut, anomalie, observation, photo, constat, croquis, absence ou correction de la fiche contact */
+function commence(v){
+  return v.statut !== 'a_visiter' || !!(v.aucuneAnomalie || v.dateVisite || v.facade || v.constat || (v.absences || []).length || planDe(v.id) || anomsOf(v.id).length || [v.obsEP, v.obsEU, v.observations].join('').trim())
+    || Object.keys(v.contact || {}).some(function(k){ return v.contact[k] != null && v.contact[k] !== false; });
+}
+function memeAdresse(a, b){ var x = adrCle(communeNom(a.commune)), y = adrCle(communeNom(b.commune)); return adrCle(a.adresse) === adrCle(b.adresse) && (!x || !y || x === y); }
+/* Numéros refaits : l'ancienne adresse d'un dossier commencé est dans le tableau sous un autre numéro, dont le dossier ne la portait pas déjà */
+function numerosRefaits(comm, recs, paires){
+  var A = new Map(); if (comm.length) recs.forEach(function(r){ var a = adrCle(r.adresse); if (!A.has(a)) A.set(a, []); A.get(a).push(r); });
+  return comm.some(function(c){ return plein(c.v.adresse) && (A.get(adrCle(c.v.adresse)) || []).some(function(r){ var w = paires.get(r); return numKey(r.numero) !== numKey(c.v.numero) && memeAdresse(c.v, r) && !(w && memeAdresse(c.v, w)); }); });
 }
 /* Croquis de terrain dans l'export : plan PDF du dossier (et avant-projet s'il diffère de l'état des lieux : tracé projeté ou ouvrage à
    supprimer) ; sauvegarde des plans et des fonds.

@@ -59,7 +59,9 @@
   m242 aussi : une photo en cours d'enregistrement reste à l'anomalie ou à la façade pour laquelle on l'a prise ; une anomalie neuve
   quittée avant la fin est gardée, une anomalie supprimée ne revient pas (défauts trouvés le 23 déc. 2026) ;
   m244 aussi : deux affichages ouverts sur la même tablette (onglet et application installée) : l'ancien relit ce que l'autre a enregistré
-  au lieu de l'écraser (défaut trouvé le 23 déc. 2026).
+  au lieu de l'écraser (défaut trouvé le 23 déc. 2026) ;
+  m246 aussi : le tableau est lu juste (dates d'un .ods, CSV, cellules fusionnées, cases en erreur), et une mise à jour garde ce que le
+  tableau ne donne pas et montre avant de confirmer les dossiers commencés dont l'adresse changerait (Q64 a du 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

@@ -52,6 +52,17 @@ INSTALLATION SUR LA TABLETTE
   numéro figure dans le tableau en prend les informations (l'aperçu
   signale une adresse différente) ; les autres sont conservés tels quels.
   Les exports comportent une dernière colonne « Dossier créé à la main ».
+- À la mise à jour, ce que le nouveau tableau ne donne pas (colonne
+  absente, case en erreur) reste au dossier tant que son adresse ne
+  change pas, et l'aperçu le dit ; une case vide efface, sauf l'adresse
+  et la commune saisies à la main. L'aperçu nomme aussi les dossiers
+  déjà commencés dont l'adresse changerait (numéros refaits, par
+  exemple) : vérifiez avant de confirmer.
+- Numéro de ligne mis devant les adresses (« 1 12 rue Fictive ») : à la
+  mise à jour, réglez « Adresse de la visite » sur la colonne de
+  l'adresse et « Suite de l'adresse » sur « Aucune ». Il s'en va, sauf
+  devant une adresse sans numéro, et la colonne écartée ne revient pas
+  aux mises à jour suivantes.
 
 CROQUIS DE TERRAIN (facultatif)
 - Réglages > « Utiliser le croquis de terrain » (coché d'origine).
