@@ -41,7 +41,7 @@ changé depuis la signature » est affiché (antérieur ; relecture de m228) : a
 « Je, soussigné » vide montre en gris le nom de la fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom (antérieur ;
 relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
 gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : version suivante. 32. Texte saisi dans Contrôles perdu après « Annuler »
-puis « Rétablir » d'un retrait (même relecture) : version suivante. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
+puis « Rétablir » d'un retrait (même relecture) : m238. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
 toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
 usées, tuyaux et drain rouges, mais fosse septique, regard et raccord posés entre les deux verts ; depuis m239 la légende écrit « Eaux pluviales (EP) »
 sur ce plan (antérieur ; relecture de m239) : avec avis. 35. Plan avec logo : une légende de 30 lignes ou plus (29 si l'adresse prend deux lignes)
@@ -1860,3 +1860,98 @@ Limites :
     fumee 10/10, sorties 37/37, dossier 1038/1038 ; avant la dernière retouche (D10) : gestes 148/148, arbitrer 91/91, reprendre 67/67.
   - Limites : accueil à jour au prochain affichage ; sauvegarde de la même étude restaurée pendant le traitement (m245) ; anomalie que le croquis ne produit
     plus pendant sa première photo, retirée sans question ; application fermée, photos en cours perdues ; photo fantôme laissée par la v1.7.8 et case « Pas de photo » (antérieurs).
+
+## m238 : croquis, « Annuler » et « Rétablir » rendent ce qui est saisi dans Contrôles sur une anomalie retirée du dossier (point 32 ; limite de m227)
+
+Défauts :
+- A (point 32). « Regard EU : sans cunette » sorti du dossier par « Reprendre le barème des Réglages » (cunette à arbitrer), texte ou
+  préconisation saisis ensuite dans Contrôles. Après deux « Annuler » et deux « Rétablir », la carte montrait de nouveau le texte de la règle,
+  et « Retenue » le mettait au dossier : la saisie était perdue sans message.
+- B (limite de m227). Texte saisi hors du dossier sur une fosse peut-être traversée, qui y entre ensuite par le dessin : il restait après
+  « Annuler », dans Contrôles et au dossier.
+- C (trouvé au banc). Croquis supprimé puis refait, anomalie gardée au dossier sans lien, reprise par une règle (« Non-conformité » dans
+  Contrôles, regard ou tuyau voisin supprimé) : « Annuler » la sortait du dossier, ou ne rendait pas l'anomalie dont elle avait pris la place.
+
+Étape 0, mesurée sur c1f3e96 (v1.7.8), dans Chromium :
+- A. « Rétablir » refait la copie du retrait au rang n + 1 ; la saisie s'applique au rang n (surCopie), donc ne compte plus. Texte et
+  préconisation : perdus à chaque aller-retour. Nature (decNc) : déjà rendue par la copie que porte le pas (m227).
+- B. « Annuler » du dessin sort la fosse du dossier et en fait une copie, saisie comprise ; elle reste quand la saisie est défaite. De même
+  sans aucune saisie : une copie de trop, invisible.
+- C. « Annuler » rend les décisions d'avant, pas le lien : la règle, de nouveau « à arbitrer », sort l'anomalie gardée. L'anomalie intacte
+  qu'elle a remplacée est supprimée sans copie : rien à rendre.
+- Suppression d'une anomalie de la liste rapide (anomSuppr) : tout revient, sauf le rang de la copie. Retrait confirmé d'une anomalie
+  complétée, « Écartée » puis « Retenue » : déjà justes. Témoins de m227 : justes.
+
+Décisions appliquées (croquis/croquis.js) :
+- D1, D2 : voie (a), étendue à tous les pas. Quand un passage d'un état au suivant fait entrer une anomalie au dossier ou l'en sort,
+  synchroniser ajoute à l'état d'avant (noterCopies) la copie qu'il en avait : celle de l'enregistrement, sinon celle du retrait, sinon rien.
+  « Annuler » ou « Rétablir » remet ces copies, au même rang, avant de réconcilier. Un seul mécanisme pour le texte, la préconisation, la
+  nature, le statut, la suppression, « Reprendre » et le dessin ; avecCopie (m227), propre aux puces, disparaît.
+- C : une reprise note en plus l'anomalie gardée telle qu'elle était et celle qu'elle remplace. « Annuler » la délie de nouveau, rend l'autre,
+  puis réconcilie sans elle (une autre règle de même texte la prendrait).
+- Reprise pendant une action au dossier : rien n'est noté (barriere) ; elle compte comme une action sur l'anomalie reprise (S.dosDe). Sinon,
+  la copie d'une autre anomalie, que porte un état d'avant sous la même clé, effaçait sa saisie à « Annuler » : perte trouvée au banc,
+  possible sur c1f3e96 après une puce, que m238 aurait étendue à « Reprendre » et au dessin (f4).
+- Voies écartées. D4 seule (decTxt porte la copie, comme dec et decNc), mesurée au banc : ne corrige rien (mêmes écarts que c1f3e96 ; la copie
+  en cause est celle du pas d'à côté). (b) même rang repris par « Rétablir » : ne corrige pas B, où la copie est de trop. (c) saisie liée
+  autrement : ne corrige pas B non plus et change la forme du croquis enregistré (D5). Ni (b) ni (c) n'ont été essayées [p].
+- D3. Copie portée écartée si l'anomalie elle-même a été retouchée au dossier depuis (S.dosDe) ; une autre anomalie n'y change rien.
+- D4. decTxt n'a pas de code propre : le pas du texte ne fait ni entrer ni sortir l'anomalie ; ce sont les pas voisins qui portent la copie.
+- D5. Un état ne porte que les copies de son propre passage : 7 au plus et 3,4 Ko au banc, sans photo. Rien de plus dans le croquis
+  enregistré (la pile n'est jamais écrite) ; croquis de la v1.7.8 lu à l'identique.
+- D6. Sans « Annuler » ni « Rétablir » : trace identique à c1f3e96 (ci-dessous). Croquis désactivé ou absent, constat signé : synchroniser ne
+  fait rien ou n'est pas appelé, comme avant.
+- D7 (après relecture). Aperçu du plan ouvert : sa pile (S.pp.pileU, pileR) tient le même état que le haut de S.undo ou de S.redo, et ses gardes
+  les comparent ; noterCopies, qui complète cet état, le met aussi à jour sur la pile de l'aperçu, sans quoi « Annuler » y répondait « Rien à
+  annuler dans l'aperçu ».
+- D8 (après relecture, antérieur). Une anomalie gardée placée à la main sur un objet effacé ensuite n'est pas libre quand l'objet revient au
+  même passage : elle y retourne (integEdl). Avant, la règle d'un autre objet, au même texte, la prenait et perdait sa propre anomalie.
+- Zones réservées : reconcilier n'est pas touché (sauf D8, dans integEdl) (ni copieRetrait, hors son commentaire) ; ni les gardes du second toucher, ni legende.
+
+Scénarios (tests/navigateur/annuler.js, neuf ; à chaque pas, dessin, décisions, copies, textes montrés, textes qui entreraient au dossier et
+dossier comparés à ceux du premier passage) :
+- T1 : a1 (qui reproduit, texte), a2 (préconisation), trois allers-retours, puis « Retenue » ; a3 : deux sorties et une entrée du même pas,
+  texte, préconisation et « Réserve ».
+- T2 : b1, fosse, texte saisi, arrivée supprimée ; deux « Annuler » : texte d'origine, au dossier aussi ; deux « Rétablir » : la saisie.
+- T3 : c1, retrait confirmé d'une complétée, puis saisie ; c2, anomSuppr ; c3, « Écartée », texte, « Réserve », « Retenue ».
+- T4 : d1 (témoin), retouchée au dossier entre-temps, cette saisie l'emporte ; d2, une autre retouchée ; d3 (témoin), entrée par le dessin,
+  retouchée au dossier, puis « Annuler » ; d4 (témoin), retirée, retenue, placée à la main ailleurs, puis « Annuler ». Les cas de m227
+  (reprendre.js, 17 à 25) sont inchangés.
+- T5 : e1, croquis fermé et rouvert ; e2 (témoin), croquis de la v1.7.8, copies et rangs lus à l'identique.
+- C : f1, reprise par « Non-conformité » ; f2, f3, par un regard ou un tuyau voisin supprimé ; f4, pendant une saisie au dossier sur une
+  autre : aucune des deux saisies n'est perdue ; f5 (témoin), reprise, puis placée à la main ; f6, gardée « à arbitrer », rendue telle quelle ;
+  f7 (D8), placée sur un regard effacé ensuite, « Annuler » l'y remet ; f8 (D7), étiquette déplacée dans l'aperçu, puis « Annuler » de l'aperçu.
+- T6, hors dépôt (application entière dans Chromium). Dans Contrôles : statut, nature, texte, préconisation, liste rapide, suppression,
+  « Reprendre » ; dessin ; au dossier : texte, préconisation, nature, placement ; « Annuler » et « Rétablir » mêlés dans tous les ordres.
+  Écarts comptés par anomalie, celles retouchées au dossier depuis mises à part ; saisies du dossier suivies une à une.
+  - m238, 100 suites : 925 « Annuler » et 323 « Rétablir », aucun écart. 220 autres, avec des anomalies gardées sans lien : 3 420 et 1 142,
+    90 reprises, trois écarts d'affichage ou de nature (limites). Aucune saisie du dossier perdue.
+  - c1f3e96, mêmes 100 suites : 79 avec un écart, dont 26 où ce qui entrerait au dossier change ; D4 seule : 79 et 26. Avec des gardées :
+    93 sur 100.
+  - Sans aucun « Annuler », 200 suites, dont 100 avec des gardées : croquis (copies et rangs compris), liste, dossier et piles identiques à
+    c1f3e96 (D6).
+- Vingt-cinq altérations de la correction : vingt font échouer annuler.js, chacune sur les cas qui la visent. Restent cinq gardes : état noté
+  deux fois (aucun geste du banc ne le fait) ; copie actuelle retouchée quand rien n'est relié (jamais atteint) ; « à arbitrer » et type rendus
+  à une gardée (ne sert qu'avec m237 : f6 échoue alors sans elle) ; liste refaite quand rien d'autre n'entre ni ne sort (une fois en 120
+  suites, même affichage) ; haut de pile sans état (jamais atteint).
+
+Limites :
+- Photos d'une anomalie sortie du dossier : supprimées avec elle, « Annuler » ne les rend pas (antérieur, dit par la fenêtre).
+- Anomalie retouchée au dossier entre-temps : sa copie entière l'emporte (règle du rang, inchangée), même si le champ retouché n'est pas celui
+  qui a été saisi dans Contrôles.
+- Anomalie gardée reprise pendant une action au dossier : « Annuler » du pas d'avant la sort avec les autres ; sa saisie reste dans Contrôles
+  et « Retenue » la rend. Deux gardées de même texte, l'une retouchée ou placée au dossier entre-temps : la règle reprend l'autre au pas
+  suivant (m221). Rien n'est perdu.
+- Anomalie d'un type « à arbitrer » dont le texte est retouché au dossier (nature laissée à la règle) : sortie puis rendue, elle prend la nature
+  du barème du croquis (antérieur, copieRetrait).
+- Marques internes du lien (« garde », « auto », « texte ») et du type : elles peuvent différer après « Annuler », comme sur c1f3e96 ; rien
+  ne change à l'écran ni au constat.
+- Chromium seul.
+
+### Carte « Fait » de m238
+- Fichiers : croquis/croquis.js (synchroniser, noterCopies, rendrePas, barriere, instantane ; avecCopie supprimée), croquis/LISEZMOI.txt,
+  LISEZMOI.txt, tests/navigateur/annuler.js (neuf), tests/LISEZMOI.md, tests/tout.sh.
+- Limites : photos supprimées non rendues ; une saisie faite au dossier entre-temps l'emporte ; une anomalie gardée reprise pendant une
+  action au dossier en sort à « Annuler », sa saisie reste dans Contrôles ; Chromium seul.
+- Tests : annuler.js 25/25 (9/25 sur c1f3e96, dont a1 qui reproduit) ; douze suites du navigateur et treize sans navigateur, vertes ;
+  20 altérations vues sur 25 ; 320 suites au hasard, aucune saisie du dossier perdue ; réuni avec m239 et m249 : annuler et reprendre verts.

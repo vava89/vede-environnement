@@ -865,8 +865,9 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   Avant d'agir, une fenêtre nomme les anomalies qui entrent au dossier,
   celles qui en sortent (leurs photos sont supprimées avec elles) et
   les natures qui changent. « Annuler » rend le barème d'avant, mais
-  pas les photos supprimées. Le bouton reste inactif quand le croquis
-  suit déjà le barème des Réglages.
+  pas les photos supprimées ; « Rétablir » rend aussi le texte et la
+  préconisation saisis ensuite dans Contrôles. Le bouton reste inactif
+  quand le croquis suit déjà le barème des Réglages.
 - Un rejet trouvé par le croquis et mis en réserve (règle du croquis
   réglée « Réserve », ou « Réserve » choisie dans Contrôles ou dans
   l'anomalie depuis cette version) rend sa ligne du constat conforme,
