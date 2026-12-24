@@ -2124,3 +2124,127 @@ bain sur EU. » compte sur les deux lignes.
   - Au passage, antérieur : après une saisie, la liste des dossiers se redessine 400 ms plus tard ; si l'étude venait d'être quittée (sauvegarde restaurée), une exception partait dans la console, sans effet
     à l'écran. refreshListPane s'arrête quand aucune étude n'est ouverte. arbitrer.js, A 8, provoque la course à coup sûr : 90/91 sans la garde, 91/91 avec.
   - Tablette et Safari réels non essayés.
+
+## m244 : deux affichages ouverts sur la même tablette (onglet et application installée), l'ancien n'écrase plus ce que l'autre a enregistré (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Deux affichages de l'application (onglet et application installée, deux onglets, écran partagé) partagent la base, pas la mémoire : chacun lit l'étude une fois, puis
+réécrit l'objet entier à chaque enregistrement, tel qu'il l'avait lu.
+
+Étape 0 (c1f3e96, données fictives, deux pages du même profil ; tous les cas de la demande confirmés, même cause) :
+- A (majeur, perte de données). Onglet laissé sur le dossier, ou sur l'accueil, pendant la visite faite dans l'application ; au retour, une seule frappe : statut « à
+  visiter », note vide, constat signé effacé.
+- B (majeur). Constat en saisie : le texte de l'application est effacé de même. Croquis laissé ouvert dans l'onglet, continué dans l'application (deux objets) :
+  « Retour » y remet l'ancien dessin (un objet) ; un geste dessiné dans l'onglet aussi.
+- C (majeur). Dossier ou étude supprimés dans l'un : une frappe dans l'autre les fait revivre, sans leurs anomalies.
+- D (majeur). Étude restaurée, ou mise à jour depuis un tableau : une frappe efface la note rendue, le propriétaire, la source du tableau.
+- E (majeur, antérieur, contraire à D5). Réglages réécrits d'après l'écran : adresse et clé du service d'envoi réglées dans l'un, nom tapé dans l'autre : adresse et
+  clé effacées, les mails ne partent plus. Destinations et cases d'aide du croquis : de même.
+- Mesuré pour concevoir : la marque d'un affichage arrive dans l'autre 0,2 ms après la fin de l'écriture (95 % : 5 ms ; au plus 9) ; sans fenêtre visible,
+  bringToFront ne change pas visibilityState : les tests simulent l'arrière-plan et le retour.
+
+Une première version déclarait tout l'affichage en retard dès une écriture de l'autre. Ses relecteurs y ont trouvé seize défauts, dix une fois les doublons réunis,
+dont trois majeurs : un affichage relu écrivait de lui-même et refermait le croquis d'à côté ; un plan demandé à cet instant sortait sans la conclusion du constat ;
+un croquis seulement ouvert ou agrandi gênait l'autre. D'où la règle : un affichage n'en gêne un autre que par un geste de l'utilisateur, et seulement pour l'objet
+que ce geste a changé. Trois défauts de plus, trouvés en reprenant et corrigés : un mail en attente pris par les deux affichages au même instant était noté deux
+fois ; une photo en cours, prise avant d'ouvrir un croquis que l'autre change ensuite, restait en base sans son anomalie ; un croquis de position essayé puis vidé,
+sur un dossier sans constat, effaçait en se refermant le constat rempli ou signé à côté pendant ce temps.
+
+Décisions (version reprise ; bloc « Deux affichages ouverts sur la même tablette », avant « Événements ») :
+- D1. Marque : localStorage, clé « vede-terrain-affichage », identité au hasard de l'affichage et compteur, rien d'autre. DB._run la pose quand la transaction
+  aboutit et qu'un contenu a changé (étude, dossier, anomalie, croquis, fond ; une photo compte par l'anomalie ou le dossier qui la porte). Ni la vue d'un croquis
+  (cadrage, agrandissement, enregistrés comme avant), ni la date de l'étude, ni les réglages n'en posent. Stockage refusé : pas de marque, comme en v1.7.8, sans
+  message.
+- D2. Chaque objet lu ou écrit garde, hors de lui (AFF_LU), la version de la base dont il vient (affTemoin) : date de modification d'un dossier (et provenance de la
+  boîte, qui s'écrit sans elle) ou d'une anomalie ; révision, fond et réseau d'un croquis ; calques d'un fond ; contenu de l'étude sans ses dates.
+- D3. Relecture : au retour (visibilitychange, pageshow persisted) ; déjà visible, une seconde après la dernière écriture de l'autre (storage) ; après la frappe,
+  l'export ou la restauration en cours, jamais pendant. Elle se fait dans les mêmes objets (affReunir) : écran, recherche, filtre, défilement gardés ; « Relu :
+  modifié dans une autre fenêtre. » si l'écran affiché a changé, sauf sur l'accueil et par-dessus un message plus utile.
+- D4. Ne se referme, sans rien écrire, que ce que la relecture rendrait faux : le croquis dont le dessin a changé là-bas ; la fenêtre dont le contenu montré (o.sur
+  d'openModal ; par défaut l'écran d'où elle s'ouvre) a changé, avec celles posées dessus. « Refaites votre dernière saisie. » seulement si une saisie y est perdue.
+  « Ajouter un dossier », « Envoyer le constat par mail », partage : restent, saisie gardée. Un croquis de position essayé puis vidé ne retire le constat du dossier
+  que si rien d'autre n'y a été rempli. Un toucher tombé moins de 600 ms après une telle fermeture est ignoré. Pas de location.reload (essayé : 314 ms contre 165,
+  400 dossiers ; recherche, filtre et défilement perdus).
+- D5. Garantie, en un point (DB._run, affComparer) : dès qu'un autre affichage a écrit, l'objet est comparé à la base dans la transaction même qui l'écrit. Changé
+  ici seulement : écrit. Changé là-bas seulement : sa version reste. Changé des deux côtés, ou supprimé là-bas : rien du lot n'est écrit (erreur retard), l'étude est
+  relue, « Modifié dans une autre fenêtre : relu. Refaites votre dernière saisie. » Un geste du croquis est refusé en entier : dessin, anomalie créée ou retirée (et
+  ses photos), dossier ; une fois ce croquis signalé changé, plus aucun geste n'en vient et le reste du dossier s'écrit de nouveau (photo en cours). Bouton touché,
+  fenêtre validée : étude relue d'abord ; si ce qu'ils montraient a changé, rien n'est fait.
+- D6. Lire n'est pas écrire : plan, DXF, fiche et constat demandés à cet instant portent la conclusion et les anomalies du dossier (m97).
+- D7. Ce qu'une relecture fait recalculer (constat repris du croquis, lecture gardée de m216, image du croquis de position) se montre sans s'écrire ; écrit au
+  premier geste fait dans cet affichage (affMontrer, affGeste), ou par l'autre quand le constat s'y ouvre.
+- D8. Écritures de fond (envoi noté, date d'export, lecture gardée) : reprises par l'autre sans rien refermer, jamais réécrites à l'ancienne valeur. Un envoi se note
+  dès la fin du partage ou de l'ouverture de la messagerie (noter), même si sa fenêtre s'est refermée, en une transaction (recordEnvoi), en réunissant les deux
+  listes ; un mail en attente y porte son identifiant : pris par les deux affichages, il n'est noté qu'une fois ; l'envoi ne change plus la date du dossier, lue
+  nulle part ailleurs. Export pendant une écriture de l'autre : il va au bout, et sa date est celle de son début, l'étude reste « modifiée depuis ».
+- D9. Réglages du croquis et du mail : relus et écrits dans la même transaction (metaChanger), seul le champ touché change ; un réglage du mail refusé par la base
+  est gardé pour l'écriture suivante.
+- D10. Une anomalie créée par le croquis n'écrit le dossier que si elle le change (« Visitée », « aucune anomalie ») ; il l'était à chaque fois.
+- D11. Un seul affichage : aucune lecture, aucun rendu ni message de plus ; une marque par contenu changé. Mesuré sur 400 dossiers (médianes de trois alternances ;
+  v1.7.8 entre parenthèses) : ouverture 156, 159, 181 ms (146, 153, 182) ; frappe écrite 1,4, 1,5 ms et 15,5 dans une série où la machine était chargée (1,4, 1,5,
+  1,5) ; retour sans changement 0,3 à 0,6 ms (0,2 à 0,6). Étude relue après une écriture de l'autre : 182 à 264 ms.
+- D12. Version plus récente ouverte ailleurs (onversionchange) : son message reste le dernier, plus aucune relecture ; il revient à chaque saisie refusée.
+
+Réunion avec la branche (essayée sur f6a56a8 : m235, m237, m238, m239, m242, m247, m249) : cinq
+conflits dans index.html, un dans tests/tout.sh, un dans tests/LISEZMOI.md.
+- addPhotos : la version de m242 ; la relecture de m244 passe au début de photoPoser (« if (affTard()){ await flushSaves(); await affLire(); } ») : une photo finie
+  se pose sur l'objet relu ; anomalie supprimée dans l'autre fenêtre : « anomalie supprimée entre-temps » (m242). dbChanger passe par DB._run sans objets : la marque
+  se pose seule.
+- Réglages du mail : les fonctions de m244, puis celles, neuves, de m249. CONSTAT_ACTIONS : « c-boite-so » et « c-obs-fill » de m249, « c-croquis » de m244.
+- openModal : une seule écoute, « function toucher(){ touchee = entry.saisi = true; } ». Étude supprimée : corps de m242, « sur » de m244.
+- Essai sur l'arbre réuni : fenetres.js 220/220, photos 110, annuler 28, reprendre 74, gestes 148, constat-boite 119, arbitrer 91, sorties 48, fiche-facade 46,
+  facade 43, fumee 10, aucun échec ; T7, graines 5205 et 5206 : 101 gestes, quatre refusés avec le message puis refaits, 0 perte.
+- Antérieur, vu en passant (v1.7.8 aussi, sans lien ; arbitrer.js y est tombé une fois sur trois) : une frappe moins de 0,3 s avant la restauration de la même étude
+  laisse une erreur en console (refreshIssuesUI, étude vide) ; « if (!v || !S.etude) return; » l'éviterait. Non corrigé ici.
+
+Pour les correctifs voisins (m245, m250, m253) : une écriture refusée avec e.retard ne retourne pas dans la file (son objet est à relire) ; toute écriture directe
+d'un objet gardé en mémoire passe ses objets en quatrième argument de DB._run, un effacement ses clés en cinquième ; un contenu de dossier ou d'anomalie changé sans
+changer updatedAt passerait inaperçu de l'autre affichage ; une fenêtre qui ne dépend pas de l'écran donne son « sur ».
+
+Scénarios (tests/navigateur/fenetres.js, suite neuve : deux pages du même profil ; la base relevée par une connexion à part) :
+- T1 (1 à 3c). Onglet laissé sur le dossier, sur l'accueil : la visite est montrée (dossier ouvert juste après une écriture compris), la frappe s'ajoute, constat
+  signé gardé à l'octet. Liste de 40 dossiers : recherche, filtre, défilement. « Renommer l'étude » ouverte : une note écrite ailleurs ne la referme pas ; étude
+  renommée ailleurs : refermée, rien d'écrit. De même le menu, l'en-tête et le choix du fond restent ; croquis commencé, dossier ajouté : le choix du fond,
+  « Supprimer l'étude ? » se referment sans rien faire ; signature commencée : refermée, avec le message.
+- T2 (4, 5). Croquis, puis constat, laissés ouverts et continués dans l'application ; des blancs laissés dans un champ ne font rien écrire, une liste changée avant
+  que l'écran suive est refusée avec le message.
+- T3 (6, 7, 7b). Dossier, puis étude supprimés : rien ne revit, frappe faite avant la relecture ou fenêtre validée après coup comprises.
+- T4 (8, 8b, 9). Étude restaurée (dossier supprimé puis rendu compris) ; mise à jour depuis un tableau.
+- T5 (10, 11, 18, 18b, 19, 20, 27, 29, 29b). Écran partagé : une relecture pour six écritures, sans va-et-vient. Geste fait à l'instant où l'autre écrit (saisie,
+  bouton, fenêtre validée, croquis et son anomalie, calque du fond, suppressions, « Retour », accueil, export, tableau) : même objet, refusé avec le message, puis
+  gardé une fois refait ; objets différents, les deux gardés sans message. Marque pas encore arrivée, saisie faite pendant la lecture, croquis commencé dans un
+  dossier que l'autre vient d'effacer.
+- T6 (12, 13a, 13b, 14). Un seul affichage (lectures comptées : 3/3/3/0/1/0, celles de la v1.7.8) ; stockage refusé ou en lecture seule ; mail parti une seule fois,
+  envoi noté même si l'autre écrit au même instant.
+- D12 (15), page gardée en mémoire (16), photo en cours de traitement (17 : son anomalie changée ou supprimée ailleurs).
+- Relecture : 21, 21b, 21c (défauts 1 et 3 : dix objets posés au doigt à côté du constat, d'une fosse à arbitrer, du croquis de position) ; 22 (2 et 4 : plan PDF et
+  DXF) ; 23 (5) ; 24, 24b (6, 7, 11, 12 : envois ; mail pris par les deux) ; 25 (réglages) ; 26 (9, 10, 13 à 15) ; 26b (16) ; 26c (croquis de position vidé, constat
+  rempli ou signé à côté) ; 27b (8 ; photo en cours) ; 28, 28b (lecture gardée, provenance de la boîte).
+- Tests éprouvés : 107 altérations du code (une garde ou une branche retirée à la fois), toutes vues par un cas au moins.
+- T7, hors batterie : deux affichages, gestes tirés au sort (saisie, anomalie, constat, croquis, statut, nom de l'étude, dossier neuf, suppressions, retour), base
+  comparée au modèle après chaque geste. Version reprise, graines neuves : 5101 en alternance (52 gestes, un refusé avec le message puis refait), 5102 en écran
+  partagé (57 gestes) ; code final : 5201 et 5203 en alternance, 5202 et 5204 en écran partagé (220 gestes, trois refusés avec le message puis refaits) : 0 perte, 0
+  erreur. La v1.7.8, graine 2 : 7 pertes en 12 gestes.
+
+Limites :
+- Même objet (dossier, anomalie, croquis) changé des deux côtés avant la relecture, même dans deux champs différents : la seconde saisie est à refaire.
+- Tout premier enregistrement de l'autre depuis l'ouverture de cet affichage, moins de 10 ms avant une écriture d'ici sur le même objet : la marque n'est pas encore
+  arrivée, l'ancien état peut l'effacer. Ensuite, chaque écriture est comparée dans sa transaction.
+- Anomalie ajoutée par le bouton dans les 10 ms où l'autre efface son dossier : elle reste en base, invisible, effacée avec l'étude.
+- Premier objet du croquis qui crée une anomalie sur un dossier « À visiter », à l'instant où l'autre écrit ce dossier : objet et anomalie gardés, passage à
+  « Visitée » à refaire (message).
+- Une v1.7.8 encore ouverte à côté ne pose aucune marque : comme avant, jusqu'à ce qu'elle soit rechargée.
+- Curseur laissé dans un champ, sans frappe depuis 1,5 s, quand une relecture change l'écran : le champ perd son curseur, à toucher de nouveau ; rien de saisi n'est
+  perdu.
+- Réglage du croquis refusé par la base (place pleine, m245) : message, mais il n'est pas repris au réglage suivant.
+- Antérieur, non corrigé : un réglage changé dans un affichage réécrit les autres réglages tels que cet affichage les a en mémoire (mail, aides, exutoires,
+  croquis), comme en v1.7.8.
+- Non essayé sur une vraie tablette ni dans Safari.
+
+### Carte « Fait » de m244
+- Fichiers : index.html (bloc neuf « Deux affichages ouverts sur la même tablette », avant « Événements » ; appels en place, ni ajout ni retrait de ligne avant
+  3863), tests/navigateur/fenetres.js (neuf), tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt (point 4).
+- Corrigés : les seize défauts de la relecture, et trois de plus (mail noté deux fois ; photo sans son anomalie ; constat effacé par un croquis de position vidé).
+- Tests : fenetres.js, 42 cas, 220 contrôles, verts ; rouges avant : 36 cas sur la v1.7.8, 28 sur la première version ; 107 altérations du code, toutes vues ;
+  gestes au hasard : 220 sur l'arbre, 101 sur l'arbre réuni, 0 perte ; suites voisines vertes : dix sur l'arbre, dix sur l'arbre réuni. Batterie : fil principal.
+- Limites : même objet changé des deux côtés avant la relecture : seconde saisie à refaire (message) ; tout premier enregistrement de l'autre, moins de 10 ms avant
+  une écriture d'ici : pas vu ; v1.7.8 encore ouverte à côté, stockage simple refusé : comme avant ; curseur perdu quand une relecture change l'écran.

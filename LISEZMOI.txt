@@ -26,6 +26,12 @@ INSTALLATION SUR LA TABLETTE
    d'accueil ». Safari : bouton Partager > « Sur l'écran d'accueil ».
 3. Lancez l'application une fois depuis son icône, toujours connecté.
    Elle est ensuite utilisable sans réseau.
+4. Si l'application est ouverte dans deux fenêtres (deux onglets ou, avec
+   Chrome, son icône et un onglet), chacune reprend, quand on y revient,
+   ce qui a été enregistré dans l'autre : « Relu : modifié dans une autre
+   fenêtre. » Même dossier ou même croquis changé dans les deux au même
+   moment : la seconde saisie n'est pas gardée, un message demande de la
+   refaire.
 
 ÉTUDES ET DOSSIERS SANS TABLEAU
 - Accueil > « Créer une étude à la main » : donnez un nom, puis ajoutez

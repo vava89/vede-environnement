@@ -57,7 +57,9 @@
   m247 aussi : la fiche Préco imprime ses textes en entier, un téléphone annoté ou étranger est gardé tel que saisi, et le second
   téléphone s'imprime, au constat et sur la fiche, quand le premier est vide (Q57 a du 23 déc. 2026) ;
   m242 aussi : une photo en cours d'enregistrement reste à l'anomalie ou à la façade pour laquelle on l'a prise ; une anomalie neuve
-  quittée avant la fin est gardée, une anomalie supprimée ne revient pas (défauts trouvés le 23 déc. 2026).
+  quittée avant la fin est gardée, une anomalie supprimée ne revient pas (défauts trouvés le 23 déc. 2026) ;
+  m244 aussi : deux affichages ouverts sur la même tablette (onglet et application installée) : l'ancien relit ce que l'autre a enregistré
+  au lieu de l'écraser (défaut trouvé le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
