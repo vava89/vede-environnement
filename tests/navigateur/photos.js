@@ -61,7 +61,7 @@ const GALERIE = '[data-act="photo-gal"]', APPAREIL = '[data-act="photo-cam"]';
 
 /* Dans la page : « tenir(clé) » garde ouverts les traitements d'image (« image ») ou les appels de la base (« put photos », « get photos »,
    « byIndex anomalies », « _run anomalies readwrite »…), faits mais pas encore rendus à l'application, jusqu'à « lacher(clé) » ;
-   « refuser » : rangs des écritures d'un magasin (« photos ») ou des effacements (« del anomalies », « delMany photos ») que la base refuse ;
+   « refuser » : rangs des écritures d'un magasin (« photos ») ou des effacements (« _run anomalies,photos », « delMany photos ») que la base refuse ;
    les messages de l'application et les traitements finis sont notés. */
 const crochet = p => p.evaluate(raison => {
   const DB = window.__VT.DB, X = window.__essai = {tenus: {}, file: [], finis: 0, refus: {}, rang: {}, messages: []};
@@ -392,14 +392,14 @@ async function etudes(N){
   const supprimer = async () => { await p.click('[data-act="del-anom"]'); await fenetre(p, CONFIRMER); };
   await suppr('3a', 'anomalie supprimée pendant le traitement', () => prendre(p, GALERIE, [rouge]), async () => { await supprimer(); await auDossier(p); await lacher(p, 'image'); });
   await suppr('3b', 'photo déjà écrite en base quand l\'anomalie est supprimée', async () => { await tenir(p, 'put photos'); await choisir(p, GALERIE, [rouge]); await attendre(p, 'put photos', 1); }, async () => { await supprimer(); await auDossier(p); await lacher(p, 'put photos'); });
-  await suppr('3c', 'photo finie pendant que la suppression s\'écrit', async () => { await prendre(p, GALERIE, [rouge]); await tenir(p, 'delMany photos'); }, async () => { await supprimer(); await attendre(p, 'delMany photos', 1); await lacher(p, 'image'); await C.pause(p, 700); await lacher(p, 'delMany photos'); await auDossier(p); });
+  await suppr('3c', 'photo finie pendant que la suppression s\'écrit', async () => { await prendre(p, GALERIE, [rouge]); await tenir(p, '_run anomalies,photos readwrite'); }, async () => { await supprimer(); await attendre(p, '_run anomalies,photos readwrite', 1); await lacher(p, 'image'); await C.pause(p, 700); await lacher(p, '_run anomalies,photos readwrite'); await auDossier(p); });
   const retirer = (a, V) => p.evaluate(([a, v]) => { const T = window.__VT, V = T.S.visites.find(x => x.id === v), o = JSON.parse(JSON.stringify(T.S.anoms.find(x => x.id === a))); window.__retiree = o; T.vcAppliquer(V, {retirer: [a]}); }, [a, V.v]);
   const rendre = V => p.evaluate(v => { const T = window.__VT; T.vcAppliquer(T.S.visites.find(x => x.id === v), {creer: [window.__retiree]}); }, V.v);
   await suppr('3d', 'anomalie retirée par le croquis', () => prendre(p, GALERIE, [rouge]), async (a, V) => { await retirer(a, V); await voirDossier(p, V); await lacher(p, 'image'); });
   await suppr('3e', 'retirée par le croquis, puis revenue sous le même identifiant : elle reçoit la photo', () => prendre(p, GALERIE, [rouge]), async (a, V) => { await retirer(a, V); await C.pause(p, 400); await rendre(V); await voirDossier(p, V); await lacher(p, 'image'); },
     (s, m) => nb(s) === '1/1/1' && m.length === 1 && /^Photo ajoutée à A\d$/.test(m[0]));
   await suppr('3f', 'dossier supprimé', () => prendre(p, GALERIE, [rouge]), async (a, V) => { await voirDossier(p, V); await p.click('[data-act="v-del"]'); await fenetre(p, CONFIRMER); await lacher(p, 'image'); });
-  await suppr('3h', 'témoin : suppression refusée par la base, l\'anomalie reste et reçoit la photo', () => prendre(p, GALERIE, [rouge]), async () => { await refuser(p, {'del anomalies': [1]}); await supprimer(); await C.pause(p, 300); await refuser(p); await lacher(p, 'image'); },
+  await suppr('3h', 'témoin : suppression refusée par la base, l\'anomalie reste et reçoit la photo', () => prendre(p, GALERIE, [rouge]), async () => { await refuser(p, {'_run anomalies,photos': [1]}); await supprimer(); await C.pause(p, 300); await refuser(p); await lacher(p, 'image'); },
     (s, m) => { echecs(N); return nb(s) === '1/1/1' && J(m) === '["Photo ajoutée"]'; });
 
   /* 5 : étude D, étude B, étude D pendant le traitement */

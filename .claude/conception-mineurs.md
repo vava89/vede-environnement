@@ -2388,3 +2388,163 @@ Réunion avec m235 à m249 (7af771a) : index.html et LISEZMOI.txt sans conflit, 
     constat-boite, facade, fiche-facade, arbitrer, reserves.
   - Limites : la liste ci-dessus ; d'abord, un tableau sans aucun n° de voie et aux lignes décalées dans la même rue laisse à une maison l'ancien n° ; une adresse sans numéro
     garde son rang (« 3 Hameau Fictif »).
+
+## m245 : place manquante sur l'appareil, une restauration refusée laisse l'étude intacte, une saisie refusée est gardée et réécrite, l'écran le dit (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+La base de l'appareil peut refuser une écriture (place pleine) ou être fermée par le système (application restée en arrière-plan). La v1.7.8 suppose
+qu'elle accepte tout : elle efface avant d'écrire, et n'essaie qu'une fois.
+
+Étape 0 (v1.7.8, m242 et m244 réunis ; données fictives, refus simulés dans la page) :
+- A (majeur, perte de données). « Remplacer » efface l'étude, puis écrit. Place manquante à la quatrième photo : 0 étude, 0 dossier, 3 photos orphelines, et
+  la fenêtre « Restauration en cours » reste sans bouton, « retour » compris.
+- B (majeur). Saisie refusée : message de 4,5 s, « Brouillon enregistré automatiquement » reste affiché ; la place revenue, elle n'est jamais réécrite,
+  et disparaît à la relance.
+- C (majeur, mesuré ici). Création refusée aux dossiers : l'étude reste en base, vide. Mise à jour refusée à l'étude : ses dossiers sont déjà changés.
+- D (majeur, perte de données). Base fermée par le système : tout ce qui suit est perdu sans que l'écran le montre ; « Ajouter une anomalie », photos et
+  constat ne répondent plus ; seul signe, un message en anglais.
+- E (majeur, perte de données). Sauvegarde décompressée puis recompressée (dossier de tête renommé, en plus, absent) : 0 photo sur 3, 0 fond sur 1, sans
+  le dire ; avec « Remplacer », les photos de l'appareil partent aussi.
+- Trouvé par le banc : photo supprimée en deux écritures (l'anomalie, puis la photo) : un refus entre les deux laisse une photo que rien ne montre.
+
+Reprise (24 déc.), défauts nés de la première version. Des relecteurs : « Annuler » puis « Rétablir » rapprochés dans le croquis, l'anomalie rendue à l'écran
+manque en base, place pleine ou non (bloquant : D10 ; base très lente, la v1.7.8 la perdait déjà) ; objet neuf refusé, puis écrit après l'autre affichage :
+anomalie sans dossier, croquis de l'autre écrasé, « Refaites votre dernière saisie » à tort (majeur : D9) ; base fermée pendant une mise à jour, étude vide au
+retour (D5) ; croquis du constat en « Détail », un bord caché quand le bandeau paraît (D4). Trouvés ici, par le banc à deux affichages : le même objet, refusé
+dans les deux, réécrit au même moment ; le second écrasait le premier sans le dire, et une anomalie supprimée dans l'autre revenait, ses photos en moins
+(majeur : D9) ; saisie écrite, seule la date de l'étude refusée : « Refaites votre dernière saisie » à tort (mineur : D9).
+
+Décisions :
+- D1. restoreZip lit tout, pose la question, puis ajoute les photos à côté de celles en place, lues et écrites une par une. Une photo déjà là (même
+  anomalie, même taille) n'est pas réécrite ; un identifiant déjà pris par une autre en reçoit un neuf : une photo en place n'est jamais écrasée. Puis
+  etudeRemplacer : une seule transaction sur sept réserves écrit fonds, croquis, dossiers, anomalies, étude et types ajoutés, et retire ce que la
+  sauvegarde n'a pas. Échec : photos ajoutées retirées, étude intacte à l'octet. Écart avec la demande, même garantie : les fonds s'écrivent dans cette
+  transaction, et l'inutilisé en part aussi, au lieu d'une étape avant et d'une après. Une photo en cours d'ajout (m242) finit d'abord ; les saisies en
+  attente de l'étude remplacée sont mises de côté, et reviennent si la restauration échoue.
+- D2. La fenêtre d'attente se ferme toujours. « Restauration impossible » reste jusqu'à « Fermer » : « Place insuffisante sur l'appareil : libérez de la
+  place, puis recommencez. L'étude de cet appareil n'a pas changé. » ; étude absente de l'appareil : « Rien n'a été ajouté sur cet appareil. » ; autre
+  panne : « Ce fichier n'a pas pu être lu. » ou la raison de D7.
+- D3. Un objet refusé reste dans la file (pending) avec sa raison ; filePasser la reprend, une passe après l'autre, à chaque enregistrement, au retour à
+  l'écran, par « Réessayer » et d'office (10 s, 20 s, 40 s, puis 60 s). L'objet en attente est celui de l'écran : la dernière version s'écrit, une fois.
+  Supprimé entre-temps : il ne revient pas (D10). Les lectures (DB.get, all, byIndex, keysByIndex) rendent l'objet refusé à la place de l'ancien : sinon, une
+  étude quittée puis rouverte, ou exportée, aurait l'ancien texte. Les gestes (valider, ajouter, retirer) passent par la file aussi (dbEcrire). Une photo
+  n'y entre pas : refusée, elle est dite non enregistrée et n'est pas citée (m242). Deux affichages : D9.
+- D4. Bandeau en haut de tous les écrans, croquis et fenêtres compris ; la page se réduit d'autant, rien n'est recouvert ; doigt posé, il attend qu'il se
+  lève (5 s au plus). « Saisie non enregistrée : place insuffisante sur l'appareil. », « Réessayer », puis « Saisie enregistrée ». Notes pendant ce temps :
+  « Modifications pas encore enregistrées. », « Brouillon pas encore enregistré, à valider. », « Pas encore enregistré » (croquis du constat). Ce croquis,
+  s'il est ouvert, refait sa mise en page quand le bandeau paraît ou s'en va (événement « bandeau »).
+- D5. Création et mise à jour depuis un tableau : étude et dossiers en une transaction (etudeEcrire), sinon rien ; l'étude en mémoire est relue, l'écran
+  d'import reste avec sa saisie. Une saisie refusée de l'étude attend encore : la mise à jour, qui change les mêmes dossiers, est refusée aussi. Base
+  fermée pendant la mise à jour : l'étude est relue dès que la base revient (dbRevenue).
+- D6. Tout va bien : mêmes messages, même ordre, mêmes octets (cas 6, 6b, 6c). Restauration de 300 photos fictives (117 Mo), médianes de quatre tours
+  alternés, avant → après : étude absente 1,7 → 1,7 s ; « Remplacer », mêmes photos 1,6 → 1,1 s ; « Remplacer », une photo sur deux autre 1,9 → 1,4 s.
+  Les photos sont décompressées une par une ; mémoire de la page au plus fort : 350 à 470 Mo, avant comme après.
+- D7. Une opération qui trouve la base fermée la rouvre une fois et reprend, sans message (dbReprise ; vu à l'échec de l'opération, sans écouter
+  « close » : un seul endroit, même effet). Réouverture refusée ou de plus de 5 s : bandeau « Enregistrement impossible : fermez puis rouvrez
+  l'application. », et la file garde tout. Dès que la base répond de nouveau, même pour refuser faute de place (dbRevenue), la file s'écrit, le bandeau
+  dit la nouvelle raison et l'écran demandé entre-temps s'affiche. Base disparue (données du site effacées pendant que l'application est ouverte) : même
+  bandeau, pas de base vide à la place. Erreurs de la base dites en français (dbErreur), l'original à la console.
+- D8. zipChercheur : fichier cherché depuis le dossier du JSON, sous son chemin d'origine, puis par son nom à toute profondeur s'il n'en reste qu'un et
+  qu'un seul élément le demande ; jamais par le nom quand le fichier contient deux sauvegardes. Introuvables ou abîmés : comptés dans le message de fin
+  (photos, fonds) ; une photo que l'appareil a encore est gardée, avec sa citation, façade comprise.
+- Photo supprimée (photoRetirer) : place pleine, la photo s'efface d'abord, ce qui en libère, puis l'anomalie ou le dossier qui la porte passe par la file.
+- D9 (reprise ; moyens remplacés à la réunion avec m244, D11 : fileEcrire, fileJuger, fileVoir et vu n'existent plus). Deux affichages. Un objet refusé, ou
+  dont le dossier attend encore, est jugé dans la transaction qui l'écrit (fileEcrire, fileJuger), d'après ce que la base contient alors, sans la marque ni
+  les numéros de m244 :
+  - son étude ou son dossier supprimé dans l'autre : il n'est pas écrit, il sort de la file, et c'est dit (« Saisie non enregistrée : le dossier 2 a été
+    supprimé dans une autre fenêtre. ») ;
+  - croquis neuf, l'autre a fait celui du dossier : celui de la base est gardé et relu, « Croquis du dossier 2 non enregistré : celui fait dans une autre
+    fenêtre est gardé. » ; les anomalies de son dessin restent au dossier, sans lien avec un plan ;
+  - changé ou supprimé dans l'autre depuis le dernier refus : il n'est pas écrit. Au refus, la file note ce que la base contient (vu, fileVoir ; d'un fond,
+    lourd, les seuls calques) ; elle le compare au moment d'écrire. Cet affichage a lui-même écrit l'objet entre-temps (photo finie) : vu est oublié ;
+  - son dossier, neuf, attend encore : il attend aussi. Ordre d'une passe : dossiers refusés, croquis refusés, le reste.
+  « Refaites votre dernière saisie » ne paraît que si une saisie d'ici manque à la base (depuis la réunion, d'après le témoin de m244 : D11). Ces messages se
+  disent une fois l'écran relu (fileAvis). Objet écarté, puis encore modifié avant la relecture : jugé de nouveau (FILE.perdus). La base n'avait rien
+  refusé : le message de m244 (D5) reste le sien, même pour un dossier supprimé ailleurs.
+- D10 (reprise). Celui qui efface un objet l'ôte de la file au geste même ; DB.del n'y touche pas. anomEffacer efface l'anomalie et ses photos par une seule
+  transaction, créée au geste : rendue aussitôt sous le même identifiant, l'anomalie s'écrit ensuite, base lente ou place pleine. Tous les effacements
+  revus : brouillon vide, dossier (VIS_SUPPR), croquis (ctx.supprime), étude (fileOter avant et après) vidaient déjà la file au geste ; anomalie retirée par
+  le croquis ou supprimée, fond et réseau : corrigés ; photos, anomalies types et réglages n'y entrent jamais.
+- D11 (réunion avec m244, deux affichages ouverts sur la même tablette). Un seul juge : affComparer de m244, dans la transaction même qui écrit, pour chaque
+  objet de chaque réserve ; un seul objet dépassé, et rien du lot n'est écrit. Son témoin (AFF_LU) remplace « vu » ; AFF_SUR garde les versions que cet
+  affichage a tenté d'écrire : une saisie écrite dont la réponse s'est perdue (base fermée à cet instant) n'est pas prise pour un geste de l'autre. La
+  comparaison se fait dès que l'autre a écrit une fois et, même sans sa marque, si l'objet ou son dossier attendait (fileDoute). Qui dit quoi :
+  - refusé faute de place, ou base fermée : l'objet reste dans la file, relecture comprise, et le bandeau de D4 ou D7 le dit. L'autre a écrit autre chose
+    entre-temps : place revenue, il s'écrit, et rien n'est à refaire ;
+  - l'autre a changé l'objet : il n'est pas écrit, sort de la file, sans bandeau, et l'écran est relu : « Modifié dans une autre fenêtre : relu. Refaites
+    votre dernière saisie. » (m244) ;
+  - l'autre a supprimé l'objet, son dossier ou son étude, ou fait le croquis du dossier : message de D9, avec sa cause, si l'objet attendait (plus « Refaites
+    aussi votre dernière saisie. » si une autre saisie est perdue avec lui) ; celui de m244 s'il n'attendait pas ;
+  - tableau refusé par l'appareil : l'étude est relue sans message (AFF.sien) ;
+  - base fermée : ni relecture, ni rendu, ni essai en boucle ; ils se font quand elle revient (dbRevenue), sur l'accueil aussi. Base laissée à une version
+    plus récente de l'application (AFF.clos) : jamais rouverte.
+  Geste (valider, ajouter, retirer) : refusé à cause de l'autre, il s'arrête là ; faute de place, il continue et son objet attend. Effacement d'une anomalie
+  ou d'un croquis : comparé aussi ; refusé par l'appareil, l'objet reste et retourne dans la file ; à cause de l'autre, non. Photo supprimée : d'abord avec
+  l'objet qui la porte, d'un seul coup ; faute de place seulement, l'une puis l'autre. Dossier neuf refusé : ses anomalies et son croquis l'attendent, s'il
+  est lui-même refusé (écriture en cours ne suffit pas : il a pu être supprimé dans l'autre, et c'est dit). Envoi noté refusé : il attend avec son dossier ;
+  un mail de la boîte d'envoi y reste jusque-là, puis repart sous le même identifiant, que le service n'envoie jamais deux fois. Un seul côté de chaque
+  conflit : l'application ne marche plus (accueil vide, ou aucune étude ne se crée). Trouvé ici : accueil affiché, base fermée, l'autre renomme l'étude :
+  l'ancien nom restait. Un seul affichage et la place libre, 23 gestes comptés avant m244, avec m244, puis réuni : mêmes lectures, écritures, rendus et
+  messages ; la marque de m244, pareille ; moins de transactions (photo, façade ou anomalie supprimée : deux au lieu de trois ; « Remplacer » : une au lieu
+  de onze). Attendus : aucun contrôle ancien ne change ; fenetres.js 27b pose son second geste dès que la relecture marque le croquis, qui se referme
+  aussitôt après. Photo en cours (m242) : l'accord de m244 seul (photoPoser). Test de m242 (photos.js, 3c et 3h) : il vise l'effacement en une transaction.
+  Avec m246 : applyUpdate garde etudeEcrire(e, toPut) à la place des deux écritures ; createEtude de même. Précaution à proposer : « Avant de restaurer une
+  sauvegarde sur une tablette, mettez-la à jour : une version plus ancienne efface l'étude avant de la remplacer. »
+
+Scénarios (tests/navigateur/place.js, suite neuve ; la base relevée en entier, octets compris, par une connexion à part) :
+- T1 (1, 1b, 1c). « Remplacer » refusé à la 1re photo, à la 4e, au fond, au croquis, aux dossiers, à l'étude, par annulation ou par erreur levée ; saisie
+  refusée en attente, photo en cours. T2 (2). La même chose sans l'étude sur l'appareil.
+- T3 (3, 3b à 3e). Réécriture d'office, par le geste suivant, au retour, par « Réessayer » ; plusieurs objets, version plus récente, suppression entre-temps,
+  calques du fond ; deux affichages ; étude quittée puis rouverte, exportée, photo finie dans une autre étude ou dans la même anomalie. Reprise : 3e
+  appareil presque plein (le texte long refusé, le reste accepté). 3f « Annuler » puis « Rétablir » (0, 60, 120 ms), base lente, tenue par une autre
+  écriture, ou place pleine ; fond retiré pendant que son calque attend. 3g objet neuf refusé, puis l'autre affichage écrit, supprime son dossier, son
+  étude ou l'anomalie ; côte à côte, sans la marque de m244. 3h croquis neuf refusé, l'autre a fait ou supprimé celui du dossier. 3i dossier, croquis
+  refusés dans les deux, anomalie supprimée dans l'autre : écritures au même moment, une autre transaction tenant la base.
+- T4 (4, 4b, 4c). Bandeau à 360 px et sur tablette, sur chaque écran, fenêtre, croquis et croquis du constat ouverts : aucun bouton ni champ recouvert, le
+  dessin entier (vu aussi, hors dépôt, avec une encoche simulée de 47 px).
+- T5 (5, 5b, 5c : base fermée, puis revenue). Création et mise à jour refusées au milieu. T6 (6, 6b, 6c). Témoins, verts avant comme après.
+- T8 (8, 8b, 8c). Base fermée avant une frappe, au milieu d'une écriture, avant une anomalie, pendant une photo, croquis ouvert, avant une suppression, un
+  export, une restauration ; réouverture refusée, place manquante avant ou après ; données effacées ; photo supprimée.
+- T9 (9, 9b). Sauvegarde recompressée ; photo ou fond ôtés, photo abîmée, deux sauvegardes dans le fichier, nom demandé deux fois.
+- T10 (10 en alternance, 10b côte à côte, 10c). Place pleine ou base fermée dans l'un pendant que l'autre écrit un autre objet, le même, supprime ou
+  restaure ; restauration refusée dans l'un, saisie en attente dans l'autre ; anomalie, photo ou croquis supprimés, « Valider », à l'instant où l'autre
+  écrit ; croquis et anomalie neufs ; réponse perdue ; mail parti, son envoi en attente ; accueil affiché, base fermée. Témoin : fenetres.js 12 (un seul
+  affichage : lectures de la v1.7.8, une marque par contenu changé, ni rendu ni message au retour).
+- T7, hors batterie, avant la réunion : refus et coupures tirés au sort pendant saisies, photos, façades, croquis, suppressions, restaurations et
+  rechargements. Après chaque geste, la base est ce que l'écran montre, ou le bandeau dit qu'une saisie attend ; à la fin, place revenue et page rechargée,
+  tout y est, sans photo orpheline. 15 graines, 2 386 gestes, 161 restaurations (87 refusées) : aucun écart. Sur le code d'avant : des écarts dès le deuxième
+  geste. Le banc a trouvé la photo supprimée en deux écritures (étape 0) et deux défauts de la correction elle-même, repris (écran demandé base fermée ; base
+  rouverte, place manquante). Reprise : 9 graines, 807 gestes, 44 restaurations (27 refusées), aucun écart. « Annuler » puis « Rétablir » (0 à 150 ms,
+  processeur ralenti six fois) : 6 graines, 223 gestes, 266 allers-retours, aucun écart ; première version : perte dès le premier geste, 3 graines sur 3.
+  Deux affichages de la même étude, place pleine puis revenue : 18 graines, 141 tours, 682 saisies, dont 43 perdues et dites, aucun écart ; première
+  version : 5 graines sur 12 en écart (anomalie ou croquis sans dossier).
+  Réunion avec m244 : gestes ordinaires, 3 graines, 158 gestes, 8 restaurations (3 refusées) ; deux affichages et place pleine, 12 graines, 89 tours, 365
+  saisies, dont 4 perdues et dites ; de même avec base coupée, fermée ou réponse perdue, 18 graines, 113 tours, 425 saisies, dont 6 perdues et dites ; bancs
+  de m244 rejoués, 6 graines, 323 gestes : aucun écart.
+
+Limites :
+- Deux affichages : ce qui est perdu est dit, pas fondu avec ce que l'autre a écrit. Frappe refusée, puis défaite à la main, l'objet changé dans l'autre :
+  dite perdue quand même (le témoin de m244 suit la date), sans perte. Étude exportée dans l'un pendant qu'une saisie attend dans l'autre : dite sauvegardée,
+  sans cette saisie. Anomalie du dessin écrite, puis son croquis abandonné (place revenue en partie) : l'ouverture suivante du croquis règle son lien. Même
+  objet écrit dans l'autre, son tout premier enregistrement, moins de 10 ms avant une écriture d'ici qui n'attendait pas : non comparé (limite de m244).
+  Constat partagé ou envoyé par l'application de courrier, noté place pleine, puis dossier changé dans l'autre : l'envoi n'est pas noté. Mail parti et pas
+  encore noté : « Envoi en cours » jusqu'à la tournée suivante.
+- Antérieur : réseau public retiré moins de 800 ms après un changement de ses calques, réécrit (vcFondModifie), puis effacé au croquis suivant refermé.
+- « Remplacer » demande la place des photos que l'appareil n'a pas, en plus de l'étude en place. Le quota réel ne se règle pas ici : refus simulés.
+- Application fermée pendant une restauration : étude intacte ; les photos déjà ajoutées restent, sans être vues, jusqu'à la restauration ou la suppression
+  de cette étude. Fermée pendant qu'une saisie attend : cette saisie est perdue (le bandeau l'a dit).
+- Photo supprimée place pleine, puis application fermée avant l'écriture de l'anomalie : l'anomalie cite une photo absente, qui n'est pas affichée. Façade
+  remplacée et base coupée exactement entre l'écriture et l'effacement, sans réouverture : l'ancienne photo reste, sans être vue (jamais arrivé au banc).
+- Base fermée et pas rouverte : l'étude en cours reste utilisable, mais photos et croquis ne s'ouvrent pas, et l'accueil ou une autre étude ne s'affichent
+  qu'à la reprise (« Réessayer », ou d'office en une minute au plus) ; un dossier supprimé, ou une anomalie supprimée depuis Contrôles, revient au
+  rechargement, comme avant. « Ajouter à mes anomalies types » refusé : message, l'écran reste sur l'anomalie ; les Réglages ne passent pas par la file.
+
+### Carte « Fait » de m245
+- Fichiers : index.html (accès à la base et file d'enregistrement ; création, mise à jour, export, restauration, suppressions, envoi noté ; bloc « Deux
+  affichages » de m244, réuni ; bloc neuf « Place pleine, base fermée par le système » ; aucune ligne décalée avant la 3863), LISEZMOI.txt,
+  tests/navigateur/place.js (neuf), fenetres.js (27b), photos.js (3c, 3h), tests/tout.sh, tests/LISEZMOI.md. croquis.js : rien.
+- Tests : place.js 286/286 (30 cas) ; code d'avant, m244 compris : 73/271, seuls 6, 6b et 6c verts. Les deux ensemble (10, 10b, 10c) : m244 seul 1/14 chacun ;
+  m245 seul 7/15, 7/15 et 5/17. Altérations : 79 vues sur 80, la dernière sans effet, puis 37 sur 37 à la réunion.
+- Voisins : fenetres.js 220/220, photos.js 110/110, dix autres suites du navigateur, vertes. Bancs : 39 graines à la réunion, aucun écart. Un seul
+  affichage, place libre : mêmes lectures, écritures et messages qu'avant m244 et m245, 23 gestes comptés.
+- Limites : ci-dessus ; les principales : « Remplacer » demande la place des photos neuves en plus de l'étude en place ; application fermée pendant qu'une
+  saisie attend : saisie perdue ; deux affichages : ce qui est perdu est dit, pas fondu ; quota réel non essayé (refus simulés).

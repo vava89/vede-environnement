@@ -936,6 +936,30 @@ SAUVEGARDE
   photos, les plans, le tableau récapitulatif et une sauvegarde
   restaurable sur n'importe quel appareil (accueil > Restaurer une
   sauvegarde), croquis et fonds de plan compris.
+- L'étude de l'appareil n'est remplacée qu'à la fin de la restauration.
+  Si elle échoue, un message reste à l'écran, avec la raison, et l'étude
+  de l'appareil n'a pas changé : libérez de la place si c'est elle qui
+  manque, puis recommencez. Il faut de la place pour les photos de la
+  sauvegarde que l'appareil n'a pas déjà.
+- Une sauvegarde décompressée puis recompressée, renommée ou rangée dans
+  un autre dossier, se restaure aussi. Les photos introuvables dans le
+  fichier sont comptées dans le message de fin ; celles que l'appareil a
+  déjà sont gardées.
+
+PLACE INSUFFISANTE SUR L'APPAREIL
+- « Saisie non enregistrée : place insuffisante sur l'appareil. » : ce
+  bandeau reste en haut de chaque écran tant qu'une saisie attend. Ne
+  fermez pas l'application, la saisie serait perdue : libérez de la
+  place (photos et vidéos de l'appareil). Elle s'enregistre alors
+  d'elle-même, en une minute au plus, ou aussitôt avec « Réessayer » ;
+  « Saisie enregistrée » le confirme.
+- Application ouverte dans deux fenêtres : une saisie qui attendait n'est
+  pas enregistrée si l'autre a changé la même chose ou supprimé son
+  dossier entre-temps, et un croquis neuf ne remplace pas celui que
+  l'autre a fait pour le même dossier. Un message le dit.
+- « Enregistrement impossible : fermez puis rouvrez l'application. » :
+  touchez d'abord « Réessayer ». Si le bandeau reste, fermez puis
+  rouvrez l'application, et refaites les dernières saisies.
 
 ENVOI DES CONSTATS PAR MAIL
 - Sans aucun réglage : dans un dossier dont le constat est signé, « Envoyer

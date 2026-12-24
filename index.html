@@ -407,7 +407,7 @@ function photoBlob(p){ return new Blob([bytes(p.data)], {type: p.type || 'image/
 function abToDataUrl(ab, type){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(new Blob([bytes(ab)], {type: type || 'image/jpeg'})); }); }
 var toastT;
 function toast(msg, ms){ var el = $('#toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove('show'); }, ms || 2600); }
-function reportError(e, ctx){ if ((e && e.retard) || AFF.clos) return affPerdre(); if (window.console) console.error(e); toast((ctx ? ctx + ' : ' : '') + (e && e.message ? e.message : String(e)), 4500); }
+function reportError(e, ctx){ if (e && e.dit) return; if ((e && e.retard) || AFF.clos) return affPerdre(); if (window.console) console.error(e); toast((ctx ? ctx + ' : ' : '') + (e && e.message ? e.message : String(e)), 4500); }
 
 /* ---------- Icônes ---------- */
 var I = {
@@ -473,7 +473,7 @@ var DB = {
     return new Promise(function(resolve, reject){
       var req;
       try { req = indexedDB.open('vede-terrain', 2); } catch(e){ reject(e); return; }
-      req.onupgradeneeded = function(){
+      req.onupgradeneeded = function(){ if (self.db){ req.transaction.abort(); return; }   /* m245 : rouverte (dbRouvrir), la base a disparu, données du site effacées : pas de base vide à la place */
         var db = req.result, s;
         if (!db.objectStoreNames.contains('etudes')) db.createObjectStore('etudes', {keyPath: 'id'});
         if (!db.objectStoreNames.contains('visites')){ s = db.createObjectStore('visites', {keyPath: 'id'}); s.createIndex('etudeId', 'etudeId'); }
@@ -496,23 +496,23 @@ var DB = {
       req.onblocked = function(){ var a = document.getElementById('app'); if (a && (!a.firstChild || a.querySelector('.fatal'))) a.innerHTML = '<div class="fatal"><h1 class="h1">Mise à jour en attente</h1><p>Fermez les autres fenêtres ou onglets de VÉDÉ Terrain : la mise à jour de l\'enregistrement local se terminera aussitôt.</p></div>'; };
     });
   },
-  _run: function(store, mode, fn, vals, cles){   /* vals : objets écrits, cles : clés effacées ; un objet changé par un autre affichage n'est pas écrit (m244) */
-    var self = this, n = affEcrire(store, mode, vals, cles);
-    return new Promise(function(resolve, reject){
+  _run: function(store, mode, fn, vals, cles){   /* vals : objets écrits, cles : clés effacées ; un objet changé par un autre affichage n'est pas écrit (m244) ; store : une liste de réserves, fn reçoit alors la transaction (m245) */
+    var self = this, n;
+    return dbReprise(function(){ n = affEcrire(store, mode, vals, cles); return new Promise(function(resolve, reject){
       var tx = self.db.transaction(n.st, mode), result;
-      affComparer(tx, n, function(){ var r = fn(tx.objectStore(n.s));
+      affComparer(tx, n, function(){ var r; try { r = fn(Array.isArray(store) ? tx : tx.objectStore(n.s)); } catch(e){ n.echec = e; try { tx.abort(); } catch(x){} return; }   /* m245 : rien à moitié */
         if (r) r.onsuccess = function(){ result = r.result; }; });
       tx.oncomplete = function(){ affNoter(store, mode, vals || result, n); resolve(result); };
-      tx.onerror = function(){ reject(n.refus || tx.error); };
-      tx.onabort = function(){ affRater(n); reject(n.refus || tx.error || new Error('Écriture annulée')); };
-    });
+      /* m245 : la raison n'est connue qu'à l'annulation ; sans raison, le système a pu fermer la base (dbReprise) */
+      tx.onabort = function(){ affRater(n); reject(n.refus || n.echec || tx.error || new DOMException('Écriture annulée', 'AbortError')); };
+    }); });
   },
-  get: function(st, k){ return this._run(st, 'readonly', function(s){ return s.get(k); }); },
+  get: function(st, k){ return this._run(st, 'readonly', function(s){ return s.get(k); }).then(function(o){ return fileLire(st, o ? [o] : [], function(x, c){ return c === k; })[0]; }); },
   put: function(st, v){ return this._run(st, 'readwrite', function(s){ return s.put(v); }, [v]); },
   del: function(st, k){ return this._run(st, 'readwrite', function(s){ return s.delete(k); }, null, [k]); },
-  all: function(st){ return this._run(st, 'readonly', function(s){ return s.getAll(); }); },
-  byIndex: function(st, ix, v){ return this._run(st, 'readonly', function(s){ return s.index(ix).getAll(v); }); },
-  keysByIndex: function(st, ix, v){ return this._run(st, 'readonly', function(s){ return s.index(ix).getAllKeys(v); }); },
+  all: function(st){ return this._run(st, 'readonly', function(s){ return s.getAll(); }).then(function(l){ return fileLire(st, l, function(){ return true; }); }); },
+  byIndex: function(st, ix, v){ return this._run(st, 'readonly', function(s){ return s.index(ix).getAll(v); }).then(function(l){ return fileLire(st, l, function(x){ return x[ix] === v; }); }); },
+  keysByIndex: function(st, ix, v){ return this._run(st, 'readonly', function(s){ return s.index(ix).getAllKeys(v); }).then(function(l){ return fileLire(st, l, function(x){ return x[ix] === v; }, true); }); },
   putMany: function(st, vals){ return this._run(st, 'readwrite', function(s){ vals.forEach(function(v){ s.put(v); }); return null; }, vals); },
   delMany: function(st, keys){ return this._run(st, 'readwrite', function(s){ keys.forEach(function(k){ s.delete(k); }); return null; }, null, keys); }
 };
@@ -520,11 +520,11 @@ var DB = {
 /* Enregistrement différé : chaque frappe est conservée, écrite par lots courts */
 var pending = new Map(), pendingTimer = null;
 var VIS_SUPPR = new Set();   /* dossiers supprimés pendant cette session : aucun enregistrement tardif ne les fait revivre */
-function saveLater(store, obj){ if ((store === 'visites' && VIS_SUPPR.has(obj.id)) || ((store === 'anomalies' || store === 'plans') && VIS_SUPPR.has(obj.visiteId))) return; pending.set(store + ':' + (store === 'plans' ? obj.visiteId : obj.id), [store, obj]); clearTimeout(pendingTimer); pendingTimer = setTimeout(flushSaves, 300); }
+function saveLater(store, obj){ if ((store === 'visites' && VIS_SUPPR.has(obj.id)) || ((store === 'anomalies' || store === 'plans') && VIS_SUPPR.has(obj.visiteId))) return; var k = fileCle(store, obj), av = pending.get(k), it = [store, obj]; if (av) it.ko = av.ko; pending.set(k, it); clearTimeout(pendingTimer); pendingTimer = setTimeout(flushSaves, 300); }
 function flushSaves(){
   clearTimeout(pendingTimer);
-  var items = Array.from(pending.values()); pending.clear();
-  return items.reduce(function(p, it){ return p.then(function(){ return DB.put(it[0], it[1]); }).catch(function(e){ reportError(e, 'Enregistrement'); }); }, Promise.resolve());
+  /* m245 : une passe après l'autre ; un objet refusé reste dans la file, où il est repris (filePasser) */
+  return FILE.fin = FILE.fin.then(filePasser);
 }
 
 /* ---------- État ---------- */
@@ -684,7 +684,7 @@ async function cleanupDraft(aid, o){
   var a = o || null; for (var i = 0; i < S.anoms.length; i++) if (S.anoms[i].id === aid) a = S.anoms[i];
   if (!a || !a.brouillon || PHOTOS_COURS[aid]) return;   /* m242 (D3) : une photo en cours compte comme un contenu ; o : anomalie d'une étude quittée, lue en base */
   var empty = !String(a.observation || '').trim() && !String(a.preconisation || '').trim() && !String(a.localisation || '').trim() && !(a.photos || []).length;
-  if (empty){ PHOTO_N++; pending.delete('anomalies:' + a.id); await DB.del('anomalies', a.id); S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); }
+  if (empty){ PHOTO_N++; pending.delete('anomalies:' + a.id); try { await DB.del('anomalies', a.id); S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; }); } catch(e){ saveLater('anomalies', a); } }   /* m245 : pas effacé, il reste, et l'écran suivant s'ouvre */
 }
 
 var renderSeq = 0;
@@ -1111,8 +1111,8 @@ async function createEtude(){
   var etude = {id: id, nom: String(imp.name || '').trim() || imp.fileName.replace(/\.[^.]+$/, ''), createdAt: t, updatedAt: t, lastExportAt: null, fiche: {departement: '', commune: ''},
     source: {fileName: imp.fileName, sheet: imp.sheet, headerRow: imp.headerRow, headers: res.headers, map: Object.assign({}, imp.map), importedAt: t}};
   var visites = res.recs.map(function(r, i){ return newVisite(id, r, i, t); });
-  await DB.put('etudes', etude);
-  await DB.putMany('visites', visites);
+  /* m245 (D5) : l'étude et ses dossiers, ou rien */
+  await etudeEcrire(etude, visites);
   requestPersist();
   S.imp = null; S.etude = null;
   toast(plural(visites.length, 'dossier créé', 'dossiers créés'));
@@ -1172,7 +1172,7 @@ async function addDossier(f){
   var e = S.etude, t = nowISO(), ordre = S.visites.reduce(function(m, x){ var o = x.ordre || 0; return o < 100000 ? Math.max(m, o + 1) : m; }, 0);
   var v = newVisite(e.id, {numero: f.numero, adresse: f.adresse, commune: f.commune, nom: '', tel: '', rdv: '', excel: []}, ordre, t);
   v.manuel = true;
-  await DB.put('visites', v);
+  await dbEcrire('visites', v);
   S.visites.push(v); S.visites.sort(visCmp);
   touchEtude(); await flushSaves();
   return v;
@@ -1254,10 +1254,10 @@ async function applyUpdate(){
   });
   /* dossier créé à la main, absent du tableau : conservé tel quel, après les lignes du tableau (jamais « hors tableau ») */
   S.visites.forEach(function(v){ if (!vus.has(v)){ if (v.manuel){ v.ordre = ordre++; v.absentDernierImport = false; v.updatedAt = t; toPut.push(v); manuGardes++; return; } v.absentDernierImport = true; v.ordre = 100000 + (v.ordre || 0); v.updatedAt = t; toPut.push(v); missing++; } });
-  await DB.putMany('visites', toPut);
+  /* m245 (D5) : les dossiers et l'étude, ou rien (etudeEcrire, plus bas) */
   e.source = {fileName: imp.fileName, sheet: imp.sheet, headerRow: imp.headerRow, headers: res.headers, map: Object.assign({}, imp.map), refus: refusees(res.headers, imp.map, imp.propose, refusDe(e.source || {})), importedAt: t};
   e.updatedAt = t;
-  await DB.put('etudes', e);
+  await etudeEcrire(e, toPut);
   S.imp = null; S.etude = null;
   toast(plural(added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(updated, 'mis à jour', 'mis à jour') + (missing ? ', ' + plural(missing, 'absent', 'absents') + ' du tableau' : '')
     + (manuTrouves ? ', ' + plural(manuTrouves, 'dossier créé à la main retrouvé', 'dossiers créés à la main retrouvés') + ' dans le tableau' : '') + (manuGardes ? ', ' + plural(manuGardes, 'dossier créé à la main conservé', 'dossiers créés à la main conservés') : '')
@@ -1573,7 +1573,7 @@ function anomHtml(){
   h += '<div class="btnrow"><button type="button" class="btn" data-act="photo-cam">' + svg(I.camera) + 'Prendre une photo</button><button type="button" class="btn" data-act="photo-gal">' + svg(I.image) + 'Depuis la galerie</button></div>';
   h += '<label class="check" id="nophoto-wrap"' + ((a.photos || []).length ? ' hidden' : '') + '><input type="checkbox" data-af="photoNonRequise"' + (a.photoNonRequise ? ' checked' : '') + '><span>Pas de photo pour cette anomalie</span></label>';
   h += '<label class="check"><input type="checkbox" id="save-type"><span>Ajouter à mes anomalies types</span></label>';
-  h += '<p class="saved-note" id="saved-note">' + (a.brouillon ? 'Brouillon enregistré automatiquement, à valider.' : 'Modifications enregistrées automatiquement.') + '</p>';
+  h += '<p class="saved-note" id="saved-note">' + noteTexte(a) + '</p>';
   h += '<div class="sticky-actions"><button type="button" class="btn ghost danger" data-act="del-anom">' + svg(I.trash) + 'Supprimer</button><span class="sp"></span><button type="button" class="btn primary big" data-act="validate-anom">' + svg(I.check) + 'Valider l\'anomalie</button></div>';
   return h;
 }
@@ -1596,7 +1596,7 @@ function onAnomField(t){
      une correspondance passagère pendant la frappe ne la fixe donc pas. Une nature choisie aux puces (sans a.natType) reste libre */
   if (t.dataset.af === 'observation') natSuitReseau(a);
   a.updatedAt = nowISO(); saveLater('anomalies', a); touchEtude(); pucesNat(a);
-  var n = $('#saved-note'); if (n) n.textContent = a.brouillon ? 'Brouillon enregistré automatiquement, à valider.' : 'Modifications enregistrées automatiquement.';
+  noteMaj();
   if (S.wide) refreshListSoon();
 }
 async function renderThumbs(a){
@@ -1700,8 +1700,8 @@ async function facadeSupprimer(){
   var v = curVisit(); if (!v || !v.facade) return;
   if (!(await confirmModal('Supprimer la photo de la façade ?', 'La photo sera effacée du dossier.', 'Supprimer', true))) return;
   if (!v.facade || VIS_SUPPR.has(v.id)) return;
-  var pid = v.facade.pid; delete v.facade; v.updatedAt = nowISO();
-  await DB.put('visites', v); await DB.del('photos', pid); touchEtude();
+  /* m245 : la photo et le dossier d'une seule fois ; refusé (base fermée), elle reste au dossier (photoRetirer, plus bas) */
+  await photoRetirer('visites', v, v.facade.pid);
   await renderFacade(v); toast('Photo de la façade supprimée');
 }
 /* facade : la photo de la façade, sans « Supprimer la photo » (Remplacer et Supprimer sont dans son encadré) */
@@ -1714,8 +1714,8 @@ async function viewPhoto(pid, facade){
   URL.revokeObjectURL(url);
   if (r !== 'del' || !a) return;
   if (!(await confirmModal('Supprimer cette photo ?', 'La photo sera effacée de l\'anomalie.', 'Supprimer', true))) return;
-  a = photoAnomalie(pid); if (!a) return; a.photos = a.photos.filter(function(x){ return x !== pid; }); a.updatedAt = nowISO();
-  await DB.put('anomalies', a); await DB.del('photos', pid); touchEtude();
+  a = photoAnomalie(pid); if (!a) return;
+  await photoRetirer('anomalies', a, pid);
   await renderThumbs(a); toast('Photo supprimée');
 }
 async function addToBiblio(a){
@@ -1784,8 +1784,8 @@ async function pickType(){
     if (n !== nr || relie){ if (n === 'arbitrer') a.arbitrer = true; else { a.nc = n === 'nc'; if (!a.nc) a.natChoix = true; } a.natType = {reseau: it.reseau, nature: n}; }   /* m208 : réserve marquée */
   }
   a.observation = it.observation; a.preconisation = it.preconisation; a.reseau = it.reseau; a.categorie = it.categorie; a.updatedAt = nowISO();
-  await DB.put('anomalies', a); touchEtude(); if (relie) VC_RESUMES.delete(a.visiteId);
-  it.usage = (it.usage || 0) + 1; it.lastUsed = nowISO(); await DB.put('biblio', it);
+  await dbEcrire('anomalies', a); touchEtude(); if (relie) VC_RESUMES.delete(a.visiteId);
+  it.usage = (it.usage || 0) + 1; it.lastUsed = nowISO(); await DB.put('biblio', it).catch(function(){});
   var o = $('[data-af="observation"]'); if (o) o.value = a.observation;
   var p = $('[data-af="preconisation"]'); if (p) p.value = a.preconisation;
   pucesNat(a); toast('Anomalie type appliquée');
@@ -2778,7 +2778,7 @@ async function croquisEditor(v){
   ED.cur = snap();
   function byId(id){ for (var i = 0; i < m.items.length; i++) if (m.items[i].id === id) return m.items[i]; return null; }
   function newId(){ m.seq = (m.seq || 0) + 1; return 'k' + m.seq.toString(36); }
-  function save(){ m.rev = (m.rev || 0) + 1; c.croquisV = m; if (!v.constat) v.constat = c; constatTouch(v); ED.dirty = true; var el = ED.w && ED.w.querySelector('.ce-saved'); if (el){ el.textContent = 'Enregistré'; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); } }
+  function save(){ m.rev = (m.rev || 0) + 1; c.croquisV = m; if (!v.constat) v.constat = c; constatTouch(v); ED.dirty = true; var el = ED.w && ED.w.querySelector('.ce-saved'); if (el){ el.textContent = noteCroq(v); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); } }
   function commit(){ ED.hist.push(ED.cur); if (ED.hist.length > 100) ED.hist.shift(); ED.cur = snap(); ED.fut = []; save(); ui(); }
   function restore(s){ var o = JSON.parse(s); m.items = o.items; m.fond = o.fond ? fondSaved : ''; if (ED.sel && !byId(ED.sel)) ED.sel = null; if (ED.last && !byId(ED.last)) ED.last = null; }
   function undo(){ if (!ED.hist.length) return; ED.fut.push(ED.cur); ED.cur = ED.hist.pop(); restore(ED.cur); save(); ui(); }
@@ -3114,7 +3114,7 @@ async function croquisEditor(v){
   }
   var onResize = function(){ clearTimeout(ED.rt); ED.rt = setTimeout(layout, 120); };
   var html = '<div class="ce"><div class="ce-head">'
-    + '<div class="ce-top"><button type="button" class="btn primary" data-ce="done">' + svg(I.check, 20) + 'Terminé</button><span class="ce-saved" aria-live="polite">' + (croqEmpty(m) ? '' : 'Enregistré') + '</span><span class="sp"></span>'
+    + '<div class="ce-top"><button type="button" class="btn primary" data-ce="done">' + svg(I.check, 20) + 'Terminé</button><span class="ce-saved" aria-live="polite">' + (croqEmpty(m) ? '' : noteCroq(v)) + '</span><span class="sp"></span>'
     + '<button type="button" class="btn" data-ce="undo" disabled aria-label="Défaire">↶<span class="l-long"> Défaire</span></button><button type="button" class="btn" data-ce="redo" disabled aria-label="Rétablir">↷<span class="l-long"> Rétablir</span></button>'
     + '<button type="button" class="btn" data-ce="zoom" aria-pressed="false">Détail</button><button type="button" class="btn ce-more" data-ce="menu" aria-label="Plus d\'actions">' + svg(I.more, 22) + '</button></div>'
     + '<div class="ce-tools"><div class="seg ce-outils"><button type="button" data-ce="tool" data-v="ligne" aria-pressed="true">Trait droit</button><button type="button" data-ce="tool" data-v="main" aria-pressed="false">Main levée</button></div>'
@@ -3125,7 +3125,7 @@ async function croquisEditor(v){
     + '<div class="ce-mini" hidden><canvas aria-label="Vue d\'ensemble : touchez pour vous déplacer"></canvas></div>'
     + '<div class="ce-band" role="toolbar"></div></div>';
   var res = await openModal({full: true, noAutofocus: true, html: html, backValue: function(){ return 'done'; }, sur: function(){ return S.visites.indexOf(v) >= 0 && (v.constat === c || (neuf && !v.constat)) ? JSON.stringify([c.signeLe || '', m.rev || 0, !v.constat || c.croquisV === m]) : false; },
-    onClose: function(){ window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); },
+    onClose: function(){ window.removeEventListener('resize', onResize); window.removeEventListener('bandeau', layout); document.removeEventListener('keydown', onKey); },
     onMount: function(w, close){
       ED.w = w; ED.close = close; ED.entry = MODALS[MODALS.length - 1]; ED.cv = w.querySelector('.ce-cv'); ED.ctx = ED.cv.getContext('2d');
       ED.margin = window.innerWidth < 700 ? 22 : 40;
@@ -3135,7 +3135,7 @@ async function croquisEditor(v){
       /* m171 : un glissé sur le croquis ou sur la vue d'ensemble ne lance aucune glissade : le toucher qui le suit agit, même aussitôt */
       sansGlissade(ED.cv); sansGlissade(w.querySelector('.ce-mini canvas'));
       w.addEventListener('click', onClick);
-      window.addEventListener('resize', onResize); document.addEventListener('keydown', onKey);
+      window.addEventListener('resize', onResize); window.addEventListener('bandeau', layout); document.addEventListener('keydown', onKey);
       ui(); requestAnimationFrame(layout);
     }});
   /* essai sans suite sur un dossier sans constat (abandon, ou tout défait) : aucun constat ne reste, le dossier n'entre pas dans l'export */
@@ -4251,8 +4251,7 @@ function vcAppliquer(v, ops){
     var a = S.anoms.filter(function(x){ return x.id === id && x.visiteId === v.id; })[0]; if (!a) return;
     pending.delete('anomalies:' + id);
     S.anoms = S.anoms.filter(function(x){ return x !== a; });
-    /* m244 : l'anomalie d'abord, aussitôt, sauf si un autre affichage l'a changée ; ses photos ensuite */
-    (async function(){ await DB._run('anomalies', 'readwrite', function(s){ return s.delete(id); }, [a], [id]); var pids = (a.photos || []).concat(await DB.keysByIndex('photos', 'anomalieId', id)); await DB.delMany('photos', pids.filter(function(x, k){ return pids.indexOf(x) === k; })); })().catch(function(e){ reportError(e, 'Suppression d\'une anomalie'); });
+    anomEffacer(a).catch(function(e){ reportError(e, 'Suppression d\'une anomalie'); });
     chg = true;
   });
   (ops.maj || []).forEach(function(m){
@@ -4323,7 +4322,7 @@ async function vcChargerFond(file, type, avis){
   if (f.conversion && typeof avis === 'function') avis('Réseaux convertis : ' + f.conversion);
   return f;
 }
-function vcFondModifie(f){ clearTimeout(VC.fondT); VC.fondT = setTimeout(function(){ if (!S.etude || S.etude.id !== f.etudeId) return; fondEcrire(f).catch(function(e){ reportError(e, 'Fond de plan'); }); }, 800); }
+function vcFondModifie(f){ clearTimeout(VC.fondT); VC.fondT = setTimeout(function(){ if (!S.etude || S.etude.id !== f.etudeId) return; saveLater('fonds', f); flushSaves(); }, 800); }
 /* lien retiré (croquis supprimé, plan absent) : l'anomalie reste dans le dossier, sans place sur un plan ; ses codes de préconisation restent lus par le constat */
 function vcDelier(a, ambigus){
   var cr = a.croquis || {}, codes = Array.isArray(cr.codes) ? cr.codes.filter(function(k){ return typeof k === 'string'; }) : [];
@@ -4413,8 +4412,8 @@ async function vcSupprimerPlan(doc, o){
   var ctx = VC.ctx; if (!ctx || ctx.doc !== doc) return;
   if (affTard()) await affLire(); if (VC.ctx !== ctx || ctx.erreur) return affPerdre();   /* m244 : croquis changé dans une autre fenêtre */
   var v = ctx.v, retirer = o && o.anomalies ? vcIntactes(v).map(function(a){ return a.id; }) : [];
-  ctx.supprime = true; pending.delete('plans:' + v.id);
-  try { await DB._run('plans', 'readwrite', function(s){ return s.delete(v.id); }, [doc], [v.id]); } catch(e){ ctx.supprime = false; reportError(e, 'Suppression du croquis'); return; }
+  var enAttente = pending.get('plans:' + v.id); ctx.supprime = true; pending.delete('plans:' + v.id);
+  try { await DB._run('plans', 'readwrite', function(s){ return s.delete(v.id); }, [doc], [v.id]); } catch(e){ ctx.supprime = false; if (enAttente && !e.retard) saveLater('plans', enAttente[1]); reportError(e, 'Suppression du croquis'); return; }
   S.plansV.delete(v.id); VC_RESUMES.delete(v.id);
   var ambigus = vcAmbigus(anomsOf(v.id).filter(vcLienPlan));
   if (retirer.length) vcAppliquer(v, {retirer: retirer});
@@ -4540,7 +4539,7 @@ async function vcReseauxInutiles(ctx){
   try { (await DB.keysByIndex('fonds', 'etudeId', ctx.v.etudeId)).forEach(function(k){ if (ids.indexOf(k) < 0) ids.push(k); }); } catch(e){}
   for (var i = 0; i < ids.length; i++){
     if (VC_CADASTRES.has(ids[i])) continue;
-    try { if (!(await fondUtilise(ids[i]))){ var f = await DB.get('fonds', ids[i]); if (f && f.type === 'reseau'){ await DB.del('fonds', ids[i]); VC_FONDS.delete(ids[i]); } else if (f) VC_CADASTRES.add(ids[i]); } } catch(e){}
+    try { if (!(await fondUtilise(ids[i]))){ var f = await DB.get('fonds', ids[i]); if (f && f.type === 'reseau'){ pending.delete('fonds:' + ids[i]); await DB.del('fonds', ids[i]); VC_FONDS.delete(ids[i]); } else if (f) VC_CADASTRES.add(ids[i]); } } catch(e){}
   }
 }
 /* document du croquis (créé après le choix du fond pour un dossier qui n'en a pas), fonds et logo */
@@ -4554,7 +4553,7 @@ async function vcPreparer(v){
     while (choix && choix.retirer){
       var fr = await fondLire(choix.retirer);
       if (fr && !(await fondUtilise(fr.id)) && (await confirmModal('Retirer ce fond de plan ?', '« ' + fr.nom + ' » sera effacé de cet appareil. Aucun croquis ne s\'en sert ; il pourra être rechargé depuis le fichier DXF.', 'Retirer', true))){
-        await DB.del('fonds', fr.id); VC_FONDS.delete(fr.id); touchEtude();
+        pending.delete('fonds:' + fr.id); await DB.del('fonds', fr.id); VC_FONDS.delete(fr.id); touchEtude();
       }
       if (curVisit() !== v) return null;
       choix = await vcChoisirFond(v);
@@ -5644,9 +5643,10 @@ async function recordEnvoi(vid, o){
   if (VIS_SUPPR.has(vid)) return;   /* dossier supprimé pendant l'envoi */
   var v = S.visites.find(function(x){ return x.id === vid; });
   if (v && !(await DB.get('etudes', v.etudeId))) return;   /* étude supprimée entre-temps : rien n'est réécrit */
-  /* m244 : ajouté aussi à ceux de la base, que l'autre affichage reprend sans rien refermer (affReunir) ; la date du dossier ne change pas */
+  /* m244 : ajouté aussi à ceux de la base, que l'autre affichage reprend sans rien refermer (affReunir) ; la date du dossier ne change pas.
+     m245 : refusé par la base, il attend dans la file avec son dossier ; un mail de la boîte d'envoi y reste aussi, jusqu'à ce qu'il soit noté */
   o.rec = nowISO(); if (v) v.envois = affEnvois(v.envois, [o]);
-  await DB._run('visites', 'readwrite', function(s){ var r = s.get(vid); r.onsuccess = function(){ var d = r.result; if (!d) return; d.envois = affEnvois(d.envois, [o]); s.put(d); }; });
+  try { await dbChanger('visites', vid, function(d){ d.envois = affEnvois(d.envois, [o]); }); } catch(e){ if (v) saveLater('visites', v); if (!v || o.mail) throw e; }
   if (v){ touchEtude(); await flushSaves(); }
 }
 /* Boîte d'envoi : un enregistrement par message, PDF en ArrayBuffer */
@@ -6032,7 +6032,7 @@ var CONSTAT_ACTIONS = {
     if (!png) png = await signatureModal(tech ? 'Signature du technicien' : 'Signature du propriétaire', c0 ? (tech ? c0.sigTech : c0.sigProp) : '');
     if (!png) return;
     var c = constatOf(v);
-    if (tech){ c.sigTech = png; await DB.put('meta', {k: 'sigTech', v: png}); }
+    if (tech){ c.sigTech = png; await DB.put('meta', {k: 'sigTech', v: png}).catch(function(){}); }
     /* la personne a signé « Je, soussigné X » : ce nom ne bouge plus ; rempli d'office (soussigneAuto), il suit une nouvelle signature */
     else { c.sigProp = png; if (c.soussigneAuto || !String(c.soussigne || '').trim()){ c.soussigne = signataireAuto(v); if (c.soussigne) c.soussigneAuto = true; else delete c.soussigneAuto; } }
     constatTouch(v); render();
@@ -6576,12 +6576,12 @@ function lienValide(c){
   var l = {codes: o.codes}; if (o.regle){ l.regle = o.regle; if (o.texte) l.texte = o.texte; if (typeof c.texteAv === 'string' && c.texteAv && c.texteAv.length < 500) l.texteAv = c.texteAv; if (o.cleAvant) l.cleAvant = o.cleAvant; } return l;
 }
 /* croquis d'une sauvegarde : tout est lu et vérifié avant que l'étude de l'appareil soit remplacée */
-async function lireCroquisSauvegarde(zip, data){
-  var visIds = new Set((data.visites || []).map(function(v){ return v && v.id; })), out = {fonds: [], plans: [], ko: 0}, fl = Array.isArray(data.fonds) ? data.fonds : [];
+async function lireCroquisSauvegarde(trouve, data){
+  var visIds = new Set((data.visites || []).map(function(v){ return v && v.id; })), out = {fonds: [], plans: [], ko: 0, absents: 0}, fl = Array.isArray(data.fonds) ? data.fonds : [];
   for (var fi = 0; fi < fl.length; fi++){
     try {
-      var fe = fl[fi], fj = fe && typeof fe.path === 'string' && zip.file(fe.path), fb = fe && typeof fe.xyPath === 'string' && zip.file(fe.xyPath);
-      if (!fj || !fb){ out.ko++; continue; }
+      var fe = fl[fi], fj = fe && trouve(fe.path), fb = fe && trouve(fe.xyPath);
+      if (!fj || !fb){ if (fe && typeof fe.path === 'string') out.absents++; else out.ko++; continue; }
       var fo = JSON.parse(await fj.async('string')), fab = await fb.async('arraybuffer');
       if (fab.byteLength % 4){ out.ko++; continue; }
       var xy = new Float32Array(fab);
@@ -6592,14 +6592,13 @@ async function lireCroquisSauvegarde(zip, data){
   (Array.isArray(data.plans) ? data.plans : []).forEach(function(pl){ if (planValide(pl, visIds)) out.plans.push(pl); else out.ko++; });
   return out;
 }
-/* un fond d'une autre étude de l'appareil garde son identifiant : celui de la sauvegarde en prend un nouveau */
-async function ecrireCroquisSauvegarde(data, croq){
+/* un fond d'une autre étude de l'appareil garde son identifiant : celui de la sauvegarde en prend un nouveau ; l'écriture vient après (etudeRemplacer) */
+async function preparerCroquisSauvegarde(data, croq){
   var remap = {};
   for (var i = 0; i < croq.fonds.length; i++){
     var fo = croq.fonds[i], deja = await DB.get('fonds', fo.id);
     fo.etudeId = data.etude.id;
     if (deja && deja.etudeId !== data.etude.id){ var nid = 'f' + uid().replace(/[^A-Za-z0-9]/g, '').slice(0, 16); remap[fo.id] = nid; fo.id = nid; }
-    await DB.put('fonds', fo); VC_FONDS.delete(fo.id);
   }
   croq.plans.forEach(function(pl){
     pl.etudeId = data.etude.id;
@@ -6611,7 +6610,6 @@ async function ecrireCroquisSauvegarde(data, croq){
   var sansPlan = {};
   (data.anomalies || []).forEach(function(a){ if (!a || !a.croquis) return; var l = lienValide(a.croquis); if (!l) delete a.croquis; else { a.croquis = l; if (!avecPlan.has(a.visiteId)) (sansPlan[a.visiteId] = sansPlan[a.visiteId] || []).push(a); } });
   Object.keys(sansPlan).forEach(function(k){ var amb = vcAmbigus(sansPlan[k].filter(vcLienPlan)); sansPlan[k].forEach(function(a){ vcDelier(a, amb); }); });
-  if (croq.plans.length) await DB.putMany('plans', croq.plans);
 }
 async function exportEtude(){
   if (!libsOk()) return false;
@@ -6668,7 +6666,7 @@ async function exportEtude(){
       + avisPlansCoupes(plansCoupes);
     if (ok && avis) toast(avis.trim(), 9000);
     if (ok){ e.lastExportAt = affVoir() > n0 ? t0 : nowISO();   /* m244 : modifiée ailleurs pendant l'export : « modifications non exportées » */
-      if (e.updatedAt > e.lastExportAt) e.updatedAt = e.lastExportAt; await DB.put('etudes', e); render(); }
+      if (e.updatedAt > e.lastExportAt) e.updatedAt = e.lastExportAt; await dbEcrire('etudes', e); render(); }
     return ok;
   } catch(err){ busy.close(); reportError(err, 'Export impossible'); return false; }
 }
@@ -6722,18 +6720,23 @@ async function exportFichesPdf(preset){
   } catch(err){ busy.close(); reportError(err, 'Export PDF impossible'); return false; }
 }
 async function deleteEtudeData(eid){
-  var pk = await DB.keysByIndex('photos', 'etudeId', eid), ak = await DB.keysByIndex('anomalies', 'etudeId', eid), vk = await DB.keysByIndex('visites', 'etudeId', eid);
-  var lk = await DB.keysByIndex('plans', 'etudeId', eid), fk = await DB.keysByIndex('fonds', 'etudeId', eid);
-  lk.forEach(function(k){ pending.delete('plans:' + k); VC_RESUMES.delete(k); }); fk.forEach(function(k){ VC_FONDS.delete(k); });
-  await DB.delMany('photos', pk); await DB.delMany('anomalies', ak); await DB.delMany('plans', lk); await DB.delMany('fonds', fk); await DB.delMany('visites', vk); await DB.del('etudes', eid);
+  var remettre = fileOter(eid);   /* m245 : une saisie refusée ne fait rien revenir ; elle reste si l'effacement échoue */
+  try {
+    var pk = await DB.keysByIndex('photos', 'etudeId', eid), ak = await DB.keysByIndex('anomalies', 'etudeId', eid), vk = await DB.keysByIndex('visites', 'etudeId', eid);
+    var lk = await DB.keysByIndex('plans', 'etudeId', eid), fk = await DB.keysByIndex('fonds', 'etudeId', eid);
+    lk.forEach(function(k){ VC_RESUMES.delete(k); }); fk.forEach(function(k){ VC_FONDS.delete(k); });
+    await DB.delMany('photos', pk); await DB.delMany('anomalies', ak); await DB.delMany('plans', lk); await DB.delMany('fonds', fk); await DB.delMany('visites', vk); await DB.del('etudes', eid);
+  } catch(e){ remettre(); throw e; }
+  fileOter(eid); fileDire();   /* et ce qui y est entré pendant l'effacement */
 }
 /* m200 : photos de façade de cet appareil que la sauvegarde ne rendra pas, comptées avant « Remplacer l'étude ? », sans rien écrire : celles des
-   dossiers de l'étude (photos que deleteEtudeData effacera) auxquels la règle de restoreZip (facades.get(fc.pid) === v.id) ne relie aucune photo
-   de façade revenue : dossier ou v.facade absent de la sauvegarde (plus ancienne que la photo), ou photo absente (sauvegarde faite sur une
-   tablette restée en v1.7.5, qui garde v.facade sans la photo). Une photo que la sauvegarde remplace par une autre ne compte pas */
-async function facadesPerdues(data, zip){
+   dossiers de l'étude auxquels la règle de restoreZip (facades.get(fc.pid) === v.id) ne relie aucune photo de façade revenue : dossier ou
+   v.facade absent de la sauvegarde (plus ancienne que la photo), ou photo absente (sauvegarde faite sur une tablette restée en v1.7.5, qui
+   garde v.facade sans la photo). Une photo que la sauvegarde remplace par une autre ne compte pas ; ni celle, inscrite dans la sauvegarde mais
+   introuvable dans le fichier, que l'appareil a encore (m245, D8) */
+async function facadesPerdues(data, trouve){
   var ici = new Set(await DB.keysByIndex('photos', 'etudeId', data.etude.id)), fa = new Map(), vs = new Map();
-  (data.photos || []).forEach(function(p){ if (p && p.role === 'facade' && p.visiteId && zip.file(p.path)) fa.set(p.id, p.visiteId); });
+  (data.photos || []).forEach(function(p){ if (p && p.role === 'facade' && p.visiteId && (trouve(p.path) || ici.has(p.id))) fa.set(p.id, p.visiteId); });
   (data.visites || []).forEach(function(v){ if (v) vs.set(v.id, v); });
   return (await DB.byIndex('visites', 'etudeId', data.etude.id)).filter(function(v){
     var fc = v.facade, s = vs.get(v.id), sf = s && s.facade;
@@ -6742,7 +6745,7 @@ async function facadesPerdues(data, zip){
 }
 async function restoreZip(file){
   if (!libsOk()) return false;
-  var busy = busyModal('Lecture de la sauvegarde');
+  var busy = busyModal('Lecture de la sauvegarde'), exists = null, ajoutees = [], remettre = null;
   try {
     var zip = await JSZip.loadAsync(file);
     var entry = Object.keys(zip.files).map(function(k){ return zip.files[k]; }).find(function(f){ return !f.dir && /(^|\/)_sauvegarde\/vede-terrain-sauvegarde\.json$/.test(f.name); });
@@ -6750,28 +6753,39 @@ async function restoreZip(file){
     var data = JSON.parse(await entry.async('string'));
     busy.close();
     if (data.format !== 'vede-terrain' || !data.etude){ toast('Sauvegarde illisible.'); return false; }
-    var croq = await lireCroquisSauvegarde(zip, data);
-    var exists = await DB.get('etudes', data.etude.id);
+    var eid = data.etude.id, trouve = zipChercheur(zip, entry.name, data), croq = await lireCroquisSauvegarde(trouve, data);
+    exists = await DB.get('etudes', eid);
     if (exists){
-      var plansIci = (await DB.keysByIndex('plans', 'etudeId', data.etude.id)).length, faIci = await facadesPerdues(data, zip);
+      var plansIci = (await DB.keysByIndex('plans', 'etudeId', data.etude.id)).length, faIci = await facadesPerdues(data, trouve);
       if (!(await confirmModal('Remplacer l\'étude ?', 'L\'étude « ' + data.etude.nom + ' » existe déjà sur cet appareil. Sa version actuelle sera remplacée par celle de la sauvegarde du ' + fmtDT(data.exportedAt) + '.'
         + (plansIci && !croq.plans.length ? ' Ses croquis de terrain (' + plansIci + '), absents de cette sauvegarde, seront effacés.' : plansIci > croq.plans.length ? ' La sauvegarde contient ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain, contre ' + plansIci + ' sur l\'appareil.' : '')
         + (faIci > 1 ? ' ' + faIci + ' photos de façade de cet appareil, absentes de cette sauvegarde, seront effacées.' : faIci ? ' 1 photo de façade de cet appareil, absente de cette sauvegarde, sera effacée.' : ''), 'Remplacer', true))) return false;
-      await deleteEtudeData(data.etude.id);
     }
-    var busy2 = busyModal('Restauration en cours'), photos = data.photos || [], restored = new Set(), facades = new Map(), aIndex = new Map((data.anomalies || []).map(function(a){ return [a.id, a]; }));
+    /* m245 (D1) : l'étude de l'appareil n'est remplacée qu'à la fin, d'un seul coup (etudeRemplacer). D'ici là, les photos de la sauvegarde s'ajoutent
+       à côté, une par une ; un échec les retire (ajoutees). Une photo en cours d'ajout (m242) finit d'abord, 2 min au plus ; puis les écritures en
+       attente de l'étude remplacée sont mises de côté, et elle quitte la mémoire (relue ensuite) */
+    busy = busyModal('Restauration en cours');
+    for (var w = 0; w < 600 && Object.keys(PHOTOS_COURS).some(function(k){ return PHOTOS_COURS[k]; }); w++) await new Promise(function(ok){ setTimeout(ok, 200); });
+    remettre = fileOter(eid); if (S.etude && S.etude.id === eid) S.etude = null;
+    var photos = data.photos || [], absentes = 0, facades = new Map(), aIndex = new Map((data.anomalies || []).map(function(a){ return [a.id, a]; }));
+    var toutes = new Set(await DB._run('photos', 'readonly', function(s){ return s.getAllKeys(); })), ici = new Set(await DB.keysByIndex('photos', 'etudeId', eid)), inscrites = new Set(photos.map(function(p){ return p.id; }));
+    /* rendues : photo de la sauvegarde → photo de l'appareil, de même identifiant sauf si une autre le porte déjà. Une photo que la sauvegarde n'a pas,
+       ou plus (D8), est gardée tant que l'appareil l'a */
+    var rendues = new Map(); (data.anomalies || []).forEach(function(a){ (a.photos || []).forEach(function(id){ if (ici.has(id) && !inscrites.has(id)) rendues.set(id, id); }); });
     for (var i = 0; i < photos.length; i++){
-      var p = photos[i], f = zip.file(p.path), fa = p.role === 'facade'; if (!f || (fa && !p.visiteId)) continue;
-      var ab = await f.async('arraybuffer'), an = fa ? null : aIndex.get(p.anomalieId);
-      var rec = {id: p.id, anomalieId: fa ? null : p.anomalieId, visiteId: p.visiteId || (an && an.visiteId), etudeId: data.etude.id, data: ab, type: p.type || 'image/jpeg', w: p.w || 0, h: p.h || 0, createdAt: p.createdAt || nowISO()};
-      if (fa){ rec.role = 'facade'; facades.set(p.id, p.visiteId); }
-      await DB.put('photos', rec);
-      restored.add(p.id);
-      busy2.set('Photos restaurées : ' + (i + 1) + ' sur ' + photos.length, (i + 1) / photos.length);
+      var p = photos[i], f = trouve(p.path), fa = p.role === 'facade', ab = null; if (fa && !p.visiteId) continue;
+      try { if (f) ab = await f.async('arraybuffer'); } catch(errP){ if (window.console) console.warn('Photo', errP); }
+      var an = fa ? null : aIndex.get(p.anomalieId), d = toutes.has(p.id) ? await DB.get('photos', p.id) : null;
+      var rec = {id: p.id, anomalieId: fa ? null : p.anomalieId, visiteId: p.visiteId || (an && an.visiteId), etudeId: eid, data: ab, type: p.type || 'image/jpeg', w: p.w || 0, h: p.h || 0, createdAt: p.createdAt || nowISO()};
+      if (fa) rec.role = 'facade';
+      if (!ab){ absentes++; if (!ici.has(p.id)) continue; }
+      else if (!d || d.etudeId !== eid || d.anomalieId !== rec.anomalieId || d.visiteId !== rec.visiteId || bytes(d.data).length !== ab.byteLength){ if (d) rec.id = uid(); ajoutees.push(rec.id); await DB.put('photos', rec); }
+      rendues.set(p.id, rec.id); if (fa) facades.set(p.id, p.visiteId);
+      busy.set('Photos restaurées : ' + (i + 1) + ' sur ' + photos.length, (i + 1) / photos.length);
     }
-    (data.anomalies || []).forEach(function(a){ a.photos = (a.photos || []).filter(function(id){ return restored.has(id); }); });
+    (data.anomalies || []).forEach(function(a){ a.photos = (a.photos || []).map(function(id){ return rendues.get(id); }).filter(Boolean); });
     /* photo de la façade : v.facade gardé seulement si sa photo, celle de ce dossier, est revenue */
-    (data.visites || []).forEach(function(v){ if (!v || !('facade' in v)) return; var fc = v.facade; if (fc && typeof fc === 'object' && facades.get(fc.pid) === v.id) v.facade = {pid: fc.pid, createdAt: typeof fc.createdAt === 'string' ? fc.createdAt : nowISO()}; else delete v.facade; });
+    (data.visites || []).forEach(function(v){ if (!v || !('facade' in v)) return; var fc = v.facade; if (fc && typeof fc === 'object' && facades.get(fc.pid) === v.id) v.facade = {pid: rendues.get(fc.pid), createdAt: typeof fc.createdAt === 'string' ? fc.createdAt : nowISO()}; else delete v.facade; });
     /* images du constat : seules des images intégrées sont reprises (une sauvegarde peut venir d'un autre appareil ou d'un tiers) */
     (data.visites || []).forEach(function(v){ if (v && v.constat != null && (typeof v.constat !== 'object' || Array.isArray(v.constat))) delete v.constat; var c0 = v && v.constat; if (!c0) return; var nc0 = newConstat(v); if (!Array.isArray(c0.rows)) c0.rows = nc0.rows; c0.rows = c0.rows.filter(function(r){ return r && typeof r === 'object' && typeof r.id === 'string'; }); ['methodes', 'epRecup', 'precos', 'boite'].forEach(function(k){ if (!c0[k] || typeof c0[k] !== 'object' || Array.isArray(c0[k])) c0[k] = nc0[k]; }); if (c0.croqAuto != null && (typeof c0.croqAuto !== 'object' || Array.isArray(c0.croqAuto))) delete c0.croqAuto;
       if (c0.croqAuto){ var P0 = vcProvenance(c0); Object.keys(P0.rows).forEach(function(k){ var x = P0.rows[k]; if (!x || typeof x !== 'object' || Array.isArray(x)) delete P0.rows[k]; }); if (P0.plan != null && typeof P0.plan !== 'string') delete P0.plan; if (P0.puisard !== true) delete P0.puisard;
@@ -6779,22 +6793,28 @@ async function restoreZip(file){
         Object.keys(P0).forEach(function(k){ if (['rows', 'refus', 'crees', 'plan', 'puisard', 'recup', 'boite'].indexOf(k) < 0) delete P0[k]; }); }
       c0.rows.forEach(function(r){ ['nb', 'raccord', 'conforme', 'label', 'groupe'].forEach(function(f){ if (r[f] != null && typeof r[f] !== 'string') r[f] = String(r[f]); }); r.methodes = Array.isArray(r.methodes) ? r.methodes.filter(function(m){ return typeof m === 'string'; }) : []; if (r.croq != null && typeof r.croq !== 'string') delete r.croq; }); });
     (data.visites || []).forEach(function(v){ var c = v && v.constat; if (!c || typeof c !== 'object') return; ['croquis', 'sigTech', 'sigProp'].forEach(function(k){ if (c[k]) c[k] = imgData(c[k]); }); if (c.croquisV && c.croquisV.fond) c.croquisV.fond = imgData(c.croquisV.fond); });
-    (data.visites || []).forEach(function(v){ if (v && v.id) VIS_SUPPR.delete(v.id); });
-    await ecrireCroquisSauvegarde(data, croq);
-    await DB.putMany('visites', data.visites || []);
-    await DB.putMany('anomalies', data.anomalies || []);
-    await DB.put('etudes', data.etude);
+    await preparerCroquisSauvegarde(data, croq);
     /* m204 (D12) : un type n'est ajouté que si ni son id ni son texte (clé de seedBiblio) n'existent sur la tablette, qui garde le sien et sa nature */
     var bib = await DB.all('biblio'), have = new Set(bib.map(function(b){ return b.id; })), cles = new Set(bib.map(function(b){ return cleType(b.reseau, b.observation, b.preconisation); }));
     var add = (data.biblio || []).filter(function(b){ return b && !have.has(b.id) && !cles.has(cleType(b.reseau, b.observation, b.preconisation)); });
-    if (add.length) await DB.putMany('biblio', add);
-    busy2.close();
-    S.etude = null; VC_RESUMES.clear(); requestPersist();
+    await etudeRemplacer(data, croq, add);
+    ajoutees = []; busy.close();
+    (data.visites || []).forEach(function(v){ if (v && v.id){ VIS_SUPPR.delete(v.id); delete AFF.efface['visites:' + v.id]; } });
+    S.etude = null; VC_RESUMES.clear(); VC_FONDS.clear(); fileDire(); requestPersist();
     toast('Étude restaurée : ' + plural((data.visites || []).length, 'dossier', 'dossiers') + (croq.plans.length ? ', ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain' : '')
-      + (croq.ko ? '. ' + plural(croq.ko, 'élément du croquis illisible ignoré', 'éléments du croquis illisibles ignorés') : ''), croq.ko ? 6000 : 3500);
-    go('#/e/' + data.etude.id);
+      + (croq.ko ? '. ' + plural(croq.ko, 'élément du croquis illisible ignoré', 'éléments du croquis illisibles ignorés') : '')
+      + (absentes ? '. ' + plural(absentes, 'photo de la sauvegarde est introuvable dans le fichier', 'photos de la sauvegarde sont introuvables dans le fichier') : '')
+      + (croq.absents ? '. ' + plural(croq.absents, 'fond de plan de la sauvegarde est introuvable dans le fichier', 'fonds de plan de la sauvegarde sont introuvables dans le fichier') : ''), croq.ko || absentes || croq.absents ? 6000 : 3500);
+    go('#/e/' + eid);
     return true;
-  } catch(err){ busy.close(); reportError(err, 'Restauration impossible'); return false; }
+  } catch(err){
+    /* m245 (D2) : l'attente se ferme toujours, et le message reste */
+    busy.close(); if (window.console) console.error(err);
+    await DB.delMany('photos', ajoutees).catch(function(){}); if (remettre) remettre();
+    var r = err && err.name === 'QuotaExceededError' ? 'place insuffisante sur l\'appareil : libérez de la place, puis recommencez' : err && err.ferme !== undefined ? err.message : 'ce fichier n\'a pas pu être lu';
+    openModal({title: 'Restauration impossible', html: '<p>' + esc(r.charAt(0).toUpperCase() + r.slice(1)) + '. ' + (exists ? 'L\'étude de cet appareil n\'a pas changé.' : 'Rien n\'a été ajouté sur cet appareil.') + '</p>', actions: [{label: 'Fermer', value: null, cls: 'primary'}]});
+    return false;
+  }
 }
 async function onZipFile(input){ var f = input.files && input.files[0]; input.value = ''; if (f) await restoreZip(f); }
 
@@ -7003,8 +7023,11 @@ async function photoPorteur(st, id, vid, eid){ return VIS_SUPPR.has(vid) ? null 
 function photoAnomalie(pid){ return S.anoms.filter(function(a){ return a.visiteId === S.route.vid && (a.photos || []).indexOf(pid) >= 0; })[0] || null; }
 function photoAffichee(aid){ return !!S.route && S.route.name === 'anom' && S.route.aid === aid; }
 /* change un enregistrement en base, lecture et écriture dans la même transaction ; rend null s'il n'existe pas */
-function dbChanger(st, id, fn){
-  var o = null; PHOTO_N++;
+async function dbChanger(st, id, fn){
+  var o = null, k = st + ':' + id;
+  /* m245 : une saisie de cet objet attend dans la file : elle s'écrit d'abord ; refusée encore, le changement l'est aussi */
+  if (pending.has(k)){ await flushSaves(); if (fileKo(k)) throw new Error((pending.get(k) || {}).ko || DB_FERMEE); }
+  PHOTO_N++;
   return DB._run(st, 'readwrite', function(s){ var r = s.get(id); r.onsuccess = function(){ o = r.result || null; if (o){ fn(o); s.put(o); } }; return null; }).then(function(){ return o; });
 }
 /* photo déjà écrite : posée sur l'objet vivant, enregistré aussitôt ; faux s'il n'existe plus */
@@ -7071,12 +7094,12 @@ var ACTIONS = {
   nav: function(el){ go(el.dataset.href); },
   'pick-excel': function(){ $('#in-excel').click(); },
   'pick-zip': function(){ $('#in-zip').click(); },
-  'create-etude': function(){ return createEtude(); },
-  'etude-new': function(){ return creerEtudeManuelle(); },
+  'create-etude': function(){ return etudeImporter(createEtude, 'Étude non créée'); },
+  'etude-new': function(){ return etudeImporter(creerEtudeManuelle, 'Étude non créée'); },
   'v-new': function(){ return ajouterDossiers(); },
   'v-edit': function(){ return modifierDossier(); },
   'v-del': function(){ return supprimerDossier(); },
-  'apply-update': function(){ return applyUpdate(); },
+  'apply-update': function(){ return etudeImporter(applyUpdate, 'Étude non mise à jour'); },
   'etude-menu': function(){ return etudeMenu(); },
   filter: function(el){ S.filter = el.dataset.v; refreshListPane(); },
   statut: async function(el){
@@ -7088,7 +7111,7 @@ var ACTIONS = {
     var v = curVisit(); if (!v) return;
     var t = nowISO(), a = {id: uid(), etudeId: v.etudeId, visiteId: v.id, reseau: el.dataset.net === 'EP' ? 'EP' : 'EU', observation: '', preconisation: '', localisation: '', photos: [], photoNonRequise: false, brouillon: true, createdAt: t, updatedAt: t};
     if (v.aucuneAnomalie){ v.aucuneAnomalie = false; v.updatedAt = t; saveLater('visites', v); }
-    await DB.put('anomalies', a); S.anoms.push(a); touchEtude();
+    await dbEcrire('anomalies', a); S.anoms.push(a); touchEtude();
     S.autoPick = a.id;
     go('#/e/' + v.etudeId + '/v/' + v.id + '/a/' + a.id);
     return a.id;
@@ -7112,7 +7135,7 @@ var ACTIONS = {
     a.updatedAt = nowISO(); saveLater('anomalies', a); touchEtude();
     if (a.croquis && a.croquis.cle) VC_RESUMES.delete(a.visiteId);   /* m208 : ligne d'un rejet en réserve relue au prochain résumé */
     pucesNat(a);
-    var n = $('#saved-note'); if (n) n.textContent = a.brouillon ? 'Brouillon enregistré automatiquement, à valider.' : 'Modifications enregistrées automatiquement.';
+    noteMaj();
     if (S.wide) refreshListSoon();
   },
   'set-net': function(el){
@@ -7139,10 +7162,10 @@ var ACTIONS = {
     var a = curAnom(), v = curVisit(); if (!a || !v) return;
     if (a.reseau !== 'EU' && a.reseau !== 'EP'){ toast('Précisez le réseau : EU ou EP.'); return; }
     if (!lignesSansPuce(a.observation).length){ toast('Décrivez l\'anomalie constatée.'); var o = $('[data-af="observation"]'); if (o) o.focus(); return; }
-    a.brouillon = false; a.updatedAt = nowISO(); await DB.put('anomalies', a);
+    a.brouillon = false; a.updatedAt = nowISO(); await dbEcrire('anomalies', a);
     var msg = 'Anomalie validée', st = $('#save-type');
     if (st && st.checked && (await addToBiblio(a))) msg += ', ajoutée aux anomalies types';
-    if (v.statut === 'a_visiter' || v.statut === 'absent'){ v.statut = 'visitee'; delete v.statutAvantMotif; if (!v.dateVisite) v.dateVisite = todayStr(); v.updatedAt = nowISO(); await DB.put('visites', v); msg += ', dossier passé en « Visitée »'; }
+    if (v.statut === 'a_visiter' || v.statut === 'absent'){ v.statut = 'visitee'; delete v.statutAvantMotif; if (!v.dateVisite) v.dateVisite = todayStr(); v.updatedAt = nowISO(); await dbEcrire('visites', v); msg += ', dossier passé en « Visitée »'; }
     touchEtude(); toast(msg, 3500);
     go('#/e/' + v.etudeId + '/v/' + v.id);
   },
@@ -7152,8 +7175,8 @@ var ACTIONS = {
     if (!(await confirmModal('Supprimer l\'anomalie A' + n + ' ?', np ? 'L\'anomalie et ' + (np > 1 ? 'ses ' + np + ' photos' : 'sa photo') + ' seront effacées.' : 'L\'anomalie sera effacée.', 'Supprimer', true))) return;
     /* m242 : d'abord hors de l'état, comme effacerDossier : une photo en cours ne la réécrit pas ; remise si l'effacement échoue */
     pending.delete('anomalies:' + a.id); S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; });
-    try { await DB.delMany('photos', a.photos || []); await DB.del('anomalies', a.id); }
-    catch(e){ if (S.visites.indexOf(v) >= 0){ S.anoms.push(a); S.anoms.sort(byCreated); } throw e; }
+    try { await anomEffacer(a); }
+    catch(e){ if (S.visites.indexOf(v) >= 0){ S.anoms.push(a); S.anoms.sort(byCreated); if (!e.retard) saveLater('anomalies', a); } throw e; }
     await vcAnomalieSupprimee(v, a);
     /* m194 : le résumé du croquis (rappels des anomalies à retirer, à signaler, à reporter) se refait d'après la liste du dossier sans
        elle, comme à l'ouverture de l'étude (vcResumeSiBesoin) ; le plan d'abord enregistré (vcAnomalieSupprimee peut l'avoir écartée) */
@@ -7218,10 +7241,11 @@ var AFF_CLOS = 'Une nouvelle version de l\'application est ouverte ailleurs : re
    dossier ; chg : relu, pas encore affiché (id du dossier, e : étude, l : liste, d : date d'export) ; montres : recalculs montrés, pas écrits ;
    refus : écriture refusée, à relire ; perdu : saisie à refaire ; relit : relecture en cours ; auto : recalcul en cours ; lit : lecture en
    cours ; t : relecture prévue ; frappe, ferme : heure de la dernière saisie, de la dernière fenêtre refermée ici ; clos : base laissée à une
-   version plus récente */
-var AFF = {id: uid(), n: 0, vues: {}, autres: 0, base: 0, lus: 0, ec: 0, efface: {}, plans: {}, chg: {}, montres: new Map(), refus: false, perdu: false, relit: false, auto: false, lit: null, t: 0, frappe: 0, ferme: 0, clos: false};
-/* objet → version de la base dont il vient ; absent : neuf, jamais écrit ; null : écriture refusée */
-var AFF_LU = new WeakMap(), AFF_DATE = new WeakMap();   /* AFF_DATE : date d'export connue de l'étude, lecture gardée connue du dossier (affDate) */
+   version plus récente ; sien (m245) : autres, quand la relecture n'est due qu'à un échec d'ici : sans marque de plus, elle se fait sans message */
+var AFF = {id: uid(), n: 0, vues: {}, autres: 0, base: 0, lus: 0, ec: 0, efface: {}, plans: {}, chg: {}, montres: new Map(), refus: false, perdu: false, relit: false, auto: false, lit: null, t: 0, frappe: 0, ferme: 0, clos: false, sien: -1};
+/* objet → version de la base dont il vient ; absent : neuf, jamais écrit ; null : changé ailleurs, écriture refusée. AFF_SUR (m245) : objet dont une
+   écriture est en cours ou a échoué : version sûre (t ; d, sa date), versions tentées depuis (l), écritures en cours (n) */
+var AFF_SUR = new WeakMap(), AFF_LU = new WeakMap(), AFF_DATE = new WeakMap();   /* AFF_DATE : date d'export connue de l'étude, lecture gardée connue du dossier (affDate) */
 /* marque présente, ou reçue (m) : celle d'un autre affichage, si elle est nouvelle, est comptée ; la relecture attend une seconde de calme */
 function affVoir(m){
   try { if (m === undefined) m = localStorage.getItem(AFF_CLE); } catch(e){}
@@ -7242,75 +7266,113 @@ function affTemoin(st, o){
 }
 function affDate(st, o){ return st === 'etudes' ? o.lastExportAt || '' : st === 'visites' ? JSON.stringify(o.croqArb) : undefined; }
 function affLu(st, o){
-  var t = affTemoin(st, o); AFF_LU.set(o, t); AFF_DATE.set(o, affDate(st, o));
+  var t = affTemoin(st, o); AFF_LU.set(o, t); AFF_DATE.set(o, affDate(st, o)); AFF_SUR.delete(o);
   if (st === 'plans') AFF.plans[o.visiteId] = t;
 }
-/* DB._run, avant : réserves à ouvrir (toutes celles de l'étude s'il faut comparer : un autre affichage a écrit depuis le démarrage) */
+/* b, lu dans la base, vient-il d'ici ? La version connue de o, ou l'une de celles qu'il a tenté d'écrire (m245 : réponse perdue, base fermée à cet instant) */
+function affSien(st, o, b){
+  var t = affTemoin(st, b), l = AFF_LU.get(o), s = AFF_SUR.get(o);
+  return l !== null && (t === l || (!!s && (t === s.t || s.l.indexOf(t) >= 0)));
+}
+/* DB._run, avant : réserves à ouvrir (toutes celles de l'étude s'il faut comparer : un autre affichage a écrit depuis le démarrage, ou l'objet a été
+   refusé) ; vals : les objets de la première réserve, ou ceux de chaque réserve ({etudes: […], visites: […]}) ; n.l : [réserve, objet] */
 function affEcrire(store, mode, vals, cles){
-  var st = [].concat(store), n = {s: st[0], st: st, vals: vals || null, cles: cles || null};
+  var st = [].concat(store), n = {s: st[0], st: st, l: [], cles: cles || null}, x = vals;
   if (mode !== 'readwrite' || AFF_ST.concat('fonds', 'photos').indexOf(n.s) < 0) return n;
   AFF.ec++; n.ecrit = true; n.marque = cles ? !!cles.length && n.s !== 'photos' : !vals;
   (cles || []).forEach(function(k){ AFF.efface[n.s + ':' + k] = true; });
-  if (vals && vals.length && n.s !== 'photos' && affVoir() > AFF.base){ n.ctl = true; n.st = AFF_ST.concat(st.filter(function(x){ return AFF_ST.indexOf(x) < 0; })); }
+  if (Array.isArray(vals)){ x = {}; x[n.s] = vals; }
+  if (x && n.s !== 'photos') Object.keys(x).forEach(function(s){ x[s].forEach(function(o){ n.l.push([s, o]); }); });
+  if (n.l.length && (affVoir() > AFF.base || n.l.some(fileDoute))){ n.ctl = true; n.st = AFF_ST.concat(st.filter(function(s){ return AFF_ST.indexOf(s) < 0; })); }
   return n;
 }
 /* dans la transaction : chaque objet est comparé à la base, puis écrit ; un seul dépassé, et rien du lot n'est écrit. Un objet que ce geste n'a
    pas changé laisse la version de la base. Croquis ouvert ici et changé là-bas : ses anomalies et son dossier sont refusés avec lui, jusqu'à ce
-   que la relecture le dise (ctx.erreur) : plus aucun geste n'en vient, et le reste du dossier s'écrit (photo en cours) */
+   que la relecture le dise (ctx.erreur) : plus aucun geste n'en vient, et le reste du dossier s'écrit (photo en cours). n.refus.quoi (m245) : ce que
+   l'autre a supprimé, réserve de l'objet comprise, ou « pris », un autre croquis du dossier ; '' : l'objet a changé */
 function affComparer(tx, n, ecrire){
-  var vals = n.vals, s = n.s, lus = {}, att = 0, ctx = VC.ctx;
-  function cle(o){ return s === 'plans' ? o.visiteId : o.id; }
+  var lus = {}, att = 0, ctx = VC.ctx;
   function accepter(){
-    n.avant = vals.map(function(o){ return AFF_LU.get(o); });
-    vals.forEach(function(o, i){
-      if (affDate(s, o) !== AFF_DATE.get(o)) n.marque = true;
-      affLu(s, o); if (AFF_LU.get(o) !== n.avant[i]) n.marque = true;
-      if (!n.cles) delete AFF.efface[s + ':' + cle(o)];
+    n.apres = n.l.map(function(x){
+      var st = x[0], o = x[1], s = AFF_SUR.get(o) || {t: AFF_LU.get(o), d: AFF_DATE.get(o), l: [], n: 0}, t;
+      affLu(st, o); t = AFF_LU.get(o); s.n++; if (s.l.indexOf(t) < 0) s.l.push(t); AFF_SUR.set(o, s);
+      if (!n.cles) delete AFF.efface[fileCle(st, o)];
+      return [t, AFF_DATE.get(o)];
     });
-    n.apres = vals.map(function(o){ return AFF_LU.get(o); });
     ecrire();
   }
   function lire(st, k){
     var c = st + ':' + k; if (!k || c in lus) return; lus[c] = null; att++;
     tx.objectStore(st).get(k).onsuccess = function(ev){ lus[c] = ev.target.result || null; if (!--att) juger(); };
   }
-  function juger(){
-    var refus = false, meme = 0, vivants = s === 'anomalies' ? S.anoms : s === 'visites' ? S.visites : ctx ? [ctx.doc] : [];
-    vals.forEach(function(o){
-      var b = lus[s + ':' + cle(o)], l = AFF_LU.get(o), par = s === 'visites' ? lus['etudes:' + o.etudeId] : s === 'anomalies' || s === 'plans' ? lus['visites:' + o.visiteId] : true;
-      if (l === undefined){ if (vivants.indexOf(o) >= 0 && (!par || (s === 'plans' && b))) refus = true; return; }   /* neuf : son dossier existe encore, et n'a pas reçu un autre croquis */
-      if (!b || affTemoin(s, b) !== l){ if (b && !n.cles && affTemoin(s, o) === l) meme++; else refus = true; return; }
-      if (s === 'visites' && (b.envois || o.envois)) o.envois = affEnvois(b.envois, o.envois);
-      if (b.croqArb && s === 'visites' && affDate(s, o) === AFF_DATE.get(o)) o.croqArb = b.croqArb;
-      if (s === 'etudes'){ o.updatedAt = affMax(o.updatedAt, b.updatedAt); o.lastExportAt = affMax(o.lastExportAt, b.lastExportAt); }
-    });
-    if (ctx && !ctx.supprime && !ctx.erreur && (s === 'anomalies' || s === 'visites') && vals.some(function(o){ return (s === 'visites' ? o.id : o.visiteId) === ctx.v.id; })){
-      var ld = AFF_LU.get(ctx.doc), p = lus['plans:' + ctx.v.id];
-      if (ld === undefined ? !!p : ld === null || !p || affTemoin('plans', p) !== ld) refus = true;
+  function vivant(st, o){
+    var it = pending.get(fileCle(st, o));
+    return (!!it && it[1] === o) || (st === 'anomalies' ? S.anoms : st === 'visites' ? S.visites : st === 'plans' && ctx ? [ctx.doc] : []).indexOf(o) >= 0;
+  }
+  function empeche(st, o, b){   /* null : rien */
+    var l = AFF_LU.get(o), vid = st === 'anomalies' || st === 'plans' ? o.visiteId : '', v;
+    if (l === undefined && !vivant(st, o)) return null;
+    if (st !== 'etudes' && o.etudeId && !lus['etudes:' + o.etudeId]) return 'etudes';
+    if (vid && !lus['visites:' + vid]){   /* m245 : son dossier, neuf lui aussi, a été refusé : il l'attend */
+      v = l === undefined && pending.get('visites:' + vid); if (!v || !v.ko) return 'visites';
+      n.echec = new Error(v.ko); return null;
     }
-    if (refus || (meme && meme < vals.length)){
-      n.refus = new Error(AFF_PERDU); n.refus.retard = true; AFF.refus = true; vals.forEach(function(o){ AFF_LU.set(o, null); });
-      if (s === 'fonds'){ VC_FONDS.clear(); if (ctx) ctx.vieux = true; }
+    if (!b) return l === undefined ? null : st;
+    if (affSien(st, o, b) || (l === undefined && st !== 'plans' && !AFF_SUR.has(o))) return null;   /* neuf : le dossier n'a pas reçu un autre croquis */
+    return st === 'plans' && b.id && b.id !== o.id ? 'pris' : '';
+  }
+  function juger(){
+    var quoi = null, meme = 0, p;
+    n.l.forEach(function(x){
+      var st = x[0], o = x[1], b = lus[fileCle(st, o)], m = empeche(st, o, b);
+      if (m === '' && !n.cles && affTemoin(st, o) === AFF_LU.get(o)){ meme++; return; }
+      if (m !== null){ quoi = quoi || m; return; }
+      if (!b || AFF_LU.get(o) === undefined) return;
+      if (st === 'visites' && (b.envois || o.envois)) o.envois = affEnvois(b.envois, o.envois);
+      if (b.croqArb && st === 'visites' && affDate(st, o) === AFF_DATE.get(o)) o.croqArb = b.croqArb;
+      if (st === 'etudes'){ o.updatedAt = affMax(o.updatedAt, b.updatedAt); o.lastExportAt = affMax(o.lastExportAt, b.lastExportAt); }
+    });
+    if (ctx && !ctx.supprime && !ctx.erreur && n.l.some(function(x){ return (x[0] === 'visites' ? x[1].id : x[0] === 'anomalies' ? x[1].visiteId : '') === ctx.v.id; })){
+      p = lus['plans:' + ctx.v.id]; if (p ? !affSien('plans', ctx.doc, p) : AFF_LU.get(ctx.doc) !== undefined) quoi = quoi || '';
+    }
+    if (quoi !== null || (meme && meme < n.l.length)){
+      n.refus = new Error(AFF_PERDU); n.refus.retard = true; n.refus.quoi = quoi || ''; AFF.refus = true; n.l.forEach(function(x){ AFF_LU.set(x[1], null); AFF_SUR.delete(x[1]); });
+      if (n.s === 'fonds'){ VC_FONDS.clear(); if (ctx) ctx.vieux = true; }
       tx.abort(); return;
     }
+    if (n.echec){ tx.abort(); return; }
     if (!meme) return accepter();
     AFF.refus = true; affPlusTard(0);
-    if (s === 'etudes'){   /* seules les dates avancent */
-      var e0 = lus['etudes:' + vals[0].id], x0 = e0.lastExportAt || '';
-      e0.updatedAt = affMax(e0.updatedAt, vals[0].updatedAt); e0.lastExportAt = affMax(x0, vals[0].lastExportAt); n.marque = (e0.lastExportAt || '') !== x0; tx.objectStore('etudes').put(e0);
+    if (n.s === 'etudes'){   /* seules les dates avancent */
+      var o0 = n.l[0][1], e0 = lus['etudes:' + o0.id], x0 = e0.lastExportAt || '';
+      e0.updatedAt = affMax(e0.updatedAt, o0.updatedAt); e0.lastExportAt = affMax(x0, o0.lastExportAt); n.marque = (e0.lastExportAt || '') !== x0; tx.objectStore('etudes').put(e0);
     }
   }
-  if (!n.ecrit || !vals || s === 'photos') return ecrire();
+  if (!n.l.length) return ecrire();
   if (!n.ctl) return accepter();
-  vals.forEach(function(o){ lire(s, cle(o)); if (s === 'anomalies' || s === 'plans') lire('visites', o.visiteId); else if (s === 'visites') lire('etudes', o.etudeId); });
-  if (ctx && (s === 'anomalies' || s === 'visites')) lire('plans', ctx.v.id);
+  n.l.forEach(function(x){
+    var st = x[0], o = x[1]; lire(st, st === 'plans' ? o.visiteId : o.id); if (st !== 'etudes') lire('etudes', o.etudeId); if (st === 'anomalies' || st === 'plans') lire('visites', o.visiteId);
+    if (ctx && (st === 'anomalies' || st === 'visites')) lire('plans', ctx.v.id);
+  });
   if (!att) juger();
 }
-/* écriture annulée par le navigateur (place pleine) : les objets gardent la version qu'ils avaient */
-function affRater(n){ if (n.avant && !n.refus) n.vals.forEach(function(o, i){ if (AFF_LU.get(o) !== n.apres[i]) return; if (n.avant[i] === undefined) AFF_LU.delete(o); else AFF_LU.set(o, n.avant[i]); }); }
+/* écriture finie (ok) ou annulée par le navigateur (place pleine, base fermée) : la version sûre des objets avance, ou ils gardent celle qu'ils avaient ; un
+   objet effacé ici puis remis est neuf. Plusieurs écritures du même objet : la dernière finie conclut */
+function affFinir(n, ok){
+  (n.apres || []).forEach(function(v, i){
+    var o = n.l[i][1], s = AFF_SUR.get(o);
+    if (ok && (!s || v[0] !== s.t || v[1] !== s.d)) n.marque = true;
+    if (!s) return;   /* relu entre-temps */
+    s.n--; if (ok){ s.t = n.cles ? undefined : v[0]; s.d = v[1]; } if (s.n) return;
+    if (s.t === undefined) AFF_LU.delete(o); else AFF_LU.set(o, s.t);
+    AFF_DATE.set(o, s.d); if (n.l[i][0] === 'plans') AFF.plans[o.visiteId] = s.t;
+    if (ok) AFF_SUR.delete(o);
+  });
+}
+function affRater(n){ if (!n.refus) affFinir(n, false); }
 /* la transaction finie : la marque si un contenu a changé, ou la version des objets lus */
 function affNoter(store, mode, o, n){
-  if (n.ecrit){ if (n.marque){ affVoir(); try { localStorage.setItem(AFF_CLE, AFF.id + ':' + (++AFF.n)); } catch(e){} } return; }
+  if (n.ecrit){ affFinir(n, true); if (n.marque){ affVoir(); try { localStorage.setItem(AFF_CLE, AFF.id + ':' + (++AFF.n)); } catch(e){} } return; }
   if (mode !== 'readonly' || AFF_ST.concat('fonds').indexOf(n.s) < 0) return;
   (Array.isArray(o) ? o : [o]).forEach(function(x){ if (x && typeof x === 'object') affLu(n.s, x); });
 }
@@ -7329,9 +7391,9 @@ function affEnvois(a, b){
 /* Étude en mémoire relue dans la base, d'un seul tenant, sans toucher aux écrans : filtre, recherche et place gardés */
 function affBase(eid, vid){
   var d = {etude: null, visites: [], anoms: [], cles: [], plan: null};
-  return DB._run(AFF_ST, 'readonly', function(s){
-    var t = s.transaction; function l(r, k){ r.onsuccess = function(){ d[k] = r.result || d[k]; }; }
-    l(s.get(eid), 'etude'); l(t.objectStore('visites').index('etudeId').getAll(eid), 'visites'); l(t.objectStore('anomalies').index('etudeId').getAll(eid), 'anoms');
+  return DB._run(AFF_ST, 'readonly', function(t){
+    function l(r, k){ r.onsuccess = function(){ d[k] = r.result || d[k]; }; }
+    l(t.objectStore('etudes').get(eid), 'etude'); l(t.objectStore('visites').index('etudeId').getAll(eid), 'visites'); l(t.objectStore('anomalies').index('etudeId').getAll(eid), 'anoms');
     l(t.objectStore('plans').index('etudeId').getAllKeys(eid), 'cles'); if (vid) l(t.objectStore('plans').get(vid), 'plan'); return null;
   }).then(function(){ return d; });
 }
@@ -7342,17 +7404,18 @@ function affLire(){
 }
 async function affLireBase(){
   for (var i = 0; i < 5; i++){
-    var e = S.etude, n = affVoir(), k = AFF.ec, vid = VC.ctx ? VC.ctx.v.id : S.route && S.route.vid;
-    AFF.refus = false; if (!e){ AFF.lus = n; return; }
-    var d = await affBase(e.id, vid); if (S.etude !== e) return;
-    if (AFF.ec === k){ affReunir(e, d, vid); AFF.lus = n; return; }   /* sinon, une écriture d'ici a commencé pendant la lecture : relire */
+    var e = S.etude, n = affVoir(), k = AFF.ec, vid = VC.ctx ? VC.ctx.v.id : S.route && S.route.vid, r = AFF.refus, d;
+    AFF.refus = false;
+    try { d = await (e ? affBase(e.id, vid) : DB.get('meta', 'seeded')); } catch(x){ AFF.refus = AFF.refus || r; if (x.ferme) return; throw x; }   /* m245 : base fermée, relue quand elle revient (dbRevenue) */
+    if (S.etude !== e) return; if (!e){ AFF.lus = n; return; }
+    if (AFF.ec === k){ affReunir(e, d, vid); if (AFF.sien === n) AFF.chg = {d: true}; AFF.sien = -1; AFF.lus = n; return; }   /* sinon, une écriture d'ici a commencé pendant la lecture : relire */
   }
   AFF.refus = true;
 }
 function affReunir(e, d, vid){
   var avant = MODALS.map(affSur), chg = Object.assign({}, AFF.chg), ctx = VC.ctx, env = false, cles;
   function change(st, o, x){   /* vrai : o a pris le contenu de la base */
-    var l = AFF_LU.get(o); if (l === undefined || affTemoin(st, x) === l) return false;
+    var l = AFF_LU.get(o); if ((l === undefined && !AFF_SUR.has(o)) || affSien(st, o, x)) return false;
     if (l !== null && affTemoin(st, o) !== l) AFF.perdu = true;
     pending.delete(st + ':' + o.id); AFF.montres.delete(o); affDans(o, x); affLu(st, o);
     return true;
@@ -7363,7 +7426,8 @@ function affReunir(e, d, vid){
       var x = m.get(o.id), t = AFF_LU.get(o); m.delete(o.id);
       if (!x){ if (t === undefined) return true; if (t !== null && affTemoin(st, o) !== t) AFF.perdu = true; pending.delete(st + ':' + o.id); AFF.montres.delete(o); chg[vu(o)] = chg.l = true; return false; }
       if (change(st, o, x)) chg[vu(o)] = chg.l = true;
-      else if (st === 'visites' && t !== undefined){   /* envois et lecture gardée : repris sans rien refermer */
+      else if (st === 'visites' && t !== undefined){   /* envois et lecture gardée : repris sans rien refermer ; un envoi noté ici attend avec son dossier (m245) */
+        if (o.envois && (pending.get(st + ':' + o.id) || {}).ko) x.envois = affEnvois(x.envois, o.envois);
         if (JSON.stringify(o.envois) !== JSON.stringify(x.envois)){ if (x.envois) o.envois = x.envois; else delete o.envois; env = true; }
         if (affDate(st, o) === AFF_DATE.get(o)){ if (x.croqArb) o.croqArb = x.croqArb; else delete o.croqArb; AFF_DATE.set(o, affDate(st, o)); }
       }
@@ -7377,25 +7441,27 @@ function affReunir(e, d, vid){
   }
   VC_RESUMES.clear(); VC_FONDS.clear();
   if (!d.etude){
-    S.etude = null; S.visites = []; S.anoms = []; S.plansV = new Set(); pending.clear(); AFF.montres.clear(); AFF.chg = {e: true, l: true};
+    S.etude = null; S.visites = []; S.anoms = []; S.plansV = new Set(); fileOter(e.id); AFF.montres.clear(); AFF.chg = {e: true, l: true};
     if (ctx) ctx.erreur = true; MODALS.forEach(function(m){ m.perime = true; }); return;
   }
   if (change('etudes', e, d.etude)) chg.e = true;
-  else { if ((affMax(e.lastExportAt, d.etude.lastExportAt) || '') !== (e.lastExportAt || '')) chg.d = true; e.updatedAt = affMax(e.updatedAt, d.etude.updatedAt); e.lastExportAt = affMax(e.lastExportAt, d.etude.lastExportAt); AFF_DATE.set(e, e.lastExportAt || ''); }
+  else { if ((affMax(e.lastExportAt, d.etude.lastExportAt) || '') !== (e.lastExportAt || '')) chg.d = true; e.updatedAt = affMax(e.updatedAt, d.etude.updatedAt); e.lastExportAt = affMax(e.lastExportAt, d.etude.lastExportAt); AFF_DATE.set(e, e.lastExportAt || '');
+    if (affTemoin('etudes', e) === affTemoin('etudes', d.etude) && e.updatedAt === d.etude.updatedAt && (e.lastExportAt || '') === (d.etude.lastExportAt || '')) pending.delete('etudes:' + e.id);   /* m245 : seules ses dates attendaient */
+  }
   S.visites = reunir('visites', S.visites, d.visites, function(o){ return o.id; }).sort(visCmp);   /* d'abord : un dossier rendu par une sauvegarde rend ses anomalies */
   S.anoms = reunir('anomalies', S.anoms, d.anoms, function(o){ return o.visiteId; }).sort(byCreated);
-  cles = new Set(d.cles); if (ctx && !ctx.supprime && S.plansV.has(ctx.v.id) && AFF_LU.get(ctx.doc) === undefined) cles.add(ctx.v.id);
+  cles = new Set(fileLire('plans', d.cles, function(o){ return o.etudeId === e.id; }, true)); if (ctx && !ctx.supprime && S.plansV.has(ctx.v.id) && AFF_LU.get(ctx.doc) === undefined) cles.add(ctx.v.id);
   S.visites.forEach(function(v){ if (cles.has(v.id) !== S.plansV.has(v.id)) chg[v.id] = chg.l = true; }); S.plansV = cles;
   if (ctx && !ctx.erreur && !ctx.supprime){   /* croquis ouvert ici : refermé si son dessin a changé là-bas */
     var ld = AFF_LU.get(ctx.doc), b = d.plan;
-    if (S.visites.indexOf(ctx.v) < 0 || (ld === undefined ? !!b : ld === null || !b || affTemoin('plans', b) !== ld)){
+    if (S.visites.indexOf(ctx.v) < 0 || (b ? !affSien('plans', ctx.doc, b) : ld !== undefined)){
       if (ld === undefined ? (ctx.doc.rev || 0) !== ctx.rev0 : ld !== null && affTemoin('plans', ctx.doc) !== ld) AFF.perdu = true;
       ctx.erreur = true; pending.delete('plans:' + ctx.v.id);
     }
   }
   if (d.plan && AFF.plans[vid] !== undefined && affTemoin('plans', d.plan) !== AFF.plans[vid]){ AFF.plans[vid] = affTemoin('plans', d.plan); chg[vid] = true; }
   AFF.chg = chg; if (env) outboxAll().then(refreshEnvoiUI, function(){});
-  MODALS.forEach(function(m, i){ var s = affSur(m); if (s === false || s !== avant[i]) m.perime = true; });
+  MODALS.forEach(function(m, i){ var s = affSur(m); if (s === false || s !== avant[i]) m.perime = true; }); fileDire();
 }
 /* ce qui a changé se voit sur cet écran : 'm', avec le message ; 'd' : une date, sans */
 function affVu(){ var r = S.route, c = AFF.chg; return !r || !r.eid ? '' : c.e || (r.vid && c[r.vid]) || (c.l && (S.wide || !r.vid)) ? 'm' : c.d ? 'd' : ''; }
@@ -7403,12 +7469,12 @@ function affVu(){ var r = S.route, c = AFF.chg; return !r || !r.eid ? '' : c.e |
    restauration : une seconde plus tard. Croquis resté ouvert : l'écran du dessous attend sa fermeture. Accueil : sans message */
 async function affRelire(){
   var r = S.route, acc = !!r && r.name === 'home', ko = false;
-  if (AFF.clos || !r || document.visibilityState === 'hidden' || !(AFF.perdu || ((r.eid || acc) && (affTard() || affVu())))) return;
+  if (AFF.clos || FILE.ferme || !r || document.visibilityState === 'hidden' || !(AFF.perdu || ((r.eid || acc) && (affTard() || affVu())))) return;
   if (AFF.relit || $('#modal-root [aria-busy="true"]') || (!AFF.perdu && Date.now() - AFF.frappe < 1500)) return affPlusTard(1000);
   AFF.relit = true;
   try {
     while (NAV.ignorePops > 0) await new Promise(function(ok){ setTimeout(ok, 40); });   /* une fenêtre quitte l'historique */
-    await flushSaves(); if (affTard()) await affLire();
+    await flushSaves(); if (affTard()) await affLire(); if (FILE.ferme) return;   /* m245 : à son retour (dbRevenue) */
     var k = MODALS.map(function(m){ return !!m.perime; }).indexOf(true);
     for (var i = 0; k >= 0 && i < 10 && MODALS.length > k; i++){ var m = MODALS[MODALS.length - 1]; if (m.saisi && !m.full) AFF.perdu = true; await m.fermer(); AFF.ferme = Date.now(); }
     var tt = toastT, vu = affVu(), eid = parseRoute().eid, plein = MODALS.some(function(x){ return x.full; });
@@ -7446,6 +7512,226 @@ function affRefuse(){ if (!S.route || !AFF.chg[S.route.vid]){ AFF.frappe = Date.
 /* boutons qui lisent, ou n'agissent pas sur le dossier affiché : jamais refusés */
 var AFF_LIBRES = /^(back|nav|filter|etude-menu|v-new|dl-fiche|dl-constat|vc-ouvrir|vc-apercu|vc-pdf|vc-voir|view-photo|facade-voir|c-mail)$/;
 affVoir(); AFF.base = AFF.lus = AFF.autres;
+
+/* ---------- Place pleine, base fermée par le système (m245) ---------- */
+/* Un objet dont l'écriture est refusée reste dans la file (pending), avec sa raison (ko) : il est réécrit à l'enregistrement suivant, au retour à
+   l'écran, par « Réessayer » et d'office, de moins en moins souvent. D'ici là, les lectures de la base le rendent à la place de l'ancien, et un
+   bandeau le dit sur tous les écrans. fin : passes d'écriture, l'une après l'autre ; t et delai : essai suivant ; ferme : base fermée, pas
+   rouverte ; ouvre : réouverture en cours ; fait : une saisie refusée vient d'être écrite ; doigt : heure du toucher en cours ; perdus : objets que l'autre
+   affichage a empêché d'enregistrer, jugés encore s'ils reviennent dans la file avant la relecture */
+var FILE = {fin: Promise.resolve(), t: 0, delai: 10000, ferme: false, ouvre: null, fait: false, doigt: 0, perdus: new WeakSet()};
+var DB_FERMEE = 'fermez puis rouvrez l\'application';
+function dbFermee(){ try { DB.db.transaction('meta'); return false; } catch(e){ return true; } }
+/* erreur de la base dite en français ; l'original reste à la console */
+function dbErreur(e){
+  if (!(e instanceof DOMException)) return e;
+  if (window.console) console.error(e);
+  var f = dbFermee(), n = new Error(f ? DB_FERMEE : e.name === 'QuotaExceededError' ? 'place insuffisante sur l\'appareil' : 'l\'appareil a refusé l\'opération');
+  n.name = e.name; n.ferme = f; return n;
+}
+/* une seule réouverture à la fois, attendue 5 s au plus ; jamais quand la base a été laissée à une version plus récente (m244) */
+function dbRouvrir(){
+  var e = new Error(DB_FERMEE); e.ferme = true;
+  if (AFF.clos) return Promise.reject(e);
+  FILE.ouvre = FILE.ouvre || DB.open().then(function(){ FILE.ouvre = null; }, function(x){ FILE.ouvre = null; if (window.console) console.error(x); throw e; });
+  return Promise.race([FILE.ouvre, new Promise(function(ok, non){ setTimeout(function(){ non(e); }, FILE.ferme ? 1000 : 5000); })]);
+}
+/* DB._run : base fermée par le système, elle est rouverte et l'opération reprise, une fois, sans rien dire */
+function dbReprise(op){
+  var b = DB.db;
+  return op().catch(function(e){
+    if (!(e instanceof DOMException) || (b === DB.db && !dbFermee())) throw e;
+    return (b === DB.db ? dbRouvrir() : Promise.resolve()).then(op);
+  }).then(function(r){ dbRevenue(); return r; }, function(e){ e = dbErreur(e); if (e && e.ferme){ FILE.ferme = true; fileDire(); } else dbRevenue(); throw e; });
+}
+/* base rouverte après un refus, même si la place y manque : la file s'écrit, et l'écran demandé entre-temps, resté sans affichage, s'affiche ; sinon,
+   ce que l'autre affichage a changé pendant ce temps est relu (m244) */
+function dbRevenue(){
+  if (!FILE.ferme || dbFermee()) return;
+  FILE.ferme = false; flushSaves().then(function(){ if (S.shownHash !== (location.hash || '#/')) render(); else affPlusTard(0); });
+}
+/* une passe sur la file, dans l'ordre ; ne rejette jamais. Un objet supprimé entre-temps n'y est plus ; une version plus récente reste. Parmi ceux que la
+   base a refusés, les dossiers d'abord, puis les croquis : les autres en dépendent (affComparer). Ce que l'autre affichage empêche d'écrire (m244) sort de
+   la file, et se dit : avec sa cause pour un objet qui attendait (dit), par le message de m244 sinon (simples) */
+async function filePasser(){
+  function rang(k){ return !fileKo(k) ? 2 : k.indexOf('visites:') === 0 ? 0 : k.indexOf('plans:') === 0 ? 1 : 2; }
+  var cles = Array.from(pending.keys()).sort(function(a, b){ return rang(a) - rang(b); }), dit = new Set(), simples = [], m;
+  for (var i = 0; i < cles.length; i++){
+    var k = cles[i], it = pending.get(k); if (!it) continue;
+    try {
+      await (it[0] === 'fonds' ? fondEcrire(it[1]) : DB.put(it[0], it[1])); if (it.ko) FILE.fait = true;
+      if (pending.get(k) === it) pending.delete(k); else if (pending.has(k)) pending.get(k).ko = '';
+    } catch(e){
+      if (e && e.retard){
+        if (pending.get(k) === it) pending.delete(k); m = fileRetard(it, e.quoi);
+        if (e.quoi && (it.ko || FILE.perdus.has(it[1]))){ FILE.perdus.add(it[1]); dit.add(m); if (it[0] === 'plans') fileDelier(it[1].visiteId); } else simples.push(m);
+        continue;
+      }
+      if (pending.has(k)) pending.get(k).ko = e && e.message ? e.message : String(e);
+      if (e && e.ferme){ pending.forEach(function(x){ x.ko = x.ko || e.message; }); break; }
+    }
+  }
+  if (dit.size || simples.length){
+    FILE.fait = false;
+    if (!dit.size) affPerdre();
+    else { affPlusTard(0); fileAvis(Array.from(dit).join(' ') + (simples.some(function(x){ return !dit.has(x); }) ? ' Refaites aussi votre dernière saisie.' : ''), 20); }
+  }
+  if (AFF.clos && pending.size) affPerdre();   /* base laissée à une version plus récente : rappelé à chaque saisie (m244) */
+  if (FILE.ferme && !pending.size) await DB.get('meta', 'seeded').catch(function(){});   /* rien à écrire : la base est-elle revenue ? */
+  try { fileDire(); } catch(e){ if (window.console) console.error(e); }
+}
+function fileCle(st, o){ return st + ':' + (st === 'plans' ? o.visiteId : o.id); }
+/* objet à comparer à la base même sans marque d'un autre affichage (stockage simple refusé) : lui ou son dossier attendait, ou l'autre l'a déjà changé */
+function fileDoute(x){
+  var o = x[1], it = pending.get(fileCle(x[0], o)), v = pending.get('visites:' + o.visiteId);
+  return !!(it && it.ko) || !!(v && v.ko) || AFF_LU.get(o) === null;
+}
+/* pourquoi l'objet n'a pas été enregistré (n.refus.quoi, affComparer) */
+function fileRetard(it, quoi){
+  var st = it[0], o = it[1], vid = st === 'visites' ? o.id : o.visiteId, v = st === 'visites' ? o : S.visites.filter(function(x){ return x.id === vid; })[0], n = v && v.numero ? ' ' + v.numero : '';
+  if (!quoi) return AFF_PERDU;
+  if (quoi === 'pris') return 'Croquis' + (n && ' du dossier' + n) + ' non enregistré : celui fait dans une autre fenêtre est gardé.';
+  return 'Saisie non enregistrée : ' + {etudes: 'l\'étude a été supprimée', visites: 'le dossier' + n + ' a été supprimé', anomalies: 'l\'anomalie a été supprimée', plans: 'le croquis a été supprimé', fonds: 'le fond de plan a été retiré'}[quoi] + ' dans une autre fenêtre.';
+}
+/* croquis abandonné : ses anomalies encore dans la file restent au dossier, sans lien avec un plan, comme après « Supprimer le croquis » */
+function fileDelier(vid){
+  var l = Array.from(pending.values()).map(function(x){ return x[0] === 'anomalies' && x[1].visiteId === vid ? x[1] : {}; }).filter(vcLienPlan), amb = vcAmbigus(l);
+  l.forEach(function(a){ vcDelier(a, amb); });
+}
+/* ce qui n'a pas été enregistré se dit une fois l'écran relu : le message de la relecture (m244) le cacherait ; page cachée : au retour */
+function fileAvis(m, n){
+  var h = document.visibilityState === 'hidden';
+  if (h || (n && (AFF.relit || affTard()))) setTimeout(function(){ fileAvis(m, h ? n : n - 1); }, 300); else toast(m, 7000);
+}
+/* le bandeau et l'essai suivant (10 s, 20 s… 60 s) d'après la file. Doigt posé : rien ne bouge dessous, on y revient (5 s au plus) */
+function fileDire(){
+  var m = FILE.ferme ? 'Enregistrement impossible : ' + DB_FERMEE + '.' : '';
+  clearTimeout(FILE.t);
+  if (Date.now() - FILE.doigt < 5000){ FILE.t = setTimeout(fileDire, 300); return; }
+  pending.forEach(function(it){ if (it.ko && !m) m = 'Saisie non enregistrée : ' + it.ko + '.'; });
+  if (!m) FILE.delai = 10000;
+  else if (!AFF.clos) FILE.t = setTimeout(function(){ FILE.delai = Math.min(2 * FILE.delai, 60000); flushSaves(); }, FILE.delai);
+  bandeau(m);
+  if (!m && FILE.fait){ FILE.fait = false; toast('Saisie enregistrée'); }
+}
+['pointerdown', 'pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ FILE.doigt = t === 'pointerdown' ? Date.now() : 0; }, true); });
+/* bandeau en haut de la page, qui se réduit d'autant ; les fenêtres commencent dessous (--ko), et le croquis du constat refait sa mise en page */
+function bandeau(m){
+  var b = $('#bandeau'), s;
+  if (!b){
+    if (!m) return;
+    b = document.createElement('div'); b.id = 'bandeau'; b.setAttribute('role', 'status'); b.innerHTML = '<span></span><button type="button" class="btn">Réessayer</button>';
+    b.querySelector('button').addEventListener('click', function(){ flushSaves(); });
+    document.body.insertBefore(b, document.body.firstChild);
+    if (window.ResizeObserver) new ResizeObserver(function(){ document.body.style.setProperty('--ko', b.getBoundingClientRect().bottom + 'px'); window.dispatchEvent(new Event('bandeau')); }).observe(b);
+  }
+  s = b.querySelector('span'); if (m && s.textContent !== m) s.textContent = m;
+  b.hidden = !m; document.body.classList.toggle('ko', !!m); noteMaj();
+}
+var FILE_CSS = '#bandeau{flex:none;position:relative;z-index:50;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--warn-soft);color:var(--ink);border-bottom:1px solid var(--warn-line);font-size:15px;font-weight:600;line-height:1.25}'
+  + '#bandeau span{flex:1;min-width:0}#bandeau .btn{flex:none;min-height:44px;padding:6px 14px}body.ko{display:flex;flex-direction:column}body.ko>.app{flex:1 1 auto;height:auto}'
+  + 'body.ko .modal-back{top:calc(var(--ko,0px) - env(safe-area-inset-top,0px))}body.ko:has(#modal-root .modal-back) .toast{top:calc(var(--ko,0px) + 12px)}';
+/* notes « enregistré automatiquement » : justes pendant qu'une saisie attend */
+function fileKo(k){ var it = pending.get(k); return FILE.ferme || !!(it && it.ko); }
+function noteTexte(a){
+  if (fileKo('anomalies:' + a.id)) return a.brouillon ? 'Brouillon pas encore enregistré, à valider.' : 'Modifications pas encore enregistrées.';
+  return a.brouillon ? 'Brouillon enregistré automatiquement, à valider.' : 'Modifications enregistrées automatiquement.';
+}
+function noteCroq(v){ return fileKo('visites:' + v.id) ? 'Pas encore enregistré' : 'Enregistré'; }
+function noteMaj(){
+  var a = curAnom(), v = curVisit(), n = $('#saved-note'), c = $('.ce-saved');
+  if (a && n) n.textContent = noteTexte(a);
+  if (v && c && c.textContent) c.textContent = noteCroq(v);
+}
+/* ce que la base a rendu (l), les objets refusés à la place des anciens ; pas ceux que l'autre affichage a changés ou supprimés depuis (m244).
+   va(objet, clé) : ceux que la lecture demandait ; cle : clés seules */
+function fileLire(st, l, va, cle){
+  pending.forEach(function(it, k){
+    var o = it[1], i; if (!it.ko || it[0] !== st) return;
+    k = k.slice(st.length + 1); if (!va(o, k)) return;
+    i = (cle ? l : l.map(function(x){ return st === 'plans' ? x.visiteId : x.id; })).indexOf(k);
+    if (i < 0){ if (AFF_LU.get(o) === undefined) l.push(cle ? k : o); } else if (!cle && affSien(st, o, l[i])) l[i] = o;
+  });
+  return l;
+}
+/* écriture d'un geste (valider, ajouter, retirer) : refusée faute de place, elle attend dans la file comme une frappe ; refusée parce que l'autre
+   affichage a changé l'objet, le geste s'arrête là, et filePasser l'a dit */
+async function dbEcrire(st, o){ saveLater(st, o); await flushSaves(); if (AFF_LU.get(o) === null) throw Object.assign(new Error(AFF_PERDU), {retard: true, dit: true}); }
+/* anomalie et ses photos effacées ensemble, par une transaction créée au moment du geste : rendue juste après sous le même identifiant (« Annuler » puis
+   « Rétablir » du croquis), elle s'écrit donc ensuite. Celui qui efface un objet l'ôte d'abord de la file : DB.del n'y touche pas */
+function anomEffacer(a){
+  return DB._run(['anomalies', 'photos'], 'readwrite', function(tx){
+    var s = tx.objectStore('photos'), r = s.index('anomalieId').getAllKeys(a.id);
+    r.onsuccess = function(){ r.result.concat(a.photos || []).forEach(function(k){ s.delete(k); }); };
+    tx.objectStore('anomalies').delete(a.id);
+  }, [a], [a.id]);
+}
+/* photo supprimée, avec l'anomalie ou le dossier (façade) qui la porte, comparé à la base (m244). Place pleine : la photo seule d'abord, ce qui en libère,
+   et l'objet attend dans la file ; l'inverse laisserait en base une photo que rien ne montre. Ni l'un ni l'autre (base fermée) : l'objet la garde */
+async function photoRetirer(st, o, pid){
+  var fa = o.facade, i = (o.photos || []).indexOf(pid), m = o.updatedAt, t = nowISO();
+  if (st === 'visites') delete o.facade; else o.photos = o.photos.filter(function(x){ return x !== pid; });
+  o.updatedAt = t;
+  try { await DB._run([st, 'photos'], 'readwrite', function(tx){ tx.objectStore(st).put(o); tx.objectStore('photos').delete(pid); }, [o]); }
+  catch(e){
+    if (e.retard) throw e;
+    try { await DB.del('photos', pid); }
+    catch(x){ if (st === 'visites') o.facade = o.facade || fa; else o.photos = o.photos.slice(0, i).concat(pid, o.photos.slice(i)); if (o.updatedAt === t) o.updatedAt = m; throw x; }
+    await dbEcrire(st, o);
+  }
+  touchEtude();
+}
+/* écritures en attente d'une étude : retirées de la file ; rend de quoi les y remettre */
+function fileDe(eid){ return Array.from(pending).filter(function(x){ var o = x[1][1]; return (x[1][0] === 'etudes' ? o.id : o.etudeId) === eid; }); }
+function fileOter(eid){
+  var l = fileDe(eid); l.forEach(function(x){ pending.delete(x[0]); });
+  return function(){ l.forEach(function(x){ if (!pending.has(x[0])) pending.set(x[0], x[1]); }); flushSaves(); };
+}
+/* création et mise à jour d'une étude (D5) : l'étude et ses dossiers en une fois. Échec : l'étude en mémoire, déjà changée, est relue, sans message
+   si rien ne l'était ailleurs ; si elle ne peut pas l'être (base fermée), elle le sera à son retour, sans message non plus */
+function etudeEcrire(e, vs){
+  var tard = affTard() || Object.keys(AFF.chg).length > 0;
+  return DB._run(['etudes', 'visites'], 'readwrite', function(tx){ tx.objectStore('etudes').put(e); vs.forEach(function(v){ tx.objectStore('visites').put(v); }); }, {etudes: [e], visites: vs})
+    .catch(async function(err){
+      if (S.etude === e && !err.retard){ [e].concat(vs).forEach(function(o){ AFF_LU.set(o, null); }); AFF.refus = true; if (!tard) AFF.sien = AFF.lus; try { await affLire(); } catch(x){} }
+      throw err;
+    });
+}
+/* une saisie refusée de l'étude attend encore : la mise à jour, qui change les mêmes dossiers, est refusée aussi */
+async function etudeImporter(fn, quoi){
+  try {
+    if (S.route.eid){ await flushSaves(); fileDe(S.route.eid).forEach(function(x){ if (x[1].ko) throw new Error(x[1].ko); }); }
+    return await fn();
+  } catch(e){ reportError(e, quoi); }
+}
+/* restauration (D1) : l'étude de l'appareil remplacée d'un coup, ou laissée telle quelle ; s'en vont ses dossiers, anomalies et croquis d'avant, et les
+   photos et les fonds que plus rien n'utilise */
+function etudeRemplacer(data, croq, types){
+  var g = {visites: new Set(), anomalies: new Set(), plans: new Set(), fonds: new Set(), photos: new Set()}, vs = data.visites || [], as = data.anomalies || [];
+  vs.forEach(function(v){ g.visites.add(v.id); if (v.facade) g.photos.add(v.facade.pid); });
+  as.forEach(function(a){ g.anomalies.add(a.id); a.photos.forEach(function(id){ g.photos.add(id); }); });
+  croq.plans.forEach(function(p){ g.plans.add(p.visiteId); g.fonds.add(p.fondId).add(p.reseauId); }); croq.fonds.forEach(function(f){ g.fonds.add(f.id); });
+  return DB._run(['etudes', 'visites', 'anomalies', 'photos', 'plans', 'fonds', 'biblio'], 'readwrite', function(tx){
+    function ecrire(st, l){ l.forEach(function(x){ tx.objectStore(st).put(x); }); }
+    Object.keys(g).forEach(function(st){ var s = tx.objectStore(st), r = s.index('etudeId').getAllKeys(data.etude.id); r.onsuccess = function(){ r.result.forEach(function(k){ if (!g[st].has(k)) s.delete(k); }); }; });
+    ecrire('fonds', croq.fonds); ecrire('plans', croq.plans); ecrire('visites', vs); ecrire('anomalies', as); ecrire('etudes', [data.etude]); ecrire('biblio', types);
+  });
+}
+/* fichier de la sauvegarde d'après son chemin à l'export (D8), même décompressée puis recompressée : depuis le dossier du JSON, sous ce chemin, ou par son
+   nom seul, à toute profondeur, s'il n'en reste qu'un et qu'un seul élément le demande (deux dossiers de même numéro nomment leurs photos pareil) ;
+   jamais par le nom quand le fichier contient deux sauvegardes */
+function zipChercheur(zip, json, data){
+  var tete = json.slice(0, json.lastIndexOf('_sauvegarde/')), noms = Object.keys(zip.files), pris = new Set(), voulus = [];
+  function nom(c){ return c.slice(c.lastIndexOf('/') + 1); }
+  function exact(c){ return zip.file(tete + c.slice(c.indexOf('/') + 1)) || zip.file(c); }
+  [].concat(data.photos || [], data.fonds || []).forEach(function(x){ if (x) [x.path, x.xyPath].forEach(function(c){ if (typeof c !== 'string') return; var f = exact(c); if (f) pris.add(f.name); else voulus.push(nom(c)); }); });
+  if (noms.filter(function(k){ return /(^|\/)_sauvegarde\/vede-terrain-sauvegarde\.json$/.test(k); }).length > 1) voulus = [];
+  return function(c){
+    if (typeof c !== 'string') return null;
+    var n = nom(c), l, f = exact(c); if (f || voulus.filter(function(x){ return x === n; }).length !== 1) return f;
+    l = noms.filter(function(k){ return !zip.files[k].dir && !pris.has(k) && nom(k) === n; }); return l.length === 1 ? zip.file(l[0]) : null;
+  };
+}
 
 /* ---------- Événements ---------- */
 document.addEventListener('click', function(ev){
@@ -7506,7 +7792,7 @@ async function init(){
   S.dlPromise = canUse ? Promise.race([Promise.resolve(window.claude.use('downloads')).catch(function(){ return null; }), new Promise(function(r){ setTimeout(function(){ r(null); }, 11000); })]) : Promise.resolve(null);
   try { await DB.open(); }
   catch(e){ $('#app').innerHTML = '<div class="fatal"><h1 class="h1">Stockage indisponible</h1><p>Ce navigateur bloque l\'enregistrement local (' + esc(e && e.message) + '). Ouvrez l\'application dans Chrome ou Safari, hors navigation privée.</p></div>'; return; }
-  var st = document.createElement('style'); st.textContent = FICHE_CSS; document.head.appendChild(st);
+  var st = document.createElement('style'); st.textContent = FICHE_CSS + FILE_CSS; document.head.appendChild(st);
   S.croq = await croqCfgLire();
   if (vcModule()){ window.VCroquis.ncAnomalie = anomNC; window.VCroquis.signature = 'VÉDÉ Terrain ' + VERSION; }
   await seedBiblio();
@@ -7517,10 +7803,10 @@ async function init(){
   window.addEventListener('online', function(){ processOutbox(true); });
   var rs; window.addEventListener('resize', function(){ clearTimeout(rs); rs = setTimeout(function(){ if (mqWide() !== S.wide) render(); }, 200); });
   /* le croquis ouvert est écrit tout de suite : l'appareil peut fermer l'application en arrière-plan */
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden'){ vcSauverEnCours(); flushSaves(); } else affRelire().then(function(){ processOutbox(true); }); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden'){ vcSauverEnCours(); flushSaves(); } else flushSaves().then(affRelire).then(function(){ processOutbox(true); }); });
   window.addEventListener('pagehide', function(){ vcSauverEnCours(); flushSaves(); });
   /* m244 : page rendue par le navigateur telle qu'elle était ; marque posée par un autre affichage */
-  window.addEventListener('pageshow', function(ev){ if (ev.persisted) affRelire(); });
+  window.addEventListener('pageshow', function(ev){ if (ev.persisted) flushSaves().then(affRelire); });
   window.addEventListener('storage', function(ev){ if (ev.key === AFF_CLE) affVoir(ev.newValue); });
   if (window.VEDE_PWA && 'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js').then(function(reg){
