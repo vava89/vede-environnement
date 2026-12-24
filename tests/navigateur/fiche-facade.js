@@ -18,9 +18,17 @@
 // 5 constat (complet et délesté, non signé puis signé) et plan PDF : relevés identiques avec et sans photo (Q8 et Q9 du 12 déc.) ; après le
 //   constat signé, dans le même PDF, la photo une seule fois, sur la fiche.
 // 6 LISEZMOI.txt, « PHOTO DE LA FAÇADE » : la puce de la fiche Préco, mot pour mot.
+// m247 (section m247 de .claude/conception-mineurs.md), dans un profil à part, états posés en mémoire :
+// T1 nom, adresse, domicile et mail longs, un à un puis ensemble, un mail plus long que la colonne sans espace : avec et sans photo, sans
+//   anomalie, avec 3 et 25 : chaque mot de l'aperçu est au PDF, dans l'ordre, aucun texte n'en recouvre un autre, rien hors de la marge ; la
+//   photo et le tableau descendent d'autant, lignes d'une case serrées comme au tableau ; pas d'en-tête de tableau vide en bas de page ; une
+//   identification de plus d'une page aussi.
+// T2 trois numéros, numéro annoté, avec un mail court, long ou vide : de même, le téléphone à gauche, le mail à droite.
+// T3 vingt fiches ordinaires (chaque texte sur une ligne) : PDF et aperçu identiques au témoin (« ordinaires »).
+// T6 refus, absence, hors zone avec une date : le libellé de la date sans date, au PDF et à l'aperçu ; visite effectuée : la date.
 // usage : node tests/navigateur/fiche-facade.js [-v] [--app=<dossier>] [--relever]
 // Sur 3699e30 (avant m205) : 12/26 ; échouent 1, 1b, 1c, 1d, 3 (JPEG et PNG), la photo après le constat signé et 6 ; passent 2, 4, 5 et
-// la console. Première version de m205 : 24/26 (1d). Après m205 : 26/26.
+// la console. Première version de m205 : 24/26 (1d). Après m205 : 26/26. Sur la v1.7.8 (avant m247) : 31/46 (T1, T2, T6). Après m247 : 46/46.
 'use strict';
 const C = require('./commun.js'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('fiche-facade');
@@ -190,11 +198,106 @@ function notice(){
   R.ok(sec.indexOf(PUCE_FICHE) >= 0, '6 LISEZMOI.txt, « PHOTO DE LA FAÇADE » : « ' + PUCE_FICHE + ' » (section ' + (i >= 0 ? 'trouvée' : 'absente') + ')');
 }
 
+/* ===== m247 : l'identification imprimée en entier (T1, T2), les fiches ordinaires inchangées (T3), la date d'une visite non effectuée (T6) =====
+   état de la fiche du dossier n° 1, en mémoire seulement : o.v, champs changés (les autres courts) ; o.n anomalies d'une ligne (une EP pour
+   deux EU) ; o.haut : la première, en EP, a une préconisation de o.haut lignes */
+const poserFiche = (p, o) => p.evaluate(o => { const T = window.__VT, v = T.S.visites[0];
+  Object.assign(v, {adresse: '12 rue Fictive', commune: '99000 Ville-Exemple', nom: 'Nom Fictif', domicile: '12 rue Fictive', domVille: '99000 Ville-Exemple', tel: '06 39 98 00 01',
+    mail: 'nom.fictif@exemple.org', contact: null, statut: 'visitee', dateVisite: '2026-11-18', obsEP: '', obsEU: ''}, o.v);
+  T.S.anoms = T.S.anoms.filter(a => a.visiteId !== v.id).concat(Array.from({length: o.n || 0}, (x, i) => { const t = '2026-11-18T10:' + String(i).padStart(2, '0') + ':00.000Z';
+    return {id: 'anom-fictive-' + (i + 1), etudeId: v.etudeId, visiteId: v.id, reseau: i % 3 ? 'EU' : 'EP', observation: 'Anomalie fictive n° ' + (i + 1), localisation: '', photos: [], photoNonRequise: true,
+      preconisation: i || !o.haut ? 'Préconisation fictive n° ' + (i + 1) : Array.from({length: o.haut}, (y, k) => 'Préconisation fictive, ligne ' + (k + 1)).join('\n'), brouillon: false, nc: true, createdAt: t, updatedAt: t}; })); }, o);
+/* cellules de l'identification à l'aperçu : colonne de gauche, colonne de droite */
+const cellules = p => p.evaluate(() => { const L = [...document.querySelectorAll('.fiche .f-fields tr')]; return [0, 1].map(k => L.map(r => r.cells[k].textContent).join(' ')); });
+/* écarts entre l'identification imprimée (relevé L) et l'aperçu (cel) : mots de chaque colonne, dans l'ordre (o.coupe : sans les espaces, un mot
+   plus long que la colonne y est coupé), recouvrements, marge ; puis la place de ce qui suit et les en-têtes de tableau restés vides */
+async function ecartsIdent(p, L, cel, o){
+  const i0 = L.findIndex(x => x[0] === 't' && x[4] === 'Propriétaire :'), i1 = L.findIndex((x, i) => i > i0 && (x[0] === 'l' || x[0] === 'i')), T = L.slice(i0, i1).filter(x => x[0] === 't'), e = [];
+  const W = await p.evaluate(T => { const d = window.__VT.newPdf(); return T.map(x => { d.setFont(x[5], x[6]); d.setFontSize(x[7]); return d.getTextWidth(x[4]); }); }, T);
+  const N = T.map((x, i) => ({pg: x[1], x: x[2], y: x[3], s: x[4], w: W[i]})), mots = s => String(s).split(/\s+/).filter(Boolean), nu = s => String(s).replace(/\s+/g, '');
+  [['gauche', r => r.x < MIL], ['droite', r => r.x >= MIL]].forEach(([nom, f], k) => { const lu = N.filter(f).map(r => r.s).join(' ');
+    if (o.coupe ? nu(lu) === nu(cel[k]) : JS(mots(lu)) === JS(mots(cel[k]))) return;
+    const m = mots(cel[k]).filter(x => mots(lu).indexOf(x) < 0); e.push('colonne de ' + nom + ' : ' + (m.length ? m.length + ' mot(s) absents (« ' + m.slice(0, 3).join(' ') + ' »…)' : 'texte différent')); });
+  let r = 0; N.forEach((a, i) => N.slice(i + 1).forEach(b => { if (a.pg === b.pg && Math.abs(a.y - b.y) < 9 && a.x < b.x + b.w - 0.1 && b.x < a.x + a.w - 0.1 && !r++) e.push('« ' + a.s.slice(0, 40) + ' » et « ' + b.s.slice(0, 30) + ' » se recouvrent'); }));
+  const h = N.find(a => a.x < 28 || a.x + a.w > PW - 28 + 0.1 || a.y > BAS || (a.x < MIL && a.x + a.w > MIL - 4)); if (h) e.push('« ' + h.s.slice(0, 40) + ' » hors de sa colonne ou de la page (' + JS([h.x, h.x + h.w, h.y]) + ')');
+  /* date (dernière ligne de l'identification), puis photo ou tableau 24 pt plus bas, tableau 10 pt sous la photo, ou en haut de la page suivante */
+  const d = T.filter(x => x[4] === DATE_T)[0], f = L.find((x, i) => i >= i1 && x[0] === 'i'), t = L.find((x, i) => i >= i1 && x[0] === 'l'), pres = (a, b) => Math.abs(a - b) < 2e-3;
+  if (!d || !t) return e.concat('date ou tableau absent').join(' ; ');
+  /* rangées : 11,4 pt entre deux lignes d'une même case, comme au tableau, et 16 pt d'une rangée à la suivante */
+  const G = T.filter(x => x[2] < MIL && /^(Propriétaire :|Adresse de la visite|Adresse du domicile :|Téléphone :|Visite de)/.test(x[4]));
+  G.slice(1).forEach((b, k) => { const a = G[k], n = Math.max(...[x => x[2] < MIL, x => x[2] >= MIL].map(f => T.filter(x => f(x) && x[1] === a[1] && x[3] >= a[3] && x[3] < b[3]).length));
+    if (a[1] === b[1] && !pres(b[3] - a[3], (n - 1) * 11.4 + 16)) e.push('rangée « ' + a[4].slice(0, 20) + ' », ' + n + ' ligne(s) : ' + (b[3] - a[3]).toFixed(1) + ' pt'); });
+  if (!!f !== !!o.photo) e.push(f ? 'photo inattendue' : 'photo absente');
+  if (f && !(f[1] === d[1] ? pres(f[5], d[3] + 24) : pres(f[5], 40))) e.push('photo à ' + f[5] + ' (date à ' + d[3] + ')');
+  if (f && (f[5] + f[7] > BAS || (o.suivante && f[1] !== d[1] + 1))) e.push('photo jusqu\'à ' + (f[5] + f[7]) + ', page ' + f[1] + ' (date page ' + d[1] + ')');
+  if (!(t[1] === (f || d)[1] ? pres(t[3], f ? f[5] + f[7] + ECART : d[3] + 24) : pres(t[3], 40))) e.push('tableau à ' + t[3] + ' (' + (f ? 'bas de la photo ' + (f[5] + f[7]) : 'date à ' + d[3]) + ')');
+  const ap = L.filter((x, i) => i >= i1 && x[0] === 't'), v = enTeteSeul(L), n = ap.filter(x => /^Anomalie fictive n° \d+$/.test(x[4])).length;
+  if (n !== o.n) e.push(n + ' anomalies au tableau au lieu de ' + o.n);
+  if (v.length) e.push('page ' + v.join(', ') + ' : en-tête de tableau seul en bas de page'); if (ap.some(x => x[3] > BAS)) e.push('tableau sous le bas de page');
+  return e.join(' ; ');
+}
+const LONGS = {nom: 'SCI Fictive des Grands Exemples, représentée par Monsieur Nom Fictif et par Madame Autre Nom Fictif, cogérants associés',
+  adresse: '12 bis rue Fictive prolongée, résidence des Exemples, bâtiment C, escalier 2, troisième étage, porte au fond du couloir',
+  domicile: 'Syndic fictif des Exemples, service des copropriétés, 128 avenue Fictive prolongée, bâtiment administratif B, deuxième étage, bureau 214',
+  mail: 'nom.fictif.gestion.locative@exemple.org ; autre.nom.fictif@exemple.org ; syndic.des.exemples@exemple.org'};
+/* vingt fiches ordinaires (T3) : chaque texte tient sur une ligne (un nom presque aussi large que la colonne, suivi d'une espace) ; téléphones
+   que m247 ne change pas ; la treizième a une première anomalie plus haute que le reste de la page (le tableau n'y descend pas) */
+const ORDINAIRES = Array.from({length: 20}, (x, k) => { const de = (...L) => L[k % L.length];
+  return {n: de(3, 0, 1, 25, 8), haut: k === 12 ? 58 : 0, v: {nom: de('Nom Fictif', 'M. et Mme Fictif', 'SCI des Exemples, représentée par Mme Nom Fictif, seule gérante ', ''), adresse: de('12 rue Fictive', '3 bis allée de l\'Exemple', '145 avenue Fictive, bâtiment B'), domicile: de('12 rue Fictive', '', '7 impasse Fictive'),
+    domVille: de('99000 Ville-Exemple', ''), tel: de('06 39 98 00 01', '0639980001', '', '639980001', '06.39.98.00.01', '+33 6 39 98 00 01', '01 99 00 00 01 / 06 39 98 00 01', '0033 6 39 98 00 01', '01 99 00 00 01 poste 12'),
+    mail: de('nom.fictif@exemple.org', '', 'nom.fictif@exemple.org ; autre@exemple.org'), contact: k % 7 === 3 ? {nom: 'Nom Corrigé Fictif', tel: '06-39-98-00-02', tel2: '01 99 00 00 02'} : null,
+    statut: de('visitee', 'a_visiter', 'visitee', 'absent', 'a_revoir'), dateVisite: de('2026-11-18', '', '2026-12-01', '', '2026-01-31'), obsEP: de('', 'Observation fictive'), obsEU: de('Observation fictive', '', '')}}; });
+async function releveOrdinaires(p, ids){
+  const out = [], nu = s => ids.reduce((t, id) => t.split(id).join('ID'), s);
+  for (const o of ORDINAIRES){ await poserFiche(p, o); const L = await fiche(p), a = await apercu(p); out.push([L.length, H(nu(JS(L))), H(nu(a.html))]); }
+  return out;
+}
+async function fiches247(){
+  const A = await C.ouvrir({fuseau: 'Europe/Paris'}), p = A.p; p.setDefaultTimeout(ATT);
+  try {
+    await C.etudeEtDossier(p); const ids = await preparer(p);
+    await cas('T3', async () => {
+      let tem = null; try { tem = JSON.parse(fs.readFileSync(TEMOIN, 'utf8')).ordinaires; } catch (e){}
+      const lu = await releveOrdinaires(p, ids), dif = lu.map((x, i) => JS(x) === JS(tem && tem[i]) ? 0 : i + 1).filter(Boolean);
+      R.ok(!!tem && tem.length === 20 && !dif.length, 'm247 T3 vingt fiches ordinaires : PDF et aperçu identiques à ceux de la v1.7.8 (' + (tem ? dif.length ? 'fiches différentes : ' + dif.join(', ') : lu.reduce((n, x) => n + x[0], 0) + ' appels' : 'témoin absent') + ')');
+    });
+    const pid = await poser(p, {w: 300, h: 400}); if (!pid) throw new Error('photo non posée');
+    /* une identification v (cellules lues une fois à l'aperçu), avec et sans photo, sans anomalie, avec 3 et 25 */
+    const essais = async (v, o) => { const e = []; await poserFiche(p, {v}); await apercu(p); const cel = await cellules(p); if (v.tel && cel[0].indexOf('Téléphone : ' + v.tel + ' ') < 0) e.push('aperçu : téléphone incomplet');
+      for (const n of o.ns || [0, 3, 25]) for (const photo of [false, true]){
+        await poserFiche(p, {v, n, haut: o.haut}); let L; if (!photo) await sansFacade(p); try { L = await fiche(p); } finally { if (!photo) await avecFacade(p); }
+        const x = await ecartsIdent(p, L, cel, {photo, n, coupe: o.coupe, suivante: o.suivante}); if (x) e.push((photo ? 'avec photo, ' : 'sans photo, ') + n + ' anomalie(s) : ' + x); }
+      return e; };
+    const vu = e => e.length ? e.length + ' en défaut ; ' + e[0] : 'aucun écart';
+    const DOMV = '99000 Ville-Exemple-sur-Fictive Cedex 12', MOT = 'adresse.fictive.tres.longue.sans.aucun.espace.ni.coupure.possible.pour.la.colonne@service.des.exemples.exemple.org';
+    const rep = n => Array.from({length: n}, (x, k) => LONGS.domicile + ' (' + (k + 1) + ')').join(' ; ');
+    for (const [nom, v, o] of [['nom long', {nom: LONGS.nom}, {}], ['adresse de la visite longue', {adresse: LONGS.adresse}, {}], ['domicile long', {domicile: LONGS.domicile, domVille: DOMV}, {}], ['trois adresses de mail', {mail: LONGS.mail}, {}],
+      ['mail plus long que la colonne, sans espace', {mail: MOT}, {coupe: true}], ['les quatre ensemble', Object.assign({domVille: DOMV}, LONGS), {}],
+      ['les quatre ensemble, première ligne du tableau haute', Object.assign({domVille: DOMV}, LONGS), {ns: [3], haut: 38}],
+      ['domicile de presque une page (photo à la page suivante)', {domicile: rep(18)}, {ns: [0, 3], suivante: true}], ['domicile de plus d\'une page', {domicile: rep(60)}, {ns: [3]}]])
+      await cas('T1 ' + nom, async () => { const e = await essais(v, o);
+        R.ok(!e.length, 'm247 T1 ' + nom + ' : chaque mot de l\'aperçu au PDF, sans recouvrement ni dépassement, la suite plus bas d\'autant (' + vu(e) + ')'); });
+    for (const [nom, tel] of [['trois numéros', '06 39 98 00 01 / 06 39 98 00 02 / 01 99 00 00 03'], ['numéro annoté', '06 39 98 00 01 (fils de la propriétaire)'],
+      ['numéro longuement annoté', '06 39 98 00 01 (gardien de la résidence, après 18 h ; sinon laisser un message à l\'accueil, porte B)']])
+      await cas('T2 ' + nom, async () => { const e = [];
+        for (const mail of ['nom.fictif@exemple.org', LONGS.mail, '']) (await essais({tel, mail}, {ns: [3]})).forEach(x => e.push('mail « ' + mail.slice(0, 24) + ' », ' + x));
+        R.ok(!e.length, 'm247 T2 ' + nom + ', mail court, long ou vide : téléphone à gauche et mail à droite, en entier (' + vu(e) + ')'); });
+    /* T6 (E) : texte à droite du libellé de la date, au PDF et à l'aperçu */
+    await cas('T6', async () => {
+      for (const [statut, date, att] of [['refus', '2026-12-22', ''], ['absent', '2026-12-22', ''], ['hors_zone', '2026-12-22', ''], ['refus', '', ''], ['visitee', '2026-12-22', '22/12/2026'], ['a_revoir', '2026-12-22', '22/12/2026']]){
+        await poserFiche(p, {v: {statut, dateVisite: date}, n: 1}); await apercu(p); const cel = await p.evaluate(() => [...[...document.querySelectorAll('.fiche .f-fields tr')].pop().cells].map(c => c.textContent));
+        const L = await fiche(p), i = L.findIndex(x => x[0] === 't' && x[4] === DATE_T), s = i >= 0 && L[i + 1][0] === 't' && L[i + 1][3] === L[i][3] ? L[i + 1][4] : '';
+        R.ok(i >= 0 && s === att && cel[0] === DATE_T && cel[1] === att, 'm247 T6 visite « ' + statut + ' », date ' + (date || 'vide') + ' : « ' + DATE_T + ' ' + att + ' » (PDF : ' + JS(i < 0 ? null : s) + ' ; aperçu : ' + JS(cel[1]) + ')');
+      }
+    });
+  } finally { R.ok(!A.erreurs.length, 'm247 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 3).join(' | ') : '')); await A.fermer(); }
+}
+
 async function relever(){
   const T = [];
   for (let k = 0; k < 2; k++){
     const A = await C.ouvrir({fuseau: 'Europe/Paris'});
-    try { await C.etudeEtDossier(A.p); const ids = await preparer(A.p); T.push((await releveTemoin(A.p, ids)).T);
+    try { await C.etudeEtDossier(A.p); const ids = await preparer(A.p); T.push((await releveTemoin(A.p, ids)).T); T[k].ordinaires = await releveOrdinaires(A.p, ids);
       R.ok(!A.erreurs.length, 'relevé ' + (k + 1) + ' : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); }
     finally { await A.fermer(); }
   }
@@ -348,7 +451,7 @@ async function principal(){
 }
 
 (async () => {
-  try { if (RELEVER) await relever(); else { notice(); await principal(); } }
+  try { if (RELEVER) await relever(); else { notice(); await principal(); await fiches247(); } }
   catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   finally { R.fin(); }
 })();

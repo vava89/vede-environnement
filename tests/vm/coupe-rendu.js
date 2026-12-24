@@ -27,7 +27,8 @@
 // coupe (le pied d'une dent, sur un segment qui lui est perpendiculaire) ; au PDF, une forme seulement remplie (style F) se compare sans
 // l'état du trait, invisible (S56).
 // Croquis aléatoires fictifs (generateur.js, drains des deux genres) : dix cas par graine, coupés au milieu d'un segment (raccord neuf
-// marqué ins), sur un sommet libre, sur un « + point », sur un ouvrage existant, sur un raccord nœud ou de passage, avec un troisième
+// marqué ins), sur un sommet libre, sur un « + point », sur un ouvrage existant, sur un raccord nœud ou de passage (posé à la main, gris
+// avant la coupe, de la couleur du tuyau après : un second, gris, garde la ligne de la légende, m239), avec un troisième
 // tracé tiré du point de coupe, ou recoupés (partie gardée ou neuve) ; côtés 0, 1 et 2. Modes : état des lieux à tous les côtés ;
 // avant-projet (graine % 3 === 0) comparé à l'oracle sans retrait ; après un retrait, sa structure : partie retirée absente du plan (ni
 // segment, ni marque, ni « Masquées »), étiquette propre de la partie gardée (sa longueur l1, son ancre), et resLigne de la partie retirée
@@ -585,6 +586,9 @@ function preparer(d, lieu, g, j, cote){
     case 'noeud': case 'passage': {
       const main = lieu === 'passage' && (g + j) % 2 === 1;
       cas.o = {som: ins('Jc', {id: 'Jc', k: 'pt', t: 'jonction', x: m.x, y: m.y, p: V.defautsPt('jonction'), lab: {off: true}, auto: !main}), cote}; cas.garder.add('Jc');
+      /* m239 : Jc posé à la main sur le passage du tuyau est gris ; coupé, il prend la couleur du tuyau (« Couleur du tuyau », m187) : un second,
+         libre, au même endroit, garde des deux côtés la ligne « Réseau non déterminé » de la légende (drain.js, d25 T1, voit Jc seul) */
+      if (main) d0.el.push(Object.assign(copie(d0.el[d0.el.length - 1]), {id: 'Gc'}));
       if (!main) d0.el.push({id: 'Bc', k: 'ln', t: 'tr', v: [{x: m.x, y: m.y, a: 'Jc'}, {x: m.x + 1.3, y: m.y - .9, a: null}],
         p: {res: g % 3 === 1 ? 'EP' : '', st: lieu === 'noeud' ? 'existant' : 'projet', sens: 0, obs: ''}, lab: {off: true}});
       break;

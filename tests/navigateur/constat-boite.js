@@ -639,8 +639,9 @@ async function coteBoite(){
     e = await toucher('EU', 'intérieur');
     R.ok(coteOk(e, 'intérieur', '') && e.enr === 'intérieur' && !ecartBoite(e).length, '15 « Intérieur » touché : aucun écart (' + vu(e) + ')');
 
-    /* 16 : « Sans objet (pas de boîte en limite) » */
+    /* 16 : « Sans objet (pas de boîte en limite) » ; m249 : des mesures y sont, la fenêtre demande avant de les remplacer */
     await p.click('[data-act="c-boite-so"]'); await C.pause(p, 500);
+    const q16 = await p.$('#modal-root .m-foot .primary'); if (q16){ await q16.click(); await C.pause(p, 500); }
     await p.evaluate(async () => { await window.__VT.flushSaves(); });
     e = await lire(p);
     R.ok(so(e, 'EU') && so(e, 'EP'), '16 « Sans objet » : côté « sans objet » écrit en clair, aucun bouton pressé (' + coteVu(e) + ')');

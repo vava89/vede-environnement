@@ -29,6 +29,12 @@
 //   du dossier : v1 double toucher : un ; v2 second toucher 2 s après : deux ; v3 comme q. Sur 78b18c9 (avant m202) : 27/37 (échouent q,
 //   r, s, b2, w deux fois, x, n2, v1, v3 : deux fichiers) ; sur la première version de m202 (début gardé : l'heure du toucher) : 35/37
 //   (s2, x2 : deux) ; après : 37/37.
+// m249 (T5, D6) : « Noter une absence aujourd'hui » de la page du constat, jour de la page fixé (Date seulement). A : second toucher à la
+//   même place du bouton, 150 ou 600 ms après le premier : une seule absence, du jour (sur la tablette, le bouton « Retirer la dernière »
+//   paraît sous le doigt : le second toucher l'effaçait) ; B : 2 s après, sur « Noter une absence » : une seconde, comme avant ; C : minuit
+//   entre les deux touchers, à 300 ms puis à 2 s ; D : « Retirer la dernière » touché deux fois de même : une seule retirée, et rien n'est
+//   noté ; E : « Retirer la dernière » 2 s après. Sur c1f3e96 (avant m249) :
+//   40/48 (T5 seul : 4/12) ; après : 48/48.
 // usage : node tests/navigateur/sorties.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -295,6 +301,41 @@ async function apresGel(p, nom, sel, ext){
     + (v ? v.clics.join(', ') + ' ; fin du gel à ' + v.fin + ', fichier à ' + v.fichier : '?') + '), un fichier : ' + dit(f));
 }
 
+/* m249 (T5) : jour et heure de la page, pour Date seulement (performance.now() continue) ; '' : les vrais */
+const jourPage = (p, iso) => p.evaluate(iso => { const D = window.__D0 || (window.__D0 = window.Date); if (!iso){ window.Date = D; return; }
+  const d = new D(iso).getTime() - D.now(), F = function(...a){ return a.length ? new D(...a) : new D(D.now() + d); };
+  F.prototype = D.prototype; F.now = () => D.now() + d; F.parse = D.parse; F.UTC = D.UTC; window.Date = F; }, iso);
+/* absences de départ l, plus d'une seconde après le dernier toucher ; puis un toucher à la fraction fx de la largeur du bouton sel, le
+   second, ms plus tard, à la même place (sel2 : au milieu de ce bouton, là où il est alors) ; jour2 : jour de la page au second ; rend
+   « absences ; statut » */
+async function deuxAbsences(p, l, sel, fx, ms, o){
+  o = o || {}; await C.pause(p, 1100); await jourPage(p, '2026-11-30T' + (o.jour2 ? '23:59:50' : '10:00:00'));
+  await p.evaluate(async ([l, sel]) => { const T = window.__VT, v = T.S.visites[0]; v.absences = l; v.statut = l.length ? 'absent' : 'a_visiter'; if (l.length) v.statutAvantMotif = 'a_visiter'; else delete v.statutAvantMotif;
+    await T.flushSaves(); await T.render(); document.querySelector(sel).scrollIntoView({block: 'center'}); }, [l, sel]);
+  await C.pause(p, 200);
+  const r = await p.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); return {x: b.left, l: b.width, y: b.top + b.height / 2}; }, sel);
+  let q = {x: r.x + r.l * fx, y: r.y};
+  await p.touchscreen.tap(q.x, q.y); await C.pause(p, ms);
+  if (o.jour2) await jourPage(p, o.jour2);
+  if (o.sel2){ q = await place(p, o.sel2); if (!q) throw new Error('bouton absent ou caché : ' + o.sel2); }
+  await p.touchscreen.tap(q.x, q.y); await C.pause(p, 500);
+  return p.evaluate(async () => { await window.__VT.flushSaves(); const v = window.__VT.S.visites[0]; return ((v.absences || []).join(', ') || 'aucune') + ' ; ' + v.statut; });
+}
+async function absences(p){
+  const N = '[data-act="c-absence"]', R0 = '[data-act="c-absence-undo"]', J = '2026-11-30', K = '2026-12-01';
+  const vu = (nom, e, att) => R.ok(e === att, 'm249 T5 ' + nom + ' : absences ' + e + (e === att ? '' : ' (attendu ' + att + ')'));
+  try {
+    for (const [fx, ou] of [[0.5, 'au milieu'], [0.08, 'à gauche'], [0.92, 'à droite']]) for (const ms of fx === 0.92 ? [600] : [150, 600])
+      vu('A « Noter une absence » touché deux fois ' + ou + ', à ' + ms + ' ms', await deuxAbsences(p, [], N, fx, ms), J + ' ; absent');
+    vu('B (témoin) « Noter une absence » touché de nouveau 2 s après', await deuxAbsences(p, [], N, 0.5, 2000, {sel2: N}), J + ', ' + J + ' ; absent');
+    vu('C « Noter une absence » touché deux fois à gauche, à 300 ms, minuit entre les deux', await deuxAbsences(p, [], N, 0.08, 300, {jour2: K + 'T00:00:01'}), J + ' ; absent');
+    vu('C (témoin) de même 2 s après', await deuxAbsences(p, [], N, 0.5, 2000, {sel2: N, jour2: K + 'T00:00:01'}), J + ', ' + K + ' ; absent');
+    vu('D « Retirer la dernière » touché deux fois à 150 ms, deux absences notées', await deuxAbsences(p, ['2026-11-28', J], R0, 0.5, 150), '2026-11-28 ; absent');
+    vu('D « Retirer la dernière » touché deux fois à 150 ms, une absence notée', await deuxAbsences(p, [J], R0, 0.5, 150), 'aucune ; a_visiter');
+    vu('E (témoin) « Retirer la dernière » 2 s après « Noter une absence »', await deuxAbsences(p, [], N, 0.5, 2000, {sel2: R0}), 'aucune ; a_visiter');
+  } finally { await jourPage(p, ''); }
+}
+
 (async () => {
   const A = await C.ouvrir(), p = A.p;
   const ids = {};
@@ -317,6 +358,7 @@ async function apresGel(p, nom, sel, ext){
     await cas('s', () => enFile(p, 's « Constat PDF »', CST, PDF));
     await cas('t', () => apresLaFin(p, 't « Constat PDF »', CST, PDF));
     await cas('s2', () => apresGel(p, 's2 « Constat PDF »', CST, PDF));
+    await cas('m249 T5', () => absences(p));
 
     /* ---------- application : page du dossier ---------- */
     await vers('#/e/' + ids.e + '/v/' + ids.v, FICHE);

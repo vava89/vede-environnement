@@ -131,6 +131,9 @@
 // m233 : la légende de l'état des lieux n'a plus la ligne « Anomalie, voir la page 2 » quand aucune bulle ne touche le cadre ; les empreintes
 // ((s) d) des treize plans dont la seule bulle est dehors relevées de nouveau, rien d'autre n'y change (avec la règle d'avant pour cette seule
 // ligne, celles d'avant). Sur c6d9870 (avant m233) : 180/181, (s) d échoue ; après : 181/181.
+// m239 : la légende a une ligne pour la couleur d'un symbole qu'aucun tuyau ne montre (un regard gris, le plus souvent) ; 57 des 72
+// empreintes ((s) d) relevées de nouveau, rien d'autre n'y change (les 652 plans du test comparés à ceux de c1f3e96, ordre par ordre). Sur
+// c1f3e96 (avant m239) : 180/181, (s) d échoue ; après : 181/181.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>] [--empreintes] (--empreintes : affiche les empreintes de (s) d)
 'use strict';
@@ -3384,7 +3387,8 @@ ctrl('(s) c : U vu sur 50 mm, sa bulle placée à la main à 3 m à gauche de l\
    construit, où le tuyau L7 « Projet » ne gêne plus l'étiquette de R1, posée d'office) relevées de nouveau ; m231 : celles de T3, T4,
    r T3, r T4 et des deux « espacé » aussi (une ligne de plus à la légende, pour le brun de R1) ; m233 : celles des treize plans sans bulle
    dans le cadre (« bulle d'office » à « bulle à la main », « U avec anomalie » à « escalier », quatre de (s) : la ligne de bulle en moins) ;
-   les autres sont celles de 0df5d14 */
+   m239 : toutes (les lignes des couleurs de symbole sans tuyau), sauf celles de T0 à T2 (« r », « espacé » et « serré » compris) et de quatre
+   plans de (q) (test au pied, test au drapeau, bulle au mât, bulle seule) ; ces quinze sont celles de 0df5d14 */
 const crypto = require('crypto'), AFFICHER_S = process.argv.includes('--empreintes');
 const empreinteS = (rel, d) => {
   /* les identifiants tirés au hasard (uid : ceux de la démonstration) sont remplacés par leur rang dans le croquis */
@@ -3398,26 +3402,26 @@ const PLANS_S = [['U vu sur 15 mm', () => tronconS(27.5)], ['U vu sur 19,5 mm', 
   ['U retiré, avant-projet', () => plan(P012, d => { lab(d, 'U', null); d.anomManu = [manu('U')]; },
     [['U', 'tr', 'EU', 'supprimer', [[20.5, 8], [58, 8]], 0, {etiq: 'Tronçon fictif U'}]], {mode: 'avp'})]];
 const EMPREINTES_S = {
-  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': 'fff109c5ac531df9', 'T4': '36ea00749d15ea89',
-  'horsPage': 'db13641ae8dd1a5b', 'loin': '1e799f63cf22bde6', 'coupe2 à la main': '7e5adaa674557ca6', 'coupe2 d\'office': '67ed430ce2f51a17',
-  'nord': '65cec51500ad5db3', 'bulle d\'office': '2e7c1b62c2db1c2d', 'bulle écartée': 'e837e99b4d28e229', 'bulle à la main': '771c26f7e790cc54',
-  'U': 'c8ca40ac261ac2f2', 'U avec anomalie': 'fcb0010ba6a32170', 'U à 0,25 mm': '5899ea3b5bf673ed', 'U à 0,35 mm': 'a4ad52fc4857fd57',
-  'V': '11eeeb3b6761797b', 'V à la main': '0cfeb6fe3fe423d1', 'escalier': '289476de014b1644', 'q caniveau': '8a03614694c1a30d',
-  'q fosse': '02c0bc50df23d7e0', 'q gargouille': 'a9e3f0db368e68e7', 'q exutoire': '0ed46bef346aa9a3', 'q test au pied': '815745917ee2a648',
-  'q test au drapeau': 'c4a8f21a1887464f', 'q regard à 45°': 'fa0a6e26fe0feb02', 'q bulle au mât': '1d4afef87bb82bf2',
-  'q bulle seule': '8c8e781f22a44c89', 'q WC à 1,65 mm': '20ca63fc7a914484', 'r T0': '92067ee90726e7b2', 'r T1': 'fdea89cecbfe8225',
-  'r T2': '15cf55ae2b3e810e', 'r T3': 'fff109c5ac531df9', 'r T4': '36ea00749d15ea89', 'r T1 serré': 'd2366451c41a9db3',
-  'r sans problème': '71840161bc41a588', 'r une paire': '08a7b11fdc72c431', 'r collecteur': 'cf0f0755c5fbc681', 'r trois symboles': '4d935f975ccdbd0e',
-  'r passes': '286214470ba6ffa7', 'r dense': 'c1a02c709ef83329', 'r gel': 'f2c93963562937f6', 'r coin': 'd77b5b23a34286b0',
-  'r main et ecart': 'e4718a8f63669b81', 'r deux main': '0dabb917b543f3d0', 'r bulle ecart': 'f2a5a3138e34bae5', 'r bulle main': '4a02fa0ef04af9e4',
-  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': 'a3cb521af8434427',
-  'r T4 espacé': '1d205c449603e054', 'r T1 serré espacé': 'ed044cdd147ae8bf', 'r sans problème espacé': '71840161bc41a588',
-  'r une paire espacé': 'bba8a0043c83d463', 'r collecteur espacé': 'c992b767f3dc2cba', 'r trois symboles espacé': '1bab4567d36e12f4',
-  'r passes espacé': '0161f72e3757bd91', 'r dense espacé': '4bcba2b515cd5072', 'r gel espacé': '9b48d637f2b2d733', 'r coin espacé': '41146a1b24c26b5f',
-  'r main et ecart espacé': 'f7814a13be9a8834', 'r deux main espacé': '0dabb917b543f3d0', 'r bulle ecart espacé': '53452dce8cd0cdd1',
-  'r bulle main espacé': '4a02fa0ef04af9e4', 's U vu sur 15 mm': '9d6b9e736049e074', 's U vu sur 19,5 mm': 'd77146ff920df653',
-  's escalier vu sur 42,5 mm': '267e382eb7092e0c', 's bulle à la main': '3831b0592bc6a9c8', 's bulle par Espacer': '13d58d1a6e9896ca',
-  's U retiré, avant-projet': '3f317cc595eac58a'
+  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': 'f62f7563e013fedc', 'T4': 'd1188133d807237d',
+  'horsPage': '49881dfb16ec7385', 'loin': '641f4100d3cc17fb', 'coupe2 à la main': '6440b9b118ae4ca9', 'coupe2 d\'office': '18e19c0fbd87a162',
+  'nord': 'be75781aee3e5257', 'bulle d\'office': 'cc26c8054985704e', 'bulle écartée': '642ce85e4ba33f1a', 'bulle à la main': '574fa0248f7f85c6',
+  'U': 'c837932cf32a151c', 'U avec anomalie': '826fa303028f6124', 'U à 0,25 mm': '9567627f110368a1', 'U à 0,35 mm': '7e0c7cb6a54e0035',
+  'V': '49862727ea8586be', 'V à la main': 'bd976b482f45da72', 'escalier': 'c5d87a90b2455807', 'q caniveau': 'f029a64811cdbfbc',
+  'q fosse': '331057daefcf63dc', 'q gargouille': 'de2fafe1f872da68', 'q exutoire': 'aa84d4f89b1b8247', 'q test au pied': '815745917ee2a648',
+  'q test au drapeau': 'c4a8f21a1887464f', 'q regard à 45°': '59f1e3da83ba57bc', 'q bulle au mât': '1d4afef87bb82bf2',
+  'q bulle seule': '8c8e781f22a44c89', 'q WC à 1,65 mm': 'bb125f5702f566d1', 'r T0': '92067ee90726e7b2', 'r T1': 'fdea89cecbfe8225',
+  'r T2': '15cf55ae2b3e810e', 'r T3': 'f62f7563e013fedc', 'r T4': 'd1188133d807237d', 'r T1 serré': 'd2366451c41a9db3',
+  'r sans problème': '320908e14b857982', 'r une paire': '5ec44ab3d215ff61', 'r collecteur': 'da3390eed4cb2f3a', 'r trois symboles': 'd90c983ad77821e4',
+  'r passes': 'de5b86c0d03da3b0', 'r dense': '1aeb6c414a9c7cdb', 'r gel': '43b87dddf0b69ff4', 'r coin': '868b24deab695030',
+  'r main et ecart': '823100dfedbcefbe', 'r deux main': '16eec89f7f02755c', 'r bulle ecart': '5945b58518d01e1d', 'r bulle main': '5a6c4d5926c46d2a',
+  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': '8cb94963b002b9d7',
+  'r T4 espacé': '4e96beab88d41dd7', 'r T1 serré espacé': 'ed044cdd147ae8bf', 'r sans problème espacé': '320908e14b857982',
+  'r une paire espacé': '32459e8b0ddcabea', 'r collecteur espacé': 'cf75c8b10a2e1710', 'r trois symboles espacé': 'b369cfbd3dca8180',
+  'r passes espacé': 'cdcb3f3d9683b5a2', 'r dense espacé': 'e9e4dfeeef897c17', 'r gel espacé': 'bb2904107748b703', 'r coin espacé': '906eb9e46301f869',
+  'r main et ecart espacé': '7a66704a2cd4e72d', 'r deux main espacé': '16eec89f7f02755c', 'r bulle ecart espacé': '364a94dc434586bf',
+  'r bulle main espacé': '5a6c4d5926c46d2a', 's U vu sur 15 mm': 'e67934030b257951', 's U vu sur 19,5 mm': 'acca5a6fd7374b32',
+  's escalier vu sur 42,5 mm': '3bc86b178e7acae6', 's bulle à la main': 'c0ed05310a85b8c8', 's bulle par Espacer': 'c6278c0aea5b361b',
+  's U retiré, avant-projet': '937a2298fc239b66'
 };
 ctrl('(s) d : plans dont aucune bulle n\'est dans le cas de m198 : relevés identiques à ceux de 0df5d14 (empreintes des ordres de toutes les pages, des marques, des segments et des étiquettes masquées) : cinq témoins, plans de (o), de (p) sauf champ, sondeM1 et colVu, de (q), cas de (r) avant et après « Espacer », plans inchangés de (s)', () => {
   const de = f => () => { const p = f(); return [p.rel, p.d]; };

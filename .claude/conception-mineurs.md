@@ -11,7 +11,7 @@ ou d'une boîte vers le réseau indiqué (trop-plein ; plan PDF ; .claude/cadrag
 « Replacer toutes les étiquettes » : e.lab écrit, étiquettes de l'état des lieux déplacées (m181 lim. 2 ; conception-v173.md:460) : avec avis, Q23 ; Q23 a (20 déc.) : m219.
 4. Bulle seule de l'avant-projet : son disque blanc cache le tuyau gardé ; étiquettes qui touchent les bulles (m186) : m212 pour le disque. 5. Étiquette
 longue « Infiltration au sol » hors du cadre du PDF (m117) : écarté le 19 déc. après mesure (étiquette ramenée dans le cadre par
-dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes, 37 avec tous les types). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
+dansCadre ; la légende ne touche la note du bas qu'au-delà d'environ 33 lignes sans logo ; avec le logo, toujours imprimé : point 35). 6. « Rejoindre » perd les décisions de Contrôles (m189 lim. 3) : écarté le 19 déc. (aucune décision ne vise une partie de tuyau). 7. « Rejet
 au sol » placé dans le bâti (m118) : m225. 8. Photo à orientation EXIF tournée sur la fiche Préco PDF (m205 lim. 1) : écarté le 19 déc. (compressImage redessine toute photo sur un canevas, qui applique l'orientation ; seule une photo gardée brute, décodage au-delà de 12 s, reste tournée). 9. « e.p.st » d'un tracé
 sans p : m221. 10. Variante d'A1 (tests/navigateur/dossier.js:229) : écarté le 21 déc. après mesure (fa845db ; la nature choisie est gardée quand le dessin change, au retrait et au retour). 11. Double toucher sur ZIP, Excel, CSV, « plans de l'étude », ed.sortie
 (m202 lim. 1 et 3) : écarté le 21 déc. après mesure (menu de l'étude et « Exporter » des fiches PDF, deux touchers à 120 et 300 ms : un seul fichier, rien d'autre d'ouvert). 12. pickType ne rafraîchit pas les pastilles EU/EP ; l'indication « Réserves » liste les « (à arbitrer) » (m203
@@ -37,13 +37,16 @@ la même anomalie : sa nature change sans message (antérieur ; relecture de m22
 28. Constat, visite non effectuée et « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas
 (antérieur ; relecture de m228) : m229. 29. Constat signé, dossier changé depuis : « proposé d'après les installations et
 anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
-changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50. 30. Constat, visite non effectuée, non signé :
+changé depuis la signature » est affiché (antérieur ; relecture de m228) : avec avis, Q50 ; Q50 a (23 déc.) : écarté. 30. Constat, visite non effectuée, non signé :
 « Je, soussigné » vide montre en gris le nom de la fiche contact et dit qu'il « sera imprimé », alors que le PDF n'imprime aucun nom (antérieur ;
 relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
-gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : version suivante. 32. Texte saisi dans Contrôles perdu après « Annuler »
-puis « Rétablir » d'un retrait (même relecture) : version suivante. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
-toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
-tuyau commun, légende) ; m234 (constat : lignes ajoutées, installations énumérées ; croquis : double toucher).
+gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : m237. 32. Texte saisi dans Contrôles perdu après « Annuler »
+puis « Rétablir » d'un retrait (même relecture) : m238. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
+toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
+usées, tuyaux et drain rouges, mais fosse septique, regard et raccord posés entre les deux verts ; depuis m239 la légende écrit « Eaux pluviales (EP) »
+sur ce plan (antérieur ; relecture de m239) : avec avis. 35. Plan avec logo : une légende de 30 lignes ou plus (29 si l'adresse prend deux lignes)
+touche la note du bas ; 27 lignes au plus pour un dessin courant (antérieur ; relecture de m239) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
+tuyau commun, légende) ; m234 (constat : lignes ajoutées, installations énumérées ; croquis : double toucher). Q51 b (23 déc.) : m235. Q55 a (23 déc.) : m239.
 
 Avec avis (formulaire du 19 déc., groupe « Petits défauts : votre avis », facultatif ; examen du 19 déc.) : Q23, étiquette « Projet »
 de l'aperçu (point 3) ; Q24, croquis désactivé : anomalie « à arbitrer » du croquis oubliée (m193 lim. 5 ; Q24 a : m216) ; Q25, nature choisie égale
@@ -1532,3 +1535,1203 @@ Scénarios : tests/navigateur/reprendre.js, cas 26.
   - Gestes, limites : un toucher voulu à moins de 0,6 s au même endroit est ignoré (un message le dit, sauf dans un dialogue qui s'ouvre) ; « Retirer » d'un dialogue touché deux fois : un zoom arrière de trop ; le texte d'un calque venu sous le doigt agit encore ; « Détacher » et, sur téléphone, « Couper » touchés deux fois : le second agit (antérieur, point 33) ; Safari, tablette et stylet réels non essayés.
   - Visite non effectuée, inchangé : la phrase « La personne rencontrée n'a pas de nom… » ; signé, le nom gardé reste montré, le PDF ne l'imprime pas.
   - Question à poser : « Évier et salle de bain » énumérés, la ligne « Évier » seule quand elle est comptée (règle écrite, m115 et m148).
+
+## m239 : plan, la légende explique la couleur de chaque symbole (Q55 a du 23 déc. 2026 : « Oui : toute couleur dessinée est expliquée »)
+
+Défauts, au plan PDF seulement (constat, rejets, anomalies, page 2 et index.html non touchés ; suite de m231 et de m233) :
+- A. Seul le brun d'un symbole avait sa ligne : ni le vert d'une descente raccordée aux EU, ni le rouge et le vert d'un réseau unitaire, ni la
+  couleur d'un appareil, d'un regard ou d'un exutoire sans tuyau.
+- B. L'échantillon d'un type dont l'objet dessiné est « Projet » était gris, rouge ou vert, au lieu du bleu du plan (avant-projet).
+
+Étape 0 (c1f3e96, dessins fictifs, couleurs relevées sur le dessin par VCroquis.releveurPdf) :
+- A et B reproduits sur dix cas. Générateur, 3 300 croquis, deux modes : 2 364 plans sur 6 600 (36 %) ont une couleur de symbole sans ligne
+  (rouge 1 190, vert 996, bleu 231, gris 166, magenta 19 ; une à trois par plan) ; aucune couleur de tuyau n'en manque (m233).
+- Démonstration : 15 lignes à l'état des lieux, 16 à l'avant-projet, au pas de 5,6 mm ; rien ne manquait, rien ne change.
+- Objet d'un type inconnu : dessiné en gris, en bleu s'il est « Projet », sans aucune ligne.
+- Une seule légende : celle du plan PDF, que montre aussi l'aperçu du plan. Ni l'écran du croquis ni le DXF n'en ont : non concernés.
+
+Décisions appliquées (croquis/croquis.js) :
+- D1. reseauPt(e, an) rend la clé de RES d'un objet, couleurPt en prend la couleur, legende les lignes : une seule règle. Après les lignes
+  des tuyaux et avant « Tracé présumé (tirets) », une ligne par couleur de symbole que ni un tuyau ni un collecteur n'explique : « Eaux usées
+  (EU) », « Eaux pluviales (EP) », « Réseau unitaire », « Réseau non déterminé », « Plusieurs réseaux atteints » (m231), « Projet », dans cet
+  ordre ; même échantillon qu'un tuyau (le gris en tirets, comme avant).
+- D2. ligneType (symboles, destinations, autres appareils) : l'échantillon prend la couleur du premier objet dessiné du type qui n'est pas
+  « Projet » ; le bleu s'ils le sont tous. Place et libellé de la ligne : inchangés.
+- D3. Annotations : leur ligne seule. Type inconnu : pas de ligne à son nom, mais celle de son gris ou de son bleu, qui sont des couleurs de D1.
+- D4. Hors de la légende, aucun ordre du PDF ne change (4 400 plans comparés à c1f3e96, un sur quatre avec logo) : 2 727 identiques à l'octet,
+  254 où seul un échantillon de D2 change, 1 419 avec une (1 300), deux (118) ou trois (1) lignes de plus.
+- D5. Légende la plus longue : 27 lignes (2 400 plans courants) et 31 (1 400 plans chargés), avant comme après. Le pas passe sous 5,6 mm dans
+  133 plans courants au lieu de 124, et 849 chargés au lieu de 839. L'application imprime toujours le logo : la légende tient alors jusqu'à
+  29 lignes (28 avec une adresse sur deux lignes) ; au-delà, son dernier libellé touche la note du bas, comme avant m239 (relecture : 19 plans
+  sur 2 400 chargés avec logo, les mêmes avant et après). Aucun plan courant n'y arrive.
+- Choix faits seul [p] : un objet hors du cadre garde sa ligne de couleur, comme sa ligne de type et comme un tuyau ; un collecteur « Projet »
+  (ni les outils ni la fiche ne donnent ce statut : fichier modifié seulement) a la ligne « Projet », car il est dessiné en bleu.
+
+Scénarios (tests/vm/drain.js, d25, couleurDesSymboles ; l'oracle lit le dessin, pas la fonction corrigée) :
+- T1. Descente vers les EU, plan unitaire, appareil, regard, exutoire ou boîte unitaire seuls, raccord posé à la main sur un tuyau, collecteur
+  unitaire sans tuyau, deux modes ; témoins sans ligne de plus : tuyau EP, collecteur EP, tuyau coupé sur ce raccord.
+- T2. Regard « Projet » seul, avec un tuyau « Projet », avant ou après un regard existant ; de même destination et autre appareil.
+- T3. 150 croquis du générateur, deux modes : chaque couleur du dessin a sa ligne, une fois ; aucune d'une couleur absente ; ordre fixe ;
+  échantillon de chaque type.
+- T4. Raccord caché, « Projet » à l'état des lieux, « À supprimer » à l'avant-projet, annotations : pas de ligne ; types inconnus ; ordre fixe
+  pour six ordres des objets et trois réseaux (36 plans).
+- Quatorze altérations de la correction, toutes vues par d25 (collecteur ignoré, échantillon du premier ou du dernier objet, deux ordres,
+  « Projet » d'un collecteur, zone « Projet », libellé, raccord caché, type inconnu, raccord montré, sans gris, sans magenta, place).
+
+Attentes et empreintes d'avant, relevées de nouveau : l'écart ne vient que des lignes ajoutées et des échantillons de D2 (les 1 510 plans que
+dessinent compat, apercu, avant-projet et escalier, refaits par c1f3e96 et par m239, comparés ordre par ordre : rien d'autre) :
+- compat.json, « pdf-plan » de treize croquis : EU de gen-21, 24, 28, 29 ; EP de gen-7, 11, 23 ; les deux de gen-30 ; EP et gris des trois
+  « complement » (avant-projet) ; échantillon seul de gen-6 et 27 (avant-projet). Régénération : copie du commit de m239.
+- apercu.js, (s) d : 57 empreintes sur 72 ; avant-projet.js : treize (p8, p12, p13, p15 T3, p16 T3) ; le plus souvent, le gris d'un regard isolé.
+- escalier.js, i6 : l'objet inconnu ajoute la seule ligne « Réseau non déterminé ». drain.js, d20 CL2 et d24 T2 : de même pour un regard isolé.
+- coupe-rendu.js : un raccord gris de plus dans les coupes « passage » (raison : première limite ci-dessous) ; 78/78 sur c1f3e96 aussi.
+- À relever de nouveau à la réunion si un autre correctif du lot change le dessin du plan (m243).
+
+Limites :
+- Un raccord posé à la main sur le passage d'un tuyau, sans branchement, est dessiné gris même sur un tuyau rouge ou vert (antérieur) : la
+  légende dit donc « Réseau non déterminé ». La ligne disparaît si l'on coupe le tuyau sur lui (« Couleur du tuyau », m187). Lui donner la
+  couleur du tuyau change le dessin : autre correctif.
+- Collecteur « Projet » (fichier modifié seulement) : l'échantillon de sa ligne « Collecteur … » reste rouge, vert ou magenta (antérieur).
+- Tracé d'un type inconnu (croquis d'une version plus récente) : trait fin du gris foncé de « Complément du fond », toujours sans ligne (antérieur).
+- Plan de réseaux publics importé (fichier de l'étude) : imprimé aux couleurs de son fichier, toujours sans ligne (antérieur) : ni symbole ni tuyau du
+  croquis, hors de D1.
+- Avant-projet sans aucun tuyau ni collecteur : cinq lignes de plus en théorie, au lieu de quatre ; trois au plus mesurées.
+- Un plan déjà imprimé change de légende à la prochaine impression.
+- Avant un drain d'infiltration qui ne reçoit que des eaux usées, tuyaux et drain sont rouges, mais la fosse septique, le regard et le raccord
+  posés entre les deux sont verts (antérieur : reseauPt prend le réseau atteint, règle du 16 nov. pour le regard) : la légende écrit alors
+  « Eaux pluviales (EP) » sur un plan sans eau pluviale (relecture ; point 34 de la liste triée).
+- Légende de 30 lignes ou plus : elle touche la note du bas (antérieur, D5 ; point 35 de la liste triée).
+
+### Carte « Fait » de m239
+- **m239 : plan PDF, la légende explique la couleur de chaque symbole, même sans tuyau ni collecteur de cette couleur (Q55 a)**. Fait : 23 déc., test qui reproduit, puis correction.
+  - Fichiers : croquis/croquis.js (reseauPt, couleurPt, legende) ; tests/vm : drain.js (d25 ; attentes de d20 et d24), compat.js et compat.json (13 croquis), apercu.js (57 empreintes),
+    avant-projet.js (13), escalier.js (i6), coupe-rendu.js (second raccord gris au passage) ; croquis/LISEZMOI.txt, LISEZMOI.txt, tests/LISEZMOI.md. index.html : non.
+  - Tests : drain 235/242 sur c1f3e96, puis 242/242 ; compat 267 puis 280/280, avant-projet 148 puis 161/161, apercu 180 puis 181/181, escalier 74 puis 75/75 ; coupe-rendu, 78/78 des deux côtés ; neuf
+    autres vm verts ; quatorze altérations, toutes vues ; navigateur, verts : apercu, arbitrer, boite, coupe, drain, equipements, escalier, fumee, mise-en-page, rejets, sorties.
+  - Contre c1f3e96 (4 400 plans) : rien ne change hors de la légende ; 1 419 ont une à trois lignes de plus, 254 un échantillon. La plus longue reste à 27 lignes (31 pour un dessin chargé), dans le cadre.
+  - Limites [p] : raccord posé à la main au milieu d'un tuyau, gris, donc « Réseau non déterminé » (lui donner la couleur du tuyau : autre correctif) ; objet hors du cadre : garde sa ligne ; tracé d'un
+    type inconnu, réseaux publics importés : sans ligne ; un plan déjà imprimé change à la prochaine impression ; empreintes à relever de nouveau si m243 change le dessin du plan ; symboles verts avant un drain
+    d'infiltration qui ne reçoit que des eaux usées, légende de 30 lignes ou plus (antérieurs ; points 34 et 35 de la liste triée).
+
+## m249 : saisie du constat, rien de saisi ni de signé n'est perdu ou faussé par un toucher (nombre, observations, boîte, absence, signature, fenêtre)
+
+Défauts (audit de la v1.7.8, domaine constat) : A (majeur) « Oui » ou « Non » sur une ligne sans nombre change la conclusion proposée, la ligne ne
+s'imprime pas et rien ne le dit ; B « Reprendre les anomalies pour les modifier » et « Sans objet » remplacent sans demander ce qui est saisi ; C la
+paume posée sur le cadre de signature est reliée au doigt par des traits ; D un toucher à côté de la fenêtre ferme la signature ou une fenêtre
+remplie, tout est perdu ; E « Noter une absence » touché deux fois ; F la liste des points à vérifier ne suit un nombre tapé qu'au geste suivant.
+
+Étape 0 (c1f3e96, dossier fictif, Chromium) :
+- A, B, C, D, F : confirmés. E dépend de l'endroit touché : au bord gauche du bouton, et sur téléphone, la date est écrite deux fois ; au centre ou à droite, sur
+  tablette, le second toucher tombe sur « Retirer la dernière », apparu sous le doigt : l'absence est effacée (150 et 600 ms). Les deux boutons sont donc gardés.
+- C, en pixels d'écart avec le dessin des seuls contacts qui signent : paume posée avant 49 901, restée posée 50 430, pendant le trait 28 875, à la fin 25 762 ; deux
+  doigts 54 918 ; stylet puis paume 2 149 ; paume avant le stylet 37 365 ; un doigt, stylet ou souris seuls : 0.
+- F : la liste est au-dessus de « Je, soussigné » ; raccourcie pendant la frappe, elle ferait remonter ce champ de 55 px (30 px à moitié visible) : le défilement compense.
+- padStrokes ne sert qu'à la signature ; le croquis de position a son propre tracé.
+- Fenêtres de l'application (openModal ; aucune n'a de croix, seulement des boutons au pied). Qui se remplissent : « Nouvelle étude », « Nouveau dossier », « Dossier n », fond de
+  plan du croquis, « En-tête des fiches », « Renommer l'étude », « Exporter les fiches PDF », « Autre installation EU » (la même en EP), signature, « Autre texte » (croquis de
+  position), « Anomalies types », « Nouvelle anomalie type », « Modifier l'anomalie type », « Modifier la destination », mail du constat. Sans saisie : menu de l'étude,
+  « Supprimer l'étude ? », valeur du tableau, « Supprimer la ligne ? », menu du croquis de position. Toutes testées (T4). Même code, non testées une à une : « Modifier le
+  texte », « Réseau de l'élément », « Nom proche », mail déjà en attente, signature enregistrée, photo, façade, « Remplacer le texte ? », les autres confirmations, test d'envoi.
+  Jamais fermées à côté, avant comme après : plein écran (croquis, croquis de position), fenêtres d'attente. Les fenêtres internes du croquis (.vc-modal, croquis.js) sont hors champ.
+
+Décisions (de la spécification) :
+- D1. « Oui » ou « Non » sur une ligne sans nombre (vide ou 0) met le nombre à 1 ; retiré, le nombre reste.
+- D2. Une ligne sans nombre qui garde « Oui » ou « Non » a le rappel « … : nombre non précisé. » ; la règle de la conclusion proposée ne change pas.
+- D3. Observations différentes du texte proposé (espaces mis à part) : « Remplacer vos observations ? » ; une mesure de la boîte autre que « sans objet » : « Remplacer les
+  mesures de la boîte ? » ; sinon, écrit aussitôt, comme avant.
+- D4. Un trait par contact. Le premier contact trace dès la pose, comme avant ; un contact posé pendant qu'un autre trace est retenu jusqu'à 12 px de déplacement, puis tout son
+  trait paraît. Un stylet a touché le cadre : doigts et paume n'y écrivent plus.
+- D5. Une fenêtre où quelque chose a été saisi, choisi ou tracé ne se ferme plus à côté ; boutons, Échap et Retour : comme avant.
+- D6. « Noter une absence » : un second toucher moins d'une seconde après le premier ne fait rien (sortieGardee, m201).
+- D7. La liste des points à vérifier suit la frappe 300 ms après la dernière touche, sans redessiner l'écran.
+- D8. Constat signé : rien ne change. Croquis désactivé ou absent : mêmes règles.
+
+Choix faits à la mise en œuvre [p] :
+- D3 : la question vaut aussi pour des mesures reprises du croquis ; texte de la fenêtre de la boîte : « Les mesures saisies seront remplacées par « sans objet ». ».
+- D4 : la paume posée avant le doigt a déjà laissé un point : il est ôté dès que le doigt dépasse 12 px (au stylet : dès la pose), et elle est retenue à son tour. Un contact que
+  l'appareil annule avant 12 px (paume reconnue) ne laisse rien. « Effacer » rend un cadre neuf : contacts et stylet oubliés.
+- D5 : une fenêtre touchée le reste, même texte effacé ou signature effacée ; un bouton du corps compte comme un choix ; un toucher à côté ignoré n'affiche aucun message.
+- D6 : « Retirer la dernière » partage la même garde (sans elle, le second toucher effaçait l'absence).
+
+Scénarios (données fictives) :
+- T1 (dossier.js). Les dix lignes du formulaire et une ligne ajoutée : « Oui », « Non », retirés (le nombre reste, vide compris), nombre effacé, à 0, puis 3 : nombre, réponse,
+  rappel, croix au PDF, conclusion proposée ; formulaire complet ; croquis désactivé, absent ; deux lignes venues du croquis.
+- T2 (dossier.js). Observations vides, faites d'espaces, égales (aux espaces près) : rien n'est demandé ; différentes : « Annuler », Échap, un toucher à côté, Retour gardent la
+  saisie et l'heure du dossier, « Remplacer » écrit. De même pour la boîte (vide, « sans objet », distance, côté, té). Croquis désactivé, absent : de même.
+- T3 (glissade.js, section f). Un doigt, stylet, souris, doigt levé hors du cadre (témoins) ; paume avant, restée posée, pendant, à la fin ; stylet puis paume et doigt ; paume avant
+  le stylet ; deux doigts ; second doigt de 10 puis 14 px ; contact annulé ; « Effacer » paume posée : pixels égaux au dessin des seuls contacts attendus, tracé comme en v1.7.8.
+- T4 (dossier.js). Les vingt fenêtres ci-dessus : intactes, fermées à côté ; remplies (texte, liste, case, puce, fichier, tracé), ouvertes et rien de perdu ; Échap et Retour les ferment ;
+  rien n'est enregistré sans leur bouton.
+- T5 (sorties.js). « Noter une absence » touché deux fois à 150 et 600 ms (au centre, au bord), à 2 s, à minuit passé ; « Retirer la dernière » de même.
+- T6 (dossier.js). Nombre, observation, nom, nom effacé, au clavier, tablette et téléphone : liste à jour en 300 ms environ, écran non redessiné, focus, curseur et place du champ gardés.
+- T7 (dossier.js, témoin). Constat signé avec une ligne « Non » sans nombre : ces gestes n'y changent ni l'écran, ni le dossier, ni le PDF.
+
+Limites :
+- Paume posée la première, sans bouger : un point ou un tiret de moins de 12 px du doigt ne paraît pas, et le point de la paume reste (mesuré) ; dès que le doigt a tracé
+  12 px, le point de la paume est ôté et les points suivants paraissent. Paume glissée de 12 px ou plus : elle laisse son propre trait, jamais relié à celui du doigt (mesuré).
+- Une fenêtre encore intacte se ferme si la paume touche à côté avant le premier trait (D5).
+- « Oui » ou « Non » touché sur une ligne avant la première « Reprendre du croquis » : le nombre y restait à 1 ; levé par son complément, commité avec m247.
+- Fenêtres internes du croquis (croquis.js, hors champ) : « + Nouvelle destination » se ferme en touchant à côté, le nom tapé est perdu (mesuré) ; « Texte sur le plan » et
+  « Étage » passent par la même fermeture (lu). Même défaut que D : à corriger avec l'éditeur du croquis.
+- Contacts simulés dans Chromium ; tablette, stylet réels et Safari non essayés [p].
+
+### Carte « Fait » de m249
+- **m249 saisie du constat : rien de saisi ni de signé n'est perdu ou faussé par un toucher (nombre, observations, boîte, absence, signature, fenêtre)**. Fait : 23 déc., tests d'abord.
+  - Fichiers : index.html (avant 3863, en place : constatIssues, constatHtml, onConstatField, padStrokes ; après : rappelsHtml, refreshRappelsUI, padContacts, « c-conf »,
+    « c-absence », « c-absence-undo », « c-boite-so », « c-obs-fill », openModal) ; tests : dossier.js, glissade.js, sorties.js, constat-boite.js (cas 16) ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests, sur c1f3e96 puis après : dossier.js, fonctions de m249, 56/127 et 127/127 ; glissade 42/53 et 53/53 ; sorties 40/48 et 48/48 ; trente altérations, toutes vues. Verts : quatorze
+    autres suites du navigateur (constat, croquis, gestes) et vm constat, bareme, rejets, sans-p.
+  - Contre la v1.7.8 : 40 constats signés au hasard, écran, PDF et dossier identiques ; 40 non signés, de même, sauf 31 rappels neufs « nombre non précisé » (D2).
+  - Limites : paume posée la première, un point du doigt de moins de 12 px ne paraît pas ; glissée de 12 px ou plus, elle laisse son propre trait ; dans le croquis, « + Nouvelle destination »,
+    « Texte sur le plan » et « Étage » perdent encore leur texte en touchant à côté (croquis.js, hors champ) ; tablette et stylet réels non essayés [p].
+
+## m247 : fiche Préco PDF imprimée en entier ; téléphone annoté ou étranger gardé tel que saisi ; « Autre téléphone » quand le premier est vide (recherche large sur la v1.7.8, 23 déc. 2026 ; Q57 a)
+
+Étape 0 (c1f3e96, données fictives ; f1.js, g2.js et c1.js de la recherche relancés, écran et appels de dessin du PDF) :
+- A (majeur, livrable). Fiche Préco PDF : nom, adresse de la visite, domicile et mail n'impriment que leur première ligne, sans « … » (de trois
+  mails, le premier seul). L'aperçu montre tout.
+- B. « Téléphone : » avec trois numéros s'écrit par-dessus « Mail : ».
+- C (saisie perdue). « 06 39 98 00 01 (fils) » tapé en correction de « 06 39 98 00 01 » est effacé aussitôt (ctcExact ne compare que les chiffres) ; de même
+  « voir gardien » dans une case vide. Dans le tableau, « (fils) » n'est ni affiché ni imprimé (fmtTel ne garde que les chiffres).
+- D. « +32 2 555 01 01 » (dix chiffres) devient « 32 25 55 01 01 ». E. Visite refusée, absente ou hors zone, avec une date : la fiche dit « réalisée le :
+  22/12/2026 », le constat laisse la date vide. F. Qualité « Autre » : « Je, soussigné Nom Second, autre ».
+- Premier numéro vide : le second ne s'imprime ni au constat ni sur la fiche ; l'écran du constat non signé montre les deux, celui du constat signé le
+  premier seul (constatFige).
+- Constat signé : le texte figé garde le numéro brut (fige.visite.tel), mis en forme au dessin (l. 1471, 3274, 3603) et comparé par ses chiffres (l. 2285). Une
+  règle nouvelle le changerait : d'où la marque de D7.
+- L'autre personne de la page Contact n'a qu'un numéro, jamais imprimé au constat ni sur la fiche : rien à faire (D8). Mail du constat : ni signataire ni
+  téléphone à l'objet et au message ; la qualité n'est que dans le libellé du destinataire.
+
+Décisions ([p] : choix fait seul) :
+- D1 (ficheRang). Une rangée de l'identification imprime ses deux colonnes en entier, chacune dans sa largeur, et prend la hauteur de la plus haute ; 11,4 pt entre
+  deux lignes d'une case, comme au tableau, 16 pt d'une rangée à l'autre. La photo de la façade et le tableau descendent d'autant. [p] Ce qui ne tient plus passe à la
+  page suivante : suite de la rangée, photo entière, tableau plutôt que son en-tête seul (la règle de m205 sous la photo).
+- D2. Chaque texte sur une ligne : fiche identique à l'octet. Une ligne vide au bout, laissée par une espace finale, ne compte pas.
+- D3 (fmtTel). Deux par deux seulement pour dix chiffres commençant par 0, avec espaces, points, tirets, barres, parenthèses ; [p] ou signes invisibles
+  (numéro collé d'un carnet d'adresses). Tout autre texte : tel que saisi, sans les espaces du bord.
+- D4 (telCle). Deux téléphones sont égaux quand leurs chiffres et leurs lettres le sont ; la casse compte pour garder une correction, pas pour dire que le tableau a changé.
+- D5. Visite non effectuée : le libellé de la date, sans date, au PDF et à l'aperçu.
+- D6 (qualiteTxt). « Autre », seul, ne s'ajoute plus au nom : « Je, soussigné » et destinataire du mail. Exports, page Contact et ligne « Personne rencontrée » : inchangés.
+  Constat que cette personne a signé avant m247, pas encore validé : « La fiche contact indique maintenant… » ne paraît que si la fiche a changé (relecture).
+- D7. « Valider le constat signé » note le téléphone imprimé (c.fige.telTxt), jamais le gel d'un constat ancien (constatGeler). Signé sans lui : le premier numéro,
+  l'ancienne mise en forme et l'ancienne comparaison (telConstat, telChange). Signé avec : ce texte ; [p] « Coordonnées… modifiées depuis la signature » ne parle que du
+  numéro qu'il imprime. « Modifier » : les règles nouvelles.
+- D8 (telProprio ; Q57 a). Premier numéro vide ou fait d'espaces, effacé à la main compris : le second, au constat (deux présentations) et sur la fiche (aperçu et
+  PDF). Sinon le premier seul. [p] L'écran du constat non signé montre toujours les deux ; exports : leurs deux colonnes.
+- D9 [p]. En-tête du dossier : un numéro annoté s'y lit en entier, le lien appelle le numéro ; de plusieurs numéros, un lien par numéro, comme avant.
+- D10 [p] (telPlace). Constat PDF, 136 pt pour le téléphone : une longue annotation écrite avant le numéro l'aurait fait couper ; le numéro seul, comme avant, avec son « + »
+  même suivi d'une espace (« … : + 32 2 555 01 01 » ; relecture).
+
+Scénarios (données fictives) :
+- fiche-facade.js : T1, nom, adresse, domicile, mail longs, un à un, ensemble, sans espace, sur plus d'une page, avec et sans photo, 0, 3 et 25 anomalies ; T2, trois numéros,
+  numéro annoté, mail court, long, vide ; T3, vingt fiches ordinaires contre le témoin relevé sur c1f3e96 (« ordinaires ») ; T6, date selon le statut.
+- dossier.js, fonction telephones (en-tête du dossier et ses liens, écran et PDF du constat dans les deux présentations, aperçu et PDF de la fiche, CSV, classeur) : T4,
+  correction annotée face au tableau et à ses mises à jour ; T5, dix-neuf écritures ; T6, qualité « Autre », « autre », « Locataire », « Autre locataire », vide, sans nom, et mail ;
+  T6 bis, premier et second numéros, premier effacé à la main ; T7, constats signés de sept générations et de celle-ci, fiche contact changée ensuite, « Modifier ».
+- Hors batterie : T8, fiches aux textes longs ; D2, fiches ordinaires ; D7, constats signés par la v1.7.8, ramenés à huit générations ; au hasard, trois graines ou plus.
+
+Limites :
+- Constat PDF : la place du téléphone (136 pt) ne change pas ; un texte plus long y rétrécit, puis finit par « … », comme les autres coordonnées (m248).
+- « 06,39,98,00,01 » et « Tél. 06… » s'impriment tels que saisis (D3) ; la v1.7.8 les mettait en forme.
+- Antérieur, gardé par D2 : sans photo ni texte long, une première anomalie d'une quarantaine de lignes laisse l'en-tête du tableau seul en page 1 (et, au-delà d'une cinquantaine, une page presque vide).
+- Constat pas encore validé dont la personne « Autre » a déjà signé : « Nom Second, autre » reste imprimé, comme au moment de la signature.
+- En-tête du dossier : un numéro étranger annoté n'a pas de lien d'appel, comme avant ; un numéro français annoté en a un.
+- Signes absents de la police : m248. Chromium seul.
+
+Complément de m249 (défaut mineur né de m249, trouvé par ses deux relecteurs) : « Oui » ou « Non » touché avant la première « Reprendre du croquis » posait un 1 que la reprise
+prenait pour une saisie ; le croquis comptait deux WC, le constat en gardait un (deux en v1.7.8). Le 1 posé par une réponse ou une méthode porte une marque (`nbPose`, ôtée dès que le
+nombre est tapé, changé par + ou −, ou repris) : la reprise et le suivi le lisent comme un nombre vide. Une méthode touchée d'abord, déjà fautive en v1.7.8, est réglée de même. Un
+croquis qui ne compte rien pour la ligne laisse le 1. dossier.js, T8 : 10/15 sur fc3f280, 15/15 après ; les sept cas du relecteur rendent les nombres de la v1.7.8, ou le nombre
+du croquis après une méthode.
+
+### Carte « Fait » de m247
+- **m247 fiche Préco PDF : nom, adresses, téléphone et mail en entier ; un téléphone annoté ou étranger reste tel que saisi ; « Autre téléphone » s'imprime quand le premier est vide**. Fait : 23 déc.
+  - Fichiers : index.html (avant 3863, vingt-trois lignes changées en place ; après : telCle, telProprio, telConstat, telPlace, telChange, ficheRang, et la marque telTxt à « Valider ») ;
+    tests/navigateur/dossier.js, fiche-facade.js et son témoin (« ordinaires ») ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests, sur c1f3e96 puis après : fiche-facade.js 31/46 et 46/46 ; dossier.js, fonction telephones, 26/61 et 61/61, avec le complément de m249 (T8) 1241/1241 en entier ; trente-neuf altérations, toutes vues.
+    Verts aussi : sorties, facade, constat-deleste, constat-boite, arbitrer, reserves, bareme, sans-p, fumee ; tous les tests sans navigateur.
+  - Hors batterie, trois graines ou plus : 3 000 fiches aux textes longs, aucun défaut (v1.7.8 : 176 textes perdus et 78 recouvrements sur 200) ; 3 200 fiches ordinaires identiques ; 210 constats
+    signés par la v1.7.8, écran et PDF identiques.
+  - Limites : téléphone du constat PDF dans 136 pt, réduit puis coupé par « … » au-delà (m248) ; « 06,39,98,00,01 » et « Tél. 06… » tels que saisis, mis en forme avant ; Chromium seul.
+
+## m242 : photos en cours de traitement, chacune à l'anomalie (ou à la façade) pour laquelle on l'a prise (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Traiter une photo (compressImage) prend de 0,2 à 1 s sur un ordinateur, davantage sur une tablette ; dix photos de la galerie, plusieurs
+secondes. Pendant ce temps, le technicien continue. addPhotos gardait l'objet du départ et le réécrivait à la fin, quoi qu'il soit devenu.
+
+Étape 0 (c1f3e96, données fictives ; traitement tenu ouvert le temps d'un geste) :
+- A (majeur, perte de donnée). Photos choisies sur A1, A2 affichée à la fin : la grille d'A2 montre les photos d'A1 (« Photo 0 »), sa case « Pas de
+  photo pour cette anomalie » disparaît, et « Supprimer la photo » depuis A2 efface pour de bon la photo d'A1, qui en garde l'identifiant.
+- B (majeur). Anomalie neuve encore vide, photo, « Retour » avant la fin : le brouillon vide est effacé (cleanupDraft), puis réécrit en base avec sa
+  photo : « Photo ajoutée », l'anomalie n'est nulle part à l'écran ni dans les sorties, et reparaît à la réouverture de l'étude.
+- C (majeur). Anomalie supprimée à la main ou retirée par le croquis pendant le traitement : « Photo ajoutée », et elle revient en base avec sa photo.
+  De même avec son étude : une anomalie et une photo sans étude ; et l'étude elle-même revient, vide, quand la photo finit au moment où l'on
+  confirme sa suppression (touchEtude, écrit 0,3 s plus tard). Avec son dossier : rien ne revenait (VIS_SUPPR).
+- D (mineur). Une photo sur trois refusée par la base : « Photo non enregistrée » aussitôt recouvert par « 2 photos ajoutées ».
+- E (confirmé). Étude quittée puis rouverte (A, B, A) : la photo est en base, pas à l'écran ; la saisie faite entre-temps est effacée en base ; la
+  saisie suivante efface la liste des photos. Façade : de même (note du dossier écrite entre-temps effacée). Étude B affichée à la fin : c'est
+  elle qui est marquée modifiée, pas l'étude des photos.
+- F (relecteurs, antérieur ; majeur pour la saisie). Un affichage dépassé par le suivant posait quand même son étude en mémoire (loadEtude). Deux
+  touchers de suite sur l'étude, une photo finie entre les deux : elle manque à l'écran, et la saisie suivante l'efface de l'anomalie (vrai double
+  toucher, 400 dossiers, processeur ralenti quatre fois : 11 photos sur 12, quatre essais sur six). Deux études touchées de suite : l'écran montre la
+  seconde, la mémoire porte la première, et ce qu'on tape n'est pas enregistré.
+- G (relecteurs, antérieurs et mineurs). Deux façades choisies de suite : la dernière finie l'emportait, pas la dernière choisie. Base qui refuse toute
+  écriture : « Enregistrement : … » recouvrait le message des photos au bout de 0,3 s.
+- Page changée pendant que l'appareil photo s'ouvre : la photo prise pour A4 va à l'anomalie affichée au retour ; brouillon vide quitté à ce moment :
+  effacé, et la photo est perdue sans un mot (de même pour la façade d'un dossier supprimé).
+- Écran du dossier, après « Valider » puis la fin : la carte dit toujours « sans photo », « À compléter » dit « A1 : aucune photo. », large et
+  étroit ; la liste n'était refaite qu'en deux colonnes.
+
+Décisions :
+- D1. La cible est retenue au toucher : « photo-cam » et « photo-gal » posent PHOTO_CIBLE = {anom: …}, l'anomalie de la grille où se trouve le bouton
+  (data-aid) ; sans cible, l'anomalie affichée, comme avant.
+- D2. Avant chaque écriture (photo, puis enregistrement qui la porte), l'objet est repris par son identifiant (photoPorteur, photoPoser) : dans S si
+  l'étude affichée est la sienne, sinon en base, lu et écrit dans la même transaction (dbChanger). Il n'existe plus : rien n'est écrit, la photo
+  déjà écrite est retirée, aucun message. Revenu sous le même identifiant (« Annuler » du croquis) : il reçoit la photo. Une étude en cours de
+  lecture quand la base change ainsi est relue (PHOTO_N, loadEtude). L'étude marquée modifiée est celle des photos.
+- D3. Une photo en cours compte comme un contenu (PHOTOS_COURS, cleanupDraft). À la fin, aucune photo enregistrée et anomalie quittée : ménage habituel,
+  en base aussi quand une autre étude est affichée.
+- D4. La grille porte son identifiant et un numéro de passage : seul le dernier affichage demandé l'écrit, et jamais celui d'une autre anomalie ; la case
+  « Pas de photo » suit la même règle. viewPhoto agit sur l'anomalie du dossier qui porte la photo ; aucune : « Fermer » seul.
+- D5. Un seul message, à la fin (photosMessage) : « 3 photos ajoutées » ; « … à A1 » quand elle n'est plus affichée, et [p] « … à A1 du dossier 12 »,
+  puis « … de l'étude « … » », quand son dossier et son étude ne le sont pas non plus ; « 2 photos ajoutées, 1 non enregistrée : <raison> » et « 3 photos non enregistrées : <raison> », 4,5 s,
+  avec la raison du premier échec ; chaque échec à la console.
+- D6. Dossier affiché à la fin (photosDossier) : cartes, comptes EU et EP, « À compléter » et liste refaits, eux seuls ; le champ en cours de saisie
+  garde son curseur et sa place à l'écran (Safari n'ancre pas le défilement) ; sans champ en cours de saisie, c'est ce qui occupe le milieu de
+  l'écran qui ne bouge pas. Écran étroit : la liste aussi. Brouillon effacé : l'anomalie affichée qui le suivait prend son numéro (photosTitre).
+- D7. Rien d'autre ne change : compression, ordre et noms des photos, façade quand rien ne se croise.
+- D8 [p]. « Supprimer » retire l'anomalie de l'état avant la base (comme effacerDossier) et l'y remet si l'effacement échoue ; la suppression d'une étude
+  marque ses dossiers (VIS_SUPPR) et écrit d'abord ce qui attend ; marques retirées si elle échoue.
+- D9 [p]. Anomalie refusée par la base alors que sa photo y est écrite : la photo est retirée des deux et comptée « non enregistrée ».
+- D10 [p]. Cible déjà effacée quand l'image revient du sélecteur : « Photo non enregistrée : anomalie supprimée entre-temps » (façade : « dossier
+  supprimé entre-temps »), 4,5 s ; la photo n'a jamais été montrée, son absence se dit.
+- D11. Un affichage dépassé ne pose plus son étude en mémoire (loadEtude reçoit le rang de l'affichage).
+- D12. Façade : la dernière choisie reste, même si une plus ancienne finit après elle ; celle-ci est retirée de la base, sans message. La dernière
+  refusée par la base : la plus ancienne est posée.
+- D13. L'étude n'est marquée modifiée que si une photo y a été ajoutée ; le message des photos n'est donc plus recouvert.
+
+Scénarios (tests/navigateur/photos.js, suite neuve ; à la fin de chacun, mémoire et base comparées en entier) :
+- T1 (1 à 1h). A2 affichée à la fin, par « Retour », par « Valider » puis anomalie neuve, ou photos d'A1 lues en retard : sa grille reste vide ; dossier
+  affiché en deux colonnes pendant une saisie (avec et sans ancrage du défilement) et en écran étroit, puis liste ; photo agrandie depuis A2 ;
+  galerie ou appareil photo ouverts sur A4, une autre anomalie affichée avant le choix : la photo va à A4 ; dossier défilé, sans champ en cours de
+  saisie : le milieu de l'écran ne bouge pas.
+- T2 (2 à 2h). Brouillon vide quitté pendant sa photo : gardé avec elle, étude rouverte comprise ; photo refusée : effacé, à l'écran et en base, autre
+  étude affichée ou non, relue au même moment ou non ; affiché de nouveau : gardé jusqu'à ce qu'on le quitte ; quitté avant que l'image revienne :
+  la photo non enregistrée est dite ; effacé pendant que l'anomalie suivante est affichée : son numéro suit. Témoin : brouillon vide sans photo.
+- T3 (3a à 3k). Anomalie supprimée pendant le traitement, photo déjà écrite, suppression en cours d'écriture ; retirée par le croquis, puis revenue ;
+  dossier supprimé ; étude supprimée (photo finie pendant, juste avant la fin, après, au moment de la confirmation) : rien ne revient ni ne
+  s'écrit, aucun message d'ajout. Témoins : suppression refusée par la base, l'anomalie reste et reçoit la photo.
+- T4 (4 à 4f). Une photo sur trois refusée, les trois, une seule, l'anomalie refusée, échec partiel sur une anomalie quittée : messages de D5 ; base qui
+  refuse tout : le message reste.
+- T5 (5 à 5g). Étude rouverte pendant le traitement, anomalie et façade : photo sur l'objet affiché, saisies gardées ; autre étude affichée à la fin ;
+  étude relue juste avant ou juste après l'écriture ; deux affichages de la même étude, puis de deux études, qui se croisent.
+- T6 (6 à 6c). Deux ajouts croisés : toutes les photos, dans l'ordre d'enregistrement ; grille complète même quand le premier affichage finit en dernier ;
+  deux façades : la dernière choisie, sauf si la base la refuse.
+- T7 (7). Témoins : ajout simple et triple, « Pas de photo », suppression d'une photo, façade remplacée.
+- T8, hors batterie. Banc au hasard, 192 gestes par graine (photos, saisies, « Valider », retours, suppressions, retraits et retours par le croquis,
+  façade, autre dossier, autre étude, refus de la base) : douze graines après (2, 3, 6 à 9 avant la retouche de D10 ; 10 à 15 après),
+  aucun écart entre l'écran, la mémoire et la base ; sur c1f3e96, 11 écarts (graine 2) et 24 (graine 3).
+- T9, hors batterie (relecteur « exactitude », rien de tenu ; 400 dossiers, processeur ralenti quatre fois). Double toucher sur l'étude pendant l'ajout de
+  12 photos : v1.7.8, 4 essais sur 8 avec perte (19 photos) ; avant D11, 4 sur 8 (4 photos) ; après, aucune. Deux études touchées à 120 ms : « +
+  Dossier » créait le dossier dans l'autre étude, 3 fois sur 4 (v1.7.8) ; après, jamais. Tablette tournée 60 ms après le toucher : avant D11, 4 essais
+  sur 10 avec perte ; après, aucun sur 12.
+
+Limites :
+- Accueil affiché à la fin : « à compléter » n'est à jour qu'au prochain affichage (mesuré, comme avant) ; aperçu de la fiche : de même pour la
+  photo de la façade (lu dans le code).
+- Sauvegarde de la même étude restaurée pendant le traitement : photo finie pendant la restauration, comme avant (mesuré : photo sans anomalie, ou
+  anomalie d'avant réécrite) ; finie après, corrigé. Piste pour m245 : S.etude à null avant deleteEtudeData, dans restoreZip.
+- Anomalie que le croquis ne produit plus, pendant le traitement de sa première photo : retirée sans question, photo comprise (D2) ; une photo déjà
+  enregistrée la retient, comme avant.
+- Application fermée pendant le traitement : photos en cours perdues, comme avant (dit dans LISEZMOI.txt) ; le brouillon vide gardé pour elles reste
+  au dossier, en brouillon.
+- Anomalie qui garde l'identifiant d'une photo effacée par la v1.7.8 (défaut A) : grille vide, carte « 1 », rien ne dit qu'il manque une photo ; ni
+  réparée ni signalée ici (à revoir avec les photos introuvables de m245).
+- Antérieur, vu au passage : « Pas de photo » cochée, photo ajoutée puis supprimée : la case revient cochée à l'écran, mais n'est plus enregistrée.
+
+### Carte « Fait » de m242
+- **m242 photos en cours de traitement : toujours à l'anomalie (ou à la façade) pour laquelle on les a prises ; aucune anomalie effacée ni revenue ; photo
+  non enregistrée dite**. Fait : 23 déc., test qui reproduit, puis correction.
+  - Fichiers : index.html (avant 3863, en place : loadEtude, render, cleanupDraft, visitHtml, anomHtml, renderThumbs, addPhotos, viewPhoto ; après : etudeMenu, bloc
+    « Photos en cours d'enregistrement », photo-cam, photo-gal, del-anom) ; tests/navigateur/photos.js (neuf), tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
+  - Relecture : deux relecteurs, aucun majeur né du correctif ; leurs défauts mineurs et F, G corrigés (D11 à D13, numéro, défilement, étude nommée), sept scénarios
+    de plus (1h, 2h, 4f, 5f, 5g, 6c, 6d).
+  - Tests : photos.js 46/108 sur c1f3e96, 110/110 après ; 39 altérations, toutes vues ; banc au hasard, neuf graines, aucun écart ; facade 43/43, fiche-facade 26/26,
+    fumee 10/10, sorties 37/37, dossier 1038/1038 ; avant la dernière retouche (D10) : gestes 148/148, arbitrer 91/91, reprendre 67/67.
+  - Limites : accueil à jour au prochain affichage ; sauvegarde de la même étude restaurée pendant le traitement (m245) ; anomalie que le croquis ne produit
+    plus pendant sa première photo, retirée sans question ; application fermée, photos en cours perdues ; photo fantôme laissée par la v1.7.8 et case « Pas de photo » (antérieurs).
+
+## m238 : croquis, « Annuler » et « Rétablir » rendent ce qui est saisi dans Contrôles sur une anomalie retirée du dossier (point 32 ; limite de m227)
+
+Défauts :
+- A (point 32). « Regard EU : sans cunette » sorti du dossier par « Reprendre le barème des Réglages » (cunette à arbitrer), texte ou
+  préconisation saisis ensuite dans Contrôles. Après deux « Annuler » et deux « Rétablir », la carte montrait de nouveau le texte de la règle,
+  et « Retenue » le mettait au dossier : la saisie était perdue sans message.
+- B (limite de m227). Texte saisi hors du dossier sur une fosse peut-être traversée, qui y entre ensuite par le dessin : il restait après
+  « Annuler », dans Contrôles et au dossier.
+- C (trouvé au banc). Croquis supprimé puis refait, anomalie gardée au dossier sans lien, reprise par une règle (« Non-conformité » dans
+  Contrôles, regard ou tuyau voisin supprimé) : « Annuler » la sortait du dossier, ou ne rendait pas l'anomalie dont elle avait pris la place.
+
+Étape 0, mesurée sur c1f3e96 (v1.7.8), dans Chromium :
+- A. « Rétablir » refait la copie du retrait au rang n + 1 ; la saisie s'applique au rang n (surCopie), donc ne compte plus. Texte et
+  préconisation : perdus à chaque aller-retour. Nature (decNc) : déjà rendue par la copie que porte le pas (m227).
+- B. « Annuler » du dessin sort la fosse du dossier et en fait une copie, saisie comprise ; elle reste quand la saisie est défaite. De même
+  sans aucune saisie : une copie de trop, invisible.
+- C. « Annuler » rend les décisions d'avant, pas le lien : la règle, de nouveau « à arbitrer », sort l'anomalie gardée. L'anomalie intacte
+  qu'elle a remplacée est supprimée sans copie : rien à rendre.
+- Suppression d'une anomalie de la liste rapide (anomSuppr) : tout revient, sauf le rang de la copie. Retrait confirmé d'une anomalie
+  complétée, « Écartée » puis « Retenue » : déjà justes. Témoins de m227 : justes.
+
+Décisions appliquées (croquis/croquis.js) :
+- D1, D2 : voie (a), étendue à tous les pas. Quand un passage d'un état au suivant fait entrer une anomalie au dossier ou l'en sort,
+  synchroniser ajoute à l'état d'avant (noterCopies) la copie qu'il en avait : celle de l'enregistrement, sinon celle du retrait, sinon rien.
+  « Annuler » ou « Rétablir » remet ces copies, au même rang, avant de réconcilier. Un seul mécanisme pour le texte, la préconisation, la
+  nature, le statut, la suppression, « Reprendre » et le dessin ; avecCopie (m227), propre aux puces, disparaît.
+- C : une reprise note en plus l'anomalie gardée telle qu'elle était et celle qu'elle remplace. « Annuler » la délie de nouveau, rend l'autre,
+  puis réconcilie sans elle (une autre règle de même texte la prendrait).
+- Reprise pendant une action au dossier : rien n'est noté (barriere) ; elle compte comme une action sur l'anomalie reprise (S.dosDe). Sinon,
+  la copie d'une autre anomalie, que porte un état d'avant sous la même clé, effaçait sa saisie à « Annuler » : perte trouvée au banc,
+  possible sur c1f3e96 après une puce, que m238 aurait étendue à « Reprendre » et au dessin (f4).
+- Voies écartées. D4 seule (decTxt porte la copie, comme dec et decNc), mesurée au banc : ne corrige rien (mêmes écarts que c1f3e96 ; la copie
+  en cause est celle du pas d'à côté). (b) même rang repris par « Rétablir » : ne corrige pas B, où la copie est de trop. (c) saisie liée
+  autrement : ne corrige pas B non plus et change la forme du croquis enregistré (D5). Ni (b) ni (c) n'ont été essayées [p].
+- D3. Copie portée écartée si l'anomalie elle-même a été retouchée au dossier depuis (S.dosDe) ; une autre anomalie n'y change rien.
+- D4. decTxt n'a pas de code propre : le pas du texte ne fait ni entrer ni sortir l'anomalie ; ce sont les pas voisins qui portent la copie.
+- D5. Un état ne porte que les copies de son propre passage : 7 au plus et 3,4 Ko au banc, sans photo. Rien de plus dans le croquis
+  enregistré (la pile n'est jamais écrite) ; croquis de la v1.7.8 lu à l'identique.
+- D6. Sans « Annuler » ni « Rétablir » : trace identique à c1f3e96 (ci-dessous). Croquis désactivé ou absent, constat signé : synchroniser ne
+  fait rien ou n'est pas appelé, comme avant.
+- D7 (après relecture). Aperçu du plan ouvert : sa pile (S.pp.pileU, pileR) tient le même état que le haut de S.undo ou de S.redo, et ses gardes
+  les comparent ; noterCopies, qui complète cet état, le met aussi à jour sur la pile de l'aperçu, sans quoi « Annuler » y répondait « Rien à
+  annuler dans l'aperçu ».
+- D8 (après relecture, antérieur). Une anomalie gardée placée à la main sur un objet effacé ensuite n'est pas libre quand l'objet revient au
+  même passage : elle y retourne (integEdl). Avant, la règle d'un autre objet, au même texte, la prenait et perdait sa propre anomalie.
+- Zones réservées : reconcilier n'est pas touché (sauf D8, dans integEdl) (ni copieRetrait, hors son commentaire) ; ni les gardes du second toucher, ni legende.
+
+Scénarios (tests/navigateur/annuler.js, neuf ; à chaque pas, dessin, décisions, copies, textes montrés, textes qui entreraient au dossier et
+dossier comparés à ceux du premier passage) :
+- T1 : a1 (qui reproduit, texte), a2 (préconisation), trois allers-retours, puis « Retenue » ; a3 : deux sorties et une entrée du même pas,
+  texte, préconisation et « Réserve ».
+- T2 : b1, fosse, texte saisi, arrivée supprimée ; deux « Annuler » : texte d'origine, au dossier aussi ; deux « Rétablir » : la saisie.
+- T3 : c1, retrait confirmé d'une complétée, puis saisie ; c2, anomSuppr ; c3, « Écartée », texte, « Réserve », « Retenue ».
+- T4 : d1 (témoin), retouchée au dossier entre-temps, cette saisie l'emporte ; d2, une autre retouchée ; d3 (témoin), entrée par le dessin,
+  retouchée au dossier, puis « Annuler » ; d4 (témoin), retirée, retenue, placée à la main ailleurs, puis « Annuler ». Les cas de m227
+  (reprendre.js, 17 à 25) sont inchangés.
+- T5 : e1, croquis fermé et rouvert ; e2 (témoin), croquis de la v1.7.8, copies et rangs lus à l'identique.
+- C : f1, reprise par « Non-conformité » ; f2, f3, par un regard ou un tuyau voisin supprimé ; f4, pendant une saisie au dossier sur une
+  autre : aucune des deux saisies n'est perdue ; f5 (témoin), reprise, puis placée à la main ; f6, gardée « à arbitrer », rendue telle quelle ;
+  f7 (D8), placée sur un regard effacé ensuite, « Annuler » l'y remet ; f8 (D7), étiquette déplacée dans l'aperçu, puis « Annuler » de l'aperçu.
+- T6, hors dépôt (application entière dans Chromium). Dans Contrôles : statut, nature, texte, préconisation, liste rapide, suppression,
+  « Reprendre » ; dessin ; au dossier : texte, préconisation, nature, placement ; « Annuler » et « Rétablir » mêlés dans tous les ordres.
+  Écarts comptés par anomalie, celles retouchées au dossier depuis mises à part ; saisies du dossier suivies une à une.
+  - m238, 100 suites : 925 « Annuler » et 323 « Rétablir », aucun écart. 220 autres, avec des anomalies gardées sans lien : 3 420 et 1 142,
+    90 reprises, trois écarts d'affichage ou de nature (limites). Aucune saisie du dossier perdue.
+  - c1f3e96, mêmes 100 suites : 79 avec un écart, dont 26 où ce qui entrerait au dossier change ; D4 seule : 79 et 26. Avec des gardées :
+    93 sur 100.
+  - Sans aucun « Annuler », 200 suites, dont 100 avec des gardées : croquis (copies et rangs compris), liste, dossier et piles identiques à
+    c1f3e96 (D6).
+- Vingt-cinq altérations de la correction : vingt font échouer annuler.js, chacune sur les cas qui la visent. Restent cinq gardes : état noté
+  deux fois (aucun geste du banc ne le fait) ; copie actuelle retouchée quand rien n'est relié (jamais atteint) ; « à arbitrer » et type rendus
+  à une gardée (ne sert qu'avec m237 : f6 échoue alors sans elle) ; liste refaite quand rien d'autre n'entre ni ne sort (une fois en 120
+  suites, même affichage) ; haut de pile sans état (jamais atteint).
+
+Limites :
+- Photos d'une anomalie sortie du dossier : supprimées avec elle, « Annuler » ne les rend pas (antérieur, dit par la fenêtre).
+- Anomalie retouchée au dossier entre-temps : sa copie entière l'emporte (règle du rang, inchangée), même si le champ retouché n'est pas celui
+  qui a été saisi dans Contrôles.
+- Anomalie gardée reprise pendant une action au dossier : « Annuler » du pas d'avant la sort avec les autres ; sa saisie reste dans Contrôles
+  et « Retenue » la rend. Deux gardées de même texte, l'une retouchée ou placée au dossier entre-temps : la règle reprend l'autre au pas
+  suivant (m221). Rien n'est perdu.
+- Anomalie d'un type « à arbitrer » dont le texte est retouché au dossier (nature laissée à la règle) : sortie puis rendue, elle prend la nature
+  du barème du croquis (antérieur, copieRetrait).
+- Marques internes du lien (« garde », « auto », « texte ») et du type : elles peuvent différer après « Annuler », comme sur c1f3e96 ; rien
+  ne change à l'écran ni au constat.
+- Chromium seul.
+
+### Carte « Fait » de m238
+- Fichiers : croquis/croquis.js (synchroniser, noterCopies, rendrePas, barriere, instantane ; avecCopie supprimée), croquis/LISEZMOI.txt,
+  LISEZMOI.txt, tests/navigateur/annuler.js (neuf), tests/LISEZMOI.md, tests/tout.sh.
+- Limites : photos supprimées non rendues ; une saisie faite au dossier entre-temps l'emporte ; une anomalie gardée reprise pendant une
+  action au dossier en sort à « Annuler », sa saisie reste dans Contrôles ; Chromium seul.
+- Tests : annuler.js 25/25 (9/25 sur c1f3e96, dont a1 qui reproduit) ; douze suites du navigateur et treize sans navigateur, vertes ;
+  20 altérations vues sur 25 ; 320 suites au hasard, aucune saisie du dossier perdue ; réuni avec m239 et m249 : annuler et reprendre verts.
+
+## m237 : croquis supprimé puis refait, la nature choisie dans Contrôles est prise dès le premier toucher (point 31, Q42 a du 22 déc. 2026)
+
+Défaut : « Supprimer ce croquis » garde au dossier, sans lien (vcDelier), une anomalie dont la nature a été choisie. Croquis refait à
+l'identique, sa règle est « À arbitrer » : « Non-conformité » touchée dans Contrôles retenait bien l'anomalie (m227) et reprenait la gardée,
+mais celle-ci gardait sa nature d'avant (« Réserve »). La carte et la conclusion du constat disaient donc le contraire de la puce touchée ;
+il fallait toucher une seconde fois. La décision portait la nature choisie ; reconcilier ne la lisait pas à la reprise.
+
+Étape 0, mesurée sur c1f3e96 (v1.7.8), en vm et au doigt :
+- Descente vers « Mare » et boîte de branchement manquante, dans les deux sens : après un toucher, carte « Retenue » à l'ancienne nature,
+  dossier et conclusion du constat aussi ; juste au second toucher.
+- Gardée sans nature écrite, ou choisie avant m220 : la puce n'écrivait ni la nature ni la marque natFixe. Gardée « à arbitrer » au
+  dossier : elle le restait, conclusion vide.
+- « Retenue » seule : la gardée garde sa nature (voulu ; témoin).
+- D4 : texte et préconisation saisis dans Contrôles avant la retenue : perdus de même, remplacés par ceux de la gardée.
+- Lien : {codes, regle, texte} une fois déliée, {codes, texte, cle, objId} une fois reprise, sans auto ; ordre des clés du dossier inchangé.
+- D3 : « Rétablir » rend l'anomalie, même identifiant ; « Annuler » : voir D3 plus bas.
+
+Décisions appliquées (croquis.js : reconcilier, bloc de la reprise, et placerRec ; index.html : lienValide ; integEdl ne change pas) :
+- D1. À la reprise (lienCle(r) !== a.cle), une décision à nature choisie (natFixe, nc booléen) écrit nc, natChoix et natFixe dans la même
+  mise à jour (ops.maj) ; vcAppliquer ôte alors « arbitrer » et natType, comme pour toute nature choisie. Décision sans nature choisie, ou
+  notée sans la marque (avant m220) : la gardée garde la sienne.
+- D2. À la reprise seulement ; ensuite le dossier fait foi. Garde [p] : une anomalie qui tenait déjà à cette règle avant d'être placée à la
+  main sur un autre objet (cleAvant) n'est pas concernée. Sans elle, la décision, qui avait déjà servi, défaisait une nature changée ensuite
+  au dossier : objet d'accueil effacé, règle revenue (mesuré par les vrais gestes). Anomalie figée (gardeP, m221) : inchangée.
+  Reprise après relecture : la clé d'avant se perdait à un second placement à la main (placerRec) et à la restauration d'une sauvegarde avec
+  son plan (lienValide) ; la vieille décision l'emportait de nouveau. placerRec la garde maintenant tant qu'une décision du croquis la porte ;
+  celle d'un croquis supprimé est ôtée [p] (sinon « Retirer du plan » relie l'anomalie à une règle absente, et le premier toucher en crée
+  une seconde : mesuré). lienValide la lit (même ligne, 6 645 lignes inchangées).
+- D3. « Annuler » après la reprise : corrigé avec m238, sur lequel m237 est posé : la gardée revient au dossier telle qu'elle était, sans
+  lien, avec ou sans photo. m237 ne part donc pas sans m238 : seul, il laissait la nature et le texte du toucher à une gardée avec photo.
+  Trouvé à la réunion des deux : une nature venue d'une anomalie type revenait sans sa marque (natType), donc ne suivait plus le réseau ;
+  vcAppliquer (index.html) garde la marque quand la mise à jour la rend.
+- D4. Traité de la même manière : le texte ou la préconisation de la décision prime, sauf vide, fait d'espaces ou égal à celui de la règle (ce
+  n'est pas une saisie) ; le texte de la règle reste noté au lien, donc une nouvelle suppression la délie comme avant.
+- D5. Constat signé avec « Réserve », croquis supprimé, refait, « Non-conformité » : le constat signé ne change pas, en mémoire et en base
+  (mesuré). Croquis désactivé ou absent : reconcilier n'est pas appelé, rien.
+
+Scénarios (tests/vm/sans-p.js, s5 ; tests/navigateur/reprendre.js, page G, au doigt) :
+- T1 (s5 a, qui reproduit) : « Mare » et boîte manquante, gardée « Réserve » puis puce « Non-conformité », et l'inverse : nature, marques,
+  identifiant, une seule anomalie, rien à la réconciliation suivante. s5 b : gardée sans nature, choisie avant m220, « à arbitrer ».
+- T2 (27, qui reproduit) : « Réserve », « Supprimer ce croquis », refait à l'identique, un seul toucher sur « Non-conformité » : puce
+  allumée, dossier, conclusion proposée « Non conformes », croquis rouvert ; « Annuler » et « Rétablir », deux fois. 28 : l'inverse, boîte
+  manquante, texte et préconisation saisis avant (D4 ; s5 c, avec ses témoins).
+- T3 (29 ; s5 e) : seconde suppression, troisième croquis, « Retenue » seule : la nature choisie reste ; « Reprendre » n'y change rien.
+- T4 (s5 f) : deux gardées de même règle, textes distincts : la bonne seule change ; au même texte : ni l'une ni l'autre (Limites).
+- D2 (s5 d ; 30, au doigt) : nature et texte changés au dossier après la reprise, puis dessin changé ; anomalie placée à la main sur un, puis
+  deux appareils effacés ensuite, ou restaurée avec son plan, puis reprise par sa règle : ceux du dossier restent. Le vrai placerRec est lu
+  dans croquis.js. Témoins : « Retenue » seule, figée, clé d'un croquis supprimé, jamais gardée (créée avec la nature et le texte de Contrôles).
+- Hors dépôt, suites au hasard (application en vm, comparée pas à pas à c1f3e96) : 450 suites, 13 950 étapes : nature choisie ignorée à une
+  reprise 89 fois avant, 0 après ; texte saisi : 6 et 0 ; les écarts ne commencent que par une reprise. 6 000 suites dirigées vers les
+  placements et les sauvegardes, avec les vrais placerRec, recDeplacer et lienValide : nature ignorée 6 009 fois avant, 0 après ; vieille
+  décision défaisant un choix plus récent : 187 fois sur la première version, 35 après la reprise (Limites).
+- Annuler et rétablir (tests/navigateur/annuler.js, g1 à g3, au vrai croquis) : gardée sans photo, avec une photo, avec une photo et une nature
+  venue d'une anomalie type ; deux allers-retours : 9/28 sur c1f3e96, 28/28 après (avec m238).
+- Seize altérations du changement : quinze vues par sans-p.js ; la dernière (« cle0 || » de placerRec) n'a pas d'effet visible.
+
+Limites (les trois premières et la dernière sont antérieures) :
+- Deux gardées au même texte pour la même règle (vcAmbigus) : aucune n'est reprise, une troisième est créée avec la nature choisie.
+- Une anomalie reprise à l'ancienne nature par la v1.7.8 ou avant garde celle du dossier (D2).
+- La gardée reprise garde la ligne du constat choisie sous le croquis supprimé : rangé dans m252 (défaut E).
+- Contrepartie de la garde : gardée reprise d'office par une règle, placée une fois à la main sur un objet effacé depuis, règle revenue
+  « à arbitrer » : le premier toucher y reste sans effet, comme avant (mesuré).
+- Une seule clé d'avant est notée, et « Retirer du plan » l'ôte si une autre anomalie de même texte tient déjà la règle : si celle-ci quitte la
+  règle à son tour, la vieille décision peut encore s'écrire (34 des 35 suites ; la dernière : une seconde règle de même texte).
+- Texte changé sur la carte de la gardée après une saisie dans Contrôles : retenue ensuite, la saisie de Contrôles l'emporte (D4 ; rare).
+- Croquis de m220 à m226, nature choisie sans statut : prise quand on la retient, ou quand « Reprendre » la retient, pas à l'ouverture.
+
+### Carte « Fait » de m237
+- **m237 croquis supprimé puis refait, la nature choisie dans Contrôles est prise dès le premier toucher (point 31, Q42 a)**. Fait : 23 déc., tests qui reproduisent, puis correction ; une reprise après relecture (clé d'avant perdue).
+  - Étape 0 (c1f3e96) : la gardée reprise gardait sa nature, et le texte et la préconisation saisis dans Contrôles étaient perdus (D4, traité de même) ; juste au second toucher.
+  - Fichiers : croquis/croquis.js (reconcilier, bloc de la reprise ; placerRec : cleAvant) ; index.html (lienValide et vcAppliquer, deux lignes changées) ; tests/vm/sans-p.js (s5) ; tests/navigateur/reprendre.js (page G, cas 27 à 30) et annuler.js (g1 à g3) ;
+    croquis/LISEZMOI.txt (l. 57) ; LISEZMOI.txt (l. 468 à 470) ; tests/LISEZMOI.md.
+  - Tests : sans-p.js (vm) 63/77 sur c1f3e96, 75/77 sur la première version, 77/77 après ; reprendre.js, page G seule : 1/7, 6/7, 7/7 (74/74 pour le fichier). Verts aussi, navigateur : arbitrer, bareme, boite, constat-boite, dossier, fumee, rejets, reserves, sans-p ;
+    vm : aleatoire, analyse, avant-projet, bareme, boite, compat, constat, copie, regles, rejets. Réuni avec m238 : annuler.js 28/28 (g1 à g3 neufs). Batterie complète verte.
+  - Limites : « Annuler » après la reprise : corrigé avec m238, à poser avant. Deux gardées au même texte : une troisième est créée. Ligne du constat de la gardée : m252. Deux anomalies de même texte échangées à la main : la vieille décision peut encore s'écrire.
+
+## m235 : constat, « Évier et salle de bain » compte sur les deux lignes (réponse Q51 b du 23 déc. 2026)
+
+Demande (Q51 b, mot pour mot) : « Oui : les deux lignes, comme pour « WC et salle de bain » » ; note de l'option : « « Évier de la salle de bain »
+resterait sur la seule ligne « Évier ». » Avant : l'évier ou le lavabo nommé où que ce soit dans l'observation, ligne « Évier » comptée, retirait sa
+ligne à toute pièce (m115, m148) ; « Évier et salle de bain : évacuation commune percée » laissait la salle de bain déclarée conforme.
+
+Étape 0 (c1f3e96, application en mémoire, textes fictifs à réponse écrite d'avance) :
+- Liste de la spécification : 20 textes justes sur 45, tous ceux qui attendent « Évier » seule, aucun des énumérés.
+- La règle est lue à quatre endroits : constatEval, anomRow (option « Automatique »), l'éditeur d'anomalie, anomAjoutees (et ses reliquats).
+- « Lave-mains », « vasque » et « bac » ne sont pas lus comme un lavabo : inchangé.
+
+Reprise du 24 déc. : la première version comptait tout ce qu'elle ne savait pas écarter. « Cuisine et purge (chaudière) sur EP » y levait une exception
+(ni constat, ni éditeur, ni PDF) ; « salle de bain testée, RAS » y devenait non conforme. La règle est renversée : elle ne compte que deux formes.
+
+Décisions ([p] : choix fait seul) :
+- D1. « Évier » comptée, évier ou lavabo nommé dans l'observation : la pièce garde aussi sa ligne dans les formes A et B seulement (pieceEnumeree). Tout
+  le reste, et le doute : « Évier » seule, comme en v1.7.8.
+- D2. Forme A, énumérée avec lui, au même sort : reliée par « et », « ou », « puis », « plus », « comme », « ainsi que », « & », « + », « / », ou prise
+  dans une liste de trois installations au moins (« Évier et salle de bain sur EP », « Évier, cuisine et WC sur EP », « Rejet EP : évier, SDB »). Une
+  installation inconnue finit la liste sans rien changer (« Évier, salle de bain et siphon de sol sur EP »). « Avec » un WC, un lave-linge ou un local de
+  plus, de même (« Évier et salle de bain avec WC sur EP » : les trois lignes).
+- D2, forme A, ce qui est dit des deux (refait le 24 déc., suites) : le texte de l'énumération, sans les bouts de phrase (après une virgule, un tiret,
+  « mais », « alors que », « sauf », entre parenthèses, ou une autre phrase) dits d'un autre. Un bout est dit d'un autre quand il a son propre sujet
+  (« garage sur EP », « boîte de branchement cassée », « le reste est sur EP »), ou dit le défaut puis à qui il est (« fuite au garage ») : tout nom que
+  la règle ne connaît pas est un sujet, sans liste de locaux. Alors :
+  a. un défaut connu, ni nié ni réparé, dit des deux ou de la pièce redite (« … testés : salle de bain sur EP ») : les deux lignes ;
+  b. en ordre (« conformes », « sur EU », « à l'égout »), défaut nié (« pas de fuite », « non concernés ») ou réparé, dans la phrase ou dans une phrase
+     d'après, la pièce redite en règle (« Salle de bain raccordée depuis aux EU. »), l'évier dit seul en reste : « Évier » seule. Pas « à raccorder »,
+     « non réparés », ni la pièce redite « raccordée aux EU » quand le défaut énuméré n'est pas un exutoire (« bouchés »), ni les EU nommées sans qu'ils y
+     soient (« sur EP au lieu du réseau EU », « malgré un réseau EU », « raccordables aux EU ») ;
+  c. rien de connu (« testés », « non visités », « à contrôler ») : les deux lignes, sauf si un défaut connu est dit d'un autre, ou de l'évier seul juste avant
+     (« Évier bouché. Évier et salle de bain testés. ») : « Évier » seule, le doute. Les mots des anomalies types en sont (« Absence de regard », « Regard à
+     curer », « Pompe hors service »), comme un lieu puis son défaut (« garage (sur EP) », « Buanderie, siphon cassé. »). Une gouttière, une descente, un
+     siphon de sol sur les EP ne sont pas un défaut ; sur les EU, si, où que l'ouvrage soit nommé (« Raccordement de la gouttière aux EU »).
+  « Tout sauf » eux (« Tout est sur EP sauf l'évier et la salle de bain », « Mis à part…, tout est sur EP », « Rien n'est sur EU sauf… ») : le contraire de
+  ce qui est dit du reste. Un ouvrage qui les reçoit garde son défaut (« Regard de l'évier et de la salle de bain cassé »), sauf si leurs eaux y vont aux
+  eaux pluviales.
+- D2, forme B [p], dite à part : un défaut connu (PIECE_TORT) est dit d'elle, et tout ce qui est dit d'elle, phrases d'après comprises jusqu'à l'installation
+  suivante, est reconnu (complément du 24 déc. : c'est ce qui fait compter la pièce qui est une liste fermée) : un lieu (« côté descente EP »), ce qui l'a
+  montré (« vu au colorant », « photo 3 »), ce qui reste à faire (« à prévoir », « doit être reprise », « non réparée », « devis demandé » : une marque
+  franche, pas « en urgence », « après travaux », « voir », « caméra »), un autre ouvrage ou un autre local, dans un état connu (« Compteur changé. »,
+  « Garage sur EU. », « Le reste est conforme. »). Mot inconnu, « ? », année sans mot connu, réparation (« Débouchée ce jour. », « Raccordée depuis
+  aux EU. »), défaut passé (« ancien rejet EP », « refoulait »), essai qui n'établit rien (« test à refaire »), mauvais exutoire nié (« non raccordée à la
+  gouttière » ; « non raccordée aux EU, rejet EP » compte) : « Évier » seule. « Aussi », « idem » : le défaut dit juste avant, d'une installation ou d'un
+  local (« Buanderie sur EP, salle de bain aussi »). « Testée », « reliée à la chute », « inondée », « évacuation au sol » ne disent pas un défaut.
+- D3. Endroits de l'évier, « Évier » seule : « Évier de la cuisine et de la salle de bain », « Éviers buanderie et cuisine bouchés », « RDC / cuisine / évier »,
+  « Cuisine, évier bouché », « Évier bouché, cuisine » ; un tiret entre deux lieux vaut une virgule (« Éviers garage - cuisine sur EP ») ; l'évier et
+  sa cuisine, le lavabo et sa salle de bain, côte à côte sans « et » (« Lavabo - SDB : siphon cassé », « Évier/cuisine bouché ») ; pièce nommée dans la
+  seule localisation.
+- D4. Même fonction pour une pièce ajoutée à la main et les reliquats d'anomAjoutees. Sans évier ni lavabo dans l'observation, aucun texte ne change.
+- D5. Marque 4 à la signature (c.fige.mots) ; signé avec la marque 3 ou moins, la règle d'alors partout (av235) : rien ne paraît changé. Un correctif de la
+  même règle mis en ligne en même temps n'en demande pas d'autre ; mis en ligne après (m240, m241), il lui faut la sienne.
+- D6. Croquis activé, désactivé ou absent : même règle. Réseau EP, « Installation concernée » choisie, évier non compté, anomalies du croquis : inchangés.
+- D7 [p]. Filet, en plus de la correction : une erreur de la règle est dite à la console et laisse « Évier » seule ; elle n'empêche ni d'ouvrir ni d'imprimer.
+
+Scénarios (tests/navigateur/dossier.js ; ligneAjoutee, evierEtPiece, evierEtPieceErreur) :
+- T1 (216) : deux ou trois lignes. T2 (217) : « Évier » seule, les textes « S » de la spécification, évier non compté, installation choisie, EP.
+- T3 (218) : localisation. T4 (219) : « Salle de bain à l'étage » ajoutée à la main.
+- 223 : formes A et B, les mots des listes et les gardes ; les défauts 1 à 8 de la relecture, un groupe par défaut ; limites ;
+  complément du 24 déc., quinze groupes : « aussi », mauvais exutoire nié, défaut passé ou réparé (phrase d'après comprise), ce qui n'est pas une réparation,
+  endroit, essai sans résultat, l'installation puis sa pièce, défauts courants, limites, les mots des listes, la pièce redite, la phrase d'un autre ouvrage ;
+  suites du 24 déc., vingt-cinq groupes « 223 (suites, … » : égout et assainissement ; « testés » et le défaut d'un autre ; en ordre et le défaut d'un autre ; « sur
+  EU » puis le défaut du reste ; réparés dans leur phrase ; défaut nié ; « tout sauf » ; pièce redite, évier seul en reste ; lieu entre deux virgules, puis un
+  détail ; « chaudière » n'est pas un verbe ; ouvrage qui les reçoit ; le doute ; les mots des listes ; puis, de la vérification : ouvrage d'eaux pluviales
+  sur les EU, nommé n'importe où ; défaut de l'évier seul, puis les deux ; défaut d'un autre dans les mots des anomalies types ; EU nommées sans qu'ils y
+  soient ; pièce redite après « : » ou « seule » ; « avec » ; « tout sauf », « rien sauf » en tête ou après un point ; travaux et contre-visite ; un lieu ou un
+  ouvrage, puis son défaut entre parenthèses ou après une ponctuation ; de la seconde vérification : l'essai au colorant lu à l'envers, « hormis » après un titre,
+  ouvrage absent ou à créer, mots de temps, pièce redite en règle, « avec buanderie », apostrophe de l'iPad (23) ; l'ouvrage qui reçoit les deux (24) ; dit bon ou
+  mauvais entre deux virgules, « rien n'est », « écoulement lent » (25). Chaque groupe a ses témoins, la même tournure dite des deux.
+- 224 : les quatre textes de l'exception et un cinquième, au constat (écran, PDF), dans l'éditeur, la liste, les rappels, la fiche, le CSV, l'Excel et
+  l'étude exportée. 225 : le filet, règle qui échoue exprès.
+- T5 (220, 222) : non signé et marque 4, m235 ; marques 3, 2, 1, sans marque et v1.7.1, les lignes d'avant ; « Automatique » ; signature ; « Modifier ».
+- T6 (221) : écran et PDF, croquis activé, désactivé, absent ; « à arbitrer » : les deux lignes vides.
+- Attentes d'avant changées : marque 3 devenue 4 à la signature (178, 186, 197, 201), cas « signé avec la marque 3 (m223 à v1.7.8) » en plus (184, 195,
+  201), « Évier et salle de bain » sur les deux lignes (200).
+
+Limites, « Évier » seule comme en v1.7.8 alors que les deux seraient justes (pour les deux lignes, écrire « Évier et salle de bain : », puis le défaut) :
+- Défaut dit avant la pièce, sans deux-points : « Évier bouché. Fuite salle de bain. », « Rejet EP de la salle de bain », « Dans la salle de bain, siphon cassé ».
+- Mot hors des listes, dans la phrase de la pièce ou après : « hors service », « rejet dans le fossé », « Cuisine et purge (chaudière) sur EP », « Occupant
+  changé. » ; année (« bouchée en 2020 ») ; « conforme mais fuite au siphon » ; « Siphon changé mais toujours sur EP ».
+- Autre ouvrage dans un état hors des listes : « Descente cassée en pied. », « Fosse vidée. », « Puits fermé. », « Le reste est refait. » ; liste numérotée
+  de trois points ou plus ; défaut nié (« aucun siphon cassé », « plus raccordée sur les EP ») : là, « Évier » seule est la bonne réponse.
+- Travaux dont on ne sait s'ils sont faits ou à faire : « Salle de bain sur EP. Remise en conformité. », « … par le propriétaire », « Boîte de branchement
+  refaite. », « Regard refait. », « Siphon supprimé. ».
+- « Non raccordée (gouttière) », « aucune évacuation dans la cour » : manque-t-il le raccordement, ou celui-là ? « Non raccordée (rejet gouttière) » compte.
+- Deux noms sans « et » : « Évier, SDB : non conformes », « Évier-SDB sur EP », « Évier (RDC), SDB (étage) : rejet EP », « Évier garage - cuisine sur EP »,
+  « Évier - salle de bain - WC sur EP » (« Évier » et « WC »). « Cuisine, évier et salle de bain sur EP » compte « Évier » et « Salle de bain », pas « Cuisine ».
+- « Ni l'évier ni la salle de bain ne sont raccordés », « la salle de bain non plus », « Salle de bain et cuisine (évier) sur EP », « Évier bouché et salle de
+  bain à l'étage », « Évier et salle de bain plus raccordés », « Évier et SDB jamais raccordés EU ».
+- Énumérés, une autre installation et un local ajoutés après une virgule, le défaut à la fin (suites ; le doute) : « Évier et salle de bain, WC et garage sur
+  EP », « Évier, SDB, WC, garage sur EP » ; « Évier, salle de bain, WC et garage sur EP » compte sur les lignes de tous.
+- Énumérés, un nom que la règle prend pour un autre sujet (suites) : « Évier et salle de bain, comme le garage, sont sur EP », « Aucun siphon : évier, salle de
+  bain et garage », « … sur EP. EU conformes par ailleurs. », « … testés, WC sur EU, siphons cassés », « … testés. Rejet par le mur en EP. », « Colonne évier
+  et salle de bain bouchée », « Évier et bonde salle de bain bouchés », « WC : raccordé aux EU, odeurs sur l'évier et la salle de bain », « Regard de l'évier
+  et de la salle de bain cassé, rejet EP ». « … bouchés. Salle de bain raccordée depuis aux EU. » : « depuis » est lu comme une réparation.
+  Après une virgule : « vidage bouché », « trop-plein bouché », « réseau bouché », « flexible percé », « jonction cassée », « regard non accessible » ;
+  « …, face à la cuisine, sur EP », « … raccordés avec le garage sur EP », « … avec sauna sur EP » ;
+  « … testés. Les deux, sur EP. » (« Les deux sur EP. » compte) ; « … testés, pas de regard, sur EP », « … testés : fuite sous la dalle », « … testés, passent sous
+  la dalle et rejoignent les EP », « … testés, peu fonctionnels, sur EU », « … plus fonctionnels », « Le regard EU ne reçoit ni l'évier ni la salle de bain »,
+  « Le regard EU reçoit l'évier et la salle de bain. Siphons absents. » (après une virgule, compte).
+- Énumérés, un mot lu comme une remise en ordre (suites) : « … bouchés, raccordés aux EU » (« … bouchés, sur EU » compte), « … sur EP, curage fait », « … sur EP
+  (travaux faits dans le garage) », « … sur EP. Travaux faits en 2020. », « … sur EP. Boîte EU accessible et conforme. », « … sur EP. Garage, conforme. »,
+  « … sur EP bien que le réseau EU soit dans la rue », « …, rejet EP : possibilité de raccordement aux EU ».
+- Énumérés, puis chacun redit (suites) : « … : évier sur EU, salle de bain sur EP », « … conformes sauf la salle de bain sur EP », « … testés. Évier sur EP, salle
+  de bain sur EP. » ; justes dans c7dab85 : « … testés au colorant : salle de bain sur EP, évier sur EU. », « … testés : la salle de bain est sur EP, l'évier est
+  conforme. ».
+Limites, deux lignes au lieu d'une : « Évier et salle de bain à contrôler », « Colorant versé dans l'évier et la salle de bain » (dit des deux, D2) ;
+« Rejet évier-lavabo cuisine et salle de bain sur EP » ; « Salle de bain a refoulé », « a débordé » : un défaut constaté ; énumérées ensemble, puis réparées en
+d'autres mots que ceux de la règle (« Évier et salle de bain bouchés. Plombier passé. », « … Fait. », « … M. Fictif a réparé. » : le point coupe la phrase) :
+les deux restent au même sort ; ordre donné pour un autre sans dire son défaut (« … testés. Supprimer la fosse. ») ; « Avant travaux : évier et salle de bain
+sur EP. Après travaux : sur EU. », « … sur EP. Basculés sur EU. », « … Contre-visite du 12/12 : salle de bain reprise. », « … Attestation du plombier
+fournie. », « … Il y a eu mise en conformité. » ; à côté de « testés », le défaut d'un autre en mots que la règle ne connaît pas (« Prévoir de séparer les réseaux »,
+ « Réseau unitaire », « Descentes EP à séparer », « Inversion EP/EU sur la gouttière », « Pente insuffisante du collecteur »,
+« Garage non visitable », « Siphon de cour non accessible »), pris pour le leur (« Canalisation fissurée », « … testés, garage, sur EP ») ou coupé de son
+ouvrage (« … testés, gouttière, sur EU ») ; « … sur EU, pas de clapet » ; « Hormis l'évier et la salle de bain, rien n'est aux normes. » ; « Tous les siphons sont absents sauf évier et salle de bain » ;
+« Évier et baignoire salle de bain sur EP » ; « Évier et salle de bain avec siphons, garage sans » ; « … séparés », « … traités » seuls ; « Tout le reste est
+conforme et la salle de bain aussi. » après son défaut ; une ligne ajoutée « SDB 2 » et le texte « SDB 1 sur EU, SDB 2 sur EP » : la ligne « Salle de bain »
+compte en plus (comme le WC de m234).
+Antérieurs, non traités : « Évier » est comptée « Non » dès qu'une anomalie le nomme, même en règle (« Évier et salle de bain conformes, garage sur
+EP » : la pièce est juste, « Évier » reste « Non », comme en v1.7.8) ; « EV » n'est pas lu comme l'évier ;
+une ligne ajoutée que l'ancienne règle reconnaît seule (libellé sans « l' » ni chiffre seul, « Salle de bain étage ») prend l'anomalie à
+elle seule, sans « Évier » (autresMatch ; de même pour le WC : un correctif à part, pour les deux ; LISEZMOI le dit) ; sans évier ni lavabo, « WC sur EP. Salle de
+bain sur EU. » compte sur les deux lignes.
+
+### Carte « Fait » de m235
+- **m235 : constat, l'évier et une pièce dans une même anomalie comptent sur les deux lignes quand le texte les énumère, ou dit de la pièce, à part, un défaut connu (Q51 b)**. Fait : 23 et 24 déc., tests d'abord ; reprise : règle réécrite sur deux formes.
+  - Fichiers : index.html (avant 3863, en place : anomHtml « Automatique », anomRows, anomRow, constatEval ; après : pieceEnumeree et son filet, pieceLue, listes PIECE_*, anomAjoutees, marque 4 à la signature) ; tests/navigateur/dossier.js (216 à 225) ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : dossier.js, les trois fonctions, 2626/3911 sur c1f3e96, 931/959 puis arrêt sur l'exception avec la première version, 3911/3911 après ; entier 4645/4645 ; treize voisines du navigateur et les vingt-trois suites hors navigateur vertes.
+  - Relecture : défauts 1 à 8 corrigés, un groupe de textes chacun (223), l'exception aussi à l'écran, au PDF et aux exports (224), filet (225) ; 9 : phrase de LISEZMOI précisée, limite.
+  - Complément (24 déc., après f6a56a8, jamais mis en ligne sans lui) : deux relectures ont montré la pièce comptée non conforme à tort (réparée dans la phrase
+    d'après, « égout pluvial », mauvais exutoire nié, « Lavabo - SDB ») : les listes de gardes étaient ouvertes. La forme B est refaite : fermée du côté qui
+    compte (D2). 2 005 textes dans les groupes « complément » du 223, dont 1 116 faux dans f6a56a8 ; deux autres relecteurs, vingt-trois défauts, tous corrigés sauf un, en limite (« SDB 2 »).
+  - Règle : 34 606 octets contre 15 607 ; 2 307 altérations d'un mot, d'une garde ou d'une branche : 1 542 vues par ces textes, une centaine de plus par 10 499 autres ; 671 sans effet (mot qu'une autre liste connaît, ou que le doute couvre déjà).
+  - Hors batterie : 8 017 textes à réponse écrite d'avance, 7 533 justes (f6a56a8 : 7 466 ; v1.7.8 : 4 323) ; 3 955 textes des quatre relecteurs, 3 839 justes (f6a56a8 : 3 073 ; v1.7.8 : 2 487) ; 10 081 et 10 957 textes au hasard : aucune exception, aucune ligne perdue, « Évier » jamais perdu ; 1 628 cas de m234, 3 écarts voulus ; 56 anomalies types, aucun.
+  - Limites, « Évier » seule comme en v1.7.8 : défaut dit avant la pièce (« Fuite salle de bain »), mot hors des listes (« hors service »), année, deux noms sans « et » (« Évier, SDB : non conformes »), « Ni l'évier ni la salle de bain ne sont raccordés ».
+  - Limites, une ligne en plus : « Évier et salle de bain à contrôler » (dit des deux). Antérieur : une ligne ajoutée reconnue seule (« Salle de bain étage ») prend l'anomalie sans « Évier », comme pour le WC ; correctif à part.
+  - Au passage, antérieur : après une saisie, la liste des dossiers se redessine 400 ms plus tard ; si l'étude venait d'être quittée (sauvegarde restaurée), une exception partait dans la console, sans effet
+    à l'écran. refreshListPane s'arrête quand aucune étude n'est ouverte. arbitrer.js, A 8, provoque la course à coup sûr : 90/91 sans la garde, 91/91 avec.
+  - **Suites (24 déc., relecture d'ensemble avant la première mise en ligne)** : énumérée avec l'évier, la pièce n'est plus comptée non conforme quand le défaut
+    est dit d'un autre local, est nié ou est réparé (« Évier et salle de bain testés. Garage sur EP. », « … sur EU, le reste sur EP », « … : pas de fuite »,
+    « Tout est sur EP sauf l'évier et la salle de bain ») ; onze points, un groupe de textes chacun. Cause : des listes fermées de locaux et de mots. Forme A
+    refaite par élimination (D2). Forme B : le lieu entre deux virgules, « chaudière » et « à l'égout » seulement. Marque 4 inchangée. Deux relectures, puis une
+    vérification : sept défauts de plus (« suites, 14 » à « 20 »), et ceux trouvés en les corrigeant (« 21 », « 22 »), tous corrigés. Seconde vérification :
+    douze points, dont six majeurs, tous corrigés (« 23 », « 24 »). Le premier : la résurgence du colorant (« traceur vu dans le regard EP ») était prise pour un
+    défaut d'un autre. Puis « 25 » : « rien à redire », « nickel » entre deux virgules, perdus depuis la v1.7.8 : un mot seul n'y est un avis que
+    dans une liste fermée, un lieu inconnu (« loggia ») restant un doute (« Évier » seule) ; « rien n'est raccordé » se lit « n'est pas raccordé », sauf si le texte met
+    quelque chose à part.
+    - Fichiers : index.html (listes PIECE_*, pieceLue ; rien ne bouge avant 3863) ; dossier.js (223, vingt-cinq groupes) ; LISEZMOI.txt, tests/LISEZMOI.md.
+    - Tests : dossier.js entier 5550/6202 sur c7dab85, 6202/6202 après ; 1 557 textes neufs, dont 651 faux dans c7dab85 ; les 3 799 attentes d'avant
+      tenues sans en changer une ; constat-boite, constat-deleste, sorties et, hors navigateur, constat, bareme, rejets : verts.
+    - Hors batterie, réponse écrite d'avance : 1 308 phrases neuves, 1 291 justes (c7dab85 : 886 ; v1.7.8 : 636) ; 959 du relecteur, 951 (680 ; 894) ; 9 512 des
+      relectures d'avant, 9 199 (9 196 ; 7 636) ; 15 000 phrases composées, 14 735 (11 618 ; 8 531), 15 lignes de trop (2 407) ; le défaut d'un
+      autre à côté des deux « testés », non vus ou en ordre, 51 484 tournures, 47 774 (21 356). 45 962 lectures de constats signés ou en marque 4 : aucune différence. 332 765 textes au hasard : ni
+      exception, ni ligne perdue. Seconde vérification : 32 596 textes de l'essai au colorant, 32 292 justes sur 32 493 rejoués, aucune ligne de trop (avant elle
+      21 025 ; c7dab85 : 32 469) ; treize bancs, 82 918 textes, et les 10 466 des relecteurs : rien de perdu avec « 24 » et « 25 ».
+    - Règle : 62 808 octets contre 34 606 ; temps, 2 à 3 fois celui de c7dab85 sur des textes naturels (300 signes : 0,7 à 0,8 ms contre 0,3 à 0,4 ; 5 000 signes : 5 à
+      15 ms, 30 au pire, contre 12), 57 ms au pire pour un seul mot répété sur 5 000 signes : rien de visible. Altérations, au second tour : 799 des lignes changées, 571 vues par ces textes, 24
+      par d'autres, 204 sans effet (mot qu'une autre liste connaît, garde de prudence, ou doute qui donne déjà « Évier » seule).
+    - Limites : ci-dessus (« Énumérés… », « deux lignes au lieu d'une »). Une ligne de trop reste possible : réparation en d'autres mots, dite à part ; défaut d'un
+      autre en mots inconnus, à côté de « testés ». Quelques tournures, justes dans c7dab85, l'ont ici : « … testés, gouttière, sur EU », « … testés, siphon de cour non
+      accessible », « … sur EP, réseau refait », « … étaient sur EP, suite au rapport de 2020 conformes », « … en bon état, inversion EP/EU sur la gouttière », « Outre
+      l'évier et la salle de bain, rien n'est conforme ». D'autres y perdent une ligne (« Évier » seule, comme en v1.7.8) : listes ci-dessus.
+  - Tablette et Safari réels non essayés.
+
+## m244 : deux affichages ouverts sur la même tablette (onglet et application installée), l'ancien n'écrase plus ce que l'autre a enregistré (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Deux affichages de l'application (onglet et application installée, deux onglets, écran partagé) partagent la base, pas la mémoire : chacun lit l'étude une fois, puis
+réécrit l'objet entier à chaque enregistrement, tel qu'il l'avait lu.
+
+Étape 0 (c1f3e96, données fictives, deux pages du même profil ; tous les cas de la demande confirmés, même cause) :
+- A (majeur, perte de données). Onglet laissé sur le dossier, ou sur l'accueil, pendant la visite faite dans l'application ; au retour, une seule frappe : statut « à
+  visiter », note vide, constat signé effacé.
+- B (majeur). Constat en saisie : le texte de l'application est effacé de même. Croquis laissé ouvert dans l'onglet, continué dans l'application (deux objets) :
+  « Retour » y remet l'ancien dessin (un objet) ; un geste dessiné dans l'onglet aussi.
+- C (majeur). Dossier ou étude supprimés dans l'un : une frappe dans l'autre les fait revivre, sans leurs anomalies.
+- D (majeur). Étude restaurée, ou mise à jour depuis un tableau : une frappe efface la note rendue, le propriétaire, la source du tableau.
+- E (majeur, antérieur, contraire à D5). Réglages réécrits d'après l'écran : adresse et clé du service d'envoi réglées dans l'un, nom tapé dans l'autre : adresse et
+  clé effacées, les mails ne partent plus. Destinations et cases d'aide du croquis : de même.
+- Mesuré pour concevoir : la marque d'un affichage arrive dans l'autre 0,2 ms après la fin de l'écriture (95 % : 5 ms ; au plus 9) ; sans fenêtre visible,
+  bringToFront ne change pas visibilityState : les tests simulent l'arrière-plan et le retour.
+
+Une première version déclarait tout l'affichage en retard dès une écriture de l'autre. Ses relecteurs y ont trouvé seize défauts, dix une fois les doublons réunis,
+dont trois majeurs : un affichage relu écrivait de lui-même et refermait le croquis d'à côté ; un plan demandé à cet instant sortait sans la conclusion du constat ;
+un croquis seulement ouvert ou agrandi gênait l'autre. D'où la règle : un affichage n'en gêne un autre que par un geste de l'utilisateur, et seulement pour l'objet
+que ce geste a changé. Trois défauts de plus, trouvés en reprenant et corrigés : un mail en attente pris par les deux affichages au même instant était noté deux
+fois ; une photo en cours, prise avant d'ouvrir un croquis que l'autre change ensuite, restait en base sans son anomalie ; un croquis de position essayé puis vidé,
+sur un dossier sans constat, effaçait en se refermant le constat rempli ou signé à côté pendant ce temps.
+
+Décisions (version reprise ; bloc « Deux affichages ouverts sur la même tablette », avant « Événements ») :
+- D1. Marque : localStorage, clé « vede-terrain-affichage », identité au hasard de l'affichage et compteur, rien d'autre. DB._run la pose quand la transaction
+  aboutit et qu'un contenu a changé (étude, dossier, anomalie, croquis, fond ; une photo compte par l'anomalie ou le dossier qui la porte). Ni la vue d'un croquis
+  (cadrage, agrandissement, enregistrés comme avant), ni la date de l'étude, ni les réglages n'en posent. Stockage refusé : pas de marque, comme en v1.7.8, sans
+  message.
+- D2. Chaque objet lu ou écrit garde, hors de lui (AFF_LU), la version de la base dont il vient (affTemoin) : date de modification d'un dossier (et provenance de la
+  boîte, qui s'écrit sans elle) ou d'une anomalie ; révision, fond et réseau d'un croquis ; calques d'un fond ; contenu de l'étude sans ses dates.
+- D3. Relecture : au retour (visibilitychange, pageshow persisted) ; déjà visible, une seconde après la dernière écriture de l'autre (storage) ; après la frappe,
+  l'export ou la restauration en cours, jamais pendant. Elle se fait dans les mêmes objets (affReunir) : écran, recherche, filtre, défilement gardés ; « Relu :
+  modifié dans une autre fenêtre. » si l'écran affiché a changé, sauf sur l'accueil et par-dessus un message plus utile.
+- D4. Ne se referme, sans rien écrire, que ce que la relecture rendrait faux : le croquis dont le dessin a changé là-bas ; la fenêtre dont le contenu montré (o.sur
+  d'openModal ; par défaut l'écran d'où elle s'ouvre) a changé, avec celles posées dessus. « Refaites votre dernière saisie. » seulement si une saisie y est perdue.
+  « Ajouter un dossier », « Envoyer le constat par mail », partage : restent, saisie gardée. Un croquis de position essayé puis vidé ne retire le constat du dossier
+  que si rien d'autre n'y a été rempli. Un toucher tombé moins de 600 ms après une telle fermeture est ignoré. Pas de location.reload (essayé : 314 ms contre 165,
+  400 dossiers ; recherche, filtre et défilement perdus).
+- D5. Garantie, en un point (DB._run, affComparer) : dès qu'un autre affichage a écrit, l'objet est comparé à la base dans la transaction même qui l'écrit. Changé
+  ici seulement : écrit. Changé là-bas seulement : sa version reste. Changé des deux côtés, ou supprimé là-bas : rien du lot n'est écrit (erreur retard), l'étude est
+  relue, « Modifié dans une autre fenêtre : relu. Refaites votre dernière saisie. » Un geste du croquis est refusé en entier : dessin, anomalie créée ou retirée (et
+  ses photos), dossier ; une fois ce croquis signalé changé, plus aucun geste n'en vient et le reste du dossier s'écrit de nouveau (photo en cours). Bouton touché,
+  fenêtre validée : étude relue d'abord ; si ce qu'ils montraient a changé, rien n'est fait.
+- D6. Lire n'est pas écrire : plan, DXF, fiche et constat demandés à cet instant portent la conclusion et les anomalies du dossier (m97).
+- D7. Ce qu'une relecture fait recalculer (constat repris du croquis, lecture gardée de m216, image du croquis de position) se montre sans s'écrire ; écrit au
+  premier geste fait dans cet affichage (affMontrer, affGeste), ou par l'autre quand le constat s'y ouvre.
+- D8. Écritures de fond (envoi noté, date d'export, lecture gardée) : reprises par l'autre sans rien refermer, jamais réécrites à l'ancienne valeur. Un envoi se note
+  dès la fin du partage ou de l'ouverture de la messagerie (noter), même si sa fenêtre s'est refermée, en une transaction (recordEnvoi), en réunissant les deux
+  listes ; un mail en attente y porte son identifiant : pris par les deux affichages, il n'est noté qu'une fois ; l'envoi ne change plus la date du dossier, lue
+  nulle part ailleurs. Export pendant une écriture de l'autre : il va au bout, et sa date est celle de son début, l'étude reste « modifiée depuis ».
+- D9. Réglages du croquis et du mail : relus et écrits dans la même transaction (metaChanger), seul le champ touché change ; un réglage du mail refusé par la base
+  est gardé pour l'écriture suivante.
+- D10. Une anomalie créée par le croquis n'écrit le dossier que si elle le change (« Visitée », « aucune anomalie ») ; il l'était à chaque fois.
+- D11. Un seul affichage : aucune lecture, aucun rendu ni message de plus ; une marque par contenu changé. Mesuré sur 400 dossiers (médianes de trois alternances ;
+  v1.7.8 entre parenthèses) : ouverture 156, 159, 181 ms (146, 153, 182) ; frappe écrite 1,4, 1,5 ms et 15,5 dans une série où la machine était chargée (1,4, 1,5,
+  1,5) ; retour sans changement 0,3 à 0,6 ms (0,2 à 0,6). Étude relue après une écriture de l'autre : 182 à 264 ms.
+- D12. Version plus récente ouverte ailleurs (onversionchange) : son message reste le dernier, plus aucune relecture ; il revient à chaque saisie refusée.
+
+Réunion avec la branche (essayée sur f6a56a8 : m235, m237, m238, m239, m242, m247, m249) : cinq
+conflits dans index.html, un dans tests/tout.sh, un dans tests/LISEZMOI.md.
+- addPhotos : la version de m242 ; la relecture de m244 passe au début de photoPoser (« if (affTard()){ await flushSaves(); await affLire(); } ») : une photo finie
+  se pose sur l'objet relu ; anomalie supprimée dans l'autre fenêtre : « anomalie supprimée entre-temps » (m242). dbChanger passe par DB._run sans objets : la marque
+  se pose seule.
+- Réglages du mail : les fonctions de m244, puis celles, neuves, de m249. CONSTAT_ACTIONS : « c-boite-so » et « c-obs-fill » de m249, « c-croquis » de m244.
+- openModal : une seule écoute, « function toucher(){ touchee = entry.saisi = true; } ». Étude supprimée : corps de m242, « sur » de m244.
+- Essai sur l'arbre réuni : fenetres.js 220/220, photos 110, annuler 28, reprendre 74, gestes 148, constat-boite 119, arbitrer 91, sorties 48, fiche-facade 46,
+  facade 43, fumee 10, aucun échec ; T7, graines 5205 et 5206 : 101 gestes, quatre refusés avec le message puis refaits, 0 perte.
+- Antérieur, vu en passant (v1.7.8 aussi, sans lien ; arbitrer.js y est tombé une fois sur trois) : une frappe moins de 0,3 s avant la restauration de la même étude
+  laisse une erreur en console (refreshIssuesUI, étude vide) ; « if (!v || !S.etude) return; » l'éviterait. Non corrigé ici.
+
+Pour les correctifs voisins (m245, m250, m253) : une écriture refusée avec e.retard ne retourne pas dans la file (son objet est à relire) ; toute écriture directe
+d'un objet gardé en mémoire passe ses objets en quatrième argument de DB._run, un effacement ses clés en cinquième ; un contenu de dossier ou d'anomalie changé sans
+changer updatedAt passerait inaperçu de l'autre affichage ; une fenêtre qui ne dépend pas de l'écran donne son « sur ».
+
+Scénarios (tests/navigateur/fenetres.js, suite neuve : deux pages du même profil ; la base relevée par une connexion à part) :
+- T1 (1 à 3c). Onglet laissé sur le dossier, sur l'accueil : la visite est montrée (dossier ouvert juste après une écriture compris), la frappe s'ajoute, constat
+  signé gardé à l'octet. Liste de 40 dossiers : recherche, filtre, défilement. « Renommer l'étude » ouverte : une note écrite ailleurs ne la referme pas ; étude
+  renommée ailleurs : refermée, rien d'écrit. De même le menu, l'en-tête et le choix du fond restent ; croquis commencé, dossier ajouté : le choix du fond,
+  « Supprimer l'étude ? » se referment sans rien faire ; signature commencée : refermée, avec le message.
+- T2 (4, 5). Croquis, puis constat, laissés ouverts et continués dans l'application ; des blancs laissés dans un champ ne font rien écrire, une liste changée avant
+  que l'écran suive est refusée avec le message.
+- T3 (6, 7, 7b). Dossier, puis étude supprimés : rien ne revit, frappe faite avant la relecture ou fenêtre validée après coup comprises.
+- T4 (8, 8b, 9). Étude restaurée (dossier supprimé puis rendu compris) ; mise à jour depuis un tableau.
+- T5 (10, 11, 18, 18b, 19, 20, 27, 29, 29b). Écran partagé : une relecture pour six écritures, sans va-et-vient. Geste fait à l'instant où l'autre écrit (saisie,
+  bouton, fenêtre validée, croquis et son anomalie, calque du fond, suppressions, « Retour », accueil, export, tableau) : même objet, refusé avec le message, puis
+  gardé une fois refait ; objets différents, les deux gardés sans message. Marque pas encore arrivée, saisie faite pendant la lecture, croquis commencé dans un
+  dossier que l'autre vient d'effacer.
+- T6 (12, 13a, 13b, 14). Un seul affichage (lectures comptées : 3/3/3/0/1/0, celles de la v1.7.8) ; stockage refusé ou en lecture seule ; mail parti une seule fois,
+  envoi noté même si l'autre écrit au même instant.
+- D12 (15), page gardée en mémoire (16), photo en cours de traitement (17 : son anomalie changée ou supprimée ailleurs).
+- Relecture : 21, 21b, 21c (défauts 1 et 3 : dix objets posés au doigt à côté du constat, d'une fosse à arbitrer, du croquis de position) ; 22 (2 et 4 : plan PDF et
+  DXF) ; 23 (5) ; 24, 24b (6, 7, 11, 12 : envois ; mail pris par les deux) ; 25 (réglages) ; 26 (9, 10, 13 à 15) ; 26b (16) ; 26c (croquis de position vidé, constat
+  rempli ou signé à côté) ; 27b (8 ; photo en cours) ; 28, 28b (lecture gardée, provenance de la boîte).
+- Tests éprouvés : 107 altérations du code (une garde ou une branche retirée à la fois), toutes vues par un cas au moins.
+- T7, hors batterie : deux affichages, gestes tirés au sort (saisie, anomalie, constat, croquis, statut, nom de l'étude, dossier neuf, suppressions, retour), base
+  comparée au modèle après chaque geste. Version reprise, graines neuves : 5101 en alternance (52 gestes, un refusé avec le message puis refait), 5102 en écran
+  partagé (57 gestes) ; code final : 5201 et 5203 en alternance, 5202 et 5204 en écran partagé (220 gestes, trois refusés avec le message puis refaits) : 0 perte, 0
+  erreur. La v1.7.8, graine 2 : 7 pertes en 12 gestes.
+
+Limites :
+- Même objet (dossier, anomalie, croquis) changé des deux côtés avant la relecture, même dans deux champs différents : la seconde saisie est à refaire.
+- Tout premier enregistrement de l'autre depuis l'ouverture de cet affichage, moins de 10 ms avant une écriture d'ici sur le même objet : la marque n'est pas encore
+  arrivée, l'ancien état peut l'effacer. Ensuite, chaque écriture est comparée dans sa transaction.
+- Anomalie ajoutée par le bouton dans les 10 ms où l'autre efface son dossier : elle reste en base, invisible, effacée avec l'étude.
+- Premier objet du croquis qui crée une anomalie sur un dossier « À visiter », à l'instant où l'autre écrit ce dossier : objet et anomalie gardés, passage à
+  « Visitée » à refaire (message).
+- Une v1.7.8 encore ouverte à côté ne pose aucune marque : comme avant, jusqu'à ce qu'elle soit rechargée.
+- Curseur laissé dans un champ, sans frappe depuis 1,5 s, quand une relecture change l'écran : le champ perd son curseur, à toucher de nouveau ; rien de saisi n'est
+  perdu.
+- Réglage du croquis refusé par la base (place pleine, m245) : message, mais il n'est pas repris au réglage suivant.
+- Antérieur, non corrigé : un réglage changé dans un affichage réécrit les autres réglages tels que cet affichage les a en mémoire (mail, aides, exutoires,
+  croquis), comme en v1.7.8.
+- Non essayé sur une vraie tablette ni dans Safari.
+
+### Carte « Fait » de m244
+- Fichiers : index.html (bloc neuf « Deux affichages ouverts sur la même tablette », avant « Événements » ; appels en place, ni ajout ni retrait de ligne avant
+  3863), tests/navigateur/fenetres.js (neuf), tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt (point 4).
+- Corrigés : les seize défauts de la relecture, et trois de plus (mail noté deux fois ; photo sans son anomalie ; constat effacé par un croquis de position vidé).
+- Tests : fenetres.js, 42 cas, 220 contrôles, verts ; rouges avant : 36 cas sur la v1.7.8, 28 sur la première version ; 107 altérations du code, toutes vues ;
+  gestes au hasard : 220 sur l'arbre, 101 sur l'arbre réuni, 0 perte ; suites voisines vertes : dix sur l'arbre, dix sur l'arbre réuni. Batterie : fil principal.
+- Limites : même objet changé des deux côtés avant la relecture : seconde saisie à refaire (message) ; tout premier enregistrement de l'autre, moins de 10 ms avant
+  une écriture d'ici : pas vu ; v1.7.8 encore ouverte à côté, stockage simple refusé : comme avant ; curseur perdu quand une relecture change l'écran.
+
+## m246 : le tableau des dossiers est lu juste (.ods, CSV, cellules fusionnées), une mise à jour n'efface ni ne mélange rien sans le dire (recherche large sur la v1.7.8 ; Q64 a, 23 déc. 2026)
+
+Étape 0 (c1f3e96, données fictives ; les onze défauts de la demande confirmés) :
+- A (majeur). Tableau .ods ou .fods : date décalée du fuseau de la tablette (« 18/11/2026 à 01h00 » à Paris, la veille aux Antilles), au dossier et au constat ;
+  une date avec heure aussi. .xlsx et .xls : justes.
+- B, C (majeurs, import impossible). CSV qui commence par « TABLEAU » pris pour un DIF, par « PK » pour un zip, par « < » pour du HTML ; CSV à points-virgules
+  coupé aux virgules quand elles sont plus nombreuses. « ID;Adresse » était déjà lu juste.
+- D, F, G (perte). À la mise à jour, une colonne absente effaçait l'information de tous les dossiers, sans le dire ; la commune saisie à la main était effacée à la
+  deuxième ; une colonne nouvelle restait sur « Aucune ».
+- E, I (mélange). Numéro écrit deux fois, ou numéros refaits : le dossier visité prenait l'adresse et le propriétaire du voisin, sans un mot dans l'aperçu.
+- H, J, K. Commune fusionnée sur plusieurs lignes : au premier dossier seulement ; titre ajouté au-dessus des en-têtes : « Aucun dossier détecté » ; « #N/A » imprimé
+  comme un nom.
+- Trouvé en plus : en .ods, une fusion sur deux colonnes et plusieurs lignes décale les colonnes suivantes (le propriétaire lu dans « Lieu »).
+
+Relecture (deux relecteurs, 24 déc.) : sept défauts de la première version, venus de règles ajoutées en plus de la demande. Bloquants : valeurs d'une autre maison gardées
+d'après le seul numéro ; « 1 12 rue Fictive », « AB AB 259 » quand une colonne « N° » ou « Section » arrive. Majeur : « Téléphone » parti, « Portable » ignoré. Mineurs :
+« 260 » au lieu de « AB 260 » ; constat rempli par la colonne d'un ancien tableau ; notice ; colonne datée ajoutée sans fin. Principe de la reprise : moins de règles, la
+v1.7.8 quand rien n'impose autre chose (D8), jamais une valeur d'un dossier dans un autre.
+
+Complément (vérification de la reprise, 24 déc.) : trois défauts encore. Bloquant : « N° de rue » nouveau mis devant une adresse qui a déjà ce n° ailleurs qu'en tête (« 12 RUE
+FICTIVE 12 »), « Section » de même (« AB 000 AB 259 »). Majeur : étude née avec un rang (« 1 12 rue Fictive »), plus jamais réparée par « N° » sur « Aucune », et la colonne
+refusée revenait au tableau suivant. Mineur : colonne mise sur « Aucune », valeur gardée sans que l'aperçu la nomme. En route, de la même famille : une colonne refusée revenait
+aussi après un tableau partiel, une absence, un changement de nom de l'autre colonne du champ, ou quand elle avait été écartée en mettant « Adresse » à sa place, études de la
+v1.7.8 comprises ; « 12 RUE FICTIVE 12bis » ; « 259 pp » sans sa section. La correction essayée par le vérificateur n'est pas reprise telle quelle : elle perdait le téléphone des
+dossiers réparés, ôtait le n° quand « N° » est en erreur ou que la rue commence par un chiffre, et laissait revenir la colonne.
+
+Décisions ([p] : choix fait seul ; [r] : décision de la reprise, à la place d'un [p] ou en plus ; [c] : du complément) :
+- D1 (A). La date et l'heure que montre le tableur, quel que soit le fuseau. content.xml est corrigé avant SheetJS (dates en texte, cases couvertes vides, erreurs sans
+  valeur, commentaires ôtés), puis lu par la voie d'aujourd'hui. Un .ods à mot de passe passe tel quel.
+- D2 (B, C). Un texte n'est lu comme HTML, XML, DIF ou SYLK que s'il en est un. Le séparateur est celui qui fait reconnaître le plus de colonnes, à égalité celui d'aujourd'hui.
+  [p] Un autre ne gagne que s'il découpe aussi plus de lignes en un même nombre de cases : dans un CSV de tableur, le vrai séparateur les découpe toutes ainsi, donc un CSV
+  lu juste aujourd'hui ne change pas, même quand son titre ou ses en-têtes énumèrent des colonnes (« Adresse, commune, tél »).
+- D3 (H). Fusion de haut en bas sous les en-têtes : chaque ligne couverte reçoit la valeur, sauf dans la colonne du numéro.
+- D4 (F). Colonne absente ou sur « Aucune » : l'information reste au dossier, l'aperçu la nomme. Une case vide dans une colonne présente efface, comme avant. [p] Les autres
+  colonnes du tableau qui disparaissent restent aussi au dossier.
+  - [r] « Gardé » ne vaut que pour un dossier resté au même lieu, commencé ou non. Quand l'adresse de la ligne, recomposée avec ce qui est gardé, n'est pas celle du dossier
+    (les deux remplies), rien n'est gardé : ni champ, ni case en erreur, ni autre colonne ; c'est ce que donnait la v1.7.8. L'aperçu compte ces dossiers et nomme les champs,
+    la liste de D9 aussi. Deux contrôles de T4 (« 14 bis rue Fictive ») ont donc changé.
+  - [r] Référence ou domicile faits de deux colonnes, dont une manque : recomposés avec la valeur gardée de celle-ci (« AB 260 »), au même lieu, sauf quand l'autre la porte
+    désormais, où que ce soit (« AB259 », « AC 261 », « 000 AC 261 » : jamais « AB AB259 »). Adresse : un morceau absent et l'autre changé, c'est un autre lieu.
+  - [c] Un rang n'est pas remis devant l'adresse : « N° », « Num » ou « Numéro » tout court, mis sur « Aucune », quand la ligne a déjà un chiffre (« RUE FICTIVE 12 ») ; s'il n'est plus
+    au tableau, quand elle commence par un chiffre. L'adresse devient celle de la ligne ; c'est la même maison, téléphone et reste sont gardés. « N° de rue », « N° voie » : un vrai
+    n°, gardé quand la ligne ne le porte pas.
+  - [c] Une colonne encore au tableau mais mise sur « Aucune », dont la valeur reste au dossier, est nommée dans l'aperçu (« donc gardé : téléphone, « N° » »).
+  - [r] Une colonne gardée se voit au dossier, mais ne remplit ni le constat ni la fiche à la place d'une case vidée.
+  - [r] « Statut au 05/12/2026 », puis « Statut au 12/12/2026 » : la même colonne, une fois chiffres et dates ôtés ; l'ancienne n'est pas gardée en plus.
+- D5 (D). Dossier créé à la main puis retrouvé : l'adresse et la commune saisies restent tant que la case est vide, même si l'autre des deux change. [p] Saisie : aucune case
+  remplie d'un tableau n'a donné ce champ. Les dossiers retrouvés avant m246 en profitent donc aussi.
+- D6 (E). Numéro en double : même adresse d'abord, puis ce qui reste. [p] Chaque fois, les plus ressemblants, à égalité l'ordre ; au-delà de 10 000 paires, l'ordre seul.
+  L'adresse d'un dossier commencé n'est jamais remplacée par celle qu'un autre du même numéro porte déjà. « 0012 », « 12 » et « 12.0 » sont le même numéro.
+- D7 (G). « Aucune » n'est gardé que si la colonne proposée existait déjà ; une colonne nouvelle est proposée d'office. [p] Noms de colonnes comparés sans casse ni accents.
+  - [r] La colonne qu'on prenait n'est plus là : on prend celle que propose l'import, même déjà là, jamais une colonne prise par un autre champ. Propriétaire et date de visite :
+    seulement si le nom dit la même chose (« Nom », « Date du rendez-vous » ; jamais « Occupant », « Contact », « Demandeur », « Date d'envoi »), sinon « Aucune ». Une case
+    vide de la remplaçante n'efface pas, une case remplie remplace. L'aperçu nomme la colonne prise à la place de l'autre. Un champ réglé exprès sur « Aucune » y reste, même
+    quand sa colonne s'absente puis revient.
+  - [r] Une colonne nouvelle ne modifie jamais un champ déjà rempli par une colonne retrouvée. Une seule exception, jugée sur le contenu (deuxColonnes) : un n° de voie à côté
+    d'une adresse est pris si, réunis, ils redonnent des dossiers, laissé si l'adresse, qui en a déjà un en tête, les redonne seule ; une section, laissée dès que la parcelle la
+    porte. [c] Quand aucun dossier ne le dit, « N° voie » nouveau n'est pris que si la plupart des adresses n'ont pas ce n°, en tête ou ailleurs (« RUE FICTIVE 12 », « Bât. A, 12
+    rue Fictive », « 12bis »). Étendue par le programme à la section et aux deux sens (la consigne ne visait que le n° qui manque désormais aux adresses) : une fonction de seize
+    lignes, à la place de deux règles. Sans elle, 26 contrôles de T12 échouent et le banc des colonnes donne de 73 à 237 régressions sur la v1.7.8 par tirage ; avec, de 0 à
+    5, toutes des limites ci-dessous.
+  - [c] « Refusée » : colonne que l'application proposait pour un champ et que l'opérateur en a ôtée, par « Aucune » ou en mettant à sa place l'autre colonne proposée (« Adresse » au
+    lieu de « N° »). Relevée à la mise à jour contre ce que l'application proposait à l'écran (imp.propose, refusees), écrite dans l'étude (source.refus) ; étude neuve ou de la v1.7.8 :
+    relue de son dernier tableau. Ne le sont pas : une colonne que l'application laisse d'elle-même ; celle que l'opérateur remplace par une autre qu'elle ne proposait pas là
+    (« Portable » pour « Téléphone ») ; un champ que l'étude ne lisait pas encore.
+  - [c] Refusée, elle ne revient pas d'elle-même : ni sur un tableau partiel, ni après une absence, ni quand l'autre colonne du champ change de nom. Elle revient si l'opérateur la
+    reprend, ou si un dossier dont l'adresse ne vient pas d'elle (jamais une adresse faite de deux cases) montre qu'il la faut.
+- D8. Statut, constat, anomalies, fiche contact, constats signés, message de fin : rien ne change.
+- D9 (I ; Q64 a). Les dossiers déjà commencés dont l'adresse changerait entrent dans « Vérifiez que ce sont bien les mêmes adresses », ancienne et nouvelle adresse. Si l'ancienne
+  est dans le tableau sous un autre numéro : « Les numéros du tableau semblent avoir été refaits : n'importez pas avant d'avoir vérifié. » Le lien reste le numéro.
+  [p] Une autre commune compte, pas un code postal ajouté ou ôté.
+- D10 (J). La ligne des en-têtes est celle qui porte le plus d'anciens en-têtes, dont le numéro ou l'adresse ; sinon la détection du premier import. [p] L'ancienne ligne reste
+  si elle fait reconnaître le numéro et plus de colonnes que la ligne détectée. Le réglage à la main reste.
+- D11 (K). Case en erreur : lue vide à la création, information gardée à la mise à jour (au même lieu, D4), cases comptées et lignes nommées dans l'aperçu. « N/A » tapé en
+  texte reste. [p] Erreur dans la colonne du numéro : ligne sans numéro, ignorée comme avant.
+
+Scénarios (tests/navigateur/tableau.js, suite neuve ; fichiers fabriqués par le test, choisis à l'écran) : T1, dates et heures à Paris, en Martinique et à La Réunion ; T2, CSV et
+témoins de chaque format ; T3, fusions ; T4, colonnes absentes, nouvelles, refusées, renommées ; T5, dossier à la main, trois mises à jour ; T6, numéros en double ; T8, numéros
+refaits ; T9, ligne des en-têtes ; T10, cases en erreur ; T11, « gardé » à la même adresse seulement (numéros refaits, réutilisés, autre opération, autre commune) ; T12, colonnes
+nouvelles, parties, remplacées, datées ou refusées, le même tableau deux fois ; [c] n° ou section ailleurs qu'en tête, rang ôté des deux façons, refus tenus d'un tableau à
+l'autre, colonne laissée par l'application seulement, tableaux secteur par secteur. T7, hors batterie (bancs/, bancs5/, fin7/ et comp2/ du dossier m246), sur le code final :
+- trois ou quatre tableaux de suite au hasard contre un modèle écrit à part (décisions de la reprise comprises), numéros décalés et colonnes changées, 10 400 mises à jour de
+  dossiers : aucun écart hors de la première limite, 17 300 en v1.7.8 ;
+- colonnes de l'adresse, de la référence, du domicile et du téléphone changées au hasard, dossiers neufs, numéros décalés, quatre tableaux de suite, chaque valeur portant le
+  numéro de sa maison, 34 700 dossiers : trois adresses moins justes qu'en v1.7.8, toutes de la première limite ; le même tableau envoyé deux fois ne change rien ;
+- [c] « N° » ou « N° de rue » nouveau à côté d'adresses complètes, 1 170 tableaux : aucune adresse fausse (792 avant le complément) ; « Section » à côté de parcelles, 910
+  références : justes, dont 8 recomposées avec la section gardée (D4) ;
+- [c] colonnes refusées des trois façons, puis tableaux partiels, absences, noms changés, cases en erreur : 3 600 suites au hasard et 3 600 mises à jour de toutes les colonnes,
+  études de la v1.7.8 comprises : aucune colonne refusée ne revient, aucune valeur d'un autre dossier ;
+- [c] une opération importée secteur par secteur, l'opérateur corrigeant ou non la proposition, 13 500 tableaux : 295 propositions fausses, 3 000 en v1.7.8 ;
+- [c] suites au hasard contre l'oracle du vérificateur, 15 400 mises à jour : 140 adresses et 9 références moins justes qu'en v1.7.8 (863 et 9 avant le complément), toutes des
+  limites ci-dessous ;
+- sans double, ni colonne absente, ni fusion, ni erreur : identique à la v1.7.8 à l'octet près, dix-huit écritures de fichier ;
+- 89 500 CSV au hasard (titres et en-têtes qui énumèrent, lignes courtes, textes sans en-têtes) : aucune lecture juste devenue fausse ; vrais fichiers de LibreOffice (données
+  fictives) lus juste.
+
+Limites :
+- Tableau qui n'a plus aucun n° de voie (même rue), ou plus d'adresse, et dont les lignes sont décalées : rien ne dit que la maison est une autre ; elle garde l'ancien n° et le
+  reste.
+- « N° » seul à côté de rues sans numéro, dossiers sans numéro : pas pris, ce peut être un rang. Sans colonne d'adresse, il est pris pour l'adresse, comme avant ; l'aperçu le
+  montre.
+- « Section » nouvelle à côté de parcelles sans section, qu'aucun dossier ne confirme : pas prise, ou seulement au second envoi du tableau.
+- « N° », « Voie » et « Complément » : le complément n'est pas lu aux dossiers neufs (deux cases pour l'adresse, comme avant), ni quand il arrive à côté d'une adresse lue seule,
+  sauf si « Adresse » change aussi de nom : à prendre à la main.
+- [c] Assumées : une adresse sans numéro garde son rang (« 3 Hameau Fictif ») ; une étude née avec le numéro en double (« 12 12 rue Fictive ») le perd si « N° » et « Voie »
+  remplacent les deux colonnes ; « 8 rue du 8 mai 1945 » sans sa colonne de numéro : numéro perdu, déjà le cas avant ce complément ;
+  « 5 » et « 8 mai 1945 (rue du) », voie qui commence par un chiffre : perdu depuis lui.
+- [c] « 1 Bât. A, 12 rue Fictive », « 1 RUE FICTIVE 12 » : le rang reste si « N° » a disparu ou changé de nom (rien ne le distingue de « 12 rue du 8 mai 1945 ») : redonner la
+  colonne sous son nom et la mettre sur « Aucune ». De même, case en erreur dans une colonne neuve qui remplace à elle seule « N° » et « Adresse » : l'ancienne adresse reste,
+  rang compris.
+- [v] Vrai n° mis sur « Aucune », voie en première case et lignes décalées : c'est une autre maison, mais le téléphone absent du tableau reste au dossier.
+- [v] La colonne « N° de rue » est prise ou laissée pour tout le tableau : quand une minorité d'adresses porte déjà son numéro, ces lignes l'ont deux fois
+  (« 12 RUE FICTIVE 12 ») et rien n'y est gardé des colonnes absentes ; l'aperçu le dit. Les autres y gagnent leur numéro, que la v1.7.8 ne lisait pas.
+- [c] Colonne refusée, puis nécessaire (« N° », d'abord un rang, devient le vrai n° devant « rue Fictive ») : reprise seulement si un dossier le dit, sinon l'adresse est sans n°,
+  comme en v1.7.8. De même, adresse complète choisie, puis des dossiers tous nouveaux en « N° voie » et « Rue » que le tableau portait déjà sans qu'elles servent : le n° n'est
+  pas pris (la v1.7.8 ne prenait que lui). L'aperçu montre l'adresse. [v] Pareil pour « N° » et « Rue » à la place de « N° voie » et « Voie », dossiers tous
+  nouveaux ; un seul dossier connu suffit à le faire prendre.
+- [c] Rang « N° » jamais refusé, ôté d'un tableau puis de retour, quand la plupart des adresses ont gardé le leur : repris ; une adresse réparée entre-temps passe pour une autre
+  maison (l'aperçu le dit).
+- [c] Rang ôté et complément d'adresse ajouté dans le même tableau : l'adresse change vraiment, rien n'est gardé des colonnes absentes, l'aperçu le dit (la v1.7.8 perdait tout).
+- [c] « Références cadastrales », « Section » et « Parcelle » ensemble, après un tableau où « Parcelle » portait la section : « 259 », sans sa section (la v1.7.8 la donnait).
+- [c] « 12 bis » devenu « 12bis » compte comme une adresse changée ; « No 263 » sans « Section » : la section n'est pas remise, comme la v1.7.8.
+- [c] Étude née en v1.7.8 : seul son dernier tableau dit ce qui a été refusé ; une colonne que la v1.7.8 a laissée sur « Aucune » sans le dire (défaut G) passe pour refusée, sauf la seconde d'une adresse ou
+  d'une parcelle ([v] « Rue » à côté de « N° voie » pris seul) : « Adresse » mise exprès sur « Aucune » y est donc reproposée.
+  Ligne des en-têtes réglée à la main à la mise à jour : toutes les colonnes sont reproposées, comme avant.
+- Domicile en deux colonnes dont le complément manque : l'ancien complément suit aussi un domicile changé (décision de la reprise).
+- L'export ne montre que les colonnes du dernier tableau ; celles d'avant se voient au dossier.
+- CSV à points-virgules dont les virgules, plus nombreuses, font reconnaître autant de colonnes : coupé aux virgules, comme avant.
+- Numéro en double dont plusieurs adresses changent à la fois : ressemblance, puis ordre.
+- Aperçu de 2 000 dossiers de 25 colonnes : 0,1 à 0,25 s au lieu de 0,02 à 0,05 ; ouverture comprise, une colonne refusée, machine chargée : 1,1 s au lieu de 0,6.
+- Antérieurs vus au passage, identiques en v1.7.8, non corrigés : « Section cadastrale » à côté de « Parcelle » (la référence ne prend que « AB ») ; « Adresse du propriétaire »
+  lue comme le nom du propriétaire.
+
+Réunion avec m235 à m249 (7af771a) : index.html et LISEZMOI.txt sans conflit, tableau.js 443/443 sur l'état réuni ; tests/LISEZMOI.md et tests/tout.sh : ajouts voisins, gardés tous.
+
+Vérification du complément, [v] (24 déc., commit des suites de la relecture) : « N° » refusé pour l'adresse reste proposé comme n° de dossier s'il porte ceux de
+l'étude ; « Rue » que la v1.7.8 laissait à côté de « N° voie » n'est plus lue comme refusée ; section gardée devant « 260 ou 261 » et « 262 en partie », pas
+remise devant « 000 B 263 » ; « n° 12 » reconnu dans « RUE FICTIVE 12 » ; l'aperçu dit « Pas lu dans ce tableau, donc gardé », juste aussi pour une colonne mise
+sur « Aucune », et, d'une case en erreur, « gardée, sauf si l'adresse n'est plus la même ». Quatre contrôles de plus à tableau.js (T12).
+
+Suites, export redonné (relecture d'ensemble de la v1.7.9, 24 déc.) : le bureau complète le tableau exporté par l'application, puis le redonne comme nouveau tableau. Trois défauts :
+- majeur, né de D6 : en CSV (une ligne par anomalie), chaque anomalie au-delà de la première créait un dossier vide en double, qu'on ne peut pas supprimer ;
+- majeur, antérieur : la visite prévue était remplacée par la visite faite (« Date de visite »), ou effacée ; la ville du domicile était écrite deux fois, sur la fiche et au constat ;
+- mineur, antérieur : « #N/A » gardé au dossier par une version ancienne y restait si la case était toujours en erreur (D11), jusqu'au constat.
+
+- D13. Export de l'application redonné ([p] : précisé par le programme).
+  - Reconnu à trois au moins de ses noms de colonnes sûrs, ensemble (« Tableau : … », « N° anomalie », « dont EU », « Points à compléter », « Aucune anomalie constatée »…), dans tous
+    les exports depuis la v1.2.1. « Statut », « Anomalies », « Réseau », « Localisation » ne comptent pas. Un seul endroit le dit : exportApp.
+  - Relues : n° de dossier, adresse, commune, propriétaire, téléphone, mail, domicile (entier, ville comprise) et « Tableau : X », la colonne X d'origine : visite prévue, références, date
+    de la demande… Jamais les autres : statut, date de la visite faite, observations, anomalies, « Tél. 2 », personne rencontrée.
+  - Lignes d'anomalies réunies, à n° d'anomalie différents : d'abord celles de mêmes cases, puis [p] celles de même numéro (case changée sur la seule première ligne) :
+    chaque dossier a sa ligne « A1 », les autres vont au plus ressemblant et, à égalité, au plus proche dans le fichier. Par colonne, la première valeur non vide, dans l'ordre A1, A2… A10. Deux vrais dossiers de même numéro et de même adresse restent deux, quel que soit le tri.
+  - Mise à jour : seul change ce qui a été changé au bureau, une case différente de ce que l'application y écrit pour ce dossier (dans la colonne de ce nom exact : « Etage » et « Étage » sont deux colonnes), [p] avec ou sans la fiche contact (export d'avant la
+    correction). Un dossier où rien n'a changé n'est pas réécrit. Domicile changé : le texte entier, sans ville à part. Correction de terrain : gardée, avec le rappel d'aujourd'hui.
+  - [p] Le tableau de l'étude reste celui d'origine, avec les colonnes ajoutées au bureau ; l'ordre et « absent du dernier tableau » aussi. Un dossier créé à la main le reste.
+  - [p] Ligne des en-têtes : celle de l'export, jamais un dossier dont une case porte le nom d'une colonne (« Coordonnées corrigées sur le terrain » : « Adresse »).
+  - [p] Étude née d'un export avant ce correctif : la ville lue à part s'en va à la mise à jour ; la visite prévue redevient celle de « Tableau : … ».
+  - Étude créée depuis un export : la colonne « Tableau : X » choisie à l'écran pour un champ (« Passage » pour la visite prévue) est reprise à la mise à jour suivante.
+  - Ville écrite une fois sur la fiche et au constat, dans tous les cas (villeUneFois, à l'affichage). Le texte est gardé à la signature (fige.domTxt) ; un constat déjà signé reste tel quel.
+  - Texte d'erreur gardé au dossier (liste de caseErreur) : compté pour vide à la mise à jour, dans le champ, les colonnes gardées, [p] la valeur d'origine d'une correction de terrain et
+    les quatre données du constat commencé. Dans un champ de deux colonnes, le morceau seulement (« AB #N/A » : « AB »).
+
+Limites de l'export redonné :
+- CSV : une valeur changée ailleurs que sur la première ligne du dossier n'est pas prise si celle-ci en porte une ; vidée sur la seule première ligne, elle reste. Colonne « N° anomalie »
+  ôtée : une ligne par anomalie, comme un tableau ordinaire. Moins de trois noms sûrs gardés au bureau : tableau ordinaire.
+- « Tableau : X » changée seule, quand X est aussi une colonne propre (téléphone, propriétaire…) : rangée parmi les colonnes du dossier, sans effet sur le champ.
+- Un export ancien, redonné après un tableau plus récent, ramène ses valeurs ; un dossier « absent du dernier tableau » le reste. Case transformée par Excel (date, « +33… ») : prise comme
+  changée. Titre ajouté au-dessus de l'export Excel : choisir la feuille « Visites ».
+- Deux vrais dossiers de même numéro et de même adresse, dont une seule ligne a été changée ou que seules leurs corrections de terrain distinguent, dans un fichier trié autrement : leurs
+  lignes peuvent se mêler (2 études sur 657 au hasard).
+- Colonne ajoutée au bureau sous un nom propre à l'application : ignorée. Dans une étude créée à la main : gardée au dossier, pas réexportée. Dossier à la main supprimé, puis revenu par un
+  export : dossier ordinaire.
+- Correction de terrain changée ou annulée entre l'export et son retour : l'ancienne revient comme valeur du tableau (annulée : elle s'imprime de nouveau, sans rien dire).
+- Section donnée par un tableau plus ancien (colonne gardée) : la parcelle changée au bureau est prise sans elle.
+- Domicile entier venu d'un export, puis ville seule corrigée sur le terrain : les deux villes. Visite prévue déjà perdue par une version d'avant : à ressaisir au tableau.
+- Texte d'erreur : reste dans une étude jamais remise à jour, dans un dossier absent du nouveau tableau et, au milieu d'une adresse, dans une étude neuve faite d'un ancien export.
+
+Vérification des suites : T13, 231 contrôles (51/211 avant), 64 altérations, toutes vues ; les 10 altérations d'avant qui portent sur une ligne changée, encore vues. Hors batterie : 2 096 études au
+hasard, exportées, changées au bureau, triées, puis redonnées (terrain continué entre-temps ou non) : aucun écart dû à l'application, sauf ceux de la seconde vérification ; tableaux ordinaires : mêmes dossiers qu'avant (bancs de m246).
+Seconde vérification : trois défauts, le premier majeur, corrigés avec leurs tests (245 contrôles, 235 avant) : valeurs vidées quand deux tableaux
+écrivent autrement un même nom de colonne (dossier absent du second) ; en CSV, anomalies de
+deux dossiers de même numéro mêlées ; visite prévue changée au bureau non prise dans une étude née d'un export. Puis 7 945 études au hasard, dont
+3 471 complétées au bureau : aucun écart ; 48 constats signés par la v1.7.8 et les deux états d'avant : données et PDF identiques.
+
+### Carte « Fait » de m246
+- **m246 tableau des dossiers : lu juste (.ods, CSV, cellules fusionnées), mise à jour sans rien effacer ni mélanger sans le dire**. Fait : 24 déc. 2026, test qui reproduit
+  d'abord, deux relecteurs, une reprise (sept défauts), un complément (n° de rue répété, rang qui ne s'ôtait plus, valeur gardée non nommée, colonne refusée qui revenait).
+  - Fichiers : index.html (en place avant 3863 : mapFromPrev, sheetRows, loadSheet, onImpChange, fileText, startImport, computeImport, planUpdate, viewImport, applyUpdate,
+    excelVal ; bloc neuf après etudeCsv), tests/navigateur/tableau.js (neuf), tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
+  - Tests : tableau.js 443/443, puis 447/447 avec la vérification du complément, sur la v1.7.8 171/447, sur la première version 320/443, avant le complément 392/443 ; 169 altérations, toutes vues ; bancs ci-dessus. Verts sur
+    l'état final : fumee, dossier, reprendre, vm constat, boite, bareme, rejets, escalier ; avant la dernière retouche du choix des colonnes : sorties, constat-deleste,
+    constat-boite, facade, fiche-facade, arbitrer, reserves.
+  - Limites : la liste ci-dessus ; d'abord, un tableau sans aucun n° de voie et aux lignes décalées dans la même rue laisse à une maison l'ancien n° ; une adresse sans numéro
+    garde son rang (« 3 Hameau Fictif »).
+  - Suites, export redonné (24 déc.) : index.html (en place avant 3863 : guessMap, mapFromPrev, bestSheet, loadSheet, computeImport, planUpdate, applyUpdate, reconcileContact, ctHint,
+    ficheDomicile, completerConstat ; après : ligneEntetes, valeursMaj, avisRemplace, c-lock et un bloc neuf, exportApp à donneesConstat), tableau.js (T13), tests/LISEZMOI.md, LISEZMOI.txt.
+    Tests : tableau.js 691/691, les 447 d'avant intacts ; sur la v1.7.8 243/662. Limites : « Limites de l'export redonné » ; d'abord, dans le CSV, une valeur se change sur la
+    première ligne du dossier.
+
+## m245 : place manquante sur l'appareil, une restauration refusée laisse l'étude intacte, une saisie refusée est gardée et réécrite, l'écran le dit (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+La base de l'appareil peut refuser une écriture (place pleine) ou être fermée par le système (application restée en arrière-plan). La v1.7.8 suppose
+qu'elle accepte tout : elle efface avant d'écrire, et n'essaie qu'une fois.
+
+Étape 0 (v1.7.8, m242 et m244 réunis ; données fictives, refus simulés dans la page) :
+- A (majeur, perte de données). « Remplacer » efface l'étude, puis écrit. Place manquante à la quatrième photo : 0 étude, 0 dossier, 3 photos orphelines, et
+  la fenêtre « Restauration en cours » reste sans bouton, « retour » compris.
+- B (majeur). Saisie refusée : message de 4,5 s, « Brouillon enregistré automatiquement » reste affiché ; la place revenue, elle n'est jamais réécrite,
+  et disparaît à la relance.
+- C (majeur, mesuré ici). Création refusée aux dossiers : l'étude reste en base, vide. Mise à jour refusée à l'étude : ses dossiers sont déjà changés.
+- D (majeur, perte de données). Base fermée par le système : tout ce qui suit est perdu sans que l'écran le montre ; « Ajouter une anomalie », photos et
+  constat ne répondent plus ; seul signe, un message en anglais.
+- E (majeur, perte de données). Sauvegarde décompressée puis recompressée (dossier de tête renommé, en plus, absent) : 0 photo sur 3, 0 fond sur 1, sans
+  le dire ; avec « Remplacer », les photos de l'appareil partent aussi.
+- Trouvé par le banc : photo supprimée en deux écritures (l'anomalie, puis la photo) : un refus entre les deux laisse une photo que rien ne montre.
+
+Reprise (24 déc.), défauts nés de la première version. Des relecteurs : « Annuler » puis « Rétablir » rapprochés dans le croquis, l'anomalie rendue à l'écran
+manque en base, place pleine ou non (bloquant : D10 ; base très lente, la v1.7.8 la perdait déjà) ; objet neuf refusé, puis écrit après l'autre affichage :
+anomalie sans dossier, croquis de l'autre écrasé, « Refaites votre dernière saisie » à tort (majeur : D9) ; base fermée pendant une mise à jour, étude vide au
+retour (D5) ; croquis du constat en « Détail », un bord caché quand le bandeau paraît (D4). Trouvés ici, par le banc à deux affichages : le même objet, refusé
+dans les deux, réécrit au même moment ; le second écrasait le premier sans le dire, et une anomalie supprimée dans l'autre revenait, ses photos en moins
+(majeur : D9) ; saisie écrite, seule la date de l'étude refusée : « Refaites votre dernière saisie » à tort (mineur : D9).
+
+Décisions :
+- D1. restoreZip lit tout, pose la question, puis ajoute les photos à côté de celles en place, lues et écrites une par une. Une photo déjà là (même
+  anomalie, même taille) n'est pas réécrite ; un identifiant déjà pris par une autre en reçoit un neuf : une photo en place n'est jamais écrasée. Puis
+  etudeRemplacer : une seule transaction sur sept réserves écrit fonds, croquis, dossiers, anomalies, étude et types ajoutés, et retire ce que la
+  sauvegarde n'a pas. Échec : photos ajoutées retirées, étude intacte à l'octet. Écart avec la demande, même garantie : les fonds s'écrivent dans cette
+  transaction, et l'inutilisé en part aussi, au lieu d'une étape avant et d'une après. Une photo en cours d'ajout (m242) finit d'abord ; les saisies en
+  attente de l'étude remplacée sont mises de côté, et reviennent si la restauration échoue.
+- D2. La fenêtre d'attente se ferme toujours. « Restauration impossible » reste jusqu'à « Fermer » : « Place insuffisante sur l'appareil : libérez de la
+  place, puis recommencez. L'étude de cet appareil n'a pas changé. » ; étude absente de l'appareil : « Rien n'a été ajouté sur cet appareil. » ; autre
+  panne : « Ce fichier n'a pas pu être lu. » ou la raison de D7.
+- D3. Un objet refusé reste dans la file (pending) avec sa raison ; filePasser la reprend, une passe après l'autre, à chaque enregistrement, au retour à
+  l'écran, par « Réessayer » et d'office (10 s, 20 s, 40 s, puis 60 s). L'objet en attente est celui de l'écran : la dernière version s'écrit, une fois.
+  Supprimé entre-temps : il ne revient pas (D10). Les lectures (DB.get, all, byIndex, keysByIndex) rendent l'objet refusé à la place de l'ancien : sinon, une
+  étude quittée puis rouverte, ou exportée, aurait l'ancien texte. Les gestes (valider, ajouter, retirer) passent par la file aussi (dbEcrire). Une photo
+  n'y entre pas : refusée, elle est dite non enregistrée et n'est pas citée (m242). Deux affichages : D9.
+- D4. Bandeau en haut de tous les écrans, croquis et fenêtres compris ; la page se réduit d'autant, rien n'est recouvert ; doigt posé, il attend qu'il se
+  lève (5 s au plus). « Saisie non enregistrée : place insuffisante sur l'appareil. », « Réessayer », puis « Saisie enregistrée ». Notes pendant ce temps :
+  « Modifications pas encore enregistrées. », « Brouillon pas encore enregistré, à valider. », « Pas encore enregistré » (croquis du constat). Ce croquis,
+  s'il est ouvert, refait sa mise en page quand le bandeau paraît ou s'en va (événement « bandeau »).
+- D5. Création et mise à jour depuis un tableau : étude et dossiers en une transaction (etudeEcrire), sinon rien ; l'étude en mémoire est relue, l'écran
+  d'import reste avec sa saisie. Une saisie refusée de l'étude attend encore : la mise à jour, qui change les mêmes dossiers, est refusée aussi. Base
+  fermée pendant la mise à jour : l'étude est relue dès que la base revient (dbRevenue).
+- D6. Tout va bien : mêmes messages, même ordre, mêmes octets (cas 6, 6b, 6c). Restauration de 300 photos fictives (117 Mo), médianes de quatre tours
+  alternés, avant → après : étude absente 1,7 → 1,7 s ; « Remplacer », mêmes photos 1,6 → 1,1 s ; « Remplacer », une photo sur deux autre 1,9 → 1,4 s.
+  Les photos sont décompressées une par une ; mémoire de la page au plus fort : 350 à 470 Mo, avant comme après.
+- D7. Une opération qui trouve la base fermée la rouvre une fois et reprend, sans message (dbReprise ; vu à l'échec de l'opération, sans écouter
+  « close » : un seul endroit, même effet). Réouverture refusée ou de plus de 5 s : bandeau « Enregistrement impossible : fermez puis rouvrez
+  l'application. », et la file garde tout. Dès que la base répond de nouveau, même pour refuser faute de place (dbRevenue), la file s'écrit, le bandeau
+  dit la nouvelle raison et l'écran demandé entre-temps s'affiche. Base disparue (données du site effacées pendant que l'application est ouverte) : même
+  bandeau, pas de base vide à la place. Erreurs de la base dites en français (dbErreur), l'original à la console.
+- D8. zipChercheur : fichier cherché depuis le dossier du JSON, sous son chemin d'origine, puis par son nom à toute profondeur s'il n'en reste qu'un et
+  qu'un seul élément le demande ; jamais par le nom quand le fichier contient deux sauvegardes. Introuvables ou abîmés : comptés dans le message de fin
+  (photos, fonds) ; une photo que l'appareil a encore est gardée, avec sa citation, façade comprise.
+- Photo supprimée (photoRetirer) : place pleine, la photo s'efface d'abord, ce qui en libère, puis l'anomalie ou le dossier qui la porte passe par la file.
+- D9 (reprise ; moyens remplacés à la réunion avec m244, D11 : fileEcrire, fileJuger, fileVoir et vu n'existent plus). Deux affichages. Un objet refusé, ou
+  dont le dossier attend encore, est jugé dans la transaction qui l'écrit (fileEcrire, fileJuger), d'après ce que la base contient alors, sans la marque ni
+  les numéros de m244 :
+  - son étude ou son dossier supprimé dans l'autre : il n'est pas écrit, il sort de la file, et c'est dit (« Saisie non enregistrée : le dossier 2 a été
+    supprimé dans une autre fenêtre. ») ;
+  - croquis neuf, l'autre a fait celui du dossier : celui de la base est gardé et relu, « Croquis du dossier 2 non enregistré : celui fait dans une autre
+    fenêtre est gardé. » ; les anomalies de son dessin restent au dossier, sans lien avec un plan ;
+  - changé ou supprimé dans l'autre depuis le dernier refus : il n'est pas écrit. Au refus, la file note ce que la base contient (vu, fileVoir ; d'un fond,
+    lourd, les seuls calques) ; elle le compare au moment d'écrire. Cet affichage a lui-même écrit l'objet entre-temps (photo finie) : vu est oublié ;
+  - son dossier, neuf, attend encore : il attend aussi. Ordre d'une passe : dossiers refusés, croquis refusés, le reste.
+  « Refaites votre dernière saisie » ne paraît que si une saisie d'ici manque à la base (depuis la réunion, d'après le témoin de m244 : D11). Ces messages se
+  disent une fois l'écran relu (fileAvis). Objet écarté, puis encore modifié avant la relecture : jugé de nouveau (FILE.perdus). La base n'avait rien
+  refusé : le message de m244 (D5) reste le sien, même pour un dossier supprimé ailleurs.
+- D10 (reprise). Celui qui efface un objet l'ôte de la file au geste même ; DB.del n'y touche pas. anomEffacer efface l'anomalie et ses photos par une seule
+  transaction, créée au geste : rendue aussitôt sous le même identifiant, l'anomalie s'écrit ensuite, base lente ou place pleine. Tous les effacements
+  revus : brouillon vide, dossier (VIS_SUPPR), croquis (ctx.supprime), étude (fileOter avant et après) vidaient déjà la file au geste ; anomalie retirée par
+  le croquis ou supprimée, fond et réseau : corrigés ; photos, anomalies types et réglages n'y entrent jamais.
+- D11 (réunion avec m244, deux affichages ouverts sur la même tablette). Un seul juge : affComparer de m244, dans la transaction même qui écrit, pour chaque
+  objet de chaque réserve ; un seul objet dépassé, et rien du lot n'est écrit. Son témoin (AFF_LU) remplace « vu » ; AFF_SUR garde les versions que cet
+  affichage a tenté d'écrire : une saisie écrite dont la réponse s'est perdue (base fermée à cet instant) n'est pas prise pour un geste de l'autre. La
+  comparaison se fait dès que l'autre a écrit une fois et, même sans sa marque, si l'objet ou son dossier attendait (fileDoute). Qui dit quoi :
+  - refusé faute de place, ou base fermée : l'objet reste dans la file, relecture comprise, et le bandeau de D4 ou D7 le dit. L'autre a écrit autre chose
+    entre-temps : place revenue, il s'écrit, et rien n'est à refaire ;
+  - l'autre a changé l'objet : il n'est pas écrit, sort de la file, sans bandeau, et l'écran est relu : « Modifié dans une autre fenêtre : relu. Refaites
+    votre dernière saisie. » (m244) ;
+  - l'autre a supprimé l'objet, son dossier ou son étude, ou fait le croquis du dossier : message de D9, avec sa cause, si l'objet attendait (plus « Refaites
+    aussi votre dernière saisie. » si une autre saisie est perdue avec lui) ; celui de m244 s'il n'attendait pas ;
+  - tableau refusé par l'appareil : l'étude est relue sans message (AFF.sien) ;
+  - base fermée : ni relecture, ni rendu, ni essai en boucle ; ils se font quand elle revient (dbRevenue), sur l'accueil aussi. Base laissée à une version
+    plus récente de l'application (AFF.clos) : jamais rouverte.
+  Geste (valider, ajouter, retirer) : refusé à cause de l'autre, il s'arrête là ; faute de place, il continue et son objet attend. Effacement d'une anomalie
+  ou d'un croquis : comparé aussi ; refusé par l'appareil, l'objet reste et retourne dans la file ; à cause de l'autre, non. Photo supprimée : d'abord avec
+  l'objet qui la porte, d'un seul coup ; faute de place seulement, l'une puis l'autre. Dossier neuf refusé : ses anomalies et son croquis l'attendent, s'il
+  est lui-même refusé (écriture en cours ne suffit pas : il a pu être supprimé dans l'autre, et c'est dit). Envoi noté refusé : il attend avec son dossier ;
+  un mail de la boîte d'envoi y reste jusque-là, puis repart sous le même identifiant, que le service n'envoie jamais deux fois. Un seul côté de chaque
+  conflit : l'application ne marche plus (accueil vide, ou aucune étude ne se crée). Trouvé ici : accueil affiché, base fermée, l'autre renomme l'étude :
+  l'ancien nom restait. Un seul affichage et la place libre, 23 gestes comptés avant m244, avec m244, puis réuni : mêmes lectures, écritures, rendus et
+  messages ; la marque de m244, pareille ; moins de transactions (photo, façade ou anomalie supprimée : deux au lieu de trois ; « Remplacer » : une au lieu
+  de onze). Attendus : aucun contrôle ancien ne change ; fenetres.js 27b pose son second geste dès que la relecture marque le croquis, qui se referme
+  aussitôt après. Photo en cours (m242) : l'accord de m244 seul (photoPoser). Test de m242 (photos.js, 3c et 3h) : il vise l'effacement en une transaction.
+  Avec m246 : applyUpdate garde etudeEcrire(e, toPut) à la place des deux écritures ; createEtude de même. Précaution à proposer : « Avant de restaurer une
+  sauvegarde sur une tablette, mettez-la à jour : une version plus ancienne efface l'étude avant de la remplacer. »
+
+Scénarios (tests/navigateur/place.js, suite neuve ; la base relevée en entier, octets compris, par une connexion à part) :
+- T1 (1, 1b, 1c). « Remplacer » refusé à la 1re photo, à la 4e, au fond, au croquis, aux dossiers, à l'étude, par annulation ou par erreur levée ; saisie
+  refusée en attente, photo en cours. T2 (2). La même chose sans l'étude sur l'appareil.
+- T3 (3, 3b à 3e). Réécriture d'office, par le geste suivant, au retour, par « Réessayer » ; plusieurs objets, version plus récente, suppression entre-temps,
+  calques du fond ; deux affichages ; étude quittée puis rouverte, exportée, photo finie dans une autre étude ou dans la même anomalie. Reprise : 3e
+  appareil presque plein (le texte long refusé, le reste accepté). 3f « Annuler » puis « Rétablir » (0, 60, 120 ms), base lente, tenue par une autre
+  écriture, ou place pleine ; fond retiré pendant que son calque attend. 3g objet neuf refusé, puis l'autre affichage écrit, supprime son dossier, son
+  étude ou l'anomalie ; côte à côte, sans la marque de m244. 3h croquis neuf refusé, l'autre a fait ou supprimé celui du dossier. 3i dossier, croquis
+  refusés dans les deux, anomalie supprimée dans l'autre : écritures au même moment, une autre transaction tenant la base.
+- T4 (4, 4b, 4c). Bandeau à 360 px et sur tablette, sur chaque écran, fenêtre, croquis et croquis du constat ouverts : aucun bouton ni champ recouvert, le
+  dessin entier (vu aussi, hors dépôt, avec une encoche simulée de 47 px).
+- T5 (5, 5b, 5c : base fermée, puis revenue). Création et mise à jour refusées au milieu. T6 (6, 6b, 6c). Témoins, verts avant comme après.
+- T8 (8, 8b, 8c). Base fermée avant une frappe, au milieu d'une écriture, avant une anomalie, pendant une photo, croquis ouvert, avant une suppression, un
+  export, une restauration ; réouverture refusée, place manquante avant ou après ; données effacées ; photo supprimée.
+- T9 (9, 9b). Sauvegarde recompressée ; photo ou fond ôtés, photo abîmée, deux sauvegardes dans le fichier, nom demandé deux fois.
+- T10 (10 en alternance, 10b côte à côte, 10c). Place pleine ou base fermée dans l'un pendant que l'autre écrit un autre objet, le même, supprime ou
+  restaure ; restauration refusée dans l'un, saisie en attente dans l'autre ; anomalie, photo ou croquis supprimés, « Valider », à l'instant où l'autre
+  écrit ; croquis et anomalie neufs ; réponse perdue ; mail parti, son envoi en attente ; accueil affiché, base fermée. Témoin : fenetres.js 12 (un seul
+  affichage : lectures de la v1.7.8, une marque par contenu changé, ni rendu ni message au retour).
+- T7, hors batterie, avant la réunion : refus et coupures tirés au sort pendant saisies, photos, façades, croquis, suppressions, restaurations et
+  rechargements. Après chaque geste, la base est ce que l'écran montre, ou le bandeau dit qu'une saisie attend ; à la fin, place revenue et page rechargée,
+  tout y est, sans photo orpheline. 15 graines, 2 386 gestes, 161 restaurations (87 refusées) : aucun écart. Sur le code d'avant : des écarts dès le deuxième
+  geste. Le banc a trouvé la photo supprimée en deux écritures (étape 0) et deux défauts de la correction elle-même, repris (écran demandé base fermée ; base
+  rouverte, place manquante). Reprise : 9 graines, 807 gestes, 44 restaurations (27 refusées), aucun écart. « Annuler » puis « Rétablir » (0 à 150 ms,
+  processeur ralenti six fois) : 6 graines, 223 gestes, 266 allers-retours, aucun écart ; première version : perte dès le premier geste, 3 graines sur 3.
+  Deux affichages de la même étude, place pleine puis revenue : 18 graines, 141 tours, 682 saisies, dont 43 perdues et dites, aucun écart ; première
+  version : 5 graines sur 12 en écart (anomalie ou croquis sans dossier).
+  Réunion avec m244 : gestes ordinaires, 3 graines, 158 gestes, 8 restaurations (3 refusées) ; deux affichages et place pleine, 12 graines, 89 tours, 365
+  saisies, dont 4 perdues et dites ; de même avec base coupée, fermée ou réponse perdue, 18 graines, 113 tours, 425 saisies, dont 6 perdues et dites ; bancs
+  de m244 rejoués, 6 graines, 323 gestes : aucun écart.
+
+Limites :
+- Deux affichages : ce qui est perdu est dit, pas fondu avec ce que l'autre a écrit. Frappe refusée, puis défaite à la main, l'objet changé dans l'autre :
+  dite perdue quand même (le témoin de m244 suit la date), sans perte. Étude exportée dans l'un pendant qu'une saisie attend dans l'autre : dite sauvegardée,
+  sans cette saisie. Anomalie du dessin écrite, puis son croquis abandonné (place revenue en partie) : l'ouverture suivante du croquis règle son lien. Même
+  objet écrit dans l'autre, son tout premier enregistrement, moins de 10 ms avant une écriture d'ici qui n'attendait pas : non comparé (limite de m244).
+  Constat partagé ou envoyé par l'application de courrier, noté place pleine, puis dossier changé dans l'autre : l'envoi n'est pas noté. Mail parti et pas
+  encore noté : « Envoi en cours » jusqu'à la tournée suivante.
+- Antérieur : réseau public retiré moins de 800 ms après un changement de ses calques, réécrit (vcFondModifie), puis effacé au croquis suivant refermé.
+- « Remplacer » demande la place des photos que l'appareil n'a pas, en plus de l'étude en place. Le quota réel ne se règle pas ici : refus simulés.
+- Application fermée pendant une restauration : étude intacte ; les photos déjà ajoutées restent, sans être vues, jusqu'à la restauration ou la suppression
+  de cette étude. Fermée pendant qu'une saisie attend : cette saisie est perdue (le bandeau l'a dit).
+- Photo supprimée place pleine, puis application fermée avant l'écriture de l'anomalie : l'anomalie cite une photo absente, qui n'est pas affichée. Façade
+  remplacée et base coupée exactement entre l'écriture et l'effacement, sans réouverture : l'ancienne photo reste, sans être vue (jamais arrivé au banc).
+- Base fermée et pas rouverte : l'étude en cours reste utilisable, mais photos et croquis ne s'ouvrent pas, et l'accueil ou une autre étude ne s'affichent
+  qu'à la reprise (« Réessayer », ou d'office en une minute au plus) ; une anomalie supprimée depuis Contrôles revient au rechargement, comme
+  avant (le dossier, lui, reste à l'écran : D9 des suites de la relecture d'ensemble). « Ajouter à mes anomalies types » refusé : message, l'écran reste sur l'anomalie ; les Réglages ne passent pas par la file.
+
+### Carte « Fait » de m245
+- Fichiers : index.html (accès à la base et file d'enregistrement ; création, mise à jour, export, restauration, suppressions, envoi noté ; bloc « Deux
+  affichages » de m244, réuni ; bloc neuf « Place pleine, base fermée par le système » ; aucune ligne décalée avant la 3863), LISEZMOI.txt,
+  tests/navigateur/place.js (neuf), fenetres.js (27b), photos.js (3c, 3h), tests/tout.sh, tests/LISEZMOI.md. croquis.js : rien.
+- Tests : place.js 286/286 (30 cas) ; code d'avant, m244 compris : 73/271, seuls 6, 6b et 6c verts. Les deux ensemble (10, 10b, 10c) : m244 seul 1/14 chacun ;
+  m245 seul 7/15, 7/15 et 5/17. Altérations : 79 vues sur 80, la dernière sans effet, puis 37 sur 37 à la réunion.
+- Voisins : fenetres.js 220/220, photos.js 110/110, dix autres suites du navigateur, vertes. Bancs : 39 graines à la réunion, aucun écart. Un seul
+  affichage, place libre : mêmes lectures, écritures et messages qu'avant m244 et m245, 23 gestes comptés.
+- Limites : ci-dessus ; les principales : « Remplacer » demande la place des photos neuves en plus de l'étude en place ; application fermée pendant qu'une
+  saisie attend : saisie perdue ; deux affichages : ce qui est perdu est dit, pas fondu ; quota réel non essayé (refus simulés).
+
+## Suites de la relecture d'ensemble de la v1.7.9 (24 déc. 2026 ; sans numéro)
+Lot relu en entier avant sa mise en ligne (huit angles, chaque défaut majeur contre-vérifié). D1 à D3 et D8 sont antérieurs à la vague
+(v1.7.8 : pareil), les autres sont nés d'elle ; ceux du constat, nés de m235, et ceux du tableau (m246) sont dans leurs sections.
+- **D1, « Oui » et « Non » du constat, qui bougeaient sous le doigt.** « + » ou la liste fait apparaître « proposé » ou « fixé » à côté des
+  deux boutons : ils glissaient de 25 à 60 px vers la gauche, et le toucher suivant tombait sur l'autre, ou à côté. La colonne (`.inst-c`) garde
+  la largeur de l'étiquette, présente ou non (188 px) : ni les boutons ni « + » ne bougent. Aucun débord de plus qu'avec l'étiquette
+  d'avant ; volet ouvert à 1 000 px, « Non » sort toujours du cadre (m250, D2).
+- **D2, croquis laissé ouvert, dossier complété dans l'autre fenêtre (suite de m244).** La mémoire était relue, pas le croquis : fiche,
+  « Contrôles » et aperçu montraient l'ancien texte ; un mot ajouté là effaçait le complément, « Écartée » supprimait une photo sans le dire,
+  « Annuler » puis « Rétablir » rendaient une copie d'avant. `affReunir` note les anomalies changées du dossier ouvert (`noter`) et appelle
+  `dossierRelu(ids)` de l'éditeur : liste, barre, panneau, aperçu refaits, rien d'écrit ; chaque anomalie est comptée comme touchée (`dosDe`),
+  la copie plus ancienne d'un pas ne la remplace plus. Un champ du panneau en cours de saisie n'est pas dérangé ; quitté, il est refusé si le
+  texte du dossier n'est plus celui qu'il montrait (« Refaites votre dernière saisie »), sinon gardé. Une fenêtre qui annonce ce qu'un retrait
+  emporte (« Retirer », « Supprimer », « Reprendre le barème ») se referme : touchée de nouveau, elle dit juste. Sans message au retour : le
+  dossier dit « Relu » à la fermeture du croquis, comme avant. Même appel pour une photo qui finit de s'enregistrer croquis ouvert
+  (`photoPoser`, une seule fenêtre) : elle n'était ni comptée ni annoncée.
+- **D3, mail pris par les deux fenêtres, l'une aboutit, l'autre est coupée ensuite.** La seconde croyait le mail retiré et notait « a pu
+  partir ». Si l'envoi est déjà noté sous l'identifiant du mail, elle ne note rien et ne dit rien.
+- **D4, étude supprimée ici, restaurée dans l'autre fenêtre, rouverte ici (né de m242 et m244).** Un dossier supprimé garde une marque
+  (`VIS_SUPPR`) qui fait ignorer toute écriture tardive ; elle restait posée : note, anomalie, photo et croquis saisis ensuite n'étaient jamais
+  enregistrés, sans aucun message. Pareil pour un dossier supprimé seul, quand une autre étude avait été ouverte entre-temps. `loadEtude` retire
+  la marque des dossiers dont l'effacement était déjà écrit avant sa lecture : s'il les lit, c'est qu'on les a rendus.
+- **D5, 1 posé par l'application (né de m249).** La marque `nbPose` fait lire ce 1 comme un nombre vide à « Reprendre du croquis ». Une tablette
+  restée en v1.7.8 ne la connaît pas : 3 tapé là-bas gardait la marque, et la reprise le remplaçait par le nombre du croquis. La marque ne vaut
+  plus que tant que le nombre est 1 ; limite : 1 retapé là-bas ne s'en distingue pas.
+- **D6, « Valider » avec « Ajouter à mes anomalies types » coché, place pleine ou base fermée (né de m245).** Le type refusé arrêtait le geste au
+  milieu : dossier resté « À visiter », écran de l'anomalie, message de la seule erreur. Le geste va au bout, et le message finit par « Pas ajoutée
+  aux anomalies types : » et la raison.
+- **D7, « Photo non enregistrée » recouvert (né de m245).** Base fermée et pas rouverte, l'échec du réaffichage remplaçait ce message par
+  « Erreur : … ». Il ne le remplace plus.
+- **D8, « Exporter l'étude complète » pendant qu'une photo finit de s'enregistrer (v1.7.8 : pareil).** La photo manquait à la sauvegarde, et l'écran
+  ne disait pas « modifications non exportées ». L'export attend la fin des photos en cours, comme la restauration (2 min au plus).
+- **Complément de m245 : cinq défauts nés de lui, place pleine ou base fermée** (seul D12 demande deux fenêtres).
+  - **D9, « Supprimer ce dossier » refusé (le plus grave).** Le dossier, déjà ôté de la mémoire, ne revenait pas, était entamé en base, et ce qu'on y
+    tapait ensuite était jeté sans message. Tout s'efface maintenant en une fois, mail en attente compris, ou rien (`effacerDossierBase`). Refusé,
+    `effacerDossier` remet le dossier, ses anomalies, son croquis, la saisie qui attendait et celle qu'on a tapée pendant l'attente (écran quitté : le
+    message demande de la refaire). Une photo en cours attend la réponse (`dossierSupprime`).
+  - **D10, couche de réseaux effacée alors qu'un croquis refusé la cite.** `fondUtilise` compte aussi les croquis de la file, fond et couche.
+  - **D11, photo citée deux fois, ou ancienne façade gardée sans être vue, réponse de la base perdue.** Reprise, `poser` ne pose rien de plus.
+  - **D12, photo effacée place pleine, encore citée par l'objet que l'autre fenêtre a récrit.** `photoRetirer` la note (`FILE.sans`) ; l'étude relue ou
+    rouverte, `fileSans` l'ôte de l'objet et l'enregistre, sauf si une sauvegarde l'a rendue.
+  - **D13, mise à jour depuis le tableau refusée, base pas rouvrable.** L'étude en mémoire reprend l'état d'avant le tableau (`etudeCopie`,
+    `etudeRendre`), sauf ce qu'on a saisi depuis, qui attend dans la file.
+  - **Vérification du complément : deux défauts mineurs.** « Appliquer » touché deux fois pendant que la base ne répond pas : la seconde mise à jour, refusée à son tour,
+    laissait à l'écran la source et la date du nouveau tableau ; une seule à la fois (`FILE.imp`). Dossier supprimé, réponse perdue, frappe pendant l'attente, base revenue juste
+    après le refus : il revenait, vidé ; `affEcrire` relit d'abord ce que l'autre affichage ou un refus a pu changer (`AFF.refus`).
+- **Tests** : `oui-non.js` (neuf tailles d'écran, 13 sur 34 avant) ; `fenetres.js`, cas 30, 30b, 30c, 30e et 24b (quatorze étapes en échec avant), 8c et 8d (deux), 30d (juste avant
+  et après) ; `place.js`, cas 8d et 6d (D6 à D8 ; 2 sur 8 avant) ; `dossier.js`, T8 de m249 (D5) ;
+  complément de m245 : `place.js`, cas 11 à 11e (9 sur 33 avant, 41 sur 41 après), 11f et 11g (5 sur 7 avant, 7 sur 7 après), 36 altérations vues sur 36, 149 tours de base muette, fermée ou qui
+  refuse, 326 saisies, aucun écart (6 tours fautifs sur 24 avant).
+- **Limites** : un numéro, une adresse ou une date de visite changés dans l'autre fenêtre ne passent au cartouche du croquis qu'à sa
+  réouverture, comme en v1.7.8 ; D9 : pendant l'attente (6 s au plus, base muette), l'écran ne change pas et un bouton touché dans ce dossier peut ne rien
+  faire ; suppression ou tableau écrits, réponse perdue et base pas rouvrable : ce qu'on tape ensuite dans ce dossier est refusé, avec le message ; D12 :
+  application fermée avant la relecture, l'objet cite une photo absente, qui n'est pas affichée ; D13 : une case saisie pendant l'attente (constat,
+  contact) garde ce que le tableau y avait complété ; antérieur : supprimer une étude entière se fait en plusieurs fois, refusée au milieu elle reste
+  entamée ; Safari, tablette et stylet réels non essayés.

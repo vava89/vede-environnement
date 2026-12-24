@@ -72,6 +72,8 @@
 // graines 31, 89 et 93, l'ordre « triangle » de la flèche du trop-plein d'une infiltration au sol, qui va désormais de l'ouvrage vers ce
 // que le trop-plein atteint (elle allait vers l'ouvrage). m231 : quatre empreintes relevées de nouveau (p12, trois ; p15 T3, générateur) :
 // seule s'y ajoute, et décale les suivantes, la ligne « Plusieurs réseaux atteints » de la légende (sans elle, les empreintes d'avant).
+// m239 : treize de nouveau (p8, p12, trois, p13, p15 T3, trois, p16 T3, cinq) : à la légende seule, les lignes des couleurs de symbole
+// qu'aucun tuyau ne montre et l'échantillon d'un type dont le premier objet est « Projet » (les 774 plans du test comparés à c1f3e96).
 // p13 (m191, relecture de la v1.7.5) : l'emplacement d'une bulle seule (objet retiré qui porte une préconisation, rayon 0) compte pour
 // l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. Regard « À supprimer » à 25 m, échelle automatique : sa
 // bulle entière dans le cadre, la ligne « Préconisation, voir la page 2 », comptée par l'aperçu ; l'emprise sans le puisard retiré sans
@@ -188,6 +190,8 @@ function releve(d, mode, o){
   try { V.pdfPlan(copie(d), null, Object.assign({mode, cible: rel, marque: rel.marque}, o)); } finally { ctx.Date = D; }
   return rel;
 }
+/* m239 : dit d'un témoin relevé de nouveau pour la légende seule (voir l'en-tête) */
+const L239 = ', à la légende près (m239)';
 const empreinte = rels => crypto.createHash('sha256').update(JSON.stringify([].concat(rels).map(r => r.pages.map(p => p.ordres.map(o => [o.m, o.a]))))).digest('hex').slice(0, 16);
 function temoin(nom, rels, attendue, ref){
   const e = empreinte(rels); if (EMPREINTES) R.info(nom + ' : ' + e);
@@ -486,7 +490,7 @@ function propre(xc){
         && lignesDe(r3, b3[0]).length === (cote ? 1 : 0),
         'p8 ' + nom + ', bulle déplacée sur l\'état des lieux (gel de l\'avant-projet) : celle de l\'avant-projet, posée d\'office, reste à sa place (' + (cote ? 'à côté, m212' : 'centrée') + ' ; ' + desc(b3[0]) + ')');
     });
-    temoin('p8 plans de l\'état des lieux (bulles de la base)', [releve(da, 'edl'), releve(db, 'edl')], '1e1b148cbfa7c32c');
+    temoin('p8 plans de l\'état des lieux (bulles de la base)', [releve(da, 'edl'), releve(db, 'edl')], '252c1472341d3456', 'eebfaf3' + L239);
   }
   /* p9 (m186) : raccord J en (0, 0), posé d'office (auto) ou à la main : montré (1) ou caché (0) sur l'état des lieux et l'avant-projet,
      d'office puis à la main ; tuyaux EU vers des bouts libres */
@@ -579,15 +583,15 @@ function propre(xc){
       + nSeules + ' bulles, ' + nTouchees + ' touchées, ' + nDecal + ' à côté ; fautes ' + dit(fautes.bulle) + ')');
     /* m212 (T3) : hors des bulles seules posées d'office qu'un tuyau toucherait au centre, les ordres des plans d'avant-projet sont ceux de b62a3a0 */
     const eA = empreinteHors(relsA, (m, k) => horsA[k].has(m)); if (EMPREINTES) R.info('p12 avant-projet hors bulles touchées : ' + eA);
-    R.ok(eA === '76de3491b46f3523', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0, la ligne du brun de la légende en plus (m231) (témoin ; empreinte ' + eA + ')');
+    R.ok(eA === 'dac8ca3142c50b9c', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0, la ligne du brun de la légende en plus (m231)' + L239 + ' (témoin ; empreinte ' + eA + ')');
     R.ok(!fautes.legende.length, 'p12 générateur, avant-projet : ni « Tracé barré » ni ligne « ' + LB + ' » sans bulle qui touche le cadre (graines en faute ' + dit(fautes.legende) + ')');
     R.ok(!fautes.cadre.length, 'p12 générateur, avant-projet (m191, garde) : chaque bulle touche le cadre, sinon le plan est dit coupé (coupeAvp ; graines en faute ' + dit(fautes.cadre) + ')');
     /* m219 (D3) : sur l'état des lieux, les « Projet » ne gênent plus les étiquettes ni les bulles posées d'office (44 plans changent ;
        avant m219 : 7350558e681887e7) ; hors d'elles (statut office ou collecteur), les ordres sont ceux de 1392438 */
     const hE = empreinteHors(rels, m => (m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur'));
     if (EMPREINTES) R.info('p12 état des lieux hors étiquettes et bulles posées d\'office : ' + hE);
-    R.ok(hE === 'd477a0d281ce82e9', 'p12 générateur, plans de l\'état des lieux : hors des étiquettes et des bulles posées d\'office, mêmes ordres que sur 1392438, la ligne du brun de la légende en plus (m231) (témoin de m219 ; empreinte ' + hE + ')');
-    temoin('p12 générateur, plans de l\'état des lieux', rels, 'd6ec6dbe6687c717', 'eebfaf3, sauf la flèche du trop-plein (m211), les étiquettes et bulles posées d\'office des croquis à « Projet » (m219) et la ligne du brun de la légende (m231)');
+    R.ok(hE === '9e51fe4a7c8ac583', 'p12 générateur, plans de l\'état des lieux : hors des étiquettes et des bulles posées d\'office, mêmes ordres que sur 1392438, la ligne du brun de la légende en plus (m231)' + L239 + ' (témoin de m219 ; empreinte ' + hE + ')');
+    temoin('p12 générateur, plans de l\'état des lieux', rels, '1d56eb8f8f8b10d9', 'eebfaf3, sauf la flèche du trop-plein (m211), les étiquettes et bulles posées d\'office des croquis à « Projet » (m219) et la ligne du brun de la légende (m231)' + L239);
   }
   /* p13 (m191, relecture de la v1.7.5 : défaut majeur né de m186) : l'emplacement d'une bulle seule (ancreBulle de l'objet retiré, rayon 0)
      compte pour l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. WC W > regard R « À supprimer » (tampon béton :
@@ -626,7 +630,7 @@ function propre(xc){
     const rc = releve(dc, 'avp'), bF = bulles(rc);
     R.ok(bF.length === 1 && bF[0].id === 'F' && bF[0].R === 0 && entiere(bF[0]) && textes(rc).includes(LB),
       'p13 (c) fosse « À supprimer » seule au fond du jardin : sa bulle seule dans le cadre, la ligne « ' + LB + ' » (' + bF.map(desc).join(' ; ') + ')');
-    temoin('p13 plans d\'avant-projet (aucun tuyau ne touche leurs bulles seules : m212 n\'y change rien)', [ra, releve(ancien(32, 300), 'avp'), releve(ancien(60, 100), 'avp'), rc], '3b65d214486361ac', 'b62a3a0');
+    temoin('p13 plans d\'avant-projet (aucun tuyau ne touche leurs bulles seules : m212 n\'y change rien)', [ra, releve(ancien(32, 300), 'avp'), releve(ancien(60, 100), 'avp'), rc], 'f509511e430497b0', 'b62a3a0' + L239);
   }
   /* p14 (m212 ; .claude/conception-mineurs.md, D1 à D3, T1 à T3) : la bulle seule posée d'office d'un ouvrage retiré qui porte une
      préconisation, dont le disque toucherait un tuyau dessiné sur l'avant-projet (gardé ou « Projet »), se pose à côté de l'emplacement
@@ -760,11 +764,11 @@ function propre(xc){
         + place(r2, 'etiq', 'R') + ')');
     }
     /* T3 : témoins */
-    temoin('p15 T3 plans d\'avant-projet des croquis de T1 et T2', relsA, 'bbac45fff81a4da6', '1392438');
+    temoin('p15 T3 plans d\'avant-projet des croquis de T1 et T2', relsA, 'a853d7f6018d389c', '1392438' + L239);
     {
       const d = regards('symbole'), ecrit = V.ecrirePos(d, 'edl', 'lab', 'R', {dx: 1, dy: 0, E: 100, main: true}), rel = releve(d, 'edl'), m = marques(rel, 'etiq', 'R')[0];
       R.ok(ecrit && !!m && m.statut === 'main', 'p15 T3 étiquette de R posée à la main sur le symbole du regard « Projet » P : gardée (' + place(rel, 'etiq', 'R') + ')');
-      temoin('p15 T3 étiquette de R posée à la main, plan de l\'état des lieux', rel, 'cd4607018a556fc4', '1392438');
+      temoin('p15 T3 étiquette de R posée à la main, plan de l\'état des lieux', rel, 'c60d8c0842cd9362', '1392438' + L239);
     }
     {
       const G = require('./generateur.js'), TOUS = G.EXUTOIRES.concat(['infiltration', 'puits', 'exutoire']), rels = [];
@@ -777,7 +781,7 @@ function propre(xc){
         const inv = {17: 'L11', 33: 'L8', 45: 'L6'}[g], l = d.el.find(e => e.id === inv); if (l){ l.v.reverse(); l.p.sens = -l.p.sens; }
         [d, d2].forEach(x => rels.push(releve(x, 'edl'), releve(x, 'avp')));
       }
-      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, 'fa273eed53330534', '1392438, sauf, à la légende, la ligne du brun (m231) et celle du bout gris de ces trois tuyaux (m233)');
+      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, '3b8867103ea3be59', '1392438, sauf, à la légende, la ligne du brun (m231) et celle du bout gris de ces trois tuyaux (m233)' + L239);
     }
     /* T4 (reprise de m219, défaut 1 ; D2, voie b) : une place écrite dans e.lab depuis l'aperçu de l'état des lieux est prise sans les
        « Projet », comme la pose d'office de ce plan ; l'écran du croquis et le DXF, qui les dessinent, la lisent aussi (accepté). R en
@@ -862,13 +866,13 @@ function propre(xc){
     R.ok(nJ > 0 && !changes.length, 'p16 T1 générateur (graines 1 à 120), regard et m2 à (0,5 ; 0,5) de chaque raccord caché : même plan de l\'état des lieux que si m1 n\'est reliée à aucun objet ('
       + changes.length + ' changés sur ' + nJ + (changes.length ? ' : ' + changes.slice(0, 6).join(', ') + '…' : '') + ')');
     /* T3 : témoins */
-    temoin('p16 T3 croquis de T1 et T2 sans m1, ou m1 sans objet, plans de l\'état des lieux', relsS, '6fb09aab132109cf', '17de7c6');
-    temoin('p16 T3 croquis de T1 et T2, plans d\'avant-projet (J y est dessiné)', relsA, '21c4d6c88e2d4258', '17de7c6');
-    [['J tient deux tracés existants, état des lieux', 'existant', 'edl', null, '12474413df97c792'], ['J posé à la main, état des lieux', 'piquage', 'edl', {main: true}, 'e17e5aaf11339149'],
-      ['piquage « À supprimer », avant-projet (bulle seule)', 'retiré', 'avp', null, '91d70dcb0c70464d']].forEach(([nom, v, mode, o, attendue]) => {
+    temoin('p16 T3 croquis de T1 et T2 sans m1, ou m1 sans objet, plans de l\'état des lieux', relsS, '521e457afcc36d21', '17de7c6' + L239);
+    temoin('p16 T3 croquis de T1 et T2, plans d\'avant-projet (J y est dessiné)', relsA, '2d89623a9a11542c', '17de7c6' + L239);
+    [['J tient deux tracés existants, état des lieux', 'existant', 'edl', null, '28600004c6e9b628'], ['J posé à la main, état des lieux', 'piquage', 'edl', {main: true}, '4ab6b4b2ec89bf3b'],
+      ['piquage « À supprimer », avant-projet (bulle seule)', 'retiré', 'avp', null, '6071fcaf4e2f0186']].forEach(([nom, v, mode, o, attendue]) => {
       const t = raccord(v, mode, o), m = marques(t.e, 'bulle', 'm1')[0], a = place(t.e, 'bulle', 'm2'), b = place(t.s, 'bulle', 'm2');
       R.ok(!!m && (m.R === 0) === (mode === 'avp') && a !== b, 'p16 T3 ' + nom + ' : la bulle de m1 est posée et compte pour celle de m2 (m1 ' + place(t.e, 'bulle', 'm1') + ' ; m2 ' + a + ' ; sans m1 : ' + b + ')');
-      temoin('p16 T3 ' + nom, t.e, attendue, '17de7c6');
+      temoin('p16 T3 ' + nom, t.e, attendue, '17de7c6' + L239);
     });
     {
       const d = raccord('piquage', 'edl', {R: [0, -.2]}).d; d.anomManu.shift(); const s = copie(d);

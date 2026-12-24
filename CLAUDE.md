@@ -34,7 +34,8 @@
   de son libellé, comme en v1.7.0 (réponses du 16 nov. 2026) ; les nouveautés du constat de la v1.7.2 y valent aussi : ni « Autres : »
   ni ligne laissée vide pour écrire à la main, une anomalie qui nomme l'évier ou le lavabo (« c'est pareil », réponse du 18 nov. 2026) et la cuisine
   ou la salle de bain (texte ou localisation) compte sur la ligne de la pièce, ou seulement sur la ligne « Évier » quand celle-ci est comptée, sauf si
-  elle nomme aussi un appareil de la pièce (lave-vaisselle ; douche ou baignoire),
+  elle nomme aussi un appareil de la pièce (lave-vaisselle ; douche ou baignoire) ou si le texte énumère les deux (« Évier et salle de bain ») ou dit
+  de la pièce, à part, un défaut connu (« Évier bouché. Salle de bain sur EP. » ; Q51 b du 23 déc. 2026),
   ligne « Boîte à l'intérieur ou à l'extérieur de la propriété », colonne « Puits » (réponses du 17 nov. 2026) ; le constat délesté
   de la v1.7.3 y vaut aussi : délesté par défaut, formulaire complet au choix de l'étude, quel que soit le croquis ;
   m171 aussi : un toucher qui suit de près un glissé vif n'est pas avalé (réponse du 8 déc. 2026) ; m210 aussi : « SDB », « salle
@@ -50,7 +51,20 @@
   m234 aussi : une ligne ajoutée à la main est reconnue quelle que soit l'écriture (« W.C. extérieur », « WC à l'étage », « WC 2 »), et chaque
   installation que le texte énumère garde sa ligne (« WC et salle de bain », « WC à l'étage et lave-linge » : les deux) ; ce que la v1.7.7
   rangeait l'est encore, à trois exceptions près (section m234, D8) ; visite non effectuée, « Je, soussigné » ne montre plus de nom gris
-  (relecture d'ensemble du 22 déc. 2026).
+  (relecture d'ensemble du 22 déc. 2026) ;
+  m249 aussi : « Oui » ou « Non » sur une ligne sans nombre met le nombre à 1, et une question précède le remplacement d'observations ou
+  de mesures de la boîte déjà saisies (défauts trouvés le 23 déc. 2026) ;
+  m247 aussi : la fiche Préco imprime ses textes en entier, un téléphone annoté ou étranger est gardé tel que saisi, et le second
+  téléphone s'imprime, au constat et sur la fiche, quand le premier est vide (Q57 a du 23 déc. 2026) ;
+  m242 aussi : une photo en cours d'enregistrement reste à l'anomalie ou à la façade pour laquelle on l'a prise ; une anomalie neuve
+  quittée avant la fin est gardée, une anomalie supprimée ne revient pas (défauts trouvés le 23 déc. 2026) ;
+  m244 aussi : deux affichages ouverts sur la même tablette (onglet et application installée) : l'ancien relit ce que l'autre a enregistré
+  au lieu de l'écraser (défaut trouvé le 23 déc. 2026) ;
+  m246 aussi : le tableau est lu juste (dates d'un .ods, CSV, cellules fusionnées, cases en erreur, export de l'application redonné), la ville
+  du domicile n'est écrite qu'une fois, et une mise à jour garde ce que le tableau ne donne pas et montre avant de confirmer les dossiers
+  commencés dont l'adresse changerait (Q64 a du 23 déc. 2026) ;
+  m245 aussi : place manquante sur la tablette : une restauration qui échoue laisse l'étude en place, une saisie refusée est gardée puis
+  réécrite, et l'écran le dit (défauts trouvés le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

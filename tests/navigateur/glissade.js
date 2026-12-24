@@ -13,9 +13,13 @@
 // d : éditeur du croquis de position, « Trait droit » : « Défaire » s'active ; « Défaire » touché : il est de nouveau désactivé ;
 // e : vue d'ensemble de cet éditeur (mode « Détail ») : la vue se centre ailleurs (empreinte des pixels du canevas) ; bouton du zoom
 //     (« Ensemble ») touché : aria-pressed passe à false.
+// f (m249, D4) : pavé de signature à plusieurs contacts, sans glissé vif : chaque contact a son trait, la paume et le second doigt posés sans
+//     bouger n'en laissent aucun, le stylet écarte les doigts. Le dessin attendu est redessiné dans un canevas neuf comme le faisait la v1.7.8
+//     (un point, puis un segment par mouvement reçu), à partir des évènements relevés des seuls contacts attendus, et comparé au pixel.
 // Hors de portée : un glissé vif ailleurs (barre, en-tête, boutons) ; les glissés vifs des autres tests restent tels quels.
 // Sur 2cda811 (avant m171) : 20/35 ; les quinze touchers échouent, trois cycles sur trois dans chaque section (pointerdown et pointerup
 // reçus, ni mousedown ni click) ; après : 35/35. Ni capture d'écran ni image : les pixels se lisent dans la page.
+// f : sur c1f3e96 (avant m249), 42/53 (section f seule : 7/18) ; après : 53/53.
 // usage : node tests/navigateur/glissade.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -262,8 +266,102 @@ async function ensemble(){
   } finally { if (cdp) await cdp.detach().catch(() => {}); await A.fermer(); }
 }
 
+/* ---------- f : signature à plusieurs contacts (m249, D4) ---------- */
+/* évènements de pointeur du pavé ouvert, par contact, dans l'ordre des poses (window.__pav.C : {genre, pts, fin}) ; ecart(l) : pixels qui
+   diffèrent entre le pavé et le dessin des seuls contacts l, chacun tracé comme en v1.7.8 : disque de 5 au point posé, puis un segment par
+   mouvement reçu */
+function outilsPave(){
+  if (!window.__pav){
+    window.__pav = {
+      raz(){ this.C = []; },
+      ecart(l){
+        const cv = document.querySelector('#modal-root canvas.sigpad'), b = cv.getBoundingClientRect(), t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height;
+        const x = t.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round';
+        l.forEach(i => { const P = this.C[i].pts.map(q => ({x: (q[0] - b.left) * cv.width / b.width, y: (q[1] - b.top) * cv.height / b.height}));
+          x.strokeStyle = '#14287a'; x.lineWidth = 5; x.beginPath(); x.arc(P[0].x, P[0].y, x.lineWidth / 2, 0, 2 * Math.PI); x.fillStyle = x.strokeStyle; x.fill();
+          for (let k = 1; k < P.length; k++){ x.beginPath(); x.moveTo(P[k - 1].x, P[k - 1].y); x.lineTo(P[k].x, P[k].y); x.stroke(); } });
+        const lu = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer), A = lu(cv), B = lu(t); let n = 0, e = 0;
+        for (let i = 0; i < A.length; i++){ if (A[i] !== B[i]) n++; if (B[i]) e++; }
+        return {n, attendu: e, contacts: this.C.map(c => c.genre + ' ' + c.pts.length + ' ' + c.fin).join(', ')};
+      }
+    };
+    const de = e => e.target.classList && e.target.classList.contains('sigpad'), C = () => window.__pav.C;
+    window.addEventListener('pointerdown', e => { if (de(e)) C().push({id: e.pointerId, genre: e.pointerType, pts: [[e.clientX, e.clientY]], fin: ''}); }, true);
+    window.addEventListener('pointermove', e => { const c = C().find(c => c.id === e.pointerId && !c.fin); if (c) c.pts.push([e.clientX, e.clientY]); }, true);
+    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => { const c = C().find(c => c.id === e.pointerId && !c.fin); if (c) c.fin = t.slice(7); }, true));
+  }
+  window.__pav.raz();
+}
+async function paume(){
+  const A = await C.ouvrir(), p = A.p; let cdp = null;
+  try {
+    await C.etudeEtDossier(p); await versConstat(p); cdp = await p.context().newCDPSession(p);
+    /* contacts posés (n° 1 : le doigt, 2 : la paume ou le second doigt) ; un mouvement par image, pour que chacun arrive à la page */
+    let posés = {}, b = null;
+    const image = () => p.evaluate(() => new Promise(f => requestAnimationFrame(() => f())));
+    const env = (type, pts) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: pts});
+    const pt = (n, x, y) => ({x: b.l + x, y: b.t + y, id: n});
+    const poser = async (n, x, y) => { posés[n] = pt(n, x, y); await env('touchStart', Object.values(posés)); };
+    const bouger = async l => { Object.keys(l).forEach(n => { posés[n] = pt(+n, l[n][0], l[n][1]); }); await env('touchMove', Object.values(posés)); await image(); };
+    const lever = async n => { const q = posés[n]; delete posés[n]; await env('touchEnd', Object.keys(posés).length ? [q] : []); };
+    const annuler = async () => { posés = {}; await env('touchCancel', []); };
+    /* trait du doigt n : k mouvements ; autres : bouge avec lui (la paume tremble de 1 à 2 px) */
+    const onde = (x0, k, pas) => ({x: x0 + k * (pas || 9), y: 70 + 28 * Math.sin(k / 2.2)});
+    const tremble = (m, k) => [m[0] + (k % 3) - 1, m[1] + (k % 2)];
+    const trait = async (n, x0, N, m, k0) => { for (let k = k0 || 1; k <= N; k++){ const q = onde(x0, k), l = {[n]: [q.x, q.y]}; if (m) l[2] = tremble(m, k); await bouger(l); } };
+    const stylet = async (type, x, y) => { await cdp.send('Input.dispatchMouseEvent', {type, x: b.l + x, y: b.t + y, pointerType: 'pen', force: 0.5, button: type === 'mouseMoved' ? 'none' : 'left', buttons: 1, clickCount: type === 'mouseMoved' ? 0 : 1}); if (type === 'mouseMoved') await image(); };
+    const traitStylet = async (x0, N, m) => { const q = onde(x0, 0); await stylet('mousePressed', q.x, q.y);
+      for (let k = 1; k <= N; k++){ const q = onde(x0, k); await stylet('mouseMoved', q.x, q.y); if (m) await bouger({2: tremble(m, k)}); }
+      const f = onde(x0, N); await stylet('mouseReleased', f.x, f.y); };
+    const M = [430, 185];
+    /* un cas : pavé neuf, geste, puis le pavé comparé au dessin des seuls contacts attendus (rang de leur pose) */
+    const cas = async (nom, attendu, geste, apres) => {
+      try {
+        await p.evaluate(outilsPave);
+        await p.click('[data-act="c-sign"][data-who="tech"]'); await p.waitForSelector('#modal-root canvas.sigpad', {timeout: 3000}); await C.pause(p, 300);
+        b = await boite(p, '#modal-root canvas.sigpad'); posés = {};
+        await geste(); if (Object.keys(posés).length){ posés = {}; await env('touchEnd', []); } await image();
+        const e = await p.evaluate(l => window.__pav.ecart(l), attendu);
+        R.ok(e.n === 0 && (!attendu.length || e.attendu > 0), 'f ' + nom + ' : ' + e.n + ' pixel(s) de trop ou de moins (' + (attendu.length ? 'attendu : ' + e.attendu + ' pixels encrés, contact(s) ' + attendu.map(i => i + 1).join(' et ') : 'attendu : rien') + ' ; contacts : ' + e.contacts + ')');
+        if (apres) await apres();
+      } catch (e){ R.ok(false, 'f ' + nom + ' : exception du test : ' + String(e && e.message || e).split('\n')[0]); posés = {}; await env('touchEnd', []).catch(() => {}); }
+      if (await p.$('#modal-root canvas.sigpad')){ await p.click('#modal-root .m-foot .btn[data-mi="0"]'); await p.waitForFunction(() => !document.querySelector('#modal-root .modal'), null, {timeout: 3000}); }
+      await C.pause(p, 150);
+    };
+    const doigt = async (x0, N, m) => { const q = onde(x0, 0); await poser(1, q.x, q.y); await trait(1, x0, N, m); };
+
+    /* témoins : même trait qu'en v1.7.8, au pixel */
+    await cas('un doigt (témoin)', [0], async () => { await doigt(40, 24); await lever(1); });
+    await cas('un stylet (témoin)', [0], () => traitStylet(40, 24));
+    await cas('la souris (témoin)', [0], async () => { const q = onde(40, 0); await p.mouse.move(b.l + q.x, b.t + q.y); await p.mouse.down(); for (let k = 1; k <= 24; k++){ const r = onde(40, k); await p.mouse.move(b.l + r.x, b.t + r.y); await image(); } await p.mouse.up(); });
+    await cas('doigt levé hors du cadre, puis un second trait (témoin)', [0, 1], async () => { await poser(1, 420, 60); for (let k = 1; k <= 14; k++) await bouger({1: [420 + 12 * k, 60 + 4 * k]}); await lever(1); await doigt(60, 12); await lever(1); });
+    /* la paume, posée avant, pendant et à la fin du trait ; elle tremble de 1 à 2 px */
+    await cas('paume posée avant le doigt', [1], async () => { await poser(2, ...M); await doigt(40, 24, M); await lever(1); await lever(2); });
+    await cas('paume restée posée : le second trait du doigt, puis un point', [1, 2, 3], async () => { await poser(2, ...M); await doigt(40, 12, M); await lever(1); await doigt(200, 12, M); await lever(1); await poser(1, 330, 40); await lever(1); await lever(2); });
+    await cas('paume posée pendant le trait', [0], async () => { await doigt(40, 8); await poser(2, ...M); await trait(1, 40, 24, M, 9); await lever(1); await lever(2); });
+    await cas('paume posée à la fin du trait, restée pendant le suivant', [0, 2], async () => { await doigt(40, 14); await poser(2, ...M); await trait(1, 40, 16, M, 15); await lever(1); await bouger({2: tremble(M, 1)}); await doigt(220, 14, M); await lever(1); await lever(2); });
+    /* le stylet écarte les doigts et la paume, même glissés, jusqu'à la fermeture ou « Effacer » */
+    await cas('stylet, puis paume glissée et doigt', [0, 3], async () => { await traitStylet(40, 12); await poser(2, ...M); for (let k = 1; k <= 6; k++) await bouger({2: [M[0] - 9 * k, M[1] - 3 * k]}); await lever(2); await doigt(200, 10); await lever(1); await traitStylet(300, 12); });
+    await cas('paume posée avant le stylet', [1], async () => { await poser(2, ...M); await traitStylet(40, 20, M); await lever(2); });
+    /* deux doigts : chacun son trait, aucun entre les deux ; le second n'écrit qu'à partir de 12 px de sa pose */
+    await cas('deux doigts, chacun son trait', [0, 1], async () => { await poser(1, 40, 60); await poser(2, 330, 60); for (let k = 1; k <= 16; k++) await bouger({1: [40 + 8 * k, 60 + 3 * k], 2: [330 + 8 * k, 60 + 6 * k]}); await lever(1); await lever(2); });
+    await cas('second doigt bougé de 10 px : rien', [0], async () => { await doigt(40, 12); await poser(2, 330, 60); for (let k = 1; k <= 5; k++) await bouger({2: [330 + 2 * k, 60]}); await lever(2); await trait(1, 40, 16, null, 13); await lever(1); });
+    await cas('second doigt bougé de 14 px : son trait entier', [0, 1], async () => { await doigt(40, 12); await poser(2, 330, 60); for (let k = 1; k <= 7; k++) await bouger({2: [330 + 2 * k, 60]}); await lever(2); await lever(1); });
+    /* paume reconnue par la tablette (contact annulé) : rien n'en reste, et « Valider » demande encore la signature */
+    await cas('paume seule, contact annulé par l\'appareil', [], async () => { await poser(2, ...M); await bouger({2: tremble(M, 2)}); await annuler(); }, async () => {
+      await p.click('#modal-root .m-foot .btn[data-mi="2"]'); await C.pause(p, 200);
+      R.ok(await p.evaluate(() => !!document.querySelector('#modal-root canvas.sigpad')), 'f paume seule, contact annulé : « Valider » laisse la fenêtre ouverte (« Signez dans le cadre. »)');
+    });
+    /* « Effacer » : cadre neuf, la paume restée posée et l'essai au stylet oubliés */
+    const effacer = async () => { await p.click('#modal-root .m-foot .btn[data-mi="1"]'); await C.pause(p, 60); };
+    await cas('« Effacer » paume posée, puis le doigt', [2], async () => { await poser(2, ...M); await doigt(40, 10, M); await lever(1); await effacer(); await doigt(60, 14, M); await lever(1); await lever(2); });
+    await cas('essai au stylet, « Effacer », puis le doigt', [1], async () => { await traitStylet(40, 10); await effacer(); await doigt(60, 14); await lever(1); });
+    erreurs(A, 'f : signature à plusieurs contacts');
+  } finally { if (cdp) await cdp.detach().catch(() => {}); await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [apercu, canevas, signature, position, ensemble]){
+  for (const f of [apercu, canevas, signature, position, ensemble, paume]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();
