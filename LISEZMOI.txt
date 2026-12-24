@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.8)
+VÉDÉ Terrain, version installable hors connexion (v1.7.9)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -1224,3 +1224,12 @@ MISE À JOUR DE L'APPLICATION
 - N'y ouvrez pas non plus un croquis dont le fichier était abîmé et que
   la tablette à jour a complété : elle retirerait du dossier l'anomalie
   que celle-ci a gardée.
+- Après la mise à jour, fermez toutes les fenêtres de l'application
+  (icône et onglets), puis rouvrez-la : une fenêtre restée ouverte dans
+  l'ancienne version peut encore écraser ce que l'autre a enregistré.
+- Sur une tablette restée en v1.7.8, ou plus ancienne, ne mettez pas une
+  étude à jour depuis un tableau auquel une colonne manque, ni depuis un
+  tableau .ods : elle efface ce que le tableau ne donne pas, et lit de
+  travers les dates d'un .ods. N'y restaurez pas une sauvegarde quand la
+  place manque : elle efface l'étude avant de l'avoir remplacée. Un
+  téléphone annoté ou étranger y est abîmé dès qu'on touche à sa case.
