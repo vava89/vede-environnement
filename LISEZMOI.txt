@@ -57,7 +57,11 @@ INSTALLATION SUR LA TABLETTE
   change pas, et l'aperçu le dit ; une case vide efface, sauf l'adresse
   et la commune saisies à la main. L'aperçu nomme aussi les dossiers
   déjà commencés dont l'adresse changerait (numéros refaits, par
-  exemple) : vérifiez avant de confirmer.
+  exemple) : vérifiez avant de confirmer. Un tableau exporté par
+  l'application peut être complété au bureau, dans ses premières
+  colonnes (CSV : sur la première ligne du dossier), puis redonné ;
+  statut, date de visite, observations et anomalies n'y sont pas relus
+  (la visite prévue se change dans sa colonne « Tableau : … »).
 - Numéro de ligne mis devant les adresses (« 1 12 rue Fictive ») : à la
   mise à jour, réglez « Adresse de la visite » sur la colonne de
   l'adresse et « Suite de l'adresse » sur « Aucune ». Il s'en va, sauf
@@ -580,12 +584,13 @@ CROQUIS DE TERRAIN (facultatif)
   compte sur les deux lignes, « Évier » et celle de la pièce, du
   formulaire ou ajoutée à la main (pas avec un libellé comme « Salle de
   bain étage », reconnu seul, comme avant). Dans le doute, « Évier »
-  seule : pièce en règle, vérifiée ou réparée, même dans la phrase
-  d'après (« Salle de bain sur EP. Raccordée depuis aux EU. »), mot que
-  l'application ne connaît pas, « Évier bouché, cuisine ». Pour les
-  deux lignes, écrivez « Évier et cuisine », puis le défaut. Une
-  douche, une baignoire ou un lave-vaisselle nommés avec lui ont aussi
-  leur ligne. Sans ligne « Évier » comptée,
+  seule : pièce en règle ou réparée, même dans la phrase d'après
+  (« Salle de bain sur EP. Raccordée depuis aux EU. »), défaut dit
+  d'un autre local (« Évier et cuisine testés, garage sur EP »), mot
+  que l'application ne connaît pas, « Évier bouché, cuisine ». Pour
+  les deux lignes, écrivez « Évier et cuisine », puis aussitôt leur
+  défaut. Une douche, une baignoire ou un lave-vaisselle nommés avec
+  lui ont aussi leur ligne. Sans ligne « Évier » comptée,
   l'évier comme le lavabo reste sur la ligne de sa pièce. De même, la
   pièce nommée avec un WC ou un lave-linge dont la ligne est comptée
   (« W.C. de la salle de bain », « Lave-linge » localisé « Cuisine »)
@@ -957,6 +962,8 @@ PLACE INSUFFISANTE SUR L'APPAREIL
   pas enregistrée si l'autre a changé la même chose ou supprimé son
   dossier entre-temps, et un croquis neuf ne remplace pas celui que
   l'autre a fait pour le même dossier. Un message le dit.
+- Suppression d'un dossier ou mise à jour par un tableau refusée : rien
+  n'est effacé ni changé. Recommencez quand la place est revenue.
 - « Enregistrement impossible : fermez puis rouvrez l'application. » :
   touchez d'abord « Réessayer ». Si le bandeau reste, fermez puis
   rouvrez l'application, et refaites les dernières saisies.
@@ -1201,8 +1208,15 @@ MISE À JOUR DE L'APPLICATION
   la signature (installations ou anomalies) sur une tablette restée en
   v1.7.7, ou plus ancienne, quand une anomalie nomme un WC, un
   lave-linge, une cuisine, une salle de bain ou une ligne ajoutée à la
-  main : il est intact. N'y touchez pas « Modifier », qui efface les
-  signatures : mettez d'abord la tablette à jour.
+  main ; en v1.7.8 aussi, quand une même anomalie nomme l'évier et la
+  cuisine ou la salle de bain. Il est intact : n'y touchez pas
+  « Modifier », qui efface les signatures ; mettez d'abord la tablette
+  à jour.
+- Une tablette restée en v1.7.8, ou plus ancienne, imprime autrement,
+  sans le dire, le téléphone d'un constat signé sur une tablette à jour
+  quand il porte une annotation (« 06 39 98 00 01 (fils) »), vient de
+  l'étranger ou n'est inscrit qu'en second : réimprimez ce constat sur
+  une tablette à jour.
 - Sur une tablette restée en v1.7.7, ou plus ancienne, ne touchez pas
   « Reprendre le barème des Réglages » dans un dossier où l'opérateur a
   choisi la nature d'une anomalie du croquis : elle la change quand

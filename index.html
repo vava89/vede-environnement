@@ -296,7 +296,7 @@ details.xls summary{gap:8px}
 .inst-n{display:flex;align-items:center;gap:4px}.inst-n input{width:52px;min-height:44px;text-align:center;padding:6px}
 .stp{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-size:22px;font-weight:700;cursor:pointer}
 .inst select{min-height:44px;font-size:16px;padding:8px}
-.inst-c{display:flex;align-items:center;gap:6px}.inst-c button{min-width:58px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.inst-c{display:flex;align-items:center;gap:6px;min-width:188px}.inst-c button{min-width:58px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
 .inst-c button.oui[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}.inst-c button.non[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff}
 .tag-auto{font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:1px 7px}.tag-auto.fixed{border-style:solid}[data-act="nat-type"][disabled],[data-m="nat"][disabled]{cursor:default;opacity:.6}.nat-row .seg{margin:8px 0 0}.nat-lock{display:flex;align-items:center;gap:6px;margin:6px 0 0;color:var(--muted);font-size:13px;font-weight:600}
 .inst-m{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
@@ -539,12 +539,12 @@ function visCmp(a, b){ if (a.manuel && b.manuel) return natCmp(a.numero, b.numer
 function byCreated(a, b){ return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0; }
 /* L'étude et ses dossiers changent ensemble : un autre affichage ne voit jamais la nouvelle étude avec les dossiers de la précédente (ou aucun) */
 async function loadEtude(eid, seq){
-  var n = PHOTO_N, e = await DB.get('etudes', eid);
+  var n = PHOTO_N, e = await DB.get('etudes', eid), ef = new Set(Array.from(VIS_SUPPR).filter(function(k){ return AFF.efface['visites:' + k]; }));   /* effacements d'ici déjà écrits : ces dossiers, s'ils sont lus plus bas, ont été rendus par un autre affichage */
   if (!e) return false;
-  var vs = await DB.byIndex('visites', 'etudeId', eid), an = await DB.byIndex('anomalies', 'etudeId', eid), pv = await DB.keysByIndex('plans', 'etudeId', eid);
+  var vs = await DB.byIndex('visites', 'etudeId', eid), an = await DB.byIndex('anomalies', 'etudeId', eid), pv = await DB.keysByIndex('plans', 'etudeId', eid), ph = FILE.sans.size ? await DB.keysByIndex('photos', 'etudeId', eid) : null;
   if (seq && seq !== renderSeq) return true; if (n !== PHOTO_N) return loadEtude(eid, seq);   /* m242 : affichage dépassé par un plus récent : il ne pose plus son étude ; photo de l'étude enregistrée pendant cette lecture (dbChanger) : tout relire */
   vs.sort(visCmp); an.sort(byCreated);
-  S.etude = e; S.visites = vs; S.anoms = an; S.plansV = new Set(pv); VC_RESUMES.clear();
+  vs.forEach(function(v){ if (ef.has(v.id)){ VIS_SUPPR.delete(v.id); delete AFF.efface['visites:' + v.id]; } }); S.etude = e; S.visites = vs; S.anoms = an; S.plansV = new Set(pv); VC_RESUMES.clear(); if (ph) fileSans(ph);
   S.search = ''; S.filter = 'toutes'; S.lpEtude = null;
   return true;
 }
@@ -852,7 +852,7 @@ function makeHeaders(row, ncols){
   return out;
 }
 function guessMap(H){
-  var N = H.map(function(h){ return norm(h).replace(/\s+/g, ' ').trim(); }), used = new Set();
+  var X = exportApp(H); if (X) return carteExport(H, guessMap(X)); var N = H.map(function(h){ return norm(h).replace(/\s+/g, ' ').trim(); }), used = new Set();
   function take(tests, excl){
     for (var t = 0; t < tests.length; t++) for (var j = 0; j < N.length; j++){
       if (used.has(j)) continue;
@@ -888,11 +888,11 @@ function guessMap(H){
   return m;
 }
 function mapFromPrev(H, prev, rows){   /* rows : les lignes sous les en-têtes */
-  var g = guessMap(H), N = H.map(cleH), m = prev.map || {}, vieux = prev.headers || [], refus = refusDe(prev), V = vieux.map(cleH).concat(refus), out = {};
+  var X = exportApp(H, prev); if (X) return carteExport(H, mapFromPrev(X, prev, rows)); if (exportApp(H)){ X = guessMap(H); MAP_KEYS.forEach(function(k){ var h = cleH((prev.headers || [])[(prev.map || {})[k]]), j = /^tableau : ./.test(h) && !COL_CHAMP[k] && !/^dom/.test(k) ? H.map(cleH).indexOf(h) : -1; if (j >= 0 && !(X[k] >= 0)) X[k] = j; }); return X; } var g = guessMap(H), N = H.map(cleH), m = prev.map || {}, vieux = prev.headers || [], refus = refusDe(prev), V = vieux.map(cleH).concat(refus), out = {}, connus = new Set(S.visites.map(function(v){ return numKey(v.numero); }));
   function neuve(j){ return V.indexOf(N[j]) < 0; }
   MAP_KEYS.forEach(function(k){ var h = m[k] >= 0 ? vieux[m[k]] : '', j = h ? H.indexOf(h) : -1; out[k] = h && j < 0 ? N.indexOf(cleH(h)) : j; });   /* la colonne d'avant, retrouvée par son nom */
   CHAMPS_MAJ.forEach(function(c){ var perdu = c[1].some(function(k){ return m[k] >= 0 && out[k] < 0; }), rempli = c[1].some(function(k){ return out[k] >= 0; }); c[1].forEach(function(k, i){   /* sinon celle qu'on propose (refusée : l'autre du champ) : nouvelle, ou à la place d'une autre qui n'est plus là */
-    var j = g[refus.indexOf(N[g[k]]) < 0 ? k : m[k] >= 0 && c[1][1 - i]]; if (!(j >= 0) || out[k] >= 0 || MAP_KEYS.some(function(q){ return out[q] === j; })) return;
+    var j = g[refus.indexOf(N[g[k]]) < 0 || k === 'numero' && (rows || []).some(function(r){ var x = numKey(r[g[k]]); return x && connus.has(x); }) ? k : m[k] >= 0 && c[1][1 - i]]; if (!(j >= 0) || out[k] >= 0 || MAP_KEYS.some(function(q){ return out[q] === j; })) return;
     if (!rempli && neuve(j) || (rempli ? m[k] >= 0 : perdu ? memeSens(k, N[j]) : !(k in m))){ out[k] = j; if (j === g[k]) c[1].forEach(function(q){ if (out[q] !== g[q]) out[q] = -1; }); }   /* tout le champ comme on le propose */
   }); });
   deuxColonnes(rows, g, N, out, neuve, function(k){ return m[k] >= 0 ? cleH(vieux[m[k]]) : ''; }, refus);
@@ -933,7 +933,7 @@ function bestSheet(wb){
   var best = wb.SheetNames[0], score = -1;
   wb.SheetNames.forEach(function(n){
     var ws = wb.Sheets[n]; if (!ws || !ws['!ref']) return;
-    var R = XLSX.utils.decode_range(ws['!ref']), s = (R.e.r - R.s.r + 1) * Math.min(R.e.c - R.s.c + 1, 40);
+    var R = XLSX.utils.decode_range(ws['!ref']), s = (R.e.r - R.s.r + 1) * Math.min(R.e.c - R.s.c + 1, 40); if (exportApp(makeHeaders(XLSX.utils.sheet_to_json(ws, {header: 1, range: {s: R.s, e: {r: R.s.r, c: R.e.c}}})[0] || []))) s = 1e9 + R.e.c;   /* export de l'application : « Visites », pas « Anomalies » */
     if (s > score){ score = s; best = n; }
   });
   return best;
@@ -945,7 +945,7 @@ function loadSheet(imp, sheet, prev){
   imp.rows = sr.rows; imp.err = sr.err; imp.rowOffset = sr.rowOffset; imp.colOffset = sr.colOffset;
   imp.ncols = imp.rows.reduce(function(m, r){ return Math.max(m, r.length); }, 0);
   imp.headerRow = (prev && prev.sheet === sheet && typeof prev.headerRow === 'number') ? ligneEntetes(imp.rows, prev) : detectHeaderRow(imp.rows);
-  var H = makeHeaders(imp.rows[imp.headerRow] || [], imp.ncols);
+  var H = makeHeaders(imp.rows[imp.headerRow] || [], imp.ncols); if (!imp.texte && exportApp(H)){ sr = sheetRows(imp.wb.Sheets[sheet], !!(wbp && wbp.date1904), true); imp.rows = sr.rows; imp.err = sr.err; }   /* ses textes d'erreur viennent du tableau d'origine */
   imp.map = prev ? mapFromPrev(H, prev, imp.rows.slice(imp.headerRow + 1)) : guessMap(H); imp.propose = Object.assign({}, imp.map);
 }
 /* Fichier texte (CSV, tableau HTML ou XML), d'après son contenu et non son extension : décodé ici (UTF-8 avec ou sans BOM, UTF-16, sinon Windows-1252),
@@ -974,11 +974,11 @@ function startImport(fileName, buf, mode){
   return imp;
 }
 function computeImport(imp){
-  var rows = imp.rows, hr = imp.headerRow, H = makeHeaders(rows[hr] || [], imp.ncols), m = imp.map, fus = fusionsDe(imp);
+  var hr = imp.headerRow, H = makeHeaders(imp.rows[hr] || [], imp.ncols), m = imp.map, fus = fusionsDe(imp), T = reunirLignes(imp, H, m), rows = T.rows, X = imp.mode === 'update' ? exportApp(H, S.etude.source || {}) : null;
   function cell(r, i){ return (i != null && i >= 0 && i < r.length) ? String(r[i] == null ? '' : r[i]).replace(/\s+/g, ' ').trim() : ''; }
   var recs = [], ignored = 0, seen = new Map(), dups = [];
   for (var i = hr + 1; i < rows.length; i++){
-    var r = rows[i] || [], er = imp.err[i];
+    var r = rows[i] || [], er = T.err[i];
     if (!r.some(function(c){ return String(c).trim() !== ''; })) continue;
     var numero = cell(r, m.numero), nk = numKey(numero);
     if (!numero){ ignored++; continue; }
@@ -986,15 +986,15 @@ function computeImport(imp){
     if (fus[i]){ r = r.slice(); er = Object.assign({}, er); fus[i].forEach(function(f){ r[f[0]] = f[1]; if (f[2]) er[f[0]] = f[2]; }); } recs.push({numero: numero, err: er, adresse: [cell(r, m.adr1), cell(r, m.adr2)].filter(Boolean).join(' '), commune: cell(r, m.commune), nom: cell(r, m.nom),
       tel: fixTel(cell(r, m.tel)), mail: cell(r, m.mail), domicile: [cell(r, m.dom1), cell(r, m.dom2)].filter(Boolean).join(' '), domVille: cell(r, m.domVille), rdv: cell(r, m.rdv),
       refCad: [cell(r, m.refSec), cell(r, m.refCad)].filter(Boolean).join(' '), demande: sansHeure(cell(r, m.demande)), typeProp: cell(r, m.typeProp), nbLog: cell(r, m.nbLog),
-      excel: H.map(function(h, j){ return [h, cell(r, j)]; })});
+      excel: (X || H).map(function(h, j){ return [h, cell(r, j)]; }).filter(function(p){ return p[0]; }), app: X && {noms: X, H: H, cases: H.map(function(h, j){ return cell(r, j); }), propose: imp.propose}});
   }
-  return {headers: H, recs: recs, ignored: ignored, dups: dups};
+  return {headers: H, recs: recs, ignored: ignored, dups: dups, app: X};
 }
 /* Rapprochement des numéros de dossier : « 0012 », « 12 » et « 12.0 » désignent le même dossier (les versions précédentes relisaient les CSV en nombres) */
 function numKey(x){ var t = String(x == null ? '' : x).trim(); return /^\d+(?:[.,]0+)?$/.test(t) ? String(parseInt(t, 10)) : t; }
 function planUpdate(res, m){
   var P = apparier(res.recs), pris = new Set(P.values()), missing = 0, manu = [], manuGardes = 0, comm = [], garde = [], brutes = [], perdus = [], perdues = [], ailleurs = 0;
-  P.forEach(function(v, r){ if (v.manuel){ manu.push({v: v, r: r}); return; } var M = valeursMaj(v, r, m), n = M.ailleurs ? nomsMaj(M.garde, M.brutes) : ''; [].push.apply(M.ailleurs ? perdus : garde, M.garde); [].push.apply(M.ailleurs ? perdues : brutes, M.brutes); if (n) ailleurs++; if (!memeAdresse(v, M.val) && commence(v)) comm.push({v: v, r: M.val, perdu: n}); });
+  P.forEach(function(v, r){ if (v.manuel && !r.app){ manu.push({v: v, r: r}); return; } var M = valeursMaj(v, r, m), n = M.ailleurs ? nomsMaj(M.garde, M.brutes) : ''; [].push.apply(M.ailleurs ? perdus : garde, M.garde); [].push.apply(M.ailleurs ? perdues : brutes, M.brutes); if (n) ailleurs++; if (!memeAdresse(sansErreurs(v), M.val) && commence(v)) comm.push({v: v, r: M.val, perdu: n}); });
   S.visites.forEach(function(v){ if (!pris.has(v)){ if (v.manuel) manuGardes++; else missing++; } });
   return {added: res.recs.length - P.size, updated: P.size, missing: missing, manu: manu, manuGardes: manuGardes, comm: comm, refaits: numerosRefaits(comm, res.recs, P),
     garde: nomsMaj(garde, brutes), ailleurs: ailleurs, perdu: nomsMaj(perdus, perdues)};
@@ -1049,7 +1049,7 @@ function viewImport(mode){
   }
   if (upd){
     var pl = planUpdate(res, imp.map);
-    b += '<div class="summary">' + plural(pl.added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(pl.updated, 'dossier mis à jour', 'dossiers mis à jour') + (pl.missing ? ', ' + plural(pl.missing, 'dossier absent', 'dossiers absents') + ' du nouveau tableau (conservés et signalés)' : '') + '.' + (pl.garde ? '<br>Pas dans ce tableau, donc gardé : ' + esc(pl.garde) + '.' : '') + avisRemplace(H, imp.map) + (pl.ailleurs ? '<br>Pour ' + plural(pl.ailleurs, 'dossier', 'dossiers') + ' dont l\'adresse change, ce que ce tableau ne donne pas n\'est pas gardé : ' + esc(pl.perdu) + '.' : '') + '</div>';
+    b += '<div class="summary">' + plural(pl.added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(pl.updated, 'dossier mis à jour', 'dossiers mis à jour') + (pl.missing ? ', ' + plural(pl.missing, 'dossier absent', 'dossiers absents') + ' du nouveau tableau (conservés et signalés)' : '') + '.' + (pl.garde ? '<br>Pas lu dans ce tableau, donc gardé : ' + esc(pl.garde) + '.' : '') + avisRemplace(H, imp.map) + (pl.ailleurs ? '<br>Pour ' + plural(pl.ailleurs, 'dossier', 'dossiers') + ' dont l\'adresse change, ce que ce tableau ne donne pas n\'est pas gardé : ' + esc(pl.perdu) + '.' : '') + '</div>';
     if (pl.manu.length || pl.manuGardes || pl.comm.length){
       var difs = pl.manu.filter(function(m){ return (String(m.r.adresse || '').trim() && adrCle(m.v.adresse) !== adrCle(m.r.adresse)) || (String(m.v.commune || '').trim() && String(m.r.commune || '').trim() && adrCle(m.v.commune) !== adrCle(m.r.commune)); }), nm = difs.length, nc = pl.comm.length; difs = difs.concat(pl.comm);
       b += '<div class="summary">' + (pl.manu.length ? plural(pl.manu.length, 'dossier créé à la main porte', 'dossiers créés à la main portent') + ' un numéro du tableau : '
@@ -1214,50 +1214,50 @@ async function supprimerDossier(){
   toast('Dossier ' + v.numero + ' supprimé');
   go('#/e/' + e.id);
 }
-async function effacerDossier(v){
+async function effacerDossierBase(v){   /* m245 : appelée par effacerDossier (plus bas), qui remet le dossier si la base refuse */
   /* d'abord hors de l'état et des enregistrements en attente, pour qu'aucune écriture tardive ne le fasse revivre */
   var l, ob;
   VIS_SUPPR.add(v.id); l = anomsOf(v.id);
   S.visites = S.visites.filter(function(x){ return x !== v; }); S.anoms = S.anoms.filter(function(a){ return a.visiteId !== v.id; });
   pending.delete('visites:' + v.id); pending.delete('plans:' + v.id); S.plansV.delete(v.id); l.forEach(function(a){ pending.delete('anomalies:' + a.id); });
   ob = (await outboxAll()).filter(function(x){ return x.vid === v.id; });
-  for (var i = 0; i < ob.length; i++){ await outboxDel(ob[i].id); if (outboxCtl[ob[i].id]) outboxCtl[ob[i].id].abort(); }
   var aids = (await DB.keysByIndex('anomalies', 'visiteId', v.id)).concat(l.map(function(a){ return a.id; })), pids = [];
   aids = aids.filter(function(x, k){ return aids.indexOf(x) === k; });
   l.forEach(function(a){ pids = pids.concat(a.photos || []); });
   if (v.facade) pids.push(v.facade.pid);   /* photo de la façade : hors de l'index anomalieId */
   for (var j = 0; j < aids.length; j++) pids = pids.concat(await DB.keysByIndex('photos', 'anomalieId', aids[j]));
-  await DB.delMany('photos', pids.filter(function(x, k){ return pids.indexOf(x) === k; }));
-  await DB.delMany('anomalies', aids);
-  await DB.del('plans', v.id);
-  await DB.del('visites', v.id);
+  await DB._run(['visites', 'anomalies', 'plans', 'photos', 'meta'], 'readwrite', function(t){   /* m245 : tout, mails compris, ou rien */
+    function ote(st, l){ l.forEach(function(k){ t.objectStore(st).delete(k); }); }
+    ote('photos', pids); ote('anomalies', aids); ote('plans', [v.id]); ote('visites', [v.id]); ote('meta', ob.map(function(x){ return OUTBOX + x.id; }));
+  }, null, [v.id]);
+  ob.forEach(function(x){ if (outboxCtl[x.id]) outboxCtl[x.id].abort(); });
   touchEtude(); await flushSaves(); await outboxAll(); refreshEnvoiUI();
 }
 async function applyUpdate(){
   var imp = S.imp, e = S.etude; if (!imp || !e) return;
   var res = computeImport(imp);
   if (imp.map.numero < 0 || !res.recs.length){ toast('Choisissez la colonne du numéro de dossier.'); return; }
-  var t = nowISO();
-  /* chaque ligne et son dossier, comme dans l'aperçu */
-  var paires = apparier(res.recs), vus = new Set(paires.values()), toPut = [], added = 0, updated = 0, missing = 0, ordre = 0, corrMoved = 0, manuTrouves = 0, manuGardes = 0, manuEcarts = 0;
+  var t = nowISO(), avant = etudeCopie(e);
+  /* chaque ligne et son dossier, comme dans l'aperçu ; export de l'application (res.app) : un dossier où rien n'a changé n'est pas touché, les autres gardent leur place */
+  var paires = apparier(res.recs), vus = new Set(paires.values()), toPut = [], added = 0, updated = 0, missing = 0, ordre = !res.app ? 0 : S.visites.reduce(function(n, v){ return v.manuel || v.ordre >= 100000 ? n : Math.max(n, (v.ordre || 0) + 1); }, 0), corrMoved = 0, manuTrouves = 0, manuGardes = 0, manuEcarts = 0;
   res.recs.forEach(function(r){
     var v = paires.get(r);
-    if (v){ var etaitManuel = !!v.manuel, M = valeursMaj(v, r, imp.map); if (etaitManuel){ delete v.manuel; manuTrouves++; }
-      Object.assign(v, M.val, {excel: M.excel, absentDernierImport: false, ordre: ordre++, updatedAt: t});
+    if (v){ var etaitManuel = !!v.manuel && !res.app, M = valeursMaj(v, r, imp.map), d0 = res.app && donneesConstat(v); if (res.app && !M.change){ updated++; return; } if (etaitManuel){ delete v.manuel; manuTrouves++; }
+      Object.assign(v, M.val, {excel: M.excel, updatedAt: t}, res.app ? {} : {absentDernierImport: false, ordre: ordre++});
       /* fiche contact : corrections et saisies de terrain gardées */
       var ecart = false;
       if (etaitManuel && v.contact){ v.contactBase = v.contactBase || {}; Object.keys(CONTACT_IMP).forEach(function(k){ if (ctcHas(v, k)){ if (ctcNorm(k, v.contact[k]) !== ctcNorm(k, ctcImp(v, k))) ecart = true; v.contactBase[k] = ctcImp(v, k); } }); }
-      completerConstat(v); var bouge = reconcileContact(v) > 0;
+      completerConstat(v, d0); var bouge = reconcileContact(v) > 0;
       if (etaitManuel){ if (ecart || bouge) manuEcarts++; } else if (bouge) corrMoved++;
       updated++; toPut.push(v); }
     else { var nv = newVisite(e.id, r, ordre++, t); S.visites.push(nv); vus.add(nv); toPut.push(nv); added++; }
   });
   /* dossier créé à la main, absent du tableau : conservé tel quel, après les lignes du tableau (jamais « hors tableau ») */
-  S.visites.forEach(function(v){ if (!vus.has(v)){ if (v.manuel){ v.ordre = ordre++; v.absentDernierImport = false; v.updatedAt = t; toPut.push(v); manuGardes++; return; } v.absentDernierImport = true; v.ordre = 100000 + (v.ordre || 0); v.updatedAt = t; toPut.push(v); missing++; } });
+  S.visites.forEach(function(v){ if (!vus.has(v) || v.manuel && added){ if (v.manuel){ v.ordre = ordre++; v.absentDernierImport = false; v.updatedAt = t; if (toPut.indexOf(v) < 0) toPut.push(v); if (!vus.has(v)) manuGardes++; return; } v.absentDernierImport = true; v.ordre = 100000 + (v.ordre || 0); v.updatedAt = t; toPut.push(v); missing++; } });
   /* m245 (D5) : les dossiers et l'étude, ou rien (etudeEcrire, plus bas) */
-  e.source = {fileName: imp.fileName, sheet: imp.sheet, headerRow: imp.headerRow, headers: res.headers, map: Object.assign({}, imp.map), refus: refusees(res.headers, imp.map, imp.propose, refusDe(e.source || {})), importedAt: t};
+  e.source = res.app ? sourceExport(e.source, res, imp.map) : {fileName: imp.fileName, sheet: imp.sheet, headerRow: imp.headerRow, headers: res.headers, map: Object.assign({}, imp.map), refus: refusees(res.headers, imp.map, imp.propose, refusDe(e.source || {})), importedAt: t};
   e.updatedAt = t;
-  await etudeEcrire(e, toPut);
+  await etudeEcrire(e, toPut, avant);
   S.imp = null; S.etude = null;
   toast(plural(added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(updated, 'mis à jour', 'mis à jour') + (missing ? ', ' + plural(missing, 'absent', 'absents') + ' du tableau' : '')
     + (manuTrouves ? ', ' + plural(manuTrouves, 'dossier créé à la main retrouvé', 'dossiers créés à la main retrouvés') + ' dans le tableau' : '') + (manuGardes ? ', ' + plural(manuGardes, 'dossier créé à la main conservé', 'dossiers créés à la main conservés') : '')
@@ -1380,7 +1380,7 @@ function ctcCorriges(v){ if (v.manuel) return ''; return Object.keys(CONTACT_IMP
 function reconcileContact(v){
   var o = v.contact, b, moved = 0;
   if (!o) return 0;
-  b = v.contactBase = v.contactBase || {};
+  b = v.contactBase = v.contactBase || {}; Object.keys(b).forEach(function(k){ b[k] = k === 'domIdem' && b[k] ? b[k].map(function(x){ return sansErreur(x, true); }) : sansErreur(b[k], true); });
   Object.keys(CONTACT_IMP).forEach(function(k){
     if (!ctcHas(v, k)) return;
     var imp = ctcImp(v, k);
@@ -1426,7 +1426,7 @@ function ctLink(kind, val){
   return null;
 }
 function ctHint(v, k){
-  if (v.manuel || !CONTACT_IMP[k] || !ctcHas(v, k) || ctcNorm(k, ctc(v, k)) === ctcNorm(k, ctcImp(v, k))) return '';
+  if (v.manuel && !plein(ctcImp(v, k)) || !CONTACT_IMP[k] || !ctcHas(v, k) || ctcNorm(k, ctc(v, k)) === ctcNorm(k, ctcImp(v, k))) return '';
   var imp = ctcImp(v, k).trim(), b = v.contactBase || {}, hasB = Object.prototype.hasOwnProperty.call(b, k), moved = hasB && ctcNorm(k, b[k]) !== ctcNorm(k, imp);
   var keep = ' <button type="button" class="linkbtn" data-act="ct-keep" data-k="' + k + '">Garder ma correction</button>';
   if (!imp) return moved ? '<strong>Le tableau a vidé cette case depuis votre correction</strong> (avant : ' + esc(b[k]) + ').' + keep : 'Ajouté sur le terrain (vide dans le tableau).';
@@ -1648,7 +1648,7 @@ async function addPhotos(files, cible){
     var p = null, ok = false;
     try {
       var c = await compressImage(files[i]);
-      if (VIS_SUPPR.has(vid)) break;   /* dossier supprimé pendant l'ajout : rien n'est réécrit */
+      if (await dossierSupprime(vid)) break;   /* dossier supprimé pendant l'ajout : rien n'est réécrit */
       /* façade : une image que le navigateur n'a pas su lire (HEIC sur PC, par exemple) ne remplace pas la photo en place */
       if (fa && !c.w && !jpegOuPng(c.data)){ toast('Image illisible : la photo de la façade n\'a pas changé', 4500); continue; }
       if (await photoPorteur(st, id, vid, eid)){
@@ -1661,12 +1661,12 @@ async function addPhotos(files, cible){
     if (p && !ok){ if (fa && FACADE_POSEE[id] === rang) FACADE_POSEE[id] = 0; await DB.del('photos', p.id).catch(function(){}); }   /* ni anomalie ni façade ne la porte */
   }
   PHOTOS_COURS[id]--;
-  o = await photoPorteur(st, id, vid, eid); if (!o) return added;   /* supprimé entre-temps : ni réécrit ni annoncé */
+  o = await photoPorteur(st, id, vid, eid).catch(function(e){ if (ko) return o; throw e; }); if (!o) return added;   /* supprimé entre-temps : ni réécrit ni annoncé */
   if (added && S.etude && S.etude.id === eid) touchEtude(); else if (added) await dbChanger('etudes', eid, function(e){ e.updatedAt = nowISO(); }).catch(function(){});
   if (!fa && !added && !photoAffichee(id)){ await cleanupDraft(id, o); photosTitre(vid); }
   if (added || ko) toast(fa && added ? 'Photo de la façade enregistrée' : await photosMessage(o, added, ko, raison), ko ? 4500 : 0);
-  if (fa){ await renderFacade(o); if (S.wide) refreshListSoon(); return added; }
-  await renderThumbs(o); photosDossier(vid);
+  try { if (fa){ await renderFacade(o); if (S.wide) refreshListSoon(); } else { await renderThumbs(o); photosDossier(vid); } }
+  catch(e){ if (!ko) throw e; if (window.console) console.error(e); }   /* m245 : base fermée : le message de l'échec, déjà affiché, n'est pas recouvert */
   return added;
 }
 /* #in-camera et #in-gallery servent aux anomalies et à la façade : la cible est posée par le bouton qui ouvre le sélecteur */
@@ -1803,7 +1803,7 @@ var FICHE_CSS = '.fiche{font-family:"Century Gothic","Jost","Futura","Avenir Nex
   + '.fiche .f-tab th{color:#0070C0;font-style:italic;font-weight:700;text-align:center}.fiche .f-tab .sec td{text-align:center;font-weight:700}'
   + '.fiche .f-tab .sec.ep td{color:#00B050}.fiche .f-tab .sec.eu td{color:#FF0000}.fiche .f-tab td.vide{height:4.5mm}.fiche .f-tab .pl + .pl{margin-top:1mm}'
   + '.fiche .f-facade{margin-top:3mm}.fiche .f-facade img{display:block;margin:0 auto;max-width:100%;max-height:150pt}';
-function ficheDomicile(v){ return [ctc(v, 'domicile'), ctc(v, 'domVille')].filter(Boolean).join(' - '); }
+function ficheDomicile(v){ var d = [ctc(v, 'domicile'), ctc(v, 'domVille')].filter(Boolean).join(' - '), F = v.constat && v.constat.fige; return v.contact !== null ? villeUneFois(d) : F && F.domTxt || d; }   /* constat signé (constatFige) : le texte de la signature */
 /* Lignes de la fiche sans puce : les marques de liste saisies en début de ligne (*, -, •, ->, →, ▪…) sont retirées,
    sauf un tiret collé à un chiffre (cote négative) ; « + » et « > » sont gardés (+0,30 m, >= 3 %).
    La première lettre passe en majuscule, sauf unité ou notation (m², ml, pH, ø, a)…). */
@@ -2073,10 +2073,10 @@ function migrerConstat(c, v){
 }
 function constatOf(v){ if (!v.constat) v.constat = newConstat(v); return migrerConstat(v.constat, v); }
 /* Mise à jour depuis le tableau : un constat commencé et non signé reçoit les valeurs du tableau dans ses champs encore vides */
-function completerConstat(v){
+function completerConstat(v, avant){   /* avant : ses données avant un export redonné ; n'y vont que celles qui ont changé (l'opérateur a pu vider les autres). Un texte d'erreur compte pour vide */
   var c = v.constat; if (!c || c.signeLe) return;
-  var src = {demande: vDemande(v), refCad: vRefCad(v), typePropriete: v.typeProp || '', nbLogements: v.nbLog || ''};
-  Object.keys(src).forEach(function(k){ if (src[k] && !String(c[k] == null ? '' : c[k]).trim()) c[k] = src[k]; });
+  var src = donneesConstat(v);
+  Object.keys(src).forEach(function(k){ var x = String(c[k] == null ? '' : c[k]), faux = sansErreur(x, k === 'refCad') !== x; if (faux) c[k] = ''; if (src[k] && (faux || !x.trim() && !(avant && avant[k] === src[k]))) c[k] = src[k]; });
 }
 function rowActive(r){ var n = String(r.nb == null ? '' : r.nb).trim(); return n !== '' && n !== '0'; }
 /* Conformité d'une installation d'après son raccordement : EU sur EU ou unitaire ; EP sur EP, unitaire, gargouille ou milieu naturel.
@@ -4213,7 +4213,7 @@ function vcSauverEnCours(){
 /* empreinte d'un fichier DXF (FNV-1a 32 bits et taille) : le même plan rechargé est reconnu */
 function empreinte(buf){ var u = new Uint8Array(buf), h = 0x811c9dc5; for (var i = 0; i < u.length; i++){ h ^= u[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16) + '-' + u.length; }
 async function fondDejaLa(etudeId, emp){ var l = []; try { l = await DB.byIndex('fonds', 'empreinte', emp); } catch(e){} return l.filter(function(f){ return f.etudeId === etudeId; })[0] || null; }
-async function fondUtilise(id){ return (await DB.keysByIndex('plans', 'fondId', id)).length + (await DB.keysByIndex('plans', 'reseauId', id)).length > 0; }
+async function fondUtilise(id){ return Array.from(pending.values()).some(function(x){ return x[0] === 'plans' && (x[1].fondId === id || x[1].reseauId === id); }) || (await DB.keysByIndex('plans', 'fondId', id)).length + (await DB.keysByIndex('plans', 'reseauId', id)).length > 0; }
 function sansCache(o){ var c = {}; Object.keys(o).forEach(function(k){ if (k.indexOf('__') !== 0) c[k] = o[k]; }); return c; }
 function fondEcrire(f){ return DB._run('fonds', 'readwrite', function(s){ return s.put(sansCache(f)); }, [f]); }   /* la copie est écrite, le fond gardé en mémoire porte le numéro (m244) */
 async function fondLire(id){
@@ -4878,7 +4878,7 @@ function membres(t){ return morceaux(t).filter(function(x, i){ return !(i % 2); 
    A, la pièce est énumérée avec lui, au même sort (« Évier et salle de bain sur EP ») ; B, elle est dite à part (« Évier bouché. Salle de bain sur EP. À reprendre. ») : elle ne compte que si tout ce
    qui est dit d'elle, jusqu'à l'installation suivante, est connu : un défaut de la liste, puis au besoin un lieu, ce qui l'a montré, des travaux à faire ; un mot inconnu, une réparation : le doute */
 var PIECE_MOTS = ANOM_SDB.source + '|' + ANOM_CUI.source,
-    PIECE_NOM = '(?:evacuations?|rejets?|siphons?|vidanges?|canalisations?|raccordements?|branchements?|ecoulements?|tuyaux?|conduites?|chutes?|bondes?|celles?)(?: commun\\w*)?',
+    PIECE_NOM = '(?:evacuations?|rejets?|siphons?|vidanges?|canalisations?|raccordements?|branchements?|ecoulements?|tuyaux?|conduites?|chutes?|bondes?|cel(?:le|ui)s?|ceux)(?: commun\\w*)?',
     PIECE_EAUX = '(?:eaux(?: (?:usees|menageres))?|eu)',
     PIECE_VA = '(?:(?:raccord|branch|connect|reli|rejet|evacu|devers|ecoul|debouch|part|va|vont|se fait|se font|se vide)\\w* (?:(?:re)?faite?s? )?(?:ses )?(?:' + PIECE_EAUX + ' )?)',
     PIECE_OU = '(?:sur|dans|vers|aux?|en|\\|) (?:une? |l )?',
@@ -4892,41 +4892,43 @@ var PIECE_TETE = new RegExp('^((?:.*?[^a-z0-9])??)(?:(' + PIECE_NOM + '|' + PIEC
 /* à côté d'un ouvrage : un lieu ; ni « non raccordée au jardin », « pas aux EP », « à raccorder sur EP », ni le siphon de sol ne sont un défaut de la pièce : le doute */
 var PIECE_PRES = new RegExp('(?:(?:\\b(?:aux?|en|l)|\\|) )*\\b(?:cote|pres|proche|proximite|pied|niveau|derriere|devant|face|gauche|droite|angle|bout|entre|sous|dessus|dessous)(?: (?:de|du|des|d|\\||aux?|une?))* ' + PIECE_VIEUX + '(?:regard|descente|gouttiere|puisard|puits|grille|caniveau|boite)\\w*(?: (?:ep|eu)\\b)?', 'g'),
     PIECE_NEG = new RegExp('(?:\\||\\bont|\\bavai(?:en)?t) eu (?:une?|des)\\b|^\\W*(?:est )?\\| (?:creer|construire|amenager)\\b|\\b(?:visites?|photos?|acces|passages?|curages?|debouchages?|verifications?|inspections?)(?: (?:est|sont|tres|trop|peu))* (?:difficile|impossible|lente?)s?\\b|:\\W*(?:terrasses?|balcons?|cours?|jardins?|toitures?|garages?|buanderies?|caves?|celliers?|ateliers?|verandas?|studios?) (?:(?:est|sont|(?:raccorde|branche|relie)e?s?) )*(?:sur|aux?|en|dans|vers|\\|) |\\bevacu(?:ations?|e) (?:se (?:fait|font) )?au sol\\b|\\b(?:1ere?|[2-9]e|premiere?|seconde?|derniere?) (?:controle|visite|essai|test|passage|fois|jour)\\b|\\b(?:non|pas|jamais|sans|aucune?|absence|manque)\\b[^,;&.]*\\b(?:eu|eaux usees) & (?:(?:aux?|en|reseaux?|\\|) )*' + PIECE_EP + '|\\b(?:(?:non|pas|jamais|plus|sans|aucune?|absence|manque|ni)(?! (?:(?:de|d|aux|en) )?(?:conform|etanche|norme|regle|siphon|clapet|event|garde))(?: (?:de|d))?(?: [\\w|]+)?' +
-      '(?: (?:cote|sous) \\w+| (?!(?:cote|sous|eu|usees|rejet\\w*|va|part) )[\\w|]+){0,8}?|(?:raccorder|brancher|relier)(?: [\\w|]+){0,4}?)[ (]+(?:' + PIECE_EP +
+      '(?: (?:cote|sous) \\w+| (?!(?:cote|sous|eu|usees|rejet\\w*|va|part) )[\\w|]+){0,8}?|(?:raccorder|brancher|relier)(?! (?:garage|cave|buanderie))(?: [\\w|]+){0,4}?)[ (]+(?:' + PIECE_EP +
       '|(?:gouttieres?|descentes?|puisards?|puits|caniveau\\w*|grilles?|sol|cour|jardin|rue|terrasse|garages?|caves?|buanderies?|facades?|fosses?|drains?)\\b(?! (?:des? |d )?(?:eu|eaux usees)\\b))|\\bcontroles? positifs?\\b|\\bsiphons? (?:de |du )?(?:sol|garage|cour)\\b|\\bevacuations? (?:de |du )?(?:terrasse|balcon|cour|garage|jardin|toiture)\\b|' + PIECE_NOM + '(?: direct\\w*)? (?:' + PIECE_OU + ')?' + PIECE_VIEUX + '(?:(?:reseau|regard) (?:des? |d )?)?(?:' + PIECE_EP +
       '|gouttieres?|puisards?|puits) (?:est |sont |a ete |ont ete )?(?:bouche|obstrue|condamne)e?s?\\b|\\b(?:(?:tests?|essais?|controles?)(?: (?!positif)[\\w|]+){0,3}?|colorants?|fluoresceine)(?: positifs?)? (?:\\| (?:refaire|reprendre|faire|revoir)|(?:non|pas) fait\\w*|difficile|impossible|negatif\\w*)\\b', 'g');
 /* un défaut connu, dit sans « la » ni « les » */
 var PIECE_TORT = new RegExp('(?:\\b(?:est|sont|se|s|qui|reste|encore|aussi|egalement|toujours) )*(?:\\b|(?=\\|))(?:' + [
-  PIECE_VA + '*(?:' + PIECE_EAUX + ' )?(?:' + PIECE_OU + PIECE_VIEUX + ')?(?:(?:reseau|regard|descente|chute|canalisation|egout|collecteur) )?' + PIECE_VIEUX + '(?:des? |d )?' + PIECE_EP + '(?: (?:avant|arriere)\\b)?',
+  PIECE_VA + '*(?:' + PIECE_EAUX + ' )?(?:' + PIECE_OU + PIECE_VIEUX + ')?(?:(?:reseau|regard|boite|descente|chute|canalisation|egout|collecteur) )?' + PIECE_VIEUX + '(?:des? |d )?' + PIECE_EP + '(?: (?:avant|arriere)\\b)?',
   PIECE_VA + '*' + PIECE_OU + PIECE_VIEUX + '(?:gouttieres?|descentes?|puisards?|puits(?: perdus?)?|caniveau\\w*|grilles?)\\b(?! (?:des? |d )?(?:eu|eaux usees)\\b)(?: (?:avant|arriere)\\b)?',
-  '(?:' + PIECE_VA + '+|' + PIECE_EAUX + ' )' + PIECE_OU + '(?:jardin|sol|cour)\\b',
-  '(?:mal|non|pas) (?:raccorde|branche|connecte|relie|siphonne)\\w*(?: ' + PIECE_EU + '| aux? (?:reseau|collecteur|regard|tout \\| l egout)\\b(?: (?:public|principal|communal))?)?', '(?:pas|(?:au lieu|\\| place)(?: des?| d)?) ' + PIECE_EU, '(?:& )?non ' + PIECE_EU + '(?! &)',
+  '(?:' + PIECE_VA + '+|' + PIECE_EAUX + ' )' + PIECE_OU + '(?:jardin|sol|cour|milieu naturel)\\b',
+  '(?:mal|non|pas) (?:raccorde|branche|connecte|relie|siphonne)\\w*(?: correctement| ' + PIECE_EU + '| aux? (?:reseau|collecteur|regard|tout \\| l egout)\\b(?: (?:public|principal|communal))?)?', '(?:pas|(?:au lieu|\\| place|plutot que?)(?: \\w+){0,3}?) ' + PIECE_EU, '(?:& )?non ' + PIECE_EU + '(?! &)',
   '(?:non|pas|hors)(?: aux| en)? (?:etanche|conform\\w*|normes?|regle)\\b',
-  '(?:evacue|ecoule|vide|fonctionne)(?:nt)? mal\\b', 'ne se? (?:evacue|ecoule|vide)(?:nt)? pas\\b', 'mauvais\\w* (?:etat|odeurs?|' + PIECE_NOM + ')', '(?:lente?|difficile)s?\\b(?! \\|)',
-  '(?:absence de?|manque de?|(?:sans|pas de?|aucune?)(?! (?:\\w+|garde d eau) +(?:#|(?:(?:est|sont) )?(?:non|mal|pas|hors|(?:' + PIECE_FAIT + ')e?s?|defectueu\\w*)\\b))) (?:siphons?|(?:evacuation|raccordement)s?(?: ' + PIECE_EU + '| au reseau)?|clapets?|events?|garde d eau)\\b(?! (?:vu|visible|trouve)e?s?\\b)', '(?:' + PIECE_NOM + ')(?: eu)? (?:absent|manquant)e?s?\\b(?! d)', '(?:' + PIECE_FAIT + ')e?s?\\b',
+  '(?:evacue|ecoule|vide|fonctionne)(?:nt)? mal\\b', 'ne se? (?:evacue|ecoule|vide)(?:nt)? pas\\b', '(?:mauvais\\w*|(?:defaut|probleme|erreur)s?(?: de| d)?) (?:etat|odeurs?|' + PIECE_NOM + ')', '(?:engorgement|obstruction)s?\\b', '(?:lente?|difficile)s?\\b(?! \\|)',
+  '(?:absence de?|manque de?|(?:sans|pas de?|aucune?)(?! (?:\\w+|garde d eau) +(?:#|(?:(?:est|sont) )?(?:non|mal|pas|hors|(?:' + PIECE_FAIT + ')e?s?|defectueu\\w*)\\b))) (?:siphons?|(?:evacuation|raccordement)s?(?: ' + PIECE_EU + '| au reseau)?|clapets?|events?|garde d eau)\\b(?! (?:vu|visible|trouve)e?s?\\b)', '(?:' + PIECE_NOM + ')(?: eu)? (?:absent|manquant)e?s?\\b(?! d(?:e|u|es)?\\b)', '(?:' + PIECE_FAIT + ')e?s?\\b',
   '(?:fui(?:t|ent)|fuites?|(?:refoul|debord|stagn)(?!ai)\\w*|reflux|remontees?|odeurs?(?: egouts?| d egouts?)?|defectueu\\w*|vetustes?|n\\.?c|h\\.?s|ko|contre pente|inversion)\\b'].join('|') + ')(?: (?:(?:aux?|par|sur|sous|dans|du|des?|d|l|une?|niveau|joint|\\|) ){1,5}' + PIECE_NOM + '\\b)?', 'g');
 /* à reprendre : un défaut, et des travaux qui restent à faire */
-var PIECE_REPRENDRE = new RegExp('(?:\\b|(?=\\|))(?:(?:(?:\\| )?(?:reprendre|refaire(?! (?:au |un |\\| )?(?:colorant|fluoresceine|test|essai))|raccorder|reparer|remplacer|changer|deboucher|mettre)|doi\\w* etre (?:repris|refait|raccorde|repare|remplace|change|debouche|mis)\\w*)\\b(?: ' + PIECE_EU + '| en conformite| aux normes)?)', 'g');
+var PIECE_REPRENDRE = new RegExp('(?:\\b|(?=\\|))(?:(?:(?:\\| )?(?:reprendre|refaire(?! (?:au |un |\\| )?(?:colorant|fluoresceine|test|essai))|raccorder|brancher|relier|reparer|remplacer|changer|deboucher|curer|mettre)|doi\\w* etre (?:repris|refait|raccorde|repare|remplace|change|debouche|mis)\\w*)\\b(?: ' + PIECE_EU + '| en conformite| aux normes)?)', 'g');
 /* tout va bien, ou réparé (forme A) */
-var PIECE_BIEN = /\b(?:conformes?|r\.? ?a\.? ?s|ok|en regle|correct\w*|bon(?:ne)?s?|bien|rien|plus|(?:repare|corrige|regularise|debouche|supprime|realise)e?s?|repris|refaite?s?|raccordee?s?(?=\W*$))\b|\?/;
+var PIECE_BIEN = /^\W*(?:c|oui)\W*$|\b(?:conformes?|r\.? ?a\.? ?s|ok|valides?|en (?:regle|ordre)|correct\w*|bon(?:ne)?s?|parfaite?s?|impeccables?|nickel|fonctionnel(?:le)?s?|satisfaisante?s?|bien|rien|plus|(?:repare|corrige|regularise|debouche|supprime|realise)e?s?|repris|refaite?s?|raccordee?s?(?=\W*$))\b|\?/;
 /* forme A : rien de mal n'est dit des deux (« testés, RAS », « Pas de souci sur évier et SDB ») */
-var PIECE_SANS = /\b(?:normal(?:e|es|ement|aux)?|(?:sans|pas|aucune?)(?: de| d)? (?:problemes?|soucis?|anomalies?|defauts?|remarques?|reserves?|observations?|difficultes?)|(?:non|pas) concernee?s?)\b/,
-    PIECE_NONVU = /\b(?:(?:non|pas) (?:visite|controle|vu|teste|accessible|verifie)e?s?|inaccessibles?|en travaux)\b/,
-    PIECE_VU = /\b(?:teste|controle|verifie|essaye|visite|vu)e?s?\b/;
+var PIECE_SANS = /\b(?:norm(?:al(?:es?|ement)?|aux)|(?:sans|pas|aucune?)(?: de| d)? (?:problemes?|soucis?|anomalies?|defauts?|remarques?|reserves?|observations?|difficultes?)|(?:non|pas) (?:concerne|touche|impacte|affecte)e?s?|(?:sans|pas|aucun)(?: d)? impact|siphons?\b.*\b(?:presents?|en place)|(?:siphonn|equip)ee?s?)\b|\| part\b/,
+    PIECE_NONVU = /\b(?:(?:non|pas) (?:visite|controle|vu|teste|accessible|verifie)e?s?|inaccessibles?|en travaux)\b/;
 /* forme A, la pièce redite : le défaut est son exutoire (« sur EP ») et elle est dite sur les EU (« Salle de bain raccordée depuis aux EU. ») */
 var PIECE_SORTIE = /\b(?:ep|eaux? pluviales?|pluvial\w*|gouttieres?|puits|puisards?|descentes?|caniveaux?|(?:raccord|branch|reli|connect|rejet|evacu|devers|ecoul)\w*)\b/,
-    PIECE_SUREU = /(?:\b(?:sur|dans|vers|aux?|en)|\|) (?:[\w|]+ ){0,2}?(?:eu|eaux usees|egouts?|assainissement)\b(?!.*\b(?:raccordement|branchement|mise|conformite)s?\b)/,
-    PIECE_LA = /\b(?:desormais|maintenant|depuis|mais|toutefois|cependant|ensuite|enfin|seule?)\b/g;
-/* forme A, « sur EU » sans défaut : la suite dite d'un autre ouvrage (« …, garage sur EP ») n'y change rien */
-var PIECE_SUITE = new RegExp('\\bsauf\\b.*$|[,(]\\W*(?:(?:les?|la|l|une?|celles?|ceux|de|du|des|d|evacuations?|rejets?|eaux|ecoulements?) )*(?:grilles?|gouttieres?|descentes?|garages?|buanderies?|caves?|celliers?|terrasses?|cours?|regards?|' + ANOM_APP.source + ').*$|[,(][^,(]*\\b(?:dans|sous|d[eu]?)\\W+(?:(?:la|le|l)\\W+)?(?:garage|buanderie|cave|cellier|chaufferie)s?\\b.*$'),
-    PIECE_PASEU = /#|\b\w\w+[^i\W]er\b|\b(?:prevoir|(?:re)?mettre|non|pas|aucune?|absence|manque|sans|defaut)\b/, PIECE_RACC = /raccord|branch|reli|connect/;
+    PIECE_SUREU = /(?:\b(?:sur|dans|vers|aux?|en|rejoi\w+)|\|) (?:[\w|]+ ){0,2}?(?:eu|eaux usees|egouts?|assainissement)\b(?!.*\b(?:raccordement|branchement|mise|conformite)s?\b)/,
+    PIECE_LA = /\b(?:desormais|maintenant|depuis|mais|toutefois|cependant|ensuite|enfin|seule?s?|par contre|en revanche)\b/g;
+/* des EU nommées, sans qu'on y soit : « malgré un réseau EU », « raccordables aux EU », « il y a un réseau EU » */
+var PIECE_MALGRE = /\b(?:malgre|raccordables?|il y \|(?! eu\b)|possibilite (?:de |d )?(?:raccord|branch|mise)|(?:raccordement|branchement|mise)s? (?=[^,()#]*\b(?:(?:im)?possible|realisable|faisable|envisage|etudi|obligatoire|necessaire|demande|impose|exige|prescri|prevu|prevoir|faire|realiser|souhait|conseille|recommande)\w*\b)(?=[^,()#]*\b(?:eu|eaux usees|egouts?|assainissement)\b)(?!.*\b(?:faite?s?|(?:realise|effectue|termine|execute|acheve)e?s?)\b))[^,()#]*/g;
+/* ce qui empêche « sur EU » d'aller bien ; « raccordement » */
+var PIECE_PASEU = /#|\b\w\w+[^i\W]er\b|\b(?:prevoir|(?:re)?mettre|non|pas|aucune?|absence|manque|sans|defaut|(?:absent|manquant)e?s?)\b/, PIECE_RACC = /raccord|branch|reli|connect/;
 /* forme A, réparé dans une phrase d'après (« Débouchés ce jour. », « Travaux faits. »), mais ni « non réparés » ni « doivent être remplacés » */
 var PIECE_FINI = '(?:faite?s?|(?:realise|effectue|termine|execute|acheve)e?s?)',
-    PIECE_OEUVRE = /\b(?:travaux|reparations?|reprises?|raccordements?|debouchages?|mises? (?:en conformite|aux normes)|curages?|nettoyages?|remplacements?|changements?|refections?)\b/,
-    PIECE_FAITS = new RegExp('^\\W*(?:(?:est|sont|ete|bien|ont|a) )*' + PIECE_FINI + '\\b'),
-    PIECE_REPARE = new RegExp('\\b(?:(?:repare|corrige|regularise|debouche|desobstrue|cure|nettoye|supprime|remplace|change|resolu|regle)e?s?|(?:anomalie|reserve|defaut|probleme|conformite)s? levee?s?|repris|refaite?s?|conformes?|' +
-      '(?:travaux|conformite|normes|etat|reparations?|raccordements?|debouchages?|curages?|reprises?)(?: \\w+){0,3} ' + PIECE_FINI + '|maintenant|desormais|depuis|(?:raccorde|branche|relie)e?s? (?:(?:[\\w|]+ ){0,3}(?:eu|eaux usees)|(?:[cl]e )?(?:meme )?jour)|remise?s? (?:en (?:etat|conformite)|aux normes))\\b'),
-    PIECE_RESTE = /\b(?:non(?! conformites? levee)|pas|jamais|aucun[es]?|doi\w*|devr\w*|ser(?:a|ont)|soi(?:t|ent)|fau\w*|prevoir|reste\w*|necessaire|obligatoire|urgente?|delais?|sous (?:\d+|trois|quatre|cinq|six|douze)|fois|apres|lorsque|quand|(?:demande|conseille|recommande|exige|preconise|souhaite)e?s?)\b|\| \w+(?:er|re|ir)\b/,
+    PIECE_TRAVAUX = 'travaux|reparations?|reprises?|raccordements?|branchements?|debouchages?|degorge\\w+|curages?|nettoyages?|remplacements?|changements?|refections?|suppressions?|separations?|deconnexions?',
+    PIECE_OEUVRE = new RegExp('\\b(?:' + PIECE_TRAVAUX + '|mises? (?:en conformite|aux normes))\\b'),
+    PIECE_FAITS = new RegExp('^\\W*(?:(?:c|est|sont|ete|bien|ont|a) )*' + PIECE_FINI + '\\b'),
+    PIECE_REPARE = new RegExp('(?:\\||\\bont) (?:\\w+ )?(?:fait|effectue|realise)s? (?:\\w{2,5} )?(?:' + PIECE_TRAVAUX + '|mise en conformite)\\b(?! (?:d\\w+|sur|au)\\b)|\\b(?:contre visite (?:(?:du|le) [\\d ]+|(?:est|faite) )*:? ?(?:ok|r ?a ?s|bonne|favorable|satisfaisante)|(?:repare|corrige|regularise|debouche|desobstrue|cure|nettoye|supprime|remplace|change|resolu|regle)e?s?|(?:anomalie|reserve|defaut|probleme|conformite)s? levee?s?|repris|refaite?s?|conformes?|' +
+      '(?:conformite|normes|etat|' + PIECE_TRAVAUX + ')(?: [\\w#]+){0,3} ' + PIECE_FINI + '|maintenant|desormais|depuis|(?:raccorde|branche|relie)e?s? (?:(?:[\\w|]+ ){0,3}(?:eu|eaux usees)|(?:[cl]e )?(?:meme )?jour)|(?:remise?s?|mis(?:es)?) (?:en (?:etat|conformite)|aux normes))\\b'),
+    PIECE_POSE = /\bsiphons? (?:(?:neufs?|\||ont|ete) )*(?:pose|installe|mis en place)e?s?\b/,
+    PIECE_RESTE = /\b(?:non(?! conformites? levee)|pas|jamais|aucun[es]?|doi\w*|devr\w*|ser(?:a|ont)|soi(?:t|ent)|fau\w*|prevoir|reste\w*|charge|necessaire|obligatoire|urgente?|delais?|sous (?:\d+|trois|quatre|cinq|six|douze)|fois|apres|lorsque|quand|(?:demande|conseille|recommande|exige|preconise|souhaite)e?s?)\b|\| (?!repare\b)\w+(?:er|re|ir)\b/,
     PIECE_TOUT = new RegExp('\\b(?:travaux|conformite|tout|toute?s|tous|ensemble)\\b.*\\b(?:conformes?|' + PIECE_FINI + '|(?:repare|debouche|regle|repris)e?s?)\\b');
 var PIECE_MEME = /\b(?:l est )?(?:aussi|idem|egalement|pareil|de meme|meme (?:chose|probleme|defaut|anomalie|constat))\b(?: +(?:pour|sur|dans|que|\|)(?= ))?/;
 /* forme B, ce qui est connu à côté du défaut (mots de liaison ôtés) : ce qui l'a montré ; un lieu ; des travaux qui restent à faire */
@@ -4959,8 +4961,48 @@ var PIECE_FAIRE = (function(){
   /* datée, il faut une marque ferme (« à reprendre avant le 12 mars ») : « Débouchage le 12/03, voir devis », le doute */
   return function(t){ var u = t.replace(/ apres contre visites?(?= )/g, ' apres travaux').replace(nie, ' !').replace(marque, ' !'); return /!/.test(u) && (!jour.test(t) || ferme.test(t)) ? u.replace(mots, '').replace(/ !/g, '') : t; };
 })();
+/* forme A. « Tout sauf » eux : 1 ce qui est dit avant (« Tout est sur EP à l'exception de l'évier… », « … mais pas l'évier… ») ; 2 le mot */
+var PIECE_HORMIS = /^(.*?)(?:\b(sauf|hormis|exceptee?s?)\b|(\bhors|\| part|\ben dehors|\| l exception|\| l exclusion|\bexception faite|\bpas|\bnon|\bcontrairement|\bsans (?:effet|consequence|incidence|impact)s?)(?=(?:\W+(?:de|du|des|d|les?|la|l|sur|pour))*\W*$))/,
+    /* ce qui est fait : « non-conformité levée », « (ils sont) aux normes », « a repris », « a fait raccorder » */
+    PIECE_LEVE = /\b(?:non conformite|anomalie|reserve|defaut|probleme)s? (?:(?:est|sont|ont|\||ete|bien|deja) )*(?:leve|corrige|regularise|supprime|traite|resolu|regle|repare)e?s?\b|(?:^|[,:(]|\b(?:est|sont|ete|bien|deja|desormais|maintenant)) *aux normes\b|(?:\||\bont) (?:(?:deja|bien) )*(?:fait (?:faire|(?:re)?(?:raccorder|brancher|relier)|reprendre|refaire|reparer|deboucher|remplacer|changer|corriger|mettre)|repris|refait|(?:re)?mis(?= (?:aux normes|en ))|(?:(?:re)?(?:raccorde|branche|relie)|repare|debouche|remplace|change|corrige|regularise)(?:e?s?))\b|\b(?:raccorde|branche|relie)e?s? (?:depuis|desormais|maintenant)\b/g,
+    /* un défaut nié, après diese : « pas de fuite », « non bouchés », « ne refoulent pas », « non concernés par le rejet EP du garage », « séparés des EP » */
+    PIECE_NIE = /\b(?:(?:(?:non|pas|sans|ni|jamais|rien(?: ne?)?|aucune?(?: \w+ ne?)?|plus|absence)(?: (?:de|d|une?|du|des|traces?|presence|probleme))*|(?:non|pas) (?:concerne|touche|impacte|affecte)e?s?(?: \w+){0,3}|(?:separe|deconnecte|debranche|enleve|retire)e?s?(?: (?:des?|du|d|reseau))*) #|ne? #(?: \w+)? (?:pas|plus|jamais)\b)/g,
+    /* la pièce, dans une phrase d'après : « mise aux normes », « rebranchée », « condamnée » ; l'évier, seul en reste */
+    PIECE_MIS = /\b(?:mise? (?:en (?:etat|conformite)|aux normes)|aux normes|re(?:branche|raccorde|connecte)e?|(?:condamne|demoli|retire|enleve|depose)e?)\b|^\W*(?:(?:est|ete|bien|deja|\|) )*(?:reprise|faite)\b/,
+    PIECE_SEUL = /(?:\b(?:seule?s?|seulement|uniquement|juste|reste(?:nt)?)|(?:^|[:,]|\bne \w+)\W*que)(?: +[\w|:]+){0,4}? +(?:evier|lavabo)|\b(?:evier|lavabo)s?(?: (?:est|sont|qui|lui|reste))* (?:seule?s?|uniquement|encore|toujours|reste)\b/,
+    /* au même sort que ce qui est dit juste avant */
+    PIECE_COMME = /\b(?:aussi|idem|egalement|pareil|de meme|meme (?:chose|probleme|defaut|anomalie|constat)|(?:concerne|touche|impacte)e?s?)\b/,
+    /* un ouvrage qui les reçoit (« Regard collectant évier et salle de bain sans tampon », « Tampon cassé sur le regard de l'évier et de… ») : le défaut est le sien, sauf si les eaux y vont aux eaux pluviales */
+    PIECE_RECOIT = /^\W*(?:(?:\d|une?|deux|les?|la|l)\W+)*(regards?|boites?|tabourets?|tampons?|fosses?|grilles?|gouttieres?|descentes?)\b[^:(]*$|\b(?:regards?|boites?|tampons?) +(?:(?:de|du|des|d|l|la|les?) +)*$/,
+    PIECE_EXUTOIRE = /\b(?:ep|eaux? pluviales?|pluvial\w*|gouttieres?|puits|puisards?|descentes?|caniveaux?)\b/,
+    /* un ouvrage d'eaux pluviales, sujet de la phrase : sur les EU, il est en défaut */
+    PIECE_PLUIE = /^(?:[^:(]*:)?\W*(?:(?:les?|la|l|une?|deux|\d+|des?|du|d|mais|presence|(?:raccord|branch)ements?|evacuations?)\W+)*(?:gouttieres?|(?:toit(?:ure)?|terrasse|balcon|cour)s?|(?:descentes?|grilles?|caniveaux?|puisards?|siphons? (?:de |du )?(?:sol|cour))(?! (?:d |des? )?(?:eu|eaux usees)\b)|eaux? (?:de |du |des )?(?:pluviales?|pluie|toit))\b/,
+    /* le même, où qu'il soit nommé, avant sa sortie sur les EU (« Par contre la gouttière est raccordée aux EU. », « Rejet de la descente EP avant sur le réseau EU ») */
+    PIECE_PLUVIAL = /^(?:[^:(]*:)?(?:(?!\b(?:sur|dans|vers|aux?|en)\b|\|)[^,;:(])*?\b(?:gouttieres?|cheneaux?|avaloirs?|toit(?:ure)?s?|drain(?:age)?s?|rampes?|surverses?|dep|ep|pluvia\w*|noues?|(?:eaux? )?(?:claires?|parasites?)|piscines?|climatis\w*|(?:descentes?|grilles?|caniveaux?|puisards?)(?! (?:d |des? )?(?:eu|eaux usees)\b)|(?:eaux?|evacuations?|siphons?) (?:de |du |des |d )?(?:la |l )?(?:pluie|cour|terrasse|balcon|ruissellement|sol))\b(?:(?!\| \w+(?:er|re)\b)[^,;(])*?(?:\b(?:sur|dans|vers|aux?|en)(?! lieu) |\|(?! (?:(?:la )?place|\w+(?:er|re))\b) |: ?)(?:[\w|]+ ){0,3}?(?:eu|eaux usees|egouts?|assainissement)\b/,
+    PIECE_LOCAL = /^\W*(?:(?:les?|la|l|une?) )?(?:garage|buanderie|cave|cellier|dependance|atelier|veranda|studio)\b/,
+    /* le défaut d'un ouvrage, dans les mots des anomalies types ; il ne sert qu'au doute */
+    PIECE_MANQUE = /\b(?:absence|manque|sans) (?:de )?(?:regards?|boites?|tampons?|cunettes?)\b|\b(?:regards?|boites?|tampons?|descentes?|grilles?)\b.*\b(?:absent|manquant|non (?:visitable|accessible|reglementaire))e?s?\b|\bfosses?\b.*\ben service\b/,
+    /* les autres mots courants pour le défaut d'un ouvrage, sujet de la phrase (« Regard inaccessible. », « Boîte à créer en limite. », « Pas de regard. », « Il manque un tampon. ») */
+    PIECE_ENNUI = /^(?:[^:(]*:)?(?:(?!\b(?:sur|dans|vers)\b)[^,;:(])*?(?:\b(?:regards?|boites?|tabourets?|tampons?|cunettes?|fosses?|puisards?|puits|pompes?|postes?|ventilations?|clapets?|bacs? \| graisses?|(?:reseaux?|collecteurs?)(?! (?:enterre|sous\b)))\b(?!.*\b(?:pas|non|plus) (?:enterre|recouvert|bloque|abime|endommage))[^,;(]*?(?:\b(?:absent|inexistant|manquant|introuvable|inn?accessible|enterre|recouvert|noye|inonde|decale|colmate|ensable|coince|bloque|grippe|scelle|condamne|use|abime|endommage|defonce|vetuste|insuffisant)e?s?\b|\ben (?:charge|eau|defaut)\b|\bmal pose\w*|\b(?:tres )?mauvais etat\b|\bnon (?:trouve|localise|repere|accessible|visitable|visible|(?:de)?connecte|neutralise|comble|vidange)e?s?\b|\bsous (?:l |la |les? )?(?:enrobe|terre|dalle|terrasse|graviers?|carrelage|beton)\b|\| (?:l )?(?:creer|poser|installer|prevoir|mettre|remettre|rendre|remonter|rehausser|rehabiliter|decolmater|nettoyer|curer|vider|vidanger|remplacer|changer|reparer|refaire|reprendre|deplacer|degager|chercher|localiser|deboucher|supprimer|neutraliser|combler)\b)|\b(?:pas|aucune?|absence|manque|manquent) (?:de |d |une? |les? )?(?:regards?|boites?|tampons?|cunettes?|ventilations?|clapets?|bacs? \| graisses?)\b(?! (?:casse|bouche|fissure|obstrue|abime|endommage|deteriore|descelle|enterre)e?s?\b)|\b(?:prevoir|creer|creation|installer|poser|pose|curer|curage|nettoyer|nettoyage|remplacer|deplacer) (?:de |d |du |une? |les? |la )*(?:regards?|boites?|tampons?|cunettes?|fosses?|reseaux?|collecteurs?)\b)/,
+    PIECE_USE = '\\b(?:fissur|descell|encombr|affaiss|effondr|corrod|entartr|desax|ecras|romp|envahi|rouill)\\w*',
+    PIECE_ABIME = new RegExp('#|\\bpleine?s?\\b|' + PIECE_USE + '|\\b(?:ruissel\\w*|retention|humidite|racines|milieu naturel|ciel ouvert|non localisee?s?)\\b|[\\w?] (?:hors service|en panne)\\b'),
+    /* dans la phrase même, l'état de leurs évacuations (« testés, évacuations corrodées ») n'est pas celui d'un autre */
+    PIECE_LEUR = new RegExp('(\\b' + PIECE_NOM + '\\b.*?)(?:' + PIECE_USE + '|(?:hors service|en panne)\\b)'),
+    /* ce qui ne nomme personne d'autre, dans un bout de phrase : liaison, évacuation, eau, essai, quelqu'un, une matière */
+    PIECE_SIEN = new RegExp(' (?:(?:ces|deux|leurs)  (?:pieces|points  d  eau)|(?:sort\\w*|evacu\\w*|rejet\\w*|ecoul\\w*|part(?:ent)?|vont)  (?:se  (?:fait|font)  )?en  facade(?:  (?:avant|arriere|principale|rue|cour))?|(?:en|une)  partie|\\d+\\w?|\\w{1,2}|une|des|ces?|cet(?:te)?|aujourd|hui|present|dorenavant|entre  temps|entretemps|apres  (?:les  )?travaux|actuellement|suite|enfin|finalement|recemment|dernierement|matin|midi|soir|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|semaines?|derni\\w*|ses|son|leurs?|elles?|ils|les|tou(?:te)?s?|tout|deux|chac\\w+|ceux|ensemble|resurg\\w*|reappar\\w*|retours?|produits?|traceurs?|destination|resultats?|connexions?|rejoi\\w*|about\\w*|fini(?:t|ss\\w*)|jett\\w*|transit\\w*|chemin(?:e|ent|ement)|verte?s?|rouges?|bleue?s?|jaunes?|roses?|fluo|colore\\w*|trouvee?s?|appar(?:i|ai)\\w*|sort(?:ent)?|debouche(?:nt)?|voi(?:t|ent)|cela|ca|reactions?|debit|verdict|conclusions?|grises?|effluents?|meme|est|sont|ete|ont|avai\\w*|etai\\w*|etant|qui|que|dont|car|donc|puis|mais|avec|par|sur|sous|vers|pour|dans|aux|toujours|encore|deja|bien|tres|trop|peu|parfois|souvent|restent|(?!batiment|appartement|logement)\\w+ment|non|pas|jamais|aussi|idem|chose|' +
+      PIECE_NOM + '|eaux?|usees?|menageres?|savonneuses?|pluie|contre|visites?|factures?|attest\\w*|(?:constat|control|test|essay|verifi|observ|signal|not|relev|detect|retrouv|confirm|colorant|coloration|fluo|raccord|branch|rebranch|connect|reli|rejet|evacu|devers|ecoul|coul(?!oir)|ressort|sort|arriv|appara|part(?!ie)|tomb|pass)\\w*|mis|mises?|remis\\w*|repris\\w*|refait\\w*|faite?s?|va|vont|essais?|vue?s?|visibles?|(?:posi|nega)ti\\w+|photos?|voir|(?:jour|mois|an|annee|semaine)s?|janvier|fevrier|mars|avril|mai|juin|juillet|aout|(?:sept|nov|dec)embre|octobre|longtemps|apres|selon|depuis|avant|lors|' +
+      'proprietaires?|proprios?|vendeurs?|occupants?|locataires?|plombiers?|entreprises?|syndic|(?:petit|grand|gross?|leger|fort|important|nombreu|plusieurs|commun|ancien|vieu|vieill|enterr|encastr|apparent|neu[fv]|nouve|recent|direct)\\w*|' +
+      PIECE_TRAVAUX + '|(?!\\w*ier)\\w+er|conformite|normes|prevoir|vente|necessaires?|obligatoires?|urgen\\w+|delais?|charge|doi\\w*|devr\\w*|ser(?:a|ont)|soi(?:en)?t|fau\\w*|(?:demand|conseill|recommand|exig|preconis|souhait)\\w*|devis|installations?|equipements?|appareils?|sanitaires?|plomberie|tuyauterie|colonnes?|joints?|coudes?|bouchons?|clapets?|events?|vasques?|bacs?(?! \\|)|(?:separe|absent|manquant)\\w*|milieu|naturel|problemes?|soucis?|anomalies?|defauts?|desordres?|presence|traces?|pvc|plomb|fonte|cuivre|beton|ciment)(?= )', 'g');
+/* rien à redire des deux, sans détail (« conformes, », « RAS, ») : le défaut dit ensuite n'est pas le leur ; un tuyau qu'ils partagent avec d'autres */
+var PIECE_ENTIER = new RegExp('^(?:(?!\\b(?:' + PIECE_NOM + '|(?:pas|non|peu)(?! de? ))\\b).)*(?:\\b(?:conformes?|r\\.? ?a\\.? ?s|ok|valides?|corrects?|regle|ordre|problemes?|soucis?|anomalies?|defauts?|remarques?)|^\\W*c)\\W*$'),
+    PIECE_CONDUIT = /^\W*(?:(?:la|le|l|une?) )*(?:canalisation|conduite|colonne|tuyau(?:terie)?)\b/;
+var PIECE_ZONE = /\b(?:rdc|rez|chaussee|etages?|niveaux?|sol|haut|bas|gauche|droite|avant|arriere|cote|jardins?|cours?|rue|facades?|fond|milieu|(?:ex|in)terieure?s?|terrasses?|maison|logement|vide sanitaire|plafonds?|planchers?|murs?|cloisons?|placards?|meubles?)\b/g,
+    PIECE_AUTRUI = /(?:\b(?:dans|sur|vers|par|aux?|en|ep)|\|)(?: (?:les?|la|l|une?|ancien\w*|petite?|grande?))* (?:regards?|boites?|tampons?|grilles?|gouttieres?|descentes?|puisards?|puits|fosses?|caniveaux?|collecteurs?|reseaux?)\b(?: (?:du|des?|d|ep|eu|avant|arriere|\|)\b(?: (?:la|l))?(?: \w+)?)*/g;
 /* une phrase d'après dite d'autre chose (« Chaudière changée. ») se passe, sauf si elle touche aux réseaux ; dite d'un autre ouvrage ou d'un autre local (« Regard cassé. », « Garage sur EP. »), elle doit être connue elle aussi */
 var PIECE_TIERS = /^\W*(?:(?:\d|une?|deux|les?|la|l|petite?|grande?) )*(?:compteurs?|chaudieres?|robinets?|toitures?|vmc|ballons?|chauffe eau|dalles?|carrelages?|facades?|murs?|portes?|fenetres?|peintures?|meubles?|(?:pas|aucune?|rien)(?: d)? autres?)\b/,
+    PIECE_AVIS = /^\W*(?:(?:comme|tout|tres|bien|assez|encore|deja) )*(?:propre|net(?:te)?|impeccable|nickel|parfaite?|satisfaisante?|fonctionnel(?:le)?|operationnel(?:le)?|correcte?|conforme|accessible|visible|apparente?|neant|ras|ok|bon(?:ne)?|normale?|normaux|recente?|neu(?:f|ve)|ancien(?:ne)?|vetuste|saine?|etanche|intacte?|excellente?|acceptable|convenable|entretenue?|vue?|verifiee?|controlee?|testee?|utilisee?|concluante?|positi(?:f|ve)|identique|pareil(?:le)?|classique|standard|simple|sale|usee?|abimee?|encrassee?|entartree?|degradee?|rouillee?|mauvaise?|mediocre|insuffisante?|lente?|malodorante?|vieux|vieille|prevue?|convenue?|signalee?|constatee?|indiquee?|connue?|habituel(?:le)?|usuel(?:le)?|courante?|remplacee?|changee?|lien|liaison|connexion|communication|melange)s?\W*$|\brien (?:\||de?) \w+\W*$|^\W*en (?:(?:tres|assez|plutot) )?\w+ etat\W*$|^\W*(?:ecoulement|fonctionnement)s? \w+\W*$/,
+    PIECE_LEURS = /^\W*(?:(?:sans|les?|leurs?|aucun|pas|absence|de) )*(?:siphon|bonde)s?\b|^\W*(?:par|via) (?:une?|la|le) (?:canalisation|conduite|tuyau\w*)\b/,
+    PIECE_EXCLU = /\b(?:hors|hormis|sauf|except\w*|exclu\w*|dehors|part|outre|mis(?:es?)? de cote|pas (?:l |les? |la )?(?:evier|lavabo)s?)\b/,
     PIECE_AUTRE = /^\W*(?:(?:\d|une?|deux|les?|la|l|petite?|grande?) )*(?:regards?|boites?|tabourets?|grilles?|gouttieres?|descentes?|puisards?|puits|fosses?|tampons?|caniveaux?|garages?|buanderies?|caves?|celliers?|dependances?|ateliers?|verandas?|studios?)\b/,
     PIECE_ETAT = new RegExp('(^|[,;&])\\W*(?:(?:\\d|une?|deux|les?|la|l|petite?|grande?|(?:pas|absence|manque|aucune?|sans)(?: de| d)?|(?:presence (?:de )?)?racines dans) )*(?:' +
       '(?:regards?|boites?|tabourets?|(?:puisards?|puits|fosses?)(?!(?: \\w+)? fermee?s?)|tampons?)(?: PLUS)*|(?:grilles?|gouttieres?|descentes?|caniveaux?)(?: PLUS)*(?: (?:raccordee?s? )?(?:sur|aux?|en) eu\\b)?|(?:garages?|buanderies?|caves?|celliers?|dependances?|ateliers?|verandas?|studios?)(?: PLUS)*(?: (?:est )?(?:(?:sur|aux?|en) eu|(?:(?:raccorde|branche|relie)e?s? )?(?:sur|aux?|en) ep)\\b)?)'
@@ -4973,12 +5015,20 @@ var PIECE_TIERS = /^\W*(?:(?:\d|une?|deux|les?|la|l|petite?|grande?) )*(?:compte
 /* filet : cette lecture n'empêche jamais d'ouvrir un écran ni d'imprimer ; une erreur est dite à la console et la ligne « Évier » reste seule. M : membres et séparateurs du texte (morceaux, anomLu) ;
    situe(x) : la pièce y situe un WC ou un lave-linge compté (m234, D5) ; F : où la ligne ajoutée est nommée (anomAjoutees) */
 function pieceEnumeree(a, P, situe, M, F){
-  try { return pieceLue(M || morceaux(a.observation).map(anomLu), P, situe, F); } catch (e){ console.error('m235', e); return false; }
+  try { return pieceLue((M || morceaux(a.observation).map(anomLu)).map(function(m){ return m.replace(/[\u2018\u2019]/g, ' '); }), P, situe, F); } catch (e){ console.error('m235', e); return false; }
 }
 function pieceLue(M, P, situe, F){
-  var EV = /\b(?:evier|lavabo)s?\b/, MOTS = new RegExp(PIECE_MOTS), INST = new RegExp(PIECE_MOTS + '|' + ANOM_APP.source), EU = /\b(?:(?:sur|dans|vers|aux?|en|\|) (?:[\w|]+ ){0,4}?(?:eu|eaux usees|egouts?|assainissement)|eu)\b/, X = [], LU = {}, s = '', titre = 0, dans = false;
+  var EV = /\b(?:evier|lavabo)s?\b/, MOTS = new RegExp(PIECE_MOTS), INST = new RegExp(PIECE_MOTS + '|' + ANOM_APP.source), EU = /(?:(?:\b(?:sur|dans|vers|aux?|en|rejoi\w+)|\|) (?:[\w|]+ ){0,4}?(?:eu|eaux usees|egouts?|assainissement)|\b(?:reseaux? (?:des? |d )?eaux usees|eu))\b(?! pluvia)/, X = [], LU = {}, s = '', titre = 0, dans = false;
+  if (!PIECE_EXCLU.test(M.join(' '))) M = M.map(function(m){ return m.replace(/\b(?:rien|aucune?) n (est|sont|a ete)\b/g, 'n $1 pas').replace(/\brien ne (va|marche|fonctionne|passe|s (?:evacue|ecoule|vide))\b/g, 'ne $1 pas'); });
   var rien = function(t){ return ANOM_SEUL.test(t.replace(/\b(?:enfants?|parents?|privati\w*|d ete|x ?\d+)\b/g, ' ')); };
-  var diese = function(t){ return t.replace(/(?:\b(?:la|les?)\b| )+/g, ' ').replace(PIECE_PRES, ' cote cour ').replace(PIECE_NEG, ' ? ').replace(PIECE_REPRENDRE, ' # | faire ').replace(PIECE_TORT, ' # '); };
+  /* une lecture n'est faite qu'une fois par texte */
+  var une = function(nom, f){ return function(a, b, c){ var k = nom + b + '\n' + c + '\n' + a; if (LU[k] === undefined) LU[k] = f(a, b, c); return LU[k]; }; };
+  var diese = une('#', function(t, brut){ t = t.replace(/(?:\b(?:la|les?)\b| )+/g, ' ').replace(PIECE_PRES, ' cote cour '); return (brut ? t : t.replace(PIECE_NEG, ' ? ')).replace(PIECE_REPRENDRE, ' # | faire ').replace(PIECE_TORT, ' # '); });
+  /* ce qui est dit, en marques : # un défaut connu, ~ un défaut nié, « repare » ce qui est dit fait ; brut : sans PIECE_NEG, qui efface un sujet (« : garage sur EP ») */
+  var dire = une('~', function(t, brut){ t = t.replace(PIECE_LEVE, ' repare ').replace(/\b(?:non|pas|jamais|rien n est)(?: (?:encore|toujours|bien|ete|\w+ment))*(?= (?:raccorde|branche|connecte|relie|conform|valide|repris|refait|repare|debouche|corrige|leve|remplace|equipe))/g, 'non').replace(/\bnon (?:valide|repris|refait|repare|debouche|corrige|leve|remplace|equipe)e?s?\b|\b(?:non|pas|peu|plus|jamais|mal|ne \w+)\W+(?:(?:\w+ment|tres|bien|toujours) )?(?:parfaite?s?|impeccables?|fonctionnel(?:le)?s?|satisfaisante?s?)\b|\becoulements? (?:(?:tres|trop|assez|un peu) )?(?:lent|difficile|mauvais|faible|insuffisant)s?\b|\bmauvais ecoulements?\b|\bn (?:est|sont) pas aux normes\b|\bne s (?:evacue|ecoule|vide)(?:nt)? +plus\b|\bdoi\w* etre (?:separe|deconnecte)\w*/g, ' nc ');
+    return diese(t, brut).replace(/ +/g, ' ').replace(PIECE_NIE, ' ~ '); });
+  /* rien à redire : sur les EU, conforme, réparé, pas vu */
+  var SAIN = [PIECE_REPARE, PIECE_POSE, EU, PIECE_BIEN, PIECE_SANS, PIECE_NONVU], bon = function(t){ return SAIN.some(function(r){ return r.test(t); }); }, marque = function(t){ return /[#~]/.test(dire(t)) || bon(t); };
   /* X : les membres ; t : texte, i : rang, l : ce qui le relie au précédent (3 « et », « + », mais pas « à raccorder comme » ; 2 une virgule ; 1 autre ; 0 autre phrase) ; sous un titre
      (« Cuisine :\n- siphon cassé\n- évier bouché », « Rejet EP :\n- évier\n- cuisine »), les lignes se suivent */
   var RECOLLE = new RegExp('^\\W*(?:(?:de?|sur|dans|vers|aux?|en|vite|tot|tard|brefs?|hs)\\b|\\||(?:' + PIECE_FAIT + ')e?s?\\b(?! (?:d[eu]?|des|sur les?)\\b)|(?:raccorde|branche|connecte|relie|rejete|evacue|deverse)e?s?\\b(?! (?:d[eu]?|des)\\b)|n\\.?c\\b|non conforme)');
@@ -4987,22 +5037,24 @@ function pieceLue(M, P, situe, F){
     clos(/\bplus\W*[.;!?\r\n]/);
     if (p && /: *$/.test(p.t)){ titre = 2; if (!INST.test(p.t)) p.i = i; p.t += (!x1 && /\bplus\s*$/.test(s) ? ' plus ' : ' ') + m; }
     else if (p && x1 && !INST.test(m)) p.t += ' ' + m;
+    else if (p && /\b(?:eu|ep)$/.test(p.t) && /^\W*(?:eu|ep)\b/.test(m) && /^\s*[\/&+]\s*$/.test(s) && !INST.test(m)) p.t += ' & ' + m;
     else { if (/[:;.…!?]/.test(s + m)) titre = 0;
-      X.push({t: m, i: i, p: !x1 && /\bplus\s*$/.test(s), l: !p ? 0 : /(?:\b(?:et|ou|puis|plus|ainsi qu[e ]?)|[&+\/])\s*$/.test(s) || (/\bcomme\s*$/.test(s) && !/[^i\W](?:er|re)\b/.test(p.t)) ? 3 : /,\s*$/.test(s) ? (p.l === 3 ? 1 : 2) : /[;.…!?\r\n]/.test(s) ? titre : 1}); }
+      X.push({t: m, i: i, p: !x1 && /\bplus\s*$/.test(s), l: !p ? 0 : /(?:\b(?:et|ou|puis|plus|ainsi qu[e ]?)|[&+\/])\s*$/.test(s) || (/\bcomme\s*$/.test(s) && !/[^i\W](?:er|re)\b/.test(p.t)) || (/\bavec\s*$/.test(s) && p.l > 1 && INST.test(p.t) && !EV.test(m) && (INST.test(m) || PIECE_LOCAL.test(m))) ? 3 : /,\s*$/.test(s) ? (p.l === 3 ? 1 : 2) : /[;.…!?\r\n]/.test(s) ? titre : 1}); p = X[X.length - 1]; p.avec = p.l === 3 && /\bavec\s*$/.test(s) && PIECE_LOCAL.test(m); if (p.l > 1 && !p.avec && (x1 = /^[^:(]*(?=:)/.exec(m)) && !INST.test(x1[0])) p.l = 1; }
     s = ''; });
   clos(/\bplus\W*(?:[.;!?\r\n]|$)/);
   if (!X.some(function(x){ return EV.test(x.t); })) return false;
   /* n : sans l'annonce, h (« Rejet EP : évier… ») ; m : son installation ; v, a : ce qui est dit avant et après ; seul : rien que des lieux après */
   X.forEach(function(x, k){
-    var deb = x.l < 2 || !INST.test(X[k - 1].n), d = dans, m, a, q;
+    var deb, d = k, m, a, q; if (x.l === 3 && /\//.test(M[x.i - 1]) && marque(x.t)){ while (X[--d].l); if (marque(X[d].v)) x.l = 1; }
+    deb = x.l < 2 || !INST.test(X[k - 1].n); d = dans;
     x.v = x.h = ''; x.n = x.t;
     if (deb) x.n = x.n.replace(/^[^:(]*[:(]/, function(h){ if (INST.test(h)) return h; x.v = x.h = h; return ' '; });
     dans = /\([^)]*\w[^)]*$/.test(x.n) || (dans && x.n.indexOf(')') < 0);
     m = d ? null : PIECE_TETE.exec(x.n); a = m ? m[5].replace(/^\W*\)/, ' ') : '';
-    x.seul = !!m && rien(a) && !/^\W*c\W*$/.test(a);
+    x.q = INST.test(x.n); x.seul = !!m && rien(a) && !/^\W*c\W*$/.test(a);
     if (m) m[1] = m[1].replace(PIECE_UNE, '$1 '); q = m && /(?:\b(?:dans|sur|aux?|en|cote|avant)\b|\|)\W*(?:\w{1,3} )?$/.test(m[1].replace(PIECE_MEME, ' '));
-    if (m && (q || /[:(]/.test(m[1]) || !rien(m[1].replace(PIECE_MEME, ' ').replace(/^\W*\w+(?:er|re)\b/, ' '))) && !(deb && (EV.test(m[4]) || (!q && m[3])))) m = null, x.seul = false;
-    x.m = m; if (m) x.v += m[1].replace(/^(.*)\b(?:sauf|hormis|excepte)\b/, function(z, y){ return /#/.test(diese(y)) ? ' ? ' : ''; }) + (/^e[au]/.test(m[2]) ? '' : m[2] || ''); x.a = m ? a : x.l === 3 ? x.n.replace(/^\W*siphons? (?:de |du )?(?:sol|garage|cour)\b/, ' ') : x.n; });
+    if (m && (q || /[:(]/.test(m[1]) || !rien(m[1].replace(PIECE_MEME, ' ').replace(/^\W*(?!\w+(?:[io]ere|oire|(?:t|n|l|r|v)ier)\b)\w+(?:er|re)\b/, ' '))) && !(deb && (EV.test(m[4]) || (!q && m[3])))) m = null, x.seul = false;
+    x.m = m; if (m) x.s = PIECE_HORMIS.exec(m[1]), x.v += m[1] + (/^e[au]/.test(m[2]) ? '' : m[2] || ''); x.a = m ? a : x.l === 3 ? x.n.replace(/^\W*siphons? (?:de |du )?(?:sol|garage|cour)\b/, ' ') : x.n; });
   /* ce qui est dit de l'installation k : la suite, et les membres sans installation, jusqu'à la fin de la phrase */
   var dit = function(k){ var a = X[k].a; while (X[++k] && X[k].l && !INST.test(X[k].n)) a += ' , ' + X[k].n; return a; };
   /* le premier et le dernier membre de l'énumération où est k */
@@ -5011,7 +5063,7 @@ function pieceLue(M, P, situe, F){
   var lu = function(i, j, strict){
     var c = i + ' ' + j + (strict ? ' !' : ''), L = [X[i].v], k, r, t, v, w, seul;
     if (LU[c] !== undefined) return LU[c];
-    for (k = i; k <= j; k++) L[0] += (k > i ? X[k].l === 3 ? ' & ' : ' , ' : ' ') + (X[k].seul && k < j ? '' : X[k].a.replace(/^ *(?:x ?\d|[1-9]\d?|[a-z])\b/, ' '));
+    for (k = i; k <= j; k++) if (/^\W*c\W*$/.test(X[k].a)) return LU[c] = -1; else L[0] += (k > i ? X[k].l === 3 ? ' & ' : ' , ' : ' ') + (X[k].seul && k < j ? '' : X[k].a.replace(/^ *(?:x ?\d|[1-9]\d?|[a-z])\b/, ' '));
     for (k = j; X[k + 1] && !INST.test(X[k + 1].n); k++) if (X[k + 1].p && !(/#/.test(diese(L[L.length - 1])) && /^\W*#/.test(diese(X[k + 1].t)))) return LU[c] = -1; else if (X[k + 1].l) L[L.length - 1] += (X[k + 1].l === 3 ? ' & ' : ' , ') + X[k + 1].t; else L.push(X[k + 1].t);
     for (k = 0; k < L.length; k++){
       L[k] = L[k].replace(PIECE_SEPARE, '$1');
@@ -5027,6 +5079,57 @@ function pieceLue(M, P, situe, F){
   var tort = function(i, j, strict){ var r = lu(i, j, strict), p = i - 1; if (r !== 1) return r === 2; while (p >= 0 && !X[p].m && !INST.test(X[p].n)) p--; return p >= 0 && !!X[p].m && tort(debut(p), p, true); };
   /* le membre finit par un lieu dit avec « dans », « sous », « desservant » : ce qui suit « et » en est un second */
   var lieu = function(t){ var m = /^(?:.*\W)?(?:dans|en|cote|sous(?! sol)|fond|niveau|\w{4,}ant)\b(.*)$/.exec(t); return /\bentre\b[^#]*$/.test(t) || (!!m && rien(m[1])); };
+  /* un bout de phrase a son propre sujet : un mot qui n'est pas des nôtres, avant ce qui y est dit (« garage sur EP », « regard EP cassé », « le reste est conforme ») */
+  var propre = une('p', function(t, fin){ if (INST.test(t) || PIECE_MANQUE.test(t) || PIECE_PLUIE.test(t) || PIECE_PLUVIAL.test(t)) return true;
+    t = dire(t.replace(/^(?:\W|\b(?:l|la|les?|une?|des?|du|d)\b)*(?:regard|descente|chute|canalisation|reseau|collecteur|gouttiere|boite)\w* (?:(?:des? |d )?(?:ep|eaux pluviales)\b|pluvia\w*)(?=\W*(?!positi|color|fluo)\w)/, 'autre').replace(/\b(?:reste\b(?! (?:\||une?|des|encore|toujours))|sinon\b)/, 'autre'), true).replace(/# \| faire/g, '#');
+    SAIN.forEach(function(r){ t = t.replace(r, '#'); }); return /\w{3}/.test((' ' + t.replace(/^\W*[#~][^:]*:/, '').split(/[#~]/).slice(fin || 0, fin ? 9 : 1).join(' ').replace(/[^\w|]+/g, ' ') + ' ').replace(/ (?=\w)/g, '  ').replace(PIECE_SIEN, ' ')); });
+  /* le défaut, puis à qui il est (« fuite au garage », « siphon absent sur le regard ») ; un lieu (« à l'étage »), un exutoire (« rejet EP dans la cour ») ne disent personne */
+  var ailleurs = function(t){ return propre((PIECE_SORTIE.test(t.replace(/boites? de branch\w*/g, ' ')) ? t.replace(PIECE_AUTRUI, ' ') : t).replace(/\bsous sol\b/g, 'cave').replace(PIECE_ZONE, ' '), 1); };
+  /* un défaut connu, dit d'un autre : un ouvrage d'eaux pluviales y est sur les EU, jamais sur les EP */
+  var faire = function(t){ return PIECE_OEUVRE.test(t.replace(/\bboites? de branch\w*/g, ' ')) && PIECE_RESTE.test(t); };
+  var faute = une('f', function(t){ t = t.replace(PIECE_LA, ' '); if (PIECE_MANQUE.test(t) || PIECE_ENNUI.test(t) || (PIECE_PLUVIAL.test(t) && !PIECE_PASEU.test(t))) return true; if (!PIECE_PLUIE.test(t)) return PIECE_ABIME.test(dire(t)) || faire(t); t = t.replace(/\b(?:ep|eaux pluviales)\b/g, ' '); return EU.test(t) || PIECE_ABIME.test(dire(t)) || faire(t); });
+  /* A : ce qui est dit des installations i à j, énumérées : v avant elles ; D après, jusqu'à la fin de la phrase, sans les bouts (après « , », « - », « mais », « sauf », entre parenthèses) qui ont leur propre
+     sujet, ni ce qui les suit ; tiers : un défaut connu est dit d'un autre, et aucun des deux dans une autre phrase. Hors, « tout sauf » eux, dit avant (« Tout est sur EP sauf l'évier et… ») ou après
+     (« …, évier et salle de bain exceptés ») : R, ce que la phrase dit d'autre, l'est des autres. qui parle : 0 des deux, 1 d'un autre, 2 de l'évier ou de la pièce, redits */
+  var bouts = function(t, ici){ /* « garage (sur EP) », « gouttière (sur EU) » : la parenthèse est dite du nom qu'elle suit */
+    var k = !ici && /^([^(),]*)\(([^()]*)\)/.exec(t); if (k && (PIECE_LOCAL.test(k[1]) || PIECE_PLUIE.test(k[1]))) t = k[1] + k[2] + t.slice(k[0].length);
+    var l = t.split(/([(),]|\b(?:sauf|hormis|(?:alors|tandis) qu\w*)\b|(?=\bsinon\b))/), m = ici && /^([^:]*):(.*)$/.exec(l[0]); if (m && /\w/.test(m[1])) l.splice(0, 1, m[1], ',', m[2]); return l; }, sort = function(i, j){
+    var c = 's' + i + ' ' + j, v = X[i].v, D = '', R = '', hors = X[i].s, a = X[j].a, de = i, fin = j, qui = 0, pile = [], suite = true, reste = X[i].s && /^\W*(?:tout|tous|toutes?|rien|aucune?|pas d|ras|(?:l )?ensemble|(?:le )?reste|(?:les )?autres?)\b.*/.exec(dit(j)), tiers = false, deux = false, liste = false, entier = false, seul = false, mal, regard, ferme, u, m;
+    if (LU[c]) return LU[c];
+    if (hors) R = X[i].h + ' ' + hors[1].replace(/\bmise?s?\W*$/, ''), ferme = /\(\W*$/.test(X[i].h) && /\)/.test(X[j].t); else if ((hors = PIECE_HORMIS.exec(a.replace(/^\W*mise?s?\b/, ''))) && (!rien(hors[1].replace(/\bmise?s?\s*$/, ' ')) || /\bsans\b/.test(hors[0]))) hors = null;
+    while (X[de].l) de--; if (hors && de === i && de && !/\w/.test(R)) while (X[--de].l); while (X[fin + 1] && X[fin + 1].l) fin++;
+    /* « Gouttière raccordée sur l'évacuation de l'évier et de la salle de bain » ; « Regard collectant évier et salle de bain sans tampon » */
+    if (u = /^(.*)\b(?:alors|tandis) qu\w*\b(.*)$/.exec(v)) v = u[2], tiers = faute(u[1]);
+    if (!hors && (m = /^(.*?)(?:[:(]|\b(?:donc|de ce fait|d ou)\b)(.*)$/.exec(v)) && /\b(?:test|control|essa[iy]|verifi|colorant|visit)\w*/.test(m[2] + ' ' + a) && !/#/.test(dire(m[2] + ' ' + a)) && (propre(m[1]) || ailleurs(m[1])) && faute(m[1])) v = m[2], tiers = true;
+    if (PIECE_PLUIE.test(v.replace(PIECE_LA, ' ')) && /\b(?:(?:raccord|branch|reli|connect|rej|devers|arriv)\w*|sur|dans|vers)\b/.test(v) && !/[:(]|\b(?:recoi|recev|collect|desser)/.test(v)) v = '', tiers = true;
+    if ((regard = PIECE_RECOIT.exec(v)) && !PIECE_EXUTOIRE.test(v)){ if (/#/.test(dire(v)) || !(regard[1] || PIECE_SORTIE.test(v))) tiers = true; v = regard[1] && /\b(?:eu|eaux usees)\b.*\b(?:re(?:coi|cev|cueill|cuper)|collect)\w*/.test(v) && !/\b(?:devr|doi[tv])/.test(v) && !tiers ? ' ~ ' : ''; }
+    mal = /#/.test(dire(v));
+    X.forEach(function(z, q){
+      var ici = q === i, phrase = q >= de && q <= fin; if (q > i && q <= j) return;
+      if (ici){ qui = 0; pile = []; if (i && /#/.test(dire(X[i - 1].t)) && (PIECE_COMME.test(v + ' ' + a) || (z.l === 3 && !/\w/.test(a)))) deux = true; if (liste && !/\w/.test(a) && /^\W*(?:(?:les?|la|l|de|du|des|d|aux?|sur|dans|pour)\b\W*)*$/.test(v)) deux = true; }
+      else if (z.q){
+        if (q === j + 1 && z.l && /^\W*:/.test(z.a) && !/\w/.test(D) && rien(X[i].h)) return;
+        u = dire(z.t); m = z.m; if (!m && (m = PIECE_TETE.exec(z.n.replace(PIECE_LA, ' '))) && !rien(m[1])) m = null; m = m ? m[4] : ''; qui = P.test(m) || EV.test(m) ? 2 : 1; if (qui === 1 && !m && !EV.test(z.n) && P.test(z.n) && /#/.test(dire(z.n.slice(0, z.n.search(P)))) && !propre(z.n.slice(0, z.n.search(P))) && !ailleurs(z.n.slice(0, z.n.search(P)))) m = P.exec(z.n)[0], qui = 2;
+        if (qui === 1){ if (PIECE_ABIME.test(u)) tiers = true; } else if (/#/.test(u)){ if (P.test(m)) deux = true; else if (q < i) seul = true; } return; }
+      if (!z.l && q > j) suite = false;
+      (ici ? bouts(a, true) : z.b || (z.b = bouts(z.t))).forEach(function(t, n){
+        if (n % 2){ if (t === '(') pile.push(qui); else if (t === ')' && pile.length) qui = pile.pop(); return; }
+        if (!/\w/.test(t)) return;
+        if (hors && phrase && (q < i || ferme || !X[i].s || reste || ((!ici || n) && !marque(R)))){ if (!ici || n || ferme) R += ' , ' + t; qui = 1; return; }
+        u = dire(t); if (!phrase || /#|~/.test(u) || bon(t)) liste = false;
+        if (phrase && q < i && /#/.test(u) && (propre(t, 1) || propre(t.replace(/^[^:]*/, '')))) liste = true;
+        if (regard && !PIECE_SORTIE.test(t) && !(!/#/.test(dire(v)) && PIECE_LEURS.test(t))) tiers = true, qui = 1;
+        /* un lieu seul : en tête d'une phrase, elle parle de lui (« Garage, sur EP. ») ; juste après l'énumération, il les situe (« , via le garage, sur EP ») */
+        else if (!ici && !z.l && !n && rien(t) && /\w{3}/.test(t)) qui = 1;
+        else if (qui === 0 && phrase && q >= i && !mal && !/\w{4}/.test(v) && !/\w/.test(D) && !/[#~]/.test(u) && !bon(t));
+        else if (ici && !n && (X[j].m || !ailleurs(t)));
+        else if (qui === 0 && phrase && q >= i && !bon(D) && !/#/.test(u) && PIECE_AVIS.test(t) && !INST.test(t) && !PIECE_LOCAL.test(t) && !PIECE_PLUIE.test(t) && !PIECE_PLUVIAL.test(t) && !PIECE_AUTRE.test(t) && !PIECE_TIERS.test(t));
+        else if (qui === 0 && !mal && (ailleurs(t) || (entier && !/\bmais\b/.test(n ? '' : M[z.i - 1])) || (PIECE_CONDUIT.test(t) && bon(D)))) qui = 1;
+        else if ((!rien(t) && propre(phrase ? t.replace(PIECE_LEUR, '$1#') : t)) || (!PIECE_REPARE.test(t.replace(/\bconformes?\b/g, ' ')) && !EU.test(t) && propre(t, 1) && mal) || (qui === 0 && rien(t) && bon(D))) qui = 1;
+        if (qui === 0){ if (ici || (suite && q > j)) D += (n || !ici ? ' , ' : '') + t, mal = ici && !n ? /#/.test(dire(v + ' ' + t)) : mal || /#/.test(u), entier = PIECE_ENTIER.test(t); else if (/#(?! \| faire)/.test(u) || (/#/.test(u) && !tiers)) deux = true; } else if (qui === 1 && faute(t)){ if ((u = PIECE_TETE.exec(t)) && P.test(u[4]) && !propre(u[1].replace(PIECE_LA, ' '))) deux = true; else tiers = true; } else if (qui === 1 && !PIECE_AUTRE.test(t) && !INST.test(t) && !PIECE_LOCAL.test(z.t) && (u = EU.exec(t)) && /\w{4}/.test(t.slice(0, u.index)) && !/\b(?:regard|boite|tabouret|tampon|descente|chute|colonne|collecteur|reseau|canalisation|conduite|fosse|branchement|garage|buanderie|cave|cellier|dependance|atelier|veranda|studio|sous sol|rez de|rdc|etage)/.test(t.slice(0, u.index)) && propre(t.slice(0, u.index).replace(PIECE_LA, ' ')) && !PIECE_PASEU.test(diese(t))) tiers = true; });
+    });
+    if (reste) R = reste[0]; if (hors) v = /#/.test(u = dire(R)) || (/(?:^|[:,])\W*(?:rien|aucune?(?: \w+)?) (?:ne?|de|sur|dans|vers|aux?|conformes?|raccorde\w*|branche\w*|relie\w*)\b/.test(R) && (EU.test(R) || /\bconformes?\b/.test(R)) && !/~/.test(u) && !PIECE_SANS.test(R)) ? ' ~ ' : bon(R + ' ' + u) ? ' nc ' : hors[3] && /\w/.test(R) ? ' ~ ' : ' ';
+    return LU[c] = {v: v.replace(PIECE_LOCAL.test(D) ? /\bl\b|: *$/g : /\bl\b/g, ' '), D: D, tiers: tiers && !deux, evier: seul && !deux}; };
   /* où est la pièce : « Salle de bain RDC sur EP. Salle de bain étage conforme. » */
   var ou = function(t){ return (t.match(/\b(?:rdc|rez|etage|cave|sous sol|haut|bas|parent\w*|enfant\w*|principal\w*|secondaire|gauche|droite|rplus\d|\d)\b/g) || []).join(' '); };
   return X.some(function(x, k){
@@ -5036,7 +5139,7 @@ function pieceLue(M, P, situe, F){
     for (q = i; q <= j; q++){ if (X[q].m && EV.test(X[q].m[4])) e = q; else if (X[q].m && !MOTS.test(X[q].m[4])) autre = true; if (X[q].l === 3) et = true; }
     var apres = X[k + 1], V = X[e], cui = ANOM_CUI.test(x.m[4]), sien = cui ? /evier/ : /lavabo/, d = dit(j), f = diese(X[i].v + ' ' + d), avant = x.l > 1 ? diese(X[k - 1].n) : '#';
     /* un participe au féminin (« Fuite sous l'évier et cuisine inondée ») n'est dit que de la pièce */
-    var femi = /^\W*(?:\w{3} )?\w+ee\b/.test(x.a);
+    var femi = /^\W*(?:\w{3} )?\w+ee\b/.test(x.a) && !(V && /^(?:evac|vid|canal|cond|chut|bond|celle)/.test(V.m[2]));
     /* « de la salle de bain » : comme l'installation juste avant, sans lieu (« de l'évier et de la salle de bain ») */
     if (x.m[3] && !x.m[2] && !(x.l > 1 && (X[k - 1].m ? V && X[k - 1].m[3] && !/\w/.test(X[k - 1].a) : /^\W*d\w{0,2}\b/.test(X[k - 1].n))) && !(k === i && V && V.m[3])) return false;
     /* des endroits de l'évier : « Évier bouché dans le garage et la cuisine » (mais « et la cuisine raccordée sur EP »), « RDC / cuisine / évier » ; « Éviers cuisine, garage, salle de bain » */
@@ -5047,34 +5150,57 @@ function pieceLue(M, P, situe, F){
     /* le lavabo et sa salle de bain, l'évier et sa cuisine, côte à côte sans « et » : un seul lieu (« Lavabo - SDB : siphon cassé », « Évier/cuisine bouché ») */
     y = X[k - 1]; if (y && y.m && y.seul && sien.test(y.m[4]) && (x.l < 2 || (i === k - 1 && j === k && ((x.l === 2 && !(X[k + 1] && X[k + 1].l > 1 && X[k + 1].m)) || /\/\s*$/.test(M[x.i - 1]))))) return false;
     /* la même pièce, au même endroit, dite ailleurs ; « Travaux faits. » à la fin vaut pour tout */
-    var ailleurs = X.filter(function(z, q){ return (q < i || q > j) && P.test(z.m ? z.m[4] : z.n) && !(ou(z.t) && ou(x.t) && ou(z.t) !== ou(x.t)); });
-    if (X.slice(j + 1).some(function(z){ return !INST.test(z.n) && PIECE_TOUT.test(z.t) && !PIECE_RESTE.test(z.t); })) return false;
+    var redites = X.filter(function(z, q){ return (q < i || q > j) && P.test(z.m ? z.m[4] : z.n) && !(ou(z.t) && ou(x.t) && ou(z.t) !== ou(x.t)); });
+    var ote = PIECE_HORMIS.exec(X[j].a.replace(/^\W*mise?s?\b/, ''));
+    if (!X[i].s && !(ote && rien(ote[1].replace(/\bmise?s?\s*$/, ' ')) && !/\bsans\b/.test(ote[0])) && X.slice(j + 1).some(function(z){ return !z.q && PIECE_TOUT.test(z.t) && !PIECE_RESTE.test(z.t) && !propre(z.t); })) return false;
     /* A : au même sort que l'évier */
     if (V && !femi && (et || ((j - i > 1 || (/#/.test(diese(X[i].h)) && !sien.test(V.m[4]))) && (/[\w#]/.test(f) || !MOTS.test(X[j].m[4])) && (e === i || autre)))){
       if (x.m[2] && !V.m[2] && !V.m[3] && (e < k || /^siphon/.test(x.m[2]))) return false;
-      if (!X[j].m && rien(X[j].n)) return false;
+      if (!X[j].m && !X[j].avec && rien(X[j].n)) return false;
       /* « Évier SDB et cuisine » (mais « Évier cuisine et salle de bain »), « Cuisine, évier et lavabo » */
       if (new RegExp('^ (?:' + PIECE_MOTS + ')').test(V.a) && (P.test(V.a) || /evier/.test(V.m[4]) !== /^ cuisine/.test(V.a))) return false;
       if (k === i && apres.l === 2 && EV.test(apres.n) && !x.m[3] && (x.l > 1 || sien.test(apres.n) || EV.test(X[j].n))) return false;
       /* réparé depuis : une phrase d'après, ou la pièce redite */
-      var sortie = !/#/.test(f) || PIECE_SORTIE.test(X[i].v + ' ' + d);
+      var S = sort(i, j), v = S.v, D = S.D, u; f = dire(v + ' ' + D); u = f.slice(f.lastIndexOf('#') + 1).replace(PIECE_MALGRE, ' ');
       for (q = j + 1; X[q] && X[q].l;) q++;
-      if (!/#/.test(diese(d)) && (PIECE_SANS.test(d) || (/#/.test(f) && PIECE_NONVU.test(d)))) return false;
-      if (!/#/.test(f) && (PIECE_SANS.test(f) || (PIECE_VU.test(f) && X.some(function(z, q){ return (q < i || q > j) && INST.test(z.n) && /#/.test(diese(z.n)); })))) return false;
-      for (; X[q] && !INST.test(X[q].n); q++) if (!PIECE_AUTRE.test(y = X[q].t) && !PIECE_TIERS.test(y) && !PIECE_SAUF.test(y) && ((PIECE_REPARE.test(y) && !PIECE_RESTE.test(y)) || (!/#/.test(f + diese(y)) && (PIECE_BIEN.test(y) || PIECE_SANS.test(y) || EU.test(y))))) return false;
-      var redite = function(t, h, m){ var u = diese(t); if (PIECE_OEUVRE.test(h) && PIECE_FAITS.test(m ? t : t.replace(new RegExp('^.*?(?:' + P.source + ')'), '')) && !PIECE_RESTE.test(t)) return true; h = !/\w{4}/.test(h.replace(PIECE_LA, ' ')); return (m || h) && (PIECE_BIEN.test(u) || (h && !/#/.test(u) && !PIECE_RESTE.test(t) && !/\b(?:etre|peut|peuvent|pourr\w*)\b/.test(t) &&
-        (/\b(?:reprise|faite)s?\b/.test(t) || PIECE_REPARE.test(sortie ? t : t.replace(/\b(?:raccorde|branche|relie)e?s?\b.*?\b(?:eu|eaux usees)\b/g, ' ')) || (sortie && PIECE_SUREU.test(t))))); };
-      if (ailleurs.some(function(z){ return redite(dit(X.indexOf(z)), z.m ? z.v : z.n.slice(0, z.n.search(P)), z.m); })) return false;
-      q = /[(,]([^(,]*)$/.exec(X[j].a); if (q && P.test(q[1]) && redite(q[1].replace(P, '#@').replace(/^[^]*#@/, ''), q[1].slice(0, q[1].search(P)))) return false;
-      y = diese(d.replace(PIECE_SUITE, ' ')); if (EU.test(y) && !PIECE_PASEU.test(y) && !PIECE_PASEU.test(X[i].v) && !PIECE_RACC.test(X[i].v)) return false;
-      return !EV.test(d) && !PIECE_BIEN.test(f) && !(EU.test(f) && !PIECE_PASEU.test(f)) && (/#/.test(f) || !X.slice(j + 1).some(function(y){ return EV.test(y.n); }));
+      /* rien de mal : en ordre, nié, hors de cause */
+      if (!/#/.test(dire(D)) && (PIECE_SANS.test(D) || /~/.test(dire(D.split(',')[0])) || (/#/.test(f) && PIECE_NONVU.test(D)))) return false;
+      if (!/#/.test(f) && (/~/.test(f) || PIECE_SANS.test(f))) return false;
+      /* réparé depuis : dans la phrase même, une phrase d'après, ou la pièce redite */
+      var sortie = !/#/.test(f) || PIECE_SORTIE.test((v + ' ' + D).replace(/\b(?:mauvais )?ecoulements?\b(?: (?:(?:tres|trop|assez|un peu) )?(?:lent|difficile|mauvais|faible|insuffisant)s?\b)?/g, ' '));
+      var remis = function(t){ return PIECE_REPARE.test(sortie ? t : t.replace(/\b(?:raccorde|branche|relie)e?s?\b.*?\b(?:eu|eaux usees)\b/g, ' ')) || (!sortie && PIECE_POSE.test(t)); };
+      if (!PIECE_RESTE.test(u) && (remis(u.replace(/\b(?:maintenant|desormais|depuis)\b/g, ' ')) || PIECE_FAITS.test(u) || (PIECE_OEUVRE.test(v) && PIECE_FAITS.test(D)) || (sortie && PIECE_SUREU.test(u) && !PIECE_PASEU.test(u) && !(PIECE_RACC.test(v) && EU.test(D.split(',')[0]) && !PIECE_RACC.test(D))))) return false;
+      var place = ou(X[i].t + (k > i ? ' ' + x.t : '')), w;
+      for (; X[q] && !INST.test(X[q].n); q++){
+        y = X[q].t.replace(PIECE_MALGRE, ' '); w = /^([^:(]*):(.*)$/.exec(y); if (w && place && ou(w[1]) === place && rien(w[1])) y = w[2], w = null;
+        if (!(ou(y) && place && ou(y) !== place) && !(w && /\w/.test(w[1]) && /\w/.test(w[2]) && (rien(w[1]) || propre(w[2]))) && !propre(y) && ((!PIECE_RESTE.test(y) && (PIECE_REPARE.test(/# +depuis\b/.test(diese(y)) ? y.replace(/\bdepuis\b/g, ' ') : y) || (sortie ? PIECE_SUREU.test(y) && !PIECE_PASEU.test(diese(y)) : PIECE_POSE.test(y)))) || (!/#/.test(f + diese(y)) && bon(y) && !faire(y)))) return false; }
+      /* la pièce redite, h avant elle, t après : en règle, faite, ou sur les EU quand le défaut est son exutoire (« La salle de bain a été reprise. », « Travaux faits dans la salle de bain. ») */
+      var redite = une('r' + sortie, function(h, t, m){ var u = diese(t), c = !/\w{4}/.test(h.replace(PIECE_LA, ' ')), g = dire(h + ' @ ' + t), w = t.split(/[(),]/).filter(function(x){ return /\w/.test(x); })[0] || '';
+        if (PIECE_OEUVRE.test(h) && PIECE_FAITS.test(t) && !PIECE_RESTE.test(t)) return true;
+        if ((m || c) && PIECE_BIEN.test(u)) return true;
+        if (/^\W*(?:tout est (?:en ordre|conforme|ok)|rien \| (?:signaler|dire|redire|noter)|r\.? ?a\.? ?s|ok|(?:pas|aucune?|sans) (?:d\w? ?)?(?:defauts?|anomalies?|problemes?|soucis?))\W*(?:(?:en|dans|pour|sur|cote|du|la|l)\W+)*$/.test(h) && !/\w/.test(t.replace(PIECE_LA, ' '))) return true;
+        if (PIECE_RESTE.test(t) || /\b(?:etre|peut|peuvent|pourr\w*)\b/.test(t)) return false;
+        if (c && !/#/.test(u) && (/\b(?:reprise|faite)s?\b/.test(t) || PIECE_FAITS.test(t) || remis(t) || (sortie && PIECE_SUREU.test(t)))) return true;
+        if (/\b(?:autre|second|deux|trois|nouve|ancien|\d)\w*\b/.test(h) || (PIECE_AUTRE.test(h) && !/:/.test(h)) || PIECE_RESTE.test(h)) return false;
+        g = g.slice(g.lastIndexOf('#') + 1);
+        return remis(g) || /~/.test(g) || PIECE_MIS.test(t) || PIECE_BIEN.test(t) || (sortie && !PIECE_OEUVRE.test(h) && EU.test(w) && !propre(w) && !PIECE_PASEU.test(h + w)); });
+      if (redites.some(function(z){ var n = dit(X.indexOf(z)); return !/\b(?:autre|second|(?:deux|trois)ieme)/.test(z.n.slice(0, z.n.search(P))) && (z.m ? redite(z.v, n, true) : redite(z.h + n.slice(0, n.search(P)), n.slice(n.search(P)).replace(P, ' '))); })) return false;
+      /* l'évier seul en reste (« Seul l'évier reste à reprendre. », « Il ne reste que l'évier. ») */
+      if (X.slice(j + 1).some(function(z, n){ if (!EV.test(z.n) || P.test(z.n)) return false; n = z.h + z.n + dit(j + 1 + n).slice(z.a.length); var g = dire(n);
+        return PIECE_SEUL.test(n) && !PIECE_BIEN.test(g) && !PIECE_REPARE.test(g) && !EU.test(g) && (/#/.test(g) || PIECE_RESTE.test(n) || !/\w{4}/.test(n.replace(/\b(?:evier|lavabo|uniquement|seulement|seule?|juste)s?\b/g, ' '))); })) return false;
+      q = /[(,:]([^(,:]*)$/.exec(X[j].a); if (q && P.test(q[1]) && redite(q[1].slice(0, q[1].search(P)), q[1].slice(q[1].search(P)).replace(P, ' '))) return false;
+      y = diese(D).replace(PIECE_MALGRE, ' '); if ((EU.test(y.split(',')[0]) || PIECE_SUREU.test(y)) && !PIECE_PASEU.test(y) && !faire(y) && !PIECE_PASEU.test(v) && !PIECE_RACC.test(v)) return false;
+      /* rien de connu n'est dit des deux, et un défaut l'est d'un autre : le doute */
+      if (!/#/.test(f) && (S.tiers || (S.evier && /\w{3}/.test(f))) && !faire(f)) return false;
+      return !EV.test(d) && !/\?/.test(f) && !PIECE_BIEN.test(u) && !(EU.test(f) && !PIECE_PASEU.test(f) && !faire(f)) && (/#/.test(f) || !X.slice(j + 1).some(function(y){ return EV.test(y.n); }));
     }
     /* B : elle a son défaut à elle ; « Évier, cuisine bouché » : au masculin, celui de l'évier ; « Salle de bain : siphon absent - lavabo fendu » : un titre */
     if (!/#/.test(avant) && new RegExp('^\\W*(?:(?:est|reste) )?(?:(?:non|mal|pas) (?:raccorde|branche|connecte|relie)|' + PIECE_FAIT + ')\\b').test(d)) return false;
     if (/^[^#]*:/.test(x.a)) for (q = k + 1; X[q] && X[q].l; q++) if (EV.test(X[q].n) && !/:/.test(X[q].n)) return false;
-    if (ailleurs.some(function(z){ var q = X.indexOf(z); return !z.m || lu(debut(q), fin(q)) < 1; })) return false;
+    if (redites.some(function(z){ var q = X.indexOf(z); return !z.m || lu(debut(q), fin(q)) < 1; })) return false;
     if (k < j && !et && new RegExp('^\\W*(?:' + PIECE_FAIT + ')e?\\b').test(X[j].a)) return false;
     if (V) return k === j && !/:/.test(x.a) && /#/.test(diese(d)) && tort(i, j);
+    if (x.seul && x.l && (x.l < 3 || /\/\s*$/.test(M[x.i - 1])) && !/:/.test(x.a) && y && y.m && sien.test(y.m[4]) && /#/.test(avant)) return false;
     /* « Évier bouché et salle de bain », « ainsi que la salle de bain et les WC » : le défaut dit juste avant */
     return tort(i, j) || (X[i].l === 3 && !/\/\s*$/.test(M[X[i].i - 1]) && X.slice(i, j + 1).every(function(y){ return /^[ .]*$/.test(y.a); }) && !(X[j + 1] && X[j + 1].l) && lu(i, j) === 0 && !!X[i - 1].m && /#\W*$/.test(diese(X[i - 1].a)) && tort(debut(i - 1), i - 1, true));
   });
@@ -5403,8 +5529,9 @@ function constatDepuisCroquis(v, res, suivi){
   function poser(r, vals){
     var a = P.rows[r.id]; if (!a || typeof a !== 'object') a = {};
     ['nb', 'raccord', 'methodes'].forEach(function(f){
-      /* m249 : le 1 posé par l'application (réponse ou méthode sur une ligne sans nombre, nbPose) n'est pas une saisie : lu comme un nombre vide */
-      var cur = f === 'methodes' ? vcMethKey(r.methodes) : f === 'nb' && r.nbPose ? '' : String(r[f] == null ? '' : r[f]).trim(), val = f === 'methodes' ? vcMethKey(vals.methodes) : vals[f];
+      /* m249 : le 1 posé par l'application (réponse ou méthode sur une ligne sans nombre, nbPose) n'est pas une saisie : lu comme un nombre vide ; un autre
+         nombre a été tapé sur une tablette restée en v1.7.8, qui laisse la marque */
+      var cur = f === 'methodes' ? vcMethKey(r.methodes) : f === 'nb' && r.nbPose && String(r.nb).trim() === '1' ? '' : String(r[f] == null ? '' : r[f]).trim(), val = f === 'methodes' ? vcMethKey(vals.methodes) : vals[f];
       var vide = f === 'methodes' ? cur === '[]' : cur === '';
       if (a[f] !== undefined ? cur !== a[f] : !vide) return;          /* retouché par le technicien : on n'y touche pas */
       if (a[f] === undefined && (val === '' || val === '[]')) return;   /* rien à proposer */
@@ -5723,6 +5850,7 @@ function processOutbox(force){
           }
           if (!still){
             /* retiré pendant un essai interrompu : il a pu partir ; le dossier le dit au lieu de « pas encore envoyé » */
+            var dn = await DB.get('visites', it.vid); if (dn && (dn.envois || []).some(function(x){ return x.mail === it.id; })) continue;   /* m244 : non retiré, mais parti et noté par l'autre affichage */
             if (err.reseau){ await recordEnvoi(it.vid, {le: nowISO(), a: it.a, cc: it.cc || '', objet: it.objet, mode: 'incertain', signeLe: it.signeLe}); toast('Le mail retiré a pu partir : l\'envoi avait commencé (constat ' + it.numero + ', ' + it.a.join(', ') + ').', 8000); }
             continue;
           }
@@ -6051,6 +6179,8 @@ var CONSTAT_ACTIONS = {
     /* m247 (D7) : téléphone du propriétaire, tel qu'imprimé ce jour-là, jamais au gel (constatGeler) : un constat signé sans lui garde le
        premier numéro dans sa mise en forme d'avant (telConstat, telChange) */
     c.fige.telTxt = telProprio(v);
+    /* m246 (D13) : domicile tel qu'imprimé, si sa ville y est montrée une fois alors que le dossier l'a deux fois ; jamais au gel : un constat signé sans lui garde son texte */
+    if (ficheDomicile(v) !== [c.fige.visite.domicile, c.fige.visite.domVille].filter(Boolean).join(' - ')) c.fige.domTxt = ficheDomicile(v);
     /* m210 (D3) : marque des mots de la pièce, notée à la signature, jamais au gel (constatGeler) : 1, ceux de m210 (« SDB », « salle
        d'eau », pluriels ; ROW_KW) et la pièce, nommée par ces seuls mots, qui situe seulement un WC ou un lave-linge compté (D6 ; anomRows) ; un constat signé sans
        elle (avant m210) range ses anomalies comme avant (constatEval, éditeur de l'anomalie), pour qu'il ne paraisse pas changé depuis la signature.
@@ -6280,6 +6410,7 @@ function fusionsDe(imp){
 function ligneEntetes(rows, prev){
   var vieux = (prev.headers || []).map(cleH), m = prev.map || {}, cles = ['numero', 'adr1', 'adr2'].map(function(k){ return m[k] >= 0 ? vieux[m[k]] : ''; }).filter(Boolean),
     a = Math.min(prev.headerRow, Math.max(0, rows.length - 1)), d = detectHeaderRow(rows), choix = -1, max = 0;
+  if (exportApp(makeHeaders(rows[d] || [], 0))) return d;   /* export de l'application : jamais un dossier, dont une case peut porter le nom d'une colonne (coordonnées corrigées : « Adresse ») */
   function reconnues(i){ var g = guessMap(makeHeaders(rows[i] || [], 0)); return g.numero < 0 ? 0 : MAP_KEYS.filter(function(k){ return g[k] >= 0; }).length; }
   [a, d].concat(rows.slice(0, 20).map(function(r, i){ return i; })).forEach(function(i){
     var c = (rows[i] || []).map(cleH), n = c.some(function(x){ return x && cles.indexOf(x) >= 0; }) ? c.filter(function(x){ return x && vieux.indexOf(x) >= 0; }).length : 0;
@@ -6292,7 +6423,7 @@ function listeTrois(l){ return l.length > 3 ? l.slice(0, 3).join(', ') + ' et ' 
 function avisErreurs(imp, upd){
   var n = 0, noms = [], lignes = [];
   imp.err.forEach(function(e, i){ if (!e || i <= imp.headerRow) return; lignes.push(i + imp.rowOffset + 1); Object.keys(e).forEach(function(j){ n++; if (noms.indexOf(e[j]) < 0) noms.push(e[j]); }); });
-  return !n ? '' : '<br>' + plural(n, 'case en erreur', 'cases en erreur') + ' dans le tableau (' + esc(noms.join(', ')) + '), ' + (n > 1 ? 'lues vides' : 'lue vide') + ' : ' + (lignes.length > 1 ? 'lignes ' : 'ligne ') + listeTrois(lignes) + '.' + (upd ? ' L\'information déjà au dossier est gardée.' : '');
+  return !n ? '' : '<br>' + plural(n, 'case en erreur', 'cases en erreur') + ' dans le tableau (' + esc(noms.join(', ')) + '), ' + (n > 1 ? 'lues vides' : 'lue vide') + ' : ' + (lignes.length > 1 ? 'lignes ' : 'ligne ') + listeTrois(lignes) + '.' + (upd ? ' L\'information déjà au dossier est gardée, sauf si l\'adresse n\'est plus la même.' : '');
 }
 /* Rapprochement par numéro (numKey) : ligne → dossier ; une ligne sans dossier est un nouveau dossier. Numéro en double : la même adresse d'abord, puis ce qui reste ;
    chaque fois les plus ressemblants, à égalité dans l'ordre. L'adresse d'un dossier commencé n'est jamais remplacée par celle qu'un autre du même numéro porte déjà */
@@ -6340,7 +6471,7 @@ function deuxColonnes(rows, g, N, out, neuve, avant, refus){
       if (!X.some(function(p){ return p[2] === k && !p[3]; }) && !C.some(function(x){ return C.some(function(y){ return x + ' ' + y === w; }); })) adrMots(a).split(' ').forEach(function(x, n, l){ D.add(l.slice(0, n + 1).join(' ')); });
     });
     rows.forEach(function(r){
-      var a = adrMots(r[g[q]]), b = adrMots(r[j]), tete = !i && /^\d/.test(a), deja = tete || (' ' + a + ' ').indexOf(' ' + b + ' ') >= 0; if (!a || !b) return;
+      var a = adrMots(r[g[q]]), b = adrMots(r[j]), tete = !i && /^\d/.test(a), deja = tete || (' ' + a + ' ').indexOf(' ' + b.replace(/^n(?:o|um(?:ero)?)? (?=\d)/, '') + ' ') >= 0; if (!a || !b) return;
       sait += D.has(b + ' ' + a) && (pris || !deja) ? 1 : (i ? deja : tete && D.has(a)) ? -1 : 0; dit += deja ? -1 : 1;
     });
     if (avec && (sait > 0 || !(sait < 0) && (connue || dit > 0 && (i ? pris : neuve(j) && /voie|rue/.test(N[j]))))){ out[k] = j; out[q] = g[q]; }
@@ -6358,14 +6489,15 @@ function refusees(H, m, p, L){
   return Array.from(new Set(L)).filter(function(h){ return pris.indexOf(h) < 0; });
 }
 /* Une étude neuve ou de la v1.7.8 n'écrit pas ses refus : ils se lisent dans ses colonnes */
-function refusDe(src){ var H = src.headers || []; return src.refus || refusees(H, src.map || {}, guessMap(H), []); }
+function refusDe(src){ var H = src.headers || [], m = src.map || {}, p = guessMap(H); [['adr1', 'adr2'], ['refSec', 'refCad']].forEach(function(c){ if (m[c[0]] >= 0 && m[c[0]] === p[c[0]] && !(m[c[1]] >= 0) && p[c[1]] >= 0 && !/complement/.test(cleH(H[p[c[1]]]))) p[c[1]] = -1; }); return src.refus || refusees(H, m, p, []); }
 /* Un dossier et sa ligne. Ce que la ligne ne donne pas est gardé : colonne absente ou sur « Aucune », case en erreur, case vide d'une colonne prise à la place d'une autre qui n'est plus là,
    adresse ou commune qu'aucun tableau n'a donnée (saisie à la main). Toute autre case vide efface. Champ de deux colonnes dont une manque : recomposé avec la valeur gardée de celle-ci,
    sauf si l'autre la porte déjà ou si c'est un rang. Une autre adresse que celle du dossier, une fois ce rang ôté : une autre maison, rien n'est gardé (ailleurs), sauf l'adresse ou la
    commune saisie, tant qu'aucun tableau ne la donne.
    Colonnes du tableau (excel) : celles de la ligne, puis celles que le tableau n'a plus, sauf la même sous un autre nom ; 3e case : le champ que la colonne donnait et ne donne plus ;
    4e case : gardée, le constat ne la lit pas (excelVal). garde, brutes : les champs et les colonnes que l'aperçu dit gardés, ou perdus (ailleurs). v n'est pas modifié */
-function valeursMaj(v, r, m){
+function valeursMaj(d, r, m){
+  var v = sansErreurs(d); if (r.app) return majExport(d, v, r, m);
   var src = S.etude.source || {}, pm = src.map || {}, ph = src.headers || [], er = r.err || {}, avant = v.excel || [], A = avant.map(function(p){ return cleH(p[0]); }), N = r.excel.map(function(p){ return cleH(p[0]); }), val = {}, tient = {}, dits = {}, saisie = {}, garde = [], brutes = [],
     g = v.absentDernierImport ? guessMap(A) : {};   /* absent du tableau précédent : ses colonnes sont d'un tableau plus ancien */
   var cles = avant.map(function(p, i){ return p[2] || MAP_KEYS.filter(function(k){ return pm[k] >= 0 && ph[pm[k]] === p[0]; })[0] || MAP_KEYS.filter(function(k){ return g[k] === i; })[0] || ''; });
@@ -6376,11 +6508,12 @@ function valeursMaj(v, r, m){
   function vieille(k, partie){ return (avant.filter(function(p, i){ return cles[i] === k && plein(p[1]) && !(partie && N.indexOf(A[i]) >= 0); })[0] || [])[1]; }   /* ce que donnait la colonne du champ k ; partie : seulement si le tableau ne l'a plus */
   function dans(a, b){ return (' ' + adrMots(a) + ' ').indexOf(' ' + adrMots(b) + ' ') >= 0; }
   var excel = r.excel.map(function(p, j){ var i = A.indexOf(N[j]); return [p[0], !er[j] ? p[1] : i >= 0 ? avant[i][1] : MAP_KEYS.map(function(k){ return m[k] === j && vieille(k, true) || ''; }).join('')]; });
+  if (bon('dom1') && !lu('domVille') && exportApp(N)) v.domVille = '';   /* étude créée par une version d'avant depuis un tel export : son domicile est entier, la ville lue à part s'en va */
   CHAMPS_MAJ.forEach(function(c){
     var K = c[1], a = v[c[0]], n = r[c[0]] || '', x = n;
     if (plein(a) && !(n && adrCle(a) === adrCle(n))){
       var reste = avant.map(function(p, i){ return [cles[i], (excel[N.indexOf(A[i])] || p)[1], A[i]]; }).filter(function(p){ return K[1] && K.indexOf(p[0]) >= 0 && plein(p[1]) && !(dans(n, p[1])   /* deux colonnes : ce que la ligne ne donne plus */
-          || p[0] === 'refSec' && (/^\s*[a-z]{1,2}\s*\d/i.test(n) || /\b(?!et\b|no\b|pp\b)[a-z]{2}\b/.test(adrMots(n)))   /* « AB259 », « AC 261 », « 000 AC 261 » ont déjà leur section */
+          || p[0] === 'refSec' && (/^\s*(?:0{3}\s*)?[a-z]{1,2}\s*\d/i.test(n) || /\b(?!(?:et|no|pp|ou|en|de|du)\b)[a-z]{2}\b/.test(adrMots(n)))   /* « AB259 », « AC 261 », « 000 AC 261 » ont déjà leur section */
           || p[0] === 'adr1' && !er[m.adr1] && (N.indexOf(p[2]) < 0 ? /^\s*\d/ : /\d/).test(n) && /^(n°|no|num|numero)\.?$/.test(p[2])); }),   /* « N° » tout court devant « 12 rue Fictive », ou laissé de côté devant « RUE FICTIVE 12 » : un rang */
         autre = K.some(function(k){ return bon(k) && (cles[A.indexOf(N[m[k]])] !== k || vieille(k, true)); });   /* ce n'est pas la colonne qui le donnait */
       if (!n && /^(?:adresse|commune)$/.test(c[0]) && !K.some(function(k){ return vieille(k); })) x = saisie[c[0]] = a;
@@ -6417,6 +6550,7 @@ function nomsMaj(champs, colonnes){
 }
 /* Aperçu : la colonne prise à la place d'une autre qui n'est plus là, déjà là ou nouvelle (la même sous un autre nom, ou une autre) */
 function avisRemplace(H, m){
+  if (exportApp(H, S.etude.source || {})) return '';
   var src = S.etude.source || {}, pm = src.map || {}, vieux = src.headers || [], V = vieux.map(cleH), N = H.map(cleH);
   function noms(l){ return listeTrois(l.map(function(h){ return '« ' + h + ' »'; })); }
   return CHAMPS_MAJ.map(function(c){
@@ -6436,6 +6570,104 @@ function numerosRefaits(comm, recs, paires){
   var A = new Map(); if (comm.length) recs.forEach(function(r){ var a = adrCle(r.adresse); if (!A.has(a)) A.set(a, []); A.get(a).push(r); });
   return comm.some(function(c){ return plein(c.v.adresse) && (A.get(adrCle(c.v.adresse)) || []).some(function(r){ var w = paires.get(r); return numKey(r.numero) !== numKey(c.v.numero) && memeAdresse(c.v, r) && !(w && memeAdresse(c.v, w)); }); });
 }
+/* ---------- Tableau exporté par l'application, complété au bureau, puis redonné (m246, D13) ----------
+   Ses colonnes, dans tous les exports depuis la v1.2.1 (etudeCsv, recapXlsx et ses deux feuilles) : COL_CHAMP, celles que l'on relit, et leur champ ; COL_ANOM, celles d'une anomalie ;
+   COL_APP, toutes, sauf « Tableau : X », la colonne X du tableau d'origine ; COL_SURES, celles qu'un tableau de commune ne porte pas */
+var COL_CHAMP = {numero: 'n° dossier', adr1: 'adresse de la visite', commune: 'commune', nom: 'proprietaire', tel: 'telephone', mail: 'mail', dom1: 'adresse du domicile'};
+var COL_ANOM = ['n° anomalie', 'anomalie', 'reseau', 'categorie', 'anomalie observee', 'preconisation de travaux', 'localisation', 'photos', 'fichiers photos', 'anomalie validee', 'validee', 'saisie le'];
+var COL_APP = Object.keys(COL_CHAMP).map(function(k){ return COL_CHAMP[k]; }).concat(COL_ANOM, ['statut', 'date de visite', 'anomalies', 'dont eu', 'dont ep', 'aucune anomalie constatee', 'points a completer', 'observation ep', 'observation eu',
+  'notes internes', 'constat envoye le', 'dossier cree a la main'], CTC_EXPORT_HEAD.map(cleH));
+var COL_SURES = /^(?:tableau : .+|aucune anomalie constatee|points a completer|n° anomalie|anomalie validee|dont e[up]|coordonnees corrigees sur le terrain|envoi du constat par mail|constat envoye le|dossier cree a la main|fichiers photos|validee|saisie le)$/;
+/* Seul endroit qui dit « ceci est un export de l'application » : trois colonnes sûres au moins. null, sinon le nom de chaque colonne dans l'étude : '' pour une colonne propre à l'application, X pour
+   « Tableau : X », le même pour une colonne ajoutée au bureau. src : le tableau de l'étude ; si elle a été créée depuis un tel export, il est son tableau ordinaire (null) */
+function exportApp(H, src){
+  var N = H.map(cleH); if (N.filter(function(n){ return COL_SURES.test(n); }).length < 3) return null;
+  var X = H.map(function(h, j){ return /^tableau : ./.test(N[j]) ? h.slice(10) : COL_APP.indexOf(N[j]) >= 0 ? '' : h; });
+  return src && exportApp(src.headers || []) && !exportApp(X) ? null : X;
+}
+/* m : la carte des colonnes du tableau d'origine ; les colonnes propres y passent devant : l'adresse entière et le domicile entier, ville comprise. « Date de visite », la visite faite, n'est jamais la visite prévue */
+function carteExport(H, m){
+  var N = H.map(cleH);
+  Object.keys(COL_CHAMP).forEach(function(k){ var j = N.indexOf(COL_CHAMP[k]); if (j < 0) return; m[k] = j; if (k === 'adr1') m.adr2 = -1; if (k === 'dom1') m.dom2 = m.domVille = -1; });
+  return m;
+}
+/* Une ligne par anomalie (CSV, feuille « Anomalies ») : celles d'un dossier n'en font qu'une, au rang de la première ; par colonne, la première valeur non vide dans l'ordre des anomalies.
+   Sont du même dossier deux lignes aux n° d'anomalie différents et de mêmes cases, sinon de mêmes numéro et adresse, sinon de même numéro (adresse corrigée sur une seule ligne) ; chaque
+   dossier qui a des anomalies a sa ligne « A1 » : deux dossiers de même numéro restent deux */
+function reunirLignes(imp, H, m){
+  var N = H.map(cleH), a = Math.max(N.indexOf('n° anomalie'), N.indexOf('anomalie')), rows = imp.rows.slice(), err = imp.err.slice(), G = [];
+  if (a < 0 || !(m.numero >= 0) || !exportApp(H)) return imp;
+  function txt(i, j){ var x = (imp.rows[i] || [])[j]; return String(x == null ? '' : x).trim(); }
+  function pareil(g, h){ return g.t.filter(function(c, j){ return c === h.t[j]; }).length; }
+  for (var i = imp.headerRow + 1; i < rows.length; i++){
+    var n = numKey(txt(i, m.numero)), x = txt(i, a); if (!n || !x) continue;
+    var t = N.map(function(h, j){ return COL_ANOM.indexOf(h) < 0 ? txt(i, j) : ''; }); G.push({L: [i], x: [x], t: t, c: [t.join('\n'), n + '|' + adrCle(txt(i, m.adr1) + ' ' + txt(i, m.adr2)), n]});
+  }
+  [0, 2].forEach(function(q){   /* mêmes cases ; puis même numéro : chaque dossier a sa ligne « A1 », les autres vont au plus ressemblant, à égalité au plus proche */
+    var M = new Map(); if (q) G = G.filter(function(g){ return g.x.indexOf('A1') >= 0; }).concat(G.filter(function(g){ return g.x.indexOf('A1') < 0; }));
+    G = G.filter(function(g){
+      var l = M.get(g.c[q]) || [], d = l.filter(function(h){ return !h.x.some(function(x){ return g.x.indexOf(x) >= 0; }); }).sort(function(a, b){ return pareil(b, g) - pareil(a, g) || Math.abs(a.L[0] - g.L[0]) - Math.abs(b.L[0] - g.L[0]); })[0]; M.set(g.c[q], l);
+      if (d){ d.L = d.L.concat(g.L); d.x = d.x.concat(g.x); } else l.push(g);
+      return !d;
+    });
+  });
+  G.forEach(function(g){
+    if (g.L.length < 2) return;
+    var L = g.L.slice().sort(function(i, j){ return natCmp(txt(i, a), txt(j, a)); }), r = [], e = {};
+    H.forEach(function(h, j){ var i = L.filter(function(i){ return txt(i, j); })[0], f = L.filter(function(i){ return (imp.err[i] || {})[j]; })[0]; r.push(i == null ? '' : imp.rows[i][j]); if (i == null && f != null) e[j] = imp.err[f][j]; });
+    L.forEach(function(i){ rows[i] = []; err[i] = null; }); i = Math.min.apply(null, L); rows[i] = r; err[i] = e;
+  });
+  return {rows: rows, err: err};
+}
+/* Un dossier (v ; w : le même sans textes d'erreur) et sa ligne d'export : seul change ce qui l'a été au bureau, une case différente de ce que l'application y écrit (avec la fiche contact, ou sans elle : un export
+   d'avant la correction), ou un champ dont l'opérateur a choisi la colonne. Domicile changé : le texte entier, sans ville à part ; sa correction de terrain est réunie de même */
+function majExport(v, w, r, m){
+  var A = r.app, er = r.err || {}, sans = Object.assign({}, w, {contact: {}}), noms = w.excel.map(function(p){ return cleH(p[0]); }), change = {}, val = {}, o = w.contact;
+  function ecrit(u, k){ return k === 'domicile' ? ficheDomicile(u) : k === 'tel' ? fmtTel(fixTel(ctc(u, k))) : CONTACT_IMP[k] ? ctc(u, k) : u[k]; }
+  A.noms.forEach(function(h, j){
+    var i = w.excel.map(function(p){ return p[0]; }).indexOf(h), x = A.cases[j]; if (!h || er[j] || numKey(x) === numKey(i < 0 ? '' : String(w.excel[i][1]).replace(/\s+/g, ' ')) || !x && h === A.H[j]) return;
+    if (i < 0) i = noms.indexOf(cleH(h));   /* colonne ajoutée au bureau : une case vide n'efface rien */
+    change[j] = true; if (i < 0) w.excel.push([h, x]); else w.excel[i][1] = x;
+  });
+  CHAMPS_MAJ.forEach(function(c){
+    var k = c[0], n = sansErreur(r[k], c[1][1]), J = c[1].map(function(q){ return m[q]; }).filter(function(j){ return j >= 0; });
+    if (k === 'domicile') n = villeUneFois(n);
+    var autre = k !== 'numero' && !J.some(function(j){ return er[j]; }) && (c[1].some(function(q){ return m[q] >= 0 && m[q] !== A.propose[q]; }) || J.some(function(j){ return change[j] || !A.noms[j] && ![w, sans].some(function(u){ return ctcExact(k, n, ecrit(u, k)); }); }));
+    val[k] = autre ? n : w[k]; if (autre && k === 'domicile') change.dom = true;
+  });
+  if (change.dom){
+    val.domVille = r.domVille;
+    if (o && !o.domIdem && (ctcHas(w, 'domicile') || ctcHas(w, 'domVille'))){
+      val.contact = Object.assign({}, o, {domicile: ficheDomicile(w)}); val.contactBase = Object.assign({domicile: ctcImp(w, 'domicile')}, w.contactBase); delete val.contact.domVille; delete val.contactBase.domVille;
+    }
+  }
+  return {val: val, excel: w.excel, garde: [], brutes: [], ailleurs: false, change: !!val.contact || CHAMPS_MAJ.some(function(c){ return String(val[c[0]] || '') !== String(v[c[0]] || ''); }) || JSON.stringify(w.excel) !== JSON.stringify(v.excel || [])};
+}
+/* Le tableau de l'étude reste celui d'origine ; s'y ajoutent les colonnes ajoutées au bureau, avec au moins une valeur */
+function sourceExport(src, res, m){
+  if (!src) return src;
+  var H = (src.headers || []).slice(), map = Object.assign({}, src.map), n = H.length;
+  res.headers.forEach(function(h, j){
+    if (res.app[j] !== h || H.map(cleH).indexOf(cleH(h)) >= 0 || !res.recs.some(function(r){ return r.app.cases[j]; })) return;
+    H.push(h); MAP_KEYS.forEach(function(k){ if (m[k] === j) map[k] = H.length - 1; });
+  });
+  return H.length > n ? Object.assign({}, src, {headers: H, map: map, refus: refusDe(src)}) : src;
+}
+/* Texte d'erreur gardé par une version ancienne (« #N/A ») : ce n'est pas une information. Dans un champ de deux colonnes, il peut n'en être qu'une partie (dedans) : « AB #N/A », « 3 allée Imaginaire - #N/A » */
+var ERREUR_DEDANS = new RegExp('(^|\\s)' + ERREUR_TABLEAU.source.slice(1, -1) + '(?=\\s|$)', 'g');
+function sansErreur(x, dedans){
+  var s = String(x == null ? '' : x), t = ERREUR_TABLEAU.test(s.trim()) ? '' : dedans ? s.replace(ERREUR_DEDANS, '$1') : s;
+  return t === s ? x : t.replace(/\s+/g, ' ').replace(/^ ?- | - ?$/g, '').trim();
+}
+function sansErreurs(v){
+  var w = Object.assign({}, v, {excel: (v.excel || []).map(function(p){ p = p.slice(); p[1] = sansErreur(p[1]); return p; })});
+  CHAMPS_MAJ.forEach(function(c){ w[c[0]] = sansErreur(v[c[0]], c[1][1]); });
+  return w;
+}
+/* Domicile écrit avec sa ville : elle n'est pas répétée (« 3 allée Imaginaire - 99100 Bourg-Exemple - 99100 Bourg-Exemple ») */
+function villeUneFois(s){ return String(s || '').replace(/(^|^.*? - )(.+?)(?: - \2)+$/i, '$1$2'); }
+/* Ce que le tableau donne au constat */
+function donneesConstat(v){ return {demande: vDemande(v), refCad: vRefCad(v), typePropriete: v.typeProp || '', nbLogements: v.nbLog || ''}; }
 /* Croquis de terrain dans l'export : plan PDF du dossier (et avant-projet s'il diffère de l'état des lieux : tracé projeté ou ouvrage à
    supprimer) ; sauvegarde des plans et des fonds.
    Un fond est écrit en deux fichiers : sa description en JSON et son tableau de points en binaire (Float32Array). */
@@ -6613,6 +6845,8 @@ async function preparerCroquisSauvegarde(data, croq){
 }
 async function exportEtude(){
   if (!libsOk()) return false;
+  /* une photo encore en traitement finit d'abord : elle manquerait à la sauvegarde sans que l'écran le dise */
+  if (photosEnCours()){ var att = busyModal('Préparation de l\'export'); att.set('Une photo finit de s\'enregistrer…'); await photosFinies(); att.close(); }
   await flushSaves(); var t0 = nowISO(), n0 = affVoir();
   var e = S.etude, vs = S.visites.slice(), as = S.anoms.slice(), busy = busyModal('Préparation de l\'export'), pdfOk = !!(window.jspdf && window.jspdf.jsPDF);
   try {
@@ -6765,7 +6999,7 @@ async function restoreZip(file){
        à côté, une par une ; un échec les retire (ajoutees). Une photo en cours d'ajout (m242) finit d'abord, 2 min au plus ; puis les écritures en
        attente de l'étude remplacée sont mises de côté, et elle quitte la mémoire (relue ensuite) */
     busy = busyModal('Restauration en cours');
-    for (var w = 0; w < 600 && Object.keys(PHOTOS_COURS).some(function(k){ return PHOTOS_COURS[k]; }); w++) await new Promise(function(ok){ setTimeout(ok, 200); });
+    await photosFinies();
     remettre = fileOter(eid); if (S.etude && S.etude.id === eid) S.etude = null;
     var photos = data.photos || [], absentes = 0, facades = new Map(), aIndex = new Map((data.anomalies || []).map(function(a){ return [a.id, a]; }));
     var toutes = new Set(await DB._run('photos', 'readonly', function(s){ return s.getAllKeys(); })), ici = new Set(await DB.keysByIndex('photos', 'etudeId', eid)), inscrites = new Set(photos.map(function(p){ return p.id; }));
@@ -7018,8 +7252,11 @@ async function seedBiblio(){
 /* L'ajout dure plusieurs secondes et le technicien continue : l'anomalie (ou le dossier, pour la façade) peut avoir été quittée, supprimée, relue avec
    son étude. photoVivant : l'objet de l'étude chargée ; photoPorteur : le même, ou celui de la base quand une autre étude est chargée ; null s'il
    n'existe plus */
+/* photos en cours d'ajout (m242) : attend leur fin, 2 min au plus */
+function photosEnCours(){ return Object.keys(PHOTOS_COURS).some(function(k){ return PHOTOS_COURS[k]; }); }
+async function photosFinies(){ for (var w = 0; w < 600 && photosEnCours(); w++) await new Promise(function(ok){ setTimeout(ok, 200); }); }
 function photoVivant(st, id){ return (S.etude && (st === 'visites' ? S.visites : S.anoms).filter(function(x){ return x.id === id; })[0]) || null; }
-async function photoPorteur(st, id, vid, eid){ return VIS_SUPPR.has(vid) ? null : S.etude && S.etude.id === eid ? photoVivant(st, id) : (await DB.get(st, id)) || null; }
+async function photoPorteur(st, id, vid, eid){ return await dossierSupprime(vid) ? null : S.etude && S.etude.id === eid ? photoVivant(st, id) : (await DB.get(st, id)) || null; }
 function photoAnomalie(pid){ return S.anoms.filter(function(a){ return a.visiteId === S.route.vid && (a.photos || []).indexOf(pid) >= 0; })[0] || null; }
 function photoAffichee(aid){ return !!S.route && S.route.name === 'anom' && S.route.aid === aid; }
 /* change un enregistrement en base, lecture et écriture dans la même transaction ; rend null s'il n'existe pas */
@@ -7033,12 +7270,13 @@ async function dbChanger(st, id, fn){
 /* photo déjà écrite : posée sur l'objet vivant, enregistré aussitôt ; faux s'il n'existe plus */
 async function photoPoser(st, id, eid, p){
   var old = null, o = null, nr;
-  function poser(x){
-    if (st === 'visites'){ old = x.facade || null; x.facade = {pid: p.id, createdAt: p.createdAt}; } else { x.photos = (x.photos || []).concat(p.id); nr = x.photoNonRequise; x.photoNonRequise = false; }
+  function poser(x){   /* m245 : rejouée après une réponse perdue (dbReprise), elle ne pose rien de plus */
+    if (st === 'visites'){ if (!x.facade || x.facade.pid !== p.id){ old = x.facade || null; x.facade = {pid: p.id, createdAt: p.createdAt}; } }
+    else if ((x.photos || []).indexOf(p.id) < 0){ x.photos = (x.photos || []).concat(p.id); nr = x.photoNonRequise; x.photoNonRequise = false; }
     x.updatedAt = nowISO();
   }
   if (affTard()){ await flushSaves(); await affLire(); }   /* m244 : saisies écrites, puis relu d'abord */
-  if (VIS_SUPPR.has(p.visiteId)) return false;
+  if (await dossierSupprime(p.visiteId)) return false;
   if (!S.etude || S.etude.id !== eid) o = await dbChanger(st, id, poser);
   else if ((o = photoVivant(st, id))){
     poser(o);
@@ -7051,7 +7289,7 @@ async function photoPoser(st, id, eid, p){
   }
   /* façade : la nouvelle photo est enregistrée d'abord, l'ancienne retirée ensuite */
   if (old && old.pid !== p.id) await DB.del('photos', old.pid).catch(function(){});
-  return !!o;
+  if (o && st !== 'visites' && VC.ctx && !VC.ctx.supprime && VC.ctx.v.id === o.visiteId && VC.ed && VC.ed.doc() === VC.ctx.doc) VC.ed.dossierRelu([id]); return !!o;   /* croquis ouvert entre-temps : la photo s'y voit, un retrait l'annonce */
 }
 /* m242 (D5) : un seul message, à la fin ; il nomme l'anomalie quand elle n'est plus affichée, puis son dossier et son étude s'ils ne le sont pas non plus */
 async function photosMessage(a, n, ko, raison){
@@ -7163,10 +7401,11 @@ var ACTIONS = {
     if (a.reseau !== 'EU' && a.reseau !== 'EP'){ toast('Précisez le réseau : EU ou EP.'); return; }
     if (!lignesSansPuce(a.observation).length){ toast('Décrivez l\'anomalie constatée.'); var o = $('[data-af="observation"]'); if (o) o.focus(); return; }
     a.brouillon = false; a.updatedAt = nowISO(); await dbEcrire('anomalies', a);
-    var msg = 'Anomalie validée', st = $('#save-type');
-    if (st && st.checked && (await addToBiblio(a))) msg += ', ajoutée aux anomalies types';
+    var msg = 'Anomalie validée', st = $('#save-type'), ko = '';
+    /* m245 : type refusé (place pleine, base fermée) : le geste va au bout, et c'est dit */
+    if (st && st.checked) try { if (await addToBiblio(a)) msg += ', ajoutée aux anomalies types'; } catch(e){ if (window.console) console.error(e); ko = '. Pas ajoutée aux anomalies types : ' + (e && e.message ? e.message : e); }
     if (v.statut === 'a_visiter' || v.statut === 'absent'){ v.statut = 'visitee'; delete v.statutAvantMotif; if (!v.dateVisite) v.dateVisite = todayStr(); v.updatedAt = nowISO(); await dbEcrire('visites', v); msg += ', dossier passé en « Visitée »'; }
-    touchEtude(); toast(msg, 3500);
+    touchEtude(); toast(msg + ko, ko ? 6000 : 3500);
     go('#/e/' + v.etudeId + '/v/' + v.id);
   },
   'del-anom': async function(){
@@ -7283,7 +7522,7 @@ function affEcrire(store, mode, vals, cles){
   (cles || []).forEach(function(k){ AFF.efface[n.s + ':' + k] = true; });
   if (Array.isArray(vals)){ x = {}; x[n.s] = vals; }
   if (x && n.s !== 'photos') Object.keys(x).forEach(function(s){ x[s].forEach(function(o){ n.l.push([s, o]); }); });
-  if (n.l.length && (affVoir() > AFF.base || n.l.some(fileDoute))){ n.ctl = true; n.st = AFF_ST.concat(st.filter(function(s){ return AFF_ST.indexOf(s) < 0; })); }
+  if (n.l.length && (affVoir() > AFF.base || AFF.refus || n.l.some(fileDoute))){ n.ctl = true; n.st = AFF_ST.concat(st.filter(function(s){ return AFF_ST.indexOf(s) < 0; })); }
   return n;
 }
 /* dans la transaction : chaque objet est comparé à la base, puis écrit ; un seul dépassé, et rien du lot n'est écrit. Un objet que ce geste n'a
@@ -7391,10 +7630,10 @@ function affEnvois(a, b){
 /* Étude en mémoire relue dans la base, d'un seul tenant, sans toucher aux écrans : filtre, recherche et place gardés */
 function affBase(eid, vid){
   var d = {etude: null, visites: [], anoms: [], cles: [], plan: null};
-  return DB._run(AFF_ST, 'readonly', function(t){
+  return DB._run(AFF_ST.concat(FILE.sans.size ? 'photos' : []), 'readonly', function(t){
     function l(r, k){ r.onsuccess = function(){ d[k] = r.result || d[k]; }; }
     l(t.objectStore('etudes').get(eid), 'etude'); l(t.objectStore('visites').index('etudeId').getAll(eid), 'visites'); l(t.objectStore('anomalies').index('etudeId').getAll(eid), 'anoms');
-    l(t.objectStore('plans').index('etudeId').getAllKeys(eid), 'cles'); if (vid) l(t.objectStore('plans').get(vid), 'plan'); return null;
+    l(t.objectStore('plans').index('etudeId').getAllKeys(eid), 'cles'); if (vid) l(t.objectStore('plans').get(vid), 'plan'); if (FILE.sans.size) l(t.objectStore('photos').index('etudeId').getAllKeys(eid), 'photos'); return null;
   }).then(function(){ return d; });
 }
 function affLire(){
@@ -7413,19 +7652,20 @@ async function affLireBase(){
   AFF.refus = true;
 }
 function affReunir(e, d, vid){
-  var avant = MODALS.map(affSur), chg = Object.assign({}, AFF.chg), ctx = VC.ctx, env = false, cles;
+  var avant = MODALS.map(affSur), chg = Object.assign({}, AFF.chg), ctx = VC.ctx, env = false, cles, relu = null;
+  function noter(st, o){ var v = st === 'visites' ? o.id : o.visiteId; chg[v] = chg.l = true; if (ctx && ctx.v.id === v){ relu = relu || []; if (st !== 'visites') relu.push(o.id); } }
   function change(st, o, x){   /* vrai : o a pris le contenu de la base */
     var l = AFF_LU.get(o); if ((l === undefined && !AFF_SUR.has(o)) || affSien(st, o, x)) return false;
     if (l !== null && affTemoin(st, o) !== l) AFF.perdu = true;
     pending.delete(st + ':' + o.id); AFF.montres.delete(o); affDans(o, x); affLu(st, o);
     return true;
   }
-  function reunir(st, l, dl, vu){   /* liste de la mémoire réunie à celle de la base */
+  function reunir(st, l, dl){   /* liste de la mémoire réunie à celle de la base */
     var m = new Map(); dl.forEach(function(x){ m.set(x.id, x); });
     l = l.filter(function(o){
       var x = m.get(o.id), t = AFF_LU.get(o); m.delete(o.id);
-      if (!x){ if (t === undefined) return true; if (t !== null && affTemoin(st, o) !== t) AFF.perdu = true; pending.delete(st + ':' + o.id); AFF.montres.delete(o); chg[vu(o)] = chg.l = true; return false; }
-      if (change(st, o, x)) chg[vu(o)] = chg.l = true;
+      if (!x){ if (t === undefined) return true; if (t !== null && affTemoin(st, o) !== t) AFF.perdu = true; pending.delete(st + ':' + o.id); AFF.montres.delete(o); noter(st, o); return false; }
+      if (change(st, o, x)) noter(st, o);
       else if (st === 'visites' && t !== undefined){   /* envois et lecture gardée : repris sans rien refermer ; un envoi noté ici attend avec son dossier (m245) */
         if (o.envois && (pending.get(st + ':' + o.id) || {}).ko) x.envois = affEnvois(x.envois, o.envois);
         if (JSON.stringify(o.envois) !== JSON.stringify(x.envois)){ if (x.envois) o.envois = x.envois; else delete o.envois; env = true; }
@@ -7435,7 +7675,7 @@ function affReunir(e, d, vid){
     });
     m.forEach(function(x){
       var k = st + ':' + x.id; if ((VIS_SUPPR.has(x.id) && !AFF.efface[k]) || (st === 'anomalies' && VIS_SUPPR.has(x.visiteId))) return;   /* effacement d'ici pas encore écrit */
-      VIS_SUPPR.delete(x.id); delete AFF.efface[k]; affLu(st, x); l.push(x); chg[vu(x)] = chg.l = true;
+      VIS_SUPPR.delete(x.id); delete AFF.efface[k]; affLu(st, x); l.push(x); noter(st, x);
     });
     return l;
   }
@@ -7448,8 +7688,8 @@ function affReunir(e, d, vid){
   else { if ((affMax(e.lastExportAt, d.etude.lastExportAt) || '') !== (e.lastExportAt || '')) chg.d = true; e.updatedAt = affMax(e.updatedAt, d.etude.updatedAt); e.lastExportAt = affMax(e.lastExportAt, d.etude.lastExportAt); AFF_DATE.set(e, e.lastExportAt || '');
     if (affTemoin('etudes', e) === affTemoin('etudes', d.etude) && e.updatedAt === d.etude.updatedAt && (e.lastExportAt || '') === (d.etude.lastExportAt || '')) pending.delete('etudes:' + e.id);   /* m245 : seules ses dates attendaient */
   }
-  S.visites = reunir('visites', S.visites, d.visites, function(o){ return o.id; }).sort(visCmp);   /* d'abord : un dossier rendu par une sauvegarde rend ses anomalies */
-  S.anoms = reunir('anomalies', S.anoms, d.anoms, function(o){ return o.visiteId; }).sort(byCreated);
+  S.visites = reunir('visites', S.visites, d.visites).sort(visCmp);   /* d'abord : un dossier rendu par une sauvegarde rend ses anomalies */
+  S.anoms = reunir('anomalies', S.anoms, d.anoms).sort(byCreated); if (d.photos) fileSans(d.photos);
   cles = new Set(fileLire('plans', d.cles, function(o){ return o.etudeId === e.id; }, true)); if (ctx && !ctx.supprime && S.plansV.has(ctx.v.id) && AFF_LU.get(ctx.doc) === undefined) cles.add(ctx.v.id);
   S.visites.forEach(function(v){ if (cles.has(v.id) !== S.plansV.has(v.id)) chg[v.id] = chg.l = true; }); S.plansV = cles;
   if (ctx && !ctx.erreur && !ctx.supprime){   /* croquis ouvert ici : refermé si son dessin a changé là-bas */
@@ -7462,6 +7702,7 @@ function affReunir(e, d, vid){
   if (d.plan && AFF.plans[vid] !== undefined && affTemoin('plans', d.plan) !== AFF.plans[vid]){ AFF.plans[vid] = affTemoin('plans', d.plan); chg[vid] = true; }
   AFF.chg = chg; if (env) outboxAll().then(refreshEnvoiUI, function(){});
   MODALS.forEach(function(m, i){ var s = affSur(m); if (s === false || s !== avant[i]) m.perime = true; }); fileDire();
+  if (relu && !ctx.erreur && !ctx.supprime && VC.ed && VC.ed.doc() === ctx.doc) VC.ed.dossierRelu(relu);   /* croquis resté ouvert : ses anomalies, relues, s'y voient */
 }
 /* ce qui a changé se voit sur cet écran : 'm', avec le message ; 'd' : une date, sans */
 function affVu(){ var r = S.route, c = AFF.chg; return !r || !r.eid ? '' : c.e || (r.vid && c[r.vid]) || (c.l && (S.wide || !r.vid)) ? 'm' : c.d ? 'd' : ''; }
@@ -7518,8 +7759,9 @@ affVoir(); AFF.base = AFF.lus = AFF.autres;
    l'écran, par « Réessayer » et d'office, de moins en moins souvent. D'ici là, les lectures de la base le rendent à la place de l'ancien, et un
    bandeau le dit sur tous les écrans. fin : passes d'écriture, l'une après l'autre ; t et delai : essai suivant ; ferme : base fermée, pas
    rouverte ; ouvre : réouverture en cours ; fait : une saisie refusée vient d'être écrite ; doigt : heure du toucher en cours ; perdus : objets que l'autre
-   affichage a empêché d'enregistrer, jugés encore s'ils reviennent dans la file avant la relecture */
-var FILE = {fin: Promise.resolve(), t: 0, delai: 10000, ferme: false, ouvre: null, fait: false, doigt: 0, perdus: new WeakSet()};
+   affichage a empêché d'enregistrer, jugés encore s'ils reviennent dans la file avant la relecture ; sans : photos effacées avant l'objet qui les cite
+   (photoRetirer) ; suppr : dossier en cours d'effacement → réponse de la base (effacerDossier) */
+var FILE = {fin: Promise.resolve(), t: 0, delai: 10000, ferme: false, ouvre: null, fait: false, doigt: 0, perdus: new WeakSet(), sans: new Set(), suppr: {}};
 var DB_FERMEE = 'fermez puis rouvrez l\'application';
 function dbFermee(){ try { DB.db.transaction('meta'); return false; } catch(e){ return true; } }
 /* erreur de la base dite en français ; l'original reste à la console */
@@ -7675,34 +7917,81 @@ async function photoRetirer(st, o, pid){
   try { await DB._run([st, 'photos'], 'readwrite', function(tx){ tx.objectStore(st).put(o); tx.objectStore('photos').delete(pid); }, [o]); }
   catch(e){
     if (e.retard) throw e;
-    try { await DB.del('photos', pid); }
+    try { await DB.del('photos', pid); FILE.sans.add(pid); }
     catch(x){ if (st === 'visites') o.facade = o.facade || fa; else o.photos = o.photos.slice(0, i).concat(pid, o.photos.slice(i)); if (o.updatedAt === t) o.updatedAt = m; throw x; }
     await dbEcrire(st, o);
   }
   touchEtude();
 }
+/* étude relue : l'autre affichage a pu récrire un objet qui cite encore une photo ainsi effacée ; elle en est ôtée, sauf si une sauvegarde restaurée l'a
+   rendue (la : photos de l'étude en base) */
+function fileSans(la){
+  function reste(pid){ return !FILE.sans.has(pid) || la.indexOf(pid) >= 0; }
+  function note(st, o){ o.updatedAt = nowISO(); saveLater(st, o); }
+  S.visites.forEach(function(v){ if (v.facade && !reste(v.facade.pid)){ delete v.facade; note('visites', v); } });
+  S.anoms.forEach(function(a){ if (!(a.photos || []).every(reste)){ a.photos = a.photos.filter(reste); note('anomalies', a); } });
+}
+/* « Supprimer ce dossier » : jusqu'à la réponse de la base, il est hors de la mémoire et rien ne s'en écrit (VIS_SUPPR). Refusé : rien n'en est effacé
+   (effacerDossierBase) ; il revient, avec ce qui attendait dans la file et ce qu'on a tapé entre-temps dans son écran, resté affiché, ou le message le
+   demande si cet écran a été quitté ; l'étude est relue, sans message */
+async function effacerDossier(v){
+  var e = S.etude, l = anomsOf(v.id), plan = S.plansV.has(v.id), tard = affTard() || Object.keys(AFF.chg).length > 0, tapes = [], ko = null, dire;
+  var att = Array.from(pending).filter(function(x){ return x[0] === 'visites:' + v.id || x[1][1].visiteId === v.id; });
+  function noter(ev){
+    var c = ev.target; if (!S.route || S.route.vid !== v.id || !c.matches('[data-vf],[data-af],[data-ctf],[data-cf],[data-cr],[data-cp]')) return;
+    if (!tapes.some(function(x){ return x[0] === c && x[1] === ev.type; })) tapes.push([c, ev.type]);
+  }
+  FILE.suppr[v.id] = new Promise(function(ok){ dire = ok; });
+  ['input', 'change'].forEach(function(t){ document.addEventListener(t, noter, true); });
+  try { await effacerDossierBase(v); } catch(x){ ko = x; }
+  ['input', 'change'].forEach(function(t){ document.removeEventListener(t, noter, true); });
+  delete FILE.suppr[v.id]; if (!ko) return dire(true);
+  VIS_SUPPR.delete(v.id); delete AFF.efface['visites:' + v.id];
+  if (S.etude === e && !S.visites.some(function(x){ return x.id === v.id; })){
+    S.visites = S.visites.concat(v).sort(visCmp); S.anoms = S.anoms.concat(l).sort(byCreated); if (plan) S.plansV.add(v.id); refreshListPane();
+  }
+  att.forEach(function(x){ if (!pending.has(x[0])) pending.set(x[0], x[1]); });
+  AFF.refus = true; if (!tard) AFF.sien = AFF.lus; affPlusTard(0); dire(false);
+  tapes.forEach(function(x){ if (x[0].isConnected) x[0].dispatchEvent(new Event(x[1], {bubbles: true})); });
+  if (tapes.some(function(x){ return !x[0].isConnected; })) ko.message += '. Refaites aussi votre dernière saisie.';
+  flushSaves(); throw ko;
+}
+/* dossier supprimé ? Pendant son effacement, on attend la réponse : une photo en cours y revient s'il est refusé */
+async function dossierSupprime(vid){ return VIS_SUPPR.has(vid) && (await FILE.suppr[vid]) !== false; }
 /* écritures en attente d'une étude : retirées de la file ; rend de quoi les y remettre */
 function fileDe(eid){ return Array.from(pending).filter(function(x){ var o = x[1][1]; return (x[1][0] === 'etudes' ? o.id : o.etudeId) === eid; }); }
 function fileOter(eid){
   var l = fileDe(eid); l.forEach(function(x){ pending.delete(x[0]); });
   return function(){ l.forEach(function(x){ if (!pending.has(x[0])) pending.set(x[0], x[1]); }); flushSaves(); };
 }
-/* création et mise à jour d'une étude (D5) : l'étude et ses dossiers en une fois. Échec : l'étude en mémoire, déjà changée, est relue, sans message
-   si rien ne l'était ailleurs ; si elle ne peut pas l'être (base fermée), elle le sera à son retour, sans message non plus */
-function etudeEcrire(e, vs){
-  var tard = affTard() || Object.keys(AFF.chg).length > 0;
+/* création et mise à jour d'une étude (D5) : l'étude et ses dossiers en une fois. Échec : l'étude en mémoire, déjà changée, reprend ce qu'elle avait (avant,
+   etudeCopie), sauf ce qu'on a saisi depuis, pendant que la base se rouvrait ; elle est relue, sans message si rien ne l'était ailleurs ; si elle ne peut
+   pas l'être (base fermée), elle le sera à son retour, sans message non plus */
+function etudeCopie(e){ return new Map([e].concat(S.visites).map(function(o){ return [o, JSON.stringify(o)]; })); }
+function etudeRendre(avant, apres){
+  avant.forEach(function(a, o){
+    var b = JSON.parse(apres.get(o)), c = {}, s = AFF_SUR.get(o); a = JSON.parse(a);
+    Object.keys(Object.assign({}, a, o)).forEach(function(k){ var d = JSON.stringify(o[k]) === JSON.stringify(b[k]) ? a : o; if (k in d) c[k] = d[k]; });
+    affDans(o, JSON.parse(JSON.stringify(c))); if (s && !s.n) AFF_SUR.delete(o);   /* réponse perdue, écriture faite : la base relue l'emporte */
+  });
+  S.visites = S.visites.filter(function(v){ return avant.has(v) || pending.has('visites:' + v.id); });
+}
+function etudeEcrire(e, vs, avant){
+  var tard = affTard() || Object.keys(AFF.chg).length > 0, apres = avant && etudeCopie(e);
   return DB._run(['etudes', 'visites'], 'readwrite', function(tx){ tx.objectStore('etudes').put(e); vs.forEach(function(v){ tx.objectStore('visites').put(v); }); }, {etudes: [e], visites: vs})
     .catch(async function(err){
-      if (S.etude === e && !err.retard){ [e].concat(vs).forEach(function(o){ AFF_LU.set(o, null); }); AFF.refus = true; if (!tard) AFF.sien = AFF.lus; try { await affLire(); } catch(x){} }
+      if (S.etude === e && !err.retard){ etudeRendre(avant, apres); AFF.refus = true; if (!tard) AFF.sien = AFF.lus; try { await affLire(); } catch(x){} }
       throw err;
     });
 }
 /* une saisie refusée de l'étude attend encore : la mise à jour, qui change les mêmes dossiers, est refusée aussi */
 async function etudeImporter(fn, quoi){
+  if (FILE.imp) return;   /* touché deux fois pendant l'attente : une seule étude à écrire à la fois */
+  FILE.imp = true;
   try {
     if (S.route.eid){ await flushSaves(); fileDe(S.route.eid).forEach(function(x){ if (x[1].ko) throw new Error(x[1].ko); }); }
     return await fn();
-  } catch(e){ reportError(e, quoi); }
+  } catch(e){ reportError(e, quoi); } finally { FILE.imp = false; }
 }
 /* restauration (D1) : l'étude de l'appareil remplacée d'un coup, ou laissée telle quelle ; s'en vont ses dossiers, anomalies et croquis d'avant, et les
    photos et les fonds que plus rien n'utilise */

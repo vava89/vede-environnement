@@ -6935,6 +6935,17 @@ function editeur(racine, opts){
   function analyseLegere(){ S.liste = anomaliesDoc(S.doc, S.an, ext()); }
   function recDe(id){ return (ext() || []).filter(function(r){ return r.id === id; })[0] || null; }
   /* après une modification des anomalies du dossier faite depuis le croquis */
+  /* dossier changé dans un autre affichage, croquis resté ouvert ici (m244 ; relecture d'ensemble de la v1.7.9) : la liste des anomalies, la
+     barre, le panneau et l'aperçu du plan le montrent, sans rien écrire. ids : les anomalies changées là-bas, comptées comme une action sur elles (barriere) :
+     la copie plus ancienne que porte un pas d'annulation ne prend pas leur place. Champ du panneau en cours de saisie : laissé tel quel
+     (majPanneauDifferee) ; fenêtre qui annonce ce qu'un retrait emporte (dossier) : refermée, rien n'est retiré */
+  function dossierRelu(ids){
+    if (!S.doc) return;
+    ids.forEach(function(id){ S.dosDe[id] = ++S.nDos; });
+    R.querySelectorAll('.vc-modal').forEach(function(m0){ if (m0.vcDossier) m0.vcFermer(); });
+    analyseLegere(); majBarre(); majPanneauBientot(); majAide(); redessiner();
+    if (S.pp && !ppGeste) calculerApercu({});
+  }
   function apresDossier(garderPanneau){ analyseLegere(); synchroniser(); majBarre(); if (!garderPanneau) majPanneau(); majAide(); redessiner(); }
   /* place une anomalie du dossier sur un objet ; gardée après un changement du dessin, elle retrouve la règle équivalente de cet objet */
   function placerRec(id, objId){
@@ -9087,7 +9098,7 @@ function editeur(racine, opts){
       if (!d.isConnected) return; d.remove();
       if (r === '1') fn(inp ? inp.value : true); else if (r === '2' && o.autreFn) o.autreFn(); else if (r === '0' && o.annulerFn) o.annulerFn();
     }
-    d.vcFermer = function(){ fermer('0'); };
+    d.vcFermer = function(){ fermer('0'); }; d.vcDossier = !!o.dossier;
     gardeOuverture(d);
     d.addEventListener('click', function(ev){ var b = ev.target.closest('[data-r]'); if (b) fermer(b.dataset.r); else if (ev.target === d) fermer('0'); });
     /* Entrée valide depuis le champ seulement : sur un bouton, c'est le bouton choisi qui agit (jamais « Valider » à la place d'« Annuler ») */
@@ -9913,7 +9924,7 @@ function editeur(racine, opts){
       if (rec0 && (cur.photos || !recIntact(rec0))){
         var v0 = b.dataset.v, id0 = cur.appId;
         demander('Retirer l\'anomalie ' + numLib(cur) + ' du dossier ?', '', function(){ instantane(); if (m) m.st = v0; else (S.doc.decisions[cle] = S.doc.decisions[cle] || {}).st = v0; changement({forcer: [id0]}); },
-          {confirmer: true, danger: true, ok: 'Retirer', texte: (cur.photos ? (cur.photos > 1 ? 'Ses ' + cur.photos + ' photos, dans le dossier, seront supprimées avec elle. ' : 'Sa photo, dans le dossier, sera supprimée avec elle. ') : cur.gardeP ? '' : 'Elle a été complétée dans le dossier. ')
+          {confirmer: true, danger: true, dossier: true, ok: 'Retirer', texte: (cur.photos ? (cur.photos > 1 ? 'Ses ' + cur.photos + ' photos, dans le dossier, seront supprimées avec elle. ' : 'Sa photo, dans le dossier, sera supprimée avec elle. ') : cur.gardeP ? '' : 'Elle a été complétée dans le dossier. ')
             /* m221 (D6) : figée (gardeP), elle est recréée comme une anomalie ordinaire, qui suit le dessin hors de ce que la copie a de retouché */
             + (cur.gardeP ? 'Sa saisie est gardée dans le croquis, tant qu\'il existe : retenue de nouveau, elle suivra le dessin, sauf ce qui a été changé à la main dans le dossier.'
               : 'Sa saisie est gardée dans le croquis : la retenir de nouveau la rend telle quelle, tant que le croquis existe.')});
@@ -9937,7 +9948,7 @@ function editeur(racine, opts){
       var cleS = b.dataset.cle, curS = S.liste.filter(function(x){ return x.cle === cleS; })[0];
       /* la suppression est notée dans le dessin (decisions) : « Annuler » l'efface, « Rétablir » la refait */
       var supprManu = function(){ instantane(); S.doc.anomManu = (S.doc.anomManu || []).filter(function(x){ return x.id !== cleS; }); (S.doc.decisions[cleS] = S.doc.decisions[cleS] || {}).supprimee = true; if (INTEG && curS && curS.appId){ var rS = recDe(curS.appId); if (rS) copieRetrait(S.doc, cleS, rS); majDossier({retirer: [curS.appId]}); } changement(); if (curS) libererRaccord(curS.objId); };
-      if (INTEG && curS && curS.appId) demander('Supprimer l\'anomalie ' + numLib(curS) + ' ?', '', supprManu, {confirmer: true, danger: true, ok: 'Supprimer', texte: 'Elle est retirée du croquis et de la liste du dossier' + (curS.photos ? ', avec ' + (curS.photos > 1 ? 'ses ' + curS.photos + ' photos' : 'sa photo') : '') + '.'});
+      if (INTEG && curS && curS.appId) demander('Supprimer l\'anomalie ' + numLib(curS) + ' ?', '', supprManu, {confirmer: true, danger: true, dossier: true, ok: 'Supprimer', texte: 'Elle est retirée du croquis et de la liste du dossier' + (curS.photos ? ', avec ' + (curS.photos > 1 ? 'ses ' + curS.photos + ' photos' : 'sa photo') : '') + '.'});
       else { supprManu(); garderAnom(ev); }
       return;
     }
@@ -9957,7 +9968,7 @@ function editeur(racine, opts){
     if (a === 'recSuppr'){
       var cs = S.liste.filter(function(x){ return x.appId === b.dataset.id; })[0]; if (!cs) return;
       demander('Supprimer l\'anomalie ' + numLib(cs) + ' du dossier ?', '', function(){ majDossier({retirer: [cs.appId]}); barriere(cs.appId); apresDossier(); libererRaccord(cs.objId); },
-        {confirmer: true, danger: true, ok: 'Supprimer', texte: 'Elle est effacée de la liste du dossier' + (cs.photos ? ' avec ' + (cs.photos > 1 ? 'ses ' + cs.photos + ' photos' : 'sa photo') : '') + '. Cette suppression ne s\'annule pas.'});
+        {confirmer: true, danger: true, dossier: true, ok: 'Supprimer', texte: 'Elle est effacée de la liste du dossier' + (cs.photos ? ' avec ' + (cs.photos > 1 ? 'ses ' + cs.photos + ' photos' : 'sa photo') : '') + '. Cette suppression ne s\'annule pas.'});
       return;
     }
     if (a === 'anomAjout' && e){ S.ajoutAnom = e.id; majPanneau(); garderAnom(ev, null, true); return; }
@@ -9997,7 +10008,7 @@ function editeur(racine, opts){
       demander('Reprendre le barème des Réglages ?', '', function(){
         if (memeBareme()) return;
         var b0 = S.doc.bareme; instantane(); S.doc.bareme = nb; suivreListeRapide(S.doc, b0, ext()); changement({forcer: bil.forcer}); toast('Barème des Réglages repris');
-      }, {confirmer: true, danger: !!bil.photos, ok: 'Reprendre', liste: bil.lignes,
+      }, {confirmer: true, danger: !!bil.photos, dossier: true, ok: 'Reprendre', liste: bil.lignes,
         texte: 'Le croquis prend le barème des Réglages de cette tablette : les anomalies non décidées en suivent la nature et le statut ; les décisions de Contrôles et les natures choisies dans le dossier sont gardées.'
           + (INTEG && !bil.inconnu && !bil.lignes.length ? ' Aucune anomalie du dossier ne change.' : '') + (bil.photos ? ' « Annuler » ne rend pas les photos supprimées.' : '')});
       return;
@@ -10007,7 +10018,7 @@ function editeur(racine, opts){
       var ts = typeof opts.texteSupprimer === 'function' ? opts.texteSupprimer(S.doc) : opts.texteSupprimer;
       if (!ts || typeof ts !== 'object') ts = {texte: ts || 'Le croquis sera effacé de cet appareil. Le fond de plan est conservé.'};
       demander('Supprimer ce croquis ?', '', function(){ if (opts.supprimer) opts.supprimer(S.doc, {anomalies: !!ts.autre}); },
-        {confirmer: true, danger: true, ok: ts.ok || 'Supprimer', texte: ts.texte, autre: ts.autre || '', autreFn: function(){ if (opts.supprimer) opts.supprimer(S.doc, {anomalies: false}); }});
+        {confirmer: true, danger: true, dossier: true, ok: ts.ok || 'Supprimer', texte: ts.texte, autre: ts.autre || '', autreFn: function(){ if (opts.supprimer) opts.supprimer(S.doc, {anomalies: false}); }});
       return;
     }
     if (a === 'apercu'){ ouvrirApercu(); return; }
@@ -10184,7 +10195,10 @@ function editeur(racine, opts){
     if (a === 'recTxt'){
       var champ = b.dataset.k === 'preco' ? 'preconisation' : 'observation', ch = {};
       if (champ === 'observation' && !String(v).trim()){ toast('L\'observation ne peut pas être vide'); majPanneauBientot(); return; }
-      ch[champ] = String(v); majDossier({maj: [{id: b.dataset.id, champs: ch}]}); barriere(b.dataset.id); apresDossier(true); return;
+      /* texte changé depuis au dossier, ou anomalie supprimée (autre affichage), alors que ce champ montrait l'ancien : rien n'est écrit, à refaire */
+      var rT = recDe(b.dataset.id), net = function(t){ return String(t || '').replace(/\r\n?/g, '\n').replace(/^\n/, ''); }, tR = net(rT && rT[champ]);
+      if (!rT || (tR !== net(b.defaultValue) && tR !== net(v))){ toast('Modifié dans une autre fenêtre : relu. Refaites votre dernière saisie.', 7000); b.value = b.defaultValue = tR; analyseLegere(); majPanneauBientot(); return; }
+      ch[champ] = String(v); majDossier({maj: [{id: b.dataset.id, champs: ch}]}); barriere(b.dataset.id); apresDossier(true); b.defaultValue = String(v); return;
     }
     if (a === 'decTxt'){
       instantane(); var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cibleT = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {});
@@ -11402,7 +11416,7 @@ function editeur(racine, opts){
   }
   return {ouvrir: ouvrir, etat: S, redessiner: redessiner, redim: redim, doc: function(){ return S.doc; }, choisirOutil: choisirOutil, toast: toast, enregistrer: enregistrer,
     tap: tap, terminerTrace: function(m){ terminerTrace(m === 'discret' ? m : undefined); }, selectionner: selectionner, ouvrirPanneau: ouvrirPanneau, annuler: function(){ annuler(); }, refaire: function(){ refaire(); }, ajusterVue: ajusterVue, oublierDossier: oublierDossier, sortie: sortie,
-    fermerNiveau: fermerNiveau, optsPlan: optsPlan, ouvrirApercu: ouvrirApercu, fermerApercu: fermerApercu, placerAnomalie: function(id){ if (!INTEG || !recDe(id)) return; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = id; majAide(); }, synchroniser: function(){ if (S.doc){ analyse(); synchroniser(); majBarre(); majPanneau(); redessiner(); } }, liste: function(){ return S.liste; }};
+    fermerNiveau: fermerNiveau, optsPlan: optsPlan, ouvrirApercu: ouvrirApercu, fermerApercu: fermerApercu, placerAnomalie: function(id){ if (!INTEG || !recDe(id)) return; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = id; majAide(); }, synchroniser: function(){ if (S.doc){ analyse(); synchroniser(); majBarre(); majPanneau(); redessiner(); } }, dossierRelu: dossierRelu, liste: function(){ return S.liste; }};
 }
 VC.editeur = editeur;
 function exportJson(doc){ var d = copie(doc); d.exporte = nowISO(); d.app = (VC.signature || 'Croquis de terrain') + ' · croquis ' + VC.version; return d; }

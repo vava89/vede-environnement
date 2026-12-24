@@ -2050,12 +2050,25 @@ Décisions ([p] : choix fait seul) :
 - D1. « Évier » comptée, évier ou lavabo nommé dans l'observation : la pièce garde aussi sa ligne dans les formes A et B seulement (pieceEnumeree). Tout
   le reste, et le doute : « Évier » seule, comme en v1.7.8.
 - D2. Forme A, énumérée avec lui, au même sort : reliée par « et », « ou », « puis », « plus », « comme », « ainsi que », « & », « + », « / », ou prise
-  dans une liste de trois installations au moins (« Évier et salle de bain sur EP », « Évier, cuisine et WC sur EP », « Rejet EP : évier, SDB »). Ce qui est
-  dit des deux vaut pour les deux, mot inconnu compris, sauf « conforme », « RAS », « sans problème », « réparé », « sur EU » (même si la suite dit le
-  défaut d'un autre local : « … sur EU, canalisation cassée dans le garage »), « testés » et « non visités » à côté du défaut d'un autre. Une installation
-  inconnue finit la liste sans rien changer (« Évier, salle de bain et siphon de sol sur EP »). La pièce redite en règle, dans une phrase d'après ou après
-  une virgule (« Salle de bain raccordée depuis aux EU. », « …, SDB reprise ce jour »), la rend à « Évier » seule ; pas « à raccorder », ni « raccordée aux
-  EU » quand le défaut énuméré n'est pas un exutoire (« bouchés »).
+  dans une liste de trois installations au moins (« Évier et salle de bain sur EP », « Évier, cuisine et WC sur EP », « Rejet EP : évier, SDB »). Une
+  installation inconnue finit la liste sans rien changer (« Évier, salle de bain et siphon de sol sur EP »). « Avec » un WC, un lave-linge ou un local de
+  plus, de même (« Évier et salle de bain avec WC sur EP » : les trois lignes).
+- D2, forme A, ce qui est dit des deux (refait le 24 déc., suites) : le texte de l'énumération, sans les bouts de phrase (après une virgule, un tiret,
+  « mais », « alors que », « sauf », entre parenthèses, ou une autre phrase) dits d'un autre. Un bout est dit d'un autre quand il a son propre sujet
+  (« garage sur EP », « boîte de branchement cassée », « le reste est sur EP »), ou dit le défaut puis à qui il est (« fuite au garage ») : tout nom que
+  la règle ne connaît pas est un sujet, sans liste de locaux. Alors :
+  a. un défaut connu, ni nié ni réparé, dit des deux ou de la pièce redite (« … testés : salle de bain sur EP ») : les deux lignes ;
+  b. en ordre (« conformes », « sur EU », « à l'égout »), défaut nié (« pas de fuite », « non concernés ») ou réparé, dans la phrase ou dans une phrase
+     d'après, la pièce redite en règle (« Salle de bain raccordée depuis aux EU. »), l'évier dit seul en reste : « Évier » seule. Pas « à raccorder »,
+     « non réparés », ni la pièce redite « raccordée aux EU » quand le défaut énuméré n'est pas un exutoire (« bouchés »), ni les EU nommées sans qu'ils y
+     soient (« sur EP au lieu du réseau EU », « malgré un réseau EU », « raccordables aux EU ») ;
+  c. rien de connu (« testés », « non visités », « à contrôler ») : les deux lignes, sauf si un défaut connu est dit d'un autre, ou de l'évier seul juste avant
+     (« Évier bouché. Évier et salle de bain testés. ») : « Évier » seule, le doute. Les mots des anomalies types en sont (« Absence de regard », « Regard à
+     curer », « Pompe hors service »), comme un lieu puis son défaut (« garage (sur EP) », « Buanderie, siphon cassé. »). Une gouttière, une descente, un
+     siphon de sol sur les EP ne sont pas un défaut ; sur les EU, si, où que l'ouvrage soit nommé (« Raccordement de la gouttière aux EU »).
+  « Tout sauf » eux (« Tout est sur EP sauf l'évier et la salle de bain », « Mis à part…, tout est sur EP », « Rien n'est sur EU sauf… ») : le contraire de
+  ce qui est dit du reste. Un ouvrage qui les reçoit garde son défaut (« Regard de l'évier et de la salle de bain cassé »), sauf si leurs eaux y vont aux
+  eaux pluviales.
 - D2, forme B [p], dite à part : un défaut connu (PIECE_TORT) est dit d'elle, et tout ce qui est dit d'elle, phrases d'après comprises jusqu'à l'installation
   suivante, est reconnu (complément du 24 déc. : c'est ce qui fait compter la pièce qui est une liste fermée) : un lieu (« côté descente EP »), ce qui l'a
   montré (« vu au colorant », « photo 3 »), ce qui reste à faire (« à prévoir », « doit être reprise », « non réparée », « devis demandé » : une marque
@@ -2079,7 +2092,15 @@ Scénarios (tests/navigateur/dossier.js ; ligneAjoutee, evierEtPiece, evierEtPie
 - T3 (218) : localisation. T4 (219) : « Salle de bain à l'étage » ajoutée à la main.
 - 223 : formes A et B, les mots des listes et les gardes ; les défauts 1 à 8 de la relecture, un groupe par défaut ; limites ;
   complément du 24 déc., quinze groupes : « aussi », mauvais exutoire nié, défaut passé ou réparé (phrase d'après comprise), ce qui n'est pas une réparation,
-  endroit, essai sans résultat, l'installation puis sa pièce, défauts courants, limites, les mots des listes, la pièce redite, la phrase d'un autre ouvrage.
+  endroit, essai sans résultat, l'installation puis sa pièce, défauts courants, limites, les mots des listes, la pièce redite, la phrase d'un autre ouvrage ;
+  suites du 24 déc., vingt-cinq groupes « 223 (suites, … » : égout et assainissement ; « testés » et le défaut d'un autre ; en ordre et le défaut d'un autre ; « sur
+  EU » puis le défaut du reste ; réparés dans leur phrase ; défaut nié ; « tout sauf » ; pièce redite, évier seul en reste ; lieu entre deux virgules, puis un
+  détail ; « chaudière » n'est pas un verbe ; ouvrage qui les reçoit ; le doute ; les mots des listes ; puis, de la vérification : ouvrage d'eaux pluviales
+  sur les EU, nommé n'importe où ; défaut de l'évier seul, puis les deux ; défaut d'un autre dans les mots des anomalies types ; EU nommées sans qu'ils y
+  soient ; pièce redite après « : » ou « seule » ; « avec » ; « tout sauf », « rien sauf » en tête ou après un point ; travaux et contre-visite ; un lieu ou un
+  ouvrage, puis son défaut entre parenthèses ou après une ponctuation ; de la seconde vérification : l'essai au colorant lu à l'envers, « hormis » après un titre,
+  ouvrage absent ou à créer, mots de temps, pièce redite en règle, « avec buanderie », apostrophe de l'iPad (23) ; l'ouvrage qui reçoit les deux (24) ; dit bon ou
+  mauvais entre deux virgules, « rien n'est », « écoulement lent » (25). Chaque groupe a ses témoins, la même tournure dite des deux.
 - 224 : les quatre textes de l'exception et un cinquième, au constat (écran, PDF), dans l'éditeur, la liste, les rappels, la fiche, le CSV, l'Excel et
   l'étude exportée. 225 : le filet, règle qui échoue exprès.
 - T5 (220, 222) : non signé et marque 4, m235 ; marques 3, 2, 1, sans marque et v1.7.1, les lignes d'avant ; « Automatique » ; signature ; « Modifier ».
@@ -2100,12 +2121,38 @@ Limites, « Évier » seule comme en v1.7.8 alors que les deux seraient justes (
   « Évier - salle de bain - WC sur EP » (« Évier » et « WC »). « Cuisine, évier et salle de bain sur EP » compte « Évier » et « Salle de bain », pas « Cuisine ».
 - « Ni l'évier ni la salle de bain ne sont raccordés », « la salle de bain non plus », « Salle de bain et cuisine (évier) sur EP », « Évier bouché et salle de
   bain à l'étage », « Évier et salle de bain plus raccordés », « Évier et SDB jamais raccordés EU ».
+- Énumérés, une autre installation et un local ajoutés après une virgule, le défaut à la fin (suites ; le doute) : « Évier et salle de bain, WC et garage sur
+  EP », « Évier, SDB, WC, garage sur EP » ; « Évier, salle de bain, WC et garage sur EP » compte sur les lignes de tous.
+- Énumérés, un nom que la règle prend pour un autre sujet (suites) : « Évier et salle de bain, comme le garage, sont sur EP », « Aucun siphon : évier, salle de
+  bain et garage », « … sur EP. EU conformes par ailleurs. », « … testés, WC sur EU, siphons cassés », « … testés. Rejet par le mur en EP. », « Colonne évier
+  et salle de bain bouchée », « Évier et bonde salle de bain bouchés », « WC : raccordé aux EU, odeurs sur l'évier et la salle de bain », « Regard de l'évier
+  et de la salle de bain cassé, rejet EP ». « … bouchés. Salle de bain raccordée depuis aux EU. » : « depuis » est lu comme une réparation.
+  Après une virgule : « vidage bouché », « trop-plein bouché », « réseau bouché », « flexible percé », « jonction cassée », « regard non accessible » ;
+  « …, face à la cuisine, sur EP », « … raccordés avec le garage sur EP », « … avec sauna sur EP » ;
+  « … testés. Les deux, sur EP. » (« Les deux sur EP. » compte) ; « … testés, pas de regard, sur EP », « … testés : fuite sous la dalle », « … testés, passent sous
+  la dalle et rejoignent les EP », « … testés, peu fonctionnels, sur EU », « … plus fonctionnels », « Le regard EU ne reçoit ni l'évier ni la salle de bain »,
+  « Le regard EU reçoit l'évier et la salle de bain. Siphons absents. » (après une virgule, compte).
+- Énumérés, un mot lu comme une remise en ordre (suites) : « … bouchés, raccordés aux EU » (« … bouchés, sur EU » compte), « … sur EP, curage fait », « … sur EP
+  (travaux faits dans le garage) », « … sur EP. Travaux faits en 2020. », « … sur EP. Boîte EU accessible et conforme. », « … sur EP. Garage, conforme. »,
+  « … sur EP bien que le réseau EU soit dans la rue », « …, rejet EP : possibilité de raccordement aux EU ».
+- Énumérés, puis chacun redit (suites) : « … : évier sur EU, salle de bain sur EP », « … conformes sauf la salle de bain sur EP », « … testés. Évier sur EP, salle
+  de bain sur EP. » ; justes dans c7dab85 : « … testés au colorant : salle de bain sur EP, évier sur EU. », « … testés : la salle de bain est sur EP, l'évier est
+  conforme. ».
 Limites, deux lignes au lieu d'une : « Évier et salle de bain à contrôler », « Colorant versé dans l'évier et la salle de bain » (dit des deux, D2) ;
 « Rejet évier-lavabo cuisine et salle de bain sur EP » ; « Salle de bain a refoulé », « a débordé » : un défaut constaté ; énumérées ensemble, puis réparées en
-d'autres mots que ceux de la règle (« Évier et salle de bain bouchés. Plombier passé. », « … Fait. ») : les deux restent au même sort ; « Tout le reste est
+d'autres mots que ceux de la règle (« Évier et salle de bain bouchés. Plombier passé. », « … Fait. », « … M. Fictif a réparé. » : le point coupe la phrase) :
+les deux restent au même sort ; ordre donné pour un autre sans dire son défaut (« … testés. Supprimer la fosse. ») ; « Avant travaux : évier et salle de bain
+sur EP. Après travaux : sur EU. », « … sur EP. Basculés sur EU. », « … Contre-visite du 12/12 : salle de bain reprise. », « … Attestation du plombier
+fournie. », « … Il y a eu mise en conformité. » ; à côté de « testés », le défaut d'un autre en mots que la règle ne connaît pas (« Prévoir de séparer les réseaux »,
+ « Réseau unitaire », « Descentes EP à séparer », « Inversion EP/EU sur la gouttière », « Pente insuffisante du collecteur »,
+« Garage non visitable », « Siphon de cour non accessible »), pris pour le leur (« Canalisation fissurée », « … testés, garage, sur EP ») ou coupé de son
+ouvrage (« … testés, gouttière, sur EU ») ; « … sur EU, pas de clapet » ; « Hormis l'évier et la salle de bain, rien n'est aux normes. » ; « Tous les siphons sont absents sauf évier et salle de bain » ;
+« Évier et baignoire salle de bain sur EP » ; « Évier et salle de bain avec siphons, garage sans » ; « … séparés », « … traités » seuls ; « Tout le reste est
 conforme et la salle de bain aussi. » après son défaut ; une ligne ajoutée « SDB 2 » et le texte « SDB 1 sur EU, SDB 2 sur EP » : la ligne « Salle de bain »
 compte en plus (comme le WC de m234).
-Antérieurs, non traités : une ligne ajoutée que l'ancienne règle reconnaît seule (libellé sans « l' » ni chiffre seul, « Salle de bain étage ») prend l'anomalie à
+Antérieurs, non traités : « Évier » est comptée « Non » dès qu'une anomalie le nomme, même en règle (« Évier et salle de bain conformes, garage sur
+EP » : la pièce est juste, « Évier » reste « Non », comme en v1.7.8) ; « EV » n'est pas lu comme l'évier ;
+une ligne ajoutée que l'ancienne règle reconnaît seule (libellé sans « l' » ni chiffre seul, « Salle de bain étage ») prend l'anomalie à
 elle seule, sans « Évier » (autresMatch ; de même pour le WC : un correctif à part, pour les deux ; LISEZMOI le dit) ; sans évier ni lavabo, « WC sur EP. Salle de
 bain sur EU. » compte sur les deux lignes.
 
@@ -2123,6 +2170,30 @@ bain sur EU. » compte sur les deux lignes.
   - Limites, une ligne en plus : « Évier et salle de bain à contrôler » (dit des deux). Antérieur : une ligne ajoutée reconnue seule (« Salle de bain étage ») prend l'anomalie sans « Évier », comme pour le WC ; correctif à part.
   - Au passage, antérieur : après une saisie, la liste des dossiers se redessine 400 ms plus tard ; si l'étude venait d'être quittée (sauvegarde restaurée), une exception partait dans la console, sans effet
     à l'écran. refreshListPane s'arrête quand aucune étude n'est ouverte. arbitrer.js, A 8, provoque la course à coup sûr : 90/91 sans la garde, 91/91 avec.
+  - **Suites (24 déc., relecture d'ensemble avant la première mise en ligne)** : énumérée avec l'évier, la pièce n'est plus comptée non conforme quand le défaut
+    est dit d'un autre local, est nié ou est réparé (« Évier et salle de bain testés. Garage sur EP. », « … sur EU, le reste sur EP », « … : pas de fuite »,
+    « Tout est sur EP sauf l'évier et la salle de bain ») ; onze points, un groupe de textes chacun. Cause : des listes fermées de locaux et de mots. Forme A
+    refaite par élimination (D2). Forme B : le lieu entre deux virgules, « chaudière » et « à l'égout » seulement. Marque 4 inchangée. Deux relectures, puis une
+    vérification : sept défauts de plus (« suites, 14 » à « 20 »), et ceux trouvés en les corrigeant (« 21 », « 22 »), tous corrigés. Seconde vérification :
+    douze points, dont six majeurs, tous corrigés (« 23 », « 24 »). Le premier : la résurgence du colorant (« traceur vu dans le regard EP ») était prise pour un
+    défaut d'un autre. Puis « 25 » : « rien à redire », « nickel » entre deux virgules, perdus depuis la v1.7.8 : un mot seul n'y est un avis que
+    dans une liste fermée, un lieu inconnu (« loggia ») restant un doute (« Évier » seule) ; « rien n'est raccordé » se lit « n'est pas raccordé », sauf si le texte met
+    quelque chose à part.
+    - Fichiers : index.html (listes PIECE_*, pieceLue ; rien ne bouge avant 3863) ; dossier.js (223, vingt-cinq groupes) ; LISEZMOI.txt, tests/LISEZMOI.md.
+    - Tests : dossier.js entier 5550/6202 sur c7dab85, 6202/6202 après ; 1 557 textes neufs, dont 651 faux dans c7dab85 ; les 3 799 attentes d'avant
+      tenues sans en changer une ; constat-boite, constat-deleste, sorties et, hors navigateur, constat, bareme, rejets : verts.
+    - Hors batterie, réponse écrite d'avance : 1 308 phrases neuves, 1 291 justes (c7dab85 : 886 ; v1.7.8 : 636) ; 959 du relecteur, 951 (680 ; 894) ; 9 512 des
+      relectures d'avant, 9 199 (9 196 ; 7 636) ; 15 000 phrases composées, 14 735 (11 618 ; 8 531), 15 lignes de trop (2 407) ; le défaut d'un
+      autre à côté des deux « testés », non vus ou en ordre, 51 484 tournures, 47 774 (21 356). 45 962 lectures de constats signés ou en marque 4 : aucune différence. 332 765 textes au hasard : ni
+      exception, ni ligne perdue. Seconde vérification : 32 596 textes de l'essai au colorant, 32 292 justes sur 32 493 rejoués, aucune ligne de trop (avant elle
+      21 025 ; c7dab85 : 32 469) ; treize bancs, 82 918 textes, et les 10 466 des relecteurs : rien de perdu avec « 24 » et « 25 ».
+    - Règle : 62 808 octets contre 34 606 ; temps, 2 à 3 fois celui de c7dab85 sur des textes naturels (300 signes : 0,7 à 0,8 ms contre 0,3 à 0,4 ; 5 000 signes : 5 à
+      15 ms, 30 au pire, contre 12), 57 ms au pire pour un seul mot répété sur 5 000 signes : rien de visible. Altérations, au second tour : 799 des lignes changées, 571 vues par ces textes, 24
+      par d'autres, 204 sans effet (mot qu'une autre liste connaît, garde de prudence, ou doute qui donne déjà « Évier » seule).
+    - Limites : ci-dessus (« Énumérés… », « deux lignes au lieu d'une »). Une ligne de trop reste possible : réparation en d'autres mots, dite à part ; défaut d'un
+      autre en mots inconnus, à côté de « testés ». Quelques tournures, justes dans c7dab85, l'ont ici : « … testés, gouttière, sur EU », « … testés, siphon de cour non
+      accessible », « … sur EP, réseau refait », « … étaient sur EP, suite au rapport de 2020 conformes », « … en bon état, inversion EP/EU sur la gouttière », « Outre
+      l'évier et la salle de bain, rien n'est conforme ». D'autres y perdent une ligne (« Évier » seule, comme en v1.7.8) : listes ci-dessus.
   - Tablette et Safari réels non essayés.
 
 ## m244 : deux affichages ouverts sur la même tablette (onglet et application installée), l'ancien n'écrase plus ce que l'autre a enregistré (recherche large sur la v1.7.8, vague du 23 déc. 2026)
@@ -2307,9 +2378,9 @@ Décisions ([p] : choix fait seul ; [r] : décision de la reprise, à la place d
   - [r] Une colonne nouvelle ne modifie jamais un champ déjà rempli par une colonne retrouvée. Une seule exception, jugée sur le contenu (deuxColonnes) : un n° de voie à côté
     d'une adresse est pris si, réunis, ils redonnent des dossiers, laissé si l'adresse, qui en a déjà un en tête, les redonne seule ; une section, laissée dès que la parcelle la
     porte. [c] Quand aucun dossier ne le dit, « N° voie » nouveau n'est pris que si la plupart des adresses n'ont pas ce n°, en tête ou ailleurs (« RUE FICTIVE 12 », « Bât. A, 12
-    rue Fictive », « 12bis »). Étendue par le programme à la section et aux deux sens (la consigne ne visait que le n° qui manque désormais aux adresses) : une fonction de douze
+    rue Fictive », « 12bis »). Étendue par le programme à la section et aux deux sens (la consigne ne visait que le n° qui manque désormais aux adresses) : une fonction de seize
     lignes, à la place de deux règles. Sans elle, 26 contrôles de T12 échouent et le banc des colonnes donne de 73 à 237 régressions sur la v1.7.8 par tirage ; avec, de 0 à
-    2, toutes de la première limite ci-dessous.
+    5, toutes des limites ci-dessous.
   - [c] « Refusée » : colonne que l'application proposait pour un champ et que l'opérateur en a ôtée, par « Aucune » ou en mettant à sa place l'autre colonne proposée (« Adresse » au
     lieu de « N° »). Relevée à la mise à jour contre ce que l'application proposait à l'écran (imp.propose, refusees), écrite dans l'étude (source.refus) ; étude neuve ou de la v1.7.8 :
     relue de son dernier tableau. Ne le sont pas : une colonne que l'application laisse d'elle-même ; celle que l'opérateur remplace par une autre qu'elle ne proposait pas là
@@ -2354,19 +2425,25 @@ Limites :
 - « N° », « Voie » et « Complément » : le complément n'est pas lu aux dossiers neufs (deux cases pour l'adresse, comme avant), ni quand il arrive à côté d'une adresse lue seule,
   sauf si « Adresse » change aussi de nom : à prendre à la main.
 - [c] Assumées : une adresse sans numéro garde son rang (« 3 Hameau Fictif ») ; une étude née avec le numéro en double (« 12 12 rue Fictive ») le perd si « N° » et « Voie »
-  remplacent les deux colonnes ; « 8 rue du 8 mai 1945 » sans sa colonne de numéro : numéro perdu, déjà le cas avant ce complément.
+  remplacent les deux colonnes ; « 8 rue du 8 mai 1945 » sans sa colonne de numéro : numéro perdu, déjà le cas avant ce complément ;
+  « 5 » et « 8 mai 1945 (rue du) », voie qui commence par un chiffre : perdu depuis lui.
 - [c] « 1 Bât. A, 12 rue Fictive », « 1 RUE FICTIVE 12 » : le rang reste si « N° » a disparu ou changé de nom (rien ne le distingue de « 12 rue du 8 mai 1945 ») : redonner la
   colonne sous son nom et la mettre sur « Aucune ». De même, case en erreur dans une colonne neuve qui remplace à elle seule « N° » et « Adresse » : l'ancienne adresse reste,
   rang compris.
+- [v] Vrai n° mis sur « Aucune », voie en première case et lignes décalées : c'est une autre maison, mais le téléphone absent du tableau reste au dossier.
+- [v] La colonne « N° de rue » est prise ou laissée pour tout le tableau : quand une minorité d'adresses porte déjà son numéro, ces lignes l'ont deux fois
+  (« 12 RUE FICTIVE 12 ») et rien n'y est gardé des colonnes absentes ; l'aperçu le dit. Les autres y gagnent leur numéro, que la v1.7.8 ne lisait pas.
 - [c] Colonne refusée, puis nécessaire (« N° », d'abord un rang, devient le vrai n° devant « rue Fictive ») : reprise seulement si un dossier le dit, sinon l'adresse est sans n°,
   comme en v1.7.8. De même, adresse complète choisie, puis des dossiers tous nouveaux en « N° voie » et « Rue » que le tableau portait déjà sans qu'elles servent : le n° n'est
-  pas pris (la v1.7.8 ne prenait que lui). L'aperçu montre l'adresse.
+  pas pris (la v1.7.8 ne prenait que lui). L'aperçu montre l'adresse. [v] Pareil pour « N° » et « Rue » à la place de « N° voie » et « Voie », dossiers tous
+  nouveaux ; un seul dossier connu suffit à le faire prendre.
 - [c] Rang « N° » jamais refusé, ôté d'un tableau puis de retour, quand la plupart des adresses ont gardé le leur : repris ; une adresse réparée entre-temps passe pour une autre
   maison (l'aperçu le dit).
 - [c] Rang ôté et complément d'adresse ajouté dans le même tableau : l'adresse change vraiment, rien n'est gardé des colonnes absentes, l'aperçu le dit (la v1.7.8 perdait tout).
 - [c] « Références cadastrales », « Section » et « Parcelle » ensemble, après un tableau où « Parcelle » portait la section : « 259 », sans sa section (la v1.7.8 la donnait).
 - [c] « 12 bis » devenu « 12bis » compte comme une adresse changée ; « No 263 » sans « Section » : la section n'est pas remise, comme la v1.7.8.
-- [c] Étude née en v1.7.8 : seul son dernier tableau dit ce qui a été refusé ; une colonne que la v1.7.8 a laissée sur « Aucune » sans le dire (défaut G) passe pour refusée.
+- [c] Étude née en v1.7.8 : seul son dernier tableau dit ce qui a été refusé ; une colonne que la v1.7.8 a laissée sur « Aucune » sans le dire (défaut G) passe pour refusée, sauf la seconde d'une adresse ou
+  d'une parcelle ([v] « Rue » à côté de « N° voie » pris seul) : « Adresse » mise exprès sur « Aucune » y est donc reproposée.
   Ligne des en-têtes réglée à la main à la mise à jour : toutes les colonnes sont reproposées, comme avant.
 - Domicile en deux colonnes dont le complément manque : l'ancien complément suit aussi un domicile changé (décision de la reprise).
 - L'export ne montre que les colonnes du dernier tableau ; celles d'avant se voient au dossier.
@@ -2378,16 +2455,69 @@ Limites :
 
 Réunion avec m235 à m249 (7af771a) : index.html et LISEZMOI.txt sans conflit, tableau.js 443/443 sur l'état réuni ; tests/LISEZMOI.md et tests/tout.sh : ajouts voisins, gardés tous.
 
+Vérification du complément, [v] (24 déc., commit des suites de la relecture) : « N° » refusé pour l'adresse reste proposé comme n° de dossier s'il porte ceux de
+l'étude ; « Rue » que la v1.7.8 laissait à côté de « N° voie » n'est plus lue comme refusée ; section gardée devant « 260 ou 261 » et « 262 en partie », pas
+remise devant « 000 B 263 » ; « n° 12 » reconnu dans « RUE FICTIVE 12 » ; l'aperçu dit « Pas lu dans ce tableau, donc gardé », juste aussi pour une colonne mise
+sur « Aucune », et, d'une case en erreur, « gardée, sauf si l'adresse n'est plus la même ». Quatre contrôles de plus à tableau.js (T12).
+
+Suites, export redonné (relecture d'ensemble de la v1.7.9, 24 déc.) : le bureau complète le tableau exporté par l'application, puis le redonne comme nouveau tableau. Trois défauts :
+- majeur, né de D6 : en CSV (une ligne par anomalie), chaque anomalie au-delà de la première créait un dossier vide en double, qu'on ne peut pas supprimer ;
+- majeur, antérieur : la visite prévue était remplacée par la visite faite (« Date de visite »), ou effacée ; la ville du domicile était écrite deux fois, sur la fiche et au constat ;
+- mineur, antérieur : « #N/A » gardé au dossier par une version ancienne y restait si la case était toujours en erreur (D11), jusqu'au constat.
+
+- D13. Export de l'application redonné ([p] : précisé par le programme).
+  - Reconnu à trois au moins de ses noms de colonnes sûrs, ensemble (« Tableau : … », « N° anomalie », « dont EU », « Points à compléter », « Aucune anomalie constatée »…), dans tous
+    les exports depuis la v1.2.1. « Statut », « Anomalies », « Réseau », « Localisation » ne comptent pas. Un seul endroit le dit : exportApp.
+  - Relues : n° de dossier, adresse, commune, propriétaire, téléphone, mail, domicile (entier, ville comprise) et « Tableau : X », la colonne X d'origine : visite prévue, références, date
+    de la demande… Jamais les autres : statut, date de la visite faite, observations, anomalies, « Tél. 2 », personne rencontrée.
+  - Lignes d'anomalies réunies, à n° d'anomalie différents : d'abord celles de mêmes cases, puis [p] celles de même numéro (case changée sur la seule première ligne) :
+    chaque dossier a sa ligne « A1 », les autres vont au plus ressemblant et, à égalité, au plus proche dans le fichier. Par colonne, la première valeur non vide, dans l'ordre A1, A2… A10. Deux vrais dossiers de même numéro et de même adresse restent deux, quel que soit le tri.
+  - Mise à jour : seul change ce qui a été changé au bureau, une case différente de ce que l'application y écrit pour ce dossier (dans la colonne de ce nom exact : « Etage » et « Étage » sont deux colonnes), [p] avec ou sans la fiche contact (export d'avant la
+    correction). Un dossier où rien n'a changé n'est pas réécrit. Domicile changé : le texte entier, sans ville à part. Correction de terrain : gardée, avec le rappel d'aujourd'hui.
+  - [p] Le tableau de l'étude reste celui d'origine, avec les colonnes ajoutées au bureau ; l'ordre et « absent du dernier tableau » aussi. Un dossier créé à la main le reste.
+  - [p] Ligne des en-têtes : celle de l'export, jamais un dossier dont une case porte le nom d'une colonne (« Coordonnées corrigées sur le terrain » : « Adresse »).
+  - [p] Étude née d'un export avant ce correctif : la ville lue à part s'en va à la mise à jour ; la visite prévue redevient celle de « Tableau : … ».
+  - Étude créée depuis un export : la colonne « Tableau : X » choisie à l'écran pour un champ (« Passage » pour la visite prévue) est reprise à la mise à jour suivante.
+  - Ville écrite une fois sur la fiche et au constat, dans tous les cas (villeUneFois, à l'affichage). Le texte est gardé à la signature (fige.domTxt) ; un constat déjà signé reste tel quel.
+  - Texte d'erreur gardé au dossier (liste de caseErreur) : compté pour vide à la mise à jour, dans le champ, les colonnes gardées, [p] la valeur d'origine d'une correction de terrain et
+    les quatre données du constat commencé. Dans un champ de deux colonnes, le morceau seulement (« AB #N/A » : « AB »).
+
+Limites de l'export redonné :
+- CSV : une valeur changée ailleurs que sur la première ligne du dossier n'est pas prise si celle-ci en porte une ; vidée sur la seule première ligne, elle reste. Colonne « N° anomalie »
+  ôtée : une ligne par anomalie, comme un tableau ordinaire. Moins de trois noms sûrs gardés au bureau : tableau ordinaire.
+- « Tableau : X » changée seule, quand X est aussi une colonne propre (téléphone, propriétaire…) : rangée parmi les colonnes du dossier, sans effet sur le champ.
+- Un export ancien, redonné après un tableau plus récent, ramène ses valeurs ; un dossier « absent du dernier tableau » le reste. Case transformée par Excel (date, « +33… ») : prise comme
+  changée. Titre ajouté au-dessus de l'export Excel : choisir la feuille « Visites ».
+- Deux vrais dossiers de même numéro et de même adresse, dont une seule ligne a été changée ou que seules leurs corrections de terrain distinguent, dans un fichier trié autrement : leurs
+  lignes peuvent se mêler (2 études sur 657 au hasard).
+- Colonne ajoutée au bureau sous un nom propre à l'application : ignorée. Dans une étude créée à la main : gardée au dossier, pas réexportée. Dossier à la main supprimé, puis revenu par un
+  export : dossier ordinaire.
+- Correction de terrain changée ou annulée entre l'export et son retour : l'ancienne revient comme valeur du tableau (annulée : elle s'imprime de nouveau, sans rien dire).
+- Section donnée par un tableau plus ancien (colonne gardée) : la parcelle changée au bureau est prise sans elle.
+- Domicile entier venu d'un export, puis ville seule corrigée sur le terrain : les deux villes. Visite prévue déjà perdue par une version d'avant : à ressaisir au tableau.
+- Texte d'erreur : reste dans une étude jamais remise à jour, dans un dossier absent du nouveau tableau et, au milieu d'une adresse, dans une étude neuve faite d'un ancien export.
+
+Vérification des suites : T13, 231 contrôles (51/211 avant), 64 altérations, toutes vues ; les 10 altérations d'avant qui portent sur une ligne changée, encore vues. Hors batterie : 2 096 études au
+hasard, exportées, changées au bureau, triées, puis redonnées (terrain continué entre-temps ou non) : aucun écart dû à l'application, sauf ceux de la seconde vérification ; tableaux ordinaires : mêmes dossiers qu'avant (bancs de m246).
+Seconde vérification : trois défauts, le premier majeur, corrigés avec leurs tests (245 contrôles, 235 avant) : valeurs vidées quand deux tableaux
+écrivent autrement un même nom de colonne (dossier absent du second) ; en CSV, anomalies de
+deux dossiers de même numéro mêlées ; visite prévue changée au bureau non prise dans une étude née d'un export. Puis 7 945 études au hasard, dont
+3 471 complétées au bureau : aucun écart ; 48 constats signés par la v1.7.8 et les deux états d'avant : données et PDF identiques.
+
 ### Carte « Fait » de m246
 - **m246 tableau des dossiers : lu juste (.ods, CSV, cellules fusionnées), mise à jour sans rien effacer ni mélanger sans le dire**. Fait : 24 déc. 2026, test qui reproduit
   d'abord, deux relecteurs, une reprise (sept défauts), un complément (n° de rue répété, rang qui ne s'ôtait plus, valeur gardée non nommée, colonne refusée qui revenait).
   - Fichiers : index.html (en place avant 3863 : mapFromPrev, sheetRows, loadSheet, onImpChange, fileText, startImport, computeImport, planUpdate, viewImport, applyUpdate,
     excelVal ; bloc neuf après etudeCsv), tests/navigateur/tableau.js (neuf), tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
-  - Tests : tableau.js 443/443, sur la v1.7.8 168/443, sur la première version 320/443, avant le complément 392/443 ; 169 altérations, toutes vues ; bancs ci-dessus. Verts sur
+  - Tests : tableau.js 443/443, puis 447/447 avec la vérification du complément, sur la v1.7.8 171/447, sur la première version 320/443, avant le complément 392/443 ; 169 altérations, toutes vues ; bancs ci-dessus. Verts sur
     l'état final : fumee, dossier, reprendre, vm constat, boite, bareme, rejets, escalier ; avant la dernière retouche du choix des colonnes : sorties, constat-deleste,
     constat-boite, facade, fiche-facade, arbitrer, reserves.
   - Limites : la liste ci-dessus ; d'abord, un tableau sans aucun n° de voie et aux lignes décalées dans la même rue laisse à une maison l'ancien n° ; une adresse sans numéro
     garde son rang (« 3 Hameau Fictif »).
+  - Suites, export redonné (24 déc.) : index.html (en place avant 3863 : guessMap, mapFromPrev, bestSheet, loadSheet, computeImport, planUpdate, applyUpdate, reconcileContact, ctHint,
+    ficheDomicile, completerConstat ; après : ligneEntetes, valeursMaj, avisRemplace, c-lock et un bloc neuf, exportApp à donneesConstat), tableau.js (T13), tests/LISEZMOI.md, LISEZMOI.txt.
+    Tests : tableau.js 691/691, les 447 d'avant intacts ; sur la v1.7.8 243/662. Limites : « Limites de l'export redonné » ; d'abord, dans le CSV, une valeur se change sur la
+    première ligne du dossier.
 
 ## m245 : place manquante sur l'appareil, une restauration refusée laisse l'étude intacte, une saisie refusée est gardée et réécrite, l'écran le dit (recherche large sur la v1.7.8, vague du 23 déc. 2026)
 
@@ -2535,8 +2665,8 @@ Limites :
 - Photo supprimée place pleine, puis application fermée avant l'écriture de l'anomalie : l'anomalie cite une photo absente, qui n'est pas affichée. Façade
   remplacée et base coupée exactement entre l'écriture et l'effacement, sans réouverture : l'ancienne photo reste, sans être vue (jamais arrivé au banc).
 - Base fermée et pas rouverte : l'étude en cours reste utilisable, mais photos et croquis ne s'ouvrent pas, et l'accueil ou une autre étude ne s'affichent
-  qu'à la reprise (« Réessayer », ou d'office en une minute au plus) ; un dossier supprimé, ou une anomalie supprimée depuis Contrôles, revient au
-  rechargement, comme avant. « Ajouter à mes anomalies types » refusé : message, l'écran reste sur l'anomalie ; les Réglages ne passent pas par la file.
+  qu'à la reprise (« Réessayer », ou d'office en une minute au plus) ; une anomalie supprimée depuis Contrôles revient au rechargement, comme
+  avant (le dossier, lui, reste à l'écran : D9 des suites de la relecture d'ensemble). « Ajouter à mes anomalies types » refusé : message, l'écran reste sur l'anomalie ; les Réglages ne passent pas par la file.
 
 ### Carte « Fait » de m245
 - Fichiers : index.html (accès à la base et file d'enregistrement ; création, mise à jour, export, restauration, suppressions, envoi noté ; bloc « Deux
@@ -2548,3 +2678,60 @@ Limites :
   affichage, place libre : mêmes lectures, écritures et messages qu'avant m244 et m245, 23 gestes comptés.
 - Limites : ci-dessus ; les principales : « Remplacer » demande la place des photos neuves en plus de l'étude en place ; application fermée pendant qu'une
   saisie attend : saisie perdue ; deux affichages : ce qui est perdu est dit, pas fondu ; quota réel non essayé (refus simulés).
+
+## Suites de la relecture d'ensemble de la v1.7.9 (24 déc. 2026 ; sans numéro)
+Lot relu en entier avant sa mise en ligne (huit angles, chaque défaut majeur contre-vérifié). D1 à D3 et D8 sont antérieurs à la vague
+(v1.7.8 : pareil), les autres sont nés d'elle ; ceux du constat, nés de m235, et ceux du tableau (m246) sont dans leurs sections.
+- **D1, « Oui » et « Non » du constat, qui bougeaient sous le doigt.** « + » ou la liste fait apparaître « proposé » ou « fixé » à côté des
+  deux boutons : ils glissaient de 25 à 60 px vers la gauche, et le toucher suivant tombait sur l'autre, ou à côté. La colonne (`.inst-c`) garde
+  la largeur de l'étiquette, présente ou non (188 px) : ni les boutons ni « + » ne bougent. Aucun débord de plus qu'avec l'étiquette
+  d'avant ; volet ouvert à 1 000 px, « Non » sort toujours du cadre (m250, D2).
+- **D2, croquis laissé ouvert, dossier complété dans l'autre fenêtre (suite de m244).** La mémoire était relue, pas le croquis : fiche,
+  « Contrôles » et aperçu montraient l'ancien texte ; un mot ajouté là effaçait le complément, « Écartée » supprimait une photo sans le dire,
+  « Annuler » puis « Rétablir » rendaient une copie d'avant. `affReunir` note les anomalies changées du dossier ouvert (`noter`) et appelle
+  `dossierRelu(ids)` de l'éditeur : liste, barre, panneau, aperçu refaits, rien d'écrit ; chaque anomalie est comptée comme touchée (`dosDe`),
+  la copie plus ancienne d'un pas ne la remplace plus. Un champ du panneau en cours de saisie n'est pas dérangé ; quitté, il est refusé si le
+  texte du dossier n'est plus celui qu'il montrait (« Refaites votre dernière saisie »), sinon gardé. Une fenêtre qui annonce ce qu'un retrait
+  emporte (« Retirer », « Supprimer », « Reprendre le barème ») se referme : touchée de nouveau, elle dit juste. Sans message au retour : le
+  dossier dit « Relu » à la fermeture du croquis, comme avant. Même appel pour une photo qui finit de s'enregistrer croquis ouvert
+  (`photoPoser`, une seule fenêtre) : elle n'était ni comptée ni annoncée.
+- **D3, mail pris par les deux fenêtres, l'une aboutit, l'autre est coupée ensuite.** La seconde croyait le mail retiré et notait « a pu
+  partir ». Si l'envoi est déjà noté sous l'identifiant du mail, elle ne note rien et ne dit rien.
+- **D4, étude supprimée ici, restaurée dans l'autre fenêtre, rouverte ici (né de m242 et m244).** Un dossier supprimé garde une marque
+  (`VIS_SUPPR`) qui fait ignorer toute écriture tardive ; elle restait posée : note, anomalie, photo et croquis saisis ensuite n'étaient jamais
+  enregistrés, sans aucun message. Pareil pour un dossier supprimé seul, quand une autre étude avait été ouverte entre-temps. `loadEtude` retire
+  la marque des dossiers dont l'effacement était déjà écrit avant sa lecture : s'il les lit, c'est qu'on les a rendus.
+- **D5, 1 posé par l'application (né de m249).** La marque `nbPose` fait lire ce 1 comme un nombre vide à « Reprendre du croquis ». Une tablette
+  restée en v1.7.8 ne la connaît pas : 3 tapé là-bas gardait la marque, et la reprise le remplaçait par le nombre du croquis. La marque ne vaut
+  plus que tant que le nombre est 1 ; limite : 1 retapé là-bas ne s'en distingue pas.
+- **D6, « Valider » avec « Ajouter à mes anomalies types » coché, place pleine ou base fermée (né de m245).** Le type refusé arrêtait le geste au
+  milieu : dossier resté « À visiter », écran de l'anomalie, message de la seule erreur. Le geste va au bout, et le message finit par « Pas ajoutée
+  aux anomalies types : » et la raison.
+- **D7, « Photo non enregistrée » recouvert (né de m245).** Base fermée et pas rouverte, l'échec du réaffichage remplaçait ce message par
+  « Erreur : … ». Il ne le remplace plus.
+- **D8, « Exporter l'étude complète » pendant qu'une photo finit de s'enregistrer (v1.7.8 : pareil).** La photo manquait à la sauvegarde, et l'écran
+  ne disait pas « modifications non exportées ». L'export attend la fin des photos en cours, comme la restauration (2 min au plus).
+- **Complément de m245 : cinq défauts nés de lui, place pleine ou base fermée** (seul D12 demande deux fenêtres).
+  - **D9, « Supprimer ce dossier » refusé (le plus grave).** Le dossier, déjà ôté de la mémoire, ne revenait pas, était entamé en base, et ce qu'on y
+    tapait ensuite était jeté sans message. Tout s'efface maintenant en une fois, mail en attente compris, ou rien (`effacerDossierBase`). Refusé,
+    `effacerDossier` remet le dossier, ses anomalies, son croquis, la saisie qui attendait et celle qu'on a tapée pendant l'attente (écran quitté : le
+    message demande de la refaire). Une photo en cours attend la réponse (`dossierSupprime`).
+  - **D10, couche de réseaux effacée alors qu'un croquis refusé la cite.** `fondUtilise` compte aussi les croquis de la file, fond et couche.
+  - **D11, photo citée deux fois, ou ancienne façade gardée sans être vue, réponse de la base perdue.** Reprise, `poser` ne pose rien de plus.
+  - **D12, photo effacée place pleine, encore citée par l'objet que l'autre fenêtre a récrit.** `photoRetirer` la note (`FILE.sans`) ; l'étude relue ou
+    rouverte, `fileSans` l'ôte de l'objet et l'enregistre, sauf si une sauvegarde l'a rendue.
+  - **D13, mise à jour depuis le tableau refusée, base pas rouvrable.** L'étude en mémoire reprend l'état d'avant le tableau (`etudeCopie`,
+    `etudeRendre`), sauf ce qu'on a saisi depuis, qui attend dans la file.
+  - **Vérification du complément : deux défauts mineurs.** « Appliquer » touché deux fois pendant que la base ne répond pas : la seconde mise à jour, refusée à son tour,
+    laissait à l'écran la source et la date du nouveau tableau ; une seule à la fois (`FILE.imp`). Dossier supprimé, réponse perdue, frappe pendant l'attente, base revenue juste
+    après le refus : il revenait, vidé ; `affEcrire` relit d'abord ce que l'autre affichage ou un refus a pu changer (`AFF.refus`).
+- **Tests** : `oui-non.js` (neuf tailles d'écran, 13 sur 34 avant) ; `fenetres.js`, cas 30, 30b, 30c, 30e et 24b (quatorze étapes en échec avant), 8c et 8d (deux), 30d (juste avant
+  et après) ; `place.js`, cas 8d et 6d (D6 à D8 ; 2 sur 8 avant) ; `dossier.js`, T8 de m249 (D5) ;
+  complément de m245 : `place.js`, cas 11 à 11e (9 sur 33 avant, 41 sur 41 après), 11f et 11g (5 sur 7 avant, 7 sur 7 après), 36 altérations vues sur 36, 149 tours de base muette, fermée ou qui
+  refuse, 326 saisies, aucun écart (6 tours fautifs sur 24 avant).
+- **Limites** : un numéro, une adresse ou une date de visite changés dans l'autre fenêtre ne passent au cartouche du croquis qu'à sa
+  réouverture, comme en v1.7.8 ; D9 : pendant l'attente (6 s au plus, base muette), l'écran ne change pas et un bouton touché dans ce dossier peut ne rien
+  faire ; suppression ou tableau écrits, réponse perdue et base pas rouvrable : ce qu'on tape ensuite dans ce dossier est refusé, avec le message ; D12 :
+  application fermée avant la relecture, l'objet cite une photo absente, qui n'est pas affichée ; D13 : une case saisie pendant l'attente (constat,
+  contact) garde ce que le tableau y avait complété ; antérieur : supprimer une étude entière se fait en plusieurs fois, refusée au milieu elle reste
+  entamée ; Safari, tablette et stylet réels non essayés.

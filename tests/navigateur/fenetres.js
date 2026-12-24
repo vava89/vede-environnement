@@ -18,7 +18,8 @@
 // 6 (T3) dossier supprimé dans l'application : l'onglet remonte à la liste ; rien ne revit, ni après une frappe faite avant la relecture.
 // 7 (T3) étude supprimée : « Étude introuvable sur cet appareil. », accueil ; rien ne revit ; 7b : fenêtre validée juste après la suppression,
 //   sur une tablette lente : pareil, l'adresse reste juste.
-// 8 (T4) étude restaurée depuis une sauvegarde : relue ; 8b : un dossier supprimé dans l'onglet, rendu par la restauration, s'y écrit de nouveau.
+// 8 (T4) étude restaurée depuis une sauvegarde : relue ; 8b : un dossier supprimé dans l'onglet, rendu par la restauration, s'y écrit de nouveau ;
+//   8c, 8d : pareil pour une étude supprimée, ou un dossier quand une autre étude a été ouverte entre-temps, rouverts depuis l'accueil.
 // 9 (T4) étude mise à jour depuis un tableau : relue ; une frappe garde le propriétaire et la source du tableau.
 // 10 (T5) écran partagé : six écritures à 400 ms l'une de l'autre, une seule relecture, 950 ms au moins après la dernière ; puis saisie
 //   dans l'autre affichage ; constat ouvert des deux côtés : pas de va-et-vient.
@@ -63,6 +64,9 @@
 // 28 lecture de l'arbitrage, 28b provenance de la boîte (« Reprendre du croquis ») : la saisie suivante de l'autre affichage ne les efface pas.
 // 29 marque pas encore arrivée (envoi noté par l'autre), frappe et geste du croquis faits pendant la lecture : rien n'est perdu ; 29b : croquis
 //   commencé dans un dossier que l'autre vient d'effacer : rien n'est écrit.
+// 30 croquis laissé ouvert pendant que l'autre complète une de ses anomalies : fiche, « Contrôles » et fenêtre « Retirer » le montrent ; 30b : écran
+//   partagé, saisie en cours dans le croquis ; 30c : « Annuler », « Rétablir » ne ramènent pas une copie plus ancienne ; 30d : supprimée là-bas
+//   pendant une saisie ici, elle ne revit pas ; 30e : photo finie croquis ouvert, comptée et annoncée.
 // usage : node tests/navigateur/fenetres.js [-v] [--cas=1,3b] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -186,9 +190,9 @@ const sauvegarde = w => w.evaluate(async () => {
   try { await window.__VT.exportEtude(); } finally { window.__VT_SAVE = S0; }
   const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s);
 });
-async function restaurer(w, zip){
+async function restaurer(w, zip, absente){
   await w.evaluate(b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); window.__r = window.__VT.restoreZip(new Blob([u], {type: 'application/zip'})); }, zip);
-  await w.click('#modal-root button:has-text("Remplacer")'); await w.evaluate(() => window.__r);
+  if (!absente) await w.click('#modal-root button:has-text("Remplacer")'); await w.evaluate(() => window.__r);
 }
 const menu = async (w, texte) => { await w.click('[data-act="etude-menu"]'); await w.click('#modal-root button:has-text("' + texte + '")'); };
 /* geste fait dans un affichage à l'instant où la marque de l'autre arrive ; sans marque (version d'avant), 2,5 s plus tard */
@@ -384,6 +388,25 @@ const lectures = w => w.evaluate(st => st.map(s => window.__lus[s] || 0).join('/
     const v2 = visite1(await quand(q, b => visite1(b, ids).obsEP === EP, la ? ATT : 100), ids); R.ok(la && v2.obsEP === EP && v2.observations === NOTE, '8b : dossier supprimé dans l\'onglet puis restauré dans l\'application : il y revient, et sa saisie s\'enregistre ; en base : ' + JSON.stringify([v2.observations, v2.obsEP]));
     R.ok(b0.visites.length === 1, '8 : une seule version du dossier (témoin)');
   });
+  /* supprimé dans l'onglet, rendu par la restauration dans l'application, puis rouvert dans l'onglet depuis l'accueil : ses saisies s'enregistrent (m242 ignorait toute écriture d'un dossier supprimé ici) */
+  const rendu = async (nom, {p, q, ids}, quoi, supprimer) => {
+    await passer(q, p); await p.fill('[data-vf="observations"]', NOTE); await quand(p, b => visite1(b, ids).observations === NOTE); const zip = await sauvegarde(p);
+    await passer(p, q); await supprimer(); await passer(q, p); await attend(p, v => !window.__VT.S.visites.some(x => x.id === v), ids.v); await C.pause(p, 600);   /* relu d'abord : « Remplacer » touché pendant la relecture serait à refaire */
+    await restaurer(p, zip, nom === '8c'); await quand(p, b => b.visites.some(v => v.id === ids.v));
+    await passer(p, q); await va(q, '#/'); await q.waitForSelector('a[href="' + adresse(ids, 'etude') + '"]'); await C.pause(q, 400); await q.click('a[href="' + adresse(ids, 'etude') + '"]'); await q.waitForSelector('.vrow');
+    await va(q, adresse(ids)); await q.waitForSelector(DOSSIER); await q.fill('[data-vf="obsEP"]', EP); await quand(q, b => visite1(b, ids).obsEP === EP);
+    await q.click('[data-act="new-anom"][data-net="EU"]'); await q.waitForSelector('#modal-root #m-list'); await q.click('#modal-root button:has-text("Saisie libre")'); await q.waitForSelector('textarea[data-af="observation"]');
+    await q.fill('textarea[data-af="observation"]', 'Anomalie fictive après la restauration'); const b = await quand(q, b => b.anomalies.some(a => a.visiteId === ids.v && /après la restauration/.test(a.observation)));
+    const v = visite1(b, ids), a = b.anomalies.filter(x => x.visiteId === ids.v).map(x => x.observation);
+    R.ok(v.obsEP === EP && v.observations === NOTE && a.length === 1, nom + ' : ' + quoi + ' dans l\'onglet, restauré dans l\'application puis rouvert dans l\'onglet : ses saisies s\'enregistrent ; en base : ' + JSON.stringify([v.observations, v.obsEP, a, await messages(q)]));
+  };
+  await cas('8c', {}, async d => rendu('8c', d, 'étude supprimée', async () => {
+    await va(d.q, adresse(d.ids, 'etude')); await d.q.waitForSelector('.vrow'); await menu(d.q, 'Supprimer l\'étude'); await d.q.click('#modal-root button.danger-solid'); await quand(d.q, b => !b.etudes.length); await d.q.waitForSelector('[data-act="etude-new"]');
+  }));
+  await cas('8d', {}, async d => rendu('8d', d, 'dossier supprimé, autre étude ouverte entre-temps,', async () => {
+    await d.q.click('[data-act="v-del"]'); await d.q.click('#modal-root button:has-text("Supprimer")'); await quand(d.q, b => !b.visites.length); await attend(d.q, e => location.hash === '#/e/' + e && window.__VT.S.route.eid === e && !window.__VT.S.route.vid, d.ids.e);
+    await va(d.q, '#/'); await d.q.waitForSelector('[data-act="etude-new"]'); await C.etudeEtDossier(d.q); await quand(d.q, b => b.etudes.length === 2);
+  }));
 
   await cas('9', {}, async ({p, q, ids}) => {
     await passer(q, p); await recharger(p); await tableau(p, 2); const b0 = await quand(p, b => b.visites.length === 2 && !!b.etudes[0].source);
@@ -745,10 +768,13 @@ const lectures = w => w.evaluate(st => st.map(s => window.__lus[s] || 0).join('/
 
   await cas('24b', {}, async ({A, p, q, ids}) => {
     /* le réseau revient pour les deux affichages : tous deux prennent le même mail ; le service, qui reconnaît son identifiant, ne l'envoie qu'une fois */
-    const recus = [], vus = {}; await A.ctx.route('https://exemple.org/**', async r => { const id = JSON.parse(r.request().postData()).id, d = vus[id]; recus.push(id); vus[id] = d || new Date().toISOString(); await new Promise(ok => setTimeout(ok, 600)); await r.fulfill({status: 200, contentType: 'application/json', headers: {'Access-Control-Allow-Origin': '*'}, body: JSON.stringify(d ? {ok: true, doublon: true, le: d} : {ok: true})}); });
+    const recus = [], vus = {}; await A.ctx.route('https://exemple.org/**', async r => { const id = JSON.parse(r.request().postData()).id, d = vus[id]; recus.push(id); vus[id] = d || new Date().toISOString(); if (id === 'm2' && d){ await new Promise(ok => setTimeout(ok, 2000)); return r.abort(); } await new Promise(ok => setTimeout(ok, 600)); await r.fulfill({status: 200, contentType: 'application/json', headers: {'Access-Control-Allow-Origin': '*'}, body: JSON.stringify(d ? {ok: true, doublon: true, le: d} : {ok: true})}); });
     await cacher(q, true); const signe = visite1(await visite(p, ids), ids).constat.signeLe; await cacher(q, false); await recharger(q); await C.pause(p, 1500); await meta(p, [SERVICE, mail('m1', ids.v, ids.e, signe)]);
     await Promise.all([p, q].map(partir)); let b = await base(p); const n1 = envois(b, ids.v); await C.pause(p, 1800); await frappe(q, 'obsEP', EP); b = await quand(p, b => visite1(b, ids).obsEP === EP);
     R.ok(recus.join() === 'm1,m1' && n1 === 'direct' && envois(b, ids.v) === 'direct', '24b : mail pris au même instant par les deux affichages, parti une fois : noté une seule fois ; vu : ' + JSON.stringify([recus, n1, envois(b, ids.v)]));
+    /* l'un aboutit et le note, l'autre est coupé ensuite : le mail n'a pas été retiré, il est parti */
+    await C.pause(p, 1500); await vider(p); await vider(q); await meta(p, [mail('m2', ids.v, ids.e, signe)]); await Promise.all([p, q].map(partir)); await C.pause(p, 3500); b = await base(p); const dit = (await messages(p)).concat(await messages(q));
+    R.ok(recus.join() === 'm1,m1,m2,m2' && envois(b, ids.v) === 'direct,direct' && !dit.some(t => /retiré/.test(t)), '24b : l\'essai de l\'un aboutit, celui de l\'autre est coupé ensuite : envoi noté une fois, sans « a pu partir » ; vu : ' + JSON.stringify([recus, envois(b, ids.v), dit])); A.erreurs.splice(0, A.erreurs.length, ...A.erreurs.filter(e => !/net::ERR_FAILED/.test(e)));   /* la coupure simulée */
   });
 
   await cas('25', {}, async ({p, q, ids}) => {
@@ -900,6 +926,84 @@ const lectures = w => w.evaluate(st => st.map(s => window.__lus[s] || 0).join('/
     const NV = {visitable: 'non', cote: 'avant'}; await frappe(p, 'observations', 'Note 1'); await quand(p, b => visite1(b, ids).observations === 'Note 1'); await C.pause(q, 2200); await C.ouvrirCroquis(q, {fond: false}); await C.pause(q, 600); await vider(q);
     await brut(p, 'visites', ids.v, '() => null'); await changer(q, [C.P('D1', 'descente', 6, 3, NV)]); const m = await message(q, REFAIRE) && await croquisFerme(q); await C.pause(q, 1500); const b = await base(q);
     R.ok(m && comptes(b) === '1/0/0/0/0', '29b : croquis commencé dans un dossier que l\'autre vient d\'effacer : rien n\'est écrit, croquis refermé, message ; en base : ' + comptes(b) + ', ' + JSON.stringify(await messages(q)));
+  });
+  await cas('30', {}, async ({p, q, ids}) => {
+    /* croquis laissé ouvert dans l'onglet pendant que l'application complète une de ses anomalies : fiche de l'objet, puis « Contrôles » */
+    const NV = {visitable: 'non', cote: 'avant'}, M = '#modal-root .vc '; await C.ouvrirCroquis(q, {fond: false}); await changer(q, [C.P('D1', 'descente', 6, 3, NV)]);
+    const a0 = ((await quand(q, b => b.anomalies.length === 1)).anomalies[0] || {}), an = b => b.anomalies.find(a => a.id === a0.id) || {}, champ = k => M + 'textarea[data-a="recTxt"][data-id="' + a0.id + '"][data-k="' + k + '"]';
+    const montre = (k, t) => attend(q, ([s, t]) => { const e = document.querySelector(s); return !!e && e.value === t; }, [champ(k), t], 4000);
+    const versAnom = async () => { await passer(q, p); await C.pause(p, 1300); await va(p, adresse(ids, '/a/' + a0.id)); await p.waitForSelector('textarea[data-af="observation"]'); await C.pause(p, 500); };
+    await q.evaluate(() => { window.__vcEd.selectionner('D1'); window.__vcEd.ouvrirPanneau('fiche'); }); await q.waitForSelector(champ('obs'));
+    await versAnom(); const t1 = a0.observation + ', sous une terrasse en bois'; await p.fill('textarea[data-af="observation"]', t1); await quand(p, b => an(b).observation === t1); await C.pause(p, 700);
+    await passer(p, q); let v = await montre('obs', t1); R.ok(v && await ouvert(q), '30 : fiche de l\'objet restée ouverte : le texte complété dans l\'autre fenêtre s\'y voit, croquis toujours ouvert ; vu : ' + await q.inputValue(champ('obs')));
+    await q.fill(champ('obs'), await q.inputValue(champ('obs')) + ' (cour)'); await q.locator(champ('obs')).blur(); let b = await quand(q, b => /cour/.test(an(b).observation));
+    R.ok(an(b).observation === t1 + ' (cour)', '30 : un mot ajouté ensuite dans le croquis garde le complément ; en base : ' + an(b).observation);
+    await q.click(M + '[data-p="controles"]'); await q.waitForSelector(champ('preco')); await versAnom(); await p.fill('textarea[data-af="preconisation"]', 'Démonter la terrasse'); await quand(p, b => an(b).preconisation === 'Démonter la terrasse'); await C.pause(p, 700);
+    await passer(p, q); v = await montre('preco', 'Démonter la terrasse'); R.ok(v, '30 : « Contrôles » resté ouvert : la préconisation de l\'autre fenêtre s\'y voit ; vu : ' + await q.inputValue(champ('preco')));
+    /* aperçu du plan laissé ouvert : refait avec le texte de l'autre fenêtre */
+    const imprime = (m, ms) => attend(q, m => { const s = window.__vcEd.etat.pp; try { return !!s && !s.calcul && !!s.rel && JSON.stringify(s.rel.pages).indexOf(m) >= 0; } catch (e){ return false; } }, m, ms || 6000);
+    await q.evaluate(() => window.__vcEd.ouvrirApercu()); const w0 = await imprime('terrasse'); await versAnom(); await p.fill('textarea[data-af="observation"]', t1 + ' et une pergola'); await quand(p, b => /pergola/.test(an(b).observation)); await C.pause(p, 700);
+    await passer(p, q); const w1 = await imprime('pergola'); R.ok(w0 && w1, '30 : aperçu du plan laissé ouvert : refait avec le texte de l\'autre fenêtre ; vu : ' + JSON.stringify([w0, w1])); await q.evaluate(() => window.__vcEd.fermerApercu()); await C.pause(q, 400);
+    /* photo prise dans l'application, puis « Écartée » dans le croquis resté ouvert : la fenêtre dit qu'elle serait supprimée */
+    const ecarter = M + '[data-a="dec"][data-v="ecartee"]', fen = () => q.evaluate(() => { const m = document.querySelector('#modal-root .vc .vc-modal'); return m ? m.textContent : ''; });
+    const photo = async n => { await p.setInputFiles('#in-gallery', []).catch(() => 0); const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-act="photo-gal"]')]); await fc.setFiles({name: 'image-fictive.png', mimeType: 'image/png', buffer: await image(p)}); return quand(p, b => (an(b).photos || []).length === n); };
+    await versAnom(); await photo(1); await C.pause(p, 700); await passer(p, q); await C.pause(q, 1500); await q.click(ecarter); await C.pause(q, 300); const f1 = await fen();
+    R.ok(/Sa photo, dans le dossier, sera supprimée avec elle/.test(f1), '30 : « Écartée » après une photo prise dans l\'autre fenêtre : la photo est annoncée ; vu : ' + f1.slice(0, 160));
+    /* cette fenêtre laissée ouverte pendant qu'une autre photo est prise : refermée sans rien retirer */
+    await versAnom(); await photo(2); await C.pause(p, 700); await passer(p, q); await C.pause(q, 1500); const f2 = await fen(); b = await base(q);
+    R.ok(!f2 && an(b).id === a0.id && b.photos.length === 2 && await ouvert(q), '30 : fenêtre « Retirer l\'anomalie » ouverte pendant ce temps : refermée, rien n\'est retiré ; vu : ' + JSON.stringify([f2.slice(0, 80), b.anomalies.length, b.photos.length]));
+    await q.evaluate(() => { const m = document.querySelector('#modal-root .vc .vc-modal'); if (m) m.vcFermer(); }); await q.click(ecarter); await C.pause(q, 300); const f3 = await fen(); R.ok(/Ses 2 photos/.test(f3), '30 : touchée de nouveau, elle annonce les deux photos ; vu : ' + f3.slice(0, 120));
+    /* descente rendue visitable : l'anomalie, touchée au dossier, y reste ; « Supprimer du dossier » compte aussi la photo prise là-bas ensuite */
+    await q.evaluate(() => { const m = document.querySelector('#modal-root .vc .vc-modal'); if (m) m.vcFermer(); }); await changer(q, [C.P('D1', 'descente', 6, 3, {visitable: 'oui', cote: 'avant'})]); await q.waitForSelector(M + '[data-a="recSuppr"]');
+    await versAnom(); await photo(3); await C.pause(p, 700); await passer(p, q); await C.pause(q, 1500); await q.click(M + '[data-a="recSuppr"]'); await C.pause(q, 300); const f4 = await fen(); b = await base(q);
+    R.ok(/avec ses 3 photos/.test(f4) && b.photos.length === 3, '30 : « Supprimer du dossier » compte les photos de l\'autre fenêtre ; vu : ' + JSON.stringify([f4.slice(0, 160), b.photos.length]));
+  });
+  await cas('30b', {}, async ({p, q, ids}) => {
+    /* écran partagé, saisie commencée dans le panneau du croquis : pas dérangée ; le même texte changé là-bas : refusée ; un autre champ : gardée */
+    const NV = {visitable: 'non', cote: 'avant'}, M = '#modal-root .vc '; await C.ouvrirCroquis(q, {fond: false}); await changer(q, [C.P('D1', 'descente', 6, 3, NV)]);
+    const a0 = ((await quand(q, b => b.anomalies.length === 1)).anomalies[0] || {}), an = b => b.anomalies.find(a => a.id === a0.id) || {}, champ = k => M + 'textarea[data-a="recTxt"][data-id="' + a0.id + '"][data-k="' + k + '"]';
+    await cacher(p, false); await C.pause(p, 2000); await va(p, adresse(ids, '/a/' + a0.id)); await p.waitForSelector('textarea[data-af="observation"]'); await C.pause(p, 500);
+    await q.click(M + '[data-p="controles"]'); await q.waitForSelector(champ('obs')); await q.click(champ('preco')); await q.keyboard.type('Rendre visitable depuis la rue');
+    const t1 = a0.observation + ', sous une terrasse en bois'; await p.fill('textarea[data-af="observation"]', t1); await quand(p, b => an(b).observation === t1); await C.pause(q, 3000);
+    let s = await q.evaluate(c => { const e = document.querySelector(c); return [document.activeElement === e, e ? e.value : null]; }, champ('preco')); R.ok(s[0] && /depuis la rue$/.test(s[1]), '30b : saisie en cours dans le croquis : ni fermée ni effacée ; vu : ' + JSON.stringify(s));
+    await q.locator(champ('preco')).blur(); let b = await quand(q, b => /depuis la rue/.test(an(b).preconisation)); await C.pause(q, 600);
+    R.ok(/depuis la rue$/.test(an(b).preconisation) && an(b).observation === t1 && await q.inputValue(champ('obs')) === t1, '30b : elle s\'enregistre, avec le texte de l\'autre fenêtre ; vu : ' + JSON.stringify([an(b).preconisation, an(b).observation, await q.inputValue(champ('obs'))]));
+    await C.pause(p, 2500); await q.click(champ('obs')); await q.keyboard.press('End'); await q.keyboard.type(' (cour)'); const t2 = t1 + ', côté rue'; await p.fill('textarea[data-af="observation"]', t2); await quand(p, b => an(b).observation === t2); await C.pause(q, 3000);
+    await q.locator(champ('obs')).blur(); await C.pause(q, 900); b = await base(q); const dit = await q.evaluate(() => document.querySelector('#modal-root .vc').textContent);
+    R.ok(an(b).observation === t2 && await q.inputValue(champ('obs')) === t2 && dit.indexOf(REFAIRE) >= 0, '30b : même texte changé des deux côtés : celui de l\'autre fenêtre reste et se voit, message ; vu : ' + JSON.stringify([an(b).observation, await q.inputValue(champ('obs')), dit.indexOf(REFAIRE) >= 0]));
+    await q.click(champ('obs')); await q.keyboard.press('End'); await q.keyboard.type(' (cour)'); await q.locator(champ('obs')).blur(); await C.pause(q, 300); await q.click(champ('obs')); await q.keyboard.press('End'); await q.keyboard.type(' bis'); await q.locator(champ('obs')).blur(); b = await quand(q, b => / bis$/.test(an(b).observation));
+    R.ok(an(b).observation === t2 + ' (cour) bis', '30b : refaite, puis reprise encore : enregistrée ; en base : ' + an(b).observation);
+  });
+  await cas('30d', {}, async ({p, q, ids}) => {
+    /* anomalie supprimée dans l'autre fenêtre pendant qu'on y écrit depuis le croquis : elle ne revit pas, rien ne tombe en erreur, c'est dit */
+    const NV = {visitable: 'non', cote: 'avant'}, M = '#modal-root .vc '; await C.ouvrirCroquis(q, {fond: false}); await changer(q, [C.P('D1', 'descente', 6, 3, NV)]);
+    const a0 = ((await quand(q, b => b.anomalies.length === 1)).anomalies[0] || {}), champ = M + 'textarea[data-a="recTxt"][data-id="' + a0.id + '"][data-k="preco"]';
+    await cacher(p, false); await C.pause(p, 2000); await va(p, adresse(ids, '/a/' + a0.id)); await p.waitForSelector('[data-act="del-anom"]'); await C.pause(p, 500);
+    await q.click(M + '[data-p="controles"]'); await q.waitForSelector(champ); await q.click(champ); await q.keyboard.type(' depuis la rue');
+    await p.click('[data-act="del-anom"]'); await p.click('#modal-root button:has-text("Supprimer")'); await quand(p, b => !b.anomalies.length); await C.pause(q, 3000);
+    if (await q.locator(champ).count()) await q.locator(champ).blur(); await C.pause(q, 1500); const b = await base(q), dit = await messages(q);
+    R.ok(!b.anomalies.length && dit.some(t => /autre fenêtre/.test(t)), '30d : anomalie supprimée dans l\'autre fenêtre pendant une saisie ici : elle ne revit pas, message ; vu : ' + JSON.stringify([b.anomalies.length, await ouvert(q), dit]));
+  });
+  await cas('30e', {}, async ({p, ids}) => {
+    /* un seul affichage : photo encore en cours quand le croquis s'ouvre ; finie, la carte de l'anomalie la compte et « Écartée » l'annonce */
+    const NV = {visitable: 'non', cote: 'avant'}, M = '#modal-root .vc '; await C.ouvrirCroquis(p, {fond: false}); await changer(p, [C.P('D1', 'descente', 6, 3, NV)]);
+    const a0 = ((await quand(p, b => b.anomalies.length === 1)).anomalies[0] || {}); await C.fermerCroquis(p); await va(p, adresse(ids, '/a/' + a0.id)); await p.waitForSelector('[data-act="photo-gal"]'); const png = await image(p);
+    await p.evaluate(() => { const f = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = function(){ const i = this; return new Promise(ok => { window.__lacher = ok; }).then(() => f.call(i)); }; });
+    await p.setInputFiles('#in-gallery', {name: 'image-fictive.png', mimeType: 'image/png', buffer: png}); await attend(p, () => !!window.__lacher); await va(p, adresse(ids)); await C.ouvrirCroquis(p, {dejaCommence: true}); await C.pause(p, 900);
+    await p.click(M + '[data-p="controles"]'); await p.waitForSelector(M + '[data-a="dec"][data-v="ecartee"]'); await p.evaluate(() => window.__lacher()); const b = await quand(p, b => ((b.anomalies[0] || {}).photos || []).length === 1); await C.pause(p, 700);
+    const carte = await p.textContent(M + '.vc-anom .vc-auto'); await p.click(M + '[data-a="dec"][data-v="ecartee"]'); await C.pause(p, 300); const f = await p.evaluate(() => { const m = document.querySelector('#modal-root .vc .vc-modal'); return m ? m.textContent : ''; });
+    R.ok(b.photos.length === 1 && / · 1 photo/.test(carte) && /Sa photo, dans le dossier, sera supprimée avec elle/.test(f), '30e : photo finie croquis ouvert : comptée sur la carte, annoncée par « Écartée » ; vu : ' + JSON.stringify([b.photos.length, carte, f.slice(0, 140)]));
+  });
+  await cas('30c', {}, async ({p, q, ids}) => {
+    /* « Écartée », « Annuler », texte complété dans l'autre fenêtre, « Rétablir », puis « Retenue » : le complément revient, pas la copie d'avant */
+    const NV = {visitable: 'non', cote: 'avant'}, M = '#modal-root .vc '; await C.ouvrirCroquis(q, {fond: false}); await changer(q, [C.P('D1', 'descente', 6, 3, NV)]);
+    const a0 = ((await quand(q, b => b.anomalies.length === 1)).anomalies[0] || {}), un = b => b.anomalies[0] || {}, dec = v => M + '[data-a="dec"][data-v="' + v + '"]';
+    await q.click(M + '[data-p="controles"]'); await q.waitForSelector(dec('ecartee')); await q.click(dec('ecartee')); await quand(q, b => !b.anomalies.length); await q.click(M + '[data-a="annuler"]'); await quand(q, b => b.anomalies.length === 1); await C.pause(q, 900);
+    await passer(q, p); await C.pause(p, 1500); const id = un(await base(p)).id; await va(p, adresse(ids, '/a/' + id)); await p.waitForSelector('textarea[data-af="observation"]'); await C.pause(p, 400);
+    const t1 = a0.observation + ', sous une terrasse en bois'; await p.fill('textarea[data-af="observation"]', t1); await quand(p, b => un(b).observation === t1); await C.pause(p, 700); await passer(p, q); await C.pause(q, 1800);
+    await q.click(M + '[data-a="refaire"]'); await C.pause(q, 900); if (!await q.locator(dec('retenue')).count()) await q.click(M + '[data-p="controles"]'); await C.pause(q, 400);
+    const b1 = await base(q); await q.click(dec('retenue')); const b2 = await quand(q, b => b.anomalies.length === 1); await C.pause(q, 600);
+    R.ok(!b1.anomalies.length && un(b2).observation === t1, '30c : anomalie écartée, rendue, complétée dans l\'autre fenêtre, écartée de nouveau puis retenue : son complément revient ; vu : ' + JSON.stringify([b1.anomalies.length, un(b2).observation]));
   });
   R.fin();
 })();

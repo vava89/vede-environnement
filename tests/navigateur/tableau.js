@@ -23,12 +23,17 @@
 //   puis de retour : toujours refusée ; laissée par l'application seulement : reprise si l'adresse n'a plus son numéro ; « Portable » à la place de
 //   « Téléphone », jamais « Date d'envoi » à la place de « Date de visite » ; le même tableau envoyé deux fois ne change rien ; une colonne gardée ne
 //   remplit pas le constat.
-// Sur c1f3e96 (v1.7.8) : 168/443 ; après : 443/443.
+// T13 tableau exporté par l'application (vrais exports, CSV et Excel), redonné à la même étude ou à une neuve, tel quel, trié autrement ou complété au bureau : un dossier par
+//   dossier, seul change ce qui a été changé, visite prévue et ville du domicile justes au dossier, sur la fiche et au constat ; vrais dossiers de même numéro ; export d'une version
+//   d'avant, étude qui en est née, étude créée à la main ; tableau de commune aux colonnes semblables ; texte d'erreur gardé par une version ancienne, compté pour vide ; ville du
+//   domicile écrite une fois avant et après la signature, constat déjà signé inchangé.
+//   Deux colonnes au même nom écrit autrement ; CSV, deux dossiers de même numéro dont une seule ligne a été changée ; étude née d'un export, colonne choisie à l'écran.
+// Sur c1f3e96 (v1.7.8) : 243/662 ; après : 691/691. T13 seul : 59/225 sur 53c2fb1 (avant lui), 245/245.
 // usage : node tests/navigateur/tableau.js [-v] [--app=<dossier>] [--seul=T4,T6]
 'use strict';
 const C = require('./commun.js'), path = require('path');
 const R = C.rapport('tableau');
-const ATT = 15000;
+const ATT = 60000;
 const lib = f => require(path.join(C.dossierApp(), 'lib', f));
 const XLSX = lib('xlsx.full.min.js'), JSZip = lib('jszip.min.js');
 const V = 'Ville-Exemple', E = JSON.stringify;
@@ -243,13 +248,13 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
     await scenario('T4', async () => {
       let r = await neuve(p, 'un.csv', csv(T41)); const id = r.id;
       r = await remettre(p, id, 'deux.csv', csv([['N° de dossier', 'Adresse'], ['1', '12 rue Fictive'], ['2', '14 bis rue Fictive'], ['3', '16 rue Fictive']]));
-      dit(r.a, 'Pas dans ce tableau, donc gardé : commune, propriétaire, téléphone, mail, « Étage ».', 'T4 aperçu, colonnes absentes');
+      dit(r.a, 'Pas lu dans ce tableau, donc gardé : commune, propriétaire, téléphone, mail, « Étage ».', 'T4 aperçu, colonnes absentes');
       dit(r.a, '1 nouveau dossier, 2 dossiers mis à jour', 'T4 aperçu, comptes');
       egal(champs(r.L, 'numero', 'adresse', 'commune', 'nom', 'tel', 'mail'), ['1 | 12 rue Fictive | ' + V + ' | Nom Fictif | 06 39 98 00 01 | un@exemple.org', '2 | 14 bis rue Fictive |  |  |  | ', '3 | 16 rue Fictive |  |  |  | '], 'T4 colonnes absentes : informations gardées, sauf à une autre adresse');
       egal(r.L[0] && r.L[0].excel.map(x => x.slice(0, 2)), [['N° de dossier', '1'], ['Adresse', '12 rue Fictive'], ['Commune', V], ['Propriétaire', 'Nom Fictif'], ['Téléphone', '06 39 98 00 01'], ['Mail', 'un@exemple.org'], ['Étage', '2e']], 'T4 colonnes absentes : valeurs du tableau gardées au dossier');
       /* troisième tableau : encore gardé, puis une case vide d'une colonne présente efface, et une valeur remplace */
       r = await remettre(p, id, 'trois.csv', csv([['N° de dossier', 'Adresse', 'Tél.', 'Commune'], ['1', '12 rue Fictive', '', V], ['2', '14 bis rue Fictive', '06 39 98 00 22', ''], ['3', '16 rue Fictive', '', 'Autre-Exemple']]));
-      dit(r.a, 'Pas dans ce tableau, donc gardé : propriétaire, mail, « Étage ».', 'T4 aperçu, troisième tableau');
+      dit(r.a, 'Pas lu dans ce tableau, donc gardé : propriétaire, mail, « Étage ».', 'T4 aperçu, troisième tableau');
       egal(champs(r.L, 'numero', 'commune', 'nom', 'tel', 'mail'), ['1 | ' + V + ' | Nom Fictif |  | un@exemple.org', '2 |  |  | 06 39 98 00 22 | ', '3 | Autre-Exemple |  |  | '], 'T4 troisième tableau : une case vide efface, une valeur remplace, le reste est gardé');
       egal(r.L[0] && r.L[0].excel.filter(x => /t[ée]l/i.test(x[0])).map(x => x.slice(0, 2)), [['Tél.', '']], 'T4 colonne renommée : l\'ancien téléphone ne reste pas dans les valeurs du tableau');
       r = await neuve(p, 'un.csv', csv(T41)); r = await remettre(p, r.id, 'capitales.csv', csv([['N° DE DOSSIER', 'ADRESSE', 'COMMUNE', 'PROPRIETAIRE', 'TELEPHONE', 'MAIL', 'ETAGE']].concat(T41.slice(1))));
@@ -262,7 +267,7 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
       /* colonne présente réglée sur « Aucune » pour cette mise à jour : gardée */
       r = await neuve(p, 'un.csv', csv(T41)); const id2 = r.id;
       await choisir(p, 'deux.csv', csv([H1, ['1', '12 rue Fictive', V, 'Nom Fictif', '06 39 98 77 77', '', ''], ['2', '14 rue Fictive', V, 'Nom Deux', '', '', '']]), id2);
-      dit(await regler(p, '[data-imp="map"][data-k="tel"]', -1), 'Pas dans ce tableau, donc gardé : téléphone.', 'T4 colonne réglée sur « Aucune »'); await maj(p);
+      dit(await regler(p, '[data-imp="map"][data-k="tel"]', -1), 'Pas lu dans ce tableau, donc gardé : téléphone.', 'T4 colonne réglée sur « Aucune »'); await maj(p);
       egal(champs(await dossiers(p, id2), 'tel', 'mail'), ['06 39 98 00 01 | ', ' | '], 'T4 colonne réglée sur « Aucune » : téléphone gardé, mail effacé par la case vide');
       /* D7 : colonnes nouvelles proposées d'office ; colonne refusée au premier tableau, toujours refusée */
       const H2 = ['N° de dossier', 'Adresse', 'Commune', 'Contact'];
@@ -284,10 +289,10 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
       egal(champs(r.L, 'adresse'), ['12 rue Fictive'], 'T4 n° de voie nouveau, à côté de l\'adresse : réunis');
       /* « Occupant », présent au premier tableau et non retenu, ne remplace pas « Propriétaire » disparu */
       const O = ['N° de dossier', 'Adresse', 'Occupant', 'Propriétaire'], o1 = ['1', '12 rue Fictive', 'Locataire Fictif', 'Nom Fictif']; r = await neuve(p, 'un.csv', csv([O, o1])); r = await remettre(p, r.id, 'deux.csv', csv([O.slice(0, 3), o1.slice(0, 3)]));
-      egal(champs(r.L, 'nom'), ['Nom Fictif'], 'T4 propriétaire disparu, occupant toujours là : le propriétaire est gardé'); dit(r.a, 'Pas dans ce tableau, donc gardé : propriétaire.', 'T4 propriétaire disparu, aperçu');
+      egal(champs(r.L, 'nom'), ['Nom Fictif'], 'T4 propriétaire disparu, occupant toujours là : le propriétaire est gardé'); dit(r.a, 'Pas lu dans ce tableau, donc gardé : propriétaire.', 'T4 propriétaire disparu, aperçu');
       /* dossier absent d'un tableau, puis revenu : sa commune vient d'un tableau plus ancien ; gardée, puis effacée par une case vide */
       const B = [A2.concat('Commune'), ['1', '12 rue Fictive', V], ['2', '14 rue Fictive', V]], sans = n => csv(B.slice(0, n).map(l => l.slice(0, 2))); r = await neuve(p, 'un.csv', csv(B)); const id5 = r.id;
-      await remettre(p, id5, 'deux.csv', sans(2)); r = await remettre(p, id5, 'trois.csv', sans(3)); egal(champs(r.L, 'numero', 'commune'), ['1 | ' + V, '2 | ' + V], 'T4 dossier absent puis revenu, colonne absente : commune gardée'); dit(r.a, 'Pas dans ce tableau, donc gardé : commune.', 'T4 dossier absent puis revenu, aperçu');
+      await remettre(p, id5, 'deux.csv', sans(2)); r = await remettre(p, id5, 'trois.csv', sans(3)); egal(champs(r.L, 'numero', 'commune'), ['1 | ' + V, '2 | ' + V], 'T4 dossier absent puis revenu, colonne absente : commune gardée'); dit(r.a, 'Pas lu dans ce tableau, donc gardé : commune.', 'T4 dossier absent puis revenu, aperçu');
       r = await remettre(p, id5, 'quatre.csv', csv([B[0]].concat(B.slice(1).map(l => [l[0], l[1], ''])))); egal(champs(r.L, 'numero', 'commune'), ['1 | ', '2 | '], 'T4 dossier absent puis revenu, case vide : commune effacée');
     });
 
@@ -308,7 +313,7 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
       if (r.L[0]) egal(await constat(id, r.L[0]), ['', '', ''], 'T11 numéros refaits : constat neuf sans la demande, la référence ni le type d\'une autre maison');
       /* numéro réutilisé, colonnes absentes, et une case en erreur (le tableau donne le téléphone) */
       r = await neuve(p, 'un.csv', un); id = r.id; r = await remettre(p, id, 'reutilise.csv', court(['1', '12 rue Fictive', 'Nom Fictif'], ['2', '40 rue du Modèle', 'Troisième Fictif']));
-      egal(champs(r.L, ...K), [tout(D1), nu(2, '40 rue du Modèle', 'Troisième Fictif')], 'T11 numéro réutilisé : l\'autre dossier garde tout, celui-ci rien'); dit(r.a, 'Pas dans ce tableau, donc gardé : ' + NON + '.', 'T11 numéro réutilisé, aperçu'); dit(r.a, dem('1 dossier', NON), 'T11 numéro réutilisé, aperçu');
+      egal(champs(r.L, ...K), [tout(D1), nu(2, '40 rue du Modèle', 'Troisième Fictif')], 'T11 numéro réutilisé : l\'autre dossier garde tout, celui-ci rien'); dit(r.a, 'Pas lu dans ce tableau, donc gardé : ' + NON + '.', 'T11 numéro réutilisé, aperçu'); dit(r.a, dem('1 dossier', NON), 'T11 numéro réutilisé, aperçu');
       r = await neuve(p, 'un.csv', un); r = await remettre(p, r.id, 'erreur.csv', csv([H, D1.map((c, j) => j === 4 ? '#N/A' : c), ['2', '40 rue du Modèle', V, 'Troisième Fictif', '#N/A', 'trois@exemple.org', '', '', '', '']]));
       egal(champs(r.L, 'tel', 'mail'), ['06 39 98 00 01 | un@exemple.org', ' | trois@exemple.org'], 'T11 case en erreur : gardée à la même adresse seulement'); egal(r.L[1] && r.L[1].excel[4], ['Téléphone', ''], 'T11 case en erreur : ni dans les valeurs du tableau'); dit(r.a, dem('1 dossier', 'téléphone'), 'T11 case en erreur, aperçu');
       /* tableau d'une autre opération importé par erreur, puis le bon : rien ne reste du mauvais */
@@ -419,7 +424,7 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
         ['rue Fictive | 12 rue Fictive', 'rue Fictive | 14 rue Fictive', 'rue Fictive | 1 avenue Exemple'], 'T12 « N° » pris pour le domicile : pas pour l\'adresse');
       await remplace('« N° voie » et « Rue » partis, « Adresse » les remplace', [[N0, 'N° voie', 'Rue', 'Adresse'], ['1', '12', 'rue Fictive', '12 rue Fictive'], ['2', '14', 'rue Fictive', '14 rue Fictive'], ['4', '18', 'rue Fictive', 'rue Fictive']],
         [[N0, 'Adresse'], ['1', '12 rue Fictive'], ['2', ''], ['4', 'rue Fictive'], ['3', '16 rue Fictive']], ['numero', 'adresse'], ['1 | 12 rue Fictive', '2 | 14 rue Fictive', '4 | 18 rue Fictive', '3 | 16 rue Fictive'], '« Adresse » est pris à la place de « N° voie » et « Rue », absents de ce tableau');
-      await remplace('« N° voie » et « Rue » partis, « Voie » sans numéro', [[N0, 'N° voie', 'Rue', 'Téléphone'], ['1', '12', 'rue Fictive', '01 99 00 00 01']], [[N0, 'Voie'], ['1', 'rue Fictive']], ['adresse', 'tel'], ['12 rue Fictive | 01 99 00 00 01'], 'Pas dans ce tableau, donc gardé : téléphone, « N° voie »');
+      await remplace('« N° voie » et « Rue » partis, « Voie » sans numéro', [[N0, 'N° voie', 'Rue', 'Téléphone'], ['1', '12', 'rue Fictive', '01 99 00 00 01']], [[N0, 'Voie'], ['1', 'rue Fictive']], ['adresse', 'tel'], ['12 rue Fictive | 01 99 00 00 01'], 'Pas lu dans ce tableau, donc gardé : téléphone, « N° voie »');
       await remplace('« Références cadastrales » parties, « Section » et « Parcelle » les remplacent', [[N0, 'Adresse', 'Références cadastrales', 'Section', 'Parcelle'], ['1', '12 rue Fictive', 'AB 259', 'AB', '259']], [[N0, 'Adresse', 'Section', 'Parcelle'], ['1', '12 rue Fictive', 'AB', '300'], ['3', '16 rue Fictive', 'AB', '261']], ['refCad'], ['AB 300', 'AB 261'],
         '« Section » et « Parcelle » sont pris à la place de « Références cadastrales », absent de ce tableau');
       await remplace('« Rue » partie, « Voie » la remplace à côté du n° de voie', VA('Rue', ['12', 'rue Fictive']), VA('Voie', ['12', 'rue Fictive'], ['14', 'avenue Exemple']), ['adresse'], ['12 rue Fictive', '14 avenue Exemple'], '. « Voie » est pris à la place de « Rue », absent de ce tableau');
@@ -440,7 +445,7 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
       /* colonne datée : la même à chaque tableau, sous un autre nom */
       for (const [quoi, h] of [['« Statut au 05/12/2026 »', j => 'Statut au ' + j + '/12/2026'], ['« Relevé du 5 décembre »', j => j === '26' ? 'Relevé du 1er janvier 2027' : 'Relevé du ' + +j + ' décembre']]){
         const T = j => csv([[N0, 'Adresse', h(j), 'Étage'], ['1', '12 rue Fictive', 'état du ' + j, '2e']].map((l, i) => j === '26' ? l.slice(0, 3) : l)); r = await neuve(p, 'un.csv', T('05')); const id = r.id; for (const j of ['12', '19', '26']) r = await remettre(p, id, j + '.csv', T(j));
-        egal(r.L[0] && r.L[0].excel.map(x => x[1]), ['1', '12 rue Fictive', 'état du 26', '2e'], 'T12 colonne ' + quoi + ' : celle du dernier tableau seulement'); dit(r.a, 'Pas dans ce tableau, donc gardé : « Étage ».', 'T12 colonne ' + quoi + ', aperçu');
+        egal(r.L[0] && r.L[0].excel.map(x => x[1]), ['1', '12 rue Fictive', 'état du 26', '2e'], 'T12 colonne ' + quoi + ' : celle du dernier tableau seulement'); dit(r.a, 'Pas lu dans ce tableau, donc gardé : « Étage ».', 'T12 colonne ' + quoi + ', aperçu');
       }
       r = await deux([[N0, 'Adresse', 'Cuve 1', 'Cuve 2'], ['1', '12 rue Fictive', 'fioul', 'eau']], [[N0, 'Adresse', 'Cuve 1'], ['1', '12 rue Fictive', 'fioul']], 'adresse'); egal(r.L[0] && r.L[0].excel.map(x => x[1]), ['1', '12 rue Fictive', 'fioul', 'eau'], 'T12 « Cuve 2 » partie, « Cuve 1 » toujours là : gardée');
       /* colonne refusée, absente d'un tableau puis de retour : toujours refusée ; une colonne acceptée revient à son champ */
@@ -462,13 +467,13 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
       for (const [a1, a2] of [[2, -1], [-1, 2]]){
         let r = await neuve(p, 'un.csv', csv(RANGS)); const id = r.id, quoi = 'T12 rang devant les adresses, « N° » mis sur « Aucune » (' + a1 + ', ' + a2 + ')'; await travail(p, '1 12 rue Fictive', {visite: true});
         r = await aucune(id, NUS, {adr1: a1, adr2: a2}); egal(champs(r.L, 'adresse', 'tel'), NEUVES, quoi + ' : le rang part, le téléphone est gardé');
-        dit(r.a, 'Pas dans ce tableau, donc gardé : téléphone, « N° ».', quoi + ', aperçu'); tait(r.a, /l'adresse change/, quoi + ' : la même maison'); egal(r.a && r.a.liste, ['N° 1 : 1 12 rue Fictive (dossier commencé), 12 rue Fictive (tableau)'], quoi + ' : la liste montre l\'adresse corrigée');
+        dit(r.a, 'Pas lu dans ce tableau, donc gardé : téléphone, « N° ».', quoi + ', aperçu'); tait(r.a, /l'adresse change/, quoi + ' : la même maison'); egal(r.a && r.a.liste, ['N° 1 : 1 12 rue Fictive (dossier commencé), 12 rue Fictive (tableau)'], quoi + ' : la liste montre l\'adresse corrigée');
         r = await remettre(p, id, 'trois.csv', csv(NUS)); egal([prises(r.a, 'adr1', 'adr2'), champs(r.L, 'adresse', 'tel')], [[a1, a2], NEUVES], quoi + ', même tableau de nouveau : la colonne ne revient pas');
       }
       r = await deux(RANGS, AD(['Adresse'], ...RG.map(x => [x[1]])), 'adresse', 'tel'); egal(r.vu, SAINES, 'T12 rang devant les adresses, « N° » ôté : le rang part, le téléphone est gardé');
       { const AU = ['RUE FICTIVE 12', 'Bât. A, 14 rue Fictive', 'N° 16 rue Fictive', 'Résidence Exemple - 18 rue Fictive'], T = AD(['N°', 'Adresse', 'Téléphone'], ...AU.map((x, i) => [String(i + 1), x, TL(i + 1)])), U = T.map(l => l.slice(0, 3)), ATT = AU.map((x, i) => x + ' | ' + TL(i + 1));   /* le numéro ailleurs qu'en tête */
         const id = (await neuve(p, 'un.csv', csv(T))).id, un = await aucune(id, U, {adr1: -1}); r = await remettre(p, id, 'trois.csv', csv(U)); egal([champs(un.L, 'adresse', 'tel'), champs(r.L, 'adresse', 'tel')], [ATT, ATT], 'T12 rang devant « RUE FICTIVE 12 » ou « Bât. A, 14 rue Fictive », « N° » mis sur « Aucune » : le rang part, le téléphone est gardé');
-        dit(un.a, 'Pas dans ce tableau, donc gardé : téléphone.', 'T12 rang devant « RUE FICTIVE 12 », aperçu');
+        dit(un.a, 'Pas lu dans ce tableau, donc gardé : téléphone.', 'T12 rang devant « RUE FICTIVE 12 », aperçu');
         for (const [map, place] of [[{adr1: -1}, [-1, 2]], [{adr1: 2, adr2: -1}, [2, -1]]]) for (const [h, sans] of [['Adresse'], ['Voie'], ['Adresse', 'absente d\'un tableau, ']]){ const id = (await neuve(p, 'un.csv', csv(T))).id; await aucune(id, U.slice(0, 2), map); if (sans) await remettre(p, id, 'deux.csv', csv(U.map(l => [l[0], l[2]]))); r = await remettre(p, id, 'trois.csv', csv(U.map((l, i) => i ? l : [N0, 'N°', h])));   /* les absents ont encore leur rang : ils ne font pas revenir la colonne */
           egal([prises(r.a, 'adr1', 'adr2'), champs(r.L, 'adresse', 'tel')], [place, ATT], 'T12 rang devant « RUE FICTIVE 12 », « N° » écarté (' + place + ') sur un tableau d\'une ligne, ' + (sans || '') + 'puis le tableau entier (« ' + h + ' ») : la colonne ne revient pas, tout est réparé'); }
         { const Z = [['Commune de Ville-Exemple', '', 'Année']].concat(U.map((l, i) => i ? l : ['Dossier', 'Num', 'Rue'])), id = (await neuve(p, 'un.csv', csv(T))).id; let a = await choisir(p, 'deux.xlsx', classeur(Z.slice(0, 3)), id); const vue = a && a.rangee;   /* la détection prend la ligne de titre */
@@ -477,6 +482,15 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
         await aucune(id, CO('Adresse', L3.slice(0, 1)), {adr1: 2, adr2: 3}); for (const h of ['Adresse', 'Voie']){ r = await remettre(p, id, h + '.csv', csv(CO(h, L3))); egal([prises(r.a, 'adr1', 'adr2'), champs(r.L, 'adresse', 'tel')], [[2, 3], ATT], 'T12 rang devant les adresses, « Adresse » et « Complément » mis à la place de « N° » et « Adresse », puis le tableau entier (« ' + h + ' ») : la colonne ne revient pas, le complément reste'); } }
       { const S = AD(['N° de rue', 'Adresse', 'Téléphone'], ...[['12', 'RUE FICTIVE 12bis'], ['14', 'RUE FICTIVE 14B'], ['16', 'Bât. A, 16ter rue Fictive'], ['18', 'Rue Fictive, 18quater'], ['2', 'rue du 2e Exemple']].map((x, i) => x.concat(TL(i + 1)))), id = (await neuve(p, 'un.csv', csv(S))).id;
         egal(champs((await aucune(id, S.map(l => l.slice(0, 3)), {adr1: -1})).L, 'adresse', 'tel'), S.slice(1).map((l, i) => (i === 4 ? '2 ' : '') + l[2] + ' | ' + l[3]), 'T12 « N° de rue » mis sur « Aucune », numéros « 12bis », « 14B » : pas répétés ; « rue du 2e Exemple » garde le sien'); }
+      /* « N° » refusé pour l'adresse reste proposé comme n° de dossier s'il porte ceux de l'étude ; « Rue » que la v1.7.8 laissait à côté de « N° voie » n'est pas refusée ; petits mots et préfixe des parcelles ; « n° 12 » */
+      { const TN = [[N0, 'N°', 'Adresse', 'Téléphone'], ['101', '1', '12 rue Fictive', TL(1)], ['102', '2', '14 rue Fictive', TL(2)]], sansNo = (...n) => [['N°', 'Adresse'], [n[0], '12 rue Fictive'], [n[1], '14 rue Fictive']], id = (await neuve(p, 'un.csv', csv(TN))).id;
+        await aucune(id, TN, {adr1: 2, adr2: -1}); const rang = await choisir(p, 'rang.csv', csv(sansNo('1', '2')), id); r = await remettre(p, id, 'trois.csv', csv(sansNo('101', '102')));
+        egal([prises(rang, 'numero'), prises(r.a, 'numero'), champs(r.L, 'numero', 'adresse', 'tel')], [[-1], [0], ['101 | 12 rue Fictive | ' + TL(1), '102 | 14 rue Fictive | ' + TL(2)]], 'T12 « N° » écarté de l\'adresse : proposé pour le n° de dossier quand il porte ceux de l\'étude, pas pour un rang'); }
+      { const id = (await neuve(p, 'un.csv', csv(AD(['Adresse'], ['12 rue Fictive'], ['14 rue Fictive'])))).id; await aucune(id, AD(['N° voie', 'Rue'], ['12', 'rue Fictive'], ['14', 'rue Fictive']), {adr1: 1, adr2: -1}); await ancienne();
+        r = await remettre(p, id, 'trois.csv', csv(AD(['Rue'], ['12 rue Fictive'], ['14 rue Fictive'], ['16 rue Fictive']))); egal([prises(r.a, 'adr1', 'adr2'), champs(r.L, 'adresse')], [[1, -1], ['12 rue Fictive', '14 rue Fictive', '16 rue Fictive']], 'T12 étude mise à jour en v1.7.8 avec « N° voie » seul : « Rue » donne l\'adresse au tableau suivant'); }
+      egal((await deux(AD(['Adresse', 'Section', 'Parcelle'], ['12 rue Fictive', 'AB', '260'], ['14 rue Fictive', 'AB', '262'], ['16 rue Fictive', 'A', '263']), AD(['Adresse', 'Parcelle'], ['12 rue Fictive', '260 ou 261'], ['14 rue Fictive', '262 en partie'], ['16 rue Fictive', '000 B 263']), 'refCad')).vu,
+        ['AB 260 ou 261', 'AB 262 en partie', '000 B 263'], 'T12 « Section » absente : « 260 ou 261 » et « 262 en partie » gardent la leur, « 000 B 263 » a déjà la sienne');
+      egal((await deux(AD(['Adresse'], ['RUE FICTIVE 12'], ['RUE FICTIVE 14']), AD(['N° de rue', 'Adresse'], ['n° 12', 'RUE FICTIVE 12'], ['n° 14', 'RUE FICTIVE 14']), 'adresse')).vu, ['RUE FICTIVE 12', 'RUE FICTIVE 14'], 'T12 « N° de rue » écrit « n° 12 » : pas répété');
       /* tableaux par secteur : les dossiers absents du tableau d'avant comptent pour une colonne nouvelle, déjà prise, laissée par l'application, ou refusée sans que leur adresse vienne d'elle */
       for (const [quoi, h, x, col, t] of [['« N° » nouveau porte leurs numéros : réunis', ['Adresse'], n => [n + ' rue Fictive'], ['N°', 'Adresse'], ['14', 'rue Fictive']], ['« Voie » a désormais le numéro de « N° voie » : pas répété', ['N° voie', 'Voie'], n => [String(n), 'rue Fictive'], ['N° voie', 'Voie'], ['14', '14 rue Fictive']]]){
         const id = (await neuve(p, 'un.csv', csv(AD(h, x(12), x(14))))).id; await remettre(p, id, 'deux.csv', csv(AD(h, x(12)))); r = await remettre(p, id, 'trois.csv', csv([[N0].concat(col), ['2'].concat(t)])); egal(champs(r.L, 'adresse'), ['14 rue Fictive', '12 rue Fictive'], 'T12 un secteur après l\'autre, ' + quoi);
@@ -492,7 +506,7 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
       egal((await deux([[N0, 'N° voie', 'Voie', 'Téléphone'], ['12', '12', 'rue Fictive', TL(1)], ['14', '14', 'rue Fictive', TL(2)]], [[N0, 'N° voie', 'Voie'], ['12', '', 'rue Fictive'], ['14', '14', 'rue Fictive']], 'adresse', 'tel')).vu, ['rue Fictive | ', '14 rue Fictive | ' + TL(2)], 'T12 « N° voie » toujours prise, une case vidée, dossier du même numéro : une autre adresse, son téléphone n\'est pas gardé');
       { const CV = c => [[N0, 'N°', 'Adresse', 'Commune'], ['1', '1', '12 rue Fictive', V], ['2', '2', '14 rue Fictive', c]], id = (await neuve(p, 'un.csv', csv(CV(V).map((l, i) => l.concat(i ? TL(i) : 'Téléphone'))))).id;
         egal(champs((await aucune(id, CV('Bourg-Exemple'), {adr1: -1})).L, 'adresse', 'tel'), ['12 rue Fictive | ' + TL(1), '14 rue Fictive | '], 'T12 rang devant les adresses, « N° » mis sur « Aucune », une commune changée : une autre maison, son téléphone n\'est pas gardé'); }
-      { const un = await aucune((await neuve(p, 'un.csv', csv(RANGS.slice(0, 2)))).id, AD(['N°', 'Adresse'], ['1', '#N/A']), {adr1: -1}); egal(champs(un.L, 'adresse', 'tel'), ['1 ' + SAINES[0]], 'T12 rang devant les adresses, « N° » mis sur « Aucune », adresse en erreur : gardée entière'); dit(un.a, 'Pas dans ce tableau, donc gardé : téléphone.', 'T12 rang devant les adresses, adresse en erreur, aperçu'); }
+      { const un = await aucune((await neuve(p, 'un.csv', csv(RANGS.slice(0, 2)))).id, AD(['N°', 'Adresse'], ['1', '#N/A']), {adr1: -1}); egal(champs(un.L, 'adresse', 'tel'), ['1 ' + SAINES[0]], 'T12 rang devant les adresses, « N° » mis sur « Aucune », adresse en erreur : gardée entière'); dit(un.a, 'Pas lu dans ce tableau, donc gardé : téléphone.', 'T12 rang devant les adresses, adresse en erreur, aperçu'); }
       { const CD = x => AD(['Adresse', 'Adresse du domicile', 'Complément du domicile'], [x, '1 avenue Exemple', '2e étage']), un = await aucune((await neuve(p, 'un.csv', csv(CD('12 rue Fictive')))).id, CD('18 rue Fictive'), {dom2: -1}); egal(champs(un.L, 'adresse', 'domicile'), ['18 rue Fictive | 1 avenue Exemple'], 'T12 « Complément du domicile » sur « Aucune », une autre adresse : pas gardé');
         dit(un.a, 'ce que ce tableau ne donne pas n\'est pas gardé : « Complément du domicile ».', 'T12 « Complément du domicile » sur « Aucune », une autre adresse, aperçu'); }
       { const id = (await neuve(p, 'un.csv', csv(RANGS))).id; await aucune(id, NUS.slice(0, 2), {adr1: 2, adr2: -1}); r = await remettre(p, id, 'trois.csv', csv(NUS)); egal([prises(r.a, 'adr1', 'adr2'), champs(r.L, 'adresse', 'tel')], [[2, -1], NEUVES], 'T12 rang devant les adresses, « N° » mis sur « Aucune » sur un tableau d\'une ligne, puis le tableau entier : la colonne ne revient pas, tout est réparé'); }
@@ -518,7 +532,7 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
         await choisir(p, 'un.csv', csv(t)); if (t[0][1] === 'Bâtiment'){ await regler(p, '[data-imp="map"][data-k="adr1"]', 1); await regler(p, '[data-imp="map"][data-k="adr2"]', 2); }
         const id = await creer(p), un = await aucune(id, t, k.reduce((o, x) => Object.assign(o, {[x]: -1}), {})); r = await remettre(p, id, 'trois.csv', csv(t));
         egal([champs(un.L, 'adresse', 'refCad', 'domicile'), champs(r.L, 'adresse', 'refCad', 'domicile'), prises(r.a, ...k)], [att, att, k.map(() => -1)], 'T12 ' + quoi + ', sur « Aucune » et encore au tableau : la valeur reste, la colonne ne revient pas');
-        for (const a of [un.a, r.a]) if (gardees) dit(a, 'Pas dans ce tableau, donc gardé : ' + gardees + '.', 'T12 ' + quoi + ', sur « Aucune », aperçu'); else tait(a, /donc gardé/, 'T12 ' + quoi + ', sur « Aucune » : rien à dire');
+        for (const a of [un.a, r.a]) if (gardees) dit(a, 'Pas lu dans ce tableau, donc gardé : ' + gardees + '.', 'T12 ' + quoi + ', sur « Aucune », aperçu'); else tait(a, /donc gardé/, 'T12 ' + quoi + ', sur « Aucune » : rien à dire');
       }
     });
 
@@ -647,7 +661,7 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
         dit(r.a, '7 cases en erreur dans le tableau (#N/A), lues vides : lignes 2, 3, 4 et 4 autres.', 'T10 .' + ext + ', création, aperçu');
         egal(r.L[2] && r.L[2].excel[3], ['Propriétaire', ''], 'T10 .' + ext + ' : valeur du tableau vide aussi');
         r = await neuve(p, 'bon.csv', csv(bon)); r = await remettre(p, r.id, 'erreurs.' + ext, f); egal([champs(r.L, ...K), r.L.map(v => v.excel.map(x => x[1]).join(' | '))], [plein, plein], 'T10 .' + ext + ', mise à jour : l\'information déjà au dossier est gardée, dans les valeurs du tableau aussi');
-        dit(r.a, '7 cases en erreur dans le tableau (#N/A), lues vides : lignes 2, 3, 4 et 4 autres.', 'T10 .' + ext + ', mise à jour, aperçu'); tait(r.a, /mêmes? adresses?|donc gardé/, 'T10 .' + ext + ', mise à jour : ni adresse à vérifier, ni colonne absente');
+        dit(r.a, '7 cases en erreur dans le tableau (#N/A), lues vides : lignes 2, 3, 4 et 4 autres. L\'information déjà au dossier est gardée, sauf si l\'adresse n\'est plus la même.', 'T10 .' + ext + ', mise à jour, aperçu'); tait(r.a, /mêmes? adresses?|donc gardé/, 'T10 .' + ext + ', mise à jour : ni adresse à vérifier, ni colonne absente');
       }
       /* noms des erreurs, singulier, erreurs françaises d'un CSV ; « Demande du » du constat ne montre plus l'erreur */
       dit(await choisir(p, 'une.xlsx', classeur([H, lig(1), lig(2).map((c, j) => j === 7 ? {e: '#REF!'} : c)])), '1 case en erreur dans le tableau (#REF!), lue vide : ligne 3.', 'T10 une seule erreur');
@@ -665,6 +679,200 @@ const DATES_LUES = ['18/11/2026 | 05/01/2026', '15/07/2026 à 09h00 | 14/07/2026
       tait(await choisir(p, 'typee.xlsx', classeur([H, lig(1).map((c, j) => j === 3 ? '#N/A' : c)])), /en erreur/, 'T10 classeur : « #N/A » tapé en texte n\'est pas une erreur');
     });
 
+    /* ---- T13 : tableau exporté par l'application (vrais exports : etudeCsv, recapXlsx), complété au bureau ou non, puis redonné ---- */
+    const BE = '99100 Bourg-Exemple', AE = '99200 Autre-Exemple', NE = '99300 Nouvel-Exemple', SIG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    const H13 = ['N° de dossier', 'Adresse', 'Complément d\'adresse', 'Commune', 'Propriétaire', 'Téléphone', 'Mail', 'Adresse du domicile', 'Ville du domicile', 'Date de visite', 'Date de la demande', 'Section', 'Parcelle', 'Type de propriété', 'Nombre de logements', 'Étage'];
+    const M13 = [H13, ['0001', '12 rue Fictive', 'Bâtiment B', V, 'Nom Un', '06 39 98 00 01', 'un@exemple.org', '3 allée Imaginaire', BE, '18/11/2026', '05/01/2026', 'AB', '0259', 'Maison individuelle', '1', 'RDC'],
+      ['0002', '14 rue Fictive', '', V, 'Nom Deux', '', '', '5 allée Imaginaire', BE, '19/11/2026 à 09h30', '06/01/2026', 'AB', '260', 'Immeuble', '4', '1er'],
+      ['0003', '16 rue Fictive', '', V, 'Nom Trois', '0639980003', 'trois@exemple.org', '', '', '20/11/2026', '', 'AB', '261', '', '', ''],
+      ['0004', '18 rue Fictive', '', V, 'Nom Quatre', '06 39 98 00 04', '', '9 allée Imaginaire', BE, '21/11/2026', '07/01/2026', 'AC', '12', '', '2', ''],
+      ['0005', '20 rue Fictive', '', V, 'Nom Cinq', '', '', '11 allée Imaginaire', BE, '', '', '', '', '', '', '2e'], ['0006', '22 rue Fictive', '', V, 'Nom Six', '', '', '', '', '22/11/2026', '', '', '', '', '', '']];
+    /* sur un dossier de l'étude ouverte, choisi par son numéro ou son propriétaire */
+    const sur = (n, f, o) => p.evaluate(async ([n, f, o]) => { const T = window.__VT, v = T.S.visites.find(x => x.numero === n || x.nom === n); await (new Function('v', 'o', 'T', 'return (async () => {' + f + '})()'))(v, o, T); await T.DB.put('visites', v); await T.flushSaves(); }, [n, f, o || null]);
+    const anoms = (n, k) => sur(n, 'for (let i = 1; i <= o; i++){ const t = new Date(Date.UTC(2026, 10, 2, 8, i)).toISOString(), a = {id: \'a\' + i + \'-\' + v.id, visiteId: v.id, etudeId: v.etudeId, reseau: i % 2 ? \'EU\' : \'EP\', observation: \'Anomalie \' + i + \' de \' + v.nom, preconisation: \'Reprendre ; « \' + i + \' »\', localisation: \'\', photos: [], createdAt: t, updatedAt: t}; T.S.anoms.push(a); await T.DB.put(\'anomalies\', a); }', k);
+    const visite = n => sur(n, 'v.statut = \'visitee\'; v.dateVisite = \'2026-11-02\'; v.observations = \'Notes du \' + v.numero;');
+    const ouvrir = async id => { await page(p, '#/e/' + id); await p.waitForFunction(id => { const S = window.__VT.S; return S.etude && S.etude.id === id && S.route.name !== 'update' && document.querySelector('.vrow'); }, id); };
+    const nouveau = async (num, adr) => { await p.locator('[data-act="v-new"]').first().click(); await p.waitForFunction(() => /^m-(num|adr)$/.test((document.activeElement || {}).id)); await p.fill('#m-num', num); await p.fill('#m-adr', adr); await p.fill('#m-com', V); await p.click('#modal-root .m-foot .btn.primary');
+      await p.waitForFunction(n => { const S = window.__VT.S, v = S.visites.find(v => v.numero === n); return !!v && S.route.vid === v.id && location.hash.endsWith(v.id); }, num); };
+    const ecran = async (id, n, nom) => page(p, '#/e/' + id + '/v/' + (await p.evaluate(n => window.__VT.S.visites.find(v => v.numero === n).id, n)) + '/' + nom);
+    const constat = async (id, n) => { await ecran(id, n, 'constat'); await p.locator('[data-act="c-nb"][data-row="wc"][data-d="1"]').first().click(); await p.waitForFunction(n => { const c = window.__VT.S.visites.find(v => v.numero === n).constat; return !!c && c.rows.find(r => r.id === 'wc').nb === '1'; }, n); };   /* commencé : un WC compté */
+    const exporter = async (id, q) => { await ouvrir(id); return Buffer.from(await p.evaluate(q => { const T = window.__VT, a = [T.S.etude, T.S.visites, T.S.anoms]; return q === 'csv' ? T.etudeCsv(...a) : Array.from(new Uint8Array(T.recapXlsx(...a))); }, q)); };
+    /* au bureau : le fichier est ouvert, f change ses lignes (la première : les en-têtes), il est enregistré (le CSV comme le fait Excel : Windows-1252, sans marque d'ordre) */
+    const bureau = (buf, q, f) => { const wb = XLSX.read(q === 'csv' ? 'sep=;\n' + buf.toString('utf8').replace(/^\ufeff/, '') : buf, q === 'csv' ? {type: 'string', raw: true} : {type: 'buffer'}), n = wb.SheetNames[0], L = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: false, defval: ''}), K = f(L) || L;
+      if (q === 'csv') return Buffer.from(csvTxt(K, ';'), 'latin1'); wb.Sheets[n] = XLSX.utils.aoa_to_sheet(K); return Buffer.from(XLSX.write(wb, {type: 'array', bookType: 'xlsx'})); };
+    /* o : numéro → colonne → valeur, écrite sur la première ligne du dossier (une case vidée ou en erreur, sur toutes) ; envers : les lignes dans l'autre sens */
+    const envers = K => [K[0]].concat(K.slice(1).reverse());
+    const saisir = o => L => Object.keys(o).forEach(n => { const l = L.filter((x, i) => i && x[0] === n); Object.keys(o[n]).forEach(h => { const j = L[0].indexOf(h), x = o[n][h]; if (j < 0) throw new Error('colonne absente : ' + h); l.slice(0, x && x !== '#N/A' ? 1 : l.length).forEach(y => { y[j] = x; }); }); });
+    const ranger = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).sort().reduce((r, k) => { r[k] = ranger(o[k]); return r; }, {}) : o;
+    /* ce qui a changé, hors date d'écriture : numéro → champ → nouvelle valeur (colonnes du tableau : les paires changées seulement) */
+    const delta = (a, b) => ranger(b.reduce((o, v) => { const u = a.find(x => x.id === v.id) || {}; Object.keys(Object.assign({}, u, v)).forEach(k => { if (k === 'updatedAt' || E(ranger(u[k])) === E(ranger(v[k]))) return;
+      (o[v.numero] = o[v.numero] || {})[k] = k === 'excel' ? v.excel.filter((x, i) => E(x) !== E((u.excel || [])[i])) : v[k] === undefined ? null : v[k]; }); return o; }, {}));
+    const textes = async (n, fiche) => { const i = await p.evaluate(n => window.__VT.S.visites.findIndex(v => v.numero === n), n); return (await C.relevePdf(p, fiche ? {i, fiche: {photos: false}} : {i})).filter(x => x[0] === 't').map(x => x[4]); };
+    const domicile = async (n, fiche) => (await textes(n, fiche)).filter(x => /allée/.test(x)).join(' | ');
+    const colonnes = () => p.evaluate(() => window.__VT.S.etude.source.headers.join(' | '));
+    const PARLE = /plusieurs fois|à la main|à la place|donc gardé|n'est pas gardé|mêmes? adresses?|commencé|en erreur/;
+    /* étude complète : visites, anomalies, corrections de la fiche contact, constats commencé et signé, un dossier hors tableau, deux créés à la main */
+    const etude13 = async () => {
+      const {id} = await neuve(p, 'liste.csv', csv(M13)); await remettre(p, id, 'sans.csv', csv(M13.slice(0, 6)));
+      await visite('0001'); await anoms('0001', 3); await visite('0003'); await anoms('0003', 2); await visite('0004'); await anoms('0004', 2); await anoms('0006', 1);
+      await sur('0001', 'v.contact = {nom: \'Nom Un Corrigé\', tel: \'639989901\', rencontre: \'autre\', rNom: \'Voisin Fictif\', rQualite: \'Voisin\', rTel: \'06 39 98 99 02\'}; v.contactBase = {nom: \'Nom Un\', tel: \'06 39 98 00 01\'};');
+      await sur('0002', 'v.contact = {domVille: o}; v.contactBase = {domVille: v.domVille};', AE); await sur('0003', 'v.contact = {domicile: \'7 allée Saisie \', domVille: o}; v.contactBase = {domicile: \'\', domVille: \'\'};', BE); await sur('0005', 'v.contact = {domIdem: true, domicile: \'13 allée Saisie\'}; v.contactBase = {domIdem: [v.domicile, v.domVille], domicile: v.domicile};');   /* saisi, puis « habite à l'adresse du branchement » coché */
+      await constat(id, '0001'); await sur('0001', 'v.constat.demande = \'\'; v.constat.refCad = \'AB 259 et 262\'; Object.assign(v.constat.rows.find(r => r.id === \'wc\'), {raccord: \'EU_BRT\', conforme: \'oui\'});');   /* « Demande du » vidée par l'opérateur */
+      await constat(id, '0004'); await sur('0004', 'v.constat.sigTech = v.constat.sigProp = o; await T.ACTIONS[\'c-lock\']();', SIG);
+      await ouvrir(id); await nouveau('21', '40 rue Fictive'); await ouvrir(id); await nouveau('20', '42 rue Fictive'); await visite('21'); await anoms('21', 2); await sur('21', 'v.contact = {nom: \'Nom Saisi\', tel: \'06 39 98 00 21\', domicile: \'30 allée Saisie\', domVille: o}; v.contactBase = {nom: \'\', tel: \'\', domicile: \'\', domVille: \'\'};', BE); await constat(id, '20');
+      await ouvrir(id); return {id, L: await dossiers(p, id)};
+    };
+    const HUIT = '0 nouveau dossier, 8 dossiers mis à jour.';
+
+    /* a) redonné tel quel, deux fois, b) ou trié autrement au bureau : rien ne change, au dossier, au constat, à la fiche ni dans l'export d'après ; k) le tableau de la commune, redonné ensuite, est lu comme avant */
+    await scenario('T13', async () => {
+      const {id, L} = await etude13(), IMP = [['0001'], ['0004'], ['20'], ['0001', 1], ['0002', 1], ['0003', 1], ['0005', 1], ['21', 1]], imprimes = async () => { const o = {}; for (const [n, f] of IMP) o[(f ? 'fiche ' : 'constat ') + n] = await textes(n, f); return o; };
+      R.ok(L.length === 8 && !!L.find(v => v.numero === '0004').constat.signeLe && L.find(v => v.numero === '0006').absentDernierImport && L.filter(v => v.manuel).length === 2, 'T13 étude de départ : huit dossiers, dont un signé, un hors tableau, deux créés à la main');
+      const imp0 = await imprimes(), csv0 = (await exporter(id, 'csv')).toString(), col0 = await colonnes();
+      const pareil = async (quoi, r) => { dit(r.a, '8 dossiers détectés.', quoi); dit(r.a, HUIT, quoi); tait(r.a, PARLE, quoi + ' : l\'aperçu n\'annonce rien'); R.ok(r.L.length === 8, quoi + ' : huit dossiers'); egal([delta(L, r.L), r.L.map(v => v.updatedAt)], [{}, L.map(v => v.updatedAt)], quoi + ' : aucun dossier changé ni réécrit'); const imp = await imprimes();
+        egal(Object.keys(imp0).filter(k => E(imp[k]) !== E(imp0[k])), [], quoi + ' : fiches et constats identiques'); R.ok((await exporter(id, 'csv')).toString() === csv0 && (await colonnes()) === col0, quoi + ' : l\'export d\'après est le même, au caractère près'); };
+      for (const q of ['csv', 'xlsx']) for (const fois of ['', ', une seconde fois']) await pareil('T13 ' + q + ' redonné tel quel' + fois, await remettre(p, id, 'export.' + q, await exporter(id, q)));
+      await pareil('T13 CSV, lignes à l\'envers', await remettre(p, id, 'export.csv', bureau(await exporter(id, 'csv'), 'csv', envers)));
+      await pareil('T13 CSV enregistré par Excel, zéros de tête ôtés (« 1 », « 259 »)', await remettre(p, id, 'export.csv', bureau(await exporter(id, 'csv'), 'csv', K => K.map(l => l.map(x => /^0\d+$/.test(x) ? String(+x) : x)))));
+      await pareil('T13 CSV, dossiers mêlés (n° d\'anomalie, puis propriétaire)', await remettre(p, id, 'export.csv', bureau(await exporter(id, 'csv'), 'csv', K => { const j = K[0].indexOf('N° anomalie'), k = K[0].indexOf('Propriétaire'); return [K[0]].concat(K.slice(1).sort((a, b) => (b[j] < a[j]) - (b[j] > a[j]) || (b[k] > a[k]) - (b[k] < a[k]))); })));
+      const F = ['numero', 'adresse', 'commune', 'nom', 'tel', 'mail', 'domicile', 'domVille', 'rdv', 'refCad', 'demande', 'typeProp', 'nbLog'], r = await remettre(p, id, 'sans.csv', csv(M13.slice(0, 6)));
+      dit(r.a, '0 nouveau dossier, 5 dossiers mis à jour, 1 dossier absent du nouveau tableau (conservés et signalés).', 'T13 tableau de la commune redonné ensuite'); tait(r.a, /à la place|donc gardé|adresse/, 'T13 tableau de la commune redonné ensuite : ses colonnes sont reconnues'); egal(champs(r.L, ...F).sort(), champs(L, ...F).sort(), 'T13 tableau de la commune redonné ensuite : mêmes informations');
+    });
+
+    /* c) complété au bureau : seul change ce qui a été changé, correction de terrain gardée (et le rappel dit ce que donne le tableau), constat signé intact */
+    for (const q of ['csv', 'xlsx']) await scenario('T13', async () => {
+      const {id, L} = await etude13(), k = 'T13 ' + q + ' complété au bureau', imp4 = await textes('0004'), r = await remettre(p, id, 'export.' + q, bureau(await exporter(id, q), q, saisir({
+        '0001': {'Téléphone': '06 39 98 77 01', 'Adresse du domicile': '31 allée Nouvelle - ' + NE, 'Tableau : Date de visite': '25/11/2026 à 14h00', 'Tableau : Parcelle': '0300'}, '0002': {'Propriétaire': 'Nom Deux Bis', 'Mail': 'deux@exemple.org', 'Adresse du domicile': '50 allée Changée - ' + NE},
+        '0003': {'Téléphone': '01 99 00 00 03', 'Mail': '', 'Propriétaire': '#N/A', 'Tableau : Parcelle': '#N/A'}, '0004': {'Propriétaire': 'Nom Quatre Bis'}, '0005': {'Adresse du domicile': '60 allée Changée - ' + NE}, '0006': {'Téléphone': '06 39 98 00 06'},
+        '20': {'Propriétaire': 'Nom Vingt', 'Adresse du domicile': '8 allée Nouvelle - ' + BE}, '21': {'Téléphone': '06 39 98 77 21', 'Adresse de la visite': '40 bis rue Fictive'}})));
+      dit(r.a, HUIT, k); egal(r.a.liste, ['N° 21 : 40 rue Fictive, ' + V + ' (dossier commencé), 40 bis rue Fictive, ' + V + ' (tableau)'], k + ' : l\'adresse changée d\'un dossier commencé est montrée'); R.ok(r.L.length === 8, k + ' : huit dossiers');
+      egal(delta(L, r.L), ranger({'0001': {tel: '06 39 98 77 01', domicile: '31 allée Nouvelle - ' + NE, domVille: '', rdv: '25/11/2026 à 14h00', refCad: 'AB 0300', excel: [['Date de visite', '25/11/2026 à 14h00'], ['Parcelle', '0300']]},
+        '0002': {nom: 'Nom Deux Bis', mail: 'deux@exemple.org', domicile: '50 allée Changée - ' + NE, domVille: '', contact: {domicile: '5 allée Imaginaire - ' + AE}, contactBase: {domicile: '5 allée Imaginaire'}}, '0003': {tel: '01 99 00 00 03', mail: ''}, '0004': {nom: 'Nom Quatre Bis'},
+        '0005': {domicile: '60 allée Changée - ' + NE, domVille: ''}, '0006': {tel: '06 39 98 00 06'}, '20': {nom: 'Nom Vingt', domicile: '8 allée Nouvelle - ' + BE}, '21': {tel: '06 39 98 77 21', adresse: '40 bis rue Fictive'}}), k + ' : rien d\'autre ne change');
+      egal([await domicile('0001'), await domicile('0001', 1), await domicile('0002', 1), await domicile('0005', 1), await domicile('20'), await domicile('20', 1)], ['31 allée Nouvelle - ' + NE, '31 allée Nouvelle - ' + NE, '5 allée Imaginaire - ' + AE, '', '8 allée Nouvelle - ' + BE, '8 allée Nouvelle - ' + BE], k + ' : domicile imprimé, une seule ville');
+      egal(await textes('0004'), imp4, k + ' : constat signé imprimé comme avant');
+      for (const [n, c, x] of [['21', 'tel', '06 39 98 77 21'], ['0002', 'domicile', '50 allée Changée - ' + NE]]){ await ecran(id, n, 'contact'); const t = await p.locator('[data-ctwrap="' + c + '"] .ct-imp').first().innerText({timeout: 3000}).catch(() => 'aucun'); R.ok(t.replace(/\s+/g, ' ').indexOf('Le tableau a changé depuis votre correction : ' + x + ' Reprendre') === 0, k + ' : dossier ' + n + ', la fiche contact rappelle ce que donne le tableau : ' + t.replace(/\s+/g, ' ')); }
+      egal(delta(r.L, (await remettre(p, id, 'export.' + q, await exporter(id, q))).L), {}, k + ', puis exporté et redonné : rien ne change');
+    });
+
+    /* d) deux vrais dossiers de même numéro et de même adresse, un troisième à ce numéro ailleurs ; f) plus de lignes dans la feuille « Anomalies » que dans la feuille « Visites » */
+    for (const n of [1, 0]) await scenario('T13', async () => {
+      const ligne = (num, adr, nom, tel) => H13.map((h, j) => j === 0 ? num : j === 1 ? adr : j === 3 ? V : j === 4 ? nom : j === 5 ? tel : j === 6 && nom === 'Nom D' ? 'd@exemple.org' : ''), k = 'T13 même numéro et même adresse, second dossier à ' + n + ' anomalie', QUATRE = '4 dossiers détectés. Attention : 1 numéro apparaît plusieurs fois : 7.';
+      const {id} = await neuve(p, 'doubles.csv', csv([H13, ligne('7', '1 rue Fictive', 'Nom A', '06 39 98 00 07'), ligne('7', '1 rue Fictive', 'Nom B', ''), ligne('7', '5 rue Fictive', 'Nom D', ''), ligne('8', '2 rue Fictive', 'Nom C', '')])); await anoms('Nom A', 2); await anoms('Nom B', n); await anoms('Nom D', 2); await anoms('Nom C', 30);
+      const L = await dossiers(p, id), j = 11, f = await exporter(id, 'csv');
+      for (const [quoi, t] of [['tel quel', K => K], ['à l\'envers', envers], ['par anomalie', K => [K[0]].concat(K.slice(1).sort((a, b) => (a[j] > b[j]) - (a[j] < b[j]) || (a[3] < b[3]) - (a[3] > b[3])))]]){
+        const r = await remettre(p, id, 'export.csv', bureau(f, 'csv', t)); dit(r.a, QUATRE, k + ', CSV ' + quoi); dit(r.a, '0 nouveau dossier, 4 dossiers mis à jour.', k + ', CSV ' + quoi); egal([r.L.length, delta(L, r.L)], [4, {}], k + ', CSV ' + quoi + ' : rien ne change'); }
+      let r = await neuve(p, 'neuve.csv', f); dit(r.a, QUATRE, k + ', étude neuve'); egal(champs(r.L, 'numero', 'nom', 'tel'), ['7 | Nom A | 06 39 98 00 07', '7 | Nom B | ', '7 | Nom D | ', '8 | Nom C | '], k + ', étude neuve : quatre dossiers, chacun les siens');
+      r = await remettre(p, id, 'export.csv', bureau(f, 'csv', K => { saisir({'8': {'Adresse de la visite': '2 bis rue Fictive'}})(K); return envers(K); })); egal([r.L.length, delta(L, r.L)], [4, {'8': {adresse: '2 bis rue Fictive'}}], k + ' : adresse corrigée sur la ligne « A1 » d\'un dossier de trente anomalies, puis lignes à l\'envers');
+      r = await remettre(p, id, 'export.xlsx', bureau(await exporter(id, 'xlsx'), 'xlsx', saisir({'8': {'Téléphone': '06 39 98 00 08'}}))); dit(r.a, QUATRE, k + ', Excel'); egal([r.L.length, delta(L, r.L)], [4, {'8': {adresse: '2 bis rue Fictive', tel: '06 39 98 00 08'}}], k + ' : trente anomalies, la feuille « Visites » de l\'Excel est lue');
+      r = await remettre(p, id, 'export.csv', bureau(f, 'csv', K => { K.forEach(l => { if (l[3] === 'Nom D' && l[j] === 'A1') l[4] = '06 39 98 00 09'; if (l[3] === 'Nom C' && /^A(2|10)$/.test(l[j])) l[5] = l[j].toLowerCase() + '@exemple.org'; }); return [K[0]].concat(K.slice(1).reverse().sort((a, b) => (a[j] > b[j]) - (a[j] < b[j]) || (a[3] > b[3]) - (a[3] < b[3]))); }));
+      egal(champs(r.L, 'numero', 'nom', 'tel', 'mail').join(' ; '), '7 | Nom A | 06 39 98 00 07 |  ; 7 | Nom B |  |  ; 7 | Nom D | 06 39 98 00 09 | d@exemple.org ; 8 | Nom C |  | a2@exemple.org', k + ' : lignes triées par anomalie, téléphone ajouté sur une seule ligne, deux mails (celui de la ligne « A2 » avant celui de « A10 »)');
+    });
+
+    /* e) étude neuve créée depuis l'export, l) puis mise à jour par le même fichier complété */
+    for (const q of ['csv', 'xlsx']) await scenario('T13', async () => {
+      const {id} = await etude13(), f = await exporter(id, q), k = 'T13 étude neuve, ' + q; let r = await neuve(p, 'neuve.' + q, f); dit(r.a, '8 dossiers détectés.', k); tait(r.a, PARLE, k + ' : l\'aperçu n\'annonce rien');
+      egal(champs(r.L, 'numero', 'adresse', 'commune', 'nom', 'tel', 'mail', 'domicile', 'domVille', 'rdv', 'refCad', 'demande', 'typeProp', 'nbLog'), ['0001 | 12 rue Fictive Bâtiment B | ' + V + ' | Nom Un Corrigé | 06 39 98 99 01 | un@exemple.org | 3 allée Imaginaire - ' + BE + ' |  | 18/11/2026 | AB 0259 | 05/01/2026 | Maison individuelle | 1',
+        '0002 | 14 rue Fictive | ' + V + ' | Nom Deux |  |  | 5 allée Imaginaire - ' + AE + ' |  | 19/11/2026 à 09h30 | AB 260 | 06/01/2026 | Immeuble | 4', '0003 | 16 rue Fictive | ' + V + ' | Nom Trois | 06 39 98 00 03 | trois@exemple.org | 7 allée Saisie - ' + BE + ' |  | 20/11/2026 | AB 261 |  |  | ',
+        '0004 | 18 rue Fictive | ' + V + ' | Nom Quatre | 06 39 98 00 04 |  | 9 allée Imaginaire - ' + BE + ' |  | 21/11/2026 | AC 12 | 07/01/2026 |  | 2', '0005 | 20 rue Fictive | ' + V + ' | Nom Cinq |  |  | 20 rue Fictive - ' + V + ' |  |  |  |  |  | ',
+        '20 | 42 rue Fictive | ' + V + ' |  |  |  |  |  |  |  |  |  | ', '21 | 40 rue Fictive | ' + V + ' | Nom Saisi | 06 39 98 00 21 |  | 30 allée Saisie - ' + BE + ' |  |  |  |  |  | ', '0006 | 22 rue Fictive | ' + V + ' | Nom Six |  |  |  |  | 22/11/2026 |  |  |  | '], k + ' : un dossier par dossier, ses informations, la visite prévue');
+      const n = r.id, avant = r.L; await ouvrir(n); await constat(n, '0001'); egal([await domicile('0001'), await domicile('0001', 1), await domicile('0002', 1)], ['3 allée Imaginaire - ' + BE, '3 allée Imaginaire - ' + BE, '5 allée Imaginaire - ' + AE], k + ' : une seule ville au constat et sur la fiche');
+      const B = await dossiers(p, n); r = await remettre(p, n, 'export.' + q, await exporter(n, q)); dit(r.a, HUIT, k + ', son propre export redonné'); egal(delta(B, r.L), {}, k + ', son propre export redonné : rien ne change');
+      r = await remettre(p, n, 'complet.' + q, bureau(f, q, saisir({'0003': {'Téléphone': '01 99 00 00 03', 'Date de visite': '03/11/2026'}, '0002': {'Tableau : Date de visite': '26/11/2026'}}))); dit(r.a, HUIT, k + ', mise à jour par le fichier complété'); tait(r.a, PARLE, k + ', mise à jour par le fichier complété : l\'aperçu n\'annonce rien');
+      egal(delta(B, r.L), ranger({'0002': {rdv: '26/11/2026', excel: [['Tableau : Date de visite', '26/11/2026']]}, '0003': {tel: '01 99 00 00 03', excel: [['Téléphone', '01 99 00 00 03'], ['Date de visite', '03/11/2026']]}}), k + ', mise à jour par le fichier complété : ce qui a été complété, rien d\'autre');
+      R.ok(avant.length === 8 && r.L.length === 8, k + ' : huit dossiers');
+    });
+
+    /* g) un tableau de commune qui porte quelques-uns de ces noms est lu comme avant ; h) export d'une version plus ancienne (v1.2.1 : sans les colonnes de la fiche contact, valeurs du tableau) ; i) colonne et dossier ajoutés au bureau ; p) domicile corrigé sur le terrain */
+    await scenario('T13', async () => {
+      const Hc = ['N° dossier', 'Adresse', 'Commune', 'Propriétaire', 'Adresse du domicile', 'Ville du domicile', 'Statut', 'Date de visite', 'Anomalies', 'Réseau', 'Catégorie', 'Localisation', 'Observation EP', 'Observation EU', 'Notes internes', 'Points à compléter', 'Photos', 'Anomalie'], lc = n => ['1', '12 rue Fictive', V, 'Nom ' + n, '3 allée Imaginaire', BE, 'visitée', '18/11/2026', '1', 'EU', 'x', 'cave', 'a', 'b', 'c', 'd', '2', n];
+      let r = await neuve(p, 'commune.csv', csv([Hc, lc('Un'), lc('Deux')])); dit(r.a, '2 dossiers détectés. Attention : 1 numéro apparaît plusieurs fois : 1.', 'T13 tableau de commune (« Statut », « Anomalies »…)'); egal(champs(r.L, 'nom', 'domicile', 'domVille', 'rdv'), ['Un', 'Deux'].map(n => 'Nom ' + n + ' | 3 allée Imaginaire | ' + BE + ' | 18/11/2026'), 'T13 tableau de commune : sa date de visite est la visite prévue, comme avant');
+      const {id, L} = await etude13(), CTC = ['Tél. 2', 'Personne rencontrée', 'Qualité', 'Tél. personne rencontrée', 'Mail personne rencontrée', 'Coordonnées corrigées sur le terrain', 'Envoi du constat par mail', 'Dossier créé à la main'];
+      for (const q of ['csv', 'xlsx']){ r = await remettre(p, id, 'v121.' + q, bureau(await exporter(id, q), q, K => { saisir({'0001': {'Propriétaire': 'Nom Un', 'Téléphone': '06 39 98 00 01', 'Adresse du domicile': '3 allée Imaginaire - ' + BE + ' - ' + BE}, '0002': {'Adresse du domicile': '5 allée Imaginaire - ' + BE}, '0003': {'Adresse du domicile': ''}})(K); const G = K[0].map((h, j) => CTC.indexOf(h) < 0 ? j : -1).filter(j => j >= 0); return K.map(l => G.map(j => l[j])); }));
+        dit(r.a, HUIT, 'T13 export de la v1.2.1, ' + q); tait(r.a, PARLE, 'T13 export de la v1.2.1, ' + q + ' : l\'aperçu n\'annonce rien'); egal([r.L.length, delta(L, r.L)], [8, {}], 'T13 export de la v1.2.1, ' + q + ' : rien ne change'); }
+      for (const q of ['csv', 'xlsx']){
+        const k = 'T13 ' + q + ', colonne et dossier ajoutés au bureau', col = 'Code ' + q, num = q === 'csv' ? '0007' : '0008', avant = await dossiers(p, id);
+        r = await remettre(p, id, 'export.' + q, bureau(await exporter(id, q), q, K => { K[0].push(col, 'Vide'); saisir({'0001': {[col]: 'A12'}})(K); const l = K[0].map(() => ''); K.push(l); saisir({[num]: {'Adresse de la visite': '24 rue Fictive', 'Commune': V, 'Propriétaire': 'Nom ' + num, 'Tableau : Date de visite': '27/11/2026', [col]: 'B34'}})((l[0] = num, K)); }));
+        dit(r.a, '1 nouveau dossier, 8 dossiers mis à jour.'.replace('8', String(avant.length)), k); const d = delta(avant, r.L), nv = r.L.find(v => v.numero === num) || {}; egal([d['0001'], nv.adresse, nv.nom, nv.rdv, nv.excel && nv.excel.filter(x => x[1])], [{excel: [[col, 'A12']]}, '24 rue Fictive', 'Nom ' + num, '27/11/2026', [['Date de visite', '27/11/2026'], [col, 'B34']]], k + ' : pris, au dossier et parmi les colonnes du tableau'); R.ok(!/Vide/.test(await colonnes()), k + ' : une colonne sans aucune valeur n\'est pas ajoutée');
+        delete d['0001']; delete d[num]; egal(Object.keys(d).filter(n => E(Object.keys(d[n])) !== '["ordre"]'), [], k + ' : rien d\'autre ne change'); egal(await p.evaluate(() => window.__VT.S.visites.map(v => v.numero).join(' ')), '0001 0002 0003 0004 0005 0007' + (q === 'csv' ? '' : ' 0008') + ' 20 21 0006', k + ' : rangé après les dossiers du tableau, avant ceux créés à la main');
+        const f = await exporter(id, q); r = [r, await remettre(p, id, 'export.' + q, f)]; egal(delta(r[0].L, r[1].L), {}, k + ', puis exporté et redonné : rien ne change');
+        r = await remettre(p, id, 'export.' + q, bureau(await exporter(id, q), q, saisir({'0001': {['Tableau : ' + col]: 'C56'}}))); egal((delta(avant, r.L)['0001'] || {}).excel, [[col, 'C56']], k + ' : la colonne est dans l\'export d\'après, et s\'y change');
+      }
+      await sur('0005', 'v.contact = {domicile: \'13 allée Saisie\'}; v.contactBase = {domicile: v.domicile};'); await ouvrir(id); const L5 = await dossiers(p, id), k = 'T13 CSV, « Coordonnées corrigées sur le terrain » : « Adresse », nom d\'une colonne du tableau'; r = await remettre(p, id, 'export.csv', await exporter(id, 'csv'));
+      dit(r.a, '0 nouveau dossier, 10 dossiers mis à jour.', k + ' : ce dossier n\'est pas pris pour la ligne des en-têtes'); egal(delta(L5, r.L), {}, k + ' : rien ne change');
+    });
+
+    /* j) texte d'erreur (« #N/A ») qu'une version ancienne a gardé (ici : écrit en texte dans un classeur) : compté pour vide à la mise à jour, au dossier, parmi ses colonnes et au constat commencé */
+    for (const cas of ['toujours en erreur', 'valeurs justes', 'colonnes absentes', 'export csv', 'export xlsx']) await scenario('T13', async () => {
+      const HE = ['N° de dossier', 'N° voie', 'Rue', 'Commune', 'Propriétaire', 'Téléphone', 'Mail', 'Adresse du domicile', 'Ville du domicile', 'Date de visite', 'Date de la demande', 'Section', 'Parcelle', 'Type de propriété', 'Nombre de logements', 'Étage'];
+      const faux = n => [n, '#N/A', 'rue Fictive', V, '#REF!', '#VALEUR!', '#N/A', '#NOM?', '#N/A', '#N/A', '#DIV/0!', 'AB', '#N/A', '#NUL!', '#NOMBRE!', '#N/A'], juste = (n, l) => [n, l, 'rue Fictive', V, 'Nom ' + n, '06 39 98 00 0' + n, n + '@exemple.org', n + ' allée Imaginaire', BE, '18/11/2026', '05/01/2026', 'AB', '25' + n, 'Immeuble', '4', '#3'], quatre = ville => juste('4', '18').map((x, j) => j === 8 ? ville : x);
+      const CH = ['adresse', 'commune', 'nom', 'tel', 'mail', 'domicile', 'domVille', 'rdv', 'refCad', 'demande', 'typeProp', 'nbLog'], lu = v => CH.map(c => v[c] || '').join(' | '), cst = v => ['demande', 'refCad', 'typePropriete', 'nbLogements'].map(c => v.constat[c]).join(' | '), k = 'T13 texte d\'erreur, ' + cas;
+      const {id, L: L0} = await neuve(p, 'ancienne.xlsx', classeur([HE, faux('1'), faux('2'), juste('3', '16'), quatre('#N/A')])); await constat(id, '1'); await constat(id, '2'); await sur('2', 'v.constat.sigTech = v.constat.sigProp = o; await T.ACTIONS[\'c-lock\']();', SIG); await sur('1', 'v.contact = {tel: \'06 39 98 99 01\'}; v.contactBase = {tel: v.tel};'); await sur('4', 'v.contact = {domIdem: true}; v.contactBase = {domIdem: [v.domicile, v.domVille]};');
+      await ouvrir(id); const L = await dossiers(p, id), signe = await textes('2'); egal([lu(L0[0]), cst(L[0]), L[0].contactBase.tel], ['#N/A rue Fictive | ' + V + ' | #REF! | #VALEUR! | #N/A | #NOM? | #N/A | #N/A | AB #N/A | #DIV/0! | #NUL! | #NOMBRE!', '#DIV/0! | AB #N/A | #NUL! | #NOMBRE!', '#VALEUR!'], k + ' : au départ, le texte de l\'erreur au dossier et au constat');
+      const T = {'toujours en erreur': [HE, faux('1'), faux('2'), juste('3', '16'), quatre('#N/A')], 'valeurs justes': [HE, juste('1', '12'), juste('2', '14'), juste('3', '16'), quatre(BE)], 'colonnes absentes': [HE, faux('1'), faux('2'), juste('3', '16'), quatre('#N/A')].map(l => l.filter((x, j) => [5, 12, 14, 15].indexOf(j) < 0))}[cas], q = cas.slice(7);
+      const r = await remettre(p, id, 'tableau.' + (T ? 'csv' : q), T ? csv(T) : await exporter(id, q)), [a, b, c, d] = r.L; dit(r.a, '0 nouveau dossier, 4 dossiers mis à jour.', k); const bons = cas === 'valeurs justes';
+      egal([lu(a), cst(a)], bons ? ['12 rue Fictive | ' + V + ' | Nom 1 | 06 39 98 00 01 | 1@exemple.org | 1 allée Imaginaire | ' + BE + ' | 18/11/2026 | AB 251 | 05/01/2026 | Immeuble | 4', '05/01/2026 | AB 251 | Immeuble | 4'] : ['rue Fictive | ' + V + ' |  |  |  |  |  |  | AB |  |  | ', ' | AB |  | '], k + ' : ' + (bons ? 'les valeurs justes le remplacent, au dossier et au constat commencé' : 'le champ est vide, au dossier et au constat commencé'));
+      R.ok(!/#(?!3)/.test(E([a, Object.assign({}, b, {constat: 0})])), k + ' : plus aucun texte d\'erreur, colonnes du tableau et fiche contact comprises'); egal([a.contact, a.contactBase], [{tel: '06 39 98 99 01'}, {tel: ''}], k + ' : correction de terrain gardée'); egal([d.domVille, d.contactBase.domIdem], [bons ? BE : '', ['4 allée Imaginaire', '']], k + ' : « habite à l\'adresse du branchement » coché, le tableau n\'avait donné que la rue du domicile');
+      egal(r.a.liste.length, bons ? 2 : 0, k + ' : adresses qui changent'); egal([lu(c), c.excel.find(x => x[0] === 'Étage')[1]], [lu(L[2]), '#3'], k + ' : dossier sans erreur inchangé'); egal(b.constat, L[1].constat, k + ' : constat signé non modifié'); egal(await textes('2'), signe, k + ' : constat signé imprimé comme avant');
+      egal([].concat(await textes('1'), await textes('1', 1), await textes('2', 1)).filter(x => /#/.test(x)), [], k + ' : rien au constat ni sur les fiches');
+    });
+
+
+    /* q) colonnes choisies à l'écran : à la création (la visite prévue dans « Passage »), suivie dans l'export ; à la mise à jour, par un export redonné tel quel */
+    for (const q of ['csv', 'xlsx']) await scenario('T13', async () => {
+      const k = 'T13 colonnes choisies à l\'écran, ' + q, F = [['N° de dossier', 'Adresse', 'Commune', 'Téléphone', 'Passage', 'Étage'], ['1', '12 rue Fictive', V, '06 39 98 00 01', '18/11/2026', 'RDC'], ['2', '14 rue Fictive', V, '', '19/11/2026', '1er']];
+      await choisir(p, 'liste.csv', csv(F)); await regler(p, '[data-imp="map"][data-k="rdv"]', 4); const id = await creer(p), L = await dossiers(p, id), r = await remettre(p, id, 'export.' + q, bureau(await exporter(id, q), q, saisir({'1': {'Tableau : Passage': '25/11/2026'}})));
+      egal(delta(L, r.L), {'1': {excel: [['Passage', '25/11/2026']], rdv: '25/11/2026'}}, k + ' : la visite prévue est lue dans la colonne choisie à la création');
+      const a = await choisir(p, 'export.' + q, await exporter(id, q), id); await regler(p, '[data-imp="map"][data-k="typeProp"]', a.cases[0].indexOf('Tableau : Étage')); await maj(p); egal(delta(r.L, await dossiers(p, id)), {'1': {typeProp: 'RDC'}, '2': {typeProp: '1er'}}, k + ' : celle choisie à la mise à jour est prise, même sans case changée');
+    });
+
+    /* m) étude créée à la main, sans tableau : son export redonné ne change rien, et se complète au bureau */
+    for (const q of ['csv', 'xlsx']) await scenario('T13', async () => {
+      await page(p, '#/'); await C.etudeEtDossier(p); const id = await p.evaluate(() => window.__VT.S.etude.id), k = 'T13 étude créée à la main, ' + q, source = () => p.evaluate(() => window.__VT.S.etude.source);
+      await ouvrir(id); await nouveau('2', '14 rue Fictive'); await visite('2'); await anoms('2', 2); await sur('2', 'v.contact = {nom: \'Nom Saisi\', domicile: \'3 allée Imaginaire\', domVille: o}; v.contactBase = {nom: \'\', domicile: \'\', domVille: \'\'};', BE); await ouvrir(id); const L = await dossiers(p, id);
+      let r = await remettre(p, id, 'export.' + q, await exporter(id, q)); dit(r.a, '0 nouveau dossier, 2 dossiers mis à jour.', k); tait(r.a, PARLE, k + ' : l\'aperçu n\'annonce rien'); egal([delta(L, r.L), await source()], [{}, null], k + ', redonnée : rien ne change');
+      r = await remettre(p, id, 'export.' + q, bureau(await exporter(id, q), q, saisir({'1': {'Propriétaire': 'Nom Un', 'Adresse du domicile': '5 allée Imaginaire - ' + BE}}))); egal([delta(L, r.L), await source()], [{'1': {domicile: '5 allée Imaginaire - ' + BE, nom: 'Nom Un'}}, null], k + ', complétée : le propriétaire et son domicile');
+      for (const n of ['1', '2']) r = await remettre(p, id, 'export.' + q, bureau(await exporter(id, q), q, K => { K[0].push('Code'); saisir({[n]: {'Code': 'A' + n}})(K); }));
+      egal(r.L.map(v => v.numero + ' ' + (v.excel || []).filter(x => x[0] === 'Code').map(x => x[1])).sort(), ['1 A1', '2 A2'], k + ', colonne ajoutée au bureau pour un dossier, puis pour l\'autre : une case vide n\'efface rien');
+    });
+
+    /* n) étude créée depuis un export par une version d'avant : « Date de visite » prise pour la visite prévue, ville du domicile lue en plus ; o) sa ville est imprimée une fois, avant et après la signature, un constat déjà signé reste tel quel */
+    for (const q of ['csv', 'xlsx']) await scenario('T13', async () => {
+      const {id: origine} = await etude13(), f = await exporter(origine, q), k = 'T13 étude créée par la v1.7.8 depuis un export, ' + q, {id} = await neuve(p, 'neuve.' + q, f);
+      await p.evaluate(async () => { const T = window.__VT, e = T.S.etude, c = h => e.source.headers.indexOf(h); Object.assign(e.source.map, {rdv: c('Date de visite'), domVille: c('Tableau : Ville du domicile')}); delete e.source.refus; await T.DB.put('etudes', e);
+        for (const v of T.S.visites){ const lu = h => v.excel.find(x => x[0] === h)[1]; v.rdv = lu('Date de visite'); v.domVille = lu('Tableau : Ville du domicile'); await T.DB.put('visites', v); } });
+      for (const n of ['0001', '0004']) await constat(id, n); const v0 = '3 allée Imaginaire - ' + BE, v4 = '9 allée Imaginaire - ' + BE; egal([await domicile('0001'), await domicile('0001', 1), await domicile('0004')], [v0, v0, v4], k + ' : une seule ville au constat et sur la fiche');
+      for (const n of ['0001', '0004']){ await ecran(id, n, 'constat'); await sur(n, 'v.constat.sigTech = v.constat.sigProp = o; await T.ACTIONS[\'c-lock\']();', SIG); } egal(await domicile('0001'), v0, k + ' : le constat signé garde le domicile montré à la signature');
+      await sur('0004', 'delete v.constat.fige.domTxt;'); const signe = await textes('0004'); egal(await domicile('0004'), v4 + ' - ' + BE, k + ' : un constat signé par la v1.7.8 garde ses deux villes');
+      await ouvrir(id); const L = await dossiers(p, id); let r = await remettre(p, id, 'export.' + q, f); dit(r.a, HUIT, k); tait(r.a, PARLE, k + ' : l\'aperçu n\'annonce rien');
+      egal(champs(r.L, 'numero', 'domicile', 'domVille', 'rdv').filter(x => /^000[14]/.test(x)), ['0001 | ' + v0 + ' |  | 18/11/2026', '0004 | ' + v4 + ' |  | 21/11/2026'], k + ', redonnée : la visite prévue du tableau, le domicile entier');
+      r = await remettre(p, id, 'export.' + q, bureau(f, q, saisir({'0001': {'Adresse du domicile': '31 allée Nouvelle - ' + NE}, '0004': {'Adresse du domicile': '32 allée Nouvelle - ' + NE}}))); egal([await domicile('0001', 1), r.L.find(v => v.numero === '0004').domicile], ['31 allée Nouvelle - ' + NE, '32 allée Nouvelle - ' + NE], k + ', complétée : le nouveau domicile, une seule ville'); egal(await textes('0004'), signe, k + ' : constat signé imprimé comme avant');
+    });
+    /* r) deux tableaux de la commune aux mêmes colonnes écrites autrement (accents, majuscules), un dossier absent du second ; deux colonnes au même nom, à la casse près, dans un seul : l'export redonné tel quel ne change rien */
+    for (const q of ['csv', 'xlsx']) await scenario('T13', async () => {
+      const k = 'T13 ' + q + ', même nom de colonne écrit autrement', H = ['N°', 'Adresse', 'Commune', 'Propriétaire', 'Téléphone', 'Date de visite', 'Etage', 'Section', 'Parcelle', 'Type de propriété', 'Nombre de logements'], H2 = ['N°', 'ADRESSE', 'COMMUNE', 'PROPRIETAIRE', 'TELEPHONE', 'DATE DE VISITE', 'Étage', 'SECTION', 'PARCELLE', 'TYPE DE PROPRIETE', 'NOMBRE DE LOGEMENTS'];
+      const l = (n, nom, jour, etage, type, lots) => [n, (10 + 2 * n) + ' rue Fictive', V, nom, '06 39 98 00 0' + n, jour + '/11/2026', etage, 'AB', '1' + n, type, lots], F = [l('1', 'Nom Un', 18, '2', 'Immeuble', '3'), l('2', 'Nom Deux', 19, '1', 'Maison individuelle', '1'), l('3', 'Nom Trois', 20, 'RDC', 'Immeuble', '9')];
+      const {id} = await neuve(p, 'commune.csv', csv([H].concat(F))), {L} = await remettre(p, id, 'commune-2.csv', csv([H2].concat(F.slice(0, 2)))); R.ok(L.length === 3 && L.filter(v => v.absentDernierImport).length === 1, k + ' : départ, trois dossiers, dont un absent du second tableau');
+      let r = await remettre(p, id, 'export.' + q, await exporter(id, q)); egal([r.L.length, delta(L, r.L)], [3, {}], k + ', un dossier absent du second tableau : rien ne change');
+      const {id: id2, L: M} = await neuve(p, 'deux.csv', csv([['N°', 'Adresse', 'Téléphone', 'TELEPHONE', 'Observations', 'OBSERVATIONS'], ['1', '12 rue Fictive', '06 39 98 00 01', '01 99 00 00 01', 'une', 'deux'], ['2', '14 rue Fictive', '06 39 98 00 02', '', '', 'trois']]));
+      r = await remettre(p, id2, 'export.' + q, await exporter(id2, q)); egal([r.L.length, delta(M, r.L)], [2, {}], k + ', deux colonnes au même nom dans un seul tableau : rien ne change');
+    });
+
+    /* s) CSV dans l'ordre de l'export, deux dossiers de même numéro, à une et à deux anomalies : une case changée sur la seule première ligne du second reste au second, et rien ne passe au premier */
+    for (const meme of [false, true]) await scenario('T13', async () => {
+      const k = 'T13 CSV, deux dossiers de même numéro, ' + (meme ? 'même adresse' : 'deux adresses'), CH = ['numero', 'nom', 'adresse', 'tel', 'mail'], {id} = await neuve(p, 'doubles.csv', csv([['N°', 'Adresse', 'Commune', 'Propriétaire', 'Téléphone', 'Mail'], ['5', '10 rue Fictive', V, 'Nom Un', '', ''], ['5', meme ? '10 rue Fictive' : '20 rue Fictive', V, 'Nom Deux', '0639980002', 'deux@exemple.org'], ['6', '30 rue Fictive', V, 'Nom Trois', '', '']]));
+      await anoms('Nom Un', 1); await anoms('Nom Deux', 2); const av = champs(await dossiers(p, id), ...CH), [col, vieux, val] = meme ? ['Mail', 'deux@exemple.org', 'neuf@exemple.org'] : ['Adresse de la visite', '20 rue Fictive', '22 rue Fictive'];
+      const r = await remettre(p, id, 'export.csv', bureau(await exporter(id, 'csv'), 'csv', K => { const j = K[0].indexOf(col), l = K.find(x => x.includes('Nom Deux')); if (j < 0 || !l) throw new Error('colonne ou ligne absente'); l[j] = val; }));
+      egal(champs(r.L, ...CH), av.map(x => x.replace(vieux, val)), k + ' : « ' + col + ' » changé sur une seule ligne, au bon dossier, et rien d\'autre');
+    });
+
+    /* t) étude neuve créée depuis un export, la visite prévue choisie à l'écran dans « Tableau : Passage » : le même fichier redonné ne change rien, une date changée au bureau est prise */
+    for (const q of ['csv', 'xlsx']) await scenario('T13', async () => {
+      const k = 'T13 étude créée depuis un export, colonne choisie à l\'écran, ' + q, {id: id0} = await neuve(p, 'liste.csv', csv([['N°', 'Adresse', 'Commune', 'Passage'], ['1', '12 rue Fictive', V, '18/11/2026'], ['2', '14 rue Fictive', V, '19/11/2026']])), f = await exporter(id0, q), a = await choisir(p, 'export.' + q, f);
+      await regler(p, '[data-imp="map"][data-k="rdv"]', a.cases[0].indexOf('Tableau : Passage')); const id = await creer(p), L = await dossiers(p, id); egal(champs(L, 'numero', 'rdv'), ['1 | 18/11/2026', '2 | 19/11/2026'], k + ' : départ');
+      let r = await remettre(p, id, 'export.' + q, f); egal(delta(L, r.L), {}, k + ' : le même fichier redonné ne change rien');
+      r = await remettre(p, id, 'export.' + q, bureau(f, q, saisir({'1': {'Tableau : Passage': '25/11/2026'}}))); egal(champs(r.L, 'numero', 'rdv'), ['1 | 25/11/2026', '2 | 19/11/2026'], k + ' : une date changée au bureau est prise');
+    });
     R.ok(!A.erreurs.length, 'aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 3).join(' | ') : ''));
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   finally { await A.fermer(); R.fin(); }
