@@ -142,6 +142,17 @@
 // nouveau ((s) d : T3, T4, r T3 et r T4, avant et après « Espacer ») ; sans ce texte, ces plans sont ceux de la v1.7.9. Sur 92826f7 (v1.7.9,
 // avant m243) : 178/186 ; (t) a à (t) d, (o) g, (q) g, (r) o et (s) d échouent ; après : 186/186. Le test de la v1.7.9 sur ce code :
 // 177/181 ; les quatre derniers échouent.
+// (u) m254 : a à c, la note d'un ouvrage que rien d'autre n'imprime sort au tableau « Ouvrages annotés » de la page 2 (37 types, trois
+// statuts, tuyaux, parties d'un tuyau coupé) ; d et e, l'observation d'une zone suspecte sort en entier, sur plusieurs lignes, dans le
+// cadre ; f, le titre de la page 2 tient dans la page ; g, jamais un titre ni un en-tête de tableau seul en bas de page, ni une ligne hors
+// de la page, de 0 à 60 anomalies ; h et i, un signe que la police n'a pas sort par son équivalent, le même qu'au constat ; j, la légende
+// ne touche plus la note du bas, au-delà de 28 lignes ; k, témoins : 190 plans que rien de cela ne concerne, relevés sur b616998 (même
+// empreinte, appels de dessin dans le même ordre) ; l, au tableau, le réseau d'un exutoire est celui des eaux qu'il reçoit (147 tableaux) ;
+// m, une note faite de seuls signes que le plan retire n'a pas de ligne ; n, une abréviation n'est jamais écrite en mots (symbole, légende,
+// étiquette commune). Sur b616998 (avant m254) : 183/195, (u) a à h, j, l, m et n échouent ; après : 195/195.
+// (u) o et g (suites de m254) : à l'avant-projet, une préconisation, en gras, ne touche plus la colonne suivante, et le tableau des
+// préconisations a toujours une ligne (« Aucune préconisation. ») ; avant ces suites, o et g échouent. Empreintes de k relevées de nouveau
+// (trois sur cinq) : sans les deux lignes de croquis.js qui font cela, les précédentes reviennent.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>] [--empreintes] (--empreintes : affiche les empreintes de (s) d)
 'use strict';
@@ -3334,6 +3345,279 @@ ctrl('(r) o : messageEspacer, textes exacts (n = 0, 1, 2 ; N et K = 0, 1, 2 ; en
   ];
   const ko = att.filter(([v, a]) => v !== a).map(([v, a]) => court(v) + ' au lieu de ' + court(a));
   return [!ko.length, ko.join(' ; ') || (att.length + ' messages')];
+});
+
+/* (u) plan PDF : rien de coupé, d'oublié ni d'isolé (m254 ; D1 à D3, D8 et D9 de la section m254 de .claude/conception-mineurs.md).
+   rU : relevé d'un plan ; pleinU : ses lignes de texte pleines (le halo d'une étiquette double la sienne) ; texteU : tout le texte du plan, lignes
+   bout à bout ; foisU : combien de fois le texte t y est imprimé en entier ; dansU : la ligne l tient dans la boîte b [x0, y0, x1, y1] */
+const netU = t => t.replace(/\s+/g, ' ').trim(), CADRE_U = [7, 7, 212, 199], BAS_U = 198.5;
+const rU = (d, mode, o) => { const rel = V.releveurPdf(J0, {strict: true}); fige(() => V.pdfPlan(copie(d), null, Object.assign({mode: mode || 'edl', cible: rel, marque: rel.marque}, o))); return rel; };
+const pleinU = pg => lignesReleveur(pg).filter(l => l.mode !== 'trait' && l.t.trim());
+const texteU = rel => rel.pages.map(p => netU(pleinU(p).map(l => l.t).join(' '))).join(' ');
+const foisU = (rel, t) => texteU(rel).split(netU(t)).length - 1;
+const dansU = (l, b) => l.x >= b[0] - .001 && l.x + l.w <= b[2] + .001 && l.y - .72 * l.pt * MM >= b[1] - .001 && l.y + .21 * l.pt * MM <= b[3] + .001;
+/* cellules du tableau « Ouvrages annotés », ligne par ligne ([] sans tableau) : textes de 8 pt en maigre entre son titre (11 pt) et le texte
+   suivant d'une autre taille (« Page n / N » excepté) */
+const TITRE_U = 'Ouvrages annotés';
+function tableU(rel){
+  const c = []; let dedans = false;
+  rel.pages.forEach(p => p.ordres.filter(o => o.m === 'text').forEach(o => {
+    const t = netU(o.lignes.map(l => l.t).join(' '));
+    if (/^Page \d+ \/ \d+$/.test(t)) return;
+    if (o.police.pt !== 8) dedans = t === TITRE_U; else if (dedans && o.police.style === 'normal') c.push(t);
+  }));
+  return c.length % 3 ? [['cellules : ' + c.length]] : c.reduce((L, t, i) => (i % 3 ? L[L.length - 1].push(t) : L.push([t]), L), []);
+}
+/* un croquis de tous les types d'objet, chacun existant, « À supprimer » et « Projet », avec sa note ; étiquettes masquées (celle d'une zone compris) */
+const noteU = (t, st) => 'Note fictive de ' + t + ', ' + st + ' : accès par le jardin du 12 rue Fictive, à revoir avec Nom Fictif';
+const STATUTS_U = ['existant', 'supprimer', 'projet'];
+const tousU = () => doc({o: [].concat(...Object.keys(V.TYPES).map((t, i) => STATUTS_U.map((st, j) => [t + '-' + st, t, (i % 8) * 4, j * 25 + Math.floor(i / 8) * 4, {st, obs: noteU(t, st)}])))});
+ctrl('(u) a : la note de chaque type d\'objet (37), aux trois statuts, sort une fois et une seule, en entier, au plan de l\'état des lieux ; au plan de l\'avant-projet, celle d\'un objet « Projet » ou « À supprimer » (pas celle d\'un existant)', () => {
+  const d = tousU(), ko = [], types = Object.keys(V.TYPES);
+  ['edl', 'avp'].forEach(mode => {
+    const rel = rU(d, mode);
+    d.el.forEach(e => { const n = foisU(rel, e.p.obs), att = mode === 'edl' || e.p.st !== 'existant' ? 1 : 0; if (n !== att) ko.push(mode + ' ' + e.id + ' : ' + n + ' fois au lieu de ' + att); });
+    const L = tableU(rel), sources = types.filter(t => V.TYPES[t].role === 'source').length, att = mode === 'edl' ? 3 * types.length - 2 * sources : 2 * types.length;
+    if (L.length !== att) ko.push(mode + ' : ' + L.length + ' lignes au tableau au lieu de ' + att);
+    const ordre = L.map(r => d.el.findIndex(e => e.p.obs === r[2]));
+    if (ordre.some((k, i) => k < 0 || (i && k <= ordre[i - 1]))) ko.push(mode + ' : ordre du dessin');
+    L.forEach((r, i) => { const e = d.el[ordre[i]] || {p: {}}, q = {supprimer: ' (À supprimer)', projet: ' (Projet)'}[e.p.st] || ''; if (!r[0].endsWith(q) || (!q && /\)$/.test(r[0]))) ko.push(mode + ' : nom « ' + r[0] + ' » de ' + e.id); });
+  });
+  return [types.length === 37 && !ko.length, types.length + ' types' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* WC W, tuyau L1 vers le regard R, tuyau L2 vers le regard public Q, tous EU ; q : les points et les tracés en plus */
+const reseauU = (o, l, prep) => { const d = doc({o: [['W', 'wc', 0, 0], ['R', 'regard', 4, 0], ['Q', 'regard_pub', 10, 0, {res: 'EU'}]].concat(o || []), l: [['L1', 'tr', 'EU', '', ['W', 'R']], ['L2', 'tr', 'EU', '', ['R', 'Q']]].concat(l || [])}); if (prep) prep(d); return d; };
+const el = (d, id) => d.el.find(e => e.id === id), noteDe = (d, id, t) => { el(d, id).p.obs = t; };
+ctrl('(u) b : tableau « Ouvrages annotés » : nom, réseau et note de chaque ouvrage, d\'un tuyau et d\'un drain ; ni la note d\'un équipement, déjà à sa ligne, ni une note d\'espaces ; tableau absent sans note', () => {
+  const d = reseauU([['G', 'gargouille', 0, 5], ['X', 'exutoire', 4, 5, {nom: 'Étang fictif', ab: 'Ét'}], ['T', 'test', 8, 5], ['V', 'regard', 30, 5], ['P', 'regard', 6, -4, {st: 'projet'}], ['F', 'fosse', 2, -4, {st: 'supprimer'}], ['Dr', 'drain', 20, 10]],
+    [['L3', 'tr', 'EU', 'projet', ['W', [3, -4], 'P', 'Q']], ['D1', 'tr', '', '', [[12, 5], [20, 5]], 0, {drain: 'infiltration'}], ['D2', 'tr', 'EP', '', ['Dr', [26, 10]], 0, {drain: 'collecte'}], ['D3', 'tr', 'EP', '', [[12, 14], [26, 14]], 0, {drain: 'collecte'}], ['L4', 'tr', 'EP', '', [[30, 5], 'V']]]);
+  const N = {W: 'Note du WC', R: 'Note du regard', G: 'Note de la gargouille', X: 'Note de l\'étang', T: 'Note du test', V: '  \n ', P: 'Note du regard projeté', F: 'Note de la fosse', L1: 'Note du tuyau', L3: 'Note du tuyau projeté', D1: 'Note du drain', D2: 'Note du drain du point', D3: 'Note du drain seul'};
+  const sans = rU(d), avant = sans.pages.map(p => p.ordres.length).join(), ko = [];
+  if (tableU(sans).length || foisU(sans, TITRE_U)) ko.push('tableau sans note');
+  Object.keys(N).forEach(id => noteDe(d, id, N[id]));
+  const L = tableU(rU(d)), A = tableU(rU(d, 'avp'));
+  const attL = [['Regard', 'EU', N.R], ['Gargouille', '', N.G], ['Étang fictif', '', N.X], ['Point de test', '', N.T], ['Regard (Projet)', 'EU', N.P], ['Fosse septique (À supprimer)', 'réseau non déterminé', N.F], ['Tronçon', 'EU', N.L1],
+    ['Tronçon (Projet)', 'EU', N.L3], ['Drain d\'infiltration', 'EP', N.D1], ['Drain', 'EP', N.D2]];
+  const lit = T => T.map(r => r.join(' | ')).join(' / ');
+  /* une cellule vide n'a pas de ligne pleine : elle se lit « » */
+  if (lit(L) !== lit(attL)) ko.push('état des lieux : ' + lit(L));
+  if (lit(A) !== lit(attL.filter(r => /\)$/.test(r[0])))) ko.push('avant-projet : ' + lit(A));
+  const r1 = rU(d); ['W', 'D3'].forEach(id => { if (foisU(r1, N[id]) !== 1) ko.push(id + ' : ' + foisU(r1, N[id])); });
+  Object.keys(N).forEach(id => noteDe(d, id, ''));
+  if (rU(d).pages.map(p => p.ordres.length).join() !== avant) ko.push('notes effacées : plan différent');
+  return [!ko.length, ko.join(' ; ')];
+});
+ctrl('(u) c : tuyau coupé : une seule ligne pour ses parties, « (À supprimer) » seulement si toutes le sont ; à l\'avant-projet, celle de la partie retirée', () => {
+  const ko = [];
+  [0, 1, 2].forEach(cote => {
+    const d = reseauU(null, null, x => noteDe(x, 'L2', 'Note du tuyau coupé')), r = V.couper(d, 'L2', {seg: {x: 7, y: 0}, cote});
+    if (!r || !r.ok) { ko.push('coupe refusée'); return; }
+    const L = tableU(rU(d)), A = tableU(rU(d, 'avp'));
+    if (JSON.stringify(L) !== JSON.stringify([['Tronçon', 'EU', 'Note du tuyau coupé']])) ko.push(cote + ' état des lieux : ' + JSON.stringify(L));
+    if (JSON.stringify(A) !== JSON.stringify(cote ? [['Tronçon (À supprimer)', 'EU', 'Note du tuyau coupé']] : [])) ko.push(cote + ' avant-projet : ' + JSON.stringify(A));
+    d.el.filter(e => e.k === 'ln' && e.p.obs).forEach(e => { e.p.st = 'supprimer'; });
+    const S = tableU(rU(d));
+    if (JSON.stringify(S) !== JSON.stringify([['Tronçon (À supprimer)', 'EU', 'Note du tuyau coupé']])) ko.push(cote + ' tout retiré : ' + JSON.stringify(S));
+  });
+  return [!ko.length, ko.join(' ; ')];
+});
+/* zone suspecte Z en (x, y) entre une boîte (0, 0) et un WC (6, 5), à 1/200 ; l : sa position (null : posée d'office) */
+const PHRASE_U = 'Affaissement du terrain devant le garage, odeurs après la pluie, eau stagnante contre le mur de la cave, passage caméra conseillé avant la vente, accès par le jardin du voisin, clé chez Nom Fictif ; ';
+const obsU = (n, haut) => { const t = PHRASE_U.repeat(Math.ceil(n / PHRASE_U.length)).slice(0, n - 1).trim() + '.'; return haut ? t.toUpperCase() : t; };
+const zoneU = (obs, x, y, l, p) => { const d = doc({o: [['B', 'boite', 0, 0], ['W', 'wc', 6, 5], ['H0', 'regard', -18, -16], ['H1', 'regard', 18, 16], ['Z', 'zone', x, y, Object.assign({obs}, p)]], l: [['C', 'tr', 'EU', '', ['W', 'B']]]}); el(d, 'Z').lab = l || null; return Object.assign(d, {echelle: 200}); };
+/* largeur imprimée (mm) d'une étiquette d'une ligne : la somme des largeurs de ses signes, sans crénage */
+const largU = t => { const p = new J0({unit: 'mm'}); p.setFont('helvetica', 'bold'); p.setFontSize(2.1 / .3528); return t.split('').reduce((q, c) => q + p.getTextWidth(c), 0); };
+const PLACES_U = [[3, 2], [-19.5, 0], [19.5, 0], [0, 18], [0, -18], [-19.5, 18], [19.5, 18], [-19.5, -18], [19.5, -18]];
+ctrl('(u) d : observation d\'une zone suspecte de 20 à 600 caractères, en minuscules et en capitales, au milieu et contre chaque bord, posée d\'office ou à la main, aux deux plans : imprimée une fois, en entier, dans le cadre ; sur une ligne si elle y tient', () => {
+  const ko = []; let n = 0;
+  [20, 60, 100, 140, 160, 175, 200, 300, 450, 600].forEach(k => [false, true].forEach(haut => PLACES_U.forEach(([x, y], i) => [null, {dx: 2, dy: 1, E: 200, main: true}, {dx: 3, dy: 0, E: 200}].forEach((l, j) => {
+    const obs = obsU(k, haut), mode = (i + j) % 2 ? 'avp' : 'edl', rel = rU(zoneU(obs, x, y, l), mode), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'Z'); n++;
+    const L = m ? lignesReleveur({ordres: m.ordres.map(o => rel.pages[0].ordres[o])}).filter(q => q.mode !== 'trait') : [], nom = [k, haut ? 'capitales' : 'minuscules', x, y, mode, j].join(' ');
+    if (netU(L.map(q => q.t).join(' ')) !== netU(obs) || foisU(rel, obs) !== 1) ko.push(nom + ' : ' + foisU(rel, obs) + ' fois');
+    else if (L.some(q => !dansU(q, CADRE_U))) ko.push(nom + ' : ' + court(L.map(q => [Math.round(q.x), Math.round(q.y), Math.round(q.x + q.w)])));
+    else if (L.length > 1 !== largU(obs) > 203) ko.push(nom + ' : ' + L.length + ' lignes');
+  }))));
+  return [n === 540 && !ko.length, n + ' plans' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+ctrl('(u) e : observation pliée d\'une zone posée d\'office : à côté de son symbole ; étiquette ou texte libre plus large que le cadre : plié aussi ; zone à l\'étiquette saisie, masquée ou hors du cadre : sa note est au tableau', () => {
+  const ko = [], obs = obsU(300), rel = rU(zoneU(obs, 3, 2)), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'Z');
+  if (!m || Math.abs(m.cx - m.A.x) - m.w / 2 > 6 || Math.abs(m.cy - m.A.y) - m.h / 2 > 6) ko.push('loin de la zone : ' + court(m && [m.cx - m.A.x, m.cy - m.A.y, m.w, m.h]));
+  const d = zoneU('', 3, 2); el(d, 'Z').p.etiq = 'Zone saisie'; lab(d, 'B', null); el(d, 'B').p.etiq = obsU(250); d.el.push({id: 'X', k: 'tx', x: -5, y: 8, txt: obsU(260), taille: 2.5});
+  const r2 = rU(d);
+  [obsU(250), obsU(260)].forEach(t => { if (!texteU(r2).includes(netU(t))) ko.push('texte de ' + t.length + ' incomplet'); });
+  pleinU(r2.pages[0]).filter(l => l.x < 212 && !/^Page/.test(l.t) && !dansU(l, CADRE_U)).forEach(l => ko.push('hors du cadre : ' + l.t.slice(0, 40)));
+  [['étiquette saisie', x => { el(x, 'Z').p.etiq = 'Zone saisie'; }], ['étiquette masquée', x => lab(x, 'Z', {off: true})], ['hors du cadre', x => { el(x, 'Z').x = 400; }], ['4 500 mots', x => noteDe(x, 'Z', Array.from({length: 4500}, (_, i) => 'm' + i).join(' '))]].forEach(([nom, f]) => {
+    const x = zoneU(obs, 3, 2); f(x); const L = tableU(rU(x));
+    if (!L.length || L[0][0] !== 'Zone suspecte' || (nom !== '4 500 mots' && L[0][2] !== netU(obs))) ko.push(nom + ' : ' + court(L));
+  });
+  return [!ko.length, ko.join(' ; ')];
+});
+const ADRESSES_U = [['12 rue Fictive', 'Ville-Exemple'], ['12 bis rue du Général Fictif, bâtiment B, appartement 14', 'Ville-Exemple-sur-Fictive'], ['12 bis avenue du Général de Division Fictif, résidence des Fictions, bâtiment B, escalier 2, appartement 214, troisième étage gauche', 'Saint-Exemple-sur-Fictive'],
+  [obsU(330), 'Saint-Exemple-sur-Fictive'], [obsU(300, true), 'SAINT-EXEMPLE-SUR-FICTIVE']];
+ctrl('(u) f : titre de la page 2 : dans la page et complet, quelle que soit la longueur de l\'adresse et de la commune ; une ligne de 13 pt tant qu\'elle tient ; aucun tableau dessous n\'est touché', () => {
+  const ko = [];
+  ADRESSES_U.forEach(([adresse, commune], i) => ['edl', 'avp'].forEach(mode => {
+    const rel = rU(Object.assign(reseauU(), {adresse, commune}), mode), t = netU((mode === 'avp' ? 'Avant-projet' : 'État des lieux') + ' · dossier F-1 · ' + adresse + ', ' + commune), T = pleinU(rel.pages[1]).filter(l => l.pt !== 6.5 && l.pt !== 8 && l.pt !== 11 && l.y < 40);
+    const haut = Math.min(...rel.pages[1].ordres.filter(o => o.m === 'text' && o.police.pt === 11).map(o => o.lignes[0].y - .72 * 11 * MM));
+    if (netU(T.map(l => l.t).join(' ')) !== t) ko.push(mode + ' ' + i + ' : « ' + T.map(l => l.t).join(' ').slice(0, 60) + ' »');
+    if (T.some(l => !dansU(l, [10, 7, 290, haut]))) ko.push(mode + ' ' + i + ' : hors de la page, ' + court(T.map(l => [l.pt, Math.round(l.x + l.w)])));
+    if (i < 2 && (T.length !== 1 || T[0].pt !== 13)) ko.push(mode + ' ' + i + ' : ' + T.length + ' lignes de ' + T[0].pt);
+  }));
+  return [!ko.length, ko.join(' ; ')];
+});
+/* croquis de n anomalies saisies à la main sur le regard R, de m mots chacune (mots uniques : « a12.3 ») ; notes : deux ouvrages annotés */
+const motsU = (k, m) => Array.from({length: m}, (_, i) => 'a' + k + '.' + i).join(' ');
+const anomU = (n, m, notes) => reseauU(null, null, d => { d.anomManu = Array.from({length: n}, (_, k) => ({id: 'm' + k, objId: 'R', reseau: 'EU', obs: motsU(k, typeof m === 'function' ? m(k) : m), preco: 'Préconisation fictive ' + k, nc: true, st: 'retenue'})); if (notes){ noteDe(d, 'R', motsU('n1', 30)); noteDe(d, 'Q', motsU('n2', 30)); noteDe(d, 'L1', motsU('n3', 5)); el(d, 'L1').p.st = 'supprimer'; } });
+/* défauts d'un relevé : texte hors de la page ; titre (11 pt) ou en-tête (fond gris) sans ligne sous lui ; mot absent ou répété ; page 2 sans tableau */
+function defautsU(rel, mots){
+  const ko = [], vus = {};
+  rel.pages.slice(1).forEach((p, i) => {
+    let seul = '';
+    p.ordres.forEach(o => {
+      if (o.m === 'text' && o.police.pt === 6.5) return;
+      if (o.m === 'rect'){ seul = 'en-tête'; return; }
+      if (o.m !== 'text') return;
+      if (o.police.pt === 11){ if (seul) ko.push('page ' + (i + 2) + ' : ' + seul + ' seul'); seul = 'titre'; }
+      else if (o.police.pt === 8 && o.police.style === 'normal') seul = '';
+      lignesReleveur({ordres: [o]}).forEach(l => { if (!dansU(l, [10, 7, 287, BAS_U + 1])) ko.push('page ' + (i + 2) + ' : « ' + l.t.slice(0, 20) + ' » en ' + Math.round(l.y)); l.t.split(' ').forEach(t => { if (/^a[n\d]+\.\d+$/.test(t)) vus[t] = (vus[t] || 0) + 1; }); });
+    });
+    if (seul) ko.push('page ' + (i + 2) + ' : ' + seul + ' seul en bas');
+  });
+  const w = mots.join(' ').split(' ').filter(Boolean), faux = w.filter(t => vus[t] !== 1);
+  if (faux.length) ko.push(faux.length + ' mots absents ou répétés, dont ' + faux[0]);
+  if (!rel.pages[1].ordres.some(o => o.m === 'text' && o.police.pt === 8 && o.police.style === 'normal')) ko.push('page 2 sans tableau');
+  return ko;
+}
+ctrl('(u) g : de 0 à 60 anomalies, de 3 à 700 mots, avec et sans ouvrages annotés, aux deux plans : titre et en-tête d\'un tableau toujours suivis d\'une ligne, rien hors de la page, chaque mot imprimé une fois (une ligne plus haute que la page se poursuit à la suivante)', () => {
+  const ko = []; let n = 0;
+  const cas = [].concat(...[3, 25, 60].map(m => Array.from({length: 61}, (_, k) => k).filter(k => m === 3 || k % (m === 25 ? 2 : 5) === 0).map(k => [k, m])), [[1, 400], [1, 470], [1, 480], [1, 520], [1, 700], [3, 700], [2, 1500], [12, k => k === 7 ? 700 : 20], [9, k => 40 + 60 * k]]);
+  cas.forEach(([k, m], i) => [false, true].forEach(notes => ['edl', 'avp'].forEach(mode => {
+    if (typeof m === 'number' && m < 100 && k > 3 && (i + notes) % 2 && mode === 'avp') return;
+    const d = anomU(k, m, notes), rel = rU(d, mode), mots = d.anomManu.map(a => a.obs).concat(notes ? [el(d, 'L1').p.obs].concat(mode === 'edl' ? [el(d, 'R').p.obs, el(d, 'Q').p.obs] : []) : []); n++;
+    defautsU(rel, mots).slice(0, 1).forEach(t => ko.push([k + ' anomalies', typeof m === 'number' ? m + ' mots' : 'mots variés', mode, notes ? 'notes' : ''].join(' ') + ' : ' + t));
+  })));
+  ko.sort((a, b) => / notes /.test(a) - / notes /.test(b));
+  return [n > 250 && !ko.length, n + ' plans' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* colonne « Préconisation », en gras, de l'avant-projet : son texte commence à 21,5 mm et a 117 mm, celui de la colonne suivante commence à 141,5 mm */
+ctrl('(u) o : avant-projet, page 2 : une préconisation, en gras, est pliée à la mesure du gras et ne touche pas la colonne « Anomalie traitée » (les textes d\'origine du croquis, et trente en capitales) ; sans anomalie retenue, une ligne le dit', () => {
+  const src = require('fs').readFileSync(require('path').join(require('./charger.js').dossierApp(), 'croquis', 'croquis.js'), 'utf8'), P = [...new Set([...src.matchAll(/preco: '((?:[^'\\]|\\.)+)'/g)].map(m => m[1].replace(/\\'/g, '\'')))], ko = [];
+  const N = P.length; for (let i = 0; i < 30; i++) P.push(netU('CRÉATION D\'UN REGARD VISITABLE AVANT LE COLLECTEUR ET DÉPOSE DU TÉ '.repeat(1 + i % 5)).slice(0, 60 + i * 9).trim());
+  for (let i = 0; i < P.length; i += 10){
+    const lot = P.slice(i, i + 10), d = anomU(lot.length, 3); d.anomManu.forEach((a, k) => { a.preco = lot[k]; });
+    const rel = rU(d, 'avp'), gras = [].concat(...rel.pages.slice(1).map(p => lignesReleveur({ordres: p.ordres.filter(o => o.m === 'text' && o.police.pt === 8 && o.police.style === 'bold')}))).filter(l => Math.abs(l.x - 21.5) < .01);
+    const large = gras.filter(l => l.w > 117.6); if (large.length) ko.push('« ' + large[0].t + ' » : ' + large[0].w.toFixed(1) + ' mm');
+    lot.forEach(t => { if (!foisU(rel, t)) ko.push('absente ou coupée : « ' + t.slice(0, 40) + ' »'); });
+  }
+  const vide = rU(anomU(0, 3), 'avp'); if (foisU(vide, 'Préconisations N° Préconisation Anomalie traitée Réseau Aucune préconisation.') !== 1) ko.push('sans anomalie : ' + texteU(vide).split('Préconisations')[1].slice(0, 90));
+  if (foisU(rU(anomU(2, 3), 'avp'), 'Aucune préconisation.')) ko.push('« Aucune préconisation. » alors qu\'il y en a deux');
+  return [N >= 15 && !ko.length, N + ' textes d\'origine' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 4).join(' ; ') : '')];
+});
+/* signes que la police n'a pas (D8) : [saisi, imprimé] */
+const SIGNES_U = [['Ø ≠ 100', 'Ø différent de 100'], ['a≠b', 'a différent de b'], ['pente ≥ 2 %', 'pente >= 2 %'], ['pente ≤ 1 %', 'pente <= 1 %'], ['≈ 3 m', 'environ 3 m'], ['à≈3 m', 'à environ 3 m'], ['5 ‰', '5 pour mille'], ['5‰, au moins', '5 pour mille, au moins'],
+  ['⌀ 100', 'Ø 100'], ['∅100', 'Ø100'], ['12′ 30″', '12\' 30"'], ['ﬁlet, ﬂasque, oﬃce', 'filet, flasque, office'], ['← amont', '<- amont'], ['eau ↑ étage', 'eau vers le haut étage'], ['(↓) cave', '(vers le bas) cave'], ['amont → aval', 'amont -> aval'], ['1 ↔ 2', '1 <-> 2'],
+  ['⅔ du mur', '2/3 du mur'], ['2⅓ m', '2 1/3 m'], ['10⁴ L', '10^4 L'], ['H₂O', 'H2O'], ['x⁽ⁿ⁾', 'x(n)'], ['L\'HAŸ', 'L\'HAŸ'], ['clé 😀 au voisin', 'clé au voisin'], ['fin 🏠.', 'fin.'], ['Š š Ž ž', 'Š š Ž ž'], ['a\u00a0b\u202fc\u2009d', 'a b c d'], ['−3 °C', '-3 °C'], ['Łódź', 'Lódz'], ['№ 5', 'n° 5']];
+ctrl('(u) h : signes que la police n\'a pas : leur équivalent, dans un texte libre, une étiquette, une anomalie, une note et le cartouche ; la boîte d\'une étiquette mesure le texte imprimé', () => {
+  const ko = [];
+  SIGNES_U.forEach(([s, att]) => {
+    const d = reseauU(null, null, x => { x.numero = 'N ' + s; lab(x, 'R', null); el(x, 'R').p.etiq = 'E ' + s; x.el.push({id: 'X', k: 'tx', x: 2, y: 6, txt: 'T ' + s, taille: 2.5}); x.anomManu = [Object.assign(manu('R'), {obs: 'O ' + s})]; noteDe(x, 'Q', 'Q ' + s); });
+    const rel = rU(d), t = texteU(rel), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'R') || {}, w = ('E ' + att).length * 2.1 * .56 + 2.1 * .3, manque = [['T', 1], ['E', 1], ['O', 1], ['Q', 1], ['N', 2]].filter(([k, n]) => t.split(k + ' ' + att).length - 1 < n).map(q => q[0]);
+    if (manque.length) ko.push('« ' + s + ' » : ' + manque.join('') + ', « ' + (t.match(/ E .{0,30}/) || [''])[0].trim() + ' »');
+    if (Math.abs(m.w - w) > 1e-9) ko.push('« ' + s + ' » : boîte de ' + (m.w || 0).toFixed(2) + ' au lieu de ' + w.toFixed(2));
+  });
+  return [!ko.length, ko.slice(0, 6).join(' ; ') + (ko.length > 6 ? ' ; … (' + ko.length + ')' : '')];
+});
+/* pdfText d'index.html, quand il porte les équivalents de m248 (PDF_MOTS) ; sinon null */
+function pdfTextU(){
+  const h = require('fs').readFileSync(require('path').join(require('./charger.js').dossierApp(), 'index.html'), 'utf8'), b = [/^var PDF_TRANS = [\s\S]*?^function pdfText\(s\)\{[\s\S]*?^\}/m, /^var PDF_AV = [\s\S]*?^function pdfSignes\(s\)\{[\s\S]*?^\}/m].map(x => (x.exec(h) || [''])[0]);
+  return b[1] ? require('vm').runInNewContext(b.join('\n') + '\npdfText') : null;
+}
+ctrl('(u) i : mêmes équivalents que le constat (pdfText d\'index.html, m248), signe par signe, seuls et entre deux mots, excepté Ÿ, Š, š, Ž, ž et le trait d\'union conditionnel, que le plan écrit déjà', () => {
+  const f = pdfTextU(); if (!f) return [true, 'index.html sans m248 : rien à comparer'];
+  const ko = [], sauf = /[ŸŠšŽž\u00ad]/, net = t => t.replace(/[ \u00a0]+/g, ' '); let n = 0;
+  for (let c = 0x20; c < 0x1FAFF; c++){
+    if (c >= 0xD800 && c <= 0xDFFF) continue;
+    const s = String.fromCodePoint(c); if (sauf.test(s.normalize('NFD').normalize('NFC')) || sauf.test(s.normalize('NFKD'))) continue; n++;
+    [s, 'a' + s + 'b', '2' + s, 'a ' + s + ' b', '(' + s + ')'].forEach(t => { if (net(V.pdfTxt(t)) !== net(f(t))) ko.push(c.toString(16)); });
+  }
+  return [n > 60000 && !ko.length, n + ' signes' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 12).join(' ') : '')];
+});
+/* légende de k types d'objet (un objet de chaque) et de deux collecteurs ; adresse sur une ou deux lignes */
+const legendeU = (k, longue) => Object.assign(doc({o: Object.keys(V.TYPES).filter(t => t !== 'jonction').slice(0, k).map((t, i) => [t, t, (i % 7) * 3, Math.floor(i / 7) * 3, Object.assign(V.defautsPt(t), t === 'exutoire' ? {nom: 'Fossé fictif', ab: 'Fo'} : {})]),
+  l: [['C1', 'col', 'EU', '', [[-5, -4], [25, -4]]], ['C2', 'col', 'EP', '', [[-5, -7], [25, -7]]]]}), longue ? {adresse: '12 bis avenue du Général Fictif, bâtiment B'} : {});
+const lignesLegende = rel => { const L = pleinU(rel.pages[0]).filter(l => Math.abs(l.x - 229) < 1e-9 && l.pt <= 7.2 && l.pt !== 6.6); return {n: L.length, bas: Math.max(...L.map(l => l.y + .21 * l.pt * MM)), pas: L.length > 1 ? L[1].y - L[0].y : 0, note: Math.min(...pleinU(rel.pages[0]).filter(l => l.pt === 6.6).map(l => l.y - .72 * l.pt * MM))}; };
+ctrl('(u) j : légende de 24 à 36 lignes, avec et sans logo, adresse sur une ou deux lignes, aux deux plans : aucun libellé ne touche la note du bas ni ne sort du cadre, et le pas ne descend sous 3,6 mm que pour elle', () => {
+  const ko = [], vus = {};
+  for (let k = 20; k <= 36; k++) [false, true].forEach(longue => [null, LOGO].forEach(logo => ['edl', 'avp'].forEach(mode => {
+    const r = lignesLegende(rU(legendeU(k, longue), mode, {logo})), nom = [r.n + ' lignes', longue ? 'adresse longue' : '', logo ? 'logo' : '', mode].join(' '); vus[r.n] = 1;
+    if (r.bas > r.note || r.bas > 199) ko.push(nom + ' : bas ' + r.bas.toFixed(2) + ', note à ' + r.note.toFixed(2));
+    if (r.pas < 2.6 || (r.pas < 3.59 && r.note - r.bas > 1.5)) ko.push(nom + ' : pas de ' + r.pas.toFixed(2) + ', ' + (r.note - r.bas).toFixed(2) + ' mm au-dessus de la note');
+  })));
+  const manque = Array.from({length: 8}, (_, i) => 27 + i).filter(n => !vus[n]);
+  return [!ko.length && !manque.length, 'lignes vues : ' + Object.keys(vus).join(' ') + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* plans que m254 ne change pas : empreintes des ordres relevées sur b616998 (avant m254 ; --empreintes les affiche) */
+const GARDE_U = Array.from({length: 0x2200 - 0xa1}, (_, i) => String.fromCharCode(0xa1 + i)).filter(s => /[¡-ÿŒœŠšŸŽž–—‘’“”•…€]/.test(s));
+const PLANS_U = [
+  ['0 à 15 anomalies', () => [].concat(...Array.from({length: 16}, (_, n) => [[anomU(n, 3), 'edl'], [anomU(n, 25), 'edl'], [anomU(n, 25), 'avp']])).filter(([d, m]) => m === 'avp' || d.anomManu.length < 14 || d.anomManu[0].obs.length < 40)],
+  ['zone de 20 à 160 caractères', () => [].concat(...[20, 60, 100, 140, 160].map(n => PLACES_U.map(([x, y], i) => [zoneU(obsU(n), x, y, i % 3 ? null : {dx: 2, dy: 1, E: 200, main: true}), 'avp'])))],
+  ['titres d\'une ligne', () => ADRESSES_U.slice(0, 2).map(([adresse, commune]) => [Object.assign(reseauU(), {adresse, commune}), 'edl'])],
+  ['111 signes de la police', () => [[reseauU(null, null, d => { d.numero = GARDE_U.slice(0, 40).join(''); d.anomManu = [Object.assign(manu('R'), {obs: GARDE_U.join(' ')})]; lab(d, 'R', null); el(d, 'R').p.etiq = GARDE_U.slice(0, 80).join(''); GARDE_U.forEach((s, i) => d.el.push({id: 'S' + i, k: 'tx', x: (i % 12) * 2, y: 3 + Math.floor(i / 12), txt: 'z' + s + 'q', taille: 2.5})); }), 'edl']]],
+  ['légendes de 28 lignes au plus', () => { const L = []; for (let k = 14; k <= 30; k++) [false, true].forEach(lg => [null, LOGO].forEach(logo => ['edl', 'avp'].forEach(m => L.push([legendeU(k, lg), m, {logo}])))); return L.filter(([d, m, o]) => lignesLegende(rU(d, m, o)).n <= 28); }]
+];
+const EMPREINTES_U = {
+  "0 à 15 anomalies": 'd3723cf95d055cc2', // 46 plans
+  "zone de 20 à 160 caractères": '7ab971859bed3206', // 45 plans
+  "titres d'une ligne": '8194dc7de6a80f66', // 2 plans
+  "111 signes de la police": '2b2b525a59044ff8', // 1 plan
+  "légendes de 28 lignes au plus": '405897bc36e78e92' // 96 plans
+};
+ctrl('(u) k : plans sans note, sans texte long et de moins de 16 anomalies, signes de la police, légendes de 28 lignes au plus : mêmes appels de dessin qu\'avant m254, à la page 2 de l\'avant-projet près (« Aucune préconisation. », gras à sa mesure)', () => {
+  const ko = [];
+  PLANS_U.forEach(([nom, f]) => {
+    const P = f(), e = crypto.createHash('sha256').update(P.map(([d, m, o]) => empreinteS(rU(d, m, o), d)).join()).digest('hex').slice(0, 16);
+    if (AFFICHER_S) R.info(JSON.stringify(nom) + ': \'' + e + '\', // ' + P.length + ' plans');
+    if (EMPREINTES_U[nom] !== e) ko.push(nom + ' (' + P.length + ' plans) : ' + e);
+  });
+  return [GARDE_U.length === 111 && !ko.length, ko.join(' ; ')];
+});
+
+/* exutoire X de chaque type, à chaque statut, où arrivent un WC (EU), une descente (EP), les deux ou rien */
+ctrl('(u) l : colonne « Réseau » d\'un exutoire annoté (six types, trois statuts) : celui des eaux qu\'il reçoit, « EU », « EP » ou « EU et EP », par le trop-plein d\'un puisard ou par un drain aussi ; vide s\'il n\'en reçoit pas', () => {
+  const ko = [], exu = Object.keys(V.TYPES).filter(t => V.TYPES[t].exu); let n = 0;
+  const lit = (nom, d, mode, att) => { const L = tableU(rU(d, mode)); n++; if (JSON.stringify(L) !== JSON.stringify(att)) ko.push(nom + ', ' + mode + ' : ' + L.map(r => r.join(' | ')).join(' / ')); };
+  exu.forEach(t => STATUTS_U.forEach(st => [[], ['EU'], ['EP'], ['EU', 'EP']].forEach(eaux => {
+    const d = doc({o: [['W', 'wc', -6, 2], ['D', 'descente', -6, -2], ['X', t, 0, 0, {st, nom: 'Étang fictif', ab: 'Ét', obs: 'Note fictive'}]], l: eaux.map(r => [r, 'tr', r, st === 'projet' ? st : '', [r === 'EU' ? 'W' : 'D', 'X']])});
+    const nom = (t === 'exutoire' ? 'Étang fictif' : V.TYPES[t].lib) + {existant: '', supprimer: ' (À supprimer)', projet: ' (Projet)'}[st], att = [[nom, eaux.join(' et '), 'Note fictive']];
+    lit(nom + ' qui reçoit ' + (eaux.join(' et ') || 'rien'), d, 'edl', att); lit(nom + ' qui reçoit ' + (eaux.join(' et ') || 'rien'), d, 'avp', st === 'existant' ? [] : att);
+  })));
+  [['wc', 'EU'], ['descente', 'EP']].forEach(([s, r]) => lit('trop-plein, ' + r, doc({o: [['S', s, 0, 0], ['P', 'puisard', 4, 0, {obs: 'Note du puisard'}], ['M', 'milieu', 8, 0, {obs: 'Note du milieu'}]], l: [['L', 'tr', '', '', ['S', 'P']], ['Tp', 'tr', '', '', ['P', 'M'], 1]]}), 'edl',
+    [['Puisard', r, 'Note du puisard'], ['Rejet en milieu naturel', r, 'Note du milieu']]));
+  lit('drain de collecte', doc({o: [['M', 'milieu', 8, 0, {obs: 'Note du milieu'}]], l: [['K', 'tr', '', '', [[0, 0], [4, 0], 'M'], 0, {drain: 'collecte'}]]}), 'edl', [['Rejet en milieu naturel', 'EP', 'Note du milieu']]);
+  return [exu.length === 6 && n === 147 && !ko.length, n + ' tableaux' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+ctrl('(u) m : note faite des seuls signes que le plan retire (émojis, signes sans largeur) : ni ligne ni tableau, comme sans note ; suivie d\'un mot, elle a sa ligne', () => {
+  const ko = [], note = (id, t) => rU(reseauU(null, null, x => noteDe(x, id, t))), ordres = rel => rel.pages.map(p => p.ordres.length).join(), avant = ordres(note('R', ''));
+  ['👍', '👍🏽 👍', '\u200b', ' \u2060\ufe0f\n'].forEach(t => ['R', 'L2'].forEach(id => { const rel = note(id, t); if (foisU(rel, TITRE_U) || ordres(rel) !== avant) ko.push(id + ' ' + JSON.stringify(t) + ' : ' + court(tableU(rel))); }));
+  const L = tableU(note('L2', '👍 à revoir'));
+  if (JSON.stringify(L) !== JSON.stringify([['Tronçon', 'EU', 'à revoir']])) ko.push('avec un mot : ' + court(L));
+  return [!ko.length, ko.join(' ; ')];
+});
+/* abréviation d'une destination ou d'un autre appareil : [saisie, imprimée] : comme avant m254, celle que sa fiche a jugée (pdfNu) */
+const AB_U = [['B≈', 'B~'], ['B≠', 'B='], ['B↑', 'B'], ['B↓', 'B'], ['BΔ', 'B'], ['B‰', 'B'], ['BΩ', 'B'], ['Bα', 'B'], ['B→', 'B->'], ['Bé', 'Bé'], ['B½', 'B½']];
+ctrl('(u) n : abréviation d\'une destination, d\'un autre appareil : jamais écrite en mots, sur le symbole, entre parenthèses à la légende ou dans l\'étiquette commune de plus de quatre appareils ; leur nom, si', () => {
+  const ko = [], ecrit = (rel, k, id) => { const m = rel.marques.find(q => q.k === k && q.id === id); return [...new Set(lignesReleveur({ordres: m.ordres.map(o => rel.pages[0].ordres[o])}).map(l => l.t))].join(' | '); };
+  ['exutoire', 'autre_eu', 'autre_ep'].forEach(t => AB_U.forEach(([ab, att]) => {
+    const rel = rU(doc({o: [['R', 'regard', 0, 0], ['X', t, 6, 3, {nom: 'Bassin ≈ fictif', ab}]]}));
+    const s = ecrit(rel, 'symb', 'X'), leg = pleinU(rel.pages[0]).filter(l => l.t.startsWith('Bassin')).map(l => l.t).join(' | ');
+    if (s !== att || leg !== 'Bassin environ fictif (' + att + ')') ko.push(t + ' « ' + ab + ' » : symbole « ' + s + ' », légende « ' + leg + ' »');
+  }));
+  AB_U.forEach(([ab, att]) => {
+    const d = doc({o: ['wc', 'evier', 'lavevaisselle', 'lavelinge', 'autre_eu'].map((t, i) => [t, t, i * 2, 0, i ? {nom: 'Bassin fictif', ab, etiqAvec: 'wc'} : {}])}); lab(d, 'wc', null);
+    const e = ecrit(rU(d), 'etiq', 'wc');
+    if (e !== 'Év, WC, LV, LL, ' + att) ko.push('étiquette commune « ' + ab + ' » : « ' + e + ' »');
+  });
+  return [!ko.length, (ko.length ? ko.length + ' écarts : ' : '') + ko.slice(0, 4).join(' ; ')];
 });
 
 /* (s) bulle d'un tracé dont l'ancre sort du cadre (m198 ; réponse 13 b du 8 déc. au formulaire du 7 déc., question 13 du 29 nov. ; suite

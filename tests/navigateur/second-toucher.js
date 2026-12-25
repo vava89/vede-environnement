@@ -9,7 +9,8 @@
 //      message quand une commande est venue sous le doigt ; à 0,7 s, il agit. « Voir » (Contrôles) : la fiche ouverte garde son message d'avant ;
 //      à 1 s, il agit.
 // T3 : réponses des dialogues (« Retirer », « Annuler », « Valider »…), puis les mêmes avec une barre amenée exprès sous le doigt : ni zoom, ni
-//      sélecteur de fichier, ni autre action ; le fond d'un dialogue ouvert sur un autre ne ferme que le premier.
+//      sélecteur de fichier, ni autre action ; le fond d'un dialogue ouvert sur un autre ne ferme que le premier (l'autre, où un nom est tapé,
+//      ne se ferme plus à côté depuis m254, même à 0,7 s).
 // T4, témoins : zoom, rotations, « Annuler », « Rétablir », « + 0,5 m » du rayon d'une zone, touchés trois fois à 0,1 s : chaque toucher compte ;
 //      bascule touchée deux fois, même si elle se déplace : revenue à son état ; commande voisine (moins de 48 px) déjà en place : elle agit ;
 //      « même endroit » : ignoré à 46 px, agit à 50 px ; Entrée et Espace : jamais filtrés, même sur la commande venue sous le doigt.
@@ -167,7 +168,7 @@ function scenesEtats(){
   ad('texte', [{id: 'X', k: 'tx', x: 0, y: 5, txt: 'Texte fictif', taille: 2.5}], {sel: 'X'});
   /* panneaux */
   for (const m of ['edl', 'avp']) ad('Contrôles ' + m, regards(), {plus: {anomManu: manu, mode: m}, prep: suite(bareme, auDossier(['R3', null, null, 'B']), page1('S.doc.decisions["cunette:R2"] = {st: "ecartee"}; ed.synchroniser(); ed.ouvrirPanneau("controles");'))});
-  ad('Constat', regards(), {panneau: 'constat'}); ad('Réglages', regards(), {prep: suite(page1('S.baremeApp = {v: 1, regles: {cunette: "reserve"}, manu: {}}; S.doc.rot = .3; ed.synchroniser(); ed.ouvrirPanneau("reglages");'))});
+  ad('Constat', regards(), {panneau: 'constat'}); ad('Réglages', regards(), {prep: suite(page1('S.baremeApp = {v: 1, regles: {cunette: "reserve"}, manu: {}}; S.doc.rot = S.vue.rot = .3; ed.synchroniser(); ed.ouvrirPanneau("reglages");'))});
   ad('Sorties', regards(), {panneau: 'sorties'}); ad('Fond, sans fond', regards(), {panneau: 'calques'});
   /* barres, palettes, accrochages, sans et avec panneau */
   const pasDe = page1('const J = JSON.stringify; ed.selectionner("W"); S.undo = []; ["a", "b", "c", "d"].forEach(n => { document.querySelector(".vc .vc-panneau [data-a=prop][data-k=meth]").click(); }); ed.annuler(); ed.annuler();');
@@ -268,7 +269,7 @@ async function dialogues(A, sc){
   const nom = () => A.p.evaluate(() => [...document.querySelectorAll('.vc .vc-modal')].map(m => m.querySelector('h3').textContent + ' ' + (m.querySelector('input') || {value: ''}).value).join(' | '));
   const f = await A.toucher(e, '.vc .vc-barre', 0, 2), reste = await nom(), w = await A.toucher(e, '.vc .vc-barre', 0, 2, 700);
   R.ok(!f.absent && f.touche === 'dialogue' && f.depuis.indexOf('dialogue') >= 0 && !f.change.length && reste === 'Nouvelle destination Fossé de la rue', v + 'le second toucher ne ferme pas celui-ci : ' + dit(f) + ' ; reste : ' + (reste || 'rien'));
-  R.ok(!w.absent && w.change.indexOf('dialogue') >= 0 && !(await nom()), v + 'à 0,7 s, il le ferme : ' + dit(w));
+  const garde = await nom(); R.ok(!w.absent && w.touche === 'dialogue' && w.depuis.indexOf('dialogue') >= 0 && !w.change.length && garde === reste, v + 'à 0,7 s non plus, un nom y est tapé (m254) : ' + dit(w) + ' ; reste : ' + (garde || 'rien'));
 }
 
 /* T4 : témoins, comparés aux mêmes commandes actionnées par programme (clics sans appui, jamais filtrés) */

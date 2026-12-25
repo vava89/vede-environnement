@@ -3136,3 +3136,72 @@ Limites :
   - Hors batterie : 2 700 croquis au hasard, panneau et constat d'accord ; 590 constats signés de dix versions, inchangés ; 4 000 suites de gestes au hasard : seul ce que change D3 diffère de b616998 ; 6 449 autres : « Reprendre » n'est jamais défait par l'affichage suivant.
   - Limites : exports d'un dossier non signé pas réaffiché ; croquis ouvert seul : mots des anomalies pas lus ; ligne d'un autre appareil au nom voisin d'une ligne supprimée : un écart de trop possible ; gardée avant m252 : ligne inchangée.
   - Réunion à blanc avec m253 et m248 (83605e9) : deux conflits simples (index.html, l. 2338 ; tests/LISEZMOI.md, ligne de dossier.js), essais m252 143/143 sur l'arbre réuni. Batterie complète au fil principal.
+
+## m254 : plans PDF et éditeur du croquis, rien d'écrit n'est coupé ni oublié, « Annuler » et « Rétablir » ne perdent rien (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Étape 0, mesurée sur b616998 (v1.7.9 et m236 ; données fictives, plans relevés ordre par ordre, sans image) :
+- A (majeur, livrable). La fiche dit « Observation : note libre, reprise dans le rapport », mais la note de 15 types d'objets sur 37 (regard, boîte, té, poste, clapet,
+  fosse, puisard, puits, autre destination, point de test…), celle d'un tuyau ou d'un drain, et toutes celles de l'avant-projet hors zone suspecte ne sortent nulle
+  part. Banc : 984 notes perdues sur 1 295. Seules sortent celles des équipements de l'état des lieux et de la zone suspecte.
+- B (moyen, livrable). Observation d'une zone suspecte : une seule ligne, coupée par le cadre au-delà de 165 caractères environ, bien avant (60 capitales) près d'un
+  bord. Titre de la page 2 : hors de la page au-delà de 135 caractères environ.
+- C (moyen, livrable). De 16 à 28 anomalies selon leur texte : titre ou en-tête du second tableau seuls en bas de la page 2, ou hors de la page.
+- D (mineur). Pincement dont le premier doigt est sur l'objet choisi, glissé ramené au départ, « Replacer » d'une étiquette en place : un pas d'annulation de trop, et
+  « Rétablir » vidé.
+- E (mineur). Trois bouts au même raccord, l'un éloigné : « Les tracés qui arrivaient à ce point n'y sont plus raccordés », faux. Raccord lâché sur l'objet de l'autre
+  bout de son seul tuyau : tuyau de longueur nulle enregistré.
+- F (moyen). « Annuler » pendant un tracé commencé : le tracé et l'action d'avant (un WC posé) partent ensemble, sans le dire ; « Rétablir » ne rend pas le tracé. Au
+  premier point d'un croquis vide, « Annuler » est grisé.
+- G (moyen). Fond, réseaux ou étiquettes masqués dans un croquis : encore masqués dans celui d'un autre dossier ; le plan paraît vide, et les tracés ne s'accrochent
+  plus au bâti.
+- H (moyen, livrable). « Ø ≠ 100 » s'imprime « Ø = 100 » ; « ≥ », « ≤ », « ⅔ », « ‰ » disparaissent.
+- I (mineur, livrable). Légende de 30 lignes ou plus (29 si l'adresse en prend deux), avec logo : son dernier libellé touche la note du bas.
+- J (moyen). « Texte sur le plan », « Étage », « + Nouvelle destination » : un toucher à côté les ferme et perd la saisie, sans le dire.
+
+Décisions appliquées (D1 à D10 de la spécification) :
+- D1. ouvragesAnnotes : tableau « Ouvrages annotés » (Ouvrage, Réseau, Observation) à la fin de la page 2, dans l'ordre du dessin ; à l'avant-projet, les seuls
+  « Projet » et « À supprimer ». Une note déjà écrite ailleurs n'y est pas : ligne des équipements, zone suspecte dont l'étiquette, entière, est dans le cadre (dit,
+  cleNote) ; étiquette masquée, saisie à la main ou hors du cadre : la note est au tableau. Tuyau coupé : une ligne pour ses parties, avec leur statut si toutes
+  l'ont. Réseau d'un « Projet » : celui de l'avant-projet ; d'un exutoire : celui des eaux qu'il reçoit (eauxRecues ; « EU et EP », ou vide), et non celui de sa
+  couleur, toujours EP (relecture). Aucune note, ou une note d'émojis seuls : aucun ordre de dessin de plus.
+- D2. plierPlan : une étiquette ou un texte libre plus large que le cadre est plié à 100 mm ; posée d'office, l'étiquette est placée avec ses lignes (an.plis) et les
+  autres l'évitent. Un texte qui tient sur une ligne ne bouge que s'il sortait du cadre. Titre de la page 2 : de 13 à 10 pt, puis sur plusieurs lignes, jusqu'à 290 mm.
+  jsPDF imprime sans crénage (jusqu'à 2,7 % de plus que sa mesure, en capitales) : largeurPdf donne la largeur imprimée.
+- D3. tableauPdf mesure la première ligne avant d'écrire le titre : s'ils ne tiennent pas ensemble, tout passe à la page suivante. Ligne de plus de 155 mm : poursuivie.
+- D4. La règle du disque de rotation (m154 : g.redo) vaut pour tout glissé : état inchangé, le pas est retiré et « Rétablir » rendu (rendreGeste). « Replacer » et
+  « Replacer toutes les étiquettes » n'ajoutent un pas que si une étiquette bouge.
+- D5. quitterRaccord ne signale que les bouts qui n'ont plus le raccord ; le tuyau retiré le traversait (« Retirer ce point »), ou c'est un collecteur, que ses
+  branchements perdent (relecture) : message gardé. Un tracé de moins de 1 cm naîtrait du geste (tracesNuls) : tout revient où c'était, sans message.
+- D6. annuler et refaire passent par retirerPoint et rendrePoint tant qu'un tracé, ou le départ de « Relier deux objets », est commencé : comme le bouton « Point »,
+  un point à la fois ; les points retirés (S.otes) se rétablissent, le premier compris. Les boutons de la barre se grisent d'après cela (majPas). Échap et
+  « Abandonner » abandonnent tout le tracé, comme avant. Une pose par cotes ouverte pendant le tracé se ferme au même toucher (finCotes ; relecture).
+- D7. ouvrir remet S.aff : fond, réseaux et étiquettes affichés, fond non atténué ; les calques du fond (vis) restent ceux du croquis.
+- D8. pdfTxt porte les équivalents de m248 (PDF_MOTS, PDF_SIGNES) ; « Ÿ », Š, Ž et le trait d'union conditionnel sortent comme avant. boiteTexte mesure le texte
+  imprimé. pdfNu garde l'ancienne règle pour les abréviations : jugées (« Ω » reste refusé), et écrites au plan, sur le symbole, à la légende et dans une étiquette
+  commune (« B≈ » : « B~ », et non « B environ » ; relecture).
+- D9. Formule de la spécification. D10. Un champ rempli, une puce touchée (vcTouche) : un toucher à côté ne ferme plus. Les neuf autres dialogues sont des questions.
+  Un témoin de second-toucher.js (m236) fixait l'ancienne règle (« à 0,7 s », le fond de « Nouvelle destination » la fermait, nom tapé perdu) : il suit D10.
+  Sa scène « Réglages » tournait le dessin sans la vue, mise d'accord à l'image suivante : selon la vitesse de la machine, un faux échec (« écart : vue ») ; elle tourne les deux.
+
+Scénarios (données fictives, Chromium ; chacun échoue sur b616998, sauf les témoins) :
+- T1, T2, T3, T8, T9 : tests/vm/apercu.js, section (u), a à n. a : 37 types, trois statuts, deux plans ; d : 540 plans, observations de 20 à 600 caractères, contre
+  chaque bord ; g : 358 plans, 0 à 60 anomalies de 3 à 700 mots ; h, i : signes, comparés un à un à pdfText d'index.html quand m248 y est (essayé avec l'index.html
+  de m248 : 127 705 signes, aucun écart) ; j : légendes de 22 à 39 lignes ; k, témoin : 190 plans, mêmes ordres de dessin que b616998 ;
+  l : 147 tableaux, six exutoires qui reçoivent EU, EP, les deux ou rien, par un trop-plein ou un drain aussi ; m : note d'émojis ; n : onze abréviations.
+- T4, T5, T6, T10 : tests/navigateur/gestes.js, i (gestes sans effet), j (raccord quitté, par un collecteur aussi), k (« Annuler » pendant un tracé, un escalier, un
+  trait de complément, « Relier », une coupe, une pose par cotes), l (deux dossiers), n (dialogues, au doigt et à la souris).
+- T7, hors batterie : bancs des domaines « plans » et « editeur » copiés de l'audit. Plans : 900 plans de 120 graines, aucun écart avec b616998 hors des cas
+  ci-dessus ; notes perdues : 984 sur 1 295 avant, aucune après ; aperçu et PDF : mêmes pages. Réseau d'un exutoire annoté, comparé à un parcours indépendant
+  du dessin : 162 449 exutoires de 116 039 croquis au hasard, aucun écart. Éditeur : 237 graines de gestes au hasard, quatre réglages (tablette et téléphone,
+  plan tourné, avec et sans fond) : aucune exception, « Annuler » et « Rétablir » justes ; pas d'annulation sans changement : 76 avant (204 graines), 2 après
+  (saisies, voir les limites) ; « Rétablir » perdu : 2 avant, 0 après ; collecteur de longueur nulle : plus aucun.
+
+### Carte « Fait » de m254
+- **m254 : plans PDF et éditeur du croquis, rien d'écrit n'est coupé ni oublié, « Annuler » et « Rétablir » ne perdent rien**. Fait : 25 déc., tests qui reproduisent, puis correction ; reprise le même jour : les cinq défauts mineurs des deux relecteurs corrigés, chacun avec son test (« relecture » dans D1, D5, D6 et D8).
+  - Fichiers : croquis/croquis.js (plan : ouvragesAnnotes, eauxRecues, cleNote, plierPlan, largeurPdf, plisDe, texteGroupe, tableauPdf, pageTableaux, pdfTxt et pdfNu, légende ; éditeur : rendreGeste, tracesNuls, quitterRaccord, terminerGlisser, retirerPoint, pointOte, rendrePoint, finCotes, majPas, dialogues, ouvrir) ; croquis/LISEZMOI.txt ; tests/vm/apercu.js, tests/navigateur/gestes.js et second-toucher.js (un témoin de m236, contraire à D10), tests/LISEZMOI.md.
+  - Tests, b616998 puis après : apercu.js (vm), section (u), 183/195 puis 195/195 ; gestes.js, i, j, k, l et n, 172/206 puis 206/206 (avant la reprise : 191/195 et 202/206) ; second-toucher.js 154/154, dont le témoin adapté (échoue avant). Verts : les 22 autres suites vm ; 33 suites du navigateur sur 36 (photos, oui-non et tableau, sans lien, laissées à la batterie), dont 11 rejouées après la reprise. Bancs : T7.
+  - Limites voulues : à l'avant-projet, la note d'un ouvrage existant, ni « Projet » ni « À supprimer », n'est pas imprimée (D1) ; un signe sans équivalent (émoji) est retiré du plan ; un point retiré n'est plus rendu dès qu'un autre est posé ; Échap et « Abandonner » abandonnent tout le tracé, comme avant ; une action faite pendant un tracé (« ↺ », puce d'une fiche ouverte par Contrôles) n'est défaite qu'après les points du tracé (D6) ; tuyau de sortie, autre qu'un collecteur, éloigné d'un raccord : aucun message (D5).
+  - Colonne « Réseau » du tableau : un tuyau au réseau non indiqué a celui de sa couleur au plan (« EP » vers un puisard) ; un regard suivi d'un drain d'infiltration qui ne reçoit que des EU reste « EP », comme son étiquette ; un second puisard qui ne reçoit que le trop-plein du premier a sa case vide.
+  - Limites antérieures, inchangées : une saisie revenue à sa valeur (des espaces ajoutés) laisse un pas d'annulation ; un point d'un tracé de trois points ou plus lâché sur son voisin y reste, deux points au même endroit ; à 390 px de large, « Rétablir » touché moins de 0,6 s après « Annuler » peut être refusé une fois, avec un message (la pastille du compteur l'a déplacé de 26 px ; garde de m236).
+  - Chromium seul ; tablette et stylet réels non essayés.
+  - Suites, à la réunion avec m243 et m252 (25 déc.) : deux défauts antérieurs vus par un relecteur dans les mêmes tableaux, corrigés : à l'avant-projet, une préconisation, en gras, était pliée à la mesure du maigre et touchait la colonne « Anomalie traitée » (« Suppression du rejet dans le puits ; raccordement au branchement EP ou gestion à la parcelle » : 125,9 mm dans une colonne de 120) ; sans anomalie retenue, l'en-tête « Préconisations » n'avait pas de ligne (« Aucune préconisation. »). Tests : (u) g et o (198/201 puis 201/201) ; trois empreintes de témoins de apercu.js et trois d'avant-projet.js relevées de nouveau : sans les deux lignes changées, les anciennes reviennent (158/161 puis 161/161).
