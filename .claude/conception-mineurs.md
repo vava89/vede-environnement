@@ -3399,3 +3399,104 @@ Limites :
   - Limites : un toucher voulu, à moins de 450 ms et 30 px du précédent, sur une commande qui vient d'arriver là, est ignoré une fois, sans message ; second toucher tombé sur le dessin du croquis qui s'ouvre : garde de l'éditeur, inchangée ; page rechargée moins de 0,3 s après la frappe : seuls les Réglages sont gardés.
   - Limites, antérieures : de 701 à 723 px, colonnes de 10 px trop larges ; recherche dans les anomalies types sourde aux apostrophes courbes ; ZIP sans fiche pour un dossier « À visiter » qui n'a qu'une date, une absence ou un contact corrigé.
   - Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+## m240 : constat, une anomalie qui dit plusieurs lieux en tête de phrase (« RDC : évier bouché. Étage : WC descellé. ») se range lieu par lieu (limite de m234)
+
+Défaut : une ligne ajoutée à la main qui dit un endroit (« WC à l'étage », « Lave-linge du garage ») n'était reconnue que si l'observation avait au plus
+un lieu en tête. Avec deux, l'anomalie ci-dessus mettait « WC » (celui du RDC, qui n'a rien) en non-conformité et laissait « WC à l'étage » déclarée
+conforme : deux lignes fausses. Un recul de m234 contre la v1.7.7 : « Étage : RAS. WC bouché. » (WC à l'étage au lieu de WC).
+
+Étape 0 (b616998, application en mémoire, textes fictifs à réponse écrite d'avance) :
+- Les 112 textes de la spécification : 42 justes (39 en v1.7.8). m235 a réglé ceux qui n'ont pas de ligne ajoutée : D9 ne demande rien de plus.
+- Essai au colorant : 78 textes rangés sur « Évier » et la pièce par c7dab85 ne l'étaient plus (« exutoire EP », « liaison avec le réseau EP »).
+- La règle n'est lue que par anomRows (constatEval, « Automatique » de l'éditeur, double compte, PDF) : tous suivent sans rien de plus.
+
+Décisions ([p] : choix fait seul ; [r] : corrigé ou précisé à la reprise, après les deux relectures ; [v] : après la vérification de la reprise) :
+- D1. anomZones coupe l'observation en zones, une par tête ; anomParLieu fait lire chacune par la règle d'aujourd'hui, comme si elle était saisie seule, et
+  réunit les lignes. Rien à couper, réunion vide, ou règle en échec (dite à la console) : le texte entier, comme avant. Sans ligne ajoutée, aucune coupe.
+  Les lignes sont rendues dans l'ordre habituel (ajoutées, puis formulaire), non dans celui du texte : neuf attendus de m234 en dépendent ; sans effet au constat.
+- D1, plusieurs lignes ajoutées reconnues [r]. Aucune ne prend toute sa zone, elle n'y tient lieu que de l'installation de son libellé : « RDC : WC et évier sur
+  EP. Étage : WC et douche sur EP. » compte aussi l'évier et la salle de bain. La ligne du formulaire reste pour un second appareil du même genre (la baignoire,
+  à côté de « Douche RDC »), « les autres WC », un second lieu (« Étage et sous-sol : WC bouchés ») ; un lieu plus large (« Appartement 1 ») n'en est pas un.
+- D1, lieux emboîtés [p]. Un lieu plus large dit avant vaut encore (« Appartement 1 : RDC : … Étage : … » : les deux à l'appartement 1), un niveau pour
+  ses endroits (« Étage : … Chambre 2 : … ») et ses côtés (« Côté jardin : … ») ; ni une chambre ni un couloir pour un lieu du dehors dit avant. Un logement dit
+  après un autre lieu ne garde que ses pièces [r] : la cave de « Appartement 1 : … Appartement 2 : … Cave : WC bouché. » est commune ; sauf s'il dit lui-même
+  un niveau (« Appartement 2 : RAS au RDC. Étage : … »).
+- D2. Tête : début de phrase, rien que des lieux, puis « : », ou une virgule, un tiret, un retour à la ligne et un membre qui nomme une installation ;
+  après une virgule ou « et », seulement si une tête précède. Puces et numéros ignorés ; abréviations lues (« R.D.C. », « 1er ét. », « s/sol », « ext. »,
+  « appt. 2 »). Jamais « Maison à étage », une parenthèse, ni un lieu dit après l'installation (« WC à l'étage : fuite »).
+  Installation : aussi une ligne ajoutée dont le nom n'est qu'un lieu (« Buanderie », « Garage », « EU cave ») ; la zone est alors lue seule pour le savoir.
+  Une tête unique garde la lecture de la v1.7.9, à la lettre [r] (« Appt 2 : … », « 1° étage », « Rez-de-jardin »).
+- D3. Lieux de la spécification, plus « côté rue » et « côté droit » [p] (dans l'esprit de D7) ; « Extérieur : WC bouché » nomme « W.C. extérieur ».
+- D4 [p]. Lieu collé : « Étage WC bouché », aussi devant le défaut qui annonce l'installation (« Étage fuite du WC ») ; ni « à gauche du WC », ni « côté évier ».
+  Une installation suivie de son propre lieu est lue sans la tête, qui vaut encore pour la suite [r] (« RDC WC bouché. WC à l'étage descellé. »), même si « sur
+  EP » ou « à reprendre » les sépare ; ni un rejet (« sur EP dans la cour »), ni une fuite (« qui fuit dans la cave »), sauf si la phrase nomme une ligne ajoutée.
+- D5. « Étage : RAS », « Rien au RDC », « conforme à l'étage » : rien à ranger, et ce qui suit sans tête n'est plus dans ce lieu. Jamais « non conforme »,
+  « pas OK », « rien de conforme » [r], ni un membre qui nomme une installation. « sauf », « à l'exception de », « mis à part », « Cependant » [r] : le lieu n'est
+  pas vide. « Étage : WC conforme » (« sur EU », « non visité ») ne range rien quand un autre lieu a un défaut [r].
+- D5, lieu en règle [v]. Est en règle un lieu dont chaque membre dit un état bon, réparé ou seulement vu (« bien raccordé », « aux normes », « testé OK »,
+  « raccordé à la boîte EU », « ne fuit plus », « remplacé », « non visité »), sans aucun défaut (« conforme mais fuyard », « raccordé à la descente »). « à revoir »,
+  « à contrôler » ou un état que la règle ne connaît pas : le lieu compte. « inaccessible », « non accessible » : le lieu compte (une non-conformité).
+  Ce qui suit « reste… », « un seul défaut : … », « si ce n'est… », « sous réserve… », « sinon… » compte aussi.
+- D6 [p]. « Étage : idem », « idem à l'étage », « À l'étage aussi » : l'installation dite avant, à ce lieu, sans le sien (« WC du RDC bouché, idem à l'étage »).
+- D7. La localisation complète la tête (« Appartement 2 ») ; ses lieux du même genre (niveau ou endroit, logement, côté) n'y sont pas lus, la pièce qu'elle dit
+  avec eux (« Cuisine du RDC ») l'est encore [r]. Une zone sans tête la lit en entier ; une tête unique garde la règle de m234.
+  L'installation que la localisation répète (« RDC : évier bouché. Étage : WC descellé. », localisation « WC ») ne compte pas aussi sur la ligne du
+  formulaire quand le texte la dit à un lieu de la ligne ajoutée ; dite avec un autre lieu (« WC du RDC », « WC RDC, WC étage »), si [v].
+- D9, évier et pièce (m235, Q51 b) [r]. « Salle de bain » et « Cuisine » se jugent sur le texte de tous les lieux, comme sans ligne ajoutée : « RDC : évier bouché.
+  Étage : salle de bain bouchée. » compte les deux ; « … Étage : fuite sous la salle de bain. », l'évier seul, comme avant. Sauf la pièce que nomme la ligne
+  ajoutée trouvée (« Douche à l'étage ») : elle seule ; la pièce de la localisation n'en fait pas compter une de plus dans chaque lieu.
+- D8. Une zone sans installation reste avec celle d'avant, ou la première avec la suivante.
+- D10. Marque 5 à la signature (c.fige.mots), partagée avec m241 ; signé sans elle, la règle de sa signature à l'identique. EP : même coupe (« Garage : grille
+  bouchée. Cour : grille cassée. »), « avant » et « arrière » inchangés. Croquis activé, désactivé ou absent : même règle.
+- Colorant : pieceFin (marque 5) lit « exutoire », « liaison », « lien », « mélange », « pollution » des EP en fin de texte comme une connexion : 178 textes, dont
+  les 78, sans ligne de trop.
+
+Scénarios (tests/navigateur/dossier.js, ligneAjoutee et lieuxEnTete ; données fictives) :
+- T1 (226, 179 textes) : têtes et écritures, lieux emboîtés, côtés, lignes nommées par un lieu, ce qui n'est pas une tête ; [r] deux lignes ajoutées, lieu commun.
+- T2 (227, 349) : autres endroits, lieu collé, « RAS », « idem », localisation ; [r] son propre lieu, exceptions, lieu en règle ; [v] en règle, réparé ou
+  vu (dans les deux ordres), défauts qui y ressemblent, ce qui reste, installation répétée.
+- T3 (228, 72) : témoins et D9 ; [r] évier et pièce, tête unique. Les textes de m234 et m235 sont inchangés, sauf un de 223 (D4), plus juste (la salle de bain
+  de l'étage seule, sans celle du formulaire).
+- Reprise : 119 de ces textes, un groupe au moins par défaut des relecteurs ; 30 étaient justes avec la première version, 69 avant m240.
+- T4 (230, 232) : non signé et marque 5, règle neuve ; marque 4, m235 ; marques 3, 2, 1, sans marque, v1.7.1, lignes d'avant ; éditeur ; « Modifier » puis signer.
+- T5 (231) : écran et PDF, croquis activé, désactivé, absent, « à arbitrer », double compte. Filet (233). Colorant (229, 178).
+- 223 (complément, 16 et 17) : 79 textes tirés des 109, justes avant aussi (les autres y étaient déjà, ou en double).
+- T6, hors batterie : 1 628 textes de cas.js, 6 écarts, tous avec une ligne ajoutée et voulus (D4 à D6) ; 42 000 lectures de constats signés sans la marque 5, aucun ;
+  12 000 textes au hasard, aucune exception, aucun écart sans ligne ajoutée ; 4 044 textes de l'application, 10 écarts, sur un bout de code pris pour un texte.
+  Réponse écrite d'avance : 3 963 justes sur 4 562 textes de chantier (3 021 avant ; 3 reculs, relus, contre 7 avec la première version, qui en lisait 59 de plus :
+  la pièce d'un autre lieu que l'évier, D9). Séries des relecteurs : 634 justes sur 745, 2 reculs (539 et 50 avec la première version). Contre la règle d'avant
+  lue lieu par lieu : 6 544 égaux sur 6 987 (4 695 avant), et 52 516 sur 52 812 en variant les noms des lignes (50 190), aucune ligne perdue de plus. Dix-neuf
+  bancs de m235 : rien de perdu contre la v1.7.9 (g5.js : contre c7dab85), aucune ligne de trop de plus.
+- Vérification de la reprise [v], hors batterie : 153 tournures d'un lieu sans défaut, 8 lectures : 2 reculs, 16 lignes de trop, toutes sur « à revoir »
+  (voulu) ; avant, 104 et 832. 662 textes de défaut de 223 mis dans un second lieu : aucun perdu. 1 242 textes avec une localisation : aucun recul (312 avant
+  sur une autre série). Contrôles de T6 refaits : mêmes comptes ou meilleurs.
+- Temps d'anomRows : texte courant, 0,1 ms avant, 0,3 après ; 2 000 caractères et 12 lignes ajoutées, 45 ms au plus avant, 100 après ; 20 000 caractères, 0,15 s et 0,5 s.
+
+Limites, règle d'avant (le texte, ou la zone, est lu comme en v1.7.9) :
+- Écritures non lues comme un lieu en tête : « Au 1er », « 1er : », « Niveau 1 », « Bâtiment A », « Lot 1 », « Mezzanine », « Atelier », « Hall »,
+  « Local technique », « Au fond », « Façade avant » et « À l'avant » (m241), « (RDC) … (Étage) … », « RDC => … ».
+- Lieux au milieu du texte sans ponctuation ; virgule sans tête avant (« WC bouché, étage : évier fuyard ») ; « À l'étage aussi, évier fuyard » ;
+  « RAS à l'étage, sauf le WC bouché », « Étage OK mais WC descellé ».
+- Un état que m234 ne connaît pas entre l'installation et son lieu (« WC sans siphon à l'étage », « qui refoule à l'étage »), ou deux installations (« WC et
+  douche bouchés à l'étage »).
+- Mots différents dans le texte et sur la ligne : « Appt 2 » et « appartement 2 », « Rez-de-chaussée » et « RDC », « toilettes » et « WC ».
+Limites, une ligne en plus :
+- Un état bon que la règle ne connaît pas (« siphon en place », « refait par un artisan », « en travaux », « absent », « accès impossible ») : le lieu compte.
+- « Étage : WC conforme. » seul, ou tous les lieux en règle : la ligne est rangée, comme avant ; « Étage : pas de WC » aussi. « À l'étage, dans la salle de bain,
+  WC descellé » compte aussi la salle de bain, comme avant.
+- Un ouvrage dit ailleurs, qui nomme l'appareil (« RDC : WC bouché. Sous-sol : canalisation du WC percée. » avec « WC du RDC ») : « WC » en plus ; de même « WC à
+  l'étage », qui ne dit pas le logement, avec « Appartement 1 : RDC : … Étage : WC bouché. ».
+- Deux lignes ajoutées qui nomment le même endroit (« WC chambre 2 », « WC à l'étage ») : les deux.
+- Une localisation qui nomme une installation que le texte ne dit pas (« Lave-linge ») : comptée, comme avant.
+Limite, une ligne en moins, comme avant : une ligne ajoutée reconnue par son nom, seule de tout le texte, prend sa zone (« RDC : salle de bain bouchée, cuisine
+bouchée. Étage : WC bouché. » avec « Cuisine RDC » ; correctif à part) ; « Studio : rejet EP. Étage : WC bouché. » avec « Studio » : le logement vaut pour ses étages.
+
+### Carte « Fait » de m240
+- **m240 : constat, une anomalie qui dit plusieurs lieux en tête de phrase se range lieu par lieu, sa localisation complète chaque lieu ; essai au colorant, « exutoire EP » (78 textes)**. Fait : 25 déc., tests d'abord ; une reprise après les deux relectures (10 défauts, 7 majeurs, tous corrigés) ; quatre restes trouvés à la vérification de la reprise, corrigés au fil principal (lieu en règle, « inaccessible », ce qui reste, installation répétée).
+  - Fichiers : index.html (avant 3863, en place : anomHtml « Automatique », anomRows, anomRow, constatEval ; après : listes ZONE_*, zonePlat à zoneLoc, anomZones, anomParLieu et son filet, PIECE_LIAISON et pieceFin, cinq lignes d'anomAjoutees, marque 5 à la signature) ; tests/navigateur/dossier.js (223, 226 à 233 ; marque attendue 5) ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : dossier.js entier 6 596/6 961 sur b616998, 6 961/6 961 après, puis 7 315/7 315 avec les cas des quatre restes, sur l'état réuni ; constat-deleste 668/668, constat-boite 119/119, arbitrer 91/91, oui-non 34/34, reserves 18/18 ; hors navigateur constat, bareme, rejets, sans-p : verts. Batterie complète : au fil principal.
+  - Hors batterie : spécification 112/112 (42 avant) ; textes de chantier à réponse écrite d'avance, 3 963 justes sur 4 562 (3 021) ; séries des relecteurs, 634 sur 745 (539 avec la première version) ; colorant, 78 perdus contre c7dab85, aucun après ; constats signés sans la marque 5, aucun écart sur 42 000 lectures ; sans ligne ajoutée, seuls les textes du colorant changent.
+  - Règle : 23 000 octets ; 0,3 ms par anomalie (0,1 avant), sans effet visible. Réunion avec m250 (d109567) essayée à part : « Automatique » y est calculé par autoInst, qui reçoit aussi la marque 5 (« s && !(m >= 5) », vérifié par 232) ; le reste, conflits de voisinage.
+  - Limites : lieux non reconnus en tête (« Au 1er », « Niveau 1 », « Bâtiment A », « Lot 1 », « Mezzanine », « Façade avant »…) et mots différents (« Appt 2 » et « appartement 2 », « Rez-de-chaussée » et « RDC », « toilettes » et « WC ») : règle d'avant ; « WC » en plus quand un logement est dit et que la ligne ne le dit pas ; « RDC : évier bouché. Étage : fuite sous la salle de bain. » : l'évier seul (Q51 b).
+  - Chromium seul ; tablette et Safari réels non essayés.

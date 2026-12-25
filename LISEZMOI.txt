@@ -631,7 +631,18 @@ CROQUIS DE TERRAIN (facultatif)
   une lettre doit suivre le même mot (« WC 2 » n'est pas « 2 WC ») ;
   l'endroit peut être dit en tête (« Étage : WC bouché »), sauf si le
   texte en donne un autre à l'installation (« Étage : WC du RDC
-  bouché » n'est pas « WC à l'étage »). Quand le
+  bouché » n'est pas « WC à l'étage »). Un texte qui dit plusieurs
+  lieux, chacun en tête de phrase, se range lieu par lieu : « RDC :
+  évier bouché. Étage : WC descellé. » compte sur « Évier » et sur
+  « WC à l'étage », pas sur « WC ». Le lieu (niveau, logement,
+  « Extérieur », « Cour », « Garage », « Chambre 2 »…) s'écrit avant
+  « : », une virgule, un tiret ou un retour à la ligne, ou juste avant
+  l'installation (« Étage WC bouché ») ; la localisation le complète
+  (« Appartement 2 »). Une installation suivie de son propre lieu garde
+  le sien (« RDC : évier bouché. WC à l'étage descellé. »). « Étage :
+  RAS » ou « Rien à l'étage » n'y range rien, ni « Étage : WC conforme »
+  (« réparé », « non visité ») quand un autre lieu a un défaut ;
+  « Étage : idem » reprend l'installation dite avant. Quand le
   texte parle aussi d'un autre endroit ou de plusieurs installations
   (« WC à l'étage bouché, celui du RDC aussi », « WC du RDC et de
   l'étage »), la ligne du formulaire compte également. Les autres
@@ -652,8 +663,9 @@ CROQUIS DE TERRAIN (facultatif)
   pièce) ; signé ensuite, jusqu'à la v1.7.8, il garde sur la seule ligne
   « Évier » l'anomalie qui nomme l'évier et une pièce ; signé en
   v1.7.7 ou avant, il garde le rangement d'alors du WC, du lave-linge,
-  de la pièce et des lignes ajoutées : il ne paraît pas changé depuis la
-  signature. Les écarts entre le
+  de la pièce et des lignes ajoutées ; signé en v1.7.9 ou avant, il lit
+  encore d'un seul tenant l'anomalie qui dit plusieurs lieux : il ne
+  paraît pas changé depuis la signature. Les écarts entre le
   croquis et le constat sont rappelés avant la signature, aussi pour une
   ligne du croquis que vous avez supprimée du constat, puis ajoutée de
   nouveau sous le même nom ou un nom voisin (rien n'y est rempli
@@ -1246,8 +1258,10 @@ MISE À JOUR DE L'APPLICATION
   la signature (installations ou anomalies) sur une tablette restée en
   v1.7.7, ou plus ancienne, quand une anomalie nomme un WC, un
   lave-linge, une cuisine, une salle de bain ou une ligne ajoutée à la
-  main ; en v1.7.8 aussi, quand une même anomalie nomme l'évier et la
-  cuisine ou la salle de bain. Il est intact : n'y touchez pas
+  main ; en v1.7.8 aussi, et parfois en v1.7.9, quand une même anomalie
+  nomme l'évier et la cuisine ou la salle de bain ; en v1.7.9 aussi,
+  quand une anomalie dit un lieu en tête de phrase et que le constat a
+  une ligne ajoutée à la main. Il est intact : n'y touchez pas
   « Modifier », qui efface les signatures ; mettez d'abord la tablette
   à jour.
 - Une tablette restée en v1.7.8, ou plus ancienne, imprime autrement,
