@@ -91,7 +91,9 @@
 // libres « Cuisine » de part et d'autre de R (1/100 et 1/200) : le premier anneau sans tuyau les touche, la bulle va à 6,51 mm, aucun
 // chevauchement compté par l'aperçu ; « Espacer » puis le gel. Témoins (T3) : tuyau
 // « Projet » loin (au centre, sans trait), bulle placée à la main sur le tuyau (gardée), ordres des avant-projets sans la bulle de R et
-// plans de l'état des lieux (empreintes relevées sur b62a3a0). Échouent sur b62a3a0 (avant m212 : 112/124) : p8 (a) posée d'office et
+// plans de l'état des lieux (empreintes relevées sur b62a3a0 ; m243 : celle des plans de l'état des lieux relevée de nouveau, seul y
+// change le plan du texte libre « Fictif », que l'étiquette de R, posée d'office, évite).
+// Échouent sur b62a3a0 (avant m212 : 112/124) : p8 (a) posée d'office et
 // après le gel, p12 (bulles seules) et p14, sauf ses témoins ; sur la première version de m212 (122/124) : les deux textes libres.
 // p15 (m219, Q23 a ; .claude/conception-mineurs.md, D1 à D3, T1 à T4) : sur le plan de l'état des lieux, qui ne les dessine pas, les
 // éléments « Projet » ne gênent plus les étiquettes ni les bulles posées d'office (obstaclesPlan, placerBulles). T1, regard existant R :
@@ -689,11 +691,11 @@ function propre(xc){
         'p14 T3 bulle placée à la main sur le tuyau : gardée à sa place (témoin ; ' + desc(rm, im) + ')');
     }
     /* T3 : hors des bulles seules touchées, les ordres des plans d'avant-projet sont ceux de b62a3a0 (bulle du WC dessiné, légende, page 2
-       compris) ; les plans de l'état des lieux, entiers */
+       compris) ; les plans de l'état des lieux, entiers (m243 : sauf celui du texte libre « Fictif », que l'étiquette de R évite) */
     const hors = empreinteHors(VAR.map(([v]) => cas[v].rel), m => m.k === 'bulle' && m.id === 'R');
     if (EMPREINTES) R.info('p14 hors bulle de R : ' + hors);
     R.ok(hors === '72a4226ebf63ac7b', 'p14 T3 plans d\'avant-projet : hors de la bulle seule de R, mêmes ordres que sur b62a3a0 (bulle du WC dessiné, légende et page 2 compris ; empreinte ' + hors + ')');
-    temoin('p14 T3 plans de l\'état des lieux des mêmes croquis', VAR.map(([v]) => releve(cas[v].d, 'edl')), '87b40a2391bfac57', 'b62a3a0');
+    temoin('p14 T3 plans de l\'état des lieux des mêmes croquis', VAR.map(([v]) => releve(cas[v].d, 'edl')), '0345e4214041028a', 'b62a3a0, sauf l\'étiquette de R qui évite le texte libre (m243)');
     /* reprise de m212 (défaut 2 de la relecture) : deux textes libres « Cuisine » de part et d'autre de R, à 1/100 (± 0,65 m ; échelle
        automatique) et à 1/200 choisi (± 1,3 m) : chaque place libre du premier anneau sans tuyau (4,41 mm) touche un texte ; la bulle
        prend la plus proche qui ne touche rien (6,51 mm) : aucun chevauchement compté par l'aperçu, comme avant m212 (au centre). Échoue

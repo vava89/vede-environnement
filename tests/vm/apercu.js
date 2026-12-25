@@ -134,6 +134,14 @@
 // m239 : la légende a une ligne pour la couleur d'un symbole qu'aucun tuyau ne montre (un regard gris, le plus souvent) ; 57 des 72
 // empreintes ((s) d) relevées de nouveau, rien d'autre n'y change (les 652 plans du test comparés à ceux de c1f3e96, ordre par ordre). Sur
 // c1f3e96 (avant m239) : 180/181, (s) d échoue ; après : 181/181.
+// (t) textes libres (m243, H15 ; .claude/conception-mineurs.md, D6, T6 et T7) : un texte libre (« Garage ») est un obstacle des étiquettes et
+// des bulles posées d'office, à sa taille et à sa place sur le plan demandé (écart propre compris) ; l'attendu vient des marques du plan, des
+// zones de l'écran et des entités du DXF. (t) e, garde : texte vide, texte et étiquette placés à la main. Le croquis construit porte le texte
+// « Jardin fictif » : l'étiquette de sa descente, posée d'office, s'en écarte ; (o) g, (q) g et (r) o en suivent les comptes (TEMOINS[4] :
+// 3 paires au lieu de 5, « Espacer » y déplace 1 étiquette au lieu de 2 ; TEMOINS[3] : 1 paire, une autre) ; six empreintes relevées de
+// nouveau ((s) d : T3, T4, r T3 et r T4, avant et après « Espacer ») ; sans ce texte, ces plans sont ceux de la v1.7.9. Sur 92826f7 (v1.7.9,
+// avant m243) : 178/186 ; (t) a à (t) d, (o) g, (q) g, (r) o et (s) d échouent ; après : 186/186. Le test de la v1.7.9 sur ce code :
+// 177/181 ; les quatre derniers échouent.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>] [--empreintes] (--empreintes : affiche les empreintes de (s) d)
 'use strict';
@@ -2176,7 +2184,9 @@ ctrl('(o) f : les mêmes placées à la main : une paire et deux coupes ; la pai
    loin et celles de coupe2 posé d'office ne sont plus coupées. m180 (question 11.4, option a) : TEMOINS[3] passe de 1 à 2 paires,
    l'étiquette de R1 touchant le carré tracé du regard, tourné avec le plan (rot 0,5) et élargi de son demi-trait (p = 0,497 ; contre
    l'ancien carré ± R, droit : −0,124) ; voir (q) g. m219 (Q23 a) : TEMOINS[3] revient à 1 paire, le tuyau L7 « Projet », que l'état
-   des lieux ne dessine pas, ne gênant plus l'étiquette de R1, posée d'office : elle quitte le carré du regard */
+   des lieux ne dessine pas, ne gênant plus l'étiquette de R1, posée d'office : elle quitte le carré du regard. m243 (H15) : encore
+   1 paire, une autre : l'étiquette de la descente De, posée d'office, quitte le texte libre X1 (p = 1,595), devenu un obstacle, pour la
+   bulle du WC, placée à la main (1,399 ; les étiquettes ne tiennent pas compte des bulles) */
 ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 1 paire (1 avant m180, 2 de m180 à m219, voir (q) g), 0 coupe ; horsPage 0, 1 (l\'étiquette de B) ; loin 0, 1 (B) ; coupe2 posé d\'office 0, 0', () => {
   const t = chevDe(TEMOINS[3]), h = horsPage(), l = loin(), q = coupe2(false);
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
@@ -2193,11 +2203,13 @@ ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 1 paire (1 avant m180,
    S50) en change trois : TEMOINS[0] et TEMOINS[2] passent de 3 à 1 paire, TEMOINS[1] de 2 à 0. L'étiquette du tuyau du regard à la boîte
    EU, que demoCroquis pose d'office, se met à côté de son tuyau (dy 0, et non plus −1,19 m) : elle ne touche plus le carré de la boîte EU
    (p = 0,879 ; 1,087 sur l'avant-projet), ni, sur l'avant-projet, l'étiquette « Projet Ø100 » de la descente (1,684) ; la bulle de
-   l'anomalie du regard, posée d'office, quitte aussi ce carré (0,375). Reste la bulle de l'évier contre le drapeau du point de test */
-ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[1] 0, 0 (3 avant m186, 2 de m186 à m192) ; TEMOINS[2] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[4] 5, 0 (5 avant m180, 6 de m180 à m186)', () => {
+   l'anomalie du regard, posée d'office, quitte aussi ce carré (0,375). Reste la bulle de l'évier contre le drapeau du point de test.
+   m243 (H15) : TEMOINS[4] passe de 5 à 3 paires : l'étiquette de la descente De, posée d'office, quitte le texte libre X1 (p = 2,541),
+   devenu un obstacle, et la bulle du WC (1,488) */
+ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[1] 0, 0 (3 avant m186, 2 de m186 à m192) ; TEMOINS[2] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[4] 3, 0 (5 avant m180, 6 de m180 à m186, 5 de m186 à m243)', () => {
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
   const vus = [n(coupe2(true)), n(nord()), n(chevDe(TEMOINS[0])), n(chevDe(TEMOINS[1])), n(chevDe(TEMOINS[2])), n(chevDe(TEMOINS[4]))];
-  return [vus.join(' ') === '0/2 1/0 1/0 0/0 1/0 5/0', vus.join(' ')];
+  return [vus.join(' ') === '0/2 1/0 1/0 0/0 1/0 3/0', vus.join(' ')];
 });
 
 /* (p) objet hors du cadre, lu pour un tracé (m179 ; M1 de la relecture de m178 ; question 13, option a) : pdfPlan pose sur chaque marque
@@ -2833,13 +2845,13 @@ ctrl('(q) g : comptes des plans construits de (q) c : caniveau 0/0 ; fosse 0/0 ;
    hasard), dans l'ordre */
 const sortesQ = t => { const {rel, c} = chevDe(t), sorte = i => { const m = rel.marques[i]; return m.k === 'symb' ? 'symb ' + (t.d.el.find(e => e.id === m.id) || {}).t : m.k; };
   return c.paires.map(p => sorte(p.a) + ' / ' + sorte(p.b)).sort().join(', ') + ' ; coupes ' + c.coupes.length; };
-ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1) ; puis m192 : TEMOINS[0] et TEMOINS[2] 3/0 → 1/0, TEMOINS[1] 2/0 → 0/0 (démonstration coupée : voir (o) g) ; puis m219 : TEMOINS[3] 2/0 → 1/0 (le tuyau L7 « Projet », que l\'état des lieux ne dessine pas, ne gêne plus l\'étiquette de R1, posée d\'office : elle quitte le carré du regard)', () => {
+ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1) ; puis m192 : TEMOINS[0] et TEMOINS[2] 3/0 → 1/0, TEMOINS[1] 2/0 → 0/0 (démonstration coupée : voir (o) g) ; puis m219 : TEMOINS[3] 2/0 → 1/0 (le tuyau L7 « Projet », que l\'état des lieux ne dessine pas, ne gêne plus l\'étiquette de R1, posée d\'office : elle quitte le carré du regard) ; puis m243 : TEMOINS[4] 5/0 → 3/0, TEMOINS[3] reste 1/0 (l\'étiquette de la descente, posée d\'office, évite le texte libre : voir (o) g)', () => {
   const vus = [0, 1, 2, 3, 4].map(k => 'T' + k + ' : ' + sortesQ(TEMOINS[k])), att = [
     'T0 : symb test / bulle ; coupes 0',
     'T1 :  ; coupes 0',
     'T2 : symb test / bulle ; coupes 0',
-    'T3 : etiq / tx ; coupes 0',
-    'T4 : etiq / bulle, etiq / etiq, etiq / tx, symb descente / tx, tx / bulle ; coupes 0'];
+    'T3 : etiq / bulle ; coupes 0',
+    'T4 : etiq / etiq, symb descente / tx, tx / bulle ; coupes 0'];
   return [vus.join(' | ') === att.join(' | '), vus.join(' | ')];
 });
 ctrl('(q) g : la bulle en diagonale d\'un appareil de (e) reste sans paire : disque de 1,9 + 0,125 contre la bulle de 2,225, p = 4,25 − D ≈ −0,05', () => {
@@ -3314,8 +3326,9 @@ ctrl('(r) o : messageEspacer, textes exacts (n = 0, 1, 2 ; N et K = 0, 1, 2 ; en
     [m(2, 1, 1, 5, true), '2 éléments espacés ; restent 1 chevauchement · 1 coupé par le cadre : glissez-les du doigt.'],
     [m(2, 1, 2, 5, true), '2 éléments espacés ; restent 1 chevauchement · 2 coupés par le cadre : glissez-les du doigt.'],
     [m(5, 2, 1, 9, true), '5 éléments espacés ; restent 2 chevauchements · 1 coupé par le cadre : glissez-les du doigt.'],
-    /* m186 : 2 au lieu de 3 (l'étiquette du tuyau L6 « à supprimer », qu'« Espacer » déplaçait, n'est plus imprimée) */
-    [V.messageEspacer(espR('T4').res), '2 éléments espacés ; restent 2 chevauchements : glissez-les du doigt.'],
+    /* m186 : 2 au lieu de 3 (l'étiquette du tuyau L6 « à supprimer », qu'« Espacer » déplaçait, n'est plus imprimée) ; m243 (H15) : 1 au
+       lieu de 2 (l'étiquette de la descente De, posée d'office, évite déjà le texte libre X1) */
+    [V.messageEspacer(espR('T4').res), '1 élément espacé ; restent 2 chevauchements : glissez-les du doigt.'],
     [V.messageEspacer(espR('dense').res), '37 éléments espacés ; restent 2 chevauchements : glissez-les du doigt.'],
     [V.messageEspacer(espR('sans problème').res), 'Aucun chevauchement à espacer.']
   ];
@@ -3402,7 +3415,7 @@ const PLANS_S = [['U vu sur 15 mm', () => tronconS(27.5)], ['U vu sur 19,5 mm', 
   ['U retiré, avant-projet', () => plan(P012, d => { lab(d, 'U', null); d.anomManu = [manu('U')]; },
     [['U', 'tr', 'EU', 'supprimer', [[20.5, 8], [58, 8]], 0, {etiq: 'Tronçon fictif U'}]], {mode: 'avp'})]];
 const EMPREINTES_S = {
-  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': 'f62f7563e013fedc', 'T4': 'd1188133d807237d',
+  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': '1a0c7a812bee94d4', 'T4': '012935212fd0422a',
   'horsPage': '49881dfb16ec7385', 'loin': '641f4100d3cc17fb', 'coupe2 à la main': '6440b9b118ae4ca9', 'coupe2 d\'office': '18e19c0fbd87a162',
   'nord': 'be75781aee3e5257', 'bulle d\'office': 'cc26c8054985704e', 'bulle écartée': '642ce85e4ba33f1a', 'bulle à la main': '574fa0248f7f85c6',
   'U': 'c837932cf32a151c', 'U avec anomalie': '826fa303028f6124', 'U à 0,25 mm': '9567627f110368a1', 'U à 0,35 mm': '7e0c7cb6a54e0035',
@@ -3410,12 +3423,12 @@ const EMPREINTES_S = {
   'q fosse': '331057daefcf63dc', 'q gargouille': 'de2fafe1f872da68', 'q exutoire': 'aa84d4f89b1b8247', 'q test au pied': '815745917ee2a648',
   'q test au drapeau': 'c4a8f21a1887464f', 'q regard à 45°': '59f1e3da83ba57bc', 'q bulle au mât': '1d4afef87bb82bf2',
   'q bulle seule': '8c8e781f22a44c89', 'q WC à 1,65 mm': 'bb125f5702f566d1', 'r T0': '92067ee90726e7b2', 'r T1': 'fdea89cecbfe8225',
-  'r T2': '15cf55ae2b3e810e', 'r T3': 'f62f7563e013fedc', 'r T4': 'd1188133d807237d', 'r T1 serré': 'd2366451c41a9db3',
+  'r T2': '15cf55ae2b3e810e', 'r T3': '1a0c7a812bee94d4', 'r T4': '012935212fd0422a', 'r T1 serré': 'd2366451c41a9db3',
   'r sans problème': '320908e14b857982', 'r une paire': '5ec44ab3d215ff61', 'r collecteur': 'da3390eed4cb2f3a', 'r trois symboles': 'd90c983ad77821e4',
   'r passes': 'de5b86c0d03da3b0', 'r dense': '1aeb6c414a9c7cdb', 'r gel': '43b87dddf0b69ff4', 'r coin': '868b24deab695030',
   'r main et ecart': '823100dfedbcefbe', 'r deux main': '16eec89f7f02755c', 'r bulle ecart': '5945b58518d01e1d', 'r bulle main': '5a6c4d5926c46d2a',
-  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': '8cb94963b002b9d7',
-  'r T4 espacé': '4e96beab88d41dd7', 'r T1 serré espacé': 'ed044cdd147ae8bf', 'r sans problème espacé': '320908e14b857982',
+  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': '59665dc56ad37d6b',
+  'r T4 espacé': 'e3890cb67f2bb61e', 'r T1 serré espacé': 'ed044cdd147ae8bf', 'r sans problème espacé': '320908e14b857982',
   'r une paire espacé': '32459e8b0ddcabea', 'r collecteur espacé': 'cf75c8b10a2e1710', 'r trois symboles espacé': 'b369cfbd3dca8180',
   'r passes espacé': 'cdcb3f3d9683b5a2', 'r dense espacé': 'e9e4dfeeef897c17', 'r gel espacé': 'bb2904107748b703', 'r coin espacé': '906eb9e46301f869',
   'r main et ecart espacé': '7a66704a2cd4e72d', 'r deux main espacé': '16eec89f7f02755c', 'r bulle ecart espacé': '364a94dc434586bf',
@@ -3498,6 +3511,83 @@ ctrl('(s) i : une bulle posée d\'office numérotée après celle du morceau vis
   });
   return [!ko.length, ko.join(' ; ')];
 });
+/* ---------- (t) textes libres, obstacles des étiquettes et des bulles posées d'office (m243) ----------
+   Un texte libre (« Garage ») est un obstacle, à sa taille et à sa place sur le plan demandé (decalPlan), comme pdfPlan et l'écran le
+   dessinent. L'attendu vient de ces dessins (marques du plan, zones de l'écran, entités du DXF), non d'obstaclesPlan. */
+{
+  const RD = require('./charger.js').rendus({V, ctx}), Mt = .1; /* mètres par millimètre du papier, au 1/100 */
+  const releve = (d, mode) => { const rel = V.releveurPdf(J0, {strict: true}); fige(() => V.pdfPlan(copie(d), null, {mode, cible: rel, marque: rel.marque})); return rel; };
+  const mqT = (rel, k, id) => rel.marques.find(x => x.k === k && (x.id === id || x.cle === id)) || {};
+  const tx = (id, x, y, txt, q) => Object.assign({id, k: 'tx', x, y, txt}, q);
+  const croquisT = (o, t, l) => { const d = doc({o, l}); d.el.forEach(e => { e.lab = null; }); d.el = d.el.concat(t); d.echelle = 100; return d; };
+  const pres = (a, b, tol) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= (tol || 1e-9));
+  /* place d'une étiquette, d'un texte ou d'une bulle depuis son point, en mètres : sur le plan mode, au DXF (point d'insertion ou centre du
+     cercle), à l'écran (centre de la zone de toucher ; 40 px/m, vue de 800 × 600 px centrée sur (0, 0)) */
+  const auPlan = (rel, k, id) => { const m = mqT(rel, k, id); return m.A ? [(m.cx - m.A.x) * Mt, (m.A.y - m.cy) * Mt] : []; };
+  const auDxf = (d, id, txt) => { const e = d.el.find(x => x.id === id), t = RD.dxf(d).ents.find(q => txt ? q.type === 'TEXT' && q.c['1'] === txt : q.type === 'CIRCLE' && q.cal === 'VEDE-ANOMALIES');
+    return t ? [t.a.x - e.x, t.a.y - e.y] : []; };
+  const aLecran = (d, type, id, objId) => { const an = V.analyser(copie(d), 'edl'), vue = new V.Vue(800, 600); vue.s = 40; vue.cx = 0; vue.cy = 0;
+    const z = V.dessinerCroquis(RD.canevas().ctx, d, an, vue, 1, {E: 100, anomalies: V.anomaliesDoc(d, an)}).find(q => q.type === type && q.id === id), e = d.el.find(x => x.id === (objId || id)), A = vue.ecran(e.x, e.y);
+    return !z ? [] : z.b ? [((z.b[0] + z.b[2]) / 2 - A.x) / 40, (A.y - (z.b[1] + z.b[3]) / 2) / 40] : [(z.x - A.x) / 40, (A.y - z.y) / 40]; };
+  /* siphon de garage en (-1,6 ; 0), texte « Garage » : la place libre au-dessus, à droite ; celle d'office sans le texte, à droite */
+  const SIPHON = [['S', 'siphon_garage', -1.6, 0], ['R', 'regard', 6, 6, {etiq: 'R'}]], HAUT = [1.1673, .3441], DROITE = [1.2323, 0];
+
+  ctrl('(t) a : obstaclesPlan compte la boîte de chaque texte libre telle que le plan la dessine (taille 2,5 par défaut ou choisie, une ou deux lignes ; à son point, écarté sur l\'état des lieux, à sa place propre sur l\'avant-projet, auto et masqué compris ; plan droit et tourné ; au statut « Projet » ou « À supprimer » d\'un fichier importé, il est dessiné sur les deux plans) ; un texte vide ne compte pas ; jamais son propre obstacle', () => {
+    const ko = [], T = [tx('X1', 2, 5, 'Garage'), tx('X2', 8, 2, 'Jardin fictif\nsur deux lignes', {taille: 3.5, decal: {dx: 1, dy: -.5, E: 200}}), tx('X3', 5, 6, 'Cour', {taille: 2.5}),
+      tx('X4', 3, 1, 'Cave', {decal: {dx: .5, dy: .5, E: 100}}), tx('X5', 9, 6, 'Allée', {decal: {dx: -.5, dy: .4, E: 100}}),
+      tx('X6', 1, 8, 'Haie', {p: {st: 'projet'}}), tx('X7', 10, 3, 'Mur', {p: {st: 'supprimer'}}), tx('X8', 6, 4, ''), {id: 'X9', k: 'tx', x: 6, y: 3}];
+    [0, .4].forEach(rot => [undefined, 'edl', 'avp'].forEach(mode => {
+      const d = croquisT([['R1', 'regard', 0, 0], ['R2', 'regard', 12, 8]], copie(T)), nom = (mode || 'sans mode') + ', rot ' + rot; d.rot = rot;
+      d.el.forEach(e => { if (e.k === 'pt') e.lab = {off: true}; });
+      d.plans = {avp: {lab: {X3: {dx: -1, dy: 1, E: 100, main: true}, X4: {auto: true}, X5: {off: true}}}};
+      const rel = releve(d, mode || 'edl'), an = V.analyser(d, mode || 'edl'), I = V.indexDoc(d), obs = s => V.obstaclesPlan(d, an, 100, I, s, mode).boites;
+      const att = T.slice(0, 7).map(t => { const m = mqT(rel, 'tx', t.id), P = V.versPlan(t.x, t.y, rot), x = P.x + (m.cx - m.A.x) * Mt, y = P.y + (m.A.y - m.cy) * Mt;
+        return {id: t.id, b: [x - m.w * Mt / 2, y - m.h * Mt / 2, x + m.w * Mt / 2, y + m.h * Mt / 2]}; });
+      const B = obs(null), dans = (L, b) => L.some(q => pres(q, b)), manque = att.filter(a => !dans(B, a.b)).map(a => a.id);
+      if (B.length !== 2 + 7 || manque.length) ko.push(nom + ' : ' + B.length + ' boîtes au lieu de 9' + (manque.length ? ', sans ' + manque.join(' ') : ''));
+      att.forEach(a => { const L = obs(a.id); if (L.length !== 8 || dans(L, a.b)) ko.push(nom + ' : ' + a.id + ' est son propre obstacle, ou un autre manque'); });
+    }));
+    return [!ko.length, ko.slice(0, 4).join(' ; ')];
+  });
+
+  ctrl('(t) b : étiquette « Siphon de garage » posée d\'office à côté du texte « Garage » : au-dessus, à droite, sans chevauchement, à la même place sur les deux plans, au DXF et à l\'écran ; « Replacer » de l\'aperçu écrit cette place', () => {
+    const ko = [], d = croquisT(SIPHON, [tx('X', 0, 0, 'Garage', {taille: 2.5})]);
+    ['edl', 'avp'].forEach(mode => { const rel = releve(d, mode), p = auPlan(rel, 'etiq', 'S'), n = V.chevauchementsPlan(rel).paires.length;
+      if (!pres(p, HAUT) || n) ko.push('plan ' + mode + ' : ' + court(p) + ', ' + n + ' chevauchement(s)');
+      const r = copie(d); V.replacerEtiquettes(r, mode, ['S']); const L = V.labPlan(r, r.el.find(e => e.id === 'S'), mode) || {}; if (!pres([L.dx, L.dy], HAUT)) ko.push('« Replacer », ' + mode + ' : ' + court(L)); });
+    const x = auDxf(d, 'S', 'Siphon de garage'), z = aLecran(d, 'etiq', 'S');
+    if (!pres(x, HAUT, 1e-4)) ko.push('DXF : ' + court(x)); if (!pres(z, HAUT, 1e-6)) ko.push('écran : ' + court(z));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(t) c : texte écarté sur un seul plan : l\'étiquette posée d\'office l\'évite là où ce plan le dessine, et là seulement (écarté sur l\'avant-projet ; écarté sur l\'état des lieux, que suivent le DXF et l\'écran)', () => {
+    const ko = [], voit = (d, mode, att, quoi) => { const rel = releve(d, mode), p = auPlan(rel, 'etiq', 'S'), n = V.chevauchementsPlan(rel).paires.length; if (!pres(p, att) || n) ko.push(quoi + ', ' + mode + ' : ' + court(p) + ', ' + n + ' chevauchement(s)'); };
+    const a = croquisT(SIPHON, [tx('X', 0, 0, 'Garage', {taille: 2.5})]); a.plans = {avp: {lab: {X: {dx: 0, dy: 4, E: 100, main: true}}}};
+    voit(a, 'edl', HAUT, 'écarté sur l\'avant-projet'); voit(a, 'avp', DROITE, 'écarté sur l\'avant-projet');
+    const b = croquisT(SIPHON, [tx('X', 0, 4, 'Garage', {taille: 2.5, decal: {dx: 0, dy: -4, E: 100, main: true}})]); b.plans = {avp: {lab: {X: {auto: true}}}};
+    voit(b, 'edl', HAUT, 'écarté sur l\'état des lieux'); voit(b, 'avp', DROITE, 'écarté sur l\'état des lieux');
+    [[a, 'a'], [b, 'b']].forEach(([d, n]) => { const x = auDxf(d, 'S', 'Siphon de garage'), z = aLecran(d, 'etiq', 'S'); if (!pres(x, HAUT, 1e-4) || !pres(z, HAUT, 1e-6)) ko.push(n + ' : DXF ' + court(x) + ', écran ' + court(z)); });
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(t) d : bulle posée d\'office : elle évite un texte libre écrit à sa place d\'office (à gauche du regard) et passe à droite, sans chevauchement, sur les deux plans, au DXF et à l\'écran', () => {
+    const ko = [], att = [.4115, 0], d = croquisT([['R', 'regard', 0, 0, {etiq: 'R'}], ['Q', 'regard', 6, 6, {etiq: 'Q'}]], [tx('X', -.5, 0, 'Cour', {taille: 2.5})]);
+    d.anomManu = [manu('R')]; lab(d, 'R', {off: true});
+    ['edl', 'avp'].forEach(mode => { const rel = releve(d, mode), p = auPlan(rel, 'bulle', 'm1'), n = V.chevauchementsPlan(rel).paires.length; if (!pres(p, att) || n) ko.push('plan ' + mode + ' : ' + court(p) + ', ' + n + ' chevauchement(s)'); });
+    const x = auDxf(d, 'R'), z = aLecran(d, 'bulle', 'm1', 'R');
+    if (!pres(x, att, 1e-4)) ko.push('DXF : ' + court(x)); if (!pres(z, att, 1e-6)) ko.push('écran : ' + court(z));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(t) e : garde (passe aussi avant m243) : un texte vide ne change rien au plan ; le texte reste où l\'opérateur l\'a mis, et l\'étiquette placée à la main sur lui aussi', () => {
+    const ko = [], O = [['S', 'siphon_garage', -1.6, 0], ['R', 'regard', 6, 6, {etiq: 'R'}]], pages = d => ['edl', 'avp'].map(m => JSON.stringify(releve(d, m).pages));
+    const nu = croquisT(O, []), vide = croquisT(O, [tx('X', 0, 0, '', {taille: 2.5})]);
+    if (!egal(pages(nu), pages(vide))) ko.push('un texte vide change le plan');
+    const d = croquisT(O, [tx('X', 0, 0, 'Garage', {taille: 2.5})]); lab(d, 'S', {dx: 1.6, dy: 0, E: 100, main: true});
+    ['edl', 'avp'].forEach(m => { const rel = releve(d, m), s = auPlan(rel, 'etiq', 'S'), t = auPlan(rel, 'tx', 'X'); if (!pres(s, [1.6, 0]) || !pres(t, [0, 0])) ko.push(m + ' : étiquette ' + court(s) + ', texte ' + court(t)); });
+    return [!ko.length, ko.join(' ; ')];
+  });
+}
 
 (async () => {
   for (const c of controles){

@@ -96,6 +96,11 @@
 //     ferme l'aperçu, l'éditeur reste ; constat, signature et dessin du constat inchangés, en mémoire et en base, éditeur ouvert puis
 //     fermé ; r6 à 400 px de large, les trois boutons entiers, sans chevauchement ni défilement horizontal ; r7 jsPDF absent : le
 //     message de Sorties, pas de surcouche, l'éditeur ouvert, focus sur lui.
+// s : un texte libre est un obstacle des étiquettes posées d'office (m243), sans fond, par les gestes : s1 « Garage » écrit, puis un siphon
+//     de garage posé à sa gauche : son étiquette se pose au-dessus, pas sur le texte, et le compteur dit « Aucun chevauchement » ; s2 la
+//     même place à l'écran (zone de toucher, vue agrandie : l'écran ne dessine pas une étiquette trop petite), sur l'aperçu, au PDF
+//     (ordres de l'aperçu) et au DXF ; s3 texte glissé plus loin dans l'aperçu : l'étiquette ne bouge pas ; « Replacer » la pose à
+//     droite, la place écartée du texte compte ; « Annuler » deux fois : le croquis d'avant ; « Replacer » : au-dessus, comme en s1.
 // Sur e1ce71f (avant m168) : 7/59, les six « aucune erreur dans la console » et la garde « croquis désactivé » ; « jsPDF absent » échoue
 // faute de bouton « Aperçu du plan ». Avant la reprise du parcours (ordre de lecture, vue « × 2 », déplaçable choisi) : 47/59, les douze
 // contrôles de e qu'elle change ou ajoute échouent ; après : 59/59. Sur 0e3a9e8 (avant m169) : 61/67 ; des huit contrôles de k, seuls
@@ -127,6 +132,8 @@
 // 9/9. Sans l'attente des avis de vcOuvrir (2,9 s après un message de l'aperçu), r5 échoue : l'avis remplace l'astuce 16 ms après.
 // Sur 0df5d14 (avant m198) : des 24 contrôles du groupe du compteur (d et e), seul le cas troncon de d échoue (« 1 coupé par le
 // cadre ») ; le cas tronconCourt, neuf, passe ; après : 24/24.
+// Sur 92826f7 (v1.7.9, avant m243) : 150/153 ; des quatre contrôles de s, seul « aucune erreur dans la console » passe (étiquette à droite,
+// sur « Garage », « 1 chevauchement ») ; après : 153/153.
 // Ni capture d'écran ni image : les pixels se lisent dans la page.
 // usage : node tests/navigateur/apercu.js [-v] [--app=<dossier>]
 'use strict';
@@ -3757,8 +3764,50 @@ async function ficheSigne(){
   } finally { await A.fermer(); }
 }
 
+/* ---------- s : un texte libre est un obstacle des étiquettes posées d'office (m243), par les gestes ---------- */
+async function texteObstacle(){
+  const A = await C.ouvrir(), p = A.p; await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false}); await p.evaluate(outilsPage);
+  const HAUT = {dx: 1.1673, dy: .3441}, DROITE = {dx: 1.2323, dy: 0}, pres = (q, a) => !!q && Math.abs(q.dx - a.dx) < 1e-3 && Math.abs(q.dy - a.dy) < 1e-3;
+  /* place de l'étiquette du siphon, en mètres depuis son point : enregistrée, à l'écran (zone de toucher), au DXF */
+  const places = () => p.evaluate(() => {
+    const S = window.__vcEd.etat, V = window.VCroquis, d = JSON.parse(JSON.stringify(S.doc)), e = d.el.find(x => x.t === 'siphon_garage'), z = S.zones.find(q => q.type === 'etiq' && q.id === e.id), a = S.vue.ecran(e.x, e.y);
+    const an = V.analyser(d, 'edl'), x = new TextDecoder('latin1').decode(V.ecrireDxf(d, an, V.anomaliesDoc(d, an))).split('\r\n'), o = {id: e.id, lab: e.lab, ecran: z ? {dx: ((z.b[0] + z.b[2]) / 2 - a.x) / S.vue.s, dy: (a.y - (z.b[1] + z.b[3]) / 2) / S.vue.s} : null};
+    let q = null, t = null; for (let i = 0; i + 1 < x.length && !t; i += 2){ const c = x[i].trim(), v = x[i + 1]; if (c === '0'){ if (q && q['1'] === 'Siphon de garage') t = q; q = v === 'TEXT' ? {} : null; } else if (q && !(c in q)) q[c] = v; }
+    o.dxf = t ? {dx: +t['10'] - e.x, dy: +t['20'] - e.y} : null; return o;
+  });
+  /* même place sur l'aperçu : la marque de l'étiquette dans son relevé, son ancre, l'échelle du plan */
+  const surPlan = id => p.evaluate(id => { const S = window.__vcEd.etat, M = S.pp.rel.marques, i = M.findIndex(m => m.k === 'etiq' && m.id === id && m.page === 1), m = M[i], E = window.VCroquis.echellePlan(S.doc, 'edl');
+    return m ? {dx: (m.cx - m.A.x) * E / 1000, dy: (m.A.y - m.cy) * E / 1000, i} : null; }, id);
+  const mm = o => jsK(o && {dx: o.dx, dy: o.dy});
+  try {
+    let P = null, X = 0, Y = 0;
+    await controle('s1 : texte libre « Garage » écrit, puis un siphon de garage posé à sa gauche : l\'étiquette « Siphon de garage » se pose au-dessus, pas sur le texte ; aperçu : « Aucun chevauchement »', async () => {
+      const v0 = await C.vue(p); X = v0.cx; Y = v0.cy;
+      await C.outil(p, {k: 'tx', pal: 'ann'}); await C.toucher(p, X, Y);
+      const c = await p.waitForSelector('.vc .vc-modal input', {timeout: 5000}); await c.fill('Garage'); await c.press('Enter'); await C.pause(p, 500);
+      await C.outil(p, {k: 'pt', t: 'siphon_garage', pal: 'eu'}); await C.toucher(p, X - 1.6, Y); await C.outil(p, {k: 'main'});
+      await C.zoomerJusqua(p, async () => !!(await places()).ecran);   // l'écran ne dessine pas une étiquette trop petite
+      P = await places(); await ouvrirApercu(p); const e = await etat(p);
+      return [pres(P.lab, HAUT) && e.compte === 'Aucun chevauchement', 'place ' + mm(P.lab) + ', compteur « ' + e.compte + ' »'];
+    });
+    await controle('s2 : la même place à l\'écran, sur l\'aperçu, au PDF (sortie(\'pdfEdl\') espionnée : ordres de l\'aperçu) et au DXF', async () => {
+      const a = await surPlan(P.id), n = await p.evaluate(() => window.__ppT.sortieEspionnee('pdfEdl')), ec = await p.evaluate(() => window.__ppT.ecartApercuLivrable()), t = await ecartTextes(p, a.i);
+      return [[P.ecran, a, P.dxf].every(q => pres(q, HAUT)) && n > 0 && !ec && t >= 0 && t < 1e-9, 'écran ' + mm(P.ecran) + ', aperçu ' + mm(a) + ', DXF ' + mm(P.dxf) + ', PDF ' + (ec || 'pareil') + ' (' + n + ' ordres)'];
+    });
+    await controle('s3 : texte glissé plus loin dans l\'aperçu : l\'étiquette ne bouge pas ; « Replacer » la pose à droite, sa place écartée compte ; « Annuler » deux fois : le texte et l\'étiquette d\'avant ; « Replacer » la laisse au-dessus', async () => {
+      const j0 = await docJ(p), m = (await marques(p)).find(q => q.k === 'tx'), c = cibleDans(m, [[0, 30], [0, -30], [30, 30], [-30, -30]]); if (!c) return [false, 'pas de cible'];
+      await glisserVers(p, m, c); if (!(await apresLacher(p, 1))) return [false, 'glissé non compté'];
+      const a = await surPlan(P.id); await toucherMarque(p, 'etiq', P.id); await boutonM(p, 'replacer'); const r = await apresLacher(p, 2), b = await surPlan(P.id), n = (await etat(p)).compte;
+      await bouton(p, 'annuler'); await apresLacher(p, 1); await bouton(p, 'annuler'); await apresLacher(p, 0); const j1 = await docJ(p);
+      await toucherMarque(p, 'etiq', P.id); await boutonM(p, 'replacer'); await C.pause(p, 700); await attendre(p); const h = await surPlan(P.id);
+      return [pres(a, HAUT) && r && pres(b, DROITE) && n === 'Aucun chevauchement' && j1 === j0 && pres(h, HAUT), 'texte glissé : ' + mm(a) + ' ; « Replacer » : ' + mm(b) + ', « ' + n + ' » ; annulé : ' + (j1 === j0 ? 'pareil' : 'différent') + ' ; « Replacer » : ' + mm(h)];
+    });
+    erreurs(A, 's');
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce, espacer, espacerProjet, fiche, ficheSigne]){
+  for (const f of [demonstration, zoom, compteur, choix, bandeau, clavier, gardes, positionsPropres, deplacer, feuille, coinsFeuille, echelleApercu, cacheDuFond, astuce, espacer, espacerProjet, fiche, ficheSigne, texteObstacle]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); }
   }
   R.fin();

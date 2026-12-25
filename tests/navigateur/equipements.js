@@ -147,6 +147,28 @@
 // « Modifier le groupe », les deux sorties sans glissement, le portrait, les six sorties du message) ; y passent « rien d'écrit », Échap,
 // tout vu, la fiche ouverte, le lavabo au-dessus de la navigation, les deux messages qui restent, le mode ouvert et la console (deux).
 // Les 6 cas de la reprise échouent sur la première version de m195 (20/26) ; tous passent après (26/26).
+// c15 (m243) : une étiquette posée d'office suit son texte. Sans fond, au toucher : regard, douche, évier, lave-linge et deux descentes
+//      posés, leur fiche remplie aussitôt (tampon, dimensions, profondeur, niveau, côté) : aucune étiquette sur son symbole, chacune à la
+//      place d'une pose neuve du même texte ; aperçu du plan : « Aucun chevauchement ». Tuyau tracé d'un regard à une boîte des EU :
+//      « Regard » devient « Regard EU » sans toucher sa fiche, reposé en un seul pas ; les étiquettes au texte inchangé restent ;
+//      « Annuler », puis « Rétablir » : le croquis d'avant, puis d'après, tels quels. Croquis injecté : étiquette déplacée à la main ou
+//      masquée, place inchangée ; personnalisée ou placée par « Espacer », reposée ; sans place enregistrée, elle en reçoit une, même au
+//      texte inchangé ; ces six gestes défaits un à un, puis refaits : chaque étape telle quelle ; propriété absente de l'étiquette : rien
+//      ne bouge ; type changé : la même règle, et une étiquette personnalisée va à côté du nouveau symbole. Texte différent d'un plan à
+//      l'autre (tuyau « Projet »), plan affiché changé, puis la fiche d'un autre regard remplie : seule l'étiquette de celui-ci bouge. Deux
+//      regards à 0,9 m dont le texte change du même geste : reposés l'un après l'autre, dans l'ordre du dessin. « Séparer » un lavabo de
+//      cinq appareils réunis : places de la v1.7.9. Croquis ancien, rempli après la pose : ouvert, plan affiché changé deux fois, fermé :
+//      identique à l'octet dans la base, rev compris ; page rechargée, un niveau changé : sa seule étiquette est reposée. Tuyau coupé, la
+//      partie d'origine « À supprimer », diamètre changé sur l'avant-projet : l'écran montre aussitôt les places neuves. Avant-projet
+//      affiché, travail sur le projet (tuyau en aval d'un regard unitaire, puis regard, « À supprimer » ; tuyau coudé coupé, « À supprimer »
+//      du côté du WC) : l'état des lieux garde toutes ses places et son impression. État des lieux affiché, un regard et une boîte passés
+//      « Projet », puis la boîte « Unitaire » : sur l'avant-projet, à côté de leur symbole. Étiquette placée par « Espacer », Ø100 corrigé en
+//      Ø125 : place gardée, aucun chevauchement ; texte plus long, ou d'une ligne de plus : reposée. Console sans erreur.
+// c15 échoue sur 92826f7 (v1.7.9, avant m243) : 11 cas sur 26 (les six objets, l'aperçu (« 6 chevauchements »), le tuyau tracé, les textes
+// changés dans la fiche, le type changé, le plan affiché changé, les deux regards voisins, le croquis rouvert, le tuyau coupé, les éléments
+// « Projet », les étiquettes espacées au texte plus long) ; y passent les étiquettes qui ne doivent pas bouger, « Annuler » et « Rétablir »,
+// « Séparer », le croquis ancien et la console (195/206 en tout ; après : 206/206). La première version de m243, qui suivait le texte du plan
+// affiché, échoue sur cinq des six derniers cas ajoutés (201/206) : les trois gestes sur le projet, les éléments « Projet », Ø125.
 // usage : node tests/navigateur/equipements.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -1334,8 +1356,197 @@ async function cadrageReunirPortrait(){
   } finally { await A.fermer(); }
 }
 
+/* m243 : étiquettes d'un plan du croquis ouvert (l'état des lieux, sinon plan), par id : place enregistrée (lab), texte, place d'une pose
+   neuve du même texte (placerEtiquette, les autres en l'état), centre imprimé (xy, mm), et si la boîte imprimée touche le disque de son
+   symbole (marques du plan PDF, étiquettes d'objets) */
+const etiq15 = (p, plan) => p.evaluate(plan => {
+  const S = window.__vcEd.etat, V = window.VCroquis, d = JSON.parse(JSON.stringify(S.doc)), an = V.analyser(d, plan), E = V.echellePlan(d, plan), I = V.indexDoc(d), o = {};
+  const rel = V.releveurPdf(undefined, {strict: true}); V.pdfPlan(JSON.parse(JSON.stringify(d)), null, {mode: plan, cible: rel, marque: rel.marque});
+  d.el.forEach(e => {
+    const txt = e.k === 'tx' ? '' : V.texteEtiquette(e, an); if (!txt) return;
+    const m = rel.marques.find(q => q.k === 'etiq' && q.id === e.id), n = V.placerEtiquette(d, an, e, E, I);
+    const x = m ? Math.max(Math.abs(m.cx - m.A.x) - m.w / 2, 0) : 0, y = m ? Math.max(Math.abs(m.cy - m.A.y) - m.h / 2, 0) : 0;
+    o[e.id] = {lab: e.lab, txt, neuve: n, xy: m ? [m.cx, m.cy].map(v => Math.round(v * 100) / 100) : null, dessus: !!m && e.k === 'pt' && Math.hypot(x, y) < V.rayonSymbole(e.t)};
+  });
+  return o;
+}, plan || 'edl');
+/* étiquettes du croquis ouvert posées d'office pour l'état des lieux, une par une, puis une seconde fois, toutes en place */
+const office15 = p => p.evaluate(() => { const ed = window.__vcEd, d = ed.etat.doc, V = window.VCroquis;
+  for (let i = 0; i < 2; i++) d.el.forEach(e => { e.lab = null; e.lab = V.placerEtiquette(d, V.analyser(d, 'edl'), e, 100, V.indexDoc(d)); }); ed.synchroniser(); });
+/* chevauchements du plan de l'état des lieux, comme l'aperçu les compte */
+const chev15 = p => p.evaluate(() => { const V = window.VCroquis, rel = V.releveurPdf(undefined, {strict: true}); V.pdfPlan(JSON.parse(JSON.stringify(window.__vcEd.doc())), null, {mode: 'edl', cible: rel, marque: rel.marque});
+  const c = V.chevauchementsPlan(rel); return c.paires.length + c.coupes.length; });
+/* plan affiché, par le panneau « Contrôles » */
+const affiche15 = async (p, m) => { await p.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(p, 300); await (await p.$('.vc button[data-a="mode"][data-v="' + m + '"]')).click(); await C.pause(p, 300); };
+const pareil15 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/* étiquettes des objets ordre reposées l'une après l'autre dans une copie du croquis, les places relevées par etiq15 (l0) remises d'abord */
+const rejoue15 = (p, l0, ordre) => p.evaluate(([l0, ordre]) => {
+  const V = window.VCroquis, d = JSON.parse(JSON.stringify(window.__vcEd.doc())), an = V.analyser(d, 'edl'), I = V.indexDoc(d);
+  d.el.forEach(e => { if (l0[e.id]) e.lab = l0[e.id].lab; }); ordre.forEach(id => { I[id].lab = null; I[id].lab = V.placerEtiquette(d, an, I[id], 100, I); });
+  return ordre.map(id => I[id].lab);
+}, [l0, ordre]);
+const court15 = l => l ? (l.off ? 'masquée' : [l.dx, l.dy].map(v => +v.toFixed(2)).join(' ; ') + (l.main ? ' (main)' : '') + (l.ecart ? ' (ecart)' : '')) : 'aucune';
+/* m243, c15 : une étiquette posée d'office suit son texte */
+async function etiquettesSuivent(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
+    const v0 = await C.vue(p), X = v0.cx, Y = v0.cy, dessin = async () => JSON.stringify((await C.docCroquis(p)).el), refaire = async () => { await p.evaluate(() => window.__vcEd.refaire()); await C.pause(p, 250); };
+    /* T1 : six objets posés au toucher, leur fiche remplie aussitôt */
+    const pose = async (t, pal, x, y, f) => { await C.outil(p, {k: 'pt', t, pal}); await C.toucher(p, x, y); await f(); await C.outil(p, {k: 'main'}); const l = (await C.docCroquis(p)).el; return l[l.length - 1].id; };
+    const R1 = await pose('regard', 'reg', X - 4, Y - 4, async () => { await toucherPuce(p, 'tampon', 'fonte'); await toucherPuce(p, 'dim', '40×40'); await saisir(p, 'prof', '0,80'); });
+    const Do = await pose('douche', 'eu', X - 8, Y + 4, () => toucherPuce(p, 'niv', 'etage:1')), Ev = await pose('evier', 'eu', X - 8, Y, () => toucherPuce(p, 'niv', 'rdc'));
+    const Ll = await pose('lavelinge', 'eu', X + 2, Y + 1, () => toucherPuce(p, 'niv', 'rdc'));
+    const D1 = await pose('descente', 'ep', X + 3, Y + 5, () => toucherPuce(p, 'cote', 'arriere')), D2 = await pose('descente', 'ep', X + 3, Y - 4, () => toucherPuce(p, 'cote', 'avant'));
+    let q = await etiq15(p), six = [R1, Do, Ev, Ll, D1, D2], dit = o => six.map(id => o[id] ? o[id].txt.replace('\n', ' / ') + ' ' + court15(o[id].lab) + (o[id].dessus ? ' SUR SON SYMBOLE' : '') : id + ' sans étiquette').join(' | ');
+    R.ok(six.every(id => q[id] && !q[id].dessus && pareil15(q[id].lab, q[id].neuve)) && q[R1].txt === 'Regard\n40×40, P : 0,80 m, tampon fonte' && q[Do].txt === 'Douche (1er étage)' && q[D1].txt === 'Descente EP arrière',
+      'c15 six objets posés, puis leur fiche remplie (regard, douche, évier, lave-linge, deux descentes) : aucune étiquette sur son symbole, chacune à la place d\'une pose neuve du même texte (' + dit(q) + ')');
+    const compte = await p.evaluate(async () => { window.__vcEd.ouvrirApercu(); for (let i = 0; i < 150; i++){ await new Promise(r => setTimeout(r, 100)); if (document.querySelector('.vc-pp:not([aria-busy]) .vc-pp-compte')) break; }
+      const c = document.querySelector('.vc-pp-compte'); return c ? c.textContent : ''; });
+    await C.pause(p, 300); await p.evaluate(() => window.__vcEd.fermerApercu()); await C.pause(p, 300);
+    R.ok(compte === 'Aucun chevauchement', 'c15 aperçu du plan de ces six objets, sans « Espacer » ni « Replacer » : « Aucun chevauchement » (' + JSON.stringify(compte) + ')');
+
+    /* T3 : un regard et une boîte des EU posés, puis un tuyau tracé de l'un à l'autre : « Regard » devient « Regard EU », en un seul pas */
+    const Rg = await pose('regard', 'reg', X - 5, Y + 1, async () => {}), Bo = await pose('boite', 'reg', X - 1, Y + 3, () => toucherPuce(p, 'res', 'EU'));
+    const av = await etiq15(p), jAv = await dessin(), u0 = await nUndo(p);
+    await C.outil(p, {k: 'ln', id: 'tr', pal: 'tr'}); await C.toucher(p, X - 5, Y + 1, 600); await C.toucher(p, X - 1, Y + 3, 600); await C.outil(p, {k: 'main'});
+    const ap = await etiq15(p), jAp = await dessin(), u1 = await nUndo(p);
+    R.ok(av[Rg].txt === 'Regard' && ap[Rg].txt === 'Regard EU' && !ap[Rg].dessus && pareil15(ap[Rg].lab, ap[Rg].neuve) && !pareil15(ap[Rg].lab, av[Rg].lab) && u1 === u0 + 1,
+      'c15 tuyau tracé d\'un regard à la boîte des EU : son texte passe à « Regard EU » sans toucher sa fiche, son étiquette est reposée, en un pas (' + JSON.stringify([av[Rg].txt, court15(av[Rg].lab), ap[Rg].txt, court15(ap[Rg].lab), court15(ap[Rg].neuve), u1 - u0]) + ')');
+    R.ok(six.concat(Bo).every(id => ap[id].txt === av[id].txt && pareil15(ap[id].lab, av[id].lab)), 'c15 le même geste : les étiquettes dont le texte n\'a pas changé n\'ont pas bougé (' + dit(ap) + ')');
+    await annuler(p); const jA = await dessin(), qA = await etiq15(p); await refaire(); const jR = await dessin(), qR = await etiq15(p);
+    R.ok(jA === jAv && qA[Rg].txt === 'Regard' && jR === jAp && qR[Rg].txt === 'Regard EU', 'c15 « Annuler » rend le croquis d\'avant le tuyau, texte et place de l\'étiquette compris, « Rétablir » celui d\'après, tels quels ('
+      + JSON.stringify([jA === jAv, qA[Rg].txt, court15(qA[Rg].lab), jR === jAp, qR[Rg].txt, court15(qR[Rg].lab)]) + ')');
+
+    /* T2 : étiquette déplacée à la main, masquée, personnalisée, espacée ; un texte qui change dans chaque fiche. Témoin T, voisin de P */
+    const pt = (id, t, x, y, q, l) => Object.assign(C.P(id, t, x, y, q), {lab: l}), L = (dx, dy, q) => Object.assign({dx, dy, E: 100}, q);
+    await C.injecter(p, {echelle: 100, el: [pt('M', 'regard', X - 6, Y + 3, {}, L(.9, .6, {main: true})), pt('O', 'regard', X - 6, Y, {}, {off: true}), pt('P', 'regard', X - 6, Y - 3, {etiq: 'R1'}, L(.4781, 0)),
+      pt('S', 'regard', X + 2, Y + 3, {}, L(0, -.5, {ecart: true})), pt('T', 'regard', X + 2, Y, {etiq: 'Voisin'}, L(-.9, .3)), pt('Z', 'regard', X + 2, Y - 3, {}, null), pt('V', 'regard', X + 6, Y + 1, {etiq: 'Regard fictif'}, null)]});
+    const b0 = await etiq15(p), etats = [await dessin()], ecarts = [];
+    for (const id of ['M', 'O', 'S', 'Z', 'V']){ await choisir(p, id); await toucherPuce(p, 'tampon', 'fonte'); etats.push(await dessin()); }
+    await choisir(p, 'P'); await saisir(p, 'etiq', 'Regard sous la terrasse'); etats.push(await dessin());
+    let b1 = await etiq15(p); const dit2 = o => ['M', 'O', 'P', 'S', 'T', 'Z', 'V'].map(id => id + ' ' + o[id].txt.replace('\n', ' / ') + ' ' + court15(o[id].lab)).join(' | ');
+    R.ok(pareil15(b1.M.lab, b0.M.lab) && pareil15(b1.O.lab, b0.O.lab) && b1.M.txt !== b0.M.txt && b1.O.txt !== b0.O.txt, 'c15 texte changé par la fiche, étiquette déplacée à la main ou masquée : place inchangée (' + dit2(b1) + ')');
+    R.ok(b1.P.txt === 'Regard sous la terrasse' && !b1.P.dessus && pareil15(b1.P.lab, b1.P.neuve) && b1.S.txt === 'Regard\ntampon fonte' && !b1.S.dessus && pareil15(b1.S.lab, b1.S.neuve) && !b1.S.lab.ecart && pareil15(b1.Z.lab, b1.Z.neuve),
+      'c15 texte personnalisé changé, texte d\'une étiquette placée par « Espacer » changé, étiquette sans place enregistrée : chacune reposée (' + dit2(b1) + ')');
+    R.ok(b0.V.lab === null && b1.V.txt === b0.V.txt && !!b1.V.lab && pareil15(b1.V.lab, b1.V.neuve), 'c15 étiquette personnalisée sans place enregistrée (croquis importé), tampon changé : elle en reçoit une, son texte inchangé (' + court15(b1.V.lab) + ')');
+    R.ok(pareil15(b1.T.lab, b0.T.lab), 'c15 étiquette voisine au texte inchangé : immobile (' + court15(b1.T.lab) + ')');
+    for (let i = 5; i >= 0; i--){ await annuler(p); if (await dessin() !== etats[i]) ecarts.push('étape ' + i + ' défaite'); }
+    for (let i = 1; i <= 6; i++){ await refaire(); if (await dessin() !== etats[i]) ecarts.push('étape ' + i + ' refaite'); }
+    R.ok(new Set(etats).size === 7 && !ecarts.length, 'c15 ces six gestes défaits un à un, puis refaits : le dessin de chaque étape, tel quel, sans nouvelle repose (' + (ecarts.join(', ') || 'aucun écart') + ')');
+    await choisir(p, 'P');
+    /* une propriété qui ne s'écrit pas dans l'étiquette personnalisée : rien ne bouge ; le type changé : la même règle, jamais une
+       étiquette déplacée à la main ou masquée */
+    await toucherPuce(p, 'tampon', 'beton'); const b2 = await etiq15(p);
+    R.ok(pareil15(b2.P, b1.P), 'c15 propriété absente de l\'étiquette (tampon, étiquette personnalisée) : elle ne bouge pas (' + court15(b2.P.lab) + ')');
+    for (const id of ['M', 'O', 'S', 'P']){ await choisir(p, id); const s = await p.$(FICHE + 'select[data-a="type"]'); await s.selectOption('boite'); await C.pause(p, 300); }
+    b1 = await etiq15(p);
+    R.ok(/^Boîte de branchement/.test(b1.M.txt) && pareil15(b1.M.lab, b0.M.lab) && pareil15(b1.O.lab, b0.O.lab) && /^Boîte de branchement/.test(b1.S.txt) && !b1.S.dessus && pareil15(b1.S.lab, b1.S.neuve),
+      'c15 type changé (regard en boîte) : l\'étiquette posée d\'office suit son texte, celle déplacée à la main et la masquée restent (' + dit2(b1) + ')');
+
+    R.ok(b1.P.txt === b2.P.txt && !pareil15(b1.P.lab, b2.P.lab) && pareil15(b1.P.lab, b1.P.neuve), 'c15 type changé, étiquette personnalisée : même texte, reposée à côté du nouveau symbole (' + court15(b2.P.lab) + ' > ' + court15(b1.P.lab) + ')');
+
+    /* D2 : regard raccordé aux EU par le seul tuyau « Projet » : « Regard » à l'état des lieux, « Regard EU » sur l'avant-projet. Plan
+       affiché changé, puis la fiche d'un autre objet remplie : son texte n'a changé que de plan, son étiquette ne bouge pas */
+    const o4 = [pt('K', 'boite', X + 5, Y, {res: 'EU'}, L(1.5063, 0)), pt('R', 'regard', X, Y, {}, L(.6643, 0)), pt('N', 'regard', X - 6, Y, {}, L(.6643, 0))];
+    await C.injecter(p, {echelle: 100, el: o4.concat([C.L('U', 'tr', ['R', 'K'], C.index(o4), {st: 'projet'})])});
+    const texteDe = m => p.evaluate(m => { const V = window.VCroquis, d = JSON.parse(JSON.stringify(window.__vcEd.doc())); return V.texteEtiquette(d.el.find(e => e.id === 'R'), V.analyser(d, m)); }, m);
+    const deux = [await texteDe('edl'), await texteDe('avp')], pl = [];
+    for (const [m, k, v] of [['avp', 'tampon', 'fonte'], ['edl', 'dim', '40×40']]){
+      await affiche15(p, m); await choisir(p, 'N'); await toucherPuce(p, k, v); const q = await etiq15(p); pl.push([await p.evaluate(() => window.__vcEd.etat.mode), court15(q.R.lab), q.N.txt.replace('\n', ' / '), court15(q.N.lab)]);
+    }
+    R.ok(pareil15(deux, ['Regard', 'Regard EU']) && pl[0][0] === 'avp' && pl[1][0] === 'edl' && pl.every(q => q[1] === '0.66 ; 0' && q[3] !== '0.66 ; 0'), 'c15 texte différent d\'un plan à l\'autre, plan affiché changé deux fois, chaque fois la fiche d\'un '
+      + 'autre regard remplie : l\'étiquette de celui-ci suit, la première ne bouge pas (' + JSON.stringify([deux, pl]) + ')');
+
+    /* D3 : deux regards à 0,9 m l'un de l'autre sur le tuyau d'un WC vers une boîte ; la boîte donnée aux EU dans sa fiche, leurs textes
+       changent du même coup : reposés l'un après l'autre, dans l'ordre du dessin (rejoué ici ; à l'envers, les places seraient échangées) */
+    const o3 = [pt('W', 'wc', X - 6, Y, {niv: 'rdc'}, L(.9133, 0)), pt('A', 'regard', X, Y, {}, L(.6643, 0)), pt('B', 'regard', X + .9, Y, {}, L(.6643, 0)), pt('K', 'boite', X + 6, Y - 1, {res: ''}, L(1.5063, 0))];
+    await C.injecter(p, {echelle: 100, el: o3.concat([C.L('U', 'tr', ['W', 'A', 'B', 'K'], C.index(o3))])});
+    const c0 = await etiq15(p); await choisir(p, 'K'); await toucherPuce(p, 'res', 'EU'); const c1 = await etiq15(p);
+    const att = await rejoue15(p, c0, ['A', 'B', 'K']), envers = (await rejoue15(p, c0, ['K', 'B', 'A'])).reverse(), eu = [c1.A.lab, c1.B.lab, c1.K.lab], dit3 = l => l.map(court15).join(' et ');
+    R.ok(c0.A.txt === 'Regard' && c1.A.txt === 'Regard EU' && c1.B.txt === 'Regard EU' && pareil15(eu, att) && !pareil15(att, envers), 'c15 deux regards voisins dont le texte change du même geste (réseau de la boîte) : reposés l\'un '
+      + 'après l\'autre, dans l\'ordre du dessin (' + dit3(eu) + ' ; attendu ' + dit3(att) + ' ; à l\'envers ' + dit3(envers) + ')');
+
+    /* « Séparer » garde les places qu'il donnait : le membre, puis le porteur, une seule fois (cinq appareils réunis ; le lavabo séparé serait
+       ailleurs si le changement de texte les reposait encore) */
+    const gr = (id, t, x, y, l) => pt(id, t, X + x, Y + y, {niv: 'rdc', etiqAvec: 'Do'}, l);
+    await C.injecter(p, {echelle: 100, el: [gr('Ll', 'lavelinge', .6, 2.5, L(.9195, 0)), gr('Wc', 'wc', 0, .1, null), gr('La', 'lavabo', 2.8, .8, L(.6843, 0)), pt('Do', 'douche', X + 4.6, Y + .4, {niv: 'rdc'}, L(1.4487, 0)), gr('Ba', 'baignoire', 1.7, 2.1, L(.8607, 0))]});
+    const g0 = await etiq15(p); await choisir(p, 'La'); await (await p.$(FICHE + 'button[data-a="etiqSeparer"]')).click(); await C.pause(p, 300);
+    const g1 = await etiq15(p), lu = [g1.La.lab, g1.Do.lab], une = await rejoue15(p, g0, ['La', 'Do']), encore = await rejoue15(p, g0, ['La', 'Do', 'La', 'Do']);
+    R.ok(!g0.La && g1.La.txt === 'Lavabo (RDC)' && pareil15(lu, une) && !pareil15(une, encore.slice(2)), 'c15 « Séparer » : le membre, puis le porteur, reposés une seule fois (' + dit3(lu) + ' ; attendu ' + dit3(une) + ' ; reposés encore '
+      + dit3(encore.slice(2)) + ')');
+
+    /* T4 : croquis ancien, rempli après la pose (places d'avant m243) : enregistré, rouvert, plan affiché changé, fermé : rien n'a bougé */
+    const vieux = [pt('A1', 'regard', X - 3, Y - 2, {tampon: 'fonte', dim: '40×40', prof: '0,80'}, L(.6643, 0)), pt('A2', 'wc', X - 3, Y + 3, {niv: 'etage', etage: '1'}, L(1.1547, 0)), pt('A3', 'descente', X + 3, Y + 3, {cote: 'arriere'}, L(.9133, 0))];
+    await C.injecter(p, {echelle: 0, el: vieux}); await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); });
+    await C.fermerCroquis(p);
+    const enBase = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return JSON.stringify(await T.DB.get('plans', T.S.visites[0].id)); });
+    const j0 = await enBase(); await C.ouvrirCroquis(p, {dejaCommence: true});
+    const o0 = await etiq15(p); await p.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(p, 300);
+    let modes = 0; for (const m of ['avp', 'edl']){ const b = await p.$('.vc button[data-a="mode"][data-v="' + m + '"]'); if (b){ await b.click(); modes++; await C.pause(p, 300); } }
+    await p.evaluate(() => { window.__vcEd.fermerNiveau(); window.__vcEd.synchroniser(); }); await C.pause(p, 200);
+    const o1 = await etiq15(p), h1 = await nUndo(p); await C.fermerCroquis(p); const j1 = await enBase();
+    R.ok(modes === 2 && o0.A1.dessus && pareil15(o0, o1) && h1 === 0 && j0 === j1, 'c15 croquis ancien, rempli après la pose : ouvert, plan affiché changé deux fois, anomalies du dossier relues, fermé : identique à l\'octet dans la base, rev compris ('
+      + JSON.stringify({modes, places: ['A1', 'A2', 'A3'].map(id => court15(o1[id] && o1[id].lab)), pas: h1, base: j0 === j1}) + ')');
+    await p.reload(); await p.waitForSelector('[data-act="vc-ouvrir"]'); await C.pause(p, 300); await C.ouvrirCroquis(p, {dejaCommence: true}); await choisir(p, 'A2'); await toucherPuce(p, 'niv', 'etage:2'); const o2 = await etiq15(p);
+    R.ok(o2.A2.txt === 'WC (2e étage)' && !o2.A2.dessus && pareil15(o2.A2.lab, o2.A2.neuve) && pareil15(o2.A1.lab, o0.A1.lab) && pareil15(o2.A3.lab, o0.A3.lab), 'c15 page rechargée, ce croquis rouvert, niveau du WC changé : son étiquette seule est reposée, les autres attendent leur propre '
+      + 'changement de texte (' + ['A1', 'A2', 'A3'].map(id => o2[id].txt.replace('\n', ' / ') + ' ' + court15(o2[id].lab)).join(' | ') + ')');
+
+    /* tuyau coupé dont la partie d'origine R est « À supprimer » : sur l'avant-projet, l'autre partie N s'écrit à la place de l'étiquette de R
+       (m188, S29), que l'analyse garde. Diamètre changé : l'écran prend aussitôt la place neuve, celle qu'il montre une fois relu */
+    const o5 = [pt('W', 'wc', X - 6, Y, {}, null), Object.assign(C.P('Q', 'jonction', X, Y, {}), {auto: true, coupe: ['R', 'N']}), pt('K', 'boite', X + 6, Y, {res: 'EU'}, L(1.5063, 0))], i5 = C.index(o5);
+    await C.injecter(p, {echelle: 100, mode: 'avp', el: o5.concat([Object.assign(C.L('R', 'tr', ['W', 'Q'], i5, {res: 'EU', diam: '100', st: 'supprimer'}), {lab: L(0, 1.2)}),
+      Object.assign(C.L('N', 'tr', ['Q', 'K'], i5, {res: 'EU', diam: '100'}), {coupeDe: 'R', lab: {off: true}})])});
+    await p.evaluate(([x, y]) => { const S = window.__vcEd.etat; S.vue.cx = x; S.vue.cy = y; S.vue.s = 60; }, [X, Y]); await choisir(p, 'N');
+    const ecran = () => p.evaluate(() => { window.__vcEd.redessiner(); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(window.__vcEd.etat.zones.filter(z => z.type === 'etiq' && /^[NR]$/.test(z.id)).map(z => [z.id].concat(z.b.map(Math.round))))))); });
+    const z0 = await ecran(); await toucherPuce(p, 'diam', '125'); const z1 = await ecran(); await p.evaluate(() => window.__vcEd.synchroniser()); const z2 = await ecran();
+    R.ok([z0, z1, z2].every(z => z.map(q => q[0]).join() === 'R,N') && [0, 1].every(i => Math.abs(z1[i][2] - z0[i][2]) > 20) && pareil15(z1, z2), 'c15 tuyau coupé, la partie d\'origine « À supprimer », diamètre changé sur l\'avant-projet : ses deux étiquettes '
+      + 'sont à leur nouvelle place à l\'écran dès le geste (' + JSON.stringify([z0, z1, z2]) + ')');
+
+    /* avant-projet affiché, travail sur le projet : l'état des lieux, places enregistrées et plan imprimé, reste tel quel. Le texte de l'écran
+       change (« À supprimer : Regard », « … à supprimer », « Regard unitaire » sans son tuyau aval), pas celui que l'état des lieux imprime */
+    const px = {diam: '100', mat: 'PVC'}, o6 = [C.P('W1', 'wc', X + 3, Y + 4, {niv: 'rdc'}), C.P('D', 'descente', X + 6, Y + 4, {cote: 'avant'}), C.P('R', 'regard', X + 3, Y, {}), C.P('B', 'boite', X + 3, Y - 4, {res: 'UN'}),
+      C.P('G', 'regard', X + 8, Y, {}), C.P('W2', 'wc', X - 8, Y + 3, {niv: 'rdc'}), C.P('K', 'boite', X - 1, Y - 3, {res: 'EU'})], i6 = C.index(o6), T6 = C.L('T', 'tr', ['W2', 'K'], i6, Object.assign({res: 'EU', long: '13'}, px));
+    T6.v.splice(1, 0, {x: X - 1, y: Y + 3, a: null});
+    await C.injecter(p, {echelle: 100, mode: 'edl', el: o6.concat([C.L('L1', 'tr', ['W1', 'R'], i6, px), C.L('L2', 'tr', ['D', 'R'], i6, px), C.L('L3', 'tr', ['R', 'B'], i6, px), T6])});
+    await office15(p); await affiche15(p, 'avp');
+    const retirer = async id => { await choisir(p, id); await toucherPuce(p, 'st', 'supprimer'); }, bouton15 = async s => { await (await p.$('.vc ' + s)).click(); await C.pause(p, 400); };
+    const couper15 = async () => { await C.regler(p, X - 4, Y + 1, 60); await choisir(p, 'T'); await bouton15('.vc-pcorps .vc-fact [data-a="couper"]'); await C.toucherCv(p, await C.ecranCv(p, X - 3, Y + 3), 650); await bouton15('.vc-aide [data-a="couperCote"][data-c="1"]'); };
+    let e0 = await etiq15(p); const ids6 = Object.keys(e0), vu6 = z => z ? [z.txt, z.lab, z.xy, z.dessus] : null;
+    for (const [nom, geste, id, vu] of [['le tuyau en aval d\'un regard unitaire « À supprimer »', () => retirer('L3'), 'L3', 'unitaire Ø100 PVC à supprimer'], ['un regard « À supprimer »', () => retirer('G'), 'G', 'À supprimer : Regard'],
+      ['un tuyau coudé coupé, « À supprimer » du côté du WC', couper15, 'T', 'EU Ø100 PVC L 8 m']]){
+      await geste(); const e1 = await etiq15(p), S1 = await p.evaluate(id => { const S = window.__vcEd.etat; return [S.mode, window.VCroquis.texteEtiquette(S.doc.el.find(e => e.id === id), S.an)]; }, id);
+      const b = ids6.filter(id => !pareil15(vu6(e1[id]), vu6(e0[id]))).map(id => (e1[id] || e0[id]).txt.replace('\n', ' / ') + ' ' + court15(e0[id].lab) + ' > ' + (e1[id] ? court15(e1[id].lab) + (e1[id].dessus ? ' SUR SON SYMBOLE' : '') : 'absente'));
+      R.ok(ids6.length === 11 && !Object.values(e0).some(z => z.dessus) && S1[0] === 'avp' && S1[1] === vu && !b.length, 'c15 avant-projet affiché, ' + nom + ' : aucune étiquette de l\'état des lieux n\'a bougé, ni sa place ni son impression (' + (b.join(' | ') || 'aucune sur ' + ids6.length) + ' ; à l\'écran ' + JSON.stringify(S1[1]) + ')');
+      e0 = e1;
+    }
+
+    /* état des lieux affiché : un regard et une boîte passés « Projet », sur un tuyau « Projet » : seul l'avant-projet imprime leur étiquette,
+       avec le réseau, que l'écran ne dit pas encore ; elle est posée pour ce texte */
+    const o7 = [pt('P', 'regard', X - 3, Y, {}, L(.6643, 0)), pt('K', 'boite', X + 3, Y, {res: 'EU'}, L(1.6839, 0))];
+    await C.injecter(p, {echelle: 100, mode: 'edl', el: o7.concat([C.L('U', 'tr', ['P', 'K'], C.index(o7), {st: 'projet'})])});
+    for (const id of ['P', 'K']){ await choisir(p, id); await toucherPuce(p, 'st', 'projet'); }
+    const e7 = await etiq15(p, 'avp'), s7 = await p.evaluate(() => { const S = window.__vcEd.etat; return [S.mode].concat(['P', 'K'].map(id => window.VCroquis.texteEtiquette(S.doc.el.find(e => e.id === id), S.an))); });
+    await choisir(p, 'K'); await toucherPuce(p, 'res', 'UN'); const f7 = await etiq15(p, 'avp'), v7 = [e7.P, e7.K, f7.P, f7.K];
+    R.ok(pareil15(s7, ['edl', 'Projet : Regard', 'Projet : Boîte de branchement']) && pareil15(v7.map(z => z.txt), ['Projet : Regard EU', 'Projet : Boîte de branchement EU', 'Projet : Regard unitaire', 'Projet : Boîte de branchement unitaire']) && v7.every(z => !z.dessus && pareil15(z.lab, z.neuve)),
+      'c15 état des lieux affiché, un regard et une boîte passés « Projet », puis la boîte unitaire : sur l\'avant-projet, aucune étiquette sur son symbole, chacune à la place d\'une pose neuve de son texte (' + v7.map(z => z.txt + ' ' + court15(z.lab) + (z.dessus ? ' SUR SON SYMBOLE' : '')).join(' | ') + ')');
+
+    /* étiquette placée par « Espacer » : un détail corrigé, texte de même taille, elle garde sa place ; plus long ou d'une ligne de plus, elle
+       est reposée d'office (T2) */
+    const o8 = [pt('K', 'boite', X + 3, Y, {res: 'EU'}, L(1.6839, 0)), pt('W1', 'wc', X + 3, Y + 1, {niv: 'rdc'}, L(.8019, 0)), pt('W2', 'wc', X + 2, Y, {niv: 'rdc'}, L(.7269, -.3741)), pt('Z', 'boite', X - 5, Y, {res: 'EU'}, L(0, -.8, {ecart: true}))], i8 = C.index(o8);
+    await C.injecter(p, {echelle: 100, mode: 'edl', el: o8.concat([Object.assign(C.L('L1', 'tr', ['W1', 'K'], i8, px), {lab: L(.8183, 0)}), Object.assign(C.L('L2', 'tr', ['W2', 'K'], i8, px), {lab: L(-.4, .5491, {ecart: true})})])});
+    const n8 = [await chev15(p)], e8 = [await etiq15(p)]; await choisir(p, 'L2'); await toucherPuce(p, 'diam', '125'); n8.push(await chev15(p)); e8.push(await etiq15(p));
+    R.ok(e8[0].L2.txt === 'EU Ø100 PVC' && e8[1].L2.txt === 'EU Ø125 PVC' && pareil15(e8[1].L2.lab, e8[0].L2.lab) && pareil15(n8, [0, 0]), 'c15 étiquette placée par « Espacer », diamètre corrigé (texte de même taille) : elle garde sa place, toujours aucun '
+      + 'chevauchement (' + court15(e8[0].L2.lab) + ' > ' + court15(e8[1].L2.lab) + ' ; ' + n8.join(' > ') + ')');
+    await saisir(p, 'long', '8'); await choisir(p, 'Z'); await toucherPuce(p, 'tampon', 'fonte'); const e9 = await etiq15(p);
+    R.ok(e9.L2.txt === 'EU Ø125 PVC L 8 m' && e9.Z.txt === 'Boîte de branchement EU\ntampon fonte' && [e9.L2, e9.Z].every(z => !z.lab.ecart && pareil15(z.lab, z.neuve)), 'c15 les mêmes, texte plus long ou d\'une ligne de plus : reposées d\'office ('
+      + ['L2', 'Z'].map(id => e9[id].txt.replace('\n', ' / ') + ' ' + court15(e9[id].lab)).join(' | ') + ')');
+    erreurs(A, 'c15');
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [niveaux, laveMains, autresAppareils, etiquetteCommune, etiquetteReunie, ordreEtiquette, voisinsChoisis, cadrageReunir, cadrageReunirPortrait]){
+  for (const f of [niveaux, laveMains, autresAppareils, etiquetteCommune, etiquetteReunie, ordreEtiquette, voisinsChoisis, cadrageReunir, cadrageReunirPortrait, etiquettesSuivent]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception ' + (e && e.message || e)); }
   }
   R.fin();

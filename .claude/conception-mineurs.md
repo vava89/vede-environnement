@@ -2952,3 +2952,119 @@ Limites :
   - Hors batterie : bancs au hasard, 500 constats (200 aux signes semés), aucun recouvrement, rien hors de la page ; 1 200 « Nombre » au hasard, aucun coupé dans
     un nombre, délesté comme en v1.7.9 ; 60 constats signés en v1.7.9, mêmes appels, aucune mention nouvelle.
   - Limites : la liste ci-dessus ; d'abord, le plan du croquis perd encore « ≤ », « ≥ » et « ‰ », et un constat signé avant m248 garde ses défauts (D6).
+
+## m243 : plan, une étiquette posée d'office suit son texte et ne couvre plus son symbole ; un texte libre compte parmi les obstacles (H14, H14 bis, H15 ; recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+L'étiquette est posée à la création de l'objet, à côté du symbole ; sa place enregistrée est le décalage de son centre. La fiche remplie ensuite
+allonge le texte des deux côtés à la fois : il couvre le symbole. Seuls « Espacer », « Replacer » et « Replacer toutes les étiquettes » le
+réparaient, à condition d'y penser.
+
+Étape 0 (v1.7.9, 92826f7, comme c1f3e96 ; données fictives) :
+- H14 (majeur, courant). Six objets posés au toucher puis leur fiche remplie : six étiquettes sur six sur leur propre symbole, aperçu
+  « 6 chevauchements ». 400 maisons au hasard : 2 095 étiquettes sur 4 318, médiane 5 par plan.
+- H14 bis (majeur). Le texte change aussi sans qu'on touche la fiche : « Regard » devient « Regard EU » quand on le raccorde ; en ne reposant que
+  l'étiquette de la fiche remplie, il en resterait 178 sur leur symbole.
+- H15 (majeur). Un texte libre (« Garage ») n'était jamais un obstacle (obstaclesPlan lisait e.lab, qu'un texte n'a pas) : « Siphon de
+  garage », posé à côté, s'imprimait dessus (250 cas sur 400 maisons aux textes écrits avant les objets).
+
+Décisions :
+- D1. Une étiquette posée d'office dont le texte vient de changer est reposée, comme par « Replacer », dans le même pas d'annulation que le geste
+  (fiche, type, raccordement, destination renommée, étiquette personnalisée ou commune, tuyau coupé). Un seul endroit : changement(), après
+  analyse() (suivreTextes) ; textes gardés dans l'état de l'éditeur (S.textes), jamais écrits dans le croquis. Jamais celle déplacée à la main
+  ou masquée. Celle qu'« Espacer » a placée garde sa place si le nouveau texte n'est ni plus large ni plus haut (reprise : Ø100 corrigé en
+  Ø125 défaisait « Espacer »), sinon elle se repose.
+- noterCommun et suivreCommun (étiquette commune, m135) : retirés, D1 les couvre. Restent propres : la repose d'apresProp pour une étiquette sans
+  place enregistrée (croquis importé, position reportée par « Projet »), même au texte inchangé ; et changerType, qui fait relire le texte de
+  l'objet : son symbole change, une étiquette personnalisée au même texte est reposée aussi.
+- Conséquence de D1 : au changement de type, e.lab déplacée à la main reste où elle est (la v1.7.9 la reposait ; A22 de
+  conception-apercu.md) ; la place propre à l'avant-projet y repasse toujours d'office, main comprise (A22, inchangé).
+- D2. Rien ne bouge sans geste : à l'ouverture, à la liste d'anomalies relue, à « Annuler » et « Rétablir », les textes sont seulement relus ;
+  changer le plan affiché ne les change pas (D8). Ouvrir puis fermer un croquis ancien le laisse identique à l'octet, rev compris.
+- D3. Une étiquette au texte inchangé ne bouge jamais, même si sa voisine est reposée ; plusieurs textes changés du même geste : l'une après l'autre,
+  dans l'ordre du dessin. « Réunir », « Séparer » et « Défaire » gardent leurs places de la v1.7.9 : replacerEtiq note le texte posé, une
+  étiquette n'est donc pas reposée deux fois.
+- D4. Rien à ajouter : la fiche n'écrit qu'en fin de saisie (« change »), jamais à chaque frappe.
+- D5. Place propre à l'avant-projet (doc.plans.avp.lab) : gardée (voir Limites).
+- D6. obstaclesPlan compte la boîte de chaque texte libre comme pdfPlan la dessine : sa taille (2,5 par défaut), sa place sur le plan demandé
+  (decalPlan, écart propre compris), sur les deux plans quel que soit son statut ; un texte vide ne compte pas, un texte n'est jamais
+  son propre obstacle.
+- L'analyse est refaite après une repose : elle garde la place de l'étiquette d'un tuyau coupé (contracterCoupes), que l'écran lit ; sans
+  cela, l'écran montrait l'ancienne place jusqu'au changement suivant.
+- D7. Rien d'autre ne change : placerEtiquette, « Espacer », places enregistrées, format du croquis. Sans texte libre ni texte changé après la
+  pose, le plan est identique à l'octet.
+- D8 (reprise). Le texte suivi et la place d'office sont ceux du plan où la place enregistrée s'imprime, quel que soit le plan affiché (anLab) :
+  l'état des lieux, que le DXF lit aussi ; l'avant-projet pour un élément « Projet ». La première version suivait le plan affiché : « À
+  supprimer » donné à un regard ou à un tuyau, avant-projet affiché, déplaçait à l'état des lieux des étiquettes au texte inchangé, jusque sur
+  leur symbole (deux défauts majeurs, même cause). 100 maisons, travaux saisis avant-projet affiché : 335 étiquettes de l'état des lieux
+  déplacées, dont 52 de plus de 5 mm, puis aucune ; plans moins bons qu'en v1.7.9 : 10 puis 1 (étiquette qui évite un objet « Projet »), 13
+  meilleurs. État des lieux affiché : « Projet : … » sur son symbole, 117 cas en v1.7.9, 77 en première version, puis 0. Coût : une analyse de
+  plus, seulement s'il y a un élément « Projet » et que l'état des lieux est affiché (moins de 1 ms pour 30 éléments, 9 ms pour 324).
+
+Scénarios :
+- T1 à T5 (tests/navigateur/equipements.js, c15, 26 contrôles, gestes réels). Six objets posés puis remplis : aucune étiquette sur son symbole,
+  chacune à la place d'une pose neuve du même texte, aperçu « Aucun chevauchement » ; les six gestes défaits un à un puis refaits, chaque étape
+  rendue telle quelle. Tuyau tracé du regard à la boîte : « Regard EU » reposé, un seul pas, « Annuler » et « Rétablir » rendent texte et
+  place, les autres étiquettes immobiles. Déplacée à la main ou masquée : inchangée ; personnalisée, espacée, sans place enregistrée, type
+  changé : reposée. Texte différent d'un plan à l'autre, plan affiché changé. Deux regards voisins changés du même geste : l'un après l'autre.
+  « Séparer » : places de la v1.7.9. Croquis ancien ouvert, plan affiché changé, anomalies relues, fermé : identique à l'octet en base ;
+  page rechargée, première fiche changée : son étiquette seule bouge. Tuyau coupé, partie d'origine « À supprimer » : l'écran de
+  l'avant-projet suit. Les tests de l'étiquette commune restent verts sans changement.
+- Reprise (c15, six contrôles). Avant-projet affiché, « À supprimer » donné au tuyau en aval d'un regard unitaire, puis à un regard, puis à la
+  partie d'un tuyau coudé que l'on coupe, du côté du WC : aucune étiquette de l'état des lieux ne bouge, ni sa place ni son impression. État
+  des lieux affiché, un regard et une boîte passés « Projet », puis la boîte unitaire : à l'avant-projet, aucune sur son symbole. « Espacer »,
+  puis Ø100 corrigé en Ø125 : place gardée, aucun chevauchement ; texte plus long, ou une ligne de plus : reposées.
+- T6, T7 (tests/vm/apercu.js, groupe t ; tests/navigateur/apercu.js, groupe s). « Siphon de garage » à côté de « Garage » : étiquette au-dessus,
+  sans chevauchement, à la même place aux deux plans, au PDF, au DXF, à l'écran et dans l'aperçu ; texte écarté sur un seul plan : chaque
+  plan compte la sienne ; bulle posée d'office : elle évite le texte ; gardes : texte vide, texte et étiquette placés à la main.
+- T8, hors batterie (400 maisons, v1.7.9 puis m243). Chevauchements par plan, médiane (total) ; étiquettes sur leur propre symbole :
+  - sans texte libre : 7 (3 118) puis 1 (490) ; 2 095 puis 0 sur 4 318 ;
+  - textes écrits avant les objets : 8 (3 590) puis 1 (721) ; 2 094 puis 0 sur 4 337 ; étiquettes sur un texte : 250 puis 40 ;
+  - textes écrits après : 9 (3 644) puis 2 (963) ; 2 095 puis 0 ; étiquettes sur un texte : 213 puis 198 (D3) ;
+  - avant-projet : 9 (3 854) puis 2 (877) ; 2 153 puis 3 sur 4 593 (Limites).
+  Aucun plan sans chevauchement avant ; 165, 112, 95 et 89 après. Plans devenus moins bons : aucun sur 1 600. Augmentent : bulle sur un symbole,
+  17 à 24 cas puis 34 à 39 ; bulle sur une bulle, un cas de plus dans deux séries.
+- Gestes au hasard dans le vrai éditeur, 92 graines, une sur deux commencée avant-projet affiché : 4 899 « Annuler », 4 660 « Rétablir »,
+  1 336 étiquettes reposées, 86 espacées gardées ; croquis rendu à l'octet à chaque pas, aucune étiquette au texte inchangé n'a bougé.
+- 28 altérations de la correction, dont dix sur la reprise : toutes attrapées par le groupe (t) ou par c15.
+
+Empreintes relevées, toutes dues à D6 (croquis construit et p14 T3 portent un texte libre ; sans lui, ces plans sont ceux de la v1.7.9 à l'octet) :
+- tests/vm/apercu.js, (s) d : T3, T4, r T3, r T4, avant et après « Espacer » (six) : l'étiquette de la descente De quitte le texte X1 ; sur T4,
+  sa bulle la suit. (o) g, (q) g, (r) o : comptes du même plan (TEMOINS[4] : 5 paires puis 3 ; « Espacer » : 2 éléments puis 1 ; TEMOINS[3] :
+  1 paire, une autre).
+- tests/vm/avant-projet.js, p14 T3 « plans de l'état des lieux » : seul le plan au texte « Fictif » change (étiquette du regard R).
+
+Limites :
+- Un croquis déjà fait garde ses places : chaque étiquette attend le prochain changement de son texte. « Replacer toutes les étiquettes » les
+  reprend d'un coup, celles déplacées à la main comprises, sauf les masquées.
+- Une seule place pour les deux plans, choisie pour le texte de l'état des lieux (de l'avant-projet pour un élément « Projet »). Regard existant
+  raccordé par un seul tuyau « Projet » : à l'avant-projet, « Regard EU » couvre le bord de son symbole (0,4 à 0,7 mm ; 3 cas sur 4 593 au banc),
+  « Regard unitaire » va jusqu'à son centre, comme en v1.7.9. À l'écran seulement, l'étiquette d'un élément que le plan affiché n'imprime pas
+  (« À supprimer » à l'avant-projet, « Projet » à l'état des lieux) peut toucher son symbole.
+- Place propre à l'avant-projet gardée quand le texte change (D5). Donnée à la main, puis fiche remplie : 3,4 mm sur le symbole à l'avant-projet, 0 à
+  l'état des lieux. Donnée par « Espacer », puis fiches remplies : 2 étiquettes sur 34 (32 maisons). « Espacer », « Replacer » ou « Comme
+  l'état des lieux » de l'aperçu le réparent.
+- Une étiquette espacée dont le texte s'allonge est reposée d'office : relancer « Espacer ».
+- Antérieur (v1.7.9) : « Replacer », « Affichée », « Replacer toutes les étiquettes », la rotation et la pose d'un objet choisissent la place pour
+  les textes du plan affiché ; faits avant-projet affiché, ils peuvent laisser une étiquette de l'état des lieux loin de son objet, ou sur lui.
+- Un texte libre écrit sur une étiquette déjà posée ne la déplace pas (D3) ; l'aperçu le compte et l'entoure.
+- Étiquette de collecteur dont le point d'attache sort du cadre : placée au moment du dessin, elle n'évite que les textes écrits avant elle
+  (inchangé ; aucun cas sur 400 maisons).
+- Sur un plan déjà fait, une bulle posée d'office près d'un texte libre, ou une étiquette sans place enregistrée, peut changer de place à la
+  prochaine impression.
+- Antérieur, hors m243 : le toucher qui tombe dans la même image qu'une suppression lit la zone de l'élément supprimé (accroche ; erreur de page
+  au banc au hasard, la même sur la v1.7.9 ; impossible à la main).
+- Chromium seul.
+
+### Carte « Fait » de m243
+- Fichiers : croquis/croquis.js (suivreTextes, lireTextes et anLab, neuves ; analyse, changement, replacerEtiq, changerType, apresProp,
+  obstaclesPlan ; noterCommun et suivreCommun retirées), croquis/LISEZMOI.txt, LISEZMOI.txt, tests/vm/apercu.js, tests/vm/avant-projet.js,
+  tests/navigateur/apercu.js, tests/navigateur/equipements.js, tests/LISEZMOI.md.
+- Limites : un croquis déjà fait garde ses places jusqu'au prochain changement de chaque texte ; une seule place pour les deux plans, choisie pour
+  l'état des lieux ; place propre à l'avant-projet gardée ; un texte libre écrit sur une étiquette ne la déplace pas ; Chromium seul.
+- Tests (v1.7.9 puis m243) : navigateur/equipements.js 195 puis 206 sur 206 (c15, qui reproduit ; première version 201), navigateur/apercu.js
+  150 puis 153 sur 153, vm/apercu.js 178 puis 186 sur 186, vm/avant-projet.js 160 puis 161 sur 161 ; vingt et une autres suites sans
+  navigateur et dix-sept du navigateur vertes (fumee.js : version de m253, l'ancienne échoue sur une machine chargée) ; 400 maisons : étiquettes
+  sur leur symbole 2 095 puis 0, aucun plan moins bon ; 28 altérations sur 28 vues.
+  - Batterie (25 déc.) : 58 suites sur 59. place.js, 10c « anomalie changée dans l'autre à l'instant où sa photo est supprimée ici » : « etudes » en mémoire différait de la base. L'autre
+    affichage écrit l'anomalie, puis la date de l'étude ; sous charge, la relecture d'ici tombe entre les deux. Prouvé en retardant toujours cette seconde écriture : quatre contrôles de 10c échouent, sur la seule date.
+    L'application est juste (la date la plus récente est gardée, affMax) : l'essai ne compte plus une date d'étude plus récente dans la base ; tout le reste est comparé comme avant.

@@ -131,11 +131,12 @@ async function quand(w, cond, ms){ const fin = Date.now() + (ms || ATT); for (;;
 const un = (b, st, id) => b[st].find(x => (st === 'plans' ? x.visiteId : x.id) === id) || {};
 /* photos que ni anomalie ni façade ne citent, et citations sans photo */
 const orphelines = b => { const c = new Set(); b.anomalies.forEach(a => (a.photos || []).forEach(x => c.add(x))); b.visites.forEach(v => v.facade && c.add(v.facade.pid)); const p = new Set(b.photos.map(x => x.id)); return [[...p].filter(x => !c.has(x)).length, [...c].filter(x => !p.has(x)).length].join('/'); };
-/* étude, dossiers et anomalies en mémoire, comparés à la base ; '' : pareils */
+/* étude, dossiers et anomalies en mémoire, comparés à la base ; '' : pareils. Une date d'étude plus récente dans la base ne compte pas : l'autre affichage
+   l'écrit après ses objets, parfois après la relecture d'ici, et l'application garde ensuite la plus récente des deux (affMax) */
 const memoire = w => w.evaluate(async st => {
   const S = window.__VT.S, e = S.etude && S.etude.id, db = await window.__ouvrir('vede-terrain'), ici = [[S.etude], S.visites, S.anoms];
   const t = l => l.map(x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, c) => { o[c] = v[c]; return o; }, {}) : v)).sort().join('\n');
-  try { const b = await window.__tout(db, st); return e ? st.filter((s, i) => t(ici[i]) !== t(b[s].filter(x => (s === 'etudes' ? x.id : x.etudeId) === e))).join(', ') : 'aucune étude'; } finally { db.close(); }
+  try { const b = await window.__tout(db, st), d = b.etudes.find(x => x.id === e); if (d && (d.updatedAt || '') > (S.etude.updatedAt || '')) d.updatedAt = S.etude.updatedAt; return e ? st.filter((s, i) => t(ici[i]) !== t(b[s].filter(x => (s === 'etudes' ? x.id : x.etudeId) === e))).join(', ') : 'aucune étude'; } finally { db.close(); }
 }, ['etudes', 'visites', 'anomalies']);
 /* le traitement de la photo suivante attend window.__lacher */
 const tenirPhoto = w => w.evaluate(() => { const P = HTMLCanvasElement.prototype, t = P.toBlob; let ok; const suite = new Promise(r => { ok = r; }); window.__lacher = ok; P.toBlob = function(){ P.toBlob = t; const a = arguments; suite.then(() => t.apply(this, a)); }; });

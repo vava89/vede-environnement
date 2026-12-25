@@ -4415,7 +4415,7 @@ function seulProjet(e){ return !!(e.p && e.p.st === 'projet'); }
    l'ôtent : les écritures de l'aperçu (ecrirePos) ; à l'écran du
    croquis, le glisser, « Affichée » ou « Masquée » et « Replacer » de la fiche (oterEspacerProjet) ; le changement de type
    (reposerPropre) ; « Reprendre les positions de l'état des lieux » (reprendreEdl). Comme les autres valeurs propres (A13), les reposes
-   d'office la gardent : « Replacer toutes les étiquettes », et replacerEtiq (« Réunir », « Séparer », « Défaire », texte commun changé,
+   d'office la gardent : « Replacer toutes les étiquettes », et replacerEtiq (texte changé, m243 ; « Réunir », « Séparer », « Défaire »,
    membre supprimé) ; la rotation la fait suivre le dessin (tournerPlans). Le passage au statut « Projet » la garde, sauf pour une
    étiquette masquée, qui la reçoit dans e.lab (reporterProjet ; A14 bis) */
 function placeEspacer(v){ return !!v && !v.auto && !v.off && v.ecart === true && !v.main; }
@@ -4618,9 +4618,9 @@ function tournerPlans(doc, r0, r1, idx){
   });
   if (tourne && objetSimple(a.bulle)) Object.keys(a.bulle).forEach(function(k){ var v = a.bulle[k]; if (v && v.auto !== true && posOk(v)) suivre(v); });
 }
-/* Type d'un élément changé (A22 ; m169) : sa position propre de l'avant-projet est reposée d'office, comme son étiquette (off et auto
-   restent). m181 : la place posée par « Espacer » d'un élément « Projet » est ôtée (oterEspacerProjet) : son étiquette, e.lab, reposée
-   par le changement de type, vaut de nouveau sur l'avant-projet */
+/* Type d'un élément changé (A22 ; m169) : sa position propre de l'avant-projet est reposée d'office, main comprise (off et auto restent) ;
+   son étiquette, e.lab, l'est par suivreTextes, sauf déplacée à la main (m243). m181 : la place posée par « Espacer » d'un élément
+   « Projet » est ôtée (oterEspacerProjet) : e.lab vaut de nouveau sur l'avant-projet */
 function reposerPropre(doc, id){
   var v = propreAvp(doc, 'lab', id);
   if (!v || v.auto === true || v.off === true) return;
@@ -4695,8 +4695,9 @@ function segBoite(s, b){
   return false;
 }
 function segSeg(a, b, c, d, e, f, g, h){ var den = (c - a) * (h - f) - (d - b) * (g - e); if (!den) return false; var t = ((e - a) * (h - f) - (f - b) * (g - e)) / den, u = ((e - a) * (d - b) - (f - b) * (c - a)) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1; }
-/* Encombrement du plan (repère du plan) : symboles, étiquettes déjà posées, segments de tracés. Une étiquette vide ne pose rien : celle
-   d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes (boiteTexte). Sur
+/* Encombrement du plan (repère du plan) : symboles, étiquettes déjà posées, textes libres (m243), segments de tracés. Une étiquette vide
+   ne pose rien : celle d'un membre d'une étiquette commune (m134 ; D6), même déplacée à la main ; celle du porteur a ses deux lignes
+   (boiteTexte). Un texte libre compte sur tous les plans, à sa taille et à sa place sur celui-ci ; vide, il ne compte pas (m243). Sur
    l'avant-projet (m186), un élément « À supprimer » n'y est plus : le plan ne le dessine pas ; de même sur l'état des lieux (m219, Q23 a),
    un élément « Projet » : ni son symbole, ni ses segments, ni son étiquette (e.lab, que l'aperçu de l'avant-projet écrit). Sans mode
    (écran du croquis, DXF : ils dessinent tout), rien ne change ; mais une place que l'aperçu de l'état des lieux écrit dans e.lab
@@ -4710,7 +4711,8 @@ function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
      compte des anomalies [p] */
   var m = E / 1000, rot = doc.rot || 0, boites = [], segs = [], cc = mode === 'edl' || mode === 'avp' ? coupesCachees(doc, mode) : null;
   doc.el.forEach(function(e){
-    if ((mode === 'avp' || mode === 'edl') && !actif(e, mode)) return;
+    var tx = e.k === 'tx';
+    if ((mode === 'avp' || mode === 'edl') && !tx && !actif(e, mode)) return;
     if (e.k === 'pt' && !(cc && cc[e.id] && (!caches || caches[e.id]))){ var A = versPlan(e.x, e.y, rot), r = rayonSymbole(e.t) * m; boites.push([A.x - r, A.y - r, A.x + r, A.y + r]); }
     /* m188 (S3, S30, S48) : un tuyau coupé compte une fois, comme avant la coupe : la tête de sa chaîne par les segments du tracé virtuel,
        sans les sommets insérés par la coupe encore alignés (ptsAncre) ; ses autres parties ne comptent pas */
@@ -4718,11 +4720,11 @@ function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
     if (PO) for (k = 1; k < PO.length; k++) sO.push([PO[k - 1], PO[k]]);
     else if (e.k === 'ln') sO = segmentsTrace(e, idx);
     sO.forEach(function(sg){ var a = versPlan(sg[0].x, sg[0].y, rot), b = versPlan(sg[1].x, sg[1].y, rot); segs.push([a.x, a.y, b.x, b.y]); });
-    /* étiquette du plan mode (positions propres de l'avant-projet, m169) ; un texte libre garde la lecture d'avant (e.lab) */
-    var L = e.k === 'tx' ? e.lab : labPlanDe(doc, e, mode, an);
-    if (e.id !== sauf && L && !L.off){
-      var txt = texteEtiquette(e, an); if (!txt) return;
-      var b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancreDe(e, idx, an), A2 = versPlan(a.x, a.y, rot);
+    /* étiquette du plan mode (positions propres de l'avant-projet, m169) ; un texte libre, comme pdfPlan le dessine (m243) */
+    var L = tx ? decalPlan(doc, e, mode) || {} : labPlanDe(doc, e, mode, an);
+    if (e.id !== sauf && L && (tx || !L.off)){
+      var txt = tx ? e.txt : texteEtiquette(e, an); if (!txt) return;
+      var b = boiteTexte(txt, (tx ? num(e.taille) || 2.5 : TAILLE_ETIQ) * m), a = ancreDe(e, idx, an), A2 = versPlan(a.x, a.y, rot);
       var dl = decalLab(L, E); boites.push([A2.x + dl.dx - b.w / 2, A2.y + dl.dy - b.h / 2, A2.x + dl.dx + b.w / 2, A2.y + dl.dy + b.h / 2]);
     }
   });
@@ -5770,9 +5772,10 @@ function editeur(racine, opts){
     cotes: null, dernierPointeur: null,
     /* menu de poignée ouvert à la souris (m109) : null, ou sa poignée {k: 'sommet' ou 'milieu', id, i} */
     menu: null,
-    /* étiquette commune (m135 ; D7) : mode « Réunir » (null, ou {porteur, ids, modif, dernier}) ; texte commun noté avant un geste de la
-       fiche (M6 : noteEtiq, pris au pas d'annulation nInst) */
-    reunir: null, noteEtiq: null, nInst: 0,
+    /* étiquette commune (m135 ; D7) : mode « Réunir » (null, ou {porteur, ids, modif, dernier}) */
+    reunir: null,
+    /* textes des étiquettes au dernier changement (m243) : id → texte, jamais écrits dans le croquis ; null : à relire (suivreTextes) */
+    textes: null,
     /* mode « Couper » (m190 ; S37) : null, ou {id, etape : 'toucher' ou 'choix', som ou seg, j, pt, t0, eclaire} */
     couper: null,
     /* palette d'accrochage ouverte (m111) */
@@ -5842,7 +5845,7 @@ function editeur(racine, opts){
   function idx(){ return indexDoc(S.doc); }
   function el(id){ for (var i = 0; i < S.doc.el.length; i++) if (S.doc.el[i].id === id) return S.doc.el[i]; return null; }
   function offFond(f){ return decalageFond(f, S.doc) || {x: 0, y: 0}; }
-  function analyse(){ S.an = analyser(S.doc, S.mode); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
+  function analyse(){ S.an = analyser(S.doc, S.mode); S.anAvp = null; S.liste = anomaliesDoc(S.doc, S.an, ext()); }
   /* mode intégré : le dossier suit le croquis (création, mise à jour, retrait des anomalies reliées) */
   function synchroniser(forcer){
     var av = S.copiesAv || []; S.copiesAv = null;
@@ -5902,7 +5905,6 @@ function editeur(racine, opts){
   function instantane(etat){
     S.undo.push(typeof etat === 'string' ? etat : etatCourant());
     if (S.undo.length > 100) S.undo.shift(); S.redo = []; S.pileAv = S.undo;
-    S.nInst++; noterCommun();
   }
   /* vue gardée avec un pas de rotation (reprise de m214) : l'état de l'historique (chaîne d'etatCourant, complétée avant son accolade
      finale) porte « vues » : [sa vue, celle de l'état qui le suivait], notées par « ↺ », « ↻ », « Nord » et « Nord en haut », par « Rejet
@@ -5929,7 +5931,7 @@ function editeur(racine, opts){
      (Annuler ferme la fiche ; reprise) ; sinon, panneau ouvert, le plan tourne autour du centre de la partie libre (tournerVue), comme par
      « ↺ », « ↻ » ou « Nord » */
   function restaurer(json){
-    var o = JSON.parse(json), vs = o.vues; S.copiesAv = o.copies || null; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
+    var o = JSON.parse(json), vs = o.vues; S.copiesAv = o.copies || null; S.textes = null; S.doc.el = o.el; S.doc.decisions = o.decisions || {}; S.doc.ordre = o.ordre || []; S.doc.anomManu = o.anomManu || []; S.doc.rot = o.rot || 0;
     /* éléments sans propriétés (m221) : complétés comme à l'ouverture, notés pour la synchronisation qui suit (relecture) */
     S.completes = (S.completes || []).concat(completerP(S.doc));
     if (vs && vs[0] && vs[0].rot === S.doc.rot && memeVue(vs[1], vueDe())){ S.vue.cx = vs[0].cx; S.vue.cy = vs[0].cy; S.vue.s = vs[0].s; S.vue.rot = S.doc.rot; } else tournerVue(S.doc.rot);
@@ -5977,7 +5979,7 @@ function editeur(racine, opts){
     o = o || {}; fermerMenu();
     S.doc.modifie = nowISO(); S.doc.rev = (S.doc.rev || 0) + 1;
     synchroSommets(S.doc);
-    analyse(); synchroniser(o.forcer);
+    analyse(); suivreTextes(); synchroniser(o.forcer);
     if (S.sel && !el(S.sel.id)) S.sel = null;
     /* porteur du mode « Réunir » disparu (m135) : le mode se ferme sans rien écrire */
     if (S.reunir && !el(S.reunir.porteur)){ finReunir(); majAide(); }
@@ -6002,12 +6004,12 @@ function editeur(racine, opts){
      reprise de m214) : le pas inverse la rend telle quelle ; les copies des anomalies y sont ajoutées par synchroniser (noterCopies, m238) */
   function rendrePas(de, vers){ var c = etatCourant(), v = vueDe(); restaurer(de.pop()); vers.push(memeVue(v, vueDe()) ? c : avecVues(c, v, vueDe())); S.pileAv = vers; }
   function annuler(garder){
-    fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null;
+    fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); }
     if (!S.undo.length) return toast('Rien à annuler');
     if (S.undo[S.undo.length - 1] === BARRIERE){ S.undo.pop(); majBarre(); return toast('Le dernier changement porte sur une anomalie du dossier : « Annuler » ne le défait pas (pour un placement : « Retirer du plan »).' + (S.undo.length ? ' Touchez de nouveau « Annuler » pour revenir sur le dessin.' : ''), 6500); }
     rendrePas(S.undo, S.redo); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide();
   }
-  function refaire(garder){ fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } S.noteEtiq = null; if (!S.redo.length) return toast('Rien à rétablir'); rendrePas(S.redo, S.undo); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide(); }
+  function refaire(garder){ fermerMenu(); if (!garder){ fermerReunir(); fermerCouper(); } if (!S.redo.length) return toast('Rien à rétablir'); rendrePas(S.redo, S.undo); if (!garder){ S.sel = null; S.brouillon = null; S.relier = null; S.finAuto = null; S.cotes = null; } changement(); majAide(); }
 
   /* --- affichage --- */
   function redim(){
@@ -8567,13 +8569,41 @@ function editeur(racine, opts){
     if (m) choisirOutil({k: 'pt', t: q[1], pal: k, modele: destDe({p: m}), mid: m.id});
     else if (q[0] === 'pt') choisirOutil({k: 'pt', t: q[1], pal: k}); else if (q[0] === 'ln') choisirOutil({k: 'ln', id: q[1], pal: k}); else choisirOutil({k: 'tx', pal: k});
   });
-  /* --- étiquette commune (m135 ; D7) : mode « Réunir », fiches du porteur et d'un membre, étiquette du porteur replacée (M6) --- */
+  /* --- étiquette commune (m135 ; D7) : mode « Réunir », fiches du porteur et d'un membre --- */
   var TITRES_LISTE = [['sdb', 'Salle de bain'], ['eau', 'Salle d\'eau'], ['cuisine', 'Cuisine'], ['buanderie', 'Buanderie'], ['aucun', 'Aucun']];
   /* texte d'office de P (celui du groupe s'il en porte un), sans son étiquette personnalisée */
   function texteCommun(P){ return texteEtiquette(Object.assign({}, P, {p: Object.assign({}, P.p, {etiq: ''})}), S.an); }
   function estPorteur(P){ var g = P && P.k === 'pt' ? groupeEtiquette(P, S.an) : null; return !!g && g.porteur === P.id; }
-  /* étiquette reposée d'office, comme « Replacer » (S.an à jour) ; une étiquette déplacée à la main ou masquée reste telle quelle */
-  function replacerEtiq(o){ if (!o || (o.lab && (o.lab.main || o.lab.off))) return; o.lab = null; o.lab = placerEtiquette(S.doc, S.an, o, E(), idx()); }
+  /* étiquette reposée d'office, comme « Replacer » (S.an à jour) ; une étiquette déplacée à la main ou masquée reste telle quelle. Le texte
+     pour lequel elle est posée est gardé : changement() ne la repose pas une seconde fois (m243) */
+  function replacerEtiq(o){
+    if (!o || (o.lab && (o.lab.main || o.lab.off))) return;
+    var an = anLab(o); o.lab = null; o.lab = placerEtiquette(S.doc, an, o, E(), idx()); if (S.textes) S.textes[o.id] = texteEtiquette(o, an);
+  }
+  /* analyse qui donne le texte à suivre et la place d'office de l'étiquette de e : celle du plan où e.lab s'imprime, quel que soit le plan
+     affiché. L'état des lieux (que le DXF lit aussi), sauf pour un élément « Projet », que seul l'avant-projet imprime. Un geste sur le projet
+     change les textes de l'écran « Après l'avant-projet » (« À supprimer : Regard », réseau d'un regard) sans toucher l'état des lieux */
+  function anLab(e){
+    if (!seulProjet(e)) return S.an.ref || S.an;
+    return S.an.ref ? S.an : S.anAvp || (S.anAvp = analyser(S.doc, 'avp'));
+  }
+  /* m243 (H14) : une étiquette posée d'office suit son texte. À chaque changement (S.an à jour), celles dont le texte n'est plus celui du
+     changement d'avant (fiche, type, raccordement, destination renommée, étiquette commune…) sont reposées, dans le pas du geste, l'une
+     après l'autre dans l'ordre du dessin ; une étiquette au texte inchangé ne bouge pas, un élément neuf est déjà posé ; celle qu'« Espacer » a
+     placée garde sa place si le nouveau texte tient dans la boîte de l'ancien (Ø100 corrigé en Ø125). Rien ne bouge sans geste : à
+     l'ouverture, à l'appel de l'hôte (synchroniser) et par « Annuler » ou « Rétablir » (restaurer : S.textes null), les textes sont seulement
+     relus (lireTextes) ; ils ne dépendent pas du plan affiché (anLab). L'analyse est refaite après la repose : elle garde la place de
+     l'étiquette d'un tuyau coupé (contracterCoupes), que l'écran lit (labEcran) */
+  function lireTextes(){ S.textes = Object.create(null); S.doc.el.forEach(function(e){ if (e.k !== 'tx') S.textes[e.id] = texteEtiquette(e, anLab(e)); }); }
+  function suivreTextes(){
+    var av = S.textes; lireTextes(); if (!av) return;
+    var ch = S.doc.el.filter(function(e){
+      var t = S.textes[e.id], t0 = av[e.id], b, b0; if (!(e.id in av) || !t || t === t0) return false;
+      if (!t0 || !placeEspacer(e.lab)) return true;
+      b = boiteTexte(t, 1); b0 = boiteTexte(t0, 1); return b.w > b0.w || b.h > b0.h;
+    });
+    if (ch.length){ ch.forEach(replacerEtiq); analyse(); }
+  }
   /* nom de l'objet et son article : « la Douche », « l'Évier », « le WC » ; un autre appareil : « l'appareil « Bidet » » */
   function artLib(o){
     var ty = T[o.t] || {}, nom = libDe(o);
@@ -8872,24 +8902,6 @@ function editeur(racine, opts){
     var mb = g.objets.slice(1);
     instantane(); delierPorteur(S.doc, P.id); delete P.p.etiqTitre; analyse(); replacerEtiq(P); mb.forEach(replacerEtiq); changement();
     toast('Étiquette commune défaite · « Annuler » la rétablit');
-  }
-  /* M6 : texte commun noté au pas d'annulation d'un geste de la fiche d'un appareil EU (ou lié à un porteur) ; après le geste (apresProp,
-     changerType), l'étiquette du porteur est replacée si ce texte a changé, jamais celle déplacée à la main, masquée ou personnalisée */
-  function noterCommun(){
-    S.noteEtiq = null;
-    var fe = !pan.hidden && pan.dataset.id ? el(pan.dataset.id) : null;
-    if (!fe || fe.k !== 'pt' || !fe.p || !S.an || !(sourceEU(fe) || lienEtiq(fe))) return;
-    var P = el(lienEtiq(fe)); if (!P || P.k !== 'pt' || !P.p) P = fe;
-    S.noteEtiq = {n: S.nInst, e: fe.id, id: P.id, txt: texteCommun(P), grp: estPorteur(P)};
-  }
-  function suivreCommun(e){
-    var nt = S.noteEtiq; S.noteEtiq = null;
-    if (!nt || nt.n !== S.nInst || !e || nt.e !== e.id) return;
-    var P = el(nt.id);
-    if (!P || P.k !== 'pt' || (P.p && P.p.etiq) || (P.lab && (P.lab.main || P.lab.off))) return;
-    if (!nt.grp && !S.doc.el.some(function(o){ return o.k === 'pt' && o.id !== P.id && lienEtiq(o) === P.id; })) return;
-    analyse();
-    if ((nt.grp || estPorteur(P)) && texteCommun(P) !== nt.txt) replacerEtiq(P);
   }
   function modeleExu(id){ for (var i = 0; i < S.exutoires.length; i++) if (S.exutoires[i].id === id) return S.exutoires[i]; return null; }
   function majAide(){
@@ -10198,8 +10210,9 @@ function editeur(racine, opts){
     if (e.p.st === '') e.p.st = 'existant';
     /* passé au statut « Projet » : sa position propre de l'avant-projet devient son étiquette (m169) */
     reporterProjet(S.doc, e);
-    if (!e.lab && texteEtiquette(e, S.an)){ analyse(); e.lab = placerEtiquette(S.doc, S.an, e, E(), idx()); }
-    suivreCommun(e);
+    /* étiquette sans place enregistrée (croquis importé, position reportée par reporterProjet) : elle en reçoit une, même au texte inchangé,
+       que changement() ne repose pas (m243) */
+    if (!e.lab && texteEtiquette(e, S.an)){ analyse(); replacerEtiq(e); }
     changement(o);
   }
   /* nom ou abréviation d'une destination écrits depuis la fiche (m127), d0 : ses champs d'avant. m144 : rep, l'abréviation et l'article
@@ -10247,10 +10260,10 @@ function editeur(racine, opts){
     ['etiqAvec', 'etiqTitre'].forEach(function(k){ if (ancien[k] != null && ancien[k] !== '') e.p[k] = ancien[k]; });
     /* une zone suspecte ne tient aucun tuyau : un point de test qui reliait deux tuyaux laisse un raccord à sa place, comme à l'ouverture */
     if (v === 'zone') libererZones(S.doc, e.id);
-    if (e.lab && !e.lab.off) e.lab = placerEtiquette(S.doc, S.an, e, E(), idx());
-    /* positions propres de l'avant-projet (m169) : reposée d'office, comme l'étiquette */
+    /* le symbole change : étiquette posée d'office à reposer, même au texte inchangé (étiquette personnalisée) ; changement() (m243) */
+    if (S.textes) S.textes[e.id] = null;
+    /* position propre de l'avant-projet (m169) : reposée d'office, main comprise */
     reposerPropre(S.doc, e.id);
-    suivreCommun(e);
     changement();
     if (perdus.length) toast('Type changé : ' + (perdus.length > 1 ? perdus.length + ' caractéristiques ne s\'appliquent plus et sont effacées' : 'une caractéristique ne s\'applique plus et est effacée') + ' · « Annuler » les rétablit', 5000);
   }
@@ -11522,7 +11535,7 @@ function editeur(racine, opts){
     if (o.exutoires) S.exutoires = modelesDe(o.exutoires);
     /* barème de l'appareil (m207, D9) : donné par l'hôte à chaque ouverture ; sans lui, pas de « Reprendre le barème des Réglages » */
     S.baremeApp = o.bareme && typeof o.bareme === 'object' && !Array.isArray(o.bareme) ? o.bareme : null;
-    S.placer = null; S.cotes = null; finReunir(); S.couper = null; S.noteEtiq = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
+    S.placer = null; S.cotes = null; finReunir(); S.couper = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.pileAv = null; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null;
     S.ptr = {}; S.geste = null; S.redimGeste = null; S.apercu = null; S.accrocheVue = null; S.survol = null;
     /* parcelle du dossier (m182) : la référence cadastrale donnée par l'hôte ; repérage, cercle, barre « Où est … ? » et préremplissage oubliés ;
@@ -11546,14 +11559,14 @@ function editeur(racine, opts){
     /* fond trop loin du croquis (sauvegarde altérée) : non affiché, plutôt que des calculs démesurés */
     var loin = [S.fond, S.reseau].filter(function(f){ return f && !decalageFond(f, doc); });
     if (loin.length){ if (loin.indexOf(S.fond) >= 0) S.fond = null; if (loin.indexOf(S.reseau) >= 0) S.reseau = null; setTimeout(function(){ toast('Fond de plan incohérent avec le croquis (trop éloigné) : il n\'est pas affiché.', 6000); }, 0); }
-    analyse(); synchroniser(); redim();
+    analyse(); lireTextes(); synchroniser(); redim();
     /* vue enregistrée gardée ; croquis vide sur un fond, avec une référence cadastrale : plan cadré sur la parcelle (m182) */
     if (doc.vue && isFinite(doc.vue.s)){ S.vue.cx = doc.vue.cx; S.vue.cy = doc.vue.cy; S.vue.s = doc.vue.s; } else if (S.fond && S.cible && !doc.el.length) reperage(); else ajusterVue();
     choisirOutil({k: 'main'}); majBarre(); majPanneau(); majAides(true); redessiner();
   }
   return {ouvrir: ouvrir, etat: S, redessiner: redessiner, redim: redim, doc: function(){ return S.doc; }, choisirOutil: choisirOutil, toast: toast, enregistrer: enregistrer,
     tap: tap, terminerTrace: function(m){ terminerTrace(m === 'discret' ? m : undefined); }, selectionner: selectionner, ouvrirPanneau: ouvrirPanneau, annuler: function(){ annuler(); }, refaire: function(){ refaire(); }, ajusterVue: ajusterVue, oublierDossier: oublierDossier, sortie: sortie,
-    fermerNiveau: fermerNiveau, optsPlan: optsPlan, ouvrirApercu: ouvrirApercu, fermerApercu: fermerApercu, placerAnomalie: function(id){ if (!INTEG || !recDe(id)) return; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = id; majAide(); }, synchroniser: function(){ if (S.doc){ analyse(); synchroniser(); majBarre(); majPanneau(); redessiner(); } }, dossierRelu: dossierRelu, liste: function(){ return S.liste; }};
+    fermerNiveau: fermerNiveau, optsPlan: optsPlan, ouvrirApercu: ouvrirApercu, fermerApercu: fermerApercu, placerAnomalie: function(id){ if (!INTEG || !recDe(id)) return; fermerPanneau(); choisirOutil({k: 'main'}); S.placer = id; majAide(); }, synchroniser: function(){ if (S.doc){ analyse(); lireTextes(); synchroniser(); majBarre(); majPanneau(); redessiner(); } }, dossierRelu: dossierRelu, liste: function(){ return S.liste; }};
 }
 VC.editeur = editeur;
 function exportJson(doc){ var d = copie(doc); d.exporte = nowISO(); d.app = (VC.signature || 'Croquis de terrain') + ' · croquis ' + VC.version; return d; }
