@@ -3,7 +3,8 @@
 // Règle du 6 novembre 2026 : une fosse compte quand l'eau ne peut pas l'éviter (elle est sur tout chemin vers chaque exutoire) ; sinon,
 // quand l'eau ne peut éviter toutes les fosses à la fois (fosses en parallèle), une fosse d'un chemin qui en traverse le moins ; la plus
 // éloignée de la source d'abord, puis l'ordre des noms. L'oracle énumère les chemins simples (un exutoire n'est pas traversé, un tronçon
-// orienté ne se remonte pas) et doit désigner la même fosse que l'analyse.
+// orienté ne se remonte pas) et doit désigner la même fosse que l'analyse. m251 (Q61 a) : une boîte qu'une fosse suit n'est plus un
+// exutoire, l'eau la traverse et ne la quitte que par ses sorties ; l'analyse n'a d'exutoire que là où l'oracle en trouve un.
 // usage : node tests/vm/fosse-oracle.js [n=3000] [graine=7] [-v] [--app=<dossier>]
 'use strict';
 const {charger, doc, copie, rapport} = require('./charger.js');
@@ -29,10 +30,30 @@ function croquis(){
   return {typ, ids, E, d: doc({o, l: E.map(([a, b, s], k) => ['L' + k, 'tr', '', '', [a, b], s])})};
 }
 
+/* m251 : boîtes suivies d'une fosse, chacune avec les rangs des tuyaux par où l'eau la quitte. Elle est suivie si une sortie mène à une fosse
+   sans repasser par la boîte (les autres boîtes sont traversées, sans les quitter par une pièce qui leur amène l'eau : arr) ; la sortie part
+   d'elle, ou elle est sans sens et l'eau du WC ne peut pas lui arriver par elle. À défaut, un tuyau sans sens par où cette eau n'arrive qu'en
+   passant par l'autre boîte, si un autre tuyau en amène. L'eau prend alors ces sorties, et tout tuyau par où celle du WC ne peut pas arriver */
+function suivies({typ, ids, E}){
+  const boite = n => typ[n] === 'boite', out = {};
+  const va = (a, sans, arret) => { const v = {[a]: true}, f = [a]; while (f.length){ const n = f.shift(); if (arret && n !== a && boite(n)) continue; E.forEach(([x, y, s]) => { [[x, y, -1], [y, x, 1]].forEach(([d, u, contre]) => { if (d === n && s !== contre && u !== sans && !v[u]){ v[u] = true; f.push(u); } }); }); } return v; };
+  /* arrivées directes de chaque boîte : tuyau orienté vers elle, ou sans sens et l'eau du WC y vient sans passer par une autre boîte ; mene :
+     marche qui ne quitte pas une boîte par là */
+  const arr = {}; ids.filter(boite).forEach(b => { arr[b] = {}; const droit = va('s', b, true); E.forEach(([x, y, s], k) => { const u = x === b ? y : y === b ? x : null; if (u && (s === (x === b ? -1 : 1) || !s && droit[u] && !boite(u))) arr[b][k] = true; }); });
+  const mene = (a, sans) => { const v = {[a]: true}, f = [a]; while (f.length){ const n = f.shift(); E.forEach(([x, y, s], k) => { if (arr[n] && arr[n][k]) return; [[x, y, -1], [y, x, 1]].forEach(([d, u, contre]) => { if (d === n && s !== contre && u !== sans && !v[u]){ v[u] = true; f.push(u); } }); }); } return v; };
+  ids.filter(boite).forEach(b => {
+    const eau = va('s', b), droit = va('s', b, true), bouts = [];
+    E.forEach(([x, y, s], k) => { const u = x === b ? y : y === b ? x : null; if (!u) return; const vers = s === (x === b ? -1 : 1);
+      bouts.push({k, vers, amene: vers || !s && !!eau[u], droit: !!droit[u] && !boite(u), fosse: Object.keys(mene(u, b)).some(n => typ[n] === 'fosse')}); });
+    const E0 = bouts.filter(q => !q.amene && q.fosse), E1 = bouts.filter(q => q.amene && !q.vers && !q.droit && q.fosse && bouts.some(z => z !== q && z.amene)), S = E0.length ? E0 : E1;
+    if (S.length) out[b] = S.concat(bouts.filter(q => !q.amene)).map(q => q.k);
+  });
+  return out;
+}
 /* fosse désignée d'après tous les chemins simples du WC vers les boîtes ; null : l'eau peut éviter toutes les fosses (ou aucune boîte) */
-function oracle({typ, ids, E}){
-  const term = n => typ[n] === 'boite', estF = n => typ[n] === 'fosse';
-  const suiv = n => { if (n !== 's' && term(n)) return []; const out = []; E.forEach(([a, b, s]) => { if (a === n && s !== -1) out.push(b); if (b === n && s !== 1) out.push(a); }); return out; };
+function oracle({typ, ids, E}, sv){
+  const term = n => typ[n] === 'boite' && !sv[n], estF = n => typ[n] === 'fosse';
+  const suiv = n => { if (n !== 's' && term(n)) return []; const out = []; E.forEach(([a, b, s], k) => { if (sv[n] && sv[n].indexOf(k) < 0) return; if (a === n && s !== -1) out.push(b); if (b === n && s !== 1) out.push(a); }); return out; };
   const atteint = sauf => { const v = {s: true}, f = ['s']; while (f.length){ const n = f.shift(); suiv(n).forEach(u => { if (!v[u] && u !== sauf){ v[u] = true; f.push(u); } }); } return v; };
   const tous = atteint(null), cibles = ids.filter(n => term(n) && tous[n]); if (!cibles.length) return {sans: true};
   const dist = {s: 0}, f = ['s']; while (f.length){ const n = f.shift(); suiv(n).forEach(u => { if (dist[u] === undefined){ dist[u] = dist[n] + 1; f.push(u); } }); }
@@ -49,14 +70,17 @@ function oracle({typ, ids, E}){
   return kmin >= 1 && kmin < Infinity ? {fosse: tri(Object.keys(sur)), repli: true} : {fosse: null};
 }
 
-let vus = 0, replis = 0, ecarts = [];
+let vus = 0, replis = 0, avecSuite = 0, ecarts = [], etats = [];
 for (let i = 0; i < N; i++){
   const g = croquis(), an = V.analyser(copie(g.d), 'edl'), r = an.resObj.s;
-  if (!r || r.etat !== 'ok') continue;
-  const att = oracle(g); if (att.sans) continue;
-  vus++; if (att.repli) replis++;
+  const sv = suivies(g), att = oracle(g, sv);
+  if (!r || (r.etat === 'ok') === !!att.sans) etats.push('croquis ' + i + ' : analyse ' + (r && r.etat) + ', oracle ' + (att.sans ? 'aucun exutoire' : 'un exutoire') + ' ; tuyaux ' + JSON.stringify(g.E));
+  if (!r || r.etat !== 'ok' || att.sans) continue;
+  vus++; if (att.repli) replis++; if (Object.keys(sv).length) avecSuite++;
   if ((r.fosse || null) !== att.fosse) ecarts.push('croquis ' + i + ' : analyse ' + r.fosse + ', oracle ' + att.fosse + ' ; tuyaux ' + JSON.stringify(g.E));
 }
 R.ok(!ecarts.length, 'fosse désignée identique à l\'oracle sur ' + vus + ' croquis' + (ecarts.length ? ' : ' + ecarts.length + ' écarts, dont ' + ecarts.slice(0, 3).join(' | ') : ''));
+R.ok(!etats.length && avecSuite >= 100, 'm251 : un exutoire atteint là où l\'oracle en trouve un, boîtes suivies d\'une fosse traversées (' + N + ' croquis, dont ' + avecSuite + ' avec une boîte suivie et un exutoire)'
+  + (etats.length ? ' : ' + etats.length + ' écarts, dont ' + etats.slice(0, 3).join(' | ') : ''));
 R.ok(replis >= 20, 'fosses en parallèle (l\'eau ne peut les éviter toutes à la fois) : ' + replis + ' croquis');
 R.fin();

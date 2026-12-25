@@ -70,7 +70,9 @@
 //   gardent l'ouvrage pour rejet et y lisent moins au-delà de lui (r.apres), ou ne sont plus « multiple » par leur trop-plein. Depuis
 //   m211, le sens d'une pièce du chemin du trop-plein est celui du trop-plein là où il est suivi : fixe() laisse aussi de côté le sens
 //   des pièces du chemin du trop-plein de ces sources, de l'ouvrage à ce que seul le trop-plein atteint (cheminTp du témoin), pas celui
-//   de leur chemin ordinaire.
+//   de leur chemin ordinaire. Depuis m251, un tronçon du croquis sans drain peut faire suivre une boîte au réseau indiqué, pas le drain qui
+//   prend sa place (il lui amène son eau) : une analyse qui ne diffère que par le réseau de ses boîtes est laissée de côté (comparees),
+//   comme le contrôle « réseau à indiquer » d'une boîte où s'arrête l'eau d'un drain.
 // d14 : l'eau d'un drain de collecte sort par chacun de ses nœuds (bouts, regards, raccords), sauf par son bout amont quand son sens est
 //   indiqué. Regard au sommet du milieu relié à une boîte EU (sens 1, -1, ou sans sens), ou raccord à sa place : « Drain : rejet au réseau
 //   EU », NC ; drain orienté vers une boîte EP, regard du milieu vers une boîte EU : « multiple », « incomplet » ; regard du milieu vers un
@@ -638,10 +640,10 @@ function resultat(d, mode){
    objet, sauf « pas de boîte de branchement » (une par collecteur et réseau : un drain peut en atteindre un sans boîte) ; le réseau et le
    sens de chaque pièce ; le réseau des regards et des objets traversés. L : anomaliesDoc */
 const PARTS = ['sources ponctuelles', 'contrôles des objets', 'anomalies des objets', 'pièces', 'regards et objets'];
-function fixe(an, L, sauf, saufP){
-  sauf = sauf || {}; saufP = saufP || {};
+function fixe(an, L, sauf, saufP, saufC){
+  sauf = sauf || {}; saufP = saufP || {}; saufC = saufC || {};
   return [Object.keys(an.resObj).filter(id => an.objs[id] && !sauf[id]).sort().map(id => id + '=' + uneSource(an.resObj[id])).join(' '),
-    an.controles.filter(c => an.objs[c.id] && !sauf[c.id]).map(c => c.cle + ':' + c.txt).sort().join(' ; '),
+    an.controles.filter(c => an.objs[c.id] && !sauf[c.id] && !saufC[c.cle]).map(c => c.cle + ':' + c.txt).sort().join(' ; '),
     L.filter(a => a.objId && an.objs[a.objId] && !sauf[a.objId] && !/^sansboite:/.test(a.cle)).map(a => a.cle + '@' + a.objId + ':' + a.st + ':' + a.obs).sort().join(','),
     an.pieces.map(p => p.id + (saufP[p.id] ? '~' : an.sensPiece[p.id] > 0 ? '>' : an.sensPiece[p.id] < 0 ? '<' : '=') + JSON.stringify(an.resPiece[p.id])).sort().join(' ; '),
     JSON.stringify(an.resPt)];
@@ -685,21 +687,31 @@ function dispersees(d, dd, mode){
       while (file.length){ const v = file.shift(); (c.preds[v] || []).forEach(u => {
         (a.adj[v] || []).forEach(p => { if ((p.a === u && p.b === v) || (p.b === u && p.a === v)) saufP[p.id] = true; });
         if (!vus[u] && c.fins.indexOf(u) < 0){ vus[u] = true; file.push(u); } }); } }); });
-  return {ids, tp, ko, ecart: ecartDe(fixe(a, V.anomaliesDoc(copie(d), a), sauf, saufP), fixe(b, V.anomaliesDoc(copie(dd), b), sauf, saufP))};
+  /* m251 (D3) : l'eau du drain lui-même peut s'arrêter à une boîte sans réseau indiqué (bouts) : « réseau à indiquer » y est alors (saufC) */
+  const saufC = {}; Object.keys(b.resObj).forEach(id => { if (!b.objs[id]) (b.resObj[id].bouts || []).forEach(x => { saufC['boiteres:' + x] = true; }); });
+  return {ids, tp, ko, ecart: ecartDe(fixe(a, V.anomaliesDoc(copie(d), a), sauf, saufP, saufC), fixe(b, V.anomaliesDoc(copie(dd), b), sauf, saufP, saufC))};
+}
+/* m251 (Q61 a) : l'eau traverse une boîte au réseau indiqué quand quelque chose la suit. Un tronçon témoin peut la faire suivre ; devenu drain de
+   collecte, il lui amène son eau (une source) et rien ne la suit par lui. Un croquis qui ne diffère que par là (aucun écart une fois retiré
+   le réseau de ses boîtes, dans les deux) est laissé de côté (parBoites) */
+function comparees(d, dd, mode){
+  const q = dispersees(d, dd, mode), indiquee = e => e.t === 'boite' && /^(EU|EP|UN)$/.test(e.p.res || ''); if (!q.ecart && !q.ko.length || !d.el.some(indiquee)) return q;
+  const muette = x => { const y = copie(x); y.el.filter(indiquee).forEach(e => { e.p.res = ''; }); return y; }, m = dispersees(muette(d), muette(dd), mode);
+  return m.ecart || m.ko.length ? q : Object.assign(q, {ecart: '', ko: [], parBoites: 1});
 }
 /* g1 : chaque tronçon devient un drain de collecte (réseau gardé) ; depuis m123, il compte comme une source : seul tient ce qui ne change pas
    (fixe), et aucune exception (analyse, anomalies, conclusion, contrôles, constat déduit) */
 function garde(){
-  let n = 0, drains = 0, disp = 0, trop = 0; const ecarts = [];
+  let n = 0, drains = 0, disp = 0, trop = 0, bo = 0; const ecarts = [];
   for (let g = 1; g <= 40; g++){
     const d = tirage(g), dd = copie(d);
     dd.el.forEach(e => { if (e.k === 'ln' && e.t === 'tr'){ e.p.drain = 'collecte'; drains++; } });
     ['edl', 'avp'].forEach(mode => { n++;
       const rb = resultat(dd, mode); if (/^exception/.test(rb)){ ecarts.push(g + ' ' + mode + ' : ' + rb); return; }
-      const q = dispersees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x)); });
+      const q = comparees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; bo += q.parBoites || 0; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x)); });
   }
   R.ok(!ecarts.length && n === 80, 'g1 garde : un drain de collecte ne change ni les sources ponctuelles, ni les contrôles et anomalies des objets, ni les pièces, ni les regards,'
-    + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun'));
+    + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145), ' + bo + ' analyses où un drain arrive à une boîte que son tronçon ferait suivre (m251) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun'));
 }
 
 /* m123 : drain de collecte, source linéaire (Q3 b, Q4 b ; décisions D4, D6, D7). DC : ses propriétés (méthode « Eau ») */
@@ -833,7 +845,7 @@ function boiteDrain(){
    son résultat, et la ligne « Drain » en compte un par drain et par point « Drain » analysé (pas de double compte) ; aucun nœud
    'dr:' ne reste (résultats, sens, liens) */
 function temoinCollecte(){
-  let n = 0, drains = 0, comptes = 0, points = 0, poses = 0, disp = 0, trop = 0; const ecarts = [], lignesKo = [], restes = [];
+  let n = 0, drains = 0, comptes = 0, points = 0, poses = 0, disp = 0, trop = 0, bo = 0; const ecarts = [], lignesKo = [], restes = [];
   for (let g = 1; g <= 400; g++){
     const d = tirage(g), ids = []; let k = 0;
     d.el.forEach(e => { if (e.k === 'ln' && e.t === 'tr'){ if ((k + g) % 3){ ids.push(e.id); if (k % 2) e.p.res = 'EP'; } k++; } });
@@ -844,7 +856,7 @@ function temoinCollecte(){
     const dd = copie(d); dd.el.forEach(e => { if (ids.indexOf(e.id) >= 0) e.p.drain = 'collecte'; }); drains += ids.length;
     ['edl', 'avp'].forEach(mode => { n++;
       const rb = resultat(dd, mode); if (/^exception/.test(rb)){ ecarts.push(g + ' ' + mode + ' : ' + rb); return; }
-      const q = dispersees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x));
+      const q = comparees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; bo += q.parBoites || 0; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x));
       const b = V.analyser(copie(dd), mode), L = b.lignes;
       const att = Object.keys(L).filter(id => V.drainDe(L[id]) === 'collecte' && L[id].v.length >= 2 && !L[id].v.some(v => v.a && b.objs[v.a] && b.objs[v.a].t === 'drain')).sort();
       const vus = Object.keys(b.resObj).filter(id => !b.objs[id]).sort(), pts = Object.keys(b.resObj).filter(id => b.objs[id] && b.objs[id].t === 'drain').length;
@@ -856,7 +868,7 @@ function temoinCollecte(){
     });
   }
   R.ok(!ecarts.length && n === 800 && comptes > 0, 'd13 témoin : des drains de collecte ne changent ni les sources ponctuelles, ni les contrôles et anomalies des objets, ni les pièces, '
-    + 'ni les regards,' + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun') + (ecarts.length > 3 ? ' (' + ecarts.length + ' en tout)' : ''));
+    + 'ni les regards,' + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145), ' + bo + ' analyses où un drain arrive à une boîte que son tronçon ferait suivre (m251) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun') + (ecarts.length > 3 ? ' (' + ecarts.length + ' en tout)' : ''));
   R.ok(!lignesKo.length && comptes > 0 && points > 0, 'd13 chaque drain compté a son résultat et sa place dans la ligne « Drain » (' + comptes + ' drains comptés, '
     + poses + ' points « Drain » posés sur un drain, ' + points + ' analysés) ; écarts : ' + (lignesKo.slice(0, 3).join(' ; ') || 'aucun') + (lignesKo.length > 3 ? ' (' + lignesKo.length + ' en tout)' : ''));
   R.ok(!restes.length, 'd13 aucun nœud « dr: » ni pièce virtuelle ne reste dans l\'analyse ; restes : ' + (restes.slice(0, 5).join(', ') || 'aucun'));

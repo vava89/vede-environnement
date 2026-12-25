@@ -37,7 +37,8 @@
 // t12 : trop-plein vers un puits : au-delà PUITS, « Descente EP : rejet dans un puits » non conforme, « non_conformes » ; la ligne de la
 //   descente reste à juger (''), comme pour une descente reliée directement au puits.
 // t13 : le trop-plein ne traverse que les puisards et les infiltrations au sol : puits, puis tuyau vers le collecteur EU : au-delà PUITS
-//   seul ; boîte EP, puis tuyau vers le collecteur EU : au-delà EP seul (la descente reste conforme ; la boîte, elle, est NC).
+//   seul ; boîte EP, puis tuyau vers le collecteur EU (m251, Q61 a : l'eau suit ce qui est dessiné après la boîte ; avant, au-delà EP
+//   seul, la descente conforme) : au-delà EU, la descente et la boîte NC ; témoin, rien après la boîte EP : au-delà EP, conforme.
 // t14 : marche à rebours du garde-fou. Elle prend un tuyau orienté vers le nœud (WC dont le tuyau est orienté vers le regard du
 //   trop-plein : non suivi, témoin) ; elle ne remonte pas un tuyau orienté qui part du nœud (WC en aval d'un tel tuyau : suivi, NC) ;
 //   elle s'arrête à une boîte au réseau indiqué et au collecteur (WC qui arrive à la même boîte EU, ou au même collecteur par un autre
@@ -58,7 +59,7 @@
 // Variantes fautives attrapées (essayées une à une) : garde-fou qui arrête aussi les liens du drain qui tient l'ouvrage (t9, drain qui
 // tient le puisard) ; marche à rebours qui s'arrête à un puisard ou à une infiltration au sol (t9, ouvrage où arrive un appareil, Y sans
 // sens) ; gestionnaire pris au premier exutoire même pour un réseau déjà atteint (t15) ; trop-plein qui traverse aussi un puits ou une
-// boîte (t13) ; marche à rebours qui ignore un tuyau orienté vers le nœud, remonte un tuyau orienté qui en part, traverse une boîte ou
+// boîte sans suite (t13) ; marche à rebours qui ignore un tuyau orienté vers le nœud, remonte un tuyau orienté qui en part, traverse une boîte ou
 // le collecteur, prend les liens d'un drain d'infiltration, ou ne voit pas un drain de collecte (t14, chacune par son cas).
 'use strict';
 const {charger, doc, copie, rendus, rapport} = require('./charger.js');
@@ -254,15 +255,17 @@ function versPuits(){
   {s: 'ok:INF res=INF apres=PUITS/D par=tp'}, [['ep-puits:s', true, 'Descente EP : rejet dans un puits']], 'non_conformes', {s: ''});
 }
 
-/* t13 : seuls les puisards et les infiltrations au sol sont traversés : l'ouvrage X (puits, boîte EP) atteint par le trop-plein mène par
-   un tuyau au collecteur EU */
+/* t13 : seuls les puisards et les infiltrations au sol sont traversés : l'ouvrage X (puits) atteint par le trop-plein mène par un tuyau au
+   collecteur EU ; une boîte au réseau indiqué (X, EP) l'est aussi depuis m251, quand quelque chose la suit */
 function nonTraverses(){
-  const auDela = (t, p) => doc({o: [['s', 'descente', 0, 8], ['P', 'puisard', 0, 0], ['X', t, 8, 0, p], ['Rp', 'regard_pub', 16, 0, {res: 'EU'}]],
-    l: [['L', 'tr', '', '', ['s', 'P']], ['Q', 'tr', '', '', ['P', 'X']], ['LX', 'tr', '', '', ['X', 'Rp']], col('EU', 16)]});
+  const auDela = (t, p, seul) => doc({o: [['s', 'descente', 0, 8], ['P', 'puisard', 0, 0], ['X', t, 8, 0, p], ['Rp', 'regard_pub', 16, 0, {res: 'EU'}]],
+    l: [['L', 'tr', '', '', ['s', 'P']], ['Q', 'tr', '', '', ['P', 'X']]].concat(seul ? [] : [['LX', 'tr', '', '', ['X', 'Rp']]], [col('EU', 16)])});
   cas('t13 trop-plein vers un puits relié au collecteur EU : le puits n\'est pas traversé', auDela('puits'), 'edl',
     {s: 'ok:INF res=INF apres=PUITS/D par=tp'}, [['ep-puits:s', true, 'Descente EP : rejet dans un puits']], 'non_conformes', {s: ''});
-  cas('t13 trop-plein vers une boîte EP reliée au collecteur EU : la boîte n\'est pas traversée', auDela('boite', {res: 'EP'}), 'edl',
-    {s: 'ok:INF res=INF apres=EP/D par=tp'}, [['boite-col:X:C', true, 'Boîte de branchement EP : rejet au collecteur EU']], 'non_conformes', {s: 'oui'});
+  cas('t13 trop-plein vers une boîte EP reliée au collecteur EU : l\'eau suit le collecteur (m251)', auDela('boite', {res: 'EP'}), 'edl',
+    {s: 'ok:INF res=INF apres=EU/D par=tp'}, [EP_EU, ['boite-col:X:C', true, 'Boîte de branchement EP : rejet au collecteur EU']], 'non_conformes', {s: 'non'});
+  cas('t13 témoin, trop-plein vers une boîte EP que rien ne suit : au-delà EP', auDela('boite', {res: 'EP'}, true), 'edl',
+    {s: 'ok:INF res=INF apres=EP/D par=tp'}, [], 'conformes', {s: 'oui'});
 }
 
 /* t14 : marche à rebours du garde-fou (d'où l'eau d'un appareil peut arriver par le trop-plein sans sens) */

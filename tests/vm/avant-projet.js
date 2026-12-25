@@ -74,6 +74,9 @@
 // seule s'y ajoute, et décale les suivantes, la ligne « Plusieurs réseaux atteints » de la légende (sans elle, les empreintes d'avant).
 // m239 : treize de nouveau (p8, p12, trois, p13, p15 T3, trois, p16 T3, cinq) : à la légende seule, les lignes des couleurs de symbole
 // qu'aucun tuyau ne montre et l'échantillon d'un type dont le premier objet est « Projet » (les 774 plans du test comparés à c1f3e96).
+// m251 : six de nouveau (p7, p8, p12, trois, p15 T3, générateur), les 483 plans comparés à ceux d'avant : page 2, le numéro de l'anomalie
+// d'une fosse sur l'appareil dont l'eau la traverse (p7, p8 ; p15, graine 55) ; tampon béton d'un regard au réseau inconnu qui ne reçoit que
+// des eaux pluviales, en réserve (p12, graine 19) ; ce qui suit une boîte au réseau indiqué (p12, graines 79, 81 et 89 ; p15, 34 et 47).
 // p13 (m191, relecture de la v1.7.5) : l'emplacement d'une bulle seule (objet retiré qui porte une préconisation, rayon 0) compte pour
 // l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. Regard « À supprimer » à 25 m, échelle automatique : sa
 // bulle entière dans le cadre, la ligne « Préconisation, voir la page 2 », comptée par l'aperçu ; l'emprise sans le puisard retiré sans
@@ -197,6 +200,8 @@ const L239 = ', à la légende près (m239)';
 /* suites de m254 : trois témoins relevés de nouveau pour la page 2 de l'avant-projet seule (« Aucune préconisation. » sans anomalie retenue, et une
    préconisation, en gras, pliée à la mesure du gras) ; sans les deux lignes de croquis.js qui font cela, les empreintes d'avant reviennent */
 const L254 = ' et au tableau des préconisations près (m254)';
+/* m251 : dit d'un témoin relevé de nouveau pour les règles du croquis (voir l'en-tête) */
+const L251 = ', aux règles de m251 près';
 const empreinte = rels => crypto.createHash('sha256').update(JSON.stringify([].concat(rels).map(r => r.pages.map(p => p.ordres.map(o => [o.m, o.a]))))).digest('hex').slice(0, 16);
 function temoin(nom, rels, attendue, ref){
   const e = empreinte(rels); if (EMPREINTES) R.info(nom + ' : ' + e);
@@ -453,7 +458,7 @@ function propre(xc){
       'p7 tuyau qui traverse la fosse « À supprimer » : continu, sans symbole par-dessus (tW finit et tF part en son centre)');
     const manque = P7_PTS.filter(id => !marques(re, 'symb', id).length).concat(P7_LNS.filter(id => !(re.segs || []).some(s => s[4] === id)), (re.masquees || []).some(x => x.id === 'Pz') ? [] : ['Pz masquée']);
     R.ok(!manque.length, 'p7 tous les « À supprimer » restent sur le plan de l\'état des lieux (témoin ; manquent : ' + (manque.join(', ') || 'aucun') + ')');
-    temoin('p7 plan de l\'état des lieux', re, '09ca5822b59f057c');
+    temoin('p7 plan de l\'état des lieux', re, '25b7fdd30c2d7931', 'eebfaf3' + L251);
     const x = RD.dxf(d), ins = x.ents.filter(e => e.type === 'INSERT' && e.cal === 'VEDE-A-SUPPRIMER').map(e => e.a.x + ',' + e.a.y).sort().join(' ');
     const attI = P7_PTS.map(id => { const o = d.el.find(e => e.id === id); return o.x + ',' + o.y; }).sort().join(' '), nPl = x.ents.filter(e => e.type === 'POLYLINE' && e.cal === 'VEDE-A-SUPPRIMER').length;
     R.ok(ins === attI && nPl === 2, 'p7 DXF : les « À supprimer » restent sur le calque VEDE-A-SUPPRIMER, 9 symboles et 2 tracés (témoin ; ' + nPl + ' polylignes)');
@@ -495,7 +500,7 @@ function propre(xc){
         && lignesDe(r3, b3[0]).length === (cote ? 1 : 0),
         'p8 ' + nom + ', bulle déplacée sur l\'état des lieux (gel de l\'avant-projet) : celle de l\'avant-projet, posée d\'office, reste à sa place (' + (cote ? 'à côté, m212' : 'centrée') + ' ; ' + desc(b3[0]) + ')');
     });
-    temoin('p8 plans de l\'état des lieux (bulles de la base)', [releve(da, 'edl'), releve(db, 'edl')], '252c1472341d3456', 'eebfaf3' + L239);
+    temoin('p8 plans de l\'état des lieux (bulles de la base)', [releve(da, 'edl'), releve(db, 'edl')], '44910fa25749a0bd', 'eebfaf3' + L239 + L251);
   }
   /* p9 (m186) : raccord J en (0, 0), posé d'office (auto) ou à la main : montré (1) ou caché (0) sur l'état des lieux et l'avant-projet,
      d'office puis à la main ; tuyaux EU vers des bouts libres */
@@ -588,15 +593,15 @@ function propre(xc){
       + nSeules + ' bulles, ' + nTouchees + ' touchées, ' + nDecal + ' à côté ; fautes ' + dit(fautes.bulle) + ')');
     /* m212 (T3) : hors des bulles seules posées d'office qu'un tuyau toucherait au centre, les ordres des plans d'avant-projet sont ceux de b62a3a0 */
     const eA = empreinteHors(relsA, (m, k) => horsA[k].has(m)); if (EMPREINTES) R.info('p12 avant-projet hors bulles touchées : ' + eA);
-    R.ok(eA === 'a98abdb97b974e6f', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0, la ligne du brun de la légende en plus (m231)' + L239 + L254 + ' (témoin ; empreinte ' + eA + ')');
+    R.ok(eA === 'c738255d62b9a091', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0, la ligne du brun de la légende en plus (m231)' + L239 + L251 + L254 + ' (témoin ; empreinte ' + eA + ')');
     R.ok(!fautes.legende.length, 'p12 générateur, avant-projet : ni « Tracé barré » ni ligne « ' + LB + ' » sans bulle qui touche le cadre (graines en faute ' + dit(fautes.legende) + ')');
     R.ok(!fautes.cadre.length, 'p12 générateur, avant-projet (m191, garde) : chaque bulle touche le cadre, sinon le plan est dit coupé (coupeAvp ; graines en faute ' + dit(fautes.cadre) + ')');
     /* m219 (D3) : sur l'état des lieux, les « Projet » ne gênent plus les étiquettes ni les bulles posées d'office (44 plans changent ;
        avant m219 : 7350558e681887e7) ; hors d'elles (statut office ou collecteur), les ordres sont ceux de 1392438 */
     const hE = empreinteHors(rels, m => (m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur'));
     if (EMPREINTES) R.info('p12 état des lieux hors étiquettes et bulles posées d\'office : ' + hE);
-    R.ok(hE === '9e51fe4a7c8ac583', 'p12 générateur, plans de l\'état des lieux : hors des étiquettes et des bulles posées d\'office, mêmes ordres que sur 1392438, la ligne du brun de la légende en plus (m231)' + L239 + ' (témoin de m219 ; empreinte ' + hE + ')');
-    temoin('p12 générateur, plans de l\'état des lieux', rels, '1d56eb8f8f8b10d9', 'eebfaf3, sauf la flèche du trop-plein (m211), les étiquettes et bulles posées d\'office des croquis à « Projet » (m219) et la ligne du brun de la légende (m231)' + L239);
+    R.ok(hE === '8c6b2e99296402b5', 'p12 générateur, plans de l\'état des lieux : hors des étiquettes et des bulles posées d\'office, mêmes ordres que sur 1392438, la ligne du brun de la légende en plus (m231)' + L239 + L251 + ' (témoin de m219 ; empreinte ' + hE + ')');
+    temoin('p12 générateur, plans de l\'état des lieux', rels, '48556c808f736e84', 'eebfaf3, sauf la flèche du trop-plein (m211), les étiquettes et bulles posées d\'office des croquis à « Projet » (m219) et la ligne du brun de la légende (m231)' + L239 + L251);
   }
   /* p13 (m191, relecture de la v1.7.5 : défaut majeur né de m186) : l'emplacement d'une bulle seule (ancreBulle de l'objet retiré, rayon 0)
      compte pour l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. WC W > regard R « À supprimer » (tampon béton :
@@ -786,7 +791,7 @@ function propre(xc){
         const inv = {17: 'L11', 33: 'L8', 45: 'L6'}[g], l = d.el.find(e => e.id === inv); if (l){ l.v.reverse(); l.p.sens = -l.p.sens; }
         [d, d2].forEach(x => rels.push(releve(x, 'edl'), releve(x, 'avp')));
       }
-      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, '418347dde29bf5d3', '1392438, sauf, à la légende, la ligne du brun (m231) et celle du bout gris de ces trois tuyaux (m233)' + L239 + L254);
+      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, 'f613488c9e6fa427', '1392438, sauf, à la légende, la ligne du brun (m231) et celle du bout gris de ces trois tuyaux (m233)' + L239 + L251 + L254);
     }
     /* T4 (reprise de m219, défaut 1 ; D2, voie b) : une place écrite dans e.lab depuis l'aperçu de l'état des lieux est prise sans les
        « Projet », comme la pose d'office de ce plan ; l'écran du croquis et le DXF, qui les dessinent, la lisent aussi (accepté). R en

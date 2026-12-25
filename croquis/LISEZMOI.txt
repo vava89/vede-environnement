@@ -41,16 +41,18 @@ Le croquis est la saisie principale : on pose des objets typés sur le plan cada
 - Croquis d'une version plus récente : un objet ou un tracé d'un type que cette version ne connaît pas est gardé tel quel. Il est dessiné en neutre (symbole d'appareil, trait gris fin), sans étiquette d'office ni ligne de légende à son nom (depuis m239, la ligne « Réseau non déterminé » dit le gris de l'objet) ; au DXF, c'est un bloc VEDE_OBJET ou un trait du calque 0. Sa fiche dit « Type inconnu de cette version : gardé tel quel » ; on peut le supprimer. L'analyse ne le compte pas.
 
 CE QUE L'APPLICATION DÉDUIT DU DESSIN
-- Le réseau de chaque tronçon et son sens d'écoulement, jusqu'à la boîte de branchement, au collecteur, au puisard, à l'infiltration au sol, au drain d'infiltration, au puits, à une autre destination ou à la gargouille.
+- Le réseau de chaque tronçon et son sens d'écoulement, jusqu'à la boîte de branchement, au collecteur, au puisard, à l'infiltration au sol, au drain d'infiltration, au puits, à une autre destination ou à la gargouille. Une boîte dont la fiche indique le réseau arrête l'eau, sauf si un tracé en repart vers un exutoire dessiné ou une fosse : ce qui la suit (puits, puisard, collecteur…) est alors jugé, et un collecteur donne son réseau (m251 ; Q61 a du 23 déc. 2026). Quand un tuyau sans sens peut aussi amener à cette boîte l'eau d'un autre branchement, indiquer son sens. Arrivée à un collecteur, l'eau n'est pas suivie dans la branche d'un voisin : sa boîte ne compte pas pour un branchement sans boîte (m251).
 - Les anomalies, à retenir, à arbitrer ou à écarter :
   - eaux usées vers l'EP, un puisard, une infiltration au sol, un drain d'infiltration, un puits, une autre destination, la gargouille ou le milieu naturel ;
   - eaux pluviales vers l'EU ou un puits (toujours non conforme ; un puits perdu se dessine en puisard) ;
   - eaux pluviales vers une autre destination, selon le jugement de sa fiche : non-conformité, réserve ou anomalie à arbitrer (rien si « Conforme ») ;
     une destination nommée comme un puits (fichier fait à la main) est jugée comme un puits, quelle que soit sa fiche (un « Puits perdu », « d'infiltration », « filtrant » ou « canadien » suit la sienne) ;
   - passage par une fosse (eaux usées ou pluviales), si l'eau ne peut pas l'éviter (une fosse hors fonction grâce à un by-pass n'en donne
-    pas) ; à arbitrer si l'eau ne l'évite que vers une extrémité laissée libre qui peut être une arrivée ;
+    pas) ; à arbitrer si l'eau ne l'évite que vers une extrémité laissée libre qui peut être une arrivée ; la fiche de chaque
+    équipement concerné et la page 2 du plan la disent, avec son numéro, comme ses autres anomalies (m251) ;
   - descente non visitable ;
-  - tampon béton (non-conformité en EU, réserve en EP) ;
+  - tampon béton (non-conformité en EU, réserve en EP ; un ouvrage au réseau non déterminé qui ne reçoit que des eaux pluviales est
+    jugé comme en EP, sa cunette aussi : m251) ;
   - tampon absent (à arbitrer) ;
   - regard sans cunette ou non accessible ;
   - boîte branchée sur le mauvais collecteur ;

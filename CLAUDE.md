@@ -27,6 +27,9 @@
 - Rejet dans un puits (EP ou EU ; Q15 a du 12 déc. 2026) = NC, non modifiable dans la fiche ni les Réglages, sans exception aux gestes généraux de Contrôles ; un puits perdu
   se dessine en puisard. Une anomalie à arbitrer n'est jamais comptée conforme, au croquis comme au dossier (ni non-conformité ni réserve tant que sa nature n'est pas choisie ; Q14 a du 12 déc. 2026). Un drain qui reçoit un équipement EP disperse dans le sol (gestion
   des EP à la parcelle, aucun exutoire attendu, étiquette « dispersion dans le sol ») (décisions du 13 nov. 2026).
+- Boîte au réseau indiqué : ce qui est dessiné après elle est jugé, quand il y a quelque chose (un puits devient non conforme) ; sinon le réseau
+  indiqué compte (Q61 a du 23 déc. 2026). Sur le chemin d'un collecteur, seule compte la boîte par où l'eau passe, jamais celle d'un voisin. Un regard sans
+  réseau qui ne reçoit que des EP se juge comme en EP (m251).
 - Le PDF est le livrable. Un constat signé n'est jamais modifié. Croquis désactivé ou absent : comportement de la v1.5.1, sauf l'anomalie « à arbitrer » du dossier (S14 b du 17 nov. 2026, cadrage-sans-croquis), la nature réglée des anomalies types (S15 a) et la photo de la façade (souhait 1 : au dossier,
   et sur la fiche Préco sous l'identification ; ni constat ni plan, Q8, Q9 et Q13 a du 12 déc. 2026) ; une anomalie
   saisie à la main qui nomme un lavabo : ligne « Évier », comme sur le croquis (décision du 7 nov. 2026) ; la suggestion « Lavabo » est

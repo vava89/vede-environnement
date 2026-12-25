@@ -3205,3 +3205,114 @@ Scénarios (données fictives, Chromium ; chacun échoue sur b616998, sauf les t
   - Limites antérieures, inchangées : une saisie revenue à sa valeur (des espaces ajoutés) laisse un pas d'annulation ; un point d'un tracé de trois points ou plus lâché sur son voisin y reste, deux points au même endroit ; à 390 px de large, « Rétablir » touché moins de 0,6 s après « Annuler » peut être refusé une fois, avec un message (la pastille du compteur l'a déplacé de 26 px ; garde de m236).
   - Chromium seul ; tablette et stylet réels non essayés.
   - Suites, à la réunion avec m243 et m252 (25 déc.) : deux défauts antérieurs vus par un relecteur dans les mêmes tableaux, corrigés : à l'avant-projet, une préconisation, en gras, était pliée à la mesure du maigre et touchait la colonne « Anomalie traitée » (« Suppression du rejet dans le puits ; raccordement au branchement EP ou gestion à la parcelle » : 125,9 mm dans une colonne de 120) ; sans anomalie retenue, l'en-tête « Préconisations » n'avait pas de ligne (« Aucune préconisation. »). Tests : (u) g et o (198/201 puis 201/201) ; trois empreintes de témoins de apercu.js et trois d'avant-projet.js relevées de nouveau : sans les deux lignes changées, les anciennes reviennent (158/161 puis 161/161).
+
+## m251 : règles du croquis, ce qui est dessiné après une boîte est jugé, la boîte du voisin n'est plus prêtée, et la fiche, le plan et les messages disent la même chose que le constat (recherche large sur la v1.7.8 ; Q61 a du 23 déc. 2026)
+
+Règle de l'utilisateur (Q61 a) : « Ce qui est dessiné après la boîte, quand il y a quelque chose ; sinon le réseau indiqué ». Note de l'option : « Un rejet
+dans un puits, dessiné après la boîte, devient non conforme. Les croquis où rien ne suit la boîte ne changent pas. »
+
+Étape 0, mesurée sur la v1.7.8, identique en v1.7.9 (scripts de l'audit rejoués, en vm ; croquis fictifs) :
+- A (majeur, « Conformes » à tort). Un branchement sans boîte rejoint un regard public, un raccord, un regard ou un tuyau commun avec un voisin dont la boîte a son
+  réseau sur sa fiche : cette boîte lui était comptée, et la conclusion était « Conformes » au lieu de « À compléter : absence de boîte de branchement à arbitrer ».
+  Boîte du voisin d'un autre réseau : « plusieurs réseaux » à tort. L'eau, arrivée au collecteur, remontait la branche voisine et y prenait la boîte pour un exutoire.
+- F (majeur, « Conformes » à tort). L'eau s'arrêtait à une boîte au réseau indiqué : puits, puisard, milieu naturel, gargouille, fosse ou collecteur dessinés après elle
+  n'étaient pas jugés. Sur un collecteur unitaire, le constat gardait « Réseau EU » ou « Réseau EP ».
+- B (« Non conformes » à tort). Regard au réseau non déterminé qui ne reçoit qu'une descente : tampon béton et cunette absente jugés comme en EU.
+- C (message). « Tronçon EU » jusqu'à une boîte ou un regard : « indiquer le réseau du tronçon », déjà indiqué ; « réseau à indiquer » de la boîte avait disparu.
+- D (livrable). WC > fosse > boîte > collecteur EU : fiche verte et page 2 du plan sans numéro, alors que le constat dit « Fosse septique », non conforme. « Retenir »
+  une fosse douteuse passait la fiche au vert.
+- E (message). « Siphon de sol du garage » comme nom d'un autre appareil : le Siphon de sol (EP) était conseillé.
+
+Décisions appliquées (croquis/croquis.js seulement) :
+- D1 (boiteSur). Un collecteur atteint, seule compte une boîte du chemin qui y mène ; aucun collecteur : comme avant.
+- D6 (suite, fermee, arriveeVers, arrB, ouvrir ; terminal, parcours, predsDe, fossesMoins, resPt, boitesConstat). Une boîte au réseau indiqué est traversée dès qu'elle a
+  une sortie. L'eau ne la quitte jamais par une arrivée, et n'y entre pas par une sortie sans sens où aucune eau n'arrive (celle d'un voisin, abordée depuis le raccord du
+  collecteur ou par un trop-plein).
+  - Sortie : une pièce par où aucune eau d'appareil ne peut arriver (sens indiqué, ou rien en amont) et qui mène, au besoin par d'autres boîtes, à un exutoire dessiné, à
+    une fosse ou, pour l'eau d'un équipement, au bout libre d'un drain de collecte. À défaut, une pièce sans sens par où de l'eau peut arriver, si une autre en amène aussi :
+    vers un collecteur, ou vers tout exutoire quand cette eau a déjà passé par une autre boîte au réseau indiqué (deux branchements complets réunis vers un puits).
+  - Une autre boîte au réseau indiqué, sur ce chemin, ne se quitte pas par une pièce qui lui amène directement l'eau d'un appareil ou d'un drain, sauf vers un collecteur :
+    deux boîtes reliées par un tuyau sans sens, un appareil, un drain ou une fosse alimentée en amont de la seconde, rien ne suit la première, comme en v1.7.9.
+  - Une fosse ou un bout de drain où l'eau ne va pas n'est pas une suite (vaine) : si l'eau de la boîte ne finit que dans d'autres boîtes au réseau indiqué, sans fosse sur ses
+    plus courts chemins, elle reste l'exutoire (WC, boîte « EP », boîte « EU », ancienne fosse posée sur la première : « Non conformes », et non « Conformes »).
+  - Traversée, elle se quitte aussi par ses autres départs (extrémité libre, boîte sans suite). Sans sortie (extrémité libre, autre appareil, tuyau à l'envers), elle
+    reste l'exutoire, au réseau de sa fiche.
+  - Deux boîtes traversées qui se renverraient l'eau (fosse, drain au bout libre ou boucle entre elles) : celle d'où l'eau n'atteint rien, alors qu'un exutoire est
+    dessiné, se quitte par toutes ses pièces.
+  - Le résultat est celui du même croquis sans réseau indiqué, couleur d'une amorce sans appareil comprise ; le compte, l'étiquette et les défauts de la boîte gardent le
+    réseau de sa fiche. Le constat compte les boîtes sur ce même chemin. Un regard public n'arrêtait déjà jamais l'eau. Boîte suivie d'une fosse sans rien après :
+    « exutoire non dessiné », à compléter, jamais « Conformes ». Collecteur contraire à la fiche : le collecteur gagne, et « boîte branchée sur le mauvais collecteur »
+    (non-conformité) le disait déjà ; collecteur unitaire : « Réseau unitaire ».
+- D2 (queDesEP). En remontant depuis l'ouvrage : au moins un équipement EP ou un drain de collecte, rien d'EU ni d'unitaire, aucune fosse septique, même sans appareil
+  dessiné. Tampon béton : réserve ; cunette : rien. Partout ailleurs, l'ouvrage reste au réseau non déterminé. Nature décidée dans Contrôles, réglée ou fixée : gardée ;
+  une cunette dont la nature est choisie reste tant que le réseau n'est pas établi.
+- D3 (bouts, non énumérable). Selon le bout du tracé : « … ou indiquer le réseau de la boîte », et son contrôle est là ; « (prolonger le tracé) » quand le tuyau a déjà son
+  réseau, même s'il finit sur un ouvrage que l'analyse ne lit pas (« Projet », « À supprimer ») ; sinon le message d'avant. Réseau et conclusion ne changent pas.
+- D4 (cleFosse, viseSource). La fiche de l'appareil (sa tête et sa section « Anomalies », avec « Voir » vers la fosse) et la page 2 du plan lisent aussi l'anomalie de la
+  fosse qui fait son raccordement : retenue, rouge et son numéro ; à arbitrer, orange ; écartée, vert. Fosse évitée par un by-pass : rien. La ligne du constat ne change pas.
+- D5 (NOM_MOTS). Un nom qui contient « siphon » et « garage » conseille le Siphon de garage, sauf un siphon dehors (cour, allée, rampe, terrasse, toit, balcon,
+  « devant »), une grille ou un caniveau : la lecture de la v1.7.9. « Siphon de garage » et « siphon de sol du garage », d'un seul tenant : toujours le Siphon de garage.
+- D7. Croquis sans ces cas : rien ne change. Croquis déjà au dossier : la reprise propose l'anomalie neuve ; constat signé : inchangé.
+- Essayé puis écarté : lire un drain d'infiltration côté par côté (boîte au milieu, extrémité libre au-delà) : trois attentes de m129 (drain.js, d17) auraient changé, contre
+  la règle du 13 nov. 2026 (« la dispersion dans le sol reste »).
+
+Relectures (deux) et reprise, 25 déc. : deux défauts majeurs et six mineurs, tous corrigés, le test d'abord :
+- Majeurs : nombre de boîtes faux au constat en zone unitaire, deux branchements reliés par un tuyau sans sens (le compte ne suivait pas l'analyse) ; deux boîtes reliées
+  sans sens, sans collecteur, un drain ou une fosse alimentée sur la seconde : la non-conformité de la première disparaissait, « Conformes » à tort avec un drain (l'oracle
+  de fosse-oracle.js portait la même erreur).
+- Mineurs : boîte d'un voisin abordée par une de ses sorties ; deux boîtes qui se renvoyaient l'eau ; fosse sans appareil en amont d'un regard (D2) ; siphons de cour, de
+  terrasse, grilles (D5) ; compte des boîtes, un regard entre deux branchements ; section « Anomalies » de la fiche, qui contredisait sa tête (D4).
+- Né de la reprise, trouvé et corrigé avant la fin : une amorce sans appareil derrière une boîte traversée perdait sa couleur.
+
+Scénarios (données fictives) :
+- T1, T2, T6 bis, D7 : tests/vm/analyse.js, qui reproduit. Boîte « EU », « EP », unitaire, sans réseau, suivie de chaque sorte d'exutoire, d'une fosse, d'un drain, d'une autre
+  boîte ou de rien ; sens indiqué ou non, à l'envers ; boîtes en série ; deux branchements réunis avant ou après leurs boîtes ; trop-plein, boucle ; état des lieux et
+  avant-projet : égale au croquis sans réseau indiqué, ou à la v1.7.8 si rien ne suit. Voisin avec sa boîte : quatre jonctions, trois collecteurs. Reprise au dossier.
+- Reprise, même fichier : deux ou trois boîtes reliées sans sens (appareil, drain, fosse, puisard sur la seconde ; avec et sans collecteur ; ordre du dessin) ; boîte d'un
+  voisin abordée depuis le raccord ou un trop-plein ; boîtes qui se renvoient l'eau ; amorce sans appareil ; compte des boîtes du constat en zone unitaire, avec le tuyau
+  sans sens, sans lui et orienté.
+- T3, T4 : tests/vm/regles.js (tampon, cunette, eaux EP, EU, les deux, aucune, fosse en amont ; exutoire trouvé ensuite ; nature choisie ou réglée ; messages selon le bout,
+  conseil suivi).
+- T5, T6 : tests/vm/equipements.js, f1 et f2 (fiche, page 2 et constat d'accord, dossier vide compris ; noms, siphons dehors, grilles et caniveaux) ;
+  tests/navigateur/arbitrer.js, page I (fosse douteuse puis « Retenue » dans Contrôles ; fosse traversée retenue, à arbitrer, écartée ; tête et section « Anomalies » de la
+  fiche, constat repris et page 2 du plan PDF).
+- Attentes changées, lues une à une : regles.js (boîte EP sur le collecteur EU : l'eau est au réseau EU), tropplein.js (t13, de même), fosse-oracle.js (son oracle suit l'eau
+  après une boîte), drain.js (d13 : « réseau à indiquer » de plus), avant-projet.js (six empreintes ; 13 plans changés sur 480, tous égaux à ceux du croquis sans réseau
+  indiqué), compat.json (douze sorties de l'analyse, champs internes, rien de visible).
+- T7, hors dépôt, rejoué sur le code final contre la v1.7.9 : 18 000 croquis au hasard, 17 écarts, tous dus à deux règles ci-dessus (10 : drain par où l'eau peut arriver à la
+  boîte ; 7 : boîte d'une autre branche abordée par sa sortie) ; bancs 5, 6, 7 et 10 (vérité connue) sans écart de règle, alors que la v1.7.9 prête jusqu'à 71 boîtes et
+  donne 5 « Conformes » à tort par tirage de 1 500 ; 60 000 arbres à vérité connue : 51 « Conformes » à tort (v1.7.9 : 3 921), qui tiennent à la règle (limites).
+- Altérations du code : première version, 64 vues sur 65 ; code repris, 89 vues sur 91 ; les deux autres sont sans effet (D2, ouvrage mêlé compris : un réseau mêlé suppose
+  déjà des eaux usées ; un tuyau à l'envers ne se remonte pas de toute façon).
+- Temps de l'analyse : une fois et demie celui de la v1.7.9 au plus, 1,2 ms pour un croquis de 73 objets, moins de 70 ms pour 286.
+
+Limites :
+- Tuyau sans sens par où l'eau d'un autre appareil arrive directement à la boîte : il ne vaut suite que vers un collecteur. Boîte > J > puits, l'autre appareil sur J sans
+  boîte : le réseau de la fiche vaut encore, l'autre appareil est relié à plusieurs réseaux, la conclusion reste « À compléter » ; indiquer le sens du tuyau.
+- Boîte reliée sans sens à un puisard, une infiltration ou un drain d'infiltration où arrive aussi une descente : le réseau de la fiche vaut et rien ne le signale
+  (« Conformes » possible, comme en v1.7.9) ; tuyau orienté, l'ouvrage est jugé. Milieu naturel, gargouille, puits : jugés même sans sens.
+- Deux branchements complets, boîtes « EU » et « EP » reliées par un tuyau sans sens : « Conformes » sans contrôle, comme en v1.7.9 ; orienté : « À compléter ».
+- WC, boîte « EU », regard où arrive un lavabo, collecteur EU, et un puisard, une gargouille, un milieu naturel ou un puits relié à la boîte sans sens : le WC est jugé sur ce
+  seul ouvrage (non conforme) et le lavabo « relié à plusieurs réseaux » ; indiquer le sens de la boîte vers le regard.
+- Puisard ou fosse sans appareil, relié à la boîte sans sens : pris pour une suite. Ancienne fosse posée sur la boîte, sans collecteur dessiné : « À compléter » (« Conformes »
+  en v1.7.9) ; indiquer le sens de la fosse vers la boîte. Drain par où l'eau peut arriver à la boîte : pas une suite.
+- Boîte posée au milieu d'un drain d'infiltration qui reçoit un appareil : le réseau de sa fiche compte « au-delà du drain », comme en v1.7.9 (règle du 13 nov. 2026).
+- Boîte « EP » traversée parce qu'une fosse la suit, et « Tronçon EU » laissé libre qui en part, sans collecteur : le réseau du tuyau vaut, comme sans réseau indiqué, et rien
+  ne dit qu'il contredit la fiche (« Non conformes » devenu « Conformes » pour un évier : 1 croquis au hasard sur 6 000). Sans la fosse : le réseau de la fiche, comme avant.
+- Antérieurs : tracé « Déduit » fini sur un regard, un té, un clapet, une fosse ou un regard public, le conseil « ou indiquer le réseau du tronçon » ne règle rien ;
+  avant-projet, anomalie du seul projet : « · anomalie n° » sans numéro sur la fiche, fosse comprise.
+- La règle de la suite vaine (dernière vérification) : 0 écart à la v1.7.9 sur 20 000 croquis au hasard de deux boîtes à la suite ; sur 46 951 croquis dont la réponse est connue, un
+  s'améliore et un revient au résultat de la v1.7.9, moins juste, même conclusion.
+- Avant-projet : le contrôle « sortie laissée libre » vaut aussi pour une boîte traversée.
+- index.html (ROW_KW), non touché : une anomalie saisie à la main « Siphon de sol du garage » y est lue comme Siphon de sol (EP), jamais comme Siphon de garage.
+- Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture (mesuré sur un dossier de la v1.7.9) : A, absence de boîte à arbitrer dans Contrôles ; B,
+  tampon béton en réserve, cunette retirée ; F, anomalie neuve. Un constat signé ne change pas.
+
+### Carte « Fait » de m251
+- **m251 : règles du croquis, ce qui est dessiné après une boîte est jugé (Q61 a), la boîte du voisin n'est plus prêtée à un branchement sans boîte, un regard qui ne reçoit que des EP est jugé comme en EP, et la fiche, le plan et les messages s'accordent avec le constat**. Fait : 25 déc., tests d'abord ; deux relectures, une reprise (2 majeurs et 6 mineurs, tous corrigés).
+  - Fichiers : croquis/croquis.js (fermee, suite, arrB et ouvrir neuves dans l'analyse, arriveeVers, boiteSur, bouts, boitesConstat ; queDesEP, cleFosse et viseSource neuves ; NOM_MOTS, contrôles, fiche, page 2 du plan) ; croquis/LISEZMOI.txt ; tests/vm : analyse, regles, equipements, fosse-oracle, tropplein, drain, avant-projet, compat (.js et .json) ; tests/navigateur/arbitrer.js ; tests/LISEZMOI.md.
+  - Tests : analyse.js 139/292 sur la v1.7.9, 292/292 après ; regles.js 52/61, puis 61/61 ; equipements.js 342/370, puis 370/370 ; fosse-oracle.js 1/3, puis 3/3 ; arbitrer.js 100/100 (page I : 3/9, puis 9/9) ; les 23 suites vm vertes ; navigateur, verts sur le code final : arbitrer, equipements, constat-boite, reserves, rejets, boite, drain (bareme, gestes et sorties : avant la reprise) ; altérations du code repris : 89 vues sur 91, les deux autres sans effet.
+  - Hors batterie : 18 000 croquis au hasard et les bancs de l'audit contre la v1.7.9, aucun écart hors de ces cas ; plus aucune boîte prêtée (jusqu'à 71 par tirage de 1 500 avant) ; analyse : une fois et demie le temps d'avant au plus.
+  - Essayé sur 83605e9 (m236, m253, m248) : croquis.js sans conflit, sept suites vm vertes ; conflits de texte dans tests/LISEZMOI.md, compat.js et compat.json (garder les 32 sorties dxf-entites de m253 et les 12 d'analyse de m251). Restent la batterie complète, le commit et l'envoi (fil principal).
+  - Limites, à indiquer par le sens d'un tuyau : deux branchements complets reliés sans sens (« Conformes », comme avant) ; boîte reliée sans sens à un puisard ou à une infiltration où arrive une descente (réseau de la fiche, comme avant) ; ouvrage relié sans sens à une boîte que suit un regard partagé (jugé seul) ; ancienne fosse posée sur la boîte sans collecteur (« À compléter »).
+  - Autres limites : boîte au milieu d'un drain d'infiltration inchangée ; « Tronçon » libre contraire à la fiche d'une boîte qu'une fosse suit, rien ne le dit ; « Siphon de sol du garage » saisi à la main dans une anomalie, lu Siphon de sol par index.html (ROW_KW). Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; constat signé intact.

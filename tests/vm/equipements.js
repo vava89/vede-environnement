@@ -196,6 +196,12 @@
 //   proche d'abord. Croquis et analyse identiques avant et après (empreintes JSON), les voisins rendus sont les objets du croquis.
 //   Sans croquis, sans analyse, sans porteur, ou pour un porteur qui n'est pas un appareil EU : aucun voisin, aucune exception.
 // c12 échoue sur 5730857 (VCroquis.voisinsEtiquette absente : ses 26 cas).
+// m251, règles du croquis (section m251 de `.claude/conception-mineurs.md`).
+// f1 (D4) : fosse septique traversée : la fiche de l'appareil et la page 2 du plan disent l'anomalie de la fosse comme les autres (retenue :
+//   rouge, « · anomalie n° … » ; à arbitrer : orange), en accord avec le constat ; témoins : écartée, évitée par un by-pass, cul-de-sac.
+// f2 (D5) : « Siphon garage », « siphon de garage (sol) », « siphon de sol du garage »… : posez un Siphon de garage ; témoins : cour, sol,
+//   siphon dehors près du garage (cour, allée, terrasse, toit, balcon, « devant »), grille et caniveau avec siphon.
+// f1 et f2 échouent avant m251, sauf les témoins.
 // usage : node tests/vm/equipements.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, doc, copie, rendus, rapport} = require('./charger.js');
@@ -1171,6 +1177,67 @@ function c12(){
       + (mal.length ? ' (obtenu ' + mal.join(' ; ') + ')' : ''));
   }
 }
+
+/* f1 (m251, D4) : fosse septique traversée par des eaux usées : la fiche de l'appareil, la page 2 du plan et la ligne du constat s'accordent.
+   att, par appareil : fiche (couleur, texte après « Rejet : … »), « Rejet constaté » du plan (texte après l'exutoire), ligne du constat
+   (raccordement, conformité) */
+async function f1(){
+  const J = ['J', 'jonction', 0, -4, {}], wc = ['wc', 'wc', 0, 12], ev = ['ev', 'evier', 4, 12], F = ['F', 'fosse', 0, 6], B = ['B', 'boite', 0, 0], T = (n, v, res, sens) => [n, 'tr', res || '', '', v, sens || 0];
+  /* o, l : objets et tuyaux de plus ; F > boîte > collecteur r (EU sauf mention) ; plus : décisions, barème */
+  const col = (o, l, plus, r) => Object.assign(doc({o: [wc, F, B, J].concat(o), l: [T('t1', ['wc', 'F']), T('t2', ['F', 'B']), T('t3', ['B', 'J']), ['C', 'col', r || 'EU', '', [[-10, -4], 'J', [10, -4]]]].concat(l)}), plus);
+  /* fosse douteuse (vm/fosse-contournee.js) : WC > R1 > F > R3 > bout libre, « Tronçon EU », et une arrivée laissée libre dans R1 */
+  const dout = (o, l, plus) => Object.assign(doc({o: [wc, ['R1', 'regard', 0, 8], F, ['R3', 'regard', 0, 2]].concat(o), l: [T('L1', ['wc', 'R1'], 'EU'), T('A', ['R1', 'F'], 'EU'), T('Fs', ['F', 'R3'], 'EU'), T('S', ['R3', [0, -2]], 'EU'), T('Li', [[-6, 8], 'R1'], 'EU')].concat(l)}), plus);
+  const dec = st => ({decisions: {'fosse:F': {st}}}), bar = n => ({bareme: {v: 1, regles: {fosse: n}, manu: {}}});
+  const N1 = 'ko · anomalie n° 1 |  · anomalie n° 1 | ', V0 = 'ok |  | ', ARB = 'att · anomalie à arbitrer |  | ', DOU = 'att · fosse septique à arbitrer : une extrémité laissée libre peut être une arrivée |  | ';
+  const d1 = ['d', 'descente', 4, 12, {cote: 'avant'}], w2 = ['w2', 'wc', 4, 6];
+  const cas = [
+    ['WC, fosse, boîte, collecteur EU', col([], []), {wc: N1 + 'FOSSE non'}],
+    ['tuyaux orientés', (d => { d.el.forEach(e => { if (e.t === 'tr') e.p.sens = 1; }); return d; })(col([], [])), {wc: N1 + 'FOSSE non'}],
+    ['collecteur EP : deux anomalies', col([], [], {}, 'EP'), {wc: 'ko · anomalies n° 1, 2 |  · anomalie n° 1, 2 | FOSSE non'}],
+    ['évier relié au WC (appareils en chaîne)', col([ev], [T('t0', ['ev', 'wc'])]), {wc: N1 + 'FOSSE non', ev: N1 + 'FOSSE non'}],
+    ['évier relié à la boîte (témoin)', col([ev], [T('t0', ['ev', 'B'])]), {wc: N1 + 'FOSSE non', ev: V0 + 'EU_D oui'}],
+    ['descente dans la fosse (ses anomalies, pas celle du WC : témoin)', col([d1], [T('t0', ['d', 'F'])]), {wc: N1 + 'FOSSE non', d: 'ko · anomalies n° 2, 3 |  · anomalie n° 2, 3 | FOSSE non'}],
+    ['fosse évitée par un by-pass (témoin)', col([], [T('t5', ['wc', 'B'])]), {wc: V0 + 'EU_D oui'}],
+    ['fosse en cul-de-sac (témoin)', doc({o: [wc, B, J, ['F', 'fosse', 4, 0]], l: [T('t1', ['wc', 'B']), T('t3', ['B', 'J']), T('t5', ['F', 'B']), ['C', 'col', 'EU', '', [[-10, -4], 'J', [10, -4]]]]}), {wc: V0 + 'EU_D oui'}],
+    ['anomalie écartée (témoin)', col([], [], dec('ecartee')), {wc: V0 + 'FOSSE non'}],
+    ['remise à arbitrer', col([], [], dec('arbitrer')), {wc: ARB + 'FOSSE non'}],
+    ['barème « à arbitrer »', col([], [], bar('arbitrer')), {wc: ARB + 'FOSSE non'}],
+    ['barème « réserve »', col([], [], bar('reserve')), {wc: N1 + 'FOSSE '}],
+    ['fosse douteuse à arbitrer (témoin)', dout([], []), {wc: DOU + ' '}],
+    ['fosse douteuse retenue', dout([], [], dec('retenue')), {wc: N1 + 'FOSSE non'}],
+    ['fosse douteuse écartée (témoin)', dout([], [], dec('ecartee')), {wc: V0 + 'EU_D oui'}],
+    ['fosse douteuse pour l\'un, traversée par un second WC', dout([w2], [T('L2', ['w2', 'F'], 'EU')]), {wc: N1 + 'FOSSE non', w2: N1 + 'FOSSE non'}],
+    ['fosse douteuse écartée, rejet à l\'EP mis en réserve : sa ligne n\'est pas non conforme (témoin)', (d => { d.el.forEach(e => { if (e.t === 'tr') e.p.res = 'EP'; }); return d; })(dout([], [], {decisions: {'fosse:F': {st: 'ecartee'}, 'eu-ep:wc': {nc: false, natChoix: true}}})), {wc: 'ko · anomalie n° 1 |  · anomalie n° 1 | EP_D '}],
+    ['deux fosses en parallèle, plusieurs réseaux atteints ; évier par la première seule', doc({o: [wc, ['ev', 'evier', -8, 9], ['R', 'regard', 0, 9], ['F', 'fosse', -4, 6], ['F2', 'fosse', 4, 6], ['J', 'jonction', -4, 0, {}], ['X', 'puits', 4, 0]],
+      l: [T('a', ['wc', 'R'], '', 1), T('b', ['R', 'F'], '', 1), T('c', ['R', 'F2'], '', 1), T('d', ['F', 'J'], '', 1), T('e', ['F2', 'X'], '', 1), T('g', ['ev', 'F'], '', 1), ['C', 'col', 'EU', '', [[-10, 0], 'J', [10, 0]]]]}), {wc: 'koRelié à plusieurs réseaux : indiquez le sens d\'écoulement | à préciser |  ', ev: N1 + 'FOSSE non'}],
+    ['fosse sans suite (témoin)', doc({o: [wc, F], l: [T('t1', ['wc', 'F'])]}), {wc: 'att | exutoire non relevé |  '}],
+  ];
+  for (const [n, d, att] of cas) for (const app of [false, true]){
+    /* app : dans l'application, dossier vide hors de l'éditeur : au plan, « anomalie à reprendre » à la place des numéros */
+    const p = await pdf(d, app ? {mode: 'edl', anomalies: [], telQuel: true} : {mode: 'edl'}), tab = tableauEquipements(p.txt) || [], an = V.analyser(copie(d), 'edl'), L = V.anomaliesDoc(copie(d), an), cd = constatDe(d);
+    const vu = sur(() => { const o = {}; Object.keys(an.resObj).forEach((id, k) => { const e = V.etatSource(copie(d), an, L, 'edl', id), r = cd.rows.find(x => x.objets.indexOf(id) >= 0) || {}, ligne = tab[d.el.filter(x => an.resObj[x.id]).findIndex(x => x.id === id)] || [];
+      o[id] = e.cls + e.txt.replace(/^Rejet : réseau E[UP] départemental( \(d'après le tronçon\))?|^Exutoire non dessiné.*/, '') + ' | ' + String(ligne[2]).replace(/^réseau E[UP] départemental( \(présumé\))?/, '') + ' | ' + r.raccord + ' ' + r.conforme; }); return o; });
+    const bon = app ? Object.keys(att).reduce((o, id) => { o[id] = att[id].replace(/^([^|]*\| ) · anomalie n° [0-9, ]+(?= \|)/, '$1 · anomalie à reprendre'); return o; }, {}) : att;
+    R.ok(js(vu) === js(bon) && !p.err.length, 'f1 ' + n + (app ? ', dossier vide' : '') + ' : fiche, plan et constat (obtenu ' + js(vu) + (js(vu) === js(bon) ? '' : ', attendu ' + js(bon)) + ')' + p.err.join(' | '));
+  }
+  /* avant-projet : la fiche suit le dessin du projet : fosse gardée, son numéro ; fosse contournée par un tuyau projeté, verte */
+  const avp = d => { const c = copie(d), an = V.analyser(c, 'avp'), e = V.etatSource(c, an, V.anomaliesDoc(c, an), 'avp', 'wc'); return e.cls + ' ' + e.txt; };
+  const pr = col([], [T('t5', ['wc', 'B'])]); pr.el.find(e => e.id === 't5').p.st = 'projet'; pr.el.find(e => e.id === 't1').p.st = 'supprimer';
+  R.ok(avp(col([], [])) === 'ko Rejet : réseau EU départemental · anomalie n° 1' && avp(pr) === 'ok Rejet : réseau EU départemental', 'f1 avant-projet : fosse gardée, « · anomalie n° 1 » ; contournée par le projet, verte (obtenu ' + js([avp(col([], [])), avp(pr)]) + ')');
+}
+/* f2 (m251, D5) : nom d'un autre appareil qui contient « siphon » et « garage » : le Siphon de garage (EU), jamais le Siphon de sol (EP) */
+function f2(){
+  const G = ' : posez un Siphon de garage.', S = ' : posez un Siphon de sol.', GR = ' : posez une Grille, comptée en Grilles.', CA = ' : posez un Caniveau-grille, compté en Grilles.';
+  for (const [n, att] of [['Siphon garage', G], ['siphon de garage (sol)', G], ['siphon de sol du garage', G], ['Garage : siphon de sol', G], ['Siphons de sol des garages', G], ['Siphon du garage', G], ['Siphon de garage', G],
+    ['Siphon de garage extérieur', G], ['Siphon de garage dans la cour', G],
+    ['siphon de cour', ' : posez un Siphon de cour.'], ['siphon de sol', S], ['Siphon de sol de la cave', S], ['Garage', ''], ['Siphon', ''],
+    /* siphon dehors, ou grille et caniveau avec siphon : comme avant m251 (témoins) */
+    ['Siphon de cour devant le garage', ''], ['Siphon de cour (allée du garage)', ''], ['Siphon de terrasse (toit du garage)', ''], ['Siphon toiture terrasse garage', ''], ['Siphon balcon au-dessus du garage', ''], ['Siphon extérieur devant garage', ''],
+    ['Siphon cour garage', ''], ['Siphon de l\'allée du garage', ''], ['Siphon de la rampe du garage', ''], ['Siphon du toit du garage', ''], ['Siphon toiture garage', ''],
+    ['Siphon de sol de la terrasse sur garage', S], ['Grille avec siphon devant le garage', GR], ['Grille du garage avec siphon', GR], ['Caniveau du garage avec siphon', CA]])
+    R.ok(nomRefuse(n) === (att && n + att), 'f2 « ' + n + ' » → « ' + (att && n + att) + ' » (obtenu ' + JSON.stringify(nomRefuse(n)) + ')');
+}
+
 (async () => {
   try {
     etiquettes();
@@ -1184,7 +1251,7 @@ function c12(){
     constatLm();
     await page2Lm();
     await gardeLm();
-    for (const g of [g1, g1bis, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, c1, c2, c3, c4, c5, c6, c7, c9, c10, c12]){
+    for (const g of [g1, g1bis, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, c1, c2, c3, c4, c5, c6, c7, c9, c10, c12, f1, f2]){
       try { await g(); } catch (e){ R.ok(false, g.name + ' : exception : ' + (e && e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); }
     }
   } catch (e){ R.ok(false, 'exception : ' + (e && e.stack || e)); }
