@@ -39,11 +39,11 @@ const versAnomalie = async (p, id) => {
   await C.pause(p, 150);
 };
 const choisir = async (p, v) => { await p.click('[data-act="set-nat"][data-v="' + v + '"]'); await C.pause(p, 300); };
-/* Réglages de la tablette : règles du croquis [clé, valeur], par leurs puces */
+/* Réglages de la tablette : règles du croquis [clé, valeur], par leurs puces ; 500 ms entre deux (m250 : plus vite au même endroit, ignoré) */
 const reglerTablette = async (p, lignes) => {
   await aller(p, '#/reglages'); await p.waitForSelector('#nat-regles', {state: 'attached', timeout: 5000});
   await p.evaluate(() => { document.getElementById('nat-regles').open = true; }); await C.pause(p, 150);
-  for (const [k, v] of lignes){ await p.click('[data-bar="regles|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 300); }
+  for (const [k, v] of lignes){ await p.click('[data-bar="regles|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 500); }
 };
 /* croquis activé ou désactivé dans les Réglages (comme dossier.js) */
 const reglageCroquis = (p, actif) => p.evaluate(a => { const T = window.__VT; T.S.croq.actif = a; T.VC_RESUMES.clear(); T.render(); }, actif).then(() => C.pause(p, 600));

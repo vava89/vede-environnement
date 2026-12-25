@@ -13,8 +13,8 @@
 // 5 « Supprimer » : « Annuler » ne change rien ; confirmé, v.facade et la photo retirés, les deux boutons reviennent.
 // 5b sans photo, la même image illisible : refusée, ni v.facade ni photo.
 // 6 export : « <numéro>_facade.jpg » (« .png » selon le type) dans le dossier de la visite, entrée de photoIndex (anomalieId null,
-//   visiteId, role) ; un dossier « À visiter » qui n'a que la photo est exporté avec cette seule photo, sans fiche PDF (relecture de
-//   m199) ; récapitulatif Excel inchangé.
+//   visiteId, role) ; un dossier « À visiter » qui n'a que la photo est exporté avec elle et sa fiche PDF, qui l'imprime (m250, D6 ;
+//   avant, relecture de m199 : la photo seule) ; récapitulatif Excel inchangé.
 // 7 restoreZip (profil neuf) : photos remises avec role et visiteId, v.facade relié ; fichier de la façade retiré du zip : v.facade retiré
 //   de ce dossier seul, sans erreur.
 // 8 suppression du dossier créé à la main, puis de l'étude (deux fois : profil d'origine, profil restauré) : aucune photo ne reste.
@@ -31,6 +31,7 @@
 // Sur c1a045d (avant m199) : 7/19 (2 à 6, 4b, 5b et 9 s'arrêtent ; passent 10, la console et deux contrôles sans façade) ; sur la
 // première version de m199 : 17/30 (4b, 5b, la console « format non lisible », la fiche vierge du dossier « À visiter » ; 3, 5 et 6 à 9
 // en cascade) ; après : 35/35. Sur a14af0d (avant m200) : 39/43 (11a et 11b : phrase absente ; 12 : les deux puces) ; après : 43/43.
+// Sur b616998 (avant m250) : 42/43 (6 : dossier « À visiter » sans fiche) ; après : 43/43.
 // usage : node tests/navigateur/facade.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -282,8 +283,8 @@ async function profilOrigine(p){
       '6 photoIndex : {id, anomalieId: null, visiteId, role: « facade », path, type, w, h, createdAt} (' + JSON.stringify(i1) + ')');
     R.ok(ia.length === 2 && ia.every(x => Object.keys(x).join(',') === IDX_ANOM && !('role' in x)), '6 photos d\'anomalie : entrées de photoIndex inchangées (' + JSON.stringify(ia.map(x => Object.keys(x).join(','))) + ')');
     const d2 = f2 ? z.noms.filter(n => dossierDe(n) === dossierDe(f2)) : [];
-    R.ok(!!f2 && /^2 - /.test(dossierDe(f2).replace(/^.*\//, '')) && d2.length === 1 && i2.role === 'facade' && i2.path === f2 && i2.type === 'image/png',
-      '6 dossier « À visiter » qui n\'a que la photo : exporté avec cette seule photo, « 2_facade.png » selon le type, sans fiche PDF (' + JSON.stringify(d2) + ' ; ' + JSON.stringify(i2) + ')');
+    R.ok(!!f2 && /^2 - /.test(dossierDe(f2).replace(/^.*\//, '')) && d2.length === 2 && d2.some(n => /\/Préco 2 - [^/]*\.pdf$/.test(n)) && i2.role === 'facade' && i2.path === f2 && i2.type === 'image/png',
+      '6 dossier « À visiter » qui n\'a que la photo : exporté avec elle, « 2_facade.png » selon le type, et sa fiche PDF (' + JSON.stringify(d2) + ' ; ' + JSON.stringify(i2) + ')');
     const vz = z.visites.find(x => x.id === ids.v) || {}, s6 = await etat(p, ids.v);
     R.ok(JSON.stringify(vz.facade) === JSON.stringify(s6.facade) && z.recap === recapSans, '6 sauvegarde : v.facade du dossier ; récapitulatif Excel identique à celui des dossiers sans v.facade');
   });

@@ -57,6 +57,8 @@ INSTALLATION SUR LA TABLETTE
   numéro figure dans le tableau en prend les informations (l'aperçu
   signale une adresse différente) ; les autres sont conservés tels quels.
   Les exports comportent une dernière colonne « Dossier créé à la main ».
+- Pour ouvrir une étude dans un tableur, préférez l'export Excel au CSV :
+  un tableur change les « 001 », les « 12/3 » et les téléphones du CSV.
 - À la mise à jour, ce que le nouveau tableau ne donne pas (colonne
   absente, case en erreur) reste au dossier tant que son adresse ne
   change pas, et l'aperçu le dit ; une case vide efface, sauf l'adresse
@@ -454,7 +456,10 @@ CROQUIS DE TERRAIN (facultatif)
   (« Supprimer du dossier ») : le second toucher n'y répond pas, le
   dialogue attend votre réponse. Un bouton resté en place agit à chaque
   toucher (« + » et « − » du zoom, rotations, « Annuler ») ; le clavier,
-  et un toucher ailleurs, agissent toujours.
+  et un toucher ailleurs, agissent toujours. Hors du croquis aussi, un
+  second toucher au même endroit, en moins d'une demi-seconde, n'agit
+  pas sur ce que le premier vient d'amener sous le doigt (un dossier qui
+  s'ouvre, une fenêtre).
   Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
   arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
@@ -969,7 +974,11 @@ SAUVEGARDE
   Exporter l'étude complète) : le fichier ZIP contient les fiches, les
   photos, les plans, le tableau récapitulatif et une sauvegarde
   restaurable sur n'importe quel appareil (accueil > Restaurer une
-  sauvegarde), croquis et fonds de plan compris.
+  sauvegarde), croquis et fonds de plan compris. Un dossier « À visiter »
+  y a sa fiche dès que quelque chose y est écrit (observation, note,
+  photo de la façade, croquis).
+- Fiches PDF (menu de l'étude) : « Un seul PDF » et constats signés « En
+  fichier séparé » donnent un ZIP de deux PDF, les fiches et les constats.
 - L'étude de l'appareil n'est remplacée qu'à la fin de la restauration.
   Si elle échoue, un message reste à l'écran, avec la raison, et l'étude
   de l'appareil n'a pas changé : libérez de la place si c'est elle qui

@@ -72,7 +72,11 @@
   d'autres, un signe que la police n'a pas (« Ÿ », « ≤ ») s'imprime par son équivalent, et « Observations trop longues » paraît quand le
   PDF coupe (défauts trouvés le 23 déc. 2026) ;
   m252 aussi : les phrases de l'écran du constat disent ce que le PDF imprime ; croquis activé, « Modifier » un constat signé dont le
-  croquis   a été supprimé depuis le rend comme si la suppression avait précédé la signature (défauts trouvés le 23 déc. 2026).
+  croquis   a été supprimé depuis le rend comme si la suppression avait précédé la signature (défauts trouvés le 23 déc. 2026) ;
+  m250 aussi : un second toucher rapide au même endroit n'agit plus sur l'écran que le premier vient d'ouvrir, un réglage tapé juste avant
+  de quitter   la page est gardé, la catégorie et la case « Ajouter à mes anomalies types » suivent le texte, et les exports sont complets
+  : fiche au ZIP dès   qu'un dossier a une observation, colonnes au même nom toutes gardées, vrai nom des photos (défauts trouvés le 23
+  déc. 2026 ; Q62 a et Q63 b).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

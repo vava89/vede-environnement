@@ -302,7 +302,7 @@ details.xls summary{gap:8px}
 .inst-m{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
 .mchip{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:15px;cursor:pointer}.mchip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .inst-a{grid-column:1 / -1;display:flex;align-items:flex-start;gap:6px;color:var(--warn);font-weight:600;font-size:14px}
-@media (max-width:700px){.inst{grid-template-columns:1fr auto}.inst select{grid-column:1 / -1}.inst-c{grid-column:1 / -1}}
+/* m250 (D2) : deux volets, une colonne tant que la ligne n'a pas les 692 px des quatre */ @media (max-width:700px),(min-width:960px) and (max-width:1123px){.inst{grid-template-columns:1fr auto}.inst select{grid-column:1 / -1}.inst-c{grid-column:1 / -1}}
 .croq-prev{position:relative;background:#fff;border:1px solid var(--line-2);border-radius:12px;margin:0 0 10px;overflow:hidden}.croq-prev img{display:block;width:100%;height:auto}.croq-prev .dess{position:absolute;inset:0;height:100%}
 .croq-prev.tap{cursor:pointer}.croq-prev.tap:focus-visible{outline:3px solid var(--ep);outline-offset:2px}.croq-vide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:var(--ink-2);background:rgba(255,255,255,.5)}
 .modal-back.full{padding:0;background:var(--surface);align-items:stretch;justify-content:stretch}.modal.full{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none}
@@ -462,7 +462,7 @@ function autoCat(net, obs){
   if (/regard|tampon|cunette/.test(o)) return 'regard';
   return 'autre';
 }
-function anomCat(a){ return a.categorie || autoCat(a.reseau, a.observation); }
+function anomCat(a){ var k = autoCat(a.reseau, a.observation); return a.categorie && (k === 'autre' || !catReecrite(a)) ? a.categorie : k; }   /* m250 (D5) : le type choisi donne la sienne tant que le texte garde le sien (catReecrite) */
 var SEEDS = [["EP", "Absence de cunette", "réhabilitation du regard et de la cunette"], ["EP", "Absence de regard de visite EP en limite de propriété", "mise en place d'un regard EP en limite de propriété"], ["EP", "Absence de regard EP", "mise en place d'un regard EP avec tampon hydraulique au pied de la maison"], ["EP", "Absence de tampon sur le regard EP", "mise en place d'un tampon 30*30 béton"], ["EP", "Branchement EU & EP cassé", "mise en place d'un regard EP en limite de propriété"], ["EP", "Descente EP (abri) apporte de l'humidité", "prolongement de 4 ml en encorbellement vers le milieu naturel"], ["EP", "Descente EP arrière non visitable", "mise en place d'un regard en pied de chute"], ["EP", "Descente EP avant non visitable", "mise en place d'un té de visite"], ["EP", "Descente EP obstruée", "reprise de la canalisation arrière et raccordement en encorbellement sur la descente EP avant"], ["EP", "Grille arrière bouchée (peinture)", "curage de la grille"], ["EP", "Passage du réseau EP arrière dans le regard EU", "reprise en amont du regard EU et raccordement sur le regard EP"], ["EP", "Raccordement des EP arrière sur le réseau EU", "reprise des EP et raccordement en encorbellement (ø 80 ; 11 ml)"], ["EP", "Regard EP non conforme, absence de cunette (sous-escalier)", "réhabilitation du regard et création de la cunette"], ["EP", "Regard EP non réglementaire", "mise en place d'un regard EP avec tampon hydraulique"], ["EP", "Regard EP non réglementaire", "réhabilitation d'un regard EP avec tampon hydraulique"], ["EP", "Regard EP non visitable", "mise en place d'un té de visite et d'un regard en pied de chute (avant et arrière)"], ["EP", "Regard EP sous escalier, non accessible, non visitable", "mise en place d'un regard EP en limite de propriété"], ["EP", "Rejet de la descente EP avant sur le réseau EU", "reprise de la descente en mural et raccordement en encorbellement sur la grille EP (regard EP existant)"], ["EP", "Rejet de la grille en ruissellement sur la propriété voisine", "reprise de l'exutoire et raccordement sur le regard EP à créer (tranchée 4 ml)"], ["EP", "Rejet du drainage arrière sur le regard EU (sous escalier)", "reprise de canalisation et raccordement sur le regard EP (sous escalier)\nchangement tampon hydraulique EU"], ["EP", "Rejet du drainage sous-sol sur le réseau EU via une pompe de relevage", "reprise de pompe de relevage et raccordement sur l'EP arrière y compris cable électrique (en encorbellement)\ndécoupe béton (électricité et conduite de refoulement) sur 1 ml et raccord\nétanchéisation du mur la zone extérieure du percement du mur de l'habitation"], ["EP", "Rejet du drainage sur le regard EU", "reprise du drain et raccordement sur le regard EP"], ["EP", "Rejet du siphon (terrasse) vers l'escalier = apport d'humidité chez les voisins", "reprise de la canalisation et raccordement sur le regard EP (sous escalier)"], ["EP", "Réseau EP cassé et obstrué et présence de ???", "reprise de la canalisation EP et raccordement sur le branchement EP"], ["EP", "Réseau EP cassé sur regard arrière", "reprise EP et raccordement sur regard EP"], ["EP", "Réseau secondaire (grille arrière) encombré", "curage du réseau"], ["EP", "Siphon, grille et EP arrière raccordés sur le regard EU", "reprise des EP et raccordement sur le regard EP"], ["EU", "Absence de regard de visite EU en limite de propriété", "mise en place d'un regard EU avec tampon hydraulique en limite de propriété"], ["EU", "Absence d'évent sur la partie arrière", "mise en place d'un évent sur la ventilation primaire existante (rallonger 'd'1 m au-dessus de la fenêtre)"], ["EU", "Absence de cunette sur le regard EU = rétention", "mise en place d'une cunette"], ["EU", "Arrivée d'une canalisation non localisée (test à la fumée)", "suppression de la canalisation dans le regard EU ø 10"], ["EU", "Branchement EU & EP cassé", "mise en place d'un regard EU en limite de propriété"], ["EU", "Canalisation fonte ø 100 fissurée et non étanche", "dépose de la canalisation fonte et pose de canalisation PVC ø 100"], ["EU", "Fissuration de la canalisation (fente sur la longueur)", "dépose et pose de canalisation fonte ø 100"], ["EU", "Présence d'une canalisation EU en attente raccordée sur le regard EP", "suppression de la canalisation"], ["EU", "Regard de visite sous escalier non accessible", "mise en place d'un regard en limite de propriété"], ["EU", "Regard EU au pied de la maison non réglementaire", "mise en place d'un regard avec tampon hydraulique"], ["EU", "Regard EU non conforme avec rétention", "mise en place d'un regard EU avec tampon hydraulique"], ["EU", "Regard EU non étanche et non réglementaire", "mise en place d'un regard avec tampon hydraulique"], ["EU", "Regard EU non étanche et non réglementaire avec rétention (absence de cunette)", "mise en place d'un regard EU (prof.: 0,90) avec tampon hydraulique"], ["EU", "Regard EU sous escalier non étanche", "réhabilitation du regard EU"], ["EU", "Rejet de la douche (sous-sol) vers les EP", "reprise de la sortie douche sous l'escalier et raccordement sur l'écoulement EU : déposé et pose de marche et contre-marche avec maçonnerie béton (1,2 m)"], ["EU", "Rejet de la fontaine sur le réseau EP", "suppression de la fontaine"], ["EU", "Rejet de la purge (ballon d'eau chaude) non raccordée sur le réseau EU", "mise en place d'une pompe et raccordement en encorbellement sur le réseau EU"], ["EU", "Rejet de la purge (chaudière) vers le milieu naturel", "mise en place d'une pompe (chaudière) et raccordement sur le réseau EU (11 ml)"], ["EU", "Rejet du condensat et de la purge (chaudière) vers la grille EP", "reprise de la purge et condensat et raccordement en encorbellement vers le réseau EU (PVC) via un poste de relevage \"chaudière\""], ["EU", "Rejet du condensat et de la purge (chaudière) vers le milieu naturel", "mise en place de pompe de relevage \"chaudière\" et raccordement sur le réseau EU (PVC)\nsuppression de la canalisation murale ø 40 - 6 ml"], ["EU", "Rejet du lavabo, de la buanderie et du siphon (sous escalier) vers le réseau EP", "reprise de l'ensemble des EU et raccordement sur le réseau principal (fonte ø 100) via un poste EM"], ["EU", "Rejet du lavoir sur le réseau EP", "mise en place d'une pompe EM et raccordement sur la buanderie"], ["EU", "Rejet évier, lave-linge (sous-sol) et lavabo (étage) sur le réseau EP", "reprise des EU et raccordement sur le réseau EU fonte"], ["EU", "Rejet manuel de condensat et de la purge (chaudière) vers le milieu naturel", "mise en place de pompe de relèvement \"chaudière\" et raccordement sur l'écoulement du lave-linge en encorbellement ø 0,8/1"], ["EU", "Rejet manuel de la purge (chaudière) vers le milieu naturel", "mise en place d'un poste de relevage (chaudière) et raccordement  sur le réseau EU (15 ml)"], ["EU", "Rejet manuel du condensat (chaudière) et du ballon d'eau chaude vers le milieu naturel", "reprise des condensats sur le réseau EU via une pompe (chaudière)"], ["EU", "Réseau EU cassé et obstrué et présence de racines (passage caméra)", "reprise de la canalisation EU au pied de la maison et raccordement sur le branchement EU"], ["EU", "Siphon de sol (chaudière) et purge ??? (chaudière) vers le milieu naturel", "reprise du siphon de sol et de la purge et raccordement sur le réseau principal (fonte ø 100) via un poste de relevage (vide-cave)\nmise en place d'une grille 40*40 (création de regard)"], ["EU", "Tampon EU du regard non conforme", "mise en place d'un tampon hydraulique"]];
 
 /* ---------- Stockage local (IndexedDB) ---------- */
@@ -660,7 +660,7 @@ function navApplyPending(){
 }
 function go(h){
   h = normHash(h); var cur = normHash(location.hash);
-  if (h === cur){ render(); return; }
+  if (h === cur){ render(); return; } FEN_GEN++;   /* m250 (D1) : un autre écran compte comme une fenêtre ouverte (garde des appuis, plus bas) */
   var target = routeChain(h), here = routeChain(cur), k = 0;
   while (k < target.length && k < here.length && target[k] === here[k]) k++;
   var up = here.length - k, rest = target.slice(k);
@@ -693,14 +693,14 @@ async function render(){
   try {
     await flushSaves(); if (affTard()) await affLire();
     var route = parseRoute(), prev = S.route, hNow = location.hash || '#/', shown = S.shownRoute, shownSame = hNow === S.shownHash;
-    if (prev && prev.name === 'anom' && !(route.name === 'anom' && route.aid === prev.aid)) await cleanupDraft(prev.aid);
+    if (prev && prev.name === 'anom' && !(route.name === 'anom' && route.aid === prev.aid)){ S.saveType = null; await cleanupDraft(prev.aid); }
     var sameHash = (location.hash || '#/') === S.curHash;
     if (!sameHash){ S.lastHash = S.curHash; S.curHash = location.hash || '#/'; }
     S.route = route;
     if (route.eid && (!S.etude || S.etude.id !== route.eid)){
       var found = await loadEtude(route.eid, seq);
       if (seq !== renderSeq) return;
-      if (!found){ toast('Étude introuvable sur cet appareil.'); S.route = {name: 'home'}; goUpTo('#/'); return; }
+      if (!found){ if (S.supprimee === route.eid) S.supprimee = null; else toast('Étude introuvable sur cet appareil.'); S.route = {name: 'home'}; goUpTo('#/'); return; }
     }
     /* un affichage dépassé par un plus récent ne décide plus rien : il ne doit jamais remonter l'arborescence à sa place */
     if (seq !== renderSeq) return;
@@ -790,7 +790,7 @@ function updateNet(){ var el = $('#net'); if (el) el.hidden = navigator.onLine !
 function progressHtml(st){
   if (!st.total) return '<span class="prog"></span>';
   var p = function(n){ return (100 * n / st.total).toFixed(2) + '%'; };
-  return '<span class="prog" role="img" aria-label="' + st.visited + ' visites sur ' + st.total + '"><i class="p-ok" style="width:' + p(st.visitedOk) + '"></i><i class="p-warn" style="width:' + p(st.visitedWarn) + '"></i><i class="p-oth" style="width:' + p(st.others) + '"></i></span>';
+  return '<span class="prog" role="img" aria-label="' + plural(st.visited, 'visite', 'visites') + ' sur ' + st.total + '"><i class="p-ok" style="width:' + p(st.visitedOk) + '"></i><i class="p-warn" style="width:' + p(st.visitedWarn) + '"></i><i class="p-oth" style="width:' + p(st.others) + '"></i></span>';
 }
 async function viewHome(){
   var etudes = await DB.all('etudes');
@@ -841,12 +841,12 @@ function detectHeaderRow(rows){
   return 0;
 }
 function makeHeaders(row, ncols){
-  var out = [], seen = new Map(), n = Math.max(ncols || 0, row.length);
+  var out = [], seen = new Set(), n = Math.max(ncols || 0, row.length);
   for (var j = 0; j < n; j++){
     var h = String(row[j] == null ? '' : row[j]).replace(/\s+/g, ' ').trim();
     if (!h) h = 'Colonne ' + colLetter(j);
-    var c = (seen.get(h) || 0) + 1; seen.set(h, c);
-    if (c > 1) h = h + ' (' + c + ')';
+    var b = h, c = 1; while (seen.has(h)) h = b + ' (' + (++c) + ')';   /* m250 (D6) : jamais un nom déjà pris, « Remarque (2) » du tableau compris */
+    seen.add(h);
     out.push(h);
   }
   return out;
@@ -1049,7 +1049,7 @@ function viewImport(mode){
   }
   if (upd){
     var pl = planUpdate(res, imp.map);
-    b += '<div class="summary">' + plural(pl.added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(pl.updated, 'dossier mis à jour', 'dossiers mis à jour') + (pl.missing ? ', ' + plural(pl.missing, 'dossier absent', 'dossiers absents') + ' du nouveau tableau (conservés et signalés)' : '') + '.' + (pl.garde ? '<br>Pas lu dans ce tableau, donc gardé : ' + esc(pl.garde) + '.' : '') + avisRemplace(H, imp.map) + (pl.ailleurs ? '<br>Pour ' + plural(pl.ailleurs, 'dossier', 'dossiers') + ' dont l\'adresse change, ce que ce tableau ne donne pas n\'est pas gardé : ' + esc(pl.perdu) + '.' : '') + '</div>';
+    b += '<div class="summary">' + plural(pl.added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(pl.updated, 'dossier mis à jour', 'dossiers mis à jour') + (pl.missing ? ', ' + plural(pl.missing, 'dossier absent', 'dossiers absents') + ' du nouveau tableau (' + (pl.missing > 1 ? 'conservés et signalés' : 'conservé et signalé') + ')' : '') + '.' + (pl.garde ? '<br>Pas lu dans ce tableau, donc gardé : ' + esc(pl.garde) + '.' : '') + avisRemplace(H, imp.map) + (pl.ailleurs ? '<br>Pour ' + plural(pl.ailleurs, 'dossier', 'dossiers') + ' dont l\'adresse change, ce que ce tableau ne donne pas n\'est pas gardé : ' + esc(pl.perdu) + '.' : '') + '</div>';
     if (pl.manu.length || pl.manuGardes || pl.comm.length){
       var difs = pl.manu.filter(function(m){ return (String(m.r.adresse || '').trim() && adrCle(m.v.adresse) !== adrCle(m.r.adresse)) || (String(m.v.commune || '').trim() && String(m.r.commune || '').trim() && adrCle(m.v.commune) !== adrCle(m.r.commune)); }), nm = difs.length, nc = pl.comm.length; difs = difs.concat(pl.comm);
       b += '<div class="summary">' + (pl.manu.length ? plural(pl.manu.length, 'dossier créé à la main porte', 'dossiers créés à la main portent') + ' un numéro du tableau : '
@@ -1261,17 +1261,17 @@ async function applyUpdate(){
   S.imp = null; S.etude = null;
   toast(plural(added, 'nouveau dossier', 'nouveaux dossiers') + ', ' + plural(updated, 'mis à jour', 'mis à jour') + (missing ? ', ' + plural(missing, 'absent', 'absents') + ' du tableau' : '')
     + (manuTrouves ? ', ' + plural(manuTrouves, 'dossier créé à la main retrouvé', 'dossiers créés à la main retrouvés') + ' dans le tableau' : '') + (manuGardes ? ', ' + plural(manuGardes, 'dossier créé à la main conservé', 'dossiers créés à la main conservés') : '')
-    + (corrMoved ? '. ' + plural(corrMoved, 'fiche contact garde', 'fiches contact gardent') + ' une correction de terrain alors que le tableau a changé : voyez-les dans la fiche contact' : '')
+    + (corrMoved ? '. ' + plural(corrMoved, 'fiche contact garde', 'fiches contact gardent') + ' une correction de terrain alors que le tableau a changé : voyez-' + (corrMoved > 1 ? 'les' : 'la') + ' dans la fiche contact' : '')
     + (manuEcarts ? '. ' + plural(manuEcarts, 'dossier créé à la main a', 'dossiers créés à la main ont') + ' une fiche contact différente du tableau : vérifiez-' + (manuEcarts > 1 ? 'les' : 'la') : ''), corrMoved || manuEcarts ? 7000 : 4500);
   go('#/e/' + e.id);
 }
 
 /* ---------- Liste des dossiers ---------- */
 function filterVisites(by){
-  var q = norm(S.search).trim();
+  var q = cleRecherche(S.search);
   return S.visites.filter(function(v){
     var l = by.get(v.id) || [];
-    if (q && norm([v.numero, v.adresse, v.commune, v.nom, ctc(v, 'nom'), ctc(v, 'rNom')].join(' ')).indexOf(q) < 0) return false;
+    if (q && cleRecherche([v.numero, v.adresse, v.commune, v.nom, ctc(v, 'nom'), ctc(v, 'rNom')].join(' ')).indexOf(q) < 0) return false;
     if (FILTER_ETATS[S.filter]) return FILTER_ETATS[S.filter].indexOf(visitEtat(v, l)) >= 0;
     return S.filter === 'avec' ? l.length > 0 : true;
   });
@@ -1562,9 +1562,9 @@ function anomHtml(){
   h += '<label class="field"><span class="lbl">Préconisation de travaux</span><textarea data-af="preconisation" rows="3" placeholder="Une ligne par travaux : chaque ligne apparaît séparément sur la fiche, sans puce">' + esc(a.preconisation || '') + '</textarea></label>';
   h += '<label class="field"><span class="lbl">Localisation <span class="opt">facultatif</span></span><input type="text" data-af="localisation" value="' + esc(a.localisation || '') + '" placeholder="ex. descente en façade arrière"></label>';
   if (v.constat && v.constat.signeLe) h += '<p class="inline-warn">Le constat de ce dossier est signé : les modifications d\'anomalies n\'y figureront pas sans une nouvelle signature.</p>';
-  /* « Automatique » : la ligne où le constat range l'anomalie, comme constatEval (signé sans la marque de la v1.7.2 : règle de la v1.7.1, m148 ; sans celle des mots : mots d'avant, m210 ; avec la marque 1 des mots : règle de m210, m215 ; avec la marque 2 : règle de m215, m223 et m234 ; avec la marque 3 : règle de m234, m235) */
-  var c0 = v.constat || newConstat(v), cR = c0.rows, autoR = anomRow({rows: cR}, Object.assign({}, a, {installation: ''}), !!c0.signeLe && constatMep(c0) < 2, !!c0.signeLe && !(c0.fige && c0.fige.mots >= 1), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 2), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 3), !!c0.signeLe && !(c0.fige && c0.fige.mots >= 4));
-  h += '<div class="grid2"><label class="field"><span class="lbl">Installation du constat <span class="opt">rend la ligne non conforme</span></span><select data-af="installation"><option value="">Automatique' + (autoR ? ' : ' + esc(autoR.label) : ', aucune trouvée') + '</option><option value="aucune"' + (a.installation === 'aucune' ? ' selected' : '') + '>Aucune</option>'
+  /* « Automatique » (autoInst, m250) : la ligne où le constat range l'anomalie, comme constatEval (signé sans la marque de la v1.7.2 : règle de la v1.7.1, m148 ; sans celle des mots : mots d'avant, m210 ; avec la marque 1 des mots : règle de m210, m215 ; avec la marque 2 : règle de m215, m223 et m234 ; avec la marque 3 : règle de m234, m235) */
+  var cR = (v.constat || newConstat(v)).rows;
+  h += '<div class="grid2"><label class="field"><span class="lbl">Installation du constat <span class="opt">rend la ligne non conforme</span></span><select data-af="installation"><option value="">' + esc(autoInst(v, a)) + '</option><option value="aucune"' + (a.installation === 'aucune' ? ' selected' : '') + '>Aucune</option>'
     + cR.filter(function(r){ return r.groupe === a.reseau; }).map(function(r){ return '<option value="' + esc(r.id) + '"' + (a.installation === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>'
     + natureHtml(a) + '</div>';
   if (vcPret() && planDe(v.id)) h += '<div class="btnrow"><button type="button" class="btn" data-act="vc-voir">' + svg(I.plan) + (a.croquis && a.croquis.objId ? 'Voir sur le croquis' : 'Placer sur le croquis') + '</button>'
@@ -1572,7 +1572,7 @@ function anomHtml(){
   h += '<span class="lbl">Photos</span><div class="photos" id="ph-grid" data-aid="' + esc(a.id) + '"></div>';
   h += '<div class="btnrow"><button type="button" class="btn" data-act="photo-cam">' + svg(I.camera) + 'Prendre une photo</button><button type="button" class="btn" data-act="photo-gal">' + svg(I.image) + 'Depuis la galerie</button></div>';
   h += '<label class="check" id="nophoto-wrap"' + ((a.photos || []).length ? ' hidden' : '') + '><input type="checkbox" data-af="photoNonRequise"' + (a.photoNonRequise ? ' checked' : '') + '><span>Pas de photo pour cette anomalie</span></label>';
-  h += '<label class="check"><input type="checkbox" id="save-type"><span>Ajouter à mes anomalies types</span></label>';
+  h += '<label class="check"><input type="checkbox" id="save-type"' + (S.saveType === a.id ? ' checked' : '') + '><span>Ajouter à mes anomalies types</span></label>';
   h += '<p class="saved-note" id="saved-note">' + noteTexte(a) + '</p>';
   h += '<div class="sticky-actions"><button type="button" class="btn ghost danger" data-act="del-anom">' + svg(I.trash) + 'Supprimer</button><span class="sp"></span><button type="button" class="btn primary big" data-act="validate-anom">' + svg(I.check) + 'Valider l\'anomalie</button></div>';
   return h;
@@ -1586,8 +1586,8 @@ function natureHtml(a){
   return '<div class="field"><span class="lbl" id="lbl-nat">Nature de l\'anomalie</span><div class="seg" role="group" aria-labelledby="lbl-nat">'
     + NATURES.filter(function(o){ return o[0] !== 'arbitrer' || !relie; }).map(function(o){ return '<button type="button" data-act="set-nat" data-v="' + o[0] + '" aria-pressed="' + (n === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
 }
-/* puces de la nature remises à jour quand le texte change (saisie, anomalie type : la règle suit) ou qu'une puce est touchée */
-function pucesNat(a){ var n = natureAnom(a); $$('[data-act="set-nat"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === n)); }); }
+/* puces de la nature remises à jour quand le texte change (saisie, anomalie type : la règle suit) ou qu'une puce est touchée ; de même la ligne que « Automatique » trouve (m250, D5) */
+function pucesNat(a){ var n = natureAnom(a); $$('[data-act="set-nat"]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === n)); }); var o = $('[data-af="installation"] option[value=""]'), v = curVisit(); if (o && v) o.textContent = autoInst(v, a); }
 function onAnomField(t){
   var a = curAnom(); if (!a) return;
   a[t.dataset.af] = t.type === 'checkbox' ? t.checked : t.value;
@@ -1783,7 +1783,7 @@ async function pickType(){
     delete a.nc; delete a.arbitrer; delete a.natType; delete a.natFixe;   /* m220 (Q25 a) : le type remplace aussi la nature fixée par l'opérateur */
     if (n !== nr || relie){ if (n === 'arbitrer') a.arbitrer = true; else { a.nc = n === 'nc'; if (!a.nc) a.natChoix = true; } a.natType = {reseau: it.reseau, nature: n}; }   /* m208 : réserve marquée */
   }
-  a.observation = it.observation; a.preconisation = it.preconisation; a.reseau = it.reseau; a.categorie = it.categorie; a.updatedAt = nowISO();
+  a.observation = it.observation; a.preconisation = it.preconisation; a.reseau = it.reseau; a.categorie = it.categorie; a.catTexte = it.observation; a.updatedAt = nowISO();
   await dbEcrire('anomalies', a); touchEtude(); if (relie) VC_RESUMES.delete(a.visiteId);
   it.usage = (it.usage || 0) + 1; it.lastUsed = nowISO(); await DB.put('biblio', it).catch(function(){});
   var o = $('[data-af="observation"]'); if (o) o.value = a.observation;
@@ -4721,6 +4721,7 @@ async function vcPdf(v){
   await flushSaves();
   var doc = await DB.get('plans', v.id); if (!doc){ toast('Ce dossier n\'a pas de croquis.'); return; }
   doc.numero = v.numero || ''; doc.adresse = v.adresse || ''; doc.commune = communeNom(v.commune) || v.commune || ''; doc.date = v.dateVisite || '';
+  if (!doc.technicien){ var cfg = await mailCfg(); if (cfg.nom) doc.technicien = cfg.nom; }   /* m250 (D6) : comme vcPreparer ; rien n'est enregistré */
   var bm = busyModal('Plan de l\'état des lieux'), blob;
   try {
     var fond = await fondLire(doc.fondId), reseau = await fondLire(doc.reseauId);
@@ -5902,7 +5903,7 @@ async function vcConstatApres(v, auto){
 var MAIL_DEF = {nom: '', signature: '', copie: '', url: '', cle: '',
   objet: 'Constat de visite de votre branchement d\'assainissement, {adresse}, {commune}',
   message: 'Bonjour,\n\nVeuillez trouver ci-joint le constat de visite de votre branchement d\'assainissement au {adresse}, {commune}, établi le {date}.\n\nCordialement,\n{signature}'};
-async function mailCfg(){ var r = null; try { r = await DB.get('meta', 'mailConfig'); } catch(e){} return Object.assign({}, MAIL_DEF, (r && r.v) || {}); }
+async function mailCfg(){ var r = null; try { r = await DB.get('meta', 'mailConfig'); } catch(e){} return Object.assign({}, MAIL_DEF, (r && r.v) || {}, mailCfgV); }   /* m250 (D4) : ce qui vient d'être tapé compte tout de suite */
 function mailDirectOk(cfg){ return /^https:\/\/\S+$/.test(String(cfg.url || '').trim()) && String(cfg.cle || '').trim().length >= 12; }
 function mailFill(t, v, cfg){
   var vals = {numero: v.numero || '', adresse: v.adresse || '', commune: communeNom(v.commune) || v.commune || '', date: v.dateVisite ? fmtDateLong(v.dateVisite) : '', proprietaire: ctc(v, 'nom'), signature: cfg.signature || cfg.nom || ''};
@@ -6219,8 +6220,26 @@ async function viewReglages(){
   b += '</div>';
   return {bar: barHtml({back: '#/', title: 'Réglages'}), body: b};
 }
-var mailCfgT = null, mailCfgV = {};   /* m244 : champs modifiés, pas encore écrits ; les autres gardent ce que la base porte (metaChanger) */
-function mailCfgEcrire(){ clearTimeout(mailCfgT); var ch = mailCfgV; mailCfgV = {}; return metaChanger('mailConfig', function(c){ Object.assign(c, ch); }).catch(function(e){ mailCfgV = Object.assign(ch, mailCfgV); throw e; }); }
+var mailCfgT = null, mailCfgV = {}, MAIL_LS = 'vede-terrain-reglages';   /* m244 : champs modifiés, pas encore écrits ; les autres gardent ce que la base porte (metaChanger) */
+/* m250 (D4) : un champ ne quitte la mémoire qu'une fois écrit ; aucun : rien n'est écrit. La page qui part les écrit aussitôt ; rechargée ou fermée,
+   elle n'en a pas le temps (mesuré) : ils passent aussi par le stockage simple de l'appareil, et le démarrage suivant les écrit */
+function mailCfgEcrire(){
+  clearTimeout(mailCfgT); var ch = Object.assign({}, mailCfgV), l = Object.keys(ch);
+  return (l.length ? metaChanger('mailConfig', function(c){ Object.assign(c, ch); }) : Promise.resolve()).then(function(){
+    l.forEach(function(k){ if (mailCfgV[k] === ch[k]) delete mailCfgV[k]; });
+    if (l.length && !Object.keys(mailCfgV).length) try { localStorage.removeItem(MAIL_LS); } catch(e){}
+    return mailCfg();
+  });
+}
+function mailCfgDepart(){
+  if (!Object.keys(mailCfgV).length) return;
+  try { localStorage.setItem(MAIL_LS, JSON.stringify(mailCfgV)); } catch(e){}
+  mailCfgEcrire();
+}
+function mailCfgReprise(){
+  try { var x = JSON.parse(localStorage.getItem(MAIL_LS)) || {}; Object.keys(MAIL_DEF).forEach(function(k){ if (typeof x[k] === 'string') mailCfgV[k] = x[k]; }); } catch(e){}
+  if (Object.keys(mailCfgV).length) mailCfgEcrire();
+}
 function onMailCfgField(t){ clearTimeout(mailCfgT); mailCfgV[t.dataset.mc] = t.value; mailCfgT = setTimeout(mailCfgEcrire, 300); }
 /* m249 (D7) : points à vérifier avant de signer (constat non signé) ; ils suivent la frappe (onConstatField) 300 ms après la dernière touche,
    sans redessiner l'écran. La liste est au-dessus de « Je, soussigné » : le défilement compense sa hauteur, pour que le champ où l'on tape ne bouge pas */
@@ -6374,7 +6393,7 @@ var CONSTAT_ACTIONS = {
     }); },
   'mail-defaut': async function(){ mailCfgV.objet = MAIL_DEF.objet; mailCfgV.message = MAIL_DEF.message; await mailCfgEcrire(); render(); },
   'mail-test': async function(){
-    var cfg = Object.assign({}, MAIL_DEF, await mailCfgEcrire());
+    var cfg = await mailCfgEcrire();
     if (!mailDirectOk(cfg)){ toast('Renseignez l\'adresse du service (https://…) et une clé d\'au moins 12 caractères.', 4500); return; }
     var to = mailOk(cfg.copie) ? cfg.copie.trim() : await promptModal('Tester l\'envoi', 'Adresse qui recevra l\'essai', ''); if (!to) return; if (!mailOk(to)){ toast('Adresse mail non valide.'); return; }
     var busy = busyModal('Essai d\'envoi');
@@ -6448,11 +6467,14 @@ function safeNameFr(s, max){ var t = String(s == null ? '' : s).replace(/[\\\/:*
 function uniqueName(fn, used){ var base = fn.replace(/\.pdf$/i, ''), out = fn, k = 2; while (used.has(out.toLowerCase())) out = base + ' (' + (k++) + ').pdf'; used.add(out.toLowerCase()); return out; }
 function photoFileName(v, i, j, type){ return safeName(v.numero, 30) + '_A' + (i + 1) + '_' + (j + 1) + (/png/.test(type || '') ? '.png' : '.jpg'); }
 function facadeFileName(v, type){ return safeName(v.numero, 30) + '_facade' + (/png/.test(type || '') ? '.png' : '.jpg'); }
-function recapXlsx(e, vs, as){
-  var by = groupBy(as, 'visiteId'), extra = (e.source && e.source.headers) || [];
+/* m250 (D6) : noms des photos des anomalies tous comme dans le ZIP, et colonnes du tableau aux noms tous différents, études d'avant comprises
+   (makeHeaders laissait deux « Remarque (2) » : une valeur en remplaçait une autre) ; types : photo → type, « .jpg » pour celle qu'on n'a pas */
+function valeursTableau(v){ var l = v.excel || [], H = makeHeaders(l.map(function(p){ return p[0]; })); return new Map(l.map(function(p, i){ return [H[i], p[1]]; })); }
+function recapXlsx(e, vs, as, types){
+  var by = groupBy(as, 'visiteId'), extra = makeHeaders((e.source && e.source.headers) || []);
   var vHead = ['N° dossier', 'Adresse de la visite', 'Commune', 'Propriétaire', 'Téléphone', 'Mail', 'Adresse du domicile', 'Statut', 'Date de visite', 'Anomalies', 'dont EU', 'dont EP', 'Aucune anomalie constatée', 'Points à compléter', 'Observation EP', 'Observation EU', 'Notes internes'].concat(CTC_EXPORT_HEAD, extra.map(function(h){ return 'Tableau : ' + h; }), ['Dossier créé à la main']);
   var vRows = vs.map(function(v){
-    var l = (by.get(v.id) || []).slice().sort(byCreated), xs = new Map((v.excel || []).map(function(p){ return [p[0], p[1]]; }));
+    var l = (by.get(v.id) || []).slice().sort(byCreated), xs = valeursTableau(v);
     return [v.numero, v.adresse, v.commune, ctc(v, 'nom'), fmtTel(fixTel(ctc(v, 'tel'))), ctc(v, 'mail'), ficheDomicile(v), stLabel(v.statut), fmtDate(v.dateVisite), l.length,
       l.filter(function(a){ return a.reseau === 'EU'; }).length, l.filter(function(a){ return a.reseau === 'EP'; }).length,
       v.aucuneAnomalie ? 'oui' : '', issuesOf(v, l).map(function(x){ return x.msg; }).join(' | '), v.obsEP || '', v.obsEU || '', v.observations || ''].concat(ctcExport(v), extra.map(function(h){ return xs.has(h) ? xs.get(h) : ''; }), [v.manuel ? 'oui' : '']);
@@ -6464,7 +6486,7 @@ function recapXlsx(e, vs, as){
   vs.forEach(function(v){
     (by.get(v.id) || []).slice().sort(byCreated).forEach(function(a, i){
       aRows.push([v.numero, v.adresse, 'A' + (i + 1), a.reseau || '', catLabel(anomCat(a)), a.localisation || '', a.observation || '', a.preconisation || '', (a.photos || []).length,
-        (a.photos || []).map(function(pid, j){ return photoFileName(v, i, j, 'image/jpeg'); }).join(', '), a.brouillon ? 'non' : 'oui', fmtDT(a.createdAt)]);
+        (a.photos || []).map(function(pid, j){ return photoFileName(v, i, j, types && types.get(pid)); }).join(', '), a.brouillon ? 'non' : 'oui', fmtDT(a.createdAt)]);
     });
   });
   var ws2 = XLSX.utils.aoa_to_sheet([aHead].concat(aRows));
@@ -6477,11 +6499,11 @@ function recapXlsx(e, vs, as){
 /* CSV de toute l'étude : une ligne par anomalie, une ligne par dossier sans anomalie ; « ; » et UTF-8 pour Excel français */
 function csvCell(x){ var s = String(x == null ? '' : x); return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 function etudeCsv(e, vs, as){
-  var by = groupBy(as, 'visiteId'), extra = (e.source && e.source.headers) || [];
+  var by = groupBy(as, 'visiteId'), extra = makeHeaders((e.source && e.source.headers) || []);
   var rows = [['N° dossier', 'Adresse de la visite', 'Commune', 'Propriétaire', 'Téléphone', 'Mail', 'Adresse du domicile', 'Statut', 'Date de visite', 'Aucune anomalie constatée', 'Points à compléter',
     'N° anomalie', 'Réseau', 'Catégorie', 'Anomalie observée', 'Préconisation de travaux', 'Localisation', 'Photos', 'Anomalie validée', 'Observation EP', 'Observation EU', 'Notes internes'].concat(CTC_EXPORT_HEAD, extra.map(function(h){ return 'Tableau : ' + h; }), ['Dossier créé à la main'])];
   vs.forEach(function(v){
-    var l = (by.get(v.id) || []).slice().sort(byCreated), xs = new Map((v.excel || []).map(function(p){ return [p[0], p[1]]; }));
+    var l = (by.get(v.id) || []).slice().sort(byCreated), xs = valeursTableau(v);
     var head = [v.numero, v.adresse, v.commune, ctc(v, 'nom'), fmtTel(fixTel(ctc(v, 'tel'))), ctc(v, 'mail'), ficheDomicile(v), stLabel(v.statut), fmtDate(v.dateVisite), v.aucuneAnomalie ? 'oui' : '', issuesOf(v, l).map(function(x){ return x.msg; }).join(' | ')];
     var tail = [v.obsEP || '', v.obsEU || '', v.observations || ''].concat(ctcExport(v), extra.map(function(h){ return xs.has(h) ? xs.get(h) : ''; }), [v.manuel ? 'oui' : '']);
     if (!l.length) rows.push(head.concat(['', '', '', '', '', '', '', '']).concat(tail));
@@ -6831,6 +6853,7 @@ function planFileName(v, avp){ var hd = ficheHeader(S.etude, v); return safeName
 async function vcPlansPdf(v, list){
   var doc = await DB.get('plans', v.id); if (!doc) return [];
   doc.numero = v.numero || ''; doc.adresse = v.adresse || ''; doc.commune = communeNom(v.commune) || v.commune || ''; doc.date = v.dateVisite || '';
+  if (!doc.technicien){ var cfg = await mailCfg(); if (cfg.nom) doc.technicien = cfg.nom; }
   var fond = await fondLire(doc.fondId), reseau = await fondLire(doc.reseauId), out = [];
   await vcLogoPret();
   var o = {logo: VC.logo || null, reseau: reseau, anomalies: list, telQuel: true, conclusionConstat: vcConclConstat(v)};
@@ -7012,10 +7035,10 @@ async function exportEtude(){
     for (var vi = 0; vi < vs.length; vi++){
       var v = vs[vi], list = (by.get(v.id) || []).slice().sort(byCreated);
       done++;
-      /* dossier « À visiter » resté vide : pas exporté ; s'il n'a que la photo de la façade, elle seule (pas de fiche vierge) */
-      var vide = !list.length && v.statut === 'a_visiter' && !String(v.observations || '').trim() && !v.constat && !(vcPret() && planDe(v.id));
+      /* dossier « À visiter » resté vide : pas exporté ; m250 (D6) : dès qu'il a quoi que ce soit d'écrit, photo de la façade comprise, il a
+         son dossier et sa fiche */
       var pf = v.facade ? await DB.get('photos', v.facade.pid) : null;
-      if (vide && !pf) continue;
+      if (!list.length && v.statut === 'a_visiter' && ![v.observations, v.obsEP, v.obsEU].some(plein) && !pf && !v.constat && !(vcPret() && planDe(v.id))) continue;
       var base = safeName(v.numero + (v.adresse ? ' - ' + v.adresse : ''), 80), folder = base, k = 2;
       while (used.has(folder.toLowerCase())) folder = base + ' (' + (k++) + ')';
       used.add(folder.toLowerCase());
@@ -7031,12 +7054,12 @@ async function exportEtude(){
       }
       if (pf){ var ff = facadeFileName(v, pf.type); vf.file(ff, bytes(pf.data), {binary: true});
         photoIndex.push({id: pf.id, anomalieId: null, visiteId: v.id, role: 'facade', path: rootName + '/' + folder + '/' + ff, type: pf.type, w: pf.w, h: pf.h, createdAt: pf.createdAt}); }
-      if (pdfOk && !vide){ var d = newPdf(); d.setProperties({title: 'Préco ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); await fichePdfDoc(d, v, {}, true); vf.file(ficheFileName(v), d.output('arraybuffer'), {binary: true}); }
+      if (pdfOk){ var d = newPdf(); d.setProperties({title: 'Préco ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); await fichePdfDoc(d, v, {}, true); vf.file(ficheFileName(v), d.output('arraybuffer'), {binary: true}); }
       if (pdfOk && vcPret() && planDe(v.id)){ try { var pls = await vcPlansPdf(v, list); pls.forEach(function(x){ vf.file(x.nom, x.ab, {binary: true}); }); if (pls.coupe) plansCoupes.push({numero: v.numero, apercu: pls.renvoiApercu, reglages: pls.renvoiReglages}); } catch(errP){ plansKo.push(v.numero); if (window.console) console.warn('Plan', v.numero, errP); } }
       if (pdfOk && v.constat && v.constat.signeLe){ var dc = newPdf(); dc.setProperties({title: 'Constat ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); drawConstat(dc, v, list, true); vf.file(constatFileName(v), dc.output('arraybuffer'), {binary: true}); }
       busy.set('Dossiers préparés : ' + done + ' sur ' + vs.length, 0.5 * done / Math.max(1, vs.length));
     }
-    root.file(safeName('Recapitulatif - ' + e.nom, 90) + '.xlsx', bytes(recapXlsx(e, vs, as)), {binary: true});
+    root.file(safeName('Recapitulatif - ' + e.nom, 90) + '.xlsx', bytes(recapXlsx(e, vs, as, new Map(photoIndex.map(function(x){ return [x.id, x.type]; })))), {binary: true});
     root.file(safeName('Etude complete - ' + e.nom, 90) + '.csv', etudeCsv(e, vs, as), {compression: 'DEFLATE'});
     var biblio = await DB.all('biblio'), plans = await DB.byIndex('plans', 'etudeId', e.id), fondsE = await DB.byIndex('fonds', 'etudeId', e.id), fondsIdx = [];
     /* une couche de réseaux qu'aucun croquis n'utilise (remplacée, retirée) n'est pas sauvegardée */
@@ -7064,8 +7087,11 @@ async function exportEtude(){
 async function exportRecapOnly(){
   if (!libsOk()) return;
   await flushSaves();
-  var data = recapXlsx(S.etude, S.visites, S.anoms);
-  await saveFile(new Blob([data], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), safeName('Recapitulatif - ' + S.etude.nom + ' - ' + todayStr(), 120) + '.xlsx');
+  /* m250 (D6) : le type de chaque photo, lue une à la fois : son nom est celui du ZIP ; base refusée (m245) : « .jpg », et le tableau sort quand même */
+  var e = S.etude, vs = S.visites, as = S.anoms, types = new Map(), l = [].concat.apply([], as.map(function(a){ return a.photos || []; }));
+  try { for (var i = 0; i < l.length; i++){ var p = await DB.get('photos', l[i]); if (p) types.set(p.id, p.type); } } catch(err){}
+  var data = recapXlsx(e, vs, as, types);
+  await saveFile(new Blob([data], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), safeName('Recapitulatif - ' + e.nom + ' - ' + todayStr(), 120) + '.xlsx');
 }
 async function exportCsv(){
   await flushSaves();
@@ -7085,19 +7111,23 @@ async function exportFichesPdf(preset){
     actions: [{label: 'Annuler', value: null}, {label: 'Exporter', cls: 'primary', collect: function(w){ return {quels: w.querySelector('input[name="pq"]:checked').value, format: w.querySelector('input[name="pf"]:checked').value, photos: w.querySelector('#m-ph').checked, constatMode: w.querySelector('input[name="pc"]:checked').value}; }}]});
   if (!opts) return false;
   if (!opts.constatMode) opts.constatMode = opts.constat ? 'avant' : 'non';
-  opts.constat = opts.constatMode === 'avant' || (opts.constatMode === 'separe' && opts.format === 'un');
+  opts.constat = opts.constatMode === 'avant';
   var vs = S.visites.filter(function(v){ var l = by.get(v.id) || []; return opts.quels === 'tous' ? (v.statut === 'visitee' || l.length > 0) : l.length > 0; });
   if (!vs.length){ toast(opts.quels === 'tous' ? 'Aucun dossier visité pour l\'instant.' : 'Aucun dossier avec anomalie pour l\'instant.'); return false; }
   var busy = busyModal('Création des fiches PDF');
   try {
+    var zip = new JSZip(), root = zip.folder(safeNameFr('Obs & préco - ' + e.nom, 90)), used = new Set();
     if (opts.format === 'un'){
       var doc = newPdf(); doc.setProperties({title: 'Obs & préco - ' + e.nom, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'});
       for (var i = 0; i < vs.length; i++){ await fichePdfDoc(doc, vs[i], opts, i === 0); busy.set('Fiches : ' + (i + 1) + ' sur ' + vs.length, (i + 1) / vs.length); }
-      var one = doc.output('blob'); busy.close();
-      return await saveFile(one, safeNameFr('Obs & préco - ' + e.nom, 120) + '.pdf');
+      /* m250 (D6) : constats signés « En fichier séparé » : un second PDF, dans le même ordre, et les deux dans un ZIP ; aucun : le seul PDF des fiches */
+      var nomUn = safeNameFr('Obs & préco - ' + e.nom, 120) + '.pdf', signes = opts.constatMode === 'separe' ? vs.filter(function(v){ return v.constat && v.constat.signeLe; }) : [];
+      if (!signes.length){ var one = doc.output('blob'); busy.close(); return await saveFile(one, nomUn); }
+      var dcs = newPdf(); dcs.setProperties({title: 'Constats signés - ' + e.nom, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'});
+      signes.forEach(function(v, n){ drawConstat(dcs, v, anomsOf(v.id), n === 0); });
+      root.file(nomUn, doc.output('arraybuffer'), {binary: true}); root.file(safeNameFr('Constats signés - ' + e.nom, 120) + '.pdf', dcs.output('arraybuffer'), {binary: true});
     }
-    var zip = new JSZip(), root = zip.folder(safeNameFr('Obs & préco - ' + e.nom, 90)), used = new Set();
-    for (var j = 0; j < vs.length; j++){
+    else for (var j = 0; j < vs.length; j++){
       var d = newPdf(); d.setProperties({title: 'Préco ' + vs[j].numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'});
       await fichePdfDoc(d, vs[j], opts, true);
       var signe = vs[j].constat && vs[j].constat.signeLe, fnm = ficheFileName(vs[j]);
@@ -7149,7 +7179,7 @@ async function restoreZip(file){
     if (exists){
       var plansIci = (await DB.keysByIndex('plans', 'etudeId', data.etude.id)).length, faIci = await facadesPerdues(data, trouve);
       if (!(await confirmModal('Remplacer l\'étude ?', 'L\'étude « ' + data.etude.nom + ' » existe déjà sur cet appareil. Sa version actuelle sera remplacée par celle de la sauvegarde du ' + fmtDT(data.exportedAt) + '.'
-        + (plansIci && !croq.plans.length ? ' Ses croquis de terrain (' + plansIci + '), absents de cette sauvegarde, seront effacés.' : plansIci > croq.plans.length ? ' La sauvegarde contient ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain, contre ' + plansIci + ' sur l\'appareil.' : '')
+        + (plansIci && !croq.plans.length ? (plansIci > 1 ? ' Ses croquis de terrain (' + plansIci + '), absents de cette sauvegarde, seront effacés.' : ' Son croquis de terrain, absent de cette sauvegarde, sera effacé.') : plansIci > croq.plans.length ? ' La sauvegarde contient ' + plural(croq.plans.length, 'croquis', 'croquis') + ' de terrain, contre ' + plansIci + ' sur l\'appareil.' : '')
         + (faIci > 1 ? ' ' + faIci + ' photos de façade de cet appareil, absentes de cette sauvegarde, seront effacées.' : faIci ? ' 1 photo de façade de cet appareil, absente de cette sauvegarde, sera effacée.' : ''), 'Remplacer', true))) return false;
     }
     /* m245 (D1) : l'étude de l'appareil n'est remplacée qu'à la fin, d'un seul coup (etudeRemplacer). D'ici là, les photos de la sauvegarde s'ajoutent
@@ -7209,20 +7239,62 @@ async function restoreZip(file){
 }
 async function onZipFile(input){ var f = input.files && input.files[0]; input.value = ''; if (f) await restoreZip(f); }
 
+/* ---------- Écrans (m250) ----------
+   D5 : catégorie d'un type (a.catTexte, son texte, écrit par pickType) ; le texte de l'anomalie ne le contient plus : les mots décident (anomCat).
+   Espaces, casse et accents mis à part. Sans ce champ (anomalie d'avant, ou rendue par le croquis), la catégorie reste, comme avant */
+function catReecrite(a){
+  function n(s){ return norm(s).replace(/\s+/g, ' ').trim(); }
+  return typeof a.catTexte === 'string' && n(a.observation).indexOf(n(a.catTexte)) < 0;
+}
+/* « Automatique : … », la ligne où le constat du dossier v range l'anomalie a, sans l'installation choisie (editHtml, qui dit les règles, et pucesNat) */
+function autoInst(v, a){
+  var c = v.constat || newConstat(v), s = !!c.signeLe, m = (c.fige && c.fige.mots) || 0;
+  var r = anomRow({rows: c.rows}, Object.assign({}, a, {installation: ''}), s && constatMep(c) < 2, s && !(m >= 1), s && !(m >= 2), s && !(m >= 3), s && !(m >= 4));
+  return 'Automatique' + (r ? ' : ' + r.label : ', aucune trouvée');
+}
+/* D8 : recherche de la liste ; apostrophes de toutes formes, virgules, tirets et espaces comptent comme une espace, des deux côtés */
+function cleRecherche(s){ return norm(s).replace(/[\s'\u2018\u2019\u201b\u02bc\u02b9\u2032`\u00b4,\-\u2010-\u2015\u2212]+/g, ' ').trim(); }
 /* ---------- Fenêtres ---------- */
 var MODALS = [];
 /* Double appui involontaire : un second appui au même endroit, juste après une fenêtre ouverte ou fermée par le premier,
    ne touche pas ce qui vient d'apparaître (bouton de la nouvelle fenêtre, page affichée dessous). Le clavier n'est jamais filtré ;
-   une saisie entre deux appuis prouve un geste voulu */
-var FEN_GEN = 0, APPUI = {t: 0, x: -99, y: -99, gen: 0};
+   une saisie entre deux appuis prouve un geste voulu.
+   m250 (D1) : un changement d'écran (go) compte comme une fenêtre et, dans le même écran, le second appui n'agit que sur une commande déjà
+   sous le doigt au premier : la même, ou une voisine restée à sa place (commandesPres, à 4 px près). La même commande, tant que son action
+   n'est pas finie (base lente), ne repart pas non plus, trois secondes au plus, sauf une case ou un bouton à bascule (aria-pressed) : le
+   second appui y compte toujours. L'heure est celle de l'appui (heureToucher) : un écran long à dessiner ne la change pas. Croquis ouvert
+   (.vc) : il a sa propre garde ; ici, seules les fenêtres et les écrans comptent */
+var FEN_GEN = 0, APPUI = {t: -1e9, x: -99, y: -99, gen: 0, cle: '', pres: [], cours: 0};
+function commande(el){ return el && el.closest ? el.closest('a,button,input,select,textarea,label,summary,[data-act]') : null; }
+/* ce qui désigne une commande d'un dessin de la page à l'autre : jamais son texte ni son état (cochée, allumée) ; une étiquette vaut sa case */
+function cleCommande(b){
+  if (b && b.tagName === 'LABEL') b = b.control || b;
+  return b ? [b.tagName, b.id, b.getAttribute('href'), b.name, b.type === 'radio' ? b.value : '', JSON.stringify(b.dataset)].join('|') : '';
+}
+function commandesPres(x, y){
+  var l = [], vues = new Set();
+  for (var i = -30; i <= 30; i += 15) for (var j = -30; j <= 30; j += 15){
+    var b = commande(document.elementFromPoint(x + i, y + j));
+    if (b && !vues.has(b)){ vues.add(b); l.push({cle: cleCommande(b), r: b.getBoundingClientRect()}); }
+  }
+  return l;
+}
+function appuiRepete(x, y, t, b, cle){
+  var d = t - APPUI.t;
+  if (Math.abs(x - APPUI.x) >= 30 || Math.abs(y - APPUI.y) >= 30 || d >= 3000) return false;
+  if (d < 450 && FEN_GEN !== APPUI.gen) return true;
+  if (!b || b.closest('.vc')) return false;
+  if (cle === APPUI.cle) return APPUI.cours > 0 && !b.hasAttribute('aria-pressed') && (b.control || b).type !== 'checkbox';
+  return d < 450 && !APPUI.pres.some(function(p){ return p.cle === cle && x >= p.r.left - 4 && x <= p.r.right + 4 && y >= p.r.top - 4 && y <= p.r.bottom + 4; });
+}
 document.addEventListener('click', function(ev){
   if (!ev.detail) return;
   if (Date.now() - AFF.ferme < 600){ ev.stopPropagation(); ev.preventDefault(); return; }   /* m244 : fenêtre refermée d'elle-même par une relecture */
-  var now = Date.now();
-  if (now - APPUI.t < 450 && Math.abs(ev.clientX - APPUI.x) < 30 && Math.abs(ev.clientY - APPUI.y) < 30 && FEN_GEN !== APPUI.gen){ ev.stopPropagation(); ev.preventDefault(); return; }
-  APPUI = {t: now, x: ev.clientX, y: ev.clientY, gen: FEN_GEN};
+  var t = heureToucher(ev), x = ev.clientX, y = ev.clientY, b = commande(ev.target), cle = cleCommande(b);
+  if (appuiRepete(x, y, t, b, cle)){ ev.stopPropagation(); ev.preventDefault(); return; }
+  APPUI = {t: t, x: x, y: y, gen: FEN_GEN, cle: cle, pres: b && b.closest('.vc') ? [] : commandesPres(x, y), cours: 0};
 }, true);
-document.addEventListener('input', function(){ APPUI.t = 0; }, true);
+document.addEventListener('input', function(ev){ if (!/^(checkbox|radio)$/.test(ev.target.type)) APPUI.t = -1e9; }, true);
 function openModal(o){
   return new Promise(function(resolve){
     var actions = o.actions || [], w = document.createElement('div'); w.className = 'modal-back' + (o.full ? ' full' : ''); var pushed = false, ouverte = Date.now(), touchee = false;
@@ -7274,6 +7346,7 @@ async function etudeMenu(){
   function item(v, ic, label, cls){ return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-m="ch" data-v="' + v + '">' + (ic ? svg(ic) : '') + esc(label) + '</button>'; }
   var choice = await openModal({title: e.nom, noAutofocus: true, sur: function(){ return ''; }, actions: [{label: 'Fermer', value: null}],
     html: '<div class="sheet-list">' + item('add', I.plus, 'Ajouter un dossier') + item('pdf', I.doc, 'Exporter les fiches PDF') + item('csv', I.download, 'Exporter toute l\'étude en CSV')
+      + '<p class="muted small">Pour l\'ouvrir dans un tableur, préférez l\'export Excel : un tableur change les « 001 », les « 12/3 » et les téléphones du CSV.</p>'
       + item('export', I.download, 'Exporter l\'étude complète : fiches PDF, photos, tableaux, sauvegarde') + item('xlsx', I.download, 'Exporter le tableau récapitulatif (Excel)')
       + item('entete', I.doc, 'En-tête des fiches') + item('update', I.upload, e.source ? 'Mettre à jour depuis un nouveau tableau Excel' : 'Importer un tableau Excel dans cette étude') + item('rename', null, 'Renommer l\'étude') + item('delete', I.trash, 'Supprimer l\'étude', 'danger') + '</div>',
     onMount: function(w, close){ w.addEventListener('click', function(ev){ var b = ev.target.closest('[data-m="ch"]'); if (b) close(b.dataset.v); }); }});
@@ -7287,14 +7360,14 @@ async function etudeMenu(){
   if (choice === 'rename'){ var n = await promptModal('Renommer l\'étude', 'Nom de l\'étude', e.nom, function(){ return e.nom; }); if (n && n.trim()){ e.nom = n.trim(); touchEtude(); await flushSaves(); render(); } return; }
   if (choice === 'delete'){
     var obE = (await outboxAll()).filter(function(x){ return x.eid === e.id; });
-    var ok = await confirmModal('Supprimer l\'étude ?', 'L\'étude « ' + e.nom + ' », ses ' + plural(S.visites.length, 'dossier', 'dossiers') + ', ses anomalies, ses photos' + (S.plansV.size ? ', ses croquis de terrain et ses fonds de plan' : '') + ' seront effacés de cet appareil. Exportez-la d\'abord si besoin.'
+    var ok = await confirmModal('Supprimer l\'étude ?', 'L\'étude « ' + e.nom + ' », ' + (S.visites.length > 1 ? 'ses ' + S.visites.length + ' dossiers' : S.visites.length ? 'son dossier' : 'ses dossiers') + ', ses anomalies, ses photos' + (S.plansV.size ? ', ses croquis de terrain et ses fonds de plan' : '') + ' seront effacés de cet appareil. Exportez-la d\'abord si besoin.'
       + (obE.length ? ' ' + (obE.length > 1 ? obE.length + ' mails de cette étude, encore dans la boîte d\'envoi, ne partiront pas.' : 'Un mail de cette étude, encore dans la boîte d\'envoi, ne partira pas.') : ''), 'Supprimer', true, function(){ return [S.visites.length, S.plansV.size, e.nom].join('|'); });
     if (ok){
       /* m242 : dossiers marqués, puis écritures en attente faites, avant l'effacement : une photo en cours ne fait rien revenir ; marques retirées s'il échoue */
       var vk = S.visites.map(function(x){ return x.id; }); vk.forEach(function(x){ VIS_SUPPR.add(x); });
       try { await flushSaves(); for (var oi = 0; oi < obE.length; oi++) await outboxDel(obE[oi].id); await deleteEtudeData(e.id); }
       catch(err){ vk.forEach(function(x){ VIS_SUPPR.delete(x); }); throw err; }
-      S.etude = null; S.visites = []; S.anoms = []; S.plansV = new Set(); await outboxAll(); toast('Étude supprimée'); go('#/');
+      S.supprimee = e.id; S.etude = null; S.visites = []; S.anoms = []; S.plansV = new Set(); await outboxAll(); toast('Étude supprimée'); go('#/');
     }
   }
 }
@@ -8190,10 +8263,11 @@ document.addEventListener('click', function(ev){
   var fn = ACTIONS[el.dataset.act]; if (!fn) return;
   if (el.tagName === 'A') ev.preventDefault();
   /* m244 : en retard, l'étude est relue d'abord ; le dossier affiché a changé : rien n'est fait, à refaire */
+  var ap = ev.detail ? APPUI : {}; ap.cours = (ap.cours || 0) + 1;   /* m250 (D1) : action de cet appui, tant qu'elle n'est pas finie */
   (S.route && S.route.eid && affTard() ? flushSaves().then(affLire) : Promise.resolve()).then(function(){
     if (S.route && AFF.chg[S.route.vid] && !AFF_LIBRES.test(el.dataset.act)) return affPerdre();
     return fn(el, ev);
-  }).catch(function(err){ reportError(err); });
+  }).catch(function(err){ reportError(err); }).then(function(){ ap.cours--; });
 });
 document.addEventListener('input', function(ev){
   var t = ev.target; if (!t || !t.closest || t.closest('#modal-root')) return;
@@ -8224,6 +8298,7 @@ document.addEventListener('change', function(ev){
   if (t.id === 'in-zip') return onZipFile(t);
   if (t.id === 'in-camera' || t.id === 'in-gallery') return onPhotoFiles(t);
   if (t.matches('[data-imp]')) return onImpChange(t);
+  if (t.id === 'save-type'){ var sa = curAnom(); S.saveType = t.checked && sa ? sa.id : null; return; }   /* m250 (D3) : la case suit l'anomalie ouverte (editHtml ; render la vide en la quittant) */
   if (t.matches('select[data-cf],select[data-cr],[data-cp]')) return affRefuse() ? undefined : onConstatField(t, true);
   if (t.matches('[data-cf="reserves"],[data-cf="observations"],[data-cf="soussigne"]')) return S.route && AFF.chg[S.route.vid] ? undefined : onConstatQuitte(t);
   if ((t.type === 'checkbox' || t.type === 'date') && t.matches('[data-vf],[data-af]') && !affRefuse()){ if (t.matches('[data-vf]')) onVisitField(t); else onAnomField(t); }
@@ -8239,7 +8314,7 @@ async function init(){
   try { await DB.open(); }
   catch(e){ $('#app').innerHTML = '<div class="fatal"><h1 class="h1">Stockage indisponible</h1><p>Ce navigateur bloque l\'enregistrement local (' + esc(e && e.message) + '). Ouvrez l\'application dans Chrome ou Safari, hors navigation privée.</p></div>'; return; }
   var st = document.createElement('style'); st.textContent = FICHE_CSS + FILE_CSS; document.head.appendChild(st);
-  S.croq = await croqCfgLire();
+  S.croq = await croqCfgLire(); mailCfgReprise();
   if (vcModule()){ window.VCroquis.ncAnomalie = anomNC; window.VCroquis.signature = 'VÉDÉ Terrain ' + VERSION; }
   await seedBiblio();
   navInit();
@@ -8249,8 +8324,8 @@ async function init(){
   window.addEventListener('online', function(){ processOutbox(true); });
   var rs; window.addEventListener('resize', function(){ clearTimeout(rs); rs = setTimeout(function(){ if (mqWide() !== S.wide) render(); }, 200); });
   /* le croquis ouvert est écrit tout de suite : l'appareil peut fermer l'application en arrière-plan */
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden'){ vcSauverEnCours(); flushSaves(); } else flushSaves().then(affRelire).then(function(){ processOutbox(true); }); });
-  window.addEventListener('pagehide', function(){ vcSauverEnCours(); flushSaves(); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden'){ vcSauverEnCours(); mailCfgDepart(); flushSaves(); } else flushSaves().then(affRelire).then(function(){ processOutbox(true); }); });
+  window.addEventListener('pagehide', function(){ vcSauverEnCours(); mailCfgDepart(); flushSaves(); });
   /* m244 : page rendue par le navigateur telle qu'elle était ; marque posée par un autre affichage */
   window.addEventListener('pageshow', function(ev){ if (ev.persisted) flushSaves().then(affRelire); });
   window.addEventListener('storage', function(ev){ if (ev.key === AFF_CLE) affVoir(ev.newValue); });

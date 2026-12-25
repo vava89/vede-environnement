@@ -68,11 +68,12 @@ const aller = async (p, quoi) => {
     if (location.hash !== h){ location.hash = h; await new Promise(r => setTimeout(r, 350)); } else T.render(); }, quoi);
   await C.pause(p, 300);
 };
-/* Réglages de la tablette : lignes [q, clé, valeur] du barème du croquis (q : 'regles' ou 'manu'), par leurs puces */
+/* Réglages de la tablette : lignes [q, clé, valeur] du barème du croquis (q : 'regles' ou 'manu'), par leurs puces ; 500 ms entre deux : plus vite,
+   la page défilée amène la suivante sous le même point et ce second toucher est ignoré (m250) */
 const reglerTablette = async (p, lignes) => {
   await aller(p, '#/reglages'); await p.waitForSelector('#nat-regles', {state: 'attached', timeout: 5000});
   await p.evaluate(() => ['nat-manu', 'nat-regles'].forEach(id => { document.getElementById(id).open = true; })); await C.pause(p, 150);
-  for (const [q, k, v] of lignes){ await p.click('[data-bar="' + q + '|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 300); }
+  for (const [q, k, v] of lignes){ await p.click('[data-bar="' + q + '|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 500); }
 };
 /* croquis du dossier rouvert */
 const rouvrir = async p => {

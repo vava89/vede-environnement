@@ -3975,7 +3975,8 @@ const auConstat = async (p, o) => { await p.evaluate(o => { const T = window.__V
 const marquer = p => p.evaluate(() => { const s = document.querySelector('.sigs'); if (s) s.dataset.m249 = '1'; });
 const redessine = async (p, fn) => { await marquer(p); await fn();
   await p.waitForFunction(() => { const s = document.querySelector('.sigs'); return !!s && !s.dataset.m249; }, null, {timeout: 10000}); };
-const toucheConf = (p, id, v) => redessine(p, () => p.tap('[data-act="c-conf"][data-row="' + id + '"][data-v="' + v + '"]'));
+/* 500 ms avant chaque toucher : plus vite, la page défilée amène la ligne suivante sous le même point et ce second toucher est ignoré (m250) */
+const toucheConf = (p, id, v) => redessine(p, async () => { await C.pause(p, 500); await p.tap('[data-act="c-conf"][data-row="' + id + '"][data-v="' + v + '"]'); });
 /* croix des rangées labs au PDF du constat, page 1 (libellé à x 70,8, entier ou son début s'il passe à la ligne ; colonne : l'en-tête « Oui » ou « Non »
    le plus proche au-dessus) : Oui, Non, - (rangée sans croix) ou absente */
 const croixLignes = async (p, labs, o) => { const L = (await C.relevePdf(p, o)).filter(x => x[0] === 't' && x[1] === 1);

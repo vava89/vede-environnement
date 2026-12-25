@@ -3316,3 +3316,86 @@ Limites :
   - Essayé sur 83605e9 (m236, m253, m248) : croquis.js sans conflit, sept suites vm vertes ; conflits de texte dans tests/LISEZMOI.md, compat.js et compat.json (garder les 32 sorties dxf-entites de m253 et les 12 d'analyse de m251). Restent la batterie complète, le commit et l'envoi (fil principal).
   - Limites, à indiquer par le sens d'un tuyau : deux branchements complets reliés sans sens (« Conformes », comme avant) ; boîte reliée sans sens à un puisard ou à une infiltration où arrive une descente (réseau de la fiche, comme avant) ; ouvrage relié sans sens à une boîte que suit un regard partagé (jugé seul) ; ancienne fosse posée sur la boîte sans collecteur (« À compléter »).
   - Autres limites : boîte au milieu d'un drain d'infiltration inchangée ; « Tronçon » libre contraire à la fiche d'une boîte qu'une fosse suit, rien ne le dit ; « Siphon de sol du garage » saisi à la main dans une anomalie, lu Siphon de sol par index.html (ROW_KW). Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; constat signé intact.
+
+## m250 : écrans et exports, un second toucher n'agit plus sur ce que le premier vient d'amener, rien de saisi n'est perdu, les exports sont complets (recherche large sur la v1.7.8 ; Q62 a et Q63 b du 23 déc. 2026)
+
+Défauts : A (majeur) une ligne de la liste touchée deux fois : le second toucher crée une anomalie dans le dossier qui vient de s'ouvrir ; B deux volets, « Non » de « Conforme »
+sort du volet ; C la case « Ajouter à mes anomalies types » se décoche si l'on touche EU ou EP, ou si l'écran tourne ; D Réglages : ce qui est tapé moins de 0,3 s avant de partir est
+perdu ; E la catégorie du type reste sur un texte réécrit, « Automatique … » ne suit pas le texte ; F exports : ZIP sans fiche pour un dossier « À visiter » qui n'a qu'une observation,
+plan sans « Technicien », « .jpg » au classeur pour une photo « .png » du ZIP, colonnes au même nom qui se remplacent, constats « En fichier séparé » mêlés aux fiches ; G recherche de
+la liste sourde aux apostrophes courbes, aux virgules et aux espaces doubles. Joints : phrases comptées (« 1 dossiers », « 1 visites »), « Étude introuvable » affiché à la place
+d'« Étude supprimée », toucher répété quand la base est lente.
+
+Étape 0 (b616998, dossiers fictifs, Chromium ; sept défauts confirmés, 90 constats sur 343 échouent) :
+- A. 56 lignes, liens ou boutons qui changent d'écran ou ouvrent une fenêtre, et les lignes visibles de la liste, touchés deux fois à 60, 150 ou 300 ms, sur trois écrans : 35 écarts.
+  « Retour » revient de deux écrans, « suivant » saute un dossier, « Réglages » enregistre un réglage, la carte de l'étude ouvre un dossier, une ligne crée une anomalie ou modifie le dossier qui s'ouvre.
+- A, base lente (chaque écriture retardée de 300 ms) : « Anomalie EU » et « Valider » touchés deux fois agissent deux fois (deux anomalies, deux types).
+- B. Deux volets : la ligne d'une installation mesure la largeur de l'écran moins 432 px (un volet : moins 32 px) ; ses quatre colonnes en demandent 692, soit 1 124 px d'écran.
+  À 960 px, 22 boutons hors du volet et 135 px de glissé ; à 1 094 px, 2 et 1 px.
+- D. Page rechargée : aucune écriture lancée dans la base pendant son départ n'aboutit (0 sur 4, trois façons) ; le stockage simple de la tablette, oui (4 sur 4).
+- F. En-têtes « Remarque », « Remarque », « Remarque (2) » : deux colonnes nommées « Remarque (2) », la deuxième valeur disparaît, au classeur et au CSV.
+- « Étude introuvable » ne remplace le message que si l'étude supprimée est deux fois dans l'historique (adresse tapée ou lien).
+
+Décisions appliquées (D1 à D8 de la spécification) :
+- D1. Une seule garde, celle des fenêtres (écoute du clic avant les autres). Un changement d'écran compte comme une fenêtre. Dans le même écran, le second toucher n'agit que sur une
+  commande déjà sous le doigt au premier : la même, ou une voisine restée à sa place. Le clavier n'est jamais filtré ; l'éditeur de croquis garde sa propre garde.
+- D2. Installations du constat : une colonne de 960 à 1 123 px aussi ; ailleurs, rien ne change.
+- D3. La case garde son état tant que l'anomalie est ouverte ; vide pour la suivante.
+- D4. Réglages : une frappe compte aussitôt et s'écrit au plus tard au départ de la page ; rien n'est écrit si rien n'a changé.
+- D5. La catégorie d'un type reste tant que le texte contient le sien ; sinon, celle que disent les mots, s'ils en disent une. Choisie à la main dans les anomalies types, elle reste.
+- D6. ZIP : fiche et dossier dès qu'une anomalie, une observation, une note, une photo de façade, un croquis ou un constat existe. Plan sans technicien enregistré : le nom réglé
+  aujourd'hui, sans rien enregistrer. Photos au classeur : les noms du ZIP. En-têtes en double : noms tous différents. « Un seul PDF » et « En fichier séparé » : un ZIP de deux PDF.
+- D7 (Q62 a). CSV inchangé ; sous son bouton : « Pour l'ouvrir dans un tableur, préférez l'export Excel : un tableur change les « 001 », les « 12/3 » et les téléphones du CSV. »
+- D7 bis (Q63 b). Chaque export prend les dossiers qu'il prenait ; un dossier absent et signé n'entre pas dans « Tous les dossiers visités ».
+- D8. Recherche : apostrophes, virgules, tirets et espaces valent une espace, dans le texte tapé comme dans la liste.
+
+Choix faits à la mise en œuvre [p] :
+- D1 : la garde garde ses seuils (450 ms, 30 px), qui couvrent les 400 ms et 24 px demandés ; un vrai toucher à 500 ms agit. L'heure est celle du toucher (heureToucher, m202).
+  La même commande, tant que son action n'est pas finie, ne repart pas (3 s au plus), sauf une case ou un bouton à bascule : retouché pendant l'écriture (puces de motif du constat,
+  cases « Utiliser le croquis de terrain » et aides des Réglages), il compte et revient, comme avant m250 (défaut né de la première version, trouvé à la relecture).
+  Choisir un fichier ou une option de liste, ou taper un texte, remet la garde à zéro, comme avant.
+  « Flèches » de D1 : celles du croquis de position. « Dossier suivant » et « précédent » changent d'écran (T1) : deux touchers en moins de 450 ms avancent d'un seul dossier.
+- D4 : au départ de la page, les champs pas encore écrits passent par le stockage simple de la tablette ; le démarrage suivant les écrit, puis les en retire.
+- D5 : le texte du type est retenu sur l'anomalie (catTexte, champ neuf) ; une anomalie d'avant, qui ne l'a pas, garde sa catégorie.
+- D6 : remplace la règle de la relecture de m199 (« À visiter » avec la seule façade : photo sans fiche) ; la fiche Préco imprime maintenant la façade. Une étude d'avant dont deux
+  colonnes portaient le même nom retrouve ses trois valeurs à l'export.
+  Tableau récapitulatif seul : le type de chaque photo est lu dans la base ; base refusée ou fermée (m245), le tableau sort quand même, photos en « .jpg ».
+- Suite neuve : aucune suite voisine ne tient ces écrans (dossier.js, souris.js, sorties.js, cadrage.js lancées telles quelles).
+
+Scénarios (données fictives, tests/navigateur/ecrans.js) :
+- T1. Chaque cible touchée deux fois, au doigt ou à la souris, sur trois écrans : même adresse, mêmes fenêtres, même base, mêmes fichiers qu'un seul toucher. Témoins : « + » touché cinq
+  fois vite, puce touchée deux fois, puces et cases voisines, flèche du croquis de position, vrai toucher à 500 ms, clavier. Base lente : une seule anomalie, une seule étude, un seul type ;
+  une puce de motif et deux cases des Réglages, retouchées pendant leur écriture, reviennent, à l'écran comme dans la base.
+- T2. Dix largeurs, de 700 à 1 280 px. T3. Case cochée, puis EU, EP, écran tourné, photo, installation ; anomalie suivante. T4. Frappe, puis Retour, écran tourné, page rechargée, à 0, 50
+  et 250 ms. T5. Type gardé, annoté, corrigé, réécrit ; « Automatique … ».
+- T6. ZIP de dossiers à une seule information ; plans avec et sans technicien ; photos JPEG et PNG ; en-têtes en double, en triple, déjà numérotés, étude d'avant ; second export identique ;
+  fiches PDF et constats, chaque choix du menu, avec un dossier absent et signé ; tableau récapitulatif seul, photos illisibles.
+- T7. Étude ordinaire : noms du ZIP, classeur et CSV de la v1.7.9 (et textes de tous les PDF, dates à part, comparés hors de la suite). T8. Recherche dans les deux sens, et tout ce que la
+  v1.7.9 trouvait. T9. Phrases comptées pour 0, 1 et 2 ; étude supprimée.
+
+Limites :
+- Un toucher voulu, à moins de 30 px et de 450 ms du précédent, sur une commande qui vient d'arriver là, est ignoré une fois, sans message (comme aux fenêtres avant m250).
+- Second toucher tombé sur le dessin du croquis ou de l'aperçu qui s'ouvre : garde de l'éditeur, inchangée ; dans l'aperçu, une étiquette peut être choisie, rien n'est écrit.
+- Un volet de 701 à 723 px : les colonnes dépassent la carte de 10 px au plus, aucun bouton hors du volet (à 701 px, barre de défilement visible : deux boutons, de 9 px) ; antérieur.
+- Un autre champ que ceux des Réglages, tapé moins de 0,3 s avant une page rechargée, est perdu (mesuré ; antérieur). Page rechargée : la case de D3 est vide, comme avant.
+- La clé d'envoi des mails, tapée juste avant le départ de la page, passe un instant par le stockage simple de la même tablette ; retirée dès qu'elle est écrite.
+- ZIP : dossier « À visiter » qui n'a qu'une date, une absence, un contact corrigé ou « Aucune anomalie » cochée : toujours sans fiche. Croquis désactivé : un croquis seul ne compte pas.
+- Photo dont l'image manque sur la tablette : « .jpg » au classeur.
+- Étude importée avant m250 d'un tableau « Remarque », « Remarque », « Remarque (2) » : ses exports sont justes, mais « Mettre à jour » ne reconnaît pas la dernière colonne. Une valeur
+  corrigée au bureau s'ajoute à part, et l'export suivant remontre l'ancienne ; une case en erreur (#N/A) efface la valeur gardée. Antérieur : sur b616998, la correction est perdue aussi.
+  Correction essayée hors du dépôt par la relecture (makeHeaders aussi dans sansErreurs et sourceExport ; tableau.js vert), non retenue ici : hors de la demande.
+- Une même aide au dessin (Réglages) touchée trois fois ou plus pendant une écriture lente : la case montrée peut différer du réglage gardé (2 essais sur 45) ; antérieur, pareil sur b616998.
+- Tableau récapitulatif seul : les photos sont lues avant d'écrire, sans message d'attente (300 photos : 0,4 s ; 1,9 s machine ralentie six fois).
+- Fenêtre « Rechercher dans les anomalies types » : toujours sourde aux apostrophes courbes ; antérieur, hors de D8 (qui vise la liste des dossiers).
+- Phrases comptées : cherchées dans index.html, pas dans croquis.js. Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+### Carte « Fait » de m250
+- **m250 : écrans et exports, un second toucher n'agit plus sur ce que le premier vient d'amener, rien de saisi n'est perdu, les exports sont complets (Q62 a, Q63 b)**. Fait : 25 déc., test qui reproduit, puis correction.
+  - Fichiers : index.html (garde des touchers : appuiRepete, commandesPres, cleCommande, go ; .inst ; case save-type ; mailCfgEcrire, mailCfgDepart, mailCfgReprise ; anomCat, catReecrite, autoInst ; makeHeaders, recapXlsx, valeursTableau, exportEtude, exportRecapOnly, exportFichesPdf, vcPdf, vcPlansPdf ; cleRecherche ; phrases comptées) ; tests/navigateur : ecrans.js neuf, facade.js (cas 6), tableau.js (T13), bareme.js, dossier.js, fenetres.js, reprendre.js, reserves.js (500 ms entre deux touchers voulus au même endroit) ; tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
+  - Tests : ecrans.js 253/343 sur b616998, 343/343 après (T1 avec `--complet`, six touchers par cible : 233/233) ; facade.js 42/43, puis 43/43 ; navigateur, verts sur le code final : dossier, tableau, constat-boite, constat-deleste, fenetres, souris, second-toucher, reprendre, reserves, bareme, oui-non, fumee, fiche-facade, sorties, apercu, cadrage, rejets, cotes, gestes, glissade, photos, place, arbitrer, sans-p, annuler ; tests/vm bareme, rejets, sans-p, constat, boite.
+  - Relecture (deux relecteurs, une reprise) : aucun défaut majeur. Mineur, corrigé : une case ou une puce retouchée pendant l'écriture de son premier toucher était ignorée ; elle revient (neuf constats de plus dans T1, qui échouent sur la première version : 224/233), et 54 cases et puces touchées deux fois, écritures retardées de 400 ms, finissent comme sur b616998. Mineur, antérieur, en limite : étude d'avant aux colonnes « Remarque », « Remarque », « Remarque (2) », puis « Mettre à jour ».
+  - Tests adaptés, le code n'étant pas en cause : cinq suites touchaient deux fois le même endroit à 300 ms environ, pendant que l'écran défilait ou changeait ; le second toucher est maintenant ignoré, comme voulu.
+  - Réunions d'essai avec 83605e9 (m253, m248), puis avec m243 et m252 (arbres/c252) : un seul conflit, tests/LISEZMOI.md, deux lignes voisines (garder facade.js de m250 et fiche-facade.js de m248) ; lignes fixes intactes ; sur la seconde, ecrans 343/343, reprendre 80/80, rejets 143/143, fiche-facade 58/58, second-toucher 154/154, fumee 10/10, dossier 6362/6362.
+  - Limites : un toucher voulu, à moins de 450 ms et 30 px du précédent, sur une commande qui vient d'arriver là, est ignoré une fois, sans message ; second toucher tombé sur le dessin du croquis qui s'ouvre : garde de l'éditeur, inchangée ; page rechargée moins de 0,3 s après la frappe : seuls les Réglages sont gardés.
+  - Limites, antérieures : de 701 à 723 px, colonnes de 10 px trop larges ; recherche dans les anomalies types sourde aux apostrophes courbes ; ZIP sans fiche pour un dossier « À visiter » qui n'a qu'une date, une absence ou un contact corrigé.
+  - Chromium seul ; tablette, stylet réels et Safari non essayés [p].
