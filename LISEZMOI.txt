@@ -145,7 +145,9 @@ CROQUIS DE TERRAIN (facultatif)
   non conforme, ou conforme si le dossier en fait une réserve ;
   à arbitrer : conformité laissée vide) ; croquis désactivé ou absent,
   elle est non conforme, quelle que soit la décision prise sur son
-  anomalie (un constat déjà signé ne change pas) ; une ligne mise à la
+  anomalie (un constat déjà signé ne change pas ; si le croquis a été
+  supprimé depuis la signature, « Modifier » la rend non conforme) ;
+  une ligne mise à la
   main sur « Puits » est non conforme ; une ligne d'eaux usées l'est
   toujours, avec la préconisation « Suppression de(s) rejet(s) EU en
   milieu naturel ». Une ligne dont certains équipements vont dans un puits
@@ -507,10 +509,17 @@ CROQUIS DE TERRAIN (facultatif)
   les anomalies qu'il a créées et que personne n'a modifiées, ou de les
   garder dans la liste du dossier, sans lien avec un plan. Un croquis
   refait qui retrouve une anomalie gardée la reprend : la nature choisie
-  et le texte saisi dans Contrôles remplacent alors les siens.
+  et le texte saisi dans Contrôles remplacent alors les siens, et elle va
+  sur la ligne du constat de l'objet redessiné (« Gouttière(s) arrière »
+  au lieu de « Gouttière(s) avant »), sauf si vous en avez choisi une
+  autre. Ce que le croquis avait rempli au constat reste, comme écrit à
+  la main ; un constat signé ne change pas, et « Modifier » le met alors
+  dans le même état.
 - Constat : « Reprendre du croquis » (section Installations privatives)
   remplit le nombre, le raccordement et les méthodes des installations
-  dessinées, sans remplacer ce qui a été saisi. Chaque objet dessiné compte
+  dessinées, sans remplacer ce qui a été saisi. Le panneau « Constat » du
+  croquis montre d'avance, ligne par ligne, ce que ce bouton donne sur un
+  constat neuf, conformité comprise. Chaque objet dessiné compte
   pour une installation : une salle de bain ou une cuisine se dessine d'un
   seul objet (son lavabo, son évier, son lave-vaisselle y sont compris) ;
   un lavabo seul compte comme un évier. Un WC à lave-mains intégré
@@ -640,7 +649,10 @@ CROQUIS DE TERRAIN (facultatif)
   v1.7.7 ou avant, il garde le rangement d'alors du WC, du lave-linge,
   de la pièce et des lignes ajoutées : il ne paraît pas changé depuis la
   signature. Les écarts entre le
-  croquis et le constat sont rappelés avant la signature. Un constat
+  croquis et le constat sont rappelés avant la signature, aussi pour une
+  ligne du croquis que vous avez supprimée du constat, puis ajoutée de
+  nouveau sous le même nom ou un nom voisin (rien n'y est rempli
+  d'office). Un constat
   signé n'est jamais modifié, et le croquis n'y rappelle plus d'écart.
   Le constat imprimé est délesté par défaut, avec ou sans croquis : il
   n'imprime que ce qui est rempli ou coché, sur une seule page quand

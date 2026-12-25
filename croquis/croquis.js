@@ -3101,7 +3101,8 @@ function recIntact(r){
    (sv.auto) ; sans valeurs du dessin notées (copie plus ancienne), tout revient tel quel */
 function copieRetouchee(sv){
   var sa = sv && sv.auto && typeof sv.auto === 'object' ? sv.auto : null;
-  if (!sa) return {obs: true, preco: true, reseau: true, nc: true, installation: true};
+  /* m252 : gardée reprise (sans « auto ») : sa ligne seule est notée (sv.ligne, comme croquis.ligne) */
+  if (!sa) return {obs: true, preco: true, reseau: true, nc: true, installation: !sv || typeof sv.ligne !== 'string' || sv.ligne !== String(sv.installation || '')};
   return {obs: String(sv.observation || '') !== String(sa.obs || ''), preco: String(sv.preconisation || '') !== String(sa.preco || ''), reseau: sv.reseau !== sa.reseau,
     nc: typeof sv.nc === 'boolean' && (sv.nc !== sa.nc || natFixee(sv)), installation: String(sv.installation || '') !== String(sa.installation || '')};   /* m220 : nature fixée, retouchée */
 }
@@ -3255,7 +3256,7 @@ function copieRetrait(doc, cle, r){
     reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, arbitrer: r.arbitrer === true ? true : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
     natChoix: r.natChoix === true ? true : undefined,   /* m208 (D10) : nature choisie à partir de 13.4, gardée avec elle */
     natFixe: natFixee(r) ? true : undefined,   /* m220 (Q25 a) : nature fixée par l'opérateur, gardée avec elle */
-    auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
+    auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, ligne: r.croquis && !r.croquis.auto && typeof r.croquis.ligne === 'string' ? r.croquis.ligne : undefined, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
     /* m204 : nature venue d'une anomalie type (r.natType {reseau, nature}, lue seulement valide), rendue avec la copie */
     natType: natTypeCopie(r.natType)};
 }
@@ -3361,8 +3362,9 @@ function reconcilier(doc, an, ext, o){
       return;
     }
     var r = a.appId && a.r0 && parId[a.appId]; if (!r) return;
-    var au = (r.croquis && r.croquis.auto) || null, ch = {}, nAu = Object.assign({}, au || {}), n = 0;
-    function suit(champ, k, val, actuel){ if (au && actuel === au[k] && val !== au[k]){ ch[champ] = val; nAu[k] = val; n++; } }
+    /* m252 : gardée reprise, sans « auto » : seule suit la ligne du constat que vcDelier (index.html) a notée au lien (croquis.ligne) */
+    var au = (r.croquis && r.croquis.auto) || null, su = au || (r.croquis && typeof r.croquis.ligne === 'string' ? {installation: r.croquis.ligne} : null), ch = {}, nAu = Object.assign({}, su || {}), n = 0;
+    function suit(champ, k, val, actuel){ if (su && actuel === su[k] && val !== su[k]){ ch[champ] = val; nAu[k] = val; n++; } }
     if (au){
       suit('observation', 'obs', a.r0.obs, r.observation || '');
       suit('preconisation', 'preco', a.r0.preco, r.preconisation || '');
@@ -3382,6 +3384,8 @@ function reconcilier(doc, an, ext, o){
         if (au.nc !== a.r0.nc){ nAu.nc = a.r0.nc; n++; }
         if (jugeN && VC.ncAnomalie({reseau: resN, observation: ch.observation != null ? ch.observation : r.observation}) !== a.r0.nc){ ch.nc = a.r0.nc; n++; }
       }
+    }
+    if (su){
       /* objet compté sur une ligne « Autres » (m133, M2 : un autre appareil ; m143 : toute ligne « Autres ») : installation laissée à
          l'application, qui en suit la valeur notée comme ici. Une ligne du formulaire notée ici (l'objet y était compté : p.row d'un autre
          appareil, type changé) revient d'abord à vide, comme avant m133, si personne n'y a touché : l'anomalie n'y reste pas en attendant
@@ -3389,13 +3393,13 @@ function reconcilier(doc, an, ext, o){
       var li = ligneDe(a);
       if (li === null){
         ops.autres[r.id] = autresG[a.objId];
-        if (ROWS_STD.some(function(s){ return s[0] === au.installation; })) suit('installation', 'installation', '', r.installation || '');
+        if (ROWS_STD.some(function(s){ return s[0] === su.installation; })) suit('installation', 'installation', '', r.installation || '');
       }
       else suit('installation', 'installation', li, r.installation || '');
     }
     var codes = (a.codes || []).slice(), codesChange = JSON.stringify(r.croquis.codes || []) !== JSON.stringify(codes);
     /* anomalie gardée reprise par la règle (croquis refait) : elle en prend la clé */
-    var reprise = lienCle(r) !== a.cle, crN = Object.assign({}, r.croquis, {cle: a.cle, objId: a.objId || null, codes: codes}, au ? {auto: nAu} : {});
+    var reprise = lienCle(r) !== a.cle, crN = Object.assign({}, r.croquis, {cle: a.cle, objId: a.objId || null, codes: codes}, au ? {auto: nAu} : su ? {ligne: nAu.installation} : {});
     if (reprise){
       delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv;   /* m221 (D8) : texteAv, d'une déliée seulement */
       /* m237 (point 31 ; Q42 a) : ce que l'opérateur a choisi (nature fixée) ou saisi (texte, préconisation autres que ceux de la règle) dans
@@ -3629,6 +3633,17 @@ function constatDeduit(doc, an, nat){
   return {rows: rows, methodes: meth, epRecup: recup, sansCote: sansCote};
 }
 VC.constatDeduit = constatDeduit; VC.RACC_LIB = RACC_LIB;
+/* m252 (D2) : conformité de la ligne r (constatDeduit) sur un constat neuf, pour le croquis ouvert sans l'application (sinon, l'application la
+   donne elle-même : option lignesConstat). Même règle que constatEval, avec les seules anomalies du croquis (liste : anomaliesDoc) : « non »
+   quand l'une d'elles, du réseau de la ligne et retenue en non-conformité, nomme un de ses objets (REGLES_LIGNE, ou posée à la main) ; sans code repris, vide ;
+   sinon d'après le code, un rejet en réserve comptée (resB) étant conforme ; jamais « oui » tant qu'une anomalie de la ligne est à arbitrer */
+function confNeuf(r, liste){
+  if (liste.some(function(a){ return a.st === 'retenue' && a.nc && !a.natArb && a.reseau === r.groupe && r.objets.indexOf(a.objId) >= 0 && (REGLES_LIGNE.test(a.cle) || a.auto === false); })) return 'non';
+  if (!r.raccord || r.raccord === 'plusieurs') return '';
+  if (!r.resB && !(r.groupe === 'EU' ? /^(EU|UN)_/ : /^(EP|UN)_|^GARG$|^MILIEU$|^PUITS$/).test(r.raccord)) return 'non';
+  return r.arbitrer ? '' : 'oui';
+}
+VC.confNeuf = confNeuf;
 /* Boîte de branchement reprise au constat (souhait 10, décision D6, réponse 10.4) : par réseau, le nombre de boîtes existantes (ni « projet »
    ni « à supprimer ») et, s'il y en a exactement une, sa distance à la limite de propriété, son côté et sa profondeur, écrits comme dans les
    champs du constat (« 0,80 m », « en limite » ; 'intérieur', 'extérieur' ; « 0,80 m »). m149 (décision D17, réponse pr12-11 du 16 nov.
@@ -5760,6 +5775,8 @@ function editeur(racine, opts){
   function ext(){ if (!INTEG) return null; try { var r = opts.anomalies(); return Array.isArray(r) ? r : null; } catch(e){ return null; } }
   /* conclusion choisie dans le constat du dossier (hôte), pour le plan PDF ; vide sinon */
   function conclHote(){ if (typeof opts.conclusionConstat !== 'function') return ''; try { return String(opts.conclusionConstat() || ''); } catch(e){ return ''; } }
+  /* m252 (D2) : lignes que « Reprendre du croquis » écrirait sur un constat neuf (hôte : {rows, meth}) ; null sans application */
+  function lignesHote(){ if (typeof opts.lignesConstat !== 'function') return null; try { return opts.lignesConstat() || null; } catch(e){ return null; } }
   var S = {doc: null, fond: null, reseau: null, an: null, liste: [], vue: new Vue(), dpr: 1, outil: {k: 'main'}, sel: null, brouillon: null, zones: [], ptr: {}, geste: null, redimGeste: null,
     undo: [], redo: [], panneau: null, mode: 'edl', aff: {fond: true, reseau: true, etiquettes: true, attenuer: false}, dessinDemande: false, dernierTap: null, accrocheVue: null, aligner: null, palette: null,
     aides: Object.assign({}, AIDES_DEFAUT, opts.aides || {}), apercu: null, relier: null, survol: null,
@@ -5875,7 +5892,7 @@ function editeur(racine, opts){
     ops.maj.forEach(function(m){
       var r = recs.filter(function(x){ return x.id === m.id; })[0], k = lienCle(m.champs), v = {id: m.id, champs: {}, remplacee: k && relie(k) || null}; if (!k || !r || lienCle(r) === k) return;
       if (!S.pileAv) S.dosDe[m.id] = S.nDos;
-      ['arbitrer', 'natType'].concat(Object.keys(m.champs)).forEach(function(c){ if (c in m.champs || r[c] != null) v.champs[c] = r[c] == null ? null : r[c]; });
+      ['arbitrer', 'natType', 'installation'].concat(Object.keys(m.champs)).forEach(function(c){ if (c in m.champs || r[c] != null) v.champs[c] = r[c] == null ? null : r[c]; });
       notes.push([k, sv0[k] || null, S.nDos, v]);
     });
     noterCopies(notes);
@@ -9664,22 +9681,29 @@ function editeur(racine, opts){
   function constatHtml(){
     /* m162 (DL21) : seules les installations dessinées (rangées qui ont un nombre) ; sans rangée, une phrase à la place du tableau,
        juste aussi quand une installation dessinée ne compte sur aucune ligne (descente EP sans façade, WC en projet) */
-    var cd = constatDeduit(S.doc, S.an, INTEG ? natDossier(ext()) : null), rows = cd.rows.filter(function(r){ return r.nb; });   /* m208 : nature au dossier */
+    /* m252 (D2) : le constat porte l'état des lieux, vue « Après l'avant-projet » comprise (analyse à part, sur une copie : anomaliesDoc écrit
+       doc.ordre). Raccordement, conformité et méthodes : ce que « Reprendre du croquis » écrirait (lignesHote ; sans application, confNeuf) */
+    var D = S.doc, an = S.an, L = S.liste, H = lignesHote(); if (S.mode !== 'edl'){ D = copie(S.doc); an = analyser(D, 'edl'); L = anomaliesDoc(D, an, ext()); }
+    var cd = constatDeduit(D, an, INTEG ? natDossier(ext()) : null), rows = cd.rows.filter(function(r){ return r.nb; });   /* m208 : nature au dossier */
+    rows.forEach(function(r){ r.neuf = H && H.rows[r.id] || {raccord: r.raccord === 'plusieurs' ? '' : r.raccord, conforme: confNeuf(r, L), methodes: r.meth}; });
     var h = '<p class="vc-muet">Ce que le croquis permet de remplir dans le constat : nombre d\'installations, raccordement, conformité et méthodes. Seules les installations dessinées sont listées.</p>';
+    if (S.mode !== 'edl') h += '<p class="vc-muet">Le constat porte l\'état des lieux : ce panneau le montre, même dans la vue « Après l\'avant-projet ».</p>';
     if (!rows.length) h += '<p class="vc-muet">Aucune installation dessinée n\'est comptée au constat.</p>';
     else h += '<table class="vc-tab"><thead><tr><th>Installation</th><th>Nb</th><th>Raccordement</th><th>Conf.</th><th>Méthodes</th></tr></thead><tbody>' + rows.map(function(r){
-      var rac = r.raccord === 'plusieurs' ? 'plusieurs : ' + r.libs.join(' ; ') : (r.libs.join(' ; ') || (r.nb ? 'à préciser' : ''));
-      return '<tr><td><span class="vc-g ' + r.groupe + '">' + r.groupe + '</span> ' + esc(r.label) + '</td><td>' + (r.nb || '') + '</td><td>' + esc(rac) + '</td><td>' + (r.conforme === 'oui' ? 'Oui' : r.conforme === 'non' ? '<strong class="ko">Non</strong>' : '') + '</td><td>' + esc(r.meth.map(function(m){ for (var i = 0; i < METH.length; i++) if (METH[i][0] === m) return METH[i][2]; return m; }).join(' ')) + '</td></tr>';
+      /* code écrit : ses libellés, le sien devant quand l'un d'eux dit autre chose (un puits et le milieu naturel) ; rien d'écrit : « à préciser » */
+      var x = r.neuf, lb = r.libs.join(' ; '), lc = RACC_LIB[x.raccord] || '', rac = r.raccord === 'plusieurs' ? 'plusieurs : ' + lb : !lc ? (/à préciser/.test(lb) ? lb : 'à préciser' + (lb ? ' : ' + lb : ''))
+        : r.libs.every(function(l){ return l.toLowerCase().indexOf(lc.toLowerCase()) >= 0; }) ? lb : lc + ' (' + lb + ')';
+      return '<tr><td><span class="vc-g ' + r.groupe + '">' + r.groupe + '</span> ' + esc(r.label) + '</td><td>' + (r.nb || '') + '</td><td>' + esc(rac) + '</td><td>' + (x.conforme === 'oui' ? 'Oui' : x.conforme === 'non' ? '<strong class="ko">Non</strong>' : '') + '</td><td>' + esc(x.methodes.map(function(m){ for (var i = 0; i < METH.length; i++) if (METH[i][0] === m) return METH[i][2]; return m; }).join(' ')) + '</td></tr>';
     }).join('') + '</tbody></table>';
-    var ms = METH.filter(function(m){ return cd.methodes[m[0]]; }).map(function(m){ return m[1].toLowerCase(); });
+    var ms = METH.filter(function(m){ return (H ? H.meth : cd.methodes)[m[0]]; }).map(function(m){ return m[1].toLowerCase(); });
     h += '<p><strong>Méthodes de contrôle :</strong> ' + (ms.length ? esc(ms.join(', ')) : 'aucune indiquée') + '</p>';
     /* cases des ouvrages de récupération des EP d'après le croquis, dans l'ordre du formulaire (le puisard seul : le texte d'avant) */
     var ouv = RECUP_LIB.filter(function(q){ return cd.epRecup[q[0]]; }).map(function(q){ return q[1]; });
     if (ouv.length) h += '<p><strong>' + (ouv.length > 1 ? 'Ouvrages' : 'Ouvrage') + ' de récupération des EP :</strong> ' + esc(ouv.join(', ')) + '</p>';
     if (cd.sansCote.length) h += '<p class="vc-muet">' + (cd.sansCote.length > 1 ? cd.sansCote.length + ' descentes EP sans façade indiquée ne sont comptées' : 'Une descente EP sans façade indiquée n\'est comptée') + ' ni en façade avant ni en façade arrière.</p>';
-    if (cd.rows.some(function(r){ return r.nb && !r.raccord && r.libs.length; })) h += '<p class="vc-muet">Un raccordement sans code du formulaire (réseau privé, puisard, infiltration ou autre destination des EP) reste à cocher à la main dans le constat.</p>';
-    /* ligne EP sans conformité parce que son rejet a une règle EP (puits, m120 ; autre destination, m125) dont l'anomalie est retenue ou à arbitrer : le constat
-       de l'application la juge par cette anomalie (décision D7) ; la case « Conf. » reste vide, la phrase dit pourquoi. Une réserve ne donne « oui »
+    if (rows.some(function(r){ return !r.neuf.raccord; })) h += '<p class="vc-muet">« À préciser » ou « plusieurs » : aucun raccordement n\'est repris ; il reste à cocher à la main dans le constat (installation non reliée, rejets différents, réseau privé, puisard, infiltration ou autre destination des EP).</p>';
+    /* ligne EP que le dessin ne juge pas parce que son rejet a une règle EP (puits, m120 ; autre destination, m125) dont l'anomalie est retenue ou à arbitrer : le constat
+       de l'application la juge par cette anomalie (décision D7) ; la phrase le dit (m252 : la case « Conf. » porte ce jugement). Une réserve ne donne « oui »
        que si la ligne a un code que le constat juge (raccOk de l'application : milieu naturel, gargouille et, depuis m150, puits : la ligne
        que le croquis pose sur « Puits » y suit son anomalie, écartée « oui », retenue « non » ; une ligne mise à la main sur « Puits » n'y est
        jamais conforme) ; sans code (case des ouvrages de récupération des EP, la case par défaut d'une autre destination, ou rejets
@@ -9689,9 +9713,9 @@ function editeur(racine, opts){
       if (r.groupe === 'EU' || r.conforme) return;
       var l = /^(EP|UN)_|^GARG$|^MILIEU$|^PUITS$/.test(r.raccord) ? fixes : aMain;
       r.objets.forEach(function(id){
-        var rs = S.an.resObj[id]; if (!rs || rs.etat !== 'ok') return;
+        var rs = an.resObj[id]; if (!rs || rs.etat !== 'ok') return;
         /* m129 : aussi chaque exutoire que le drain d'infiltration ou le trop-plein (m145) atteint au-delà de lui */
-        rejetsDe(rs).forEach(function(rj){ var xe = ligneExu(rj.res, S.an), et = xe && xe.ep ? etatAnomalie(S.doc, S.an, xe.ep.cle + ':' + id) : '';
+        rejetsDe(rs).forEach(function(rj){ var xe = ligneExu(rj.res, an), et = xe && xe.ep ? etatAnomalie(D, an, xe.ep.cle + ':' + id) : '';
           if ((et === 'retenue' || et === 'arbitrer') && l.indexOf(xe.ep.obs) < 0) l.push(xe.ep.obs); });
       });
     });
@@ -9702,7 +9726,7 @@ function editeur(racine, opts){
       var fx = q[0].join(' ; ');
       h += '<p class="vc-muet">' + esc(fx.charAt(0).toUpperCase() + fx.slice(1)) + ' : au constat, la ligne EP suit son anomalie. ' + q[1] + '</p>';
     });
-    h += '<p><strong>Conclusion proposée :</strong> ' + esc(CONCL[conclusion(S.liste, S.an)] || '—') + '</p>';
+    h += '<p><strong>Conclusion proposée :</strong> ' + esc(CONCL[conclusion(L, an)] || '—') + '</p>';
     return h;
   }
   /* unité du fichier et ce qu'il a de douteux (m253) : unité de l'en-tête ignorée, fichier coupé */

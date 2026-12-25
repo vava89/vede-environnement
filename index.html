@@ -2335,7 +2335,7 @@ function constatNonEffectue(v){ return v.statut === 'absent' || v.statut === 're
 function constatIssues(v, list){
   var E = constatEval(v, list), c = E.c, out = [];
   if (constatNonEffectue(v)){
-    if (E.anoms.length || E.rows.some(function(x){ return rowActive(x.r); })) out.push('Dossier au statut « ' + stLabel(v.statut) + ' » alors que des anomalies ou des installations sont saisies : passez-le en « Visitée » si la visite a eu lieu. Les absences notées restent listées.');
+    if (E.anoms.length || E.rows.some(function(x){ return rowActive(x.r); })) out.push('Dossier au statut « ' + stLabel(v.statut) + ' » alors que des anomalies ou des installations sont saisies : passez-le en « Visitée » si la visite a eu lieu. Les absences notées restent à l\'écran du constat ; le PDF d\'une visite effectuée ne les imprime pas.');
     return out.concat(cstObsRappel(Object.assign({}, E, {obsText: String(c.observations || '').trim()})));
   }
   if (v.statut !== 'visitee') out.push('Le dossier n\'est pas au statut « Visitée ».');
@@ -2413,7 +2413,7 @@ function constatHtml(){
     + '<span class="lbl">Si visite non effectuée, motif</span><div class="seg">' + [['absent', 'Absence'], ['refus', 'Refus'], ['hors_zone', 'Hors zone d\'étude']].map(function(s){ return '<button type="button" data-act="c-motif" data-v="' + s[0] + '" aria-pressed="' + (v.statut === s[0]) + '"' + dis + '>' + esc(s[1]) + '</button>'; }).join('') + '</div>'
     + '<div class="abs-row"><span>' + ((v.absences || []).length ? 'Absences notées : ' + v.absences.map(fmtDate).map(esc).join(', ') : 'Aucune absence notée.') + '</span><button type="button" class="btn sm" data-act="c-absence"' + dis + '>Noter une absence aujourd\'hui</button>'
     + ((v.absences || []).length ? '<button type="button" class="btn sm ghost" data-act="c-absence-undo"' + dis + '>Retirer la dernière</button>' : '') + '</div></section>';
-  if (constatNonEffectue(v)) h += '<p class="inline-warn">Visite non effectuée (' + esc(stLabel(v.statut)) + ') : le constat ne porte que le motif, le nom et la signature du technicien.</p>';
+  if (constatNonEffectue(v)) h += '<p class="inline-warn">Visite non effectuée (' + esc(stLabel(v.statut)) + ') : le constat porte les renseignements sur le propriétaire et la propriété, le motif, les absences notées, vos observations et la signature du technicien, sans installation ni conclusion.</p>';
   h += '<section class="sec"><h2 class="h2">Propriétaire</h2>' + ctSummaryHtml(v) + (lock ? '<p class="muted small">Coordonnées telles qu\'à la signature.</p>'
     : '<div class="btnrow"><a class="btn sm" href="#/e/' + esc(v0.etudeId) + '/v/' + esc(v0.id) + '/contact">' + svg(I.user, 18) + 'Modifier dans la fiche contact</a></div>') + '</section>';
   h += '<section class="sec"><h2 class="h2">Propriété</h2><div class="grid2">' + cFieldX('Réf. cadastrales', 'refCad', c.refCad, 'ex. section et n° de parcelle', dis)
@@ -2448,7 +2448,7 @@ function constatHtml(){
     + '<span class="lbl">Installations considérées' + (E.auto ? ' <span class="opt">proposé d\'après les installations et anomalies : ' + esc(conclLabel(E.auto).toLowerCase()) + '</span>' : '') + '</span><div class="seg">' + CONCL.map(function(k){ return '<button type="button" data-act="c-concl" data-v="' + k[0] + '" aria-pressed="' + (E.conclusion === k[0]) + '"' + dis + '>' + esc(k[1]) + '</button>'; }).join('') + '</div>'
     + (E.conclusion === 'reserves' ? cField('Réserves', 'reserves', cstPlein(c.reserves) ? c.reserves : '', constatNonEffectue(v) ? '' : lock ? E.reservesText : constatObsAuto(E, true), dis) : '') + '</section>';
   function precoBox(p){ var on = E.precos[p[0]], auto = E.precosAuto.has(p[0]) && c.precos[p[0]] == null; return '<label class="check pc"><input type="checkbox" data-cp="' + p[0] + '"' + (on ? ' checked' : '') + dis + '><span>' + esc(p[1]) + (auto ? ' <span class="tag-auto">proposé</span>' : '') + '</span></label>'; }
-  h += '<section class="sec"><h2 class="h2">Préconisations en domaine privé</h2><p class="muted small">Cochées d\'après les raccordements et les anomalies ; décochez ou complétez si besoin. Les autres travaux (té, tampon, clapet…) figurent dans les observations.</p><div class="pc-list">' + PRECO_PRIV.map(precoBox).join('') + '</div>'
+  h += '<section class="sec"><h2 class="h2">Préconisations en domaine privé</h2><p class="muted small">Cochées d\'après les raccordements et les anomalies ; décochez ou complétez si besoin. Les autres travaux (té, tampon, clapet…) figurent sur la fiche Préco.</p><div class="pc-list">' + PRECO_PRIV.map(precoBox).join('') + '</div>'
     + '<h2 class="h2 mt">Préconisations en domaine public</h2><div class="pc-list">' + PRECO_PUB.map(precoBox).join('') + '</div></section>';
   var oa = constatObsAuto(E);   /* m228 : texte gris du champ vide = ce que le PDF imprime : visite non effectuée, rien (constatPourDessin ne garde que la saisie ; ni mention au libellé) ; constat signé, E.obsText, gelé ; sinon, les anomalies du jour. m229 : « Réserves », plus haut, de même : visite non effectuée, rien (D4 : le PDF n'imprime pas les réserves, même saisies) ; ces deux champs et « Je, soussigné », faits de blancs seuls, vides pour le PDF (constatEval), sont montrés vides : leur texte gris paraît, le dossier ne change pas (D1) ; ces blancs s'effacent quand on quitte le champ (D2 : onConstatQuitte). m234 (D7) : visite non effectuée, le PDF n'imprime pas le nom de la fiche contact : « Je, soussigné » vide, plus bas, ne le montre plus en gris ni ne l'annonce */
   h += '<section class="sec"><label class="field"><span class="lbl">Observations' + (constatNonEffectue(v) ? '' : ' <span class="opt">vide : reprend les anomalies du dossier</span>') + '</span><textarea data-cf="observations" rows="3" placeholder="' + esc((constatNonEffectue(v) ? '' : lock ? E.obsText : oa) || 'Observations') + '"' + dis + '>' + esc(cstPlein(c.observations) ? c.observations : '') + '</textarea></label>'
@@ -4449,9 +4449,15 @@ function vcDelier(a, ambigus){
      texte d'avant du même croquis (vcAmbigus la rend préfixée « av: ») */
   if (ambigus && ambigus.has(regle + '|' + texte)) texte = '';
   if (ambigus && av && ambigus.has('av:' + regle + '|' + av)) av = '';
-  if (codes.length || regle){ a.croquis = {codes: codes}; if (regle){ a.croquis.regle = regle; if (texte) a.croquis.texte = texte; if (av) a.croquis.texteAv = av; } } else delete a.croquis;
+  /* m252 : ligne du constat que le dessin avait donnée (vide : aucune) : un croquis refait qui reprend l'anomalie y met la sienne, tant que le
+     technicien n'en a pas choisi une autre (reconcilier, vcRangerAutres) */
+  var ligne = cr.auto && typeof cr.auto.installation === 'string' ? cr.auto.installation : cr.ligne;
+  if (codes.length || regle){ a.croquis = {codes: codes}; if (regle){ a.croquis.regle = regle; if (texte) a.croquis.texte = texte; if (av) a.croquis.texteAv = av; if (typeof ligne === 'string') a.croquis.ligne = ligne; } } else delete a.croquis;
 }
 function vcLienPlan(a){ return !!(a.croquis && (a.croquis.cle || a.croquis.objId || a.croquis.auto)); }
+/* constat d'un croquis disparu : ce qu'il en avait repris devient ce que le technicien a écrit. Un nouveau croquis ne le videra pas, et une ligne
+   « Puits » est non conforme : seul un croquis encore là peut en écarter le rejet (m252, D1) */
+function vcDetacherConstat(c){ if (!c || !c.croqAuto || typeof c.croqAuto !== 'object') return false; c.croqAuto = {refus: c.croqAuto.refus || {}}; return true; }
 /* anomalie reliée au croquis que le dessin ne produit plus (dessin corrigé) : gardée dans le dossier, à vérifier */
 function vcOrpheline(a){ return !!(a && a.croquis && a.croquis.orpheline === true && a.croquis.confirmee !== true && vcLienPlan(a)); }
 /* anomalies de même nature (même règle du croquis, même réseau) sur un même objet du plan, dont une gardée ou placée à la main : l'une est en trop */
@@ -4530,8 +4536,8 @@ async function vcSupprimerPlan(doc, o){
   if (retirer.length) vcAppliquer(v, {retirer: retirer});
   /* les autres anomalies restent dans le dossier, sans lien ; leurs codes de préconisation restent */
   anomsOf(v.id).forEach(function(a){ if (vcLienPlan(a)){ vcDelier(a, ambigus); a.updatedAt = nowISO(); saveLater('anomalies', a); } });
-  /* constat non signé : les valeurs reprises de ce croquis deviennent celles du technicien (un nouveau croquis ne les videra pas) */
-  var c = v.constat; if (c && !c.signeLe && c.croqAuto && typeof c.croqAuto === 'object'){ c.croqAuto = {refus: c.croqAuto.refus || {}}; constatTouch(v); }
+  /* constat non signé : les valeurs reprises de ce croquis deviennent celles du technicien ; signé, il ne change pas : « Modifier » (c-unlock) le fera */
+  var c = v.constat; if (c && !c.signeLe && vcDetacherConstat(c)) constatTouch(v);
   touchEtude(); toast(retirer.length ? 'Croquis supprimé, avec ' + (retirer.length > 1 ? 'les ' + retirer.length + ' anomalies qu\'il avait créées.' : 'l\'anomalie qu\'il avait créée.') : 'Croquis supprimé ; les anomalies restent dans le dossier.', 3500);
   ctx.close('suppr');
 }
@@ -4542,6 +4548,7 @@ function vcEditeur(){
     anomalies: function(){ if (!vcCtxOk()) throw new Error('dossier fermé'); return anomsOf(VC.ctx.v.id); },
     anomaliesMaj: function(ops){ if (!vcCtxOk() || VC.ctx.erreur) throw new Error('dossier fermé'); vcAppliquer(VC.ctx.v, ops); },
     conclusionConstat: function(){ return vcCtxOk() ? vcConclConstat(VC.ctx.v) : ''; },
+    lignesConstat: function(){ return vcCtxOk() ? vcLignesNeuves(VC.ctx.v, VC.ctx.doc) : null; },
     ouvrirAnomalie: function(id){ var c = VC.ctx; if (!c || !c.close) return; c.apres = '#/e/' + c.v.etudeId + '/v/' + c.v.id + '/a/' + id; c.close('nav'); },
     enregistrer: function(doc){ vcEnregistrer(doc, true); },
     enregistrerVue: function(doc){ vcEnregistrer(doc, false); },
@@ -4875,7 +4882,8 @@ var VC_ACTIONS = {
     var res = await vcResume(v); if (!res){ toast('Croquis illisible sur cet appareil.'); return; }
     if (curVisit() !== v || (v.constat && v.constat.signeLe)) return;
     var n = constatDepuisCroquis(v, res, false);
-    toast(n ? 'Constat complété depuis le croquis (' + plural(n, 'valeur', 'valeurs') + ').' : 'Rien à reprendre : le constat porte déjà ces valeurs, ou vous les avez modifiées.', 3500);
+    var rien = !res.rows.length && !res.puisard && !res.recup && !['EU', 'EP'].some(function(g){ var x = (res.boite || {})[g]; return !!x && x.n === 1 && !!(x.dist || x.cote || x.prof); });
+    toast(n ? 'Constat complété depuis le croquis (' + plural(n, 'valeur', 'valeurs') + ').' : rien ? 'Rien à reprendre : aucune installation du croquis n\'est comptée au constat.' : 'Rien à reprendre : le constat porte déjà ces valeurs, ou vous les avez modifiées.', 3500);
     await flushSaves(); render();
   },
   'vc-ouvrir': function(el){ var v = curVisit(); if (v && (!el.dataset.vid || el.dataset.vid === v.id)) return vcOuvrir(v); },
@@ -4896,7 +4904,7 @@ var VC_ACTIONS = {
    boîte existante du réseau), et seulement là où le technicien n'a rien saisi (ou a gardé la dernière valeur venue du croquis :
    c.croqAuto) ; jamais la conformité, la conclusion ni les préconisations, jamais un constat signé, rien quand le croquis est désactivé. */
 var VC_RESUMES = new Map();
-function vcResumeCalc(v, doc){
+function vcResumeCalc(v, doc, essai){
   /* m208 (D10) : nature au dossier des anomalies reliées (rejet en réserve : rows[].resB et resCles, que vcReserves relit) */
   var V = window.VCroquis, dc = JSON.parse(JSON.stringify(doc)), an = V.analyser(doc, 'edl'), cd = V.constatDeduit(doc, an, V.natDossier ? V.natDossier(anomsOf(v.id)) : undefined);
   /* rev, modifie : révision et date de la dernière modification du plan lu (m194 : pour un constat signé pendant un arbitrage, le plan
@@ -4926,6 +4934,7 @@ function vcResumeCalc(v, doc){
   /* boîte de branchement par réseau : nombre de boîtes existantes, distance à la limite, côté (m149) et profondeur s'il n'y en a qu'une
      (VCroquis.boitesConstat) */
   try { r.boite = V.boitesConstat(doc, an); } catch(e){ r.boite = null; }
+  if (essai) return r;   /* m252 (vcLignesNeuves) : rien n'est gardé */
   VC_RESUMES.set(v.id, r);
   /* m216 : lecture de l'arbitrage gardée avec le dossier (vcArbGarder) */
   try { vcArbGarder(v); } catch(e){ reportError(e, 'Croquis'); }
@@ -5609,30 +5618,32 @@ var VC_BOITE_CHAMPS = ['distEU', 'distEP', 'coteEU', 'coteEP', 'profEU', 'profEP
    branchement seulement si « Reprendre du croquis » l'a déjà reprise (P.boite). Constat signé, visite non effectuée, croquis désactivé : rien. */
 /* anomalie dont la ligne suit encore le croquis : installation égale à la valeur notée par le croquis. Seule celle-là est rangée, ou
    rappelée par vcEcarts ; une ligne choisie par le technicien, « Aucune » comprise, reste la sienne (relecture de m133, M3) */
-function vcAutreSuit(a){ var au = a && a.croquis && a.croquis.auto; return !!au && typeof au === 'object' && (a.installation || '') === au.installation; }
+/* m252 : ligne notée par le croquis : dans « auto », ou au lien d'une gardée qu'un croquis refait a reprise (croquis.ligne, vcDelier) ; null : aucune */
+function vcLigneNotee(a){ var cr = a && a.croquis || {}, l = cr.auto && typeof cr.auto === 'object' ? cr.auto.installation : cr.cle ? cr.ligne : null; return typeof l === 'string' ? l : null; }
+function vcAutreSuit(a){ var l = vcLigneNotee(a); return l !== null && (a.installation || '') === l; }
 /* m133 (M2 de la relecture de m132), m143 : anomalie d'un objet compté en « Autres » (autre appareil : bidet, urinoir… ; depuis m143,
    aussi chaudière, attente, drain, siphon de cour, trop-plein), rangée sur la ligne du constat que vcApparier lie à la ligne du croquis de
    cet objet (res.autresAnom, que donne VCroquis.reconcilier) ; sans ligne liée, sur aucune
    (vcEcarts le rappelle). La valeur écrite est notée dans croquis.auto.installation, comme celles que l'éditeur écrit : ni retouche, ni
    « à reporter ». Une ligne choisie par le technicien (installation autre que la valeur notée) reste la sienne ; un constat signé n'est
-   jamais modifié, ses anomalies non plus. Rend le nombre d'anomalies rangées */
-function vcRangerAutres(v, c, res){
+   jamais modifié, ses anomalies non plus. Rend le nombre d'anomalies rangées. L (m252, vcLignesNeuves) : copies d'essai, rien n'est enregistré */
+function vcRangerAutres(v, c, res, L){
   var A = res && res.autresAnom; if (!c || c.signeLe || !A || typeof A !== 'object') return 0;
   var lien = null, n = 0;
-  anomsOf(v.id).forEach(function(a){
+  (L || anomsOf(v.id)).forEach(function(a){
     var s = Object.prototype.hasOwnProperty.call(A, a.id) ? A[a.id] : null, cr = a.croquis, au = cr && cr.auto && typeof cr.auto === 'object' ? cr.auto : null;
-    if (typeof s !== 'string' || !au) return;
+    if (typeof s !== 'string' || !vcAutreSuit(a)) return;
     if (!lien) lien = vcApparier(c, res);
     var r = Object.prototype.hasOwnProperty.call(lien, s) ? lien[s] : null, val = r && !r.std ? r.id : '';
     /* comme l'éditeur (reconcilier, suit) : la ligne suit le croquis tant qu'elle est celle qui a été notée */
-    if (!vcAutreSuit(a) || val === au.installation) return;
-    a.installation = val; a.croquis = Object.assign({}, cr, {auto: Object.assign({}, au, {installation: val})});
-    if (!affMontre('anomalies', a, true)){ a.updatedAt = nowISO(); saveLater('anomalies', a); } n++;
+    if (val === vcLigneNotee(a)) return;
+    a.installation = val; a.croquis = Object.assign({}, cr, au ? {auto: Object.assign({}, au, {installation: val})} : {ligne: val});
+    if (!L && !affMontre('anomalies', a, true)){ a.updatedAt = nowISO(); saveLater('anomalies', a); } n++;
   });
-  if (n) touchEtude();
+  if (n && !L) touchEtude();
   return n;
 }
-function constatDepuisCroquis(v, res, suivi){
+function constatDepuisCroquis(v, res, suivi, L){
   if (!res || !vcPret() || (v.constat && v.constat.signeLe) || constatNonEffectue(v)) return 0;
   /* constat jamais repris du croquis : le croquis n'y touche pas ; les anomalies des objets comptés en « Autres » vont quand même sur
      leur ligne, s'il en a une (m133, m143) */
@@ -5659,6 +5670,9 @@ function constatDepuisCroquis(v, res, suivi){
   var lien = vcApparier(c, res);
   res.rows.forEach(function(s){
     var r = lien[s.id] || null;
+    /* m252 (D3) : ligne « Autres » supprimée par le technicien, puis saisie de nouveau (ni lien ni provenance) : le suivi n'y remplit rien, vcEcarts la compare ;
+       « Reprendre du croquis » la relie. Une ligne déjà liée, même à un appareil effacé du dessin depuis, suit comme avant celui qui y reste */
+    if (suivi && r && !r.std && !r.croq && !P.rows[r.id] && P.refus[s.id]) return;
     if (!r && !s.std){
       if (suivi || P.refus[s.id]) return;
       r = {id: rowIdNeuf(c), groupe: s.groupe, label: s.label, std: false, nb: '', raccord: '', conforme: '', methodes: [], croq: s.id};
@@ -5714,12 +5728,28 @@ function constatDepuisCroquis(v, res, suivi){
   }
   /* anomalies des objets comptés en « Autres » (m133, m143) : rangées sur leur ligne, celle que cet appel vient de créer comprise ;
      comptées dans le total */
-  var k = vcRangerAutres(v, c, res);
+  var k = vcRangerAutres(v, c, res, L);
+  if (L) return n + k;
   if (n) constatTouch(v);
   /* « Reprendre du croquis » sans rien à reprendre : la provenance de la boîte, créée ici, est enregistrée quand même (sans changer la date
      du dossier), sinon le suivi l'ignorerait après un rechargement ; un constat créé par cet appel n'est pas enregistré pour autant */
   else if (boiteNeuve && !neuf) saveLater('visites', v);
   return n + k;
+}
+/* m252 (D2) : ce que « Reprendre du croquis » écrirait sur un constat neuf, pour le panneau « Constat » du croquis ouvert (option lignesConstat
+   de l'éditeur) : la reprise et le jugement du constat eux-mêmes (constatDepuisCroquis, constatEval), sur un constat d'essai, une copie du plan et
+   des copies des anomalies. Rien n'est gardé ni enregistré : le résumé et la liste des plans reviennent tels qu'ils étaient. Rend {rows : par
+   ligne du croquis (id de constatDeduit), nb, raccord, conforme ('oui', 'non' ou vide) et methodes ; meth : les méthodes de contrôle cochées} */
+function vcLignesNeuves(v, doc){
+  var w = Object.assign({}, v, {constat: null, statut: 'visitee'}), L = anomsOf(v.id).map(function(a){ return Object.assign({}, a); }), avant = VC_RESUMES.get(v.id), plan = planDe(v.id), out = {rows: {}};
+  var r = vcResumeCalc(v, JSON.parse(JSON.stringify(doc)), true);
+  try {
+    VC_RESUMES.set(v.id, r); if (!plan) S.plansV.add(v.id);   /* croquis neuf, pas encore enregistré */
+    constatDepuisCroquis(w, r, false, L);
+    var E = constatEval(w, L); out.meth = E.meth;
+    E.rows.forEach(function(x){ if (rowActive(x.r)) out.rows[x.r.std ? x.r.id : x.r.croq] = {nb: x.r.nb, raccord: x.r.raccord, conforme: x.conf, methodes: x.r.methodes}; });
+  } finally { if (avant) VC_RESUMES.set(v.id, avant); else VC_RESUMES.delete(v.id); if (!plan) S.plansV.delete(v.id); }
+  return out;
 }
 /* boîte de branchement : forme comparable d'une distance à la limite ou d'une profondeur, pour les écarts seulement (le texte saisi ne change
    pas) : minuscules, sans accents, espaces réduits ; nombre à deux décimales (virgule ou point, « m » ou « cm » facultatif) ; côté « int » ou
@@ -5771,9 +5801,10 @@ function vcEcarts(v, c){
       + '« Reprendre du croquis » crée la ligne et ' + (k > 1 ? 'les y range.' : 'l\'y range.'));
   }
   res.rows.forEach(function(s){
-    /* ligne « Autres » que le technicien a retirée du constat : son choix */
-    if (!s.std && refus[s.id]) return;
-    var r = lien[s.id] || null, vals = vcValeurs(s), lab = r ? r.label : s.label, dbl = vcAutresDouble(c, s);
+    var r = lien[s.id] || null;
+    /* ligne « Autres » que le technicien a retirée du constat : son choix ; saisie de nouveau, sous ce nom ou un nom ressemblant, elle se compare comme les autres (m252, D3) */
+    if (!r && !s.std && refus[s.id]) return;
+    var vals = vcValeurs(s), lab = r ? r.label : s.label, dbl = vcAutresDouble(c, s);
     /* appareil de la même sorte aussi compté en « Autres » : à vérifier, sans rien retirer ni remplir à la place du technicien */
     var aussi = dbl ? ' ; « ' + dbl.label + ' » (' + (String(dbl.nb == null ? '' : dbl.nb).trim() || '0') + ') figure aussi au constat, sur sa propre ligne : vérifiez qu\'il n\'est pas compté deux fois' : '';
     if (!r || !rowActive(r)){ out.push(lab + ' : ' + s.nb + ' sur le croquis de terrain, ' + (r && String(r.nb == null ? '' : r.nb).trim() === '0' ? '0' : 'nombre non renseigné') + ' au constat' + aussi + '.');
@@ -5841,7 +5872,12 @@ function vcConstatBlocHtml(v, c, dis){
    aussi, comme à la fermeture du croquis : un constat commencé avant une mise à jour qui compte autrement (un lavabo sur la ligne « Évier »)
    ne garde pas une ligne que le croquis ne compte plus, ni après « Modifier » un constat signé */
 async function vcConstatApres(v, auto){
-  if (!vcPret() || !planDe(v.id) || constatNonEffectue(v)) return;
+  if (!vcPret() || constatNonEffectue(v)) return;
+  if (!planDe(v.id)){
+    /* m252 (D1) : constat non signé qui suit encore un croquis disparu (« Modifier » touché en v1.7.9 après sa suppression, sauvegarde sans son plan) */
+    var c1 = v.constat; if (!c1 || c1.signeLe || !(c1.croqAuto || {}).plan) return;
+    affMontrer(auto, function(){ vcDetacherConstat(c1); constatTouch(v); }); await flushSaves(); if (curVisit() === v && S.route && S.route.name === 'constat') render(); return;
+  }
   var res = VC_RESUMES.get(v.id), neuf = !res;
   if (neuf) res = await vcResume(v, auto);
   if (!res || curVisit() !== v) return;
@@ -6316,7 +6352,9 @@ var CONSTAT_ACTIONS = {
     c.fige.textes = 1; c.fige.suite = cstObsTape(constatPourDessin(v, anomsOf(v.id)).E);
     c.signeLe = nowISO(); constatTouch(v); await flushSaves(); toast('Constat validé et verrouillé'); render();
   },
-  'c-unlock': async function(){ var v = curVisit(), c = constatOf(v); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },
+  /* m252 (D1) : croquis supprimé, ou refait, depuis la signature : le constat s'en détache, comme si la suppression l'avait précédée. Plan lu dans la base
+     (une autre fenêtre a pu l'effacer), pendant la question ; lecture impossible : rien de plus */
+  'c-unlock': async function(){ var v = curVisit(), c = constatOf(v), pid = (c.croqAuto || {}).plan, pl = DB.get('plans', v.id).catch(function(){ return {id: pid}; }); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; pl = await pl; if (pid && !(pl && pl.id === pid)) vcDetacherConstat(c); c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },
   'c-delete': async function(){ var v = curVisit(); if (!v.constat || v.constat.signeLe) return; if (!(await confirmModal('Supprimer le constat ?', 'Toute la saisie du constat de ce dossier sera effacée (installations, croquis, signatures). Les anomalies du dossier sont conservées.', 'Supprimer', true))) return; delete v.constat; constatTouch(v); await flushSaves(); toast('Constat supprimé'); go('#/e/' + v.etudeId + '/v/' + v.id); },
   'dl-constat': function(el, ev){ return sortieGardee('constat:' + el.dataset.vid, function(){ return downloadConstatPdf(el.dataset.vid); }, ev); },
   'c-mail': function(el){ var v = S.visites.find(function(x){ return x.id === el.dataset.vid; }) || curVisit(); if (v) return mailModal(v); },
@@ -6919,11 +6957,12 @@ function lienValide(c){
   if (typeof c.place === 'string' && c.place.length < 200) o.place = c.place;
   if (typeof c.cleAvant === 'string' && c.cleAvant.length < 200) o.cleAvant = c.cleAvant;
   if (typeof c.regle === 'string' && /^[a-z][a-z0-9-]{0,30}$/.test(c.regle)) o.regle = c.regle;
+  if ((o.regle || o.cle) && !o.auto && typeof c.ligne === 'string' && c.ligne.length < 200) o.ligne = c.ligne;
   if ((o.regle || o.cle) && typeof c.texte === 'string' && c.texte.length < 500) o.texte = c.texte; if (o.gardeP && (c.texteGel === null || (typeof c.texteGel === 'string' && c.texteGel.length < 500))) o.texteGel = c.texteGel;
   if (o.cle || o.objId) return o;
   if (!o.codes.length && !o.regle) return null;
   /* m221 (cinquième reprise, D8) : le texte d'avant d'une anomalie figée déliée (texteAv) est gardé comme son texte */
-  var l = {codes: o.codes}; if (o.regle){ l.regle = o.regle; if (o.texte) l.texte = o.texte; if (typeof c.texteAv === 'string' && c.texteAv && c.texteAv.length < 500) l.texteAv = c.texteAv; if (o.cleAvant) l.cleAvant = o.cleAvant; } return l;
+  var l = {codes: o.codes}; if (o.regle){ l.regle = o.regle; if (o.texte) l.texte = o.texte; if (typeof c.texteAv === 'string' && c.texteAv && c.texteAv.length < 500) l.texteAv = c.texteAv; if (o.cleAvant) l.cleAvant = o.cleAvant; if (o.ligne != null) l.ligne = o.ligne; } return l;
 }
 /* croquis d'une sauvegarde : tout est lu et vérifié avant que l'étude de l'appareil soit remplacée */
 async function lireCroquisSauvegarde(trouve, data){

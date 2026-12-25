@@ -376,6 +376,17 @@
 //     fonctions seules, sur c1f3e96 (avant m249) : 56/127 ; après : 127/127. Complément, T8 : le 1 posé par « Oui », « Non » ou une méthode
 //     sur une ligne sans nombre cède au nombre du croquis (reprise et suivi) ; tapé, ou changé par + ou −, il reste. Sur fc3f280 : 10/15 ;
 //     après : 15/15.
+// m252 (liens entre le croquis et le constat) : A, croquis supprimé (« La retirer aussi », puis « Garder l'anomalie ») après la signature, puis
+//     « Modifier » : même constat que s'il l'avait été avant, « Puits » non conforme, conclusion « non conformes » ; de même croquis refait (écart
+//     dit), sauvegarde restaurée avec ou sans son plan, constat signé ou non ; signé et pas rouvert : constat, écran et PDF inchangés, aussi
+//     quand il a été signé par une version d'avant (trois marques de signature) ; témoins : croquis gardé, désactivé puis réactivé, ligne
+//     retouchée, eaux usées. C, ligne « Bidet » du croquis supprimée au constat, puis ajoutée de nouveau à la main : rien de rempli d'office,
+//     écart dit (nombre, raccordement), « Reprendre du croquis » la relie ; de même sous un nom voisin (« Chaudière ») ; une ligne dont l'appareil
+//     est effacé du dessin n'est ni vidée ni retirée quand il y reste un appareil au nom voisin dont la ligne a été supprimée (« Bidet », « Bidet
+//     PMR »). D, phrases de l'écran du constat vérifiées sur les appels de dessin des PDF : autres travaux, absences, visite non effectuée, « Rien
+//     à reprendre ». B, panneau « Constat » du croquis contre « Reprendre du croquis » sur un constat neuf, colonne par colonne : quarante et un
+//     croquis, un croquis neuf pas encore enregistré, les deux vues, le vrai geste, puis le croquis ouvert sans l'application. Ces quatre
+//     fonctions seules, sur b616998 (avant m252) : 72/143 ; après : 143/143.
 // usage : node tests/navigateur/dossier.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -4219,6 +4230,299 @@ async function nombrePose(){
   finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* m252 (D1 à D5) : liens entre le croquis et le constat, sur une seule page. Gestes communs : croquis injecté (objets, tracés, décisions de Contrôles),
+   constat affiché, « Reprendre du croquis », croquis supprimé par son bouton (r : 1 « Supprimer » ou « La retirer aussi », 2 « Garder l'anomalie »), dossier
+   remis à neuf. lire : lignes comptées (nombre, raccordement, conformité), conclusion proposée et retenue, réponse de la gouttière avant et phrases de
+   l'écran, rappels, constat enregistré sans ses dates ; imprime : PDF (appels de dessin) et écran sans le bloc du croquis */
+const gestesLiens = p => {
+  const aller = async (q, sel) => { await p.evaluate(q => { const v = window.__VT.S.visites[0], h = '#/e/' + v.etudeId + '/v/' + v.id + q; if (location.hash !== h) location.hash = h; else window.__VT.render(); }, q); await p.waitForSelector(sel); await C.pause(p, 700); };
+  const tap = async s => { await p.locator(s).scrollIntoViewIfNeeded(); await C.pause(p, 150); await p.tap(s); await C.pause(p, 500); };
+  const G = {
+    tap,
+    constat: () => aller('/constat', '[data-cf="observations"]'),
+    dessiner: async (objs, tr, dec, gest) => {
+      await aller('', '[data-act="vc-ouvrir"]'); await C.ouvrirCroquis(p, await p.evaluate(() => window.__VT.planDe(window.__VT.S.visites[0].id)) ? {dejaCommence: true} : {fond: false});
+      const v0 = await C.vue(p), els = objs.map(([id, t, x, y, q]) => C.P(id, t, v0.cx + x, v0.cy + y, q)), I = C.index(els); tr.forEach(([id, a, b]) => els.push(C.L(id, 'tr', [a, b], I)));
+      await C.injecter(p, {el: els}); await p.evaluate(([d, g]) => { const ed = window.__vcEd, D = ed.etat.doc; D.decisions = d; if (g) D.gest = Object.assign({}, D.gest, g); ed.synchroniser(); D.rev = (D.rev || 0) + 1; ed.enregistrer(); }, [dec || {}, gest || null]);
+      await C.pause(p, 400); await C.fermerCroquis(p); await C.pause(p, 400);
+    },
+    reprendre: async () => { await G.constat(); await tap('[data-act="c-croq-fill"]'); await C.pause(p, 300); return p.evaluate(() => (document.querySelector('#toast') || {}).textContent || ''); },
+    supprimer: async r => {
+      await aller('', '[data-act="vc-ouvrir"]'); await C.ouvrirCroquis(p, {dejaCommence: true}); await p.evaluate(() => window.__vcEd.ouvrirPanneau('reglages')); await C.pause(p, 400);
+      await tap('.vc [data-a="docSuppr"]'); await tap('.vc .vc-modal [data-r="' + r + '"]'); await p.waitForFunction(() => !document.querySelector('#modal-root .vc'), null, {timeout: 10000}); await C.pause(p, 400);
+    },
+    neuf: async () => { await p.evaluate(async () => { const T = window.__VT, S = T.S, v = S.visites[0]; await T.flushSaves(); v.constat = null; Object.assign(v, {statut: 'visitee', dateVisite: '2026-12-02', absences: []});
+      for (const a of S.anoms) await T.DB.del('anomalies', a.id); S.anoms = []; await T.DB.del('plans', v.id); S.plansV.delete(v.id); T.VC_RESUMES.clear(); await T.DB.put('visites', v); await T.flushSaves(); }); },
+    lire: () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], c = v.constat || {}, L = T.S.anoms.filter(a => a.visiteId === v.id), E = T.constatEval(v, L);
+      return {lg: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => (x.r.std ? x.r.id : x.r.label) + ' ×' + x.r.nb + ' ' + (x.r.raccord || '-') + ' ' + (x.conf || '-')).join(', '), auto: E.auto, concl: E.conclusion,
+        av: [...document.querySelectorAll('[data-act="c-conf"][data-row="gout_av"][aria-pressed="true"]')].map(x => x.dataset.v).join('') || '-', ecarts: [...document.querySelectorAll('#croq-ecarts li')].map(x => x.textContent),
+        rappels: T.constatIssues(v, L), signe: !!c.signeLe, meth: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => (x.r.methodes || []).join('+') || '-').join(', '),
+        json: JSON.stringify(c, (k, x) => typeof x === 'string' && /^\d{4}-\d\d-\d\dT\d\d:/.test(x) ? '(date)' : x)}; }),
+    imprime: async () => ({pdf: JSON.stringify(await C.relevePdf(p, {etat: true})), ecran: await p.evaluate(() => { const x = (document.querySelector('[data-cf="observations"]').closest('.page') || document.querySelector('#main')).cloneNode(true);
+      x.querySelectorAll('.croq-fill').forEach(b => b.remove()); return x.innerHTML; })}),
+    signer: async () => { await G.constat(); await signerAffiche(p); },
+    /* « Modifier » confirmé, puis le constat affiché (le suivi du croquis passé) */
+    modifier: async () => { await G.constat(); await modifierSigne(p); await C.pause(p, 700); await G.constat(); }
+  };
+  return G;
+};
+
+/* m252 A (T1, D1) : gouttière avant que le croquis raccorde à un puits (« Puits », rejet écarté dans Contrôles : « Oui »), gouttière arrière vers la boîte EP
+   par un regard au tampon béton (une réserve, que personne n'a modifiée). Constat signé, croquis supprimé (l'anomalie retirée, ou gardée), puis « Modifier » :
+   en tout point l'état d'un croquis supprimé avant la signature, « Non » et « non conformes » (la base gardait « Oui »). Le constat signé ne change ni au
+   dossier, ni à l'écran, ni au PDF quand on supprime le croquis (D5). Témoins : croquis gardé, puis désactivé et réactivé (m193) ; ligne que le technicien a
+   retouchée ; croquis refait autrement avant « Modifier » ; sauvegarde restaurée, avec et sans son plan ; WC dans un puits */
+async function croquisSupprime(){
+  const t = 'm252 A ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p), DEC = {'ep-puits:d': {st: 'ecartee'}};
+  const AV = ['d', 'descente', 0, 0, {cote: 'avant', visitable: 'oui'}], OBJ = [AV, ['W', 'puits', 0, -5], ['e', 'descente', 8, 0, {cote: 'arriere', visitable: 'oui'}], ['r', 'regard', 8, -3, {tampon: 'beton'}], ['B', 'boite', 8, -6, {res: 'EP'}]];
+  const TR = [['Ld', 'd', 'W'], ['Le', 'e', 'r'], ['Lr', 'r', 'B']], AR = ', gout_ar ×1 EP_D oui', OUI = 'gout_av ×1 PUITS oui' + AR, NON = 'gout_av ×1 PUITS non' + AR;
+  const repris = async () => { await G.neuf(); await G.dessiner(OBJ, TR, DEC); await G.reprendre(); }, dit = x => x.lg + ' ; ' + x.auto + ' ; ' + x.concl + ' ; écran ' + x.av, OK = (l, c) => l + ' ; ' + c + ' ; ' + c + ' ; écran ' + (/PUITS non/.test(l) ? 'non' : 'oui');
+  const ecart = (a, b) => ['json', 'pdf', 'ecran', 'rappels'].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).join(', '), voir = async () => Object.assign(await G.lire(), await G.imprime());
+  try {
+    await C.etudeEtDossier(p);
+    for (const [r, quoi] of [['1', '« La retirer aussi »'], ['2', '« Garder l\'anomalie »']]){
+      await repris(); await G.supprimer(r); await G.signer(); await G.modifier(); const av = await voir();
+      await repris(); await G.signer(); const s0 = await voir(); await G.supprimer(r); await G.constat(); const s1 = await voir(), n = await p.evaluate(() => window.__VT.S.anoms.length); await G.modifier(); const ap = await voir();
+      /* une anomalie retirée du dossier : l'écran le dit (« Le dossier a changé depuis la signature »), le constat et son PDF ne changent pas */
+      const d0 = ecart(s0, s1), avis = /Le dossier a changé depuis la signature \(conclusion, observations\)/.test(s1.ecran);
+      R.ok(dit(s0) === OK(OUI, 'reserves') && s0.signe && s1.signe && s1.lg === OUI && s1.concl === 'reserves' && (r === '1' ? d0 === 'ecran' && avis : !d0 && !avis), t + quoi + ' : constat signé, croquis supprimé : constat et PDF inchangés, '
+        + (r === '1' ? 'l\'écran dit que le dossier a changé (anomalie retirée)' : 'écran inchangé') + ' : ' + s1.lg + ' ; ' + s1.concl + (d0 ? ' ; diffèrent : ' + d0 : ''));
+      R.ok(n === (r === '1' ? 0 : 1) && dit(ap) === OK(NON, 'non_conformes') && !ap.signe, t + quoi + ', signé, croquis supprimé, puis « Modifier » : ' + dit(ap));
+      R.ok(dit(av) === OK(NON, 'non_conformes') && !ecart(av, ap), t + quoi + ' : même état qu\'un croquis supprimé avant la signature' + (ecart(av, ap) ? ' ; diffèrent : ' + ecart(av, ap) : '') + ' (' + dit(av) + ')');
+    }
+    /* constats signés par les versions d'avant (ce que leur gel n'avait pas est ôté) : supprimer le croquis ne change ni l'écran, ni le PDF, ni le constat (D5) */
+    for (const [quoi, sans, mots] of [['avant la v1.7.2', ['mep', 'mots', 'telTxt', 'domTxt', 'arbitrer', 'resLignes', 'puitsSansCroquis'], 0], ['en v1.7.6', ['mots', 'telTxt', 'domTxt'], 0], ['en v1.7.8', ['telTxt', 'domTxt'], 3]]){
+      await repris(); await G.signer(); await p.evaluate(async ([l, m]) => { const T = window.__VT, f = T.S.visites[0].constat.fige; l.forEach(k => { delete f[k]; }); if (m) f.mots = m; await T.flushSaves(); }, [sans, mots]);
+      await G.constat(); const s0 = await voir(); await G.supprimer('2'); await G.constat(); const s1 = await voir(), d = ecart(s0, s1); await G.modifier(); const ap = await voir();
+      R.ok(s0.signe && s1.signe && s0.lg === OUI && s0.concl === 'reserves' && !d, t + '(témoin) signé ' + quoi + ', croquis supprimé : écran, PDF et constat inchangés (' + s1.lg + ' ; ' + s1.concl + (d ? ' ; diffèrent : ' + d : '') + ')');
+      R.ok(!ap.signe && dit(ap) === OK(NON, 'non_conformes'), t + 'signé ' + quoi + ', croquis supprimé, puis « Modifier » : ' + dit(ap));
+    }
+    /* témoins */
+    await repris(); await G.signer(); await G.modifier(); const g0 = await G.lire(); await G.signer(); await reglageCroquis(p, false); await G.modifier(); const g1 = await G.lire(); await reglageCroquis(p, true); await G.constat(); await C.pause(p, 500); const g2 = await G.lire();
+    R.ok(dit(g0) === OK(OUI, 'reserves') && dit(g1) === OK(NON, 'non_conformes') && dit(g2) === dit(g0), t + '(témoin) croquis gardé, « Modifier » : « oui » ; désactivé dans les Réglages : « non » ; réactivé : « oui » (' + [g0, g1, g2].map(dit).join(' | ') + ')');
+    await repris(); await p.evaluate(async () => { const T = window.__VT, r = T.S.visites[0].constat.rows.find(x => x.id === 'gout_av'); r.raccord = 'EP_D'; r.nb = '2'; await T.flushSaves(); T.render(); }); await G.signer(); await G.supprimer('1'); await G.modifier(); const g3 = await G.lire();
+    R.ok(g3.lg === 'gout_av ×2 EP_D oui' + AR, t + '(témoin) ligne que le technicien a retouchée : elle reste (' + g3.lg + ')');
+    /* croquis supprimé pendant que le constat est signé, puis refait : descente avant vers la boîte EP. La ligne reste ce qu'elle était, comme écrite à la main, l'écart est dit */
+    await repris(); await G.signer(); await G.supprimer('1'); await G.dessiner([AV, ['B', 'boite', 0, -5, {res: 'EP'}]], [['Lx', 'd', 'B']]); await G.modifier(); const g4 = await voir();
+    await repris(); await G.supprimer('1'); await G.signer(); await G.dessiner([AV, ['B', 'boite', 0, -5, {res: 'EP'}]], [['Lx', 'd', 'B']]); await G.modifier(); const g5 = await voir(), sansPlan = x => Object.assign({}, x, {json: x.json.replace(/"plan":"[^"]*"/, '')});
+    R.ok(g4.lg === NON && g4.concl === 'non_conformes' && g4.ecarts.some(x => /^Gouttière\(s\) avant : raccordement « Réseau EP départemental » sur le croquis de terrain, « Puits » au constat\.$/.test(x)) && !ecart(sansPlan(g4), sansPlan(g5)),
+      t + 'croquis supprimé puis refait autrement, constat resté signé, puis « Modifier » : ' + dit(g4) + ' ; écarts : ' + JSON.stringify(g4.ecarts) + (ecart(sansPlan(g4), sansPlan(g5)) ? ' ; diffère du croquis supprimé avant la signature : ' + ecart(sansPlan(g4), sansPlan(g5)) : ''));
+    /* sauvegardes : croquis supprimé après la signature ; croquis présent ; plan ôté du fichier (abîmé, ou autre programme), constat signé ou non */
+    const garder = () => p.evaluate(async () => { const T = window.__VT, S0 = window.__VT_SAVE; let b = null; await T.flushSaves(); window.__VT_SAVE = async x => { b = x; return true; }; try { await T.exportEtude(); } finally { window.__VT_SAVE = S0; } window.__m252 = b; return !!b; });
+    const rendre = async sansPlans => {
+      await p.evaluate(async sp => { const T = window.__VT, z = await window.JSZip.loadAsync(window.__m252), n = Object.keys(z.files).find(x => /_sauvegarde\/vede-terrain-sauvegarde\.json$/.test(x)), j = JSON.parse(await z.file(n).async('string'));
+        if (sp) j.plans = []; z.file(n, JSON.stringify(j)); window.__m252r = T.restoreZip(await z.generateAsync({type: 'blob'})); }, !!sansPlans);
+      await p.waitForFunction(() => [...document.querySelectorAll('#modal-root .modal .m-title')].some(x => x.textContent === 'Remplacer l\'étude ?'), null, {timeout: 10000}); await C.pause(p, 400); await p.click('#modal-root .danger-solid');
+      const ok = await p.evaluate(() => window.__m252r); await C.pause(p, 800); await p.evaluate(() => { const e = window.__VT.S.etude; if (!e || !window.__VT.S.visites.length) location.hash = '#/e/' + window.__VT.S.etudes[0].id; }); await p.waitForFunction(() => window.__VT.S.visites.length > 0); return ok; };
+    await repris(); await G.signer(); await garder(); const o1 = await rendre(); await G.modifier(); const h1 = await G.lire(); await G.signer(); await garder(); const o2 = await rendre(true); await G.modifier(); const h2 = await G.lire();
+    R.ok(o1 === true && dit(h1) === OK(OUI, 'reserves') && o2 === true && dit(h2) === OK(NON, 'non_conformes'), t + 'sauvegarde restaurée, puis « Modifier » : avec le croquis ' + dit(h1) + ' ; sans son plan ' + dit(h2));
+    await repris(); await G.signer(); await G.supprimer('1'); await garder(); const o3 = await rendre(); await G.modifier(); const h3 = await G.lire(); await repris(); await garder(); const o4 = await rendre(true); await G.constat(); const h4 = await G.lire();
+    R.ok(o3 === true && dit(h3) === OK(NON, 'non_conformes'), t + 'croquis supprimé après la signature, sauvegarde restaurée, puis « Modifier » : ' + dit(h3));
+    R.ok(o4 === true && dit(h4) === OK(NON, 'non_conformes'), t + 'constat non signé restauré sans son plan : ' + dit(h4));
+    /* un WC dans un puits : « non » dans tous les cas */
+    await G.neuf(); await G.dessiner([['w', 'wc', 0, 0], ['W', 'puits', 0, -5]], [['Lw', 'w', 'W']], {'eu-puits:w': {st: 'ecartee'}}); await G.reprendre(); const w0 = await G.lire(); await G.signer(); await G.supprimer('1'); await G.modifier(); const w1 = await G.lire();
+    R.ok(w0.lg === 'wc ×1 PUITS non' && w1.lg === w0.lg && w1.concl === 'non_conformes', t + '(témoin) WC dans un puits, rejet écarté : « non » avant et après (' + w0.lg + ' ; ' + w1.lg + ')');
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m252 C (T3, D3) : ligne « Bidet » que le croquis a ajoutée, supprimée au constat, puis ajoutée de nouveau à la main : rien n'y est rempli d'office, et
+   ce qui contredit le croquis (nombre, raccordement) est rappelé ; « Reprendre du croquis » la remplit. Sous un autre nom : ni remplie ni comparée ; sous
+   un nom ressemblant (« Chaudière » pour « Chaudière (purge, condensat) ») : comparée. Une ligne déjà liée au croquis, dont l'appareil est effacé du dessin,
+   suit l'appareil au nom voisin qui y reste, même si le technicien a supprimé la ligne de celui-ci (elle n'est ni vidée ni retirée) */
+async function autreRemise(){
+  const t = 'm252 C ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p);
+  const idDe = lab => p.evaluate(l => ((window.__VT.S.visites[0].constat.rows || []).find(r => !r.std && r.label === l) || {}).id || '', lab);
+  const retirer = async lab => { await G.tap('[data-act="c-delrow"][data-row="' + await idDe(lab) + '"]'); await p.waitForSelector('#modal-root .modal .m-foot [data-mi="1"]'); await C.pause(p, 300); await p.tap('#modal-root .modal .m-foot [data-mi="1"]'); await C.pause(p, 500); };
+  const ajouter = async lab => { await G.tap('[data-act="c-addrow"][data-g="EU"]'); await p.waitForSelector('#modal-root #m-lab'); await C.pause(p, 300); await p.fill('#modal-root #m-lab', lab); await p.tap('#modal-root .modal .m-foot [data-mi="1"]'); await C.pause(p, 700); };
+  const poser = async (lab, champ, x) => { const id = await idDe(lab), s = '[data-cr="' + champ + '"][data-row="' + id + '"]'; if (!id) return; if (champ === 'raccord') await p.selectOption(s, x); else await p.fill(s, x); await C.pause(p, 700); };
+  /* quitté puis affiché de nouveau : ce que le suivi du croquis aurait écrit */
+  const revu = async () => { await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await C.pause(p, 400); await G.constat(); const x = await G.lire(); return {l: x.lg.split(', ').filter(y => y.indexOf('wc ') !== 0).join(', ') || 'aucune', e: x.ecarts}; };
+  const pas = async (quoi, l, e) => { const x = await revu(); R.ok(x.l === l && JSON.stringify(x.e) === JSON.stringify(e), t + quoi + ' : ' + x.l + ' ; écarts ' + JSON.stringify(x.e) + (x.l === l && JSON.stringify(x.e) === JSON.stringify(e) ? '' : ' (attendu : ' + l + ' ; ' + JSON.stringify(e) + ')')); };
+  const RAC = 'Bidet : raccordement « Réseau EU départemental » sur le croquis de terrain, « Réseau EP départemental » au constat.', N2 = 'Bidet : 1 sur le croquis de terrain, 2 au constat.';
+  try {
+    await C.etudeEtDossier(p); await G.neuf(); await G.dessiner(WC_BI, WC_BI_TR); await G.reprendre();
+    await pas('ligne ajoutée par le croquis', 'Bidet ×1 EU_D oui', []); await retirer('Bidet'); await pas('ligne supprimée (le choix du technicien)', 'aucune', []);
+    await ajouter('Bidet'); await pas('ajoutée de nouveau à la main : rien n\'est rempli d\'office', 'Bidet ×1 - -', []);
+    await poser('Bidet', 'raccord', 'EP_D'); await pas('autre raccordement que le croquis', 'Bidet ×1 EP_D non', [RAC]);
+    await poser('Bidet', 'nb', '2'); await pas('autre nombre aussi', 'Bidet ×2 EP_D non', [N2, RAC]);
+    await poser('Bidet', 'raccord', 'EU_D'); await poser('Bidet', 'nb', '1'); await pas('même nombre et même raccordement', 'Bidet ×1 EU_D oui', []);
+    await retirer('Bidet'); await ajouter('Fontaine fictive'); await poser('Fontaine fictive', 'raccord', 'EP_D'); await pas('ajoutée sous un autre nom : ni remplie ni comparée', 'Fontaine fictive ×1 EP_D non', []);
+    await ajouter('bidet '); await poser('bidet', 'raccord', 'EP_D'); await pas('même nom à la casse près, à côté de l\'autre', 'Fontaine fictive ×1 EP_D non, bidet ×1 EP_D non', [RAC.replace('Bidet', 'bidet')]);
+    await retirer('bidet'); await retirer('Fontaine fictive'); await ajouter('Bidet'); await G.reprendre(); await pas('« Reprendre du croquis » : remplie', 'Bidet ×1 EU_D oui', []);
+    /* reprise, elle suit le croquis comme avant : le raccordement change avec lui ; le nombre, tapé à l'ajout, reste au technicien */
+    await G.dessiner(WC_BI.concat([['b2', 'autre_eu', 6, 0, {nom: 'Bidet'}]]), WC_BI_TR.concat([['Tb2', 'b2', 'B']]), null, {EU: 'T'}); await pas('un second bidet dessiné, réseau EU territorial : la ligne reprise suit', 'Bidet ×1 EU_T oui', ['Bidet : 2 sur le croquis de terrain, 1 au constat.']);
+    /* un appareil dessiné deux fois, sous deux noms voisins : une ligne est supprimée du constat, l'autre objet effacé du dessin */
+    const W = ['w', 'wc', -4, 0], P2 = ['b2', 'autre_eu', 6, 0, {nom: 'Bidet PMR'}], BE = ['B', 'boite', 0, -5, {res: 'EU'}], BP = ['P', 'boite', 6, -5, {res: 'EP'}], TW = ['Tw', 'w', 'B'], EUEP = RAC.replace('EU', '#').replace('EP', 'EU').replace('#', 'EP');
+    await G.neuf(); await G.dessiner([W, ['b', 'autre_eu', 3, 0, {nom: 'Bidet'}], P2, BE, BP], [TW, ['Tb', 'b', 'B'], ['T2', 'b2', 'B']]); await G.reprendre(); await retirer('Bidet PMR');
+    await G.dessiner([W, P2, BE, BP], [TW, ['T2', 'b2', 'B']]); await pas('ligne « Bidet PMR » supprimée du constat, objet « Bidet » effacé du dessin : la ligne « Bidet » suit l\'appareil resté', 'Bidet ×1 EU_D oui', []);
+    await G.dessiner([W, P2, BE, BP], [TW, ['T2', 'b2', 'P']]); await pas('cet appareil raccordé au réseau EP', 'Bidet ×1 EP_D non', []);
+    const an = await p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], L = T.S.anoms.filter(a => a.visiteId === v.id); return T.constatEval(v, L).rows.map(x => x.anoms.map(a => x.r.label + ' < ' + a.observation).join(' ; ')).filter(Boolean).join(' | ') + ' (' + L.length + ' au dossier)'; });
+    R.ok(/^Bidet < Bidet PMR : [^|;]*EP[^|;]* \(1 au dossier\)$/.test(an), t + 'son anomalie compte sur cette ligne : ' + an);
+    await poser('Bidet', 'raccord', 'EU_D'); await pas('la même, retouchée à la main : comparée', 'Bidet ×1 EU_D non', [EUEP]);
+    /* une ligne saisie à la main pour deux appareils, liée à l'attente ; celle de la chaudière est supprimée, puis l'attente effacée du dessin */
+    const H = ['h', 'chaudiere', 0, 0], AT = ['a', 'attente', 4, 0], TH = ['Th', 'h', 'B'], CH = 'Chaudière (purge, condensat)', CR = RAC.replace('Bidet', 'Chaudière'), DEJA = 'Rien à reprendre : le constat porte déjà ces valeurs, ou vous les avez modifiées.';
+    await G.neuf(); await G.constat(); await ajouter('Chaudière et attente'); await G.dessiner([H, AT, W, BE], [TH, ['Ta', 'a', 'B'], TW]); await G.reprendre(); await retirer(CH);
+    await G.dessiner([H, W, BE], [TH, TW]); await pas('ligne « Chaudière et attente » saisie à la main, celle de la chaudière supprimée, attente effacée du dessin', 'Chaudière et attente ×1 EU_D oui', []);
+    const m = await G.reprendre(); await pas('« Reprendre du croquis » (« ' + m + ' »), puis constat affiché de nouveau', 'Chaudière et attente ×1 EU_D oui', []); R.ok(m === DEJA, t + 'rien à reprendre sur cette ligne : « ' + m + ' »');
+    /* ligne « Chaudière », que le croquis nomme « Chaudière (purge, condensat) » : supprimée, puis remise sous le même nom ; un libellé ne se modifie pas */
+    await G.neuf(); await G.constat(); await ajouter('Chaudière'); await G.dessiner([H, W, BE, ['P', 'boite', 4, -5, {res: 'EP'}]], [['Th', 'h', 'P'], TW]); await G.reprendre(); await retirer('Chaudière'); await ajouter('Chaudière');
+    await pas('ligne « Chaudière » saisie, supprimée, remise : rien n\'est rempli d\'office, l\'anomalie du croquis y compte', 'Chaudière ×1 - non', []); await poser('Chaudière', 'raccord', 'EP_D'); await pas('raccordement choisi à la main, comme le dessin', 'Chaudière ×1 EP_D non', []);
+    await G.dessiner([H, W, BE], [TH, TW]); await pas('dessin corrigé, vers la boîte EU', 'Chaudière ×1 EP_D non', [CR]);
+    await G.neuf(); await G.dessiner([H, W, BE], [TH, TW]); await G.reprendre(); await retirer(CH); await ajouter('Chaudière'); await poser('Chaudière', 'raccord', 'EP_D'); await pas('ligne « ' + CH + ' » du croquis supprimée, remise sous « Chaudière »', 'Chaudière ×1 EP_D non', [CR]);
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m252 D (T4, D4) : chaque phrase de l'écran du constat dit ce que fait l'application, vérifié sur les appels de dessin des PDF (formulaires délesté et
+   complet) : les préconisations sont sur la fiche Préco, jamais au constat ; ce que porte le constat d'une visite non effectuée, terme à terme ; les absences
+   notées, imprimées alors seulement ; « Reprendre du croquis » d'un croquis dont aucune installation n'est comptée, et d'un constat déjà rempli */
+async function phrasesConstat(){
+  const t = 'm252 D ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p), PRE = 'Pose d\'un clapet fictif', OBS = 'Regard fictif sans tampon';
+  const page = () => p.evaluate(() => (document.querySelector('[data-cf="observations"]').closest('.page') || document.querySelector('#main')).textContent.replace(/\s+/g, ' '));
+  const lu = async o => (await C.relevePdf(p, o)).filter(x => x[0] === 't').map(x => String(x[4])).join(' | ').replace(/\s+/g, ' ');
+  const statut = async s => { await p.evaluate(async s => { const T = window.__VT; T.S.visites[0].statut = s; await T.flushSaves(); }, s); await G.constat(); };
+  try {
+    await C.etudeEtDossier(p); await G.neuf();
+    await p.evaluate(async ([SIG, OBS, PRE]) => { const T = window.__VT, v = T.S.visites[0], c = v.constat = T.constatEval(v, []).c;
+      Object.assign(v, {absences: ['2026-11-10', '2026-11-18'], nom: 'Nom Fictif', tel: '06 39 98 00 01', mail: 'nom.fictif@exemple.org', domicile: '7 rue Domicile', domVille: '99001 Ville-Domicile'});
+      Object.assign(c, {demande: '01/12/2026', refCad: 'AB 106', typePropriete: 'maison fictive', reseau: 'territorial', reseauGest: 'Gestion Fictive', observations: 'Portail fermé fictif', reserves: 'Réserves fictives saisies', desagr: 'oui', desagrLoc: 'sous-sol fictif', soussigne: 'Soussigné Fictif', sigTech: SIG});
+      c.boite = {distEU: '0,81 m', profEP: '1,84 m'}; Object.assign(c.rows.find(x => x.id === 'wc'), {nb: '9', raccord: 'EU_D', methodes: ['eau']});
+      T.S.anoms = [{id: 'a-m252', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: OBS, preconisation: PRE, localisation: 'Cour fictive', installation: 'wc', nc: true, photos: [], photoNonRequise: true, brouillon: false, createdAt: '2026-12-02T10:00:00.000Z', updatedAt: '2026-12-02T10:00:00.000Z'}];
+      await T.DB.put('anomalies', T.S.anoms[0]); await T.DB.put('visites', v); await T.flushSaves(); }, [SIG, OBS, PRE]);
+    await G.constat(); const e1 = await page(), f1 = await lu({fiche: true}), pdf = {};
+    for (const f of ['deleste', 'complet']){ await C.formeConstat(p, f); pdf[f] = await lu(); }
+    R.ok(/Les autres travaux \(té, tampon, clapet…\) figurent sur la fiche Préco\./.test(e1) && !/figurent dans les observations/.test(e1) && f1.indexOf(PRE) >= 0 && f1.indexOf(OBS) >= 0 && Object.values(pdf).every(x => x.indexOf(PRE) < 0),
+      t + 'autres travaux « … ' + ((/Les autres travaux[^.]*\./.exec(e1) || ['absente'])[0]) + ' » ; « ' + PRE + ' » : fiche ' + (f1.indexOf(PRE) >= 0 ? 'oui' : 'non') + ', constat ' + JSON.stringify(Object.keys(pdf).map(k => k + (pdf[k].indexOf(PRE) >= 0 ? ' oui' : ' non'))));
+    R.ok(Object.values(pdf).every(x => x.indexOf('Absences : ') < 0 && x.indexOf('10/11/2026') < 0) && /Absences notées : 10\/11\/2026, 18\/11\/2026/.test(e1), t + 'visite effectuée : absences notées à l\'écran, pas au PDF');
+    const VU = {motif: null, 'propriétaire': ['Nom Fictif', '06 39 98 00 01', 'nom.fictif@exemple.org', '7 rue Domicile'], 'propriété': ['12 rue Fictive', 'AB 106', 'maison fictive', 'Gestion Fictive'], 'absences notées': ['Absences : 10/11/2026, 18/11/2026'], observations: ['Portail fermé fictif'], 'signature du technicien': ['Signature du technicien']};
+    const PAS = ['Réserves fictives saisies', 'sous-sol fictif', 'Soussigné Fictif', '0,81 m', '1,84 m', OBS, PRE, '02/12/2026'], MOTIF = {absent: 'absence', refus: 'refus', hors_zone: 'hors zone'};
+    for (const s of ['absent', 'refus', 'hors_zone']){
+      await statut(s); const e = await page(), ph = (/Visite non effectuée \([^)]*\) : [^.]*\./.exec(e) || ['absente'])[0];
+      R.ok(/ : le constat porte les renseignements sur le propriétaire et la propriété, le motif, les absences notées, vos observations et la signature du technicien, sans installation ni conclusion\.$/.test(ph), t + s + ' : « ' + ph + ' »');
+      for (const f of ['deleste', 'complet']){
+        await C.formeConstat(p, f); const L = await C.relevePdf(p), x = L.filter(q => q[0] === 't').map(q => String(q[4])).join(' | ').replace(/\s+/g, ' '), bas = x.toLowerCase(), im = L.filter(q => q[0] === 'i').length;
+        const manque = Object.keys(VU).filter(k => k === 'motif' ? bas.indexOf(MOTIF[s]) < 0 : VU[k].some(y => x.indexOf(y) < 0)), trop = PAS.filter(y => x.indexOf(y) >= 0), nb = L.some(q => q[0] === 't' && String(q[4]).trim() === '9');
+        R.ok(!manque.length && !trop.length && !nb, t + s + ', formulaire ' + (f === 'deleste' ? 'délesté' : 'complet') + ' : le PDF porte ce que dit la phrase (manque : ' + JSON.stringify(manque) + ' ; en trop : ' + JSON.stringify(trop) + (nb ? ', nombre du WC' : '') + ' ; ' + im + ' images)');
+      }
+      const r = (await G.lire()).rappels.join(' | ');
+      R.ok(/ : passez-le en « Visitée » si la visite a eu lieu\. Les absences notées restent à l'écran du constat ; le PDF d'une visite effectuée ne les imprime pas\.$/.test(r), t + s + ', installations saisies : « ' + r + ' »');
+    }
+    /* « Reprendre du croquis » */
+    await G.neuf(); await G.dessiner([['r', 'regard', 0, 0], ['B', 'boite', 0, -4, {res: 'EU'}]], [['T1', 'r', 'B']]); const m1 = await G.reprendre();
+    await G.neuf(); await G.dessiner(WC_EV, WC_EV_TR); const m2 = await G.reprendre(), m3 = await G.reprendre();
+    R.ok(m1 === 'Rien à reprendre : aucune installation du croquis n\'est comptée au constat.', t + 'croquis d\'un regard et d\'une boîte : « ' + m1 + ' »');
+    R.ok(/^Constat complété depuis le croquis \(\d+ valeurs\)\.$/.test(m2) && m3 === 'Rien à reprendre : le constat porte déjà ces valeurs, ou vous les avez modifiées.', t + '(témoin) croquis d\'un WC et d\'un évier : « ' + m2 + ' », puis « ' + m3 + ' »');
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m252 B (T2, D2) : le panneau « Constat » du croquis montre ce que « Reprendre du croquis » écrit sur un constat neuf, colonne par colonne (nombre,
+   raccordement, conformité, méthodes). Une seule page, croquis ouvert : chaque croquis est injecté, le panneau lu, puis comparé à la reprise faite sur un
+   constat neuf (constatDepuisCroquis, constatEval) et à l'attendu écrit ici. Raccordement : le libellé du code écrit ; rien d'écrit : « à préciser » ou
+   « plusieurs ». Ensuite le vrai geste (croquis fermé, bouton touché), et le croquis ouvert sans l'application (croquis/index.html) */
+async function panneauReprise(){
+  const t = 'm252 B : ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p), ED = 'Réseau EU départemental', PD = 'Réseau EP départemental', PU = 'Puits : rejet dans un puits';
+  const w = (x, q) => ['w', 'wc', x || 0, 0, q], d = (x, q) => ['d', 'descente', x || 0, 0, Object.assign({cote: 'arriere', visitable: 'oui'}, q)], NV = {visitable: 'non'}, B = (g, x) => ['B' + g, 'boite', x || 0, -5, {res: g}], TW = g => [['Tw', 'w', 'B' + g]], TD = g => [['Td', 'd', 'B' + g]];
+  const st = (k, x) => ({dec: {[k]: {st: x}}}), bar = r => ({bar: {v: 1, regles: r, manu: {}}}), doss = x => ({doss: Object.assign({reseau: 'EU', observation: 'WC : fuyard', preconisation: 'Réparation', localisation: '', installation: ''}, x)});
+  const FO = [w(0), ['R1', 'regard', 0, -4], ['F', 'fosse', -3, -7], ['R3', 'regard', 0, -10], B('EU')], FT = [['T0', 'w', 'R1'], ['T1', 'R1', 'F'], ['T2', 'F', 'R3'], ['T3', 'R3', 'BEU']], EU = {res: 'EU'}, DOUTE = [['T0', 'w', 'R1', EU], ['T1', 'R1', 'F', EU], ['T2', 'F', 'R3', EU], ['T3', 'R3', [0, -14], EU], ['Tx', [-5, -4], 'R1', EU]]; FO[4][3] = -14;
+  const CAS = [
+    /* témoins : le panneau disait déjà juste */
+    ['WC vers les EU', [w(), B('EU')], TW('EU'), {}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['descente visitable vers les EP', [d(), B('EP')], TD('EP'), {}, ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Oui | E']],
+    ['WC vers les EP', [w(), B('EP')], TW('EP'), {}, ['EU WC | 1 | ' + PD + ' | Non | E']],
+    ['WC vers les EP, rejet écarté', [w(), B('EP')], TW('EP'), st('eu-ep:w', 'ecartee'), ['EU WC | 1 | ' + PD + ' | Non | E']],
+    ['WC vers les EP, à arbitrer', [w(), B('EP')], TW('EP'), bar({'eu-ep': 'arbitrer'}), ['EU WC | 1 | ' + PD + ' | Non | E']],
+    ['descente vers les EU', [d(), B('EU')], TD('EU'), {}, ['EP Gouttière(s) arrière | 1 | ' + ED + ' | Non | E']],
+    ['tampon béton en EP (réserve sur le regard)', [d(), ['r', 'regard', 0, -3, {tampon: 'beton'}], B('EP')], [['T1', 'd', 'r'], ['T2', 'r', 'BEP']], {}, ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Oui | E']],
+    ['tampon béton en EU (non-conformité du regard, pas du WC)', [w(), ['r', 'regard', 0, -3, {tampon: 'beton'}], B('EU')], [['T1', 'w', 'r'], ['T2', 'r', 'BEU']], {}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['fosse traversée', FO, FT, {}, ['EU WC | 1 | Fosse septique | Non | E']],
+    ['fosse évitée par un by-pass', FO, FT.concat([['T4', 'R1', 'R3']]), {}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['WC au puits', [w(), ['W', 'puits', 0, -5]], [['Tw', 'w', 'W']], {}, ['EU WC | 1 | ' + PU + ' | Non | E']],
+    ['WC au puits, rejet mis en réserve dans Contrôles', [w(), ['W', 'puits', 0, -5]], [['Tw', 'w', 'W']], {geste: 'eu-puits:w'}, ['EU WC | 1 | ' + PU + ' | Non | E']],
+    ['descente au puits, rejet écarté', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], st('ep-puits:d', 'ecartee'), ['EP Gouttière(s) arrière | 1 | ' + PU + ' | Oui | E']],
+    ['descente au puits, à arbitrer', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], st('ep-puits:d', 'arbitrer'), ['EP Gouttière(s) arrière | 1 | ' + PU + ' |  | E']],
+    ['descente non visitable, anomalie écartée', [d(0, NV), B('EP')], TD('EP'), st('dep-nv:d', 'ecartee'), ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Oui | E']],
+    ['descente non visitable, à arbitrer', [d(0, NV), B('EP')], TD('EP'), st('dep-nv:d', 'arbitrer'), ['EP Gouttière(s) arrière | 1 | ' + PD + ' |  | E']],
+    /* le panneau disait autre chose que la reprise */
+    ['descente non visitable retenue', [d(0, NV), B('EP')], TD('EP'), {}, ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Non | E']],
+    ['deux descentes, une seule non visitable', [d(0, NV), ['e', 'descente', 3, 0, {cote: 'arriere', visitable: 'oui'}], B('EP')], TD('EP').concat([['Te', 'e', 'BEP']]), {}, ['EP Gouttière(s) arrière | 2 | ' + PD + ' | Non | E']],
+    ['descente au puits, rejet retenu', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], {}, ['EP Gouttière(s) arrière | 1 | ' + PU + ' | Non | E']],
+    ['descente au puits, rejet mis en réserve dans Contrôles', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], {geste: 'ep-puits:d'}, ['EP Gouttière(s) arrière | 1 | ' + PU + ' | Oui | E']],
+    ['WC vers les EP, réserve réglée', [w(), B('EP')], TW('EP'), bar({'eu-ep': 'reserve'}), ['EU WC | 1 | ' + PD + ' | Oui | E']],
+    ['WC vers les EP, réserve choisie dans Contrôles', [w(), B('EP')], TW('EP'), {geste: 'eu-ep:w'}, ['EU WC | 1 | ' + PD + ' | Oui | E']],
+    ['anomalie de la liste rapide posée sur le WC', [w(), B('EU')], TW('EU'), {manu: [{id: 'm1', objId: 'w', reseau: 'EU', obs: 'WC : fuyard', preco: 'Réparation', nc: true, st: 'retenue'}]}, ['EU WC | 1 | ' + ED + ' | Non | E']],
+    ['anomalie de la liste rapide posée sur le WC, mise en réserve dans Contrôles', [w(), B('EU')], TW('EU'), {manu: [{id: 'm1', objId: 'w', reseau: 'EU', obs: 'WC : fuyard', preco: 'Réparation', nc: true, st: 'retenue'}], geste: 'm1'}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['anomalie du réseau EP posée sur le WC', [w(), B('EU')], TW('EU'), {manu: [{id: 'm1', objId: 'w', reseau: 'EP', obs: 'Rejet fictif', preco: '', nc: true, st: 'retenue'}]}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['anomalie du dossier, saisie à la main', [w(), B('EU')], TW('EU'), doss({nc: true}), ['EU WC | 1 | ' + ED + ' | Non | E']],
+    ['anomalie du dossier, à arbitrer', [w(), B('EU')], TW('EU'), doss({arbitrer: true}), ['EU WC | 1 | ' + ED + ' |  | E']],
+    ['deux WC sur deux réseaux', [w(-3), ['v', 'wc', 3, 0], B('EU', -3), B('EP', 3)], TW('EU').concat([['Tv', 'v', 'BEP']]), {}, ['EU WC | 2 | plusieurs : ' + ED + ' ; ' + PD + ' | Non | E']],
+    ['deux WC sur deux réseaux, rejet écarté', [w(-3), ['v', 'wc', 3, 0], B('EU', -3), B('EP', 3)], TW('EU').concat([['Tv', 'v', 'BEP']]), st('eu-ep:v', 'ecartee'), ['EU WC | 2 | plusieurs : ' + ED + ' ; ' + PD + ' |  | E']],
+    ['deux descentes, vers les EP et la gargouille', [d(-3), ['e', 'descente', 3, 0, {cote: 'arriere', visitable: 'oui'}], B('EP', -3), ['g', 'gargouille', 3, -5]], TD('EP').concat([['Te', 'e', 'g']]), {}, ['EP Gouttière(s) arrière | 2 | plusieurs : ' + PD + ' ; Gargouille |  | E']],
+    ['deux WC, un seul relié', [w(-3), ['v', 'wc', 3, 0], B('EU', -3)], TW('EU'), {}, ['EU WC | 2 | à préciser : ' + ED + ' |  | E']],
+    ['WC sans tuyau', [w()], [], {}, ['EU WC | 1 | à préciser |  | E']],
+    ['descente au puisard', [d(), ['q', 'puisard', 0, -5]], [['Td', 'd', 'q']], {}, ['EP Gouttière(s) arrière | 1 | à préciser : Puisard (infiltration à la parcelle) |  | E']],
+    ['réseau privé', [w(), ['j', 'jonction', 0, -5], ['c', 'col', [[-10, -5], 'j', [10, -5]], {res: 'EU', gest: 'P'}]], [['Tw', 'w', 'j']], {}, ['EU WC | 1 | Réseau EU privé : aboutissement public à préciser |  | E']],
+    ['fosse douteuse, à arbitrer', FO.slice(0, 4), DOUTE, {}, ['EU WC | 1 | à préciser : Fosse septique à arbitrer (extrémité laissée libre à orienter) |  | E']],
+    ['un puits et le milieu naturel sur la même ligne', [d(-3), ['e', 'descente', 3, 0, {cote: 'arriere', visitable: 'oui'}], ['W', 'puits', -3, -5], ['m', 'milieu', 3, -5]], [['Td', 'd', 'W'], ['Te', 'e', 'm']], {}, ['EP Gouttière(s) arrière | 2 | Puits (' + PU + ' ; Milieu naturel) | Non | E']],
+    ['descente sans façade indiquée', [d(0, {cote: ''}), B('EP')], TD('EP'), {}, [], 'aucune indiquée'],
+    ['autres appareils : chaudière vers les EU, bidet vers les EP', [['h', 'chaudiere', -3, 0], ['b', 'autre_eu', 3, 0, {nom: 'Bidet'}], B('EU', -3), B('EP', 3)], [['Th', 'h', 'BEU'], ['Tb', 'b', 'BEP']], {}, ['EU Chaudière (purge, condensat) | 1 | ' + ED + ' | Oui | ', 'EU Bidet | 1 | ' + PD + ' | Non | '], 'aucune indiquée'],
+    ['autre appareil, anomalie de la liste rapide', [['b', 'autre_eu', 0, 0, {nom: 'Bidet'}], B('EU')], [['Tb', 'b', 'BEU']], {manu: [{id: 'm1', objId: 'b', reseau: 'EU', obs: 'Bidet : fuyard', preco: '', nc: true, st: 'retenue'}]}, ['EU Bidet | 1 | ' + ED + ' | Non | '], 'aucune indiquée'],
+    ['méthodes caméra et déclaré, que le constat n\'a pas', [w(0, {meth: ['eau', 'fluo', 'camera', 'declare']}), B('EU')], TW('EU'), {}, ['EU WC | 1 | ' + ED + ' | Oui | E Fl'], 'eau, colorant'],
+    ['vue « Après l\'avant-projet » : le WC passe des EP aux EU', [w(), B('EP', -3), B('EU', 3)], [['Ta', 'w', 'BEP', {st: 'supprimer'}], ['Tp', 'w', 'BEU', {st: 'projet'}]], {mode: 'avp'}, ['EU WC | 1 | ' + PD + ' | Non | E']]
+  ];
+  /* croquis injecté à la vue du moment : objets [id, type, x, y, fiche] ou réseau [id, 'col', points, fiche], tuyaux [id, de, à, fiche] ; décisions, barème, anomalies saisies au croquis (manu) et au dossier (doss) ;
+     geste : « Réserve » touché dans Contrôles pour cette anomalie */
+  const poser = async (q, v0, [, objs, tr, o]) => {
+    const pt = a => typeof a === 'string' ? a : [v0.cx + a[0], v0.cy + a[1]], els = objs.filter(a => a[1] !== 'col').map(([id, ty, x, y, f]) => C.P(id, ty, v0.cx + x, v0.cy + y, f)), I = C.index(els);
+    objs.filter(a => a[1] === 'col').forEach(([id, , v, f]) => els.push(C.L(id, 'col', v.map(pt), I, f))); tr.forEach(([id, a, b, f]) => els.push(C.L(id, 'tr', [pt(a), pt(b)], I, f)));
+    await q.evaluate(async ([els, o]) => {
+      const T = window.__VT, ed = window.__vcEd, S = ed.etat, D = S.doc, mettre = (el, x) => { S.panneau = null; S.sel = null; S.mode = x.mode || 'edl'; D.el = el; D.decisions = x.dec || {}; D.ordre = []; D.anomManu = x.manu || []; if (x.bar) D.bareme = x.bar; else delete D.bareme; ed.synchroniser(); };
+      mettre([], {});
+      if (T){ const v = T.VC.ctx.v; v.constat = null; for (const a of T.S.anoms.splice(0)) await T.DB.del('anomalies', a.id);
+        if (o.doss) T.S.anoms.push(Object.assign({id: 'a-m252', etudeId: v.etudeId, visiteId: v.id, categorie: 'autre', photos: [], photoNonRequise: true, brouillon: false, createdAt: '2026-12-02T08:00:00.000Z', updatedAt: '2026-12-02T08:00:00.000Z'}, o.doss)); }
+      mettre(els, o);
+    }, [els, o]);
+    if (o.geste){ await q.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(q, 500); await q.tap('.vc-panneau [data-a="decNc"][data-cle="' + o.geste + '"][data-v="0"]'); await C.pause(q, 300); }
+  };
+  const panneau = q => q.evaluate(() => { window.__vcEd.ouvrirPanneau('constat'); const c = document.querySelector('.vc-panneau .vc-pcorps'), x = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : '?';
+    return {lg: [...c.querySelectorAll('table.vc-tab tbody tr')].map(r => [...r.cells].map(x).join(' | ')), meth: x([...c.querySelectorAll('p')].find(e => /^Méthodes de contrôle/.test(e.textContent))).replace(/^[^:]*: /, ''), notes: [...c.querySelectorAll('p.vc-muet')].slice(1).map(x), concl: x([...c.querySelectorAll('p')].find(e => /^Conclusion proposée/.test(e.textContent)))}; });
+  /* phrases qui vont avec les lignes : rien de repris au raccordement ; vue « Après l'avant-projet » */
+  const phrases = (a, avp) => a.notes.some(x => /^« À préciser » ou « plusieurs » : aucun raccordement n'est repris ;/.test(x)) === a.lg.some(x => /à préciser|\| plusieurs :/.test(x)) && a.notes.some(x => x === 'Le constat porte l\'état des lieux : ce panneau le montre, même dans la vue « Après l\'avant-projet ».') === avp;
+  /* reprise sur un constat neuf (o.tel : constat tel qu'il est au dossier), écrite comme le panneau : libellé du code, ou rien */
+  const repris = tel => p.evaluate(async tel => { const T = window.__VT, v = T.S.visites[0], L = {EU_D: 'Réseau EU départemental', EP_D: 'Réseau EP départemental', FOSSE: 'Fosse septique', MILIEU: 'Milieu naturel', PUITS: 'Puits', GARG: 'Gargouille'}, M = {visuel: 'V', eau: 'E', fluo: 'Fl', fumee: 'Fu', reso: 'R'};
+    if (!tel){ v.constat = null; T.constatDepuisCroquis(v, await T.vcResume(v), false); }
+    const E = T.constatEval(v, T.anomsOf(v.id)); return {lg: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => [x.r.groupe + ' ' + x.r.label, x.r.nb, L[x.r.raccord] || x.r.raccord, x.conf === 'oui' ? 'Oui' : x.conf === 'non' ? 'Non' : '', (x.r.methodes || []).map(m => M[m] || m).join(' ')]), meth: Object.keys(E.meth).filter(k => E.meth[k]).map(k => ({eau: 'eau', fluo: 'colorant', visuel: 'visuel', fumee: 'fumée', reso: 'résonance'})[k]).join(', ') || 'aucune indiquée'}; }, !!tel);
+  /* colonnes qui diffèrent, ligne par ligne */
+  const ecart = (a, b) => { const out = [], COL = ['installation', 'nombre', 'raccordement', 'conformité', 'méthodes'], tri = x => x.slice().sort((x, y) => x[0] < y[0] ? -1 : 1), X = tri(a.lg.map(x => x.split(' | ').map(s => s.trim()))), Y = tri(b.lg);
+    if (X.length !== Y.length) out.push(X.length + ' ligne(s) au panneau, ' + Y.length + ' au constat');
+    X.forEach((x, i) => (Y[i] || []).forEach((y, k) => { if (k !== 2 ? (x[k] || '') !== y : y ? x[2].toLowerCase().indexOf(y.toLowerCase()) < 0 || /à préciser|^plusieurs/.test(x[2]) : !/à préciser|^plusieurs/.test(x[2])) out.push(x[0] + ', ' + COL[k] + ' : « ' + (x[k] || '') + ' », constat « ' + y + ' »'); }));
+    if (a.meth !== b.meth) out.push('méthodes de contrôle : « ' + a.meth + ' », constat « ' + b.meth + ' »'); return out.join(' ; '); };
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false}); let v0 = await C.vue(p); const n0 = CAS.find(c => c[0] === 'descente non visitable retenue');
+    /* croquis neuf, pas encore enregistré : le panneau dit déjà juste, et ne l'enregistre pas */
+    await poser(p, v0, n0); const e0 = await panneau(p), s0 = await p.evaluate(() => { const T = window.__VT, v = T.S.visites[0]; return [T.planDe(v.id), T.VC_RESUMES.has(v.id), !!v.constat].join(); });
+    R.ok(JSON.stringify(e0.lg) === JSON.stringify(n0[4]) && s0 === 'false,false,false', t + 'croquis neuf, pas encore enregistré, ' + n0[0] + ' : « ' + e0.lg.join() + ' » ; plan, résumé, constat au dossier : ' + s0);
+    await p.evaluate(() => { const ed = window.__vcEd, D = ed.doc(); D.rev = (D.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400);
+    for (const cas of CAS){ await poser(p, v0, cas); const a = await panneau(p), b = await repris(), x = ecart(a, b);
+      R.ok(JSON.stringify(a.lg) === JSON.stringify(cas[4]) && a.meth === (cas[5] || 'eau') && !x && phrases(a, cas[3].mode === 'avp'), t + cas[0] + ' : « ' + (a.lg.join(' » ; « ') || 'aucune ligne') + ' » ; méthodes : ' + a.meth + (x ? ' ; constat : ' + x : '')); }
+    /* même panneau, conclusion proposée comprise, dans les deux vues du dernier croquis */
+    const v1 = await panneau(p); await p.evaluate(() => { const ed = window.__vcEd; ed.etat.mode = 'edl'; ed.synchroniser(); }); const v2 = await panneau(p);
+    R.ok(v1.lg.length === 1 && JSON.stringify([v1.lg, v1.meth, v1.concl]) === JSON.stringify([v2.lg, v2.meth, v2.concl]) && phrases(v2, false), t + 'mêmes lignes et même conclusion proposée dans les deux vues : « ' + v1.concl + ' » et « ' + v2.concl + ' »');
+    /* le vrai geste : plusieurs lignes à la fois, croquis fermé, « Reprendre du croquis » touché */
+    await poser(p, v0, ['', [w(-6), ['l', 'lavelinge', -3, 0], d(0, NV), ['g', 'grille', 3, 0], ['b', 'autre_eu', 6, 0, {nom: 'Bidet'}], B('EU', -3), B('EP', 3)], [['Tw', 'w', 'BEP'], ['Tl', 'l', 'BEU'], ['Td', 'd', 'BEP'], ['Tg', 'g', 'BEP'], ['Tb', 'b', 'BEU']], {}]);
+    const a = await panneau(p); await p.evaluate(() => { const ed = window.__vcEd, D = ed.doc(); D.rev = (D.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400); await C.fermerCroquis(p); await C.pause(p, 400);
+    const m = await G.reprendre(), b = await repris(true), x = ecart(a, b);
+    R.ok(a.lg.length === 5 && /^Constat complété depuis le croquis/.test(m) && !x, t + 'croquis fermé, « Reprendre du croquis » touché : « ' + a.lg.join(' » ; « ') + ' »' + (x ? ' ; constat : ' + x : ''));
+    /* croquis ouvert sans l'application : même règle avec ce qu'il connaît ; ses méthodes à lui restent toutes montrées */
+    const q = await A.ctx.newPage(); q.on('pageerror', e => A.erreurs.push(String(e))); await q.goto(A.url + 'croquis/index.html'); await q.waitForFunction(() => window.__VCL && window.__VCL.demo, null, {timeout: 8000}); await q.evaluate(() => window.__VCL.demo());
+    await q.waitForFunction(() => window.__vcEd && window.__vcEd.doc(), null, {timeout: 8000}); await C.pause(q, 300); v0 = await C.vue(q);
+    for (const cas of CAS.filter(c => !(c[3].doss))){ await poser(q, v0, cas); const a = await panneau(q), cam = /caméra/.test(cas[0]), sans = /sans façade/.test(cas[0]);
+      R.ok(JSON.stringify(a.lg) === JSON.stringify(cas[4].map(s => cam ? s + ' Ca D' : s)) && a.meth === (cam ? 'eau, colorant, caméra, déclaré' : sans ? 'eau' : cas[5] || 'eau') && phrases(a, cas[3].mode === 'avp'), t + 'croquis seul, ' + cas[0] + ' : « ' + (a.lg.join(' » ; « ') || 'aucune ligne') + ' » ; méthodes : ' + a.meth); }
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + 'aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try {
     await reglagesAides();
@@ -4273,6 +4577,10 @@ async function nombrePose(){
     await listeAuFil();
     await signeInchange();
     await nombrePose();
+    await croquisSupprime();
+    await autreRemise();
+    await phrasesConstat();
+    await panneauReprise();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   R.fin();
 })();

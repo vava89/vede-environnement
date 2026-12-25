@@ -48,6 +48,11 @@
 // m236 (Q52 a du 23 déc. 2026), page F, cas 31 : « Retenue » touchée deux fois (0,1 s) sur une anomalie à arbitrer dont la carte remonte : le
 // second toucher tombait sur « Non-conformité » de la même anomalie et fixait sa nature, sans message ; il est ignoré ; à 0,7 s, ou au clavier,
 // il agit. Témoins : les puces d'une carte restée en place. La même règle dans le reste de l'éditeur : second-toucher.js.
+// m252 (E), page G, cas 32 à 35 : croquis supprimé puis refait, ligne du constat de l'anomalie gardée ; constat créé après, par « Reprendre du
+// croquis ». Cas 32 : descente avant aux EU, localisée au dossier, refaite conforme, l'arrière aux EU : « Gouttières arrière » non conforme,
+// l'avant conforme ; 33 : descente avant vers « Mare », « Réserve », refaite à l'arrière, « Non-conformité » au doigt ; « Annuler » et
+// « Rétablir » : la ligne d'avant, puis la neuve ; 34, témoins : ligne choisie par le technicien, même façade ; 35 : appareil d'une ligne
+// « Autres » : l'anomalie gardée y est rangée. Ces quatre cas seuls, sur b616998 (avant m252) : 32, 33 et 35 échouent.
 // Plan fictif injecté ; données fictives seulement.
 'use strict';
 const C = require('./commun');
@@ -810,6 +815,35 @@ async function pageG(){
     R.ok(f0.indexOf('Retenue, Non-conformité | NC:choix:fixe | non_conformes') === 0 && f1.indexOf('Retenue, Réserve | R:choix:fixe | incomplet') === 0 && JS([g1, g2, g3]) === JS(['[["We",null]]', '[["Ve",null]]', '[[null,null]]'])
       && f2 === 'Retenue, Réserve | R:choix:fixe | reserves' && d7 === 'R:choix:fixe ' + M4 + ' | ' + OM + ' | ' + PM && await seule() === id2,
       '30 (D2) reprise en « Non-conformité », remise en « Réserve », tuyau effacé, placée à la main deux fois sur un appareil effacé ensuite, tuyau retracé : la « Réserve » du dossier reste (' + JS({f0, f1, g1, g2, g3, f2, d7}) + ')');
+
+    /* 32 à 35 (m252, E) : la ligne du constat d'une anomalie gardée suit le croquis refait. lignes : installation de chaque anomalie et clé du croquis ;
+       auConstat : constat neuf, « Reprendre du croquis », lignes comptées (conformité calculée et réponse de l'écran) et conclusion proposée */
+    const rue = (z, x) => { const o = [Pv('A' + z, 'descente', x ? 12 : 0, 10), Pv('W' + z, 'wc', 4, 10), Pv('R' + z, 'regard', 0, 4)].concat(x ? [Pv('B' + z, 'descente', 0, 10, {cote: 'arriere'}), Pv('P' + z, 'regard', 12, 4)] : []), I = C.index(o), L = (n, v, r) => C.L(n + z, 'tr', v, I, {res: r});
+      return o.concat([L('w', ['W' + z, 'R' + z], 'EU'), L('r', ['R' + z, [0, -2]], 'EU')], x ? [L('a', ['A' + z, 'P' + z], 'EP'), L('p', ['P' + z, [12, -2]], 'EP'), L('b', ['B' + z, 'R' + z], 'EU')] : [L('a', ['A' + z, 'R' + z], 'EU')]); };
+    const mareA = (z, f) => { const o = mare(z); o[0].p.cote = f; return o; }, lignes = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return T.S.anoms.map(a => (a.installation || 'aucune') + ' ' + ((a.croquis || {}).cle || 'sans lien')).join(' + '); });
+    const poser = q => p.evaluate(async q => { const T = window.__VT; for (const a of T.S.anoms){ Object.assign(a, q); await T.DB.put('anomalies', a); } }, q);
+    const auConstat = async () => { await ferme(p); await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; Object.assign(v, {statut: 'visitee', dateVisite: '2026-12-02', nom: 'Nom Fictif', constat: null}); await T.DB.put('visites', v); });
+      await aller(p, 'constat'); await p.waitForSelector('[data-act="c-croq-fill"]'); await doigt('[data-act="c-croq-fill"]', 900);
+      return p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], E = T.constatEval(v, T.S.anoms), ecran = id => [...document.querySelectorAll('[data-act="c-conf"][data-row="' + id + '"][aria-pressed="true"]')].map(b => b.dataset.v).join('') || '-';
+        return E.rows.filter(x => String(x.r.nb || '').trim()).map(x => (x.r.std ? x.r.id : x.r.label) + ' ' + (x.conf || '-') + (ecran(x.r.id) === (x.conf || '-') ? '' : ' (écran : ' + ecran(x.r.id) + ')')).join(', ') + ' ; ' + E.auto; }); };
+    await supprimer(); await vider(); await neuf(rue('f')); await poser({localisation: 'Façade fictive'}); const i0 = await lignes(), id3 = await seule(); await supprimer(); await neuf(rue('g', true)); const i1 = await lignes(), c32 = await auConstat();
+    R.ok(i0 === 'gout_av ep-eu:Af' && i1 === 'gout_ar ep-eu:Bg' && await seule() === id3 && c32 === 'wc oui, gout_av oui, gout_ar non ; non_conformes',
+      '32 (m252, E) descente avant aux EU, localisée, gardée ; refaite conforme, l\'arrière aux EU : l\'anomalie est sur « Gouttières arrière » (' + JS({i0, i1, c32}) + ')');
+
+    await rouvrir(p); await supprimer(); await vider(); await neuf(mareA('h', 'avant')); await doigt(chip('decNc', 'ep-exu:Dh', '0')); const k0 = await lignes(); await supprimer(); await neuf(mareA('i', 'arriere')); const k1 = await lignes();
+    await doigt(chip('decNc', 'ep-exu:Di', '1')); const k2 = await lignes(), kh = []; for (let k = 0; k < 2; k++){ await annuler(p); kh.push(await lignes()); await retablir(p); kh.push(await lignes()); } const c33 = await auConstat();
+    R.ok(k0 === 'gout_av ep-exu:Dh' && k1 === 'gout_av sans lien' && k2 === 'gout_ar ep-exu:Di' && JS(kh) === JS([k1, k2, k1, k2]) && c33 === 'gout_ar non ; non_conformes',
+      '33 (m252, E) descente avant vers « Mare », « Réserve » ; refaite à l\'arrière, « Non-conformité » : sur « Gouttières arrière » ; « Annuler », « Rétablir », deux fois : la ligne d\'avant, puis celle-ci (' + JS({k0, k1, k2, kh, c33}) + ')');
+
+    /* témoins : ligne choisie par le technicien pendant que l'anomalie est sans lien ; même façade */
+    await rouvrir(p); await supprimer(); await vider(); await neuf(rue('k')); await poser({localisation: 'Façade fictive'}); await supprimer(); await poser({installation: 'evier'}); await neuf(rue('l', true)); const l0 = await lignes(); await supprimer(); await vider(); await neuf(rue('n')); await poser({localisation: 'Façade fictive'}); await supprimer(); await neuf(rue('o')); const l2 = await lignes(), c34 = await auConstat();
+    R.ok(l0 === 'evier ep-eu:Bl' && l2 === 'gout_av ep-eu:Ao' && c34 === 'wc oui, gout_av non ; non_conformes', '34 (m252, témoins) ligne choisie par le technicien : gardée ; même façade redessinée : la même ligne (' + JS({l0, l2, c34}) + ')');
+
+    /* appareil d'une ligne « Autres » : l'application range l'anomalie sur la ligne que « Reprendre du croquis » crée (vcRangerAutres) */
+    const bidet = z => { const o = [Pv('X' + z, 'autre_eu', 0, 10, {nom: 'Bidet'}), Pv('W' + z, 'wc', 6, 10), Pv('R' + z, 'regard', 6, 4)], I = C.index(o); return o.concat([C.L('x' + z, 'tr', ['X' + z, [0, -2]], I, {res: 'EP'}), C.L('w' + z, 'tr', ['W' + z, 'R' + z], I, {res: 'EU'}), C.L('r' + z, 'tr', ['R' + z, [6, -2]], I, {res: 'EU'})]); };
+    const surBidet = () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], r = v.constat.rows.find(x => x.label === 'Bidet'); return T.S.anoms.map(a => (r && a.installation === r.id ? 'sur « Bidet »' : a.installation || 'aucune') + ' ' + ((a.croquis || {}).cle || 'sans lien')).join(' + '); });
+    await rouvrir(p); await supprimer(); await vider(); await neuf(bidet('q')); await poser({localisation: 'Salle fictive'}); await supprimer(); await neuf(bidet('s')); const n0 = await lignes(), c35 = await auConstat(), n1 = await surBidet();
+    R.ok(n0 === 'aucune eu-ep:Xs' && c35 === 'wc oui, Bidet non ; non_conformes' && n1 === 'sur « Bidet » eu-ep:Xs', '35 (m252, E) « Bidet » au réseau EP, gardé, refait : l\'anomalie est rangée sur la ligne « Bidet » que « Reprendre du croquis » crée (' + JS({n0, c35, n1}) + ')');
   } finally { R.ok(!A.erreurs.length, 'G : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 

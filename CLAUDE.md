@@ -67,7 +67,9 @@
   réécrite, et l'écran le dit (défauts trouvés le 23 déc. 2026) ;
   m248 aussi : au constat et sur la fiche, « Demande du » et le « Nombre » de la catégorie trop longs sont réduits au lieu d'en recouvrir
   d'autres, un signe que la police n'a pas (« Ÿ », « ≤ ») s'imprime par son équivalent, et « Observations trop longues » paraît quand le
-  PDF coupe (défauts trouvés le 23 déc. 2026).
+  PDF coupe (défauts trouvés le 23 déc. 2026) ;
+  m252 aussi : les phrases de l'écran du constat disent ce que le PDF imprime ; croquis activé, « Modifier » un constat signé dont le
+  croquis   a été supprimé depuis le rend comme si la suppression avait précédé la signature (défauts trouvés le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

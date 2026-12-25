@@ -3068,3 +3068,71 @@ Limites :
   - Batterie (25 déc.) : 58 suites sur 59. place.js, 10c « anomalie changée dans l'autre à l'instant où sa photo est supprimée ici » : « etudes » en mémoire différait de la base. L'autre
     affichage écrit l'anomalie, puis la date de l'étude ; sous charge, la relecture d'ici tombe entre les deux. Prouvé en retardant toujours cette seconde écriture : quatre contrôles de 10c échouent, sur la seule date.
     L'application est juste (la date la plus récente est gardée, affMax) : l'essai ne compte plus une date d'étude plus récente dans la base ; tout le reste est comparé comme avant.
+
+## m252 : croquis et constat toujours d'accord, et phrases de l'écran qui disent ce que fait l'application (recherche du 23 déc. 2026)
+
+Cinq défauts prouvés par la recherche sur la v1.7.8, retrouvés tels quels sur b616998 (v1.7.9 et m236).
+
+Étape 0, mesurée sur b616998 (vrais gestes ; appels de dessin des PDF ; données fictives) :
+- A. Descente dans un puits, rejet écarté dans Contrôles, constat signé, croquis supprimé, « Modifier » : la ligne « Puits » reste « Oui », conclusion « conformes » (« avec
+  réserves » s'il y a une réserve ailleurs). Supprimé avant la signature : « Non », « non conformes ». Cause : la suppression ne détache que le constat non signé, et
+  « Modifier » ne regardait pas si le croquis existait encore ; la règle du puits croyait donc lire un croquis présent. De même croquis refait, ou sauvegarde sans son plan.
+- B. Panneau « Constat » du croquis : la case « Conf. » ne lisait que le rejet dessiné. « Oui » pour « Non » : descente non visitable, anomalie de la liste rapide ou du dossier ;
+  « Oui » pour vide : anomalie à arbitrer, puisard, réseau privé, deux rejets ; vide pour « Oui » (réserve) ou pour « Non » (puits retenu). Aussi : un raccordement montré quand
+  rien n'est repris ; en vue « Après l'avant-projet », le projet au lieu de l'état des lieux ; caméra et déclaré, que le constat n'a pas. En tout, 22 croquis de T2 sur 41.
+- C. Ligne « Bidet » du croquis supprimée au constat (son identifiant est noté dans les refus), puis ajoutée de nouveau : jamais comparée, et le suivi y écrivait le raccordement
+  du croquis quand elle gardait son nom.
+- D. Té, tampon et clapet ne sont imprimés que par la fiche Préco. Visite non effectuée : le PDF imprime le propriétaire, la propriété et ses références, le motif, les absences,
+  les observations et la signature du technicien ; jamais son nom. Absences d'une visite effectuée : à l'écran seulement. Croquis sans installation comptée : « déjà ces valeurs ».
+- E. La gardée reprise n'a plus « auto », et rien n'écrivait sa ligne : descente avant aux EU, refaite à l'arrière : « Gouttière(s) avant » non conforme, « arrière » conforme.
+
+Décisions appliquées :
+- D1. vcDetacherConstat (la réduction à {refus} de la suppression) sert aussi à « Modifier » quand le plan du constat n'est plus dans la base (supprimé, refait sous un autre
+  identifiant), lu dans la base, car une autre fenêtre a pu l'effacer ; lecture impossible : rien de plus qu'avant. Un constat non signé qui suit encore un croquis disparu
+  (« Modifier » touché en v1.7.9, sauvegarde sans son plan) est détaché à l'affichage. Croquis désactivé : comme avant (m193). Signé et pas rouvert : rien.
+- D2. Une seule règle : l'application donne au panneau (option lignesConstat de VCroquis.editeur) le résultat de la vraie reprise et du vrai jugement (constatDepuisCroquis, puis
+  constatEval), faits sur un constat d'essai, une copie du plan et des copies des anomalies ; rien n'est gardé ni enregistré. Le croquis ouvert seul applique confNeuf, avec ses
+  seules anomalies. Le panneau montre l'état des lieux dans les deux vues, et le dit ; « à préciser » ou « plusieurs » : aucun raccordement n'est repris, une phrase le dit.
+- D3. La ligne supprimée puis ajoutée de nouveau, sous le même nom ou un nom ressemblant (le rapprochement de la reprise, vcApparier : « Chaudière » pour « Chaudière (purge,
+  condensat) »), est comparée au croquis ; le suivi n'y remplit rien ; « Reprendre du croquis » la relie, et elle suit de nouveau. Une ligne déjà liée au croquis suit toujours,
+  comme avant m252 : son appareil effacé du dessin, elle passe à l'appareil au nom voisin qui y reste, même si le technicien avait supprimé la ligne de celui-ci.
+- D4. Phrases : « … figurent sur la fiche Préco. » ; visite non effectuée : ce qui s'imprime vraiment, vérifié élément par élément (le nom du technicien, prévu par la
+  spécification, n'est jamais imprimé : retiré ; propriétaire, propriété et absences ajoutés) ; « Les absences notées restent à l'écran du constat ; le PDF d'une visite
+  effectuée ne les imprime pas. » ; « Rien à reprendre : aucune installation du croquis n'est comptée au constat. », sauf si le croquis donne une boîte, un puisard ou une citerne.
+- D5. Constat signé : ni l'écran, ni le PDF, ni ce qui est enregistré ne changent. Sans croquis : seules changent les phrases de D4.
+- D6. vcDelier note au lien la ligne que le dessin avait donnée (croquis.ligne ; vide : aucune) ; lienValide l'admet (moins de 200 caractères, jamais à côté d'« auto »). À la
+  reprise, reconcilier écrit la ligne du dessin d'aujourd'hui dans la même mise à jour, si la gardée porte encore celle-là ; ensuite elle suit le dessin, lignes « Autres »
+  comprises (vcRangerAutres), jusqu'à une seconde suppression. « Annuler » et « Rétablir » la rendent (synchroniser note toujours « installation »).
+
+Scénarios :
+- T1, T3, T4, T2 : tests/navigateur/dossier.js, fonctions croquisSupprime (A ; deux réponses à la suppression, croquis gardé, désactivé, refait, sauvegardes, ligne retouchée, EU dans
+  un puits), autreRemise (C ; même nom, autre nom, nom ressemblant ; « Bidet » effacé du dessin après la suppression de la ligne « Bidet PMR »), phrasesConstat (D, formulaires délesté
+  et complet ; absent, refus d'accès, hors zone), panneauReprise (B : 41 croquis, colonne par colonne, croquis neuf pas encore enregistré, deux vues, vrai geste, puis croquis ouvert
+  seul). rejets.js, p2 et p4 : la case de la descente au puits retenue dit maintenant « Non ».
+- T7 : tests/vm/sans-p.js, s6 (a à h) ; tests/navigateur/reprendre.js, page G, cas 32 à 35, au doigt. Onze altérations du changement de E : toutes vues par s6.
+- T5 : croquisSupprime, trois marques de signature d'avant. Hors batterie : dix versions (1.6.0 à 1.7.9), 59 constats signés chacune, relus par b616998 et par m252, croquis
+  rouvert, redessiné ou supprimé : écran, PDF, constat enregistré, lignes, conclusion et rappels identiques, aux phrases de D4 près ; visites non effectuées et 120 dossiers non
+  signés : de même.
+- T6, hors batterie : trois graines de 900 croquis, 6 672 lignes : panneau et constat repris toujours d'accord, rien d'écrit par l'essai. Croquis ouvert seul : 4 écarts sur 4 415
+  lignes (Limites).
+
+Limites :
+- A. Dossier non signé dont le croquis a disparu, constat pas encore réaffiché : les exports disent encore « Oui », comme avant.
+- B. Le croquis ouvert seul ne lit pas les mots d'une anomalie écrite à la main, qui peut compter sur une autre ligne que son objet (« évier et salle de bain ») ; dans
+  l'application, si. Panneau ouvert, chaque changement du dessin refait l'essai : 13 ms pour 82 éléments, 86 ms pour 402.
+- C. Ligne d'un autre appareil, pas dessiné, au nom ressemblant à celui d'une ligne supprimée (« Siphon de cour » face à « Cour ») : elle est comparée aussi, un écart de trop est
+  donc possible ; rien n'y est rempli.
+- D. Les phrases de D4 s'affichent aussi sur l'écran d'un constat signé : aide de l'écran, jamais imprimée.
+- E. Descente refaite sans façade : l'anomalie n'est sur aucune ligne jusqu'au choix (rappel existant). Gardée avant m252 : sa ligne reste. Une ligne choisie à la main, égale à celle
+  du dessin, ne s'en distingue pas : elle suit, comme avec « auto ».
+
+### Carte « Fait » de m252
+- **m252 : croquis et constat toujours d'accord ; phrases de l'écran justes**. Fait : 25 déc., tests qui reproduisent, puis correction ; une reprise après relecture (un défaut majeur, un mineur).
+  - A : « Modifier », croquis supprimé ou refait depuis la signature : même état que s'il l'avait été avant (« Puits » : « Non »). B : le panneau « Constat » montre la vraie reprise. C : une ligne remise à la main, même sous un nom voisin, est comparée. D : quatre phrases. E : la gardée reprise va sur la ligne de l'objet redessiné.
+  - Reprise : le suivi ne saute plus que la ligne saisie à la main, sans lien avec le croquis (une ligne reprise du croquis était vidée ou retirée quand son appareil était effacé et que celui au nom voisin avait été refusé) ; l'écart est dit aussi sous un nom voisin.
+  - Fichiers : index.html (vcDetacherConstat, vcLignesNeuves et vcLigneNotee, neuves ; vcDelier, vcSupprimerPlan, vcEditeur, vcResumeCalc, vcAutreSuit, vcRangerAutres, constatDepuisCroquis, vcEcarts, vcConstatApres, lienValide, c-unlock, c-croq-fill ; trois phrases en place, aucune ligne ajoutée avant la 3863) ; croquis/croquis.js (reconcilier, copieRetrait, copieRetouchee, synchroniser, constatHtml ; confNeuf et lignesHote, neuves) ; les trois notices.
+  - Tests qui reproduisent : dossier.js (croquisSupprime, autreRemise, phrasesConstat, panneauReprise) 72/143 sur b616998, 143/143 après (autreRemise, avant la reprise : 13/22) ; sans-p.js (vm, s6) 74/92, puis 92/92 ; reprendre.js, cas 32 à 35 : 32, 33 et 35 échouent avant.
+  - Verts, code final : dossier 6 345, reprendre 80, constat-boite 119, arbitrer 91, equipements 180, rejets 143, sans-p 39, photos 110 ; les 23 suites vm. Avant la reprise : constat-deleste 668, bareme 54, drain 53, second-toucher 154, reserves 18, fenetres 245, annuler 28, apercu 149, oui-non 34, place 342 (un échec sous charge, 10c, vert relancée seule).
+  - Hors batterie : 2 700 croquis au hasard, panneau et constat d'accord ; 590 constats signés de dix versions, inchangés ; 4 000 suites de gestes au hasard : seul ce que change D3 diffère de b616998 ; 6 449 autres : « Reprendre » n'est jamais défait par l'affichage suivant.
+  - Limites : exports d'un dossier non signé pas réaffiché ; croquis ouvert seul : mots des anomalies pas lus ; ligne d'un autre appareil au nom voisin d'une ligne supprimée : un écart de trop possible ; gardée avant m252 : ligne inchangée.
+  - Réunion à blanc avec m253 et m248 (83605e9) : deux conflits simples (index.html, l. 2338 ; tests/LISEZMOI.md, ligne de dossier.js), essais m252 143/143 sur l'arbre réuni. Batterie complète au fil principal.
