@@ -132,7 +132,7 @@
 //   « ? » d'un autre appareil sans nom [p] ; « Projet : Lavabo, WC (1er étage) » en avant-projet.
 // c6 (garde) : croquis témoin (douche, lavabo, WC + lave-mains et évier, boîtes EP et EU, deux anomalies) avec et sans liens : analyse,
 //   textes et constat (sorties de vm/compat.js), plan PDF aux étiquettes masquées et page 2 du plan PDF identiques ; DXF identique hors
-//   les TEXT des étiquettes du groupe ; à l'écran, un trait de rappel par étiquette, celui du porteur seul avec les liens.
+//   les étiquettes du groupe (TEXT et, depuis m253, traits de rappel) ; à l'écran, un trait de rappel par étiquette, celui du porteur seul avec les liens.
 // c7 : 250 croquis du générateur (option champs ; sources EU seules une graine sur quatre) : aucune exception, aucun « undefined » ;
 //   membres vides, porteur non vide ; même texte dans l'ordre inverse du croquis ; sorties et DXF hors étiquettes égaux à ceux du croquis
 //   sans liens ; plus de 50 porteurs, des textes sur deux lignes et des groupes de plus de quatre.
@@ -966,15 +966,17 @@ async function c6(){
   const p2 = p => { const i = p.txt.indexOf(TITRE_EQ); return i < 0 ? [] : p.txt.slice(i); };
   const qS = await pdf(ouvert(sans), {mode: 'edl'}), qA = await pdf(ouvert(avec), {mode: 'edl'});
   R.ok(p2(qS).length > 10 && js(p2(qS)) === js(p2(qA)), 'c6 plan PDF, page 2 : identique avec et sans étiquette commune (' + p2(qS).length + ' textes)');
-  /* DXF, étiquettes placées d'office (aucune n'est un obstacle) : tout est identique hors les TEXT des étiquettes du groupe */
+  /* DXF, étiquettes placées d'office (aucune n'est un obstacle) : tout est identique hors les étiquettes du groupe (TEXT ; depuis m253,
+     trait de rappel, LINE du même calque : un par étiquette propre, puis celui du porteur seul) */
   const propres = ['Douche (1er étage)', 'Lavabo (1er étage)', LM + ' (1er étage)', 'Évier (1er étage)'], xS = sur(() => dxf(ouvert(sans))), xA = sur(() => dxf(ouvert(avec)));
   if (typeof xS === 'string' || typeof xA === 'string'){ R.ok(false, 'c6 DXF : ' + (typeof xS === 'string' ? xS : xA)); return; }
   const etq = q => q.type === 'TEXT' && q.cal === 'VEDE-ETIQUETTES', ent = q => q.type + '|' + q.cal + '|' + js(q.c) + '|' + js(q.sommets || null);
-  const resteS = xS.ents.filter(q => !(etq(q) && propres.indexOf(q.c['1']) >= 0)).map(ent), resteA = xA.ents.filter(q => !(etq(q) && [l1, l2].indexOf(q.c['1']) >= 0)).map(ent);
+  const rap = x => x.ents.filter(q => q.type === 'LINE' && q.cal === 'VEDE-ETIQUETTES').map(ent), tdS = rap(xS).filter(q => rap(xA).indexOf(q) < 0), tdA = rap(xA).filter(q => rap(xS).indexOf(q) < 0);
+  const resteS = xS.ents.filter(q => !(etq(q) && propres.indexOf(q.c['1']) >= 0)).map(ent).filter(q => tdS.indexOf(q) < 0), resteA = xA.ents.filter(q => !(etq(q) && [l1, l2].indexOf(q.c['1']) >= 0)).map(ent).filter(q => tdA.indexOf(q) < 0);
   const tS = xS.ents.filter(q => etq(q) && propres.indexOf(q.c['1']) >= 0).map(q => q.c['1']), tA = xA.ents.filter(q => etq(q) && [l1, l2].indexOf(q.c['1']) >= 0).map(q => q.c['1']);
-  R.ok(js(resteS) === js(resteA) && js(xS.blocs) === js(xA.blocs) && js(xS.calques) === js(xA.calques) && js(tS) === js(propres) && js(tA) === js([l1, l2]),
-    'c6 DXF : mêmes calques, blocs et entités hors les TEXT des étiquettes du groupe : quatre étiquettes propres sans lien, deux lignes du porteur avec (obtenu ' + js(tS) + ', ' + js(tA)
-    + (js(resteS) === js(resteA) ? '' : ', ' + resteS.filter(x => resteA.indexOf(x) < 0).length + ' entités changées') + ')');
+  R.ok(js(resteS) === js(resteA) && js(xS.blocs) === js(xA.blocs) && js(xS.calques) === js(xA.calques) && js(tS) === js(propres) && js(tA) === js([l1, l2]) && tdS.length === 4 && tdA.length === 1,
+    'c6 DXF : mêmes calques, blocs et entités hors les étiquettes du groupe : quatre étiquettes propres et leurs quatre traits de rappel sans lien, deux lignes du porteur et un seul trait avec (obtenu ' + js(tS) + ', '
+    + tdS.length + ' ; ' + js(tA) + ', ' + tdA.length + (js(resteS) === js(resteA) ? '' : ', ' + resteS.filter(x => resteA.indexOf(x) < 0).length + ' entités changées') + ')');
   /* écran, étiquettes des quatre appareils posées loin des symboles (les autres masquées) : un trait de rappel par étiquette ; avec le
      groupe, celui du porteur seul */
   const loin = d => { const c = copie(d); c.el.forEach(o => { if (/^[DLWE]$/.test(o.id)) o.lab = {dx: 2.5, dy: 4, E: 200}; }); return c; }, rappels = d => { const x = sur(() => dessiner(loin(d), 40, [5, 6]));
@@ -989,7 +991,7 @@ function c7(){
   const G = require('./generateur.js'), SRC = G.SOURCES.concat(G.GENERIQUES), mal = [], st = {croquis: 0, liens: 0, groupes: 0, membres: 0, deuxLignes: 0, lettres: 0};
   /* une graine sur quatre : sources EU seulement, jusqu'à huit (groupes de plus de quatre appareils) */
   const EU = ['wc', 'wc', 'lavabo', 'douche', 'baignoire', 'sdb', 'evier', 'cuisine', 'lavelinge', 'lavevaisselle', 'siphon_garage', 'autre_eu'];
-  const etq = q => q.type === 'TEXT' && q.cal === 'VEDE-ETIQUETTES';
+  const etq = q => (q.type === 'TEXT' || q.type === 'LINE') && q.cal === 'VEDE-ETIQUETTES'; /* le trait de rappel (m253) est de l'étiquette */
   const horsEtq = x => x.ents.filter(q => !etq(q)).map(q => q.type + '|' + q.cal + '|' + JSON.stringify(q.c) + '|' + JSON.stringify(q.sommets || null)).join('\n');
   for (let graine = 1; graine <= 250; graine++){
     const spec = G.gen(graine, {sources: graine % 4 ? SRC : EU, avp: graine % 3 === 0, maxS: graine % 4 ? 2 + graine % 6 : 8, maxN: 2 + graine % 5, drains: graine % 2 === 0, champs: true});

@@ -882,8 +882,9 @@ function propre(xc){
     }
     {
       const d = raccord('piquage', 'edl').d, cv = RD.canevas(), zones = ecran(d, cv), sha = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
-      const e = sha([zones, cv.traits, cv.textes]) + ' ' + sha(RD.dxf(d).texte); if (EMPREINTES) R.info('p16 T3 écran et DXF : ' + e);
-      R.ok(zones.some(z => z.type === 'bulle' && z.id === 'm1') && e === '889df772e8b367c6 b0f70142d728853c', 'p16 T3 écran du croquis et DXF, qui dessinent J et la bulle de m1 (témoin : comme sur 17de7c6 ; empreintes ' + e + ')');
+      /* DXF sans ses traits de rappel (LINE du calque des étiquettes, m253) */
+      const e = sha([zones, cv.traits, cv.textes]) + ' ' + sha(RD.dxf(d).texte.replace(/ {2}0\r?\nLINE\r?\n {2}8\r?\nVEDE-ETIQUETTES\r?\n(?:(?! {2}0\r?\n).*\n.*\n)*/g, '')); if (EMPREINTES) R.info('p16 T3 écran et DXF : ' + e);
+      R.ok(zones.some(z => z.type === 'bulle' && z.id === 'm1') && e === '889df772e8b367c6 b0f70142d728853c', 'p16 T3 écran du croquis et DXF (hors traits de rappel, m253), qui dessinent J et la bulle de m1 (témoin : comme sur 17de7c6 ; empreintes ' + e + ')');
     }
     R.ok(nD > 0 && !surCache.length, 'p16 T3 générateur (graines 1 à 120) : aucune des ' + nD + ' anomalies déduites n\'est sur un raccord caché' + (surCache.length ? ' (' + surCache.join(', ') + ')' : ''));
     /* T4 (reprise ; D2, voie b de m219) : une place de bulle écrite depuis l'aperçu de l'état des lieux est celle de ce plan, prise sans la

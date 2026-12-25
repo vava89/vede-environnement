@@ -48,6 +48,12 @@
 // et la fosse tournée à la rotation du plan sort comme sans angle, octet pour octet ; relu par l'import de l'application
 // (VCroquis.lireDxf) sans erreur ni entité ignorée : chaque « FS » et « MA » à sa place, à la rotation du plan, de même hauteur,
 // calque et couleur que celui d'un symbole jamais tourné.
+// Contenu du DXF d'export (m253, D5 ; relecture stricte du R12 : paires, calques, types et blocs déclarés, textes de 1 à 255 caractères) :
+// trait de rappel d'une étiquette posée loin de son symbole, celui du plan PDF (nombre, longueur, direction), de la couleur du texte,
+// calque VEDE-ETIQUETTES, dessin en m, mm et km, plan droit et tourné, aucun contre le symbole ; témoins : étiquette masquée, étiquette
+// d'un tuyau, texte libre ; tuyau « plusieurs réseaux » de la couleur 32 du plan, comme son regard ; collecteur de 0,12 m au 1/200 dans
+// cinq unités ; textes de 40, 120 et 300 mots, « mot » de 300 signes « ° », lignes vides : ni TEXT vide ni TEXT de plus de 255
+// caractères, tous les mots, l'un sous l'autre. Avant m253 : 237/258 (12 rappels, le tuyau, 4 largeurs, 4 textes) ; après : 258/258.
 // usage : node tests/vm/dessin.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, copie, rapport} = require('./charger.js');
@@ -888,6 +894,87 @@ function lettresDxf(){
     'lettres, import : le DXF se relit par VCroquis.lireDxf sans erreur ni entité ignorée, chaque « FS » et « MA » à la place de son symbole, à la rotation du plan, même hauteur, calque et couleur que sur un symbole jamais tourné (plan tourné de 30° : '
     + (Array.isArray(l6) ? l6.join(', ') : l6) + ' ; plan droit : ' + (Array.isArray(l7) ? l7.join(', ') : l7) + ' ; avant : à l\'angle de l\'INSERT)');
 }
+/* --- Contenu du DXF d'export (m253, D5) : trait de rappel, couleur « plusieurs réseaux », largeur des collecteurs, textes --- */
+async function contenuDxf(){
+  const CH = require('./charger.js'), ch = CH.charger({pdf: true}), W = ch.V, {dxf, pdf} = CH.rendus(ch), doc = CH.doc, RD = Math.PI / 180;
+  const ent = (x, type, cal) => x.ents.filter(q => q.type === type && (!cal || q.cal === cal)), pr = v => +(+v).toFixed(3);
+  /* lecture stricte d'un R12 : paires code et valeur, sections, calques, types de ligne et blocs déclarés, coordonnées écrites, polylignes
+     d'au moins deux sommets, textes de 1 à 255 caractères, « EOF » à la fin ; '' si tout est juste */
+  const strict = texte => {
+    const L = texte.split('\n'), P = [], dec = {LAYER: [], LTYPE: [], STYLE: [], BLOCK: []}; if (L.pop() !== '' || L.length % 2) return 'nombre de lignes';
+    for (let i = 0; i < L.length; i += 2){ if (!/^ {0,2}\d{1,3}$/.test(L[i]) || L[i].length < 3) return 'code « ' + L[i] + ' »'; P.push([+L[i], L[i + 1]]); }
+    if (P[P.length - 1].join() !== '0,EOF' || P.filter(p => p[0] === 0 && p[1] === 'SECTION').length !== P.filter(p => p[0] === 0 && p[1] === 'ENDSEC').length) return 'sections ou fin';
+    const E = []; let sec = ''; P.forEach(p => { if (p[0] === 0) E.push({t: p[1], sec, P: []}); else { if (E[E.length - 1].t === 'SECTION') sec = p[1]; E[E.length - 1].P.push(p); } });
+    const v = (e, c) => (e.P.find(p => p[0] === c) || [])[1]; E.forEach(e => { if (dec[e.t] && (e.sec === 'TABLES' || e.sec === 'BLOCKS')) dec[e.t].push(v(e, 2)); });
+    let n = 0;
+    for (const e of E.filter(q => q.sec === 'ENTITIES' || q.sec === 'BLOCKS')){
+      if (/^(SECTION|ENDSEC|EOF)$/.test(e.t)) continue;
+      if (dec.LAYER.indexOf(v(e, 8)) < 0) return e.t + ' : calque ' + v(e, 8);
+      if (v(e, 6) !== undefined && dec.LTYPE.indexOf(v(e, 6)) < 0) return e.t + ' : type de ligne ' + v(e, 6);
+      if (e.P.some(p => p[0] >= 10 && p[0] < 60 && !/^-?\d+\.\d+$/.test(p[1]))) return e.t + ' : nombre ' + e.P.map(p => p.join(' ')).join(' ; ');
+      if (e.t === 'INSERT' && dec.BLOCK.indexOf(v(e, 2)) < 0) return 'bloc ' + v(e, 2);
+      if (e.t === 'TEXT' && (!(v(e, 1) || '').trim() || v(e, 1).length > 255)) return 'TEXT de ' + (v(e, 1) || '').length + ' caractères';
+      if (e.t === 'POLYLINE') n = 0; if (e.t === 'VERTEX') n++; if (e.t === 'SEQEND' && n < 2) return 'polyligne de ' + n + ' sommet';
+    }
+    return '';
+  };
+  /* 1. trait de rappel : étiquettes posées à la main (écarts en mm du papier, au 1/100) ; même nombre de traits qu'au plan PDF, de même
+     longueur et de même direction, du bord du symbole vers son étiquette, sur le calque et de la couleur du texte */
+  const SY = ['descente', 'regard', 'puits', 'fosse', 'evier', 'boite'].map((t, i) => ['o' + i, t, 8 * i, 0]);
+  const PL = [['loin, en haut', [10, 32], 6], ['en biais, dessous', [-14, -20], 6], ['à droite', [30, 0], 6], ['contre le symbole', [1, 3], 0]];
+  for (const [u, nu, rot] of [[1, 'mètres', 0], [1, 'mètres', 30], [.001, 'millimètres', 30], [1000, 'kilomètres', 0]]) for (const [nom, [mx, my], nb] of PL){
+    const d = doc({o: SY}); d.echelle = 100; d.u = u; d.rot = rot * RD; d.origine = {x: 1700000 / u, y: 8200000 / u}; d.el.forEach(e => { e.lab = {dx: mx / 10, dy: my / 10, E: 100}; });
+    const x = dxf(d), p = await pdf(d, {}), A = ent(x, 'LINE', 'VEDE-ETIQUETTES'), T = ent(x, 'TEXT', 'VEDE-ETIQUETTES'), larg = p.traits.map((t, i) => /\/0?\.15$/.test(t) && !/^215,220,224/.test(t) ? i : -1).filter(i => i >= 0);
+    const vec = (a, b, k, s, r) => { const X = (b.x - a.x) * k, Y = (b.y - a.y) * k * s; return [X * Math.cos(r) + Y * Math.sin(r), -X * Math.sin(r) + Y * Math.cos(r)]; };
+    const D = A.map(q => vec(q.a, q.b, u * 10, 1, rot * RD)), F = p.formes.filter((f, i) => larg.indexOf(i) >= 0 && f.pts.length === 2 && !f.ferme).map(f => vec(f.pts[0], f.pts[1], 1, -1, 0));
+    const tol = Math.max(.02, 20 * u / 1e4), ec = D.map(a => F.length ? Math.min(...F.map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))) : 1e9);
+    /* départ au bord du symbole, vers le texte ; couleur du texte */
+    const bon = A.every(q => { const e = d.el.find(o => Math.hypot(q.a.x * u - d.origine.x * u - o.x, q.a.y * u - d.origine.y * u - o.y) < .4); if (!e) return false;
+      const t = T.find(z => Math.hypot(z.b.x * u - d.origine.x * u - e.x, z.b.y * u - d.origine.y * u - e.y) < Math.hypot(mx, my) / 10 + .1); return !!t && t.c['62'] === q.c['62']; });
+    R.ok(!p.err.length && A.length === nb && F.length === nb && T.length >= SY.length && ec.every(v => v < tol) && bon && !strict(x.texte),
+      'contenu du DXF : six symboles, étiquette ' + nom + ' (dessin en ' + nu + ', plan tourné de ' + rot + '°) : ' + nb + ' traits de rappel, ceux du plan PDF, sur le calque des étiquettes et de la couleur du texte (DXF '
+      + A.length + ', PDF ' + F.length + ', écart ' + pr(Math.max(0, ...ec)) + ' mm au plus ; ' + (strict(x.texte) || 'relecture stricte juste') + (p.err.length ? ' ; ' + p.err[0] : '') + ')');
+  }
+  /* étiquette masquée, étiquette d'un tuyau et texte libre : pas de trait, comme au plan PDF */
+  const d1 = doc({o: [['w', 'wc', 0, 0], ['r', 'regard', 8, 0]], l: [['t', 'tr', '', 'existant', ['w', 'r']]]}); d1.echelle = 100; d1.el[2].lab = {dx: 0, dy: 4, E: 100}; d1.el.push({id: 'x', k: 'tx', x: 3, y: -3, txt: 'Repère fictif', p: {}, decal: {dx: 3, dy: 3, E: 100}});
+  R.ok(!ent(dxf(d1), 'LINE', 'VEDE-ETIQUETTES').length && ent(dxf(d1), 'TEXT').length > 0, 'contenu du DXF, témoin : étiquettes masquées, étiquette d\'un tuyau, texte libre : aucun trait de rappel');
+
+  /* 2. couleur des tuyaux : « plusieurs réseaux » de la couleur du plan, comme son regard ; les autres suivent leur calque, comme avant */
+  const d2 = doc({o: [['w', 'wc', 0, 0], ['de', 'descente', 0, 4], ['r', 'regard', 8, 2], ['j1', 'jonction', 14, 2], ['j2', 'jonction', 16, 6], ['k', 'wc', 0, 12], ['q', 'regard', 6, 12], ['i1', 'regard', 0, 20], ['i2', 'regard', 6, 20]],
+    l: [['c1', 'col', 'EU', 'existant', [[14, -6], 'j1', [14, 10]]], ['c2', 'col', 'EP', 'existant', [[16, -6], 'j2', [16, 10]]], ['a', 'tr', '', 'existant', ['w', 'r']], ['b', 'tr', '', 'existant', ['de', 'r']],
+      ['m', 'tr', '', 'existant', ['r', 'j1']], ['m2', 'tr', '', 'existant', ['r', 'j2']], ['e', 'tr', '', 'existant', ['k', 'q']], ['i', 'tr', '', 'existant', ['i1', 'i2']], ['p', 'tr', 'EU', 'projet', [[0, 30], [6, 30]]], ['s', 'tr', 'EP', 'supprimer', [[0, 32], [6, 32]]]]});
+  const an2 = W.analyser(copie(d2), 'edl'), x2 = dxf(d2), RESEAU = {EU: ['VEDE-EU'], EP: ['VEDE-EP'], UN: ['VEDE-UNITAIRE'], INC: ['VEDE-RESEAU-A-PRECISER'], MIX: ['VEDE-RESEAU-A-PRECISER', String(W.RES.MIX.aci)]};
+  const pl = id => { const v = d2.el.find(e => e.id === id).v; return ent(x2, 'POLYLINE').find(q => q.sommets.length === v.length && q.sommets.every((s, i) => Math.hypot(s.x - v[i].x, s.y - v[i].y) < 1e-3)); };
+  const res2 = ['a', 'b', 'm', 'm2', 'e', 'i'].map(id => [id, W.resLigne(d2.el.find(e => e.id === id), an2), pl(id)]), insR = ent(x2, 'INSERT').find(q => Math.hypot(q.a.x - 8, q.a.y - 2) < 1e-3);
+  const faux2 = res2.filter(([, r, q]) => !q || !RESEAU[r] || q.cal !== RESEAU[r][0] || q.c['62'] !== RESEAU[r][1]).map(([id, r, q]) => id + ' ' + r + ' : ' + (q ? q.cal + ' ' + q.c['62'] : 'absent'));
+  R.ok(!faux2.length && res2.some(q => q[1] === 'MIX') && insR && insR.c['62'] === String(W.RES.MIX.aci) && pl('p').c['62'] === undefined && pl('s').c['62'] === String(W.RES.EP.aci),
+    'contenu du DXF : un tuyau « plusieurs réseaux » a la couleur ' + W.RES.MIX.aci + ' du plan, comme son regard (avant : le gris du calque « à préciser ») ; les autres suivent leur calque, un tuyau « à supprimer » garde la couleur de son réseau ('
+    + (faux2.join(', ') || res2.map(q => q[0] + ' ' + q[1]).join(', ')) + ' ; regard ' + (insR ? insR.c['62'] : 'absent') + ')');
+
+  /* 3. largeur des collecteurs : 0,6 mm du papier, dans l'unité du dessin */
+  [[1, 'mètres'], [.001, 'millimètres'], [.01, 'centimètres'], [1000, 'kilomètres'], [.3048, 'pieds']].forEach(([u, nu]) => {
+    const d = doc({l: [['c', 'col', 'EU', 'existant', [[0, 0], [20, 0]]]]}); d.u = u; d.echelle = 200; const x = dxf(d), c = ent(x, 'POLYLINE', 'VEDE-COLLECTEURS')[0] || {c: {}, sommets: []};
+    const L = c.sommets.length ? Math.hypot(c.sommets[1].x - c.sommets[0].x, c.sommets[1].y - c.sommets[0].y) * u : 0;
+    R.ok(Math.abs(+c.c['40'] * u - .12) < 1e-3 && c.c['40'] === c.c['41'] && Math.abs(L - 20) < .2 && !strict(x.texte), 'contenu du DXF : collecteur de 20 m au 1/200, dessin en ' + nu + ' : 0,12 m de large (écrit ' + c.c['40'] + ', soit ' + pr(+c.c['40'] * u) + ' m ; ' + (strict(x.texte) || 'relecture stricte juste') + ')');
+  });
+
+  /* 4. textes : ni TEXT vide ni TEXT de plus de 255 caractères écrits (° : « %%d ») ; tous les mots, l'un sous l'autre */
+  const lib = txt => { const d = doc({}); d.echelle = 200; d.el.push({id: 'x', k: 'tx', x: 5, y: 5, txt, p: {}}); return dxf(d); };
+  const lus = x => ent(x, 'TEXT', 'VEDE-ANNOTATIONS').map(q => ({t: q.c['1'], x: q.b.x, y: q.b.y, h: +q.c['40']}));
+  const mots = n => Array.from({length: n}, (_, i) => 'mot' + (i % 7 ? i : i + '°')).join(' '), clair = s => s.replace(/%%d/g, '°');
+  const h = 2.5 * .72 * .2, pas = h * 1.6;
+  [['texte de 40 mots', mots(40)], ['texte de 120 mots', mots(120)], ['texte de 300 mots sur deux lignes', mots(150) + '\n' + mots(150)]].forEach(([nom, s]) => {
+    const x = lib(s), T = lus(x), n = T.length, y = T.map(q => q.y), ecarts = y.slice(1).map((v, i) => y[i] - v);
+    R.ok(T.map(q => clair(q.t)).join(' ') === s.replace('\n', ' ') && T.every(q => q.t.length <= 255) && T.every(q => Math.abs(q.x - 5) < 1e-3) && ecarts.every(v => Math.abs(v - pas) < 2e-3) && Math.abs((y[0] + y[n - 1]) / 2 - 5) < 2e-3 && (s.length > 255 || n === 1) && !strict(x.texte),
+      'contenu du DXF : ' + nom + ' : ' + n + ' TEXT de 255 caractères au plus, coupés entre deux mots, l\'un sous l\'autre, centrés sur le point, tous les mots (' + T.map(q => q.t.length).join(', ') + ')');
+  });
+  const x5 = lib('°'.repeat(300)), T5 = lus(x5);
+  R.ok(clair(T5.map(q => q.t).join('')) === '°'.repeat(300) && T5.every(q => /^(%%d)+$/.test(q.t)) && !strict(x5.texte), 'contenu du DXF : un seul « mot » de 300 signes « ° » : coupé sans couper « %%d » (' + T5.map(q => q.t.length).join(', ') + ')');
+  const x6 = lib('Haut\n\n   \nBas'), T6 = lus(x6);
+  R.ok(T6.map(q => q.t).join() === 'Haut,Bas' && Math.abs(T6[0].y - T6[1].y - 3 * pas) < 2e-3 && Math.abs((T6[0].y + T6[1].y) / 2 - 5) < 2e-3 && !strict(x6.texte), 'contenu du DXF : lignes vides ou faites d\'espaces : pas de TEXT vide, les autres lignes à leur place (' + T6.map(q => q.t + ' à ' + pr(q.y)).join(', ') + ')');
+  /* relu par l'application : rien d'ignoré, fichier complet, autant de textes et de traits */
+  const b = W.lireDxf(Buffer.from(W.ecrireDxf(copie(d2)))); R.ok(!Object.keys(b.ignores).length && !b.incomplet && b.u === 1 && !b.uIgnore && b.textes.length >= ent(x2, 'TEXT').length, 'contenu du DXF : relu par l\'application sans rien d\'ignoré, complet, en mètres');
+}
 pivot().catch(e => R.ok(false, 'disque : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1])).then(() => {
   try { lettresDxf(); } catch (e){ R.ok(false, 'lettres : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
-}).then(() => R.fin());
+}).then(() => contenuDxf()).catch(e => R.ok(false, 'contenu du DXF : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1])).then(() => R.fin());

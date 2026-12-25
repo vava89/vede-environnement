@@ -2787,3 +2787,86 @@ Scénarios (données fictives, Chromium) :
   - Limites, un toucher voulu ignoré une fois, avec un message, quand il suit en moins de 0,6 s, à moins de 48 px, sur une commande venue là : « Fermer » de l'aperçu puis « Retour » (28 px), « Abandonner » des cotes puis « Cotes » (21 px). Un champ de saisie ou une liste déroulante venus sous le doigt prennent le focus (D5).
   - Limites, inchangées : le dialogue qui s'ouvre et l'intérieur de l'aperçu gardent leurs gardes, sans message ; la garde de la fiche (après « Voir », « Rejoindre », « Déplacer » des cotes) refuse encore, une fois, huit suites rapides vers un bouton des barres resté en place (tablette), dix en v1.7.8 ; hors de l'éditeur (ouverture du croquis, « Retour » de l'application touchés deux fois) : m250.
   - Chromium seul ; tablette et stylet réels non essayés. Vu une fois, machine très chargée, non reproduit : un toucher du banc resté sans réponse du navigateur ; il échoue alors au bout de 20 s, à relancer seul.
+
+## m253 : fond de plan, réseaux publics et DXF, tout tombe à sa place, avec sa couleur et son unité, et un fichier douteux est dit (recherche large sur la v1.7.8, 23 déc. 2026)
+
+Étape 0 (v1.7.8, puis base du 24 déc. : mêmes mesures ; données fictives, démonstration et fichiers écrits par les essais) :
+- A (majeur). Points d'un GeoJSON en degrés à 509 m de leur place (507 m à l'est, 50 m au nord), lignes justes. B (majeur). MTEXT d'AutoCAD 2018 tourné de 78°. C (majeur).
+  Plan en mètres annoncé en millimètres : 0,15 × 0,13 m, quelques pixels, « Plan centré sur… » quand même.
+- D. Réseaux hors du plan : aucun avis ; réseaux en degrés chargés avant le plan : le plan se charge à 8 370 km d'eux, sans un mot. E. DXF : ni trait de rappel, ni couleur
+  « plusieurs réseaux », collecteur en mètres dans un dessin en millimètres, TEXT vides ou de plus de 255 caractères (61 sur le banc). F. Nature : 9 fausses sur 17.
+- G. Attribut sur le calque du bloc, bloc d'un calque gelé affiché, fichier coupé : un trait qui file vers (0, 0), aucun message. I, J : confirmés tels que décrits.
+- H (jamais mesuré). Croquis vide, plan en millimètres puis le bon : l'unité du premier reste au croquis, DXF 1 000 fois trop grand, « ne couvre pas le croquis » à tort ; plan en
+  Lambert 93 puis le bon : « croquis recalé » alors qu'il est vide. Croquis commencé : dessin gardé à sa place, DXF dans l'unité du premier plan (gardé, D9).
+- Trouvé en plus : un fichier déjà dans l'étude est repris sans être relu (même empreinte) ; un plan mal lu par une version d'avant l'aurait toujours été.
+
+Décisions ([p] : choix fait seul ; reprise : corrigé après la relecture, onze défauts mineurs) :
+- D1 (lireReseau). Un point est converti lui-même, puis tracé en cercle de 0,45 m. D2 (groupe). Tout ce qui suit le code 101 est ignoré, dans toute entité.
+- D3 (uniteLue, UNITES). L'unité annoncée vaut si elle mène la médiane du dessin dans un système connu, en France ; sinon des mètres s'il y tombe tel quel et que la moitié centrale
+  de ses points y tient en moins de 10 km (réseaux : 100 km ; reprise : un plan local de 300 m vraiment en millimètres, lu en mètres, faisait 300 km). En local : des mètres si le
+  plan entier ferait moins de 2 m et, en mètres, de 5 m à 100 km ; [p] son emprise entière, pas l'emprise dense. Même règle pour les réseaux. Le panneau Fond le dit. Le champ
+  uIgnore n'est écrit que dans ce cas ; un croquis enregistré garde son fond.
+- D4 (ecartReseaux). Distance des traits et des textes à l'emprise dense du plan ; au-delà de 2 km, l'avis et « Le plus proche est à … km du plan. », au chargement des réseaux
+  comme du plan ; ils restent chargés. Plan chargé après des réseaux en degrés : le même refus que pour le Lambert 93. [p] Réseaux restés en degrés sur un plan en coordonnées
+  locales : l'avis, sans distance.
+- D5 (ecrireDxf, lignesDxf). Trait de rappel aux conditions et aux bouts du plan PDF, calque VEDE-ETIQUETTES, couleur du texte ; tuyau « plusieurs réseaux » en 32, comme son
+  regard ; largeur du collecteur dans l'unité du dessin ; ligne vide non écrite, sa place gardée ; texte coupé entre deux mots à 255 caractères écrits (« ° » en compte trois). Le
+  DXF ordinaire gagne donc ses traits de rappel (12 sur la démonstration) : D5 l'emporte sur D8.
+- D6 (reseauDe). [p] « Vannes » (valeur entière : une chambre à vannes n'est pas un réseau) et « ménager » ne comptent que dans un attribut qui parle du réseau ; « ep : 4,9 »
+  (moins de 50, sauf 1) est une épaisseur. Reprise : au même rang, « unitaire » l'emporte sur EU et EP ; « ep » ou « eu » parmi d'autres mots d'un nom (« ep_mm », « raccord_ep »)
+  ne compte que s'il dit oui, et à défaut du reste ; une colonne « UN » ou « UNI », que si elle dit oui. Noms d'attributs lus une fois par fichier : 20 000 tracés de 26 attributs
+  en 0,35 s (0,43 s avant).
+- D7 (lireDxf). [p] Le contenu d'un bloc posé sur un calque gelé est rangé sous ce calque, chacun de sa couleur : sa case du panneau l'affiche. Fichier coupé : la dernière entité
+  est écartée, celle d'avant aussi quand il lui manque ses sommets ou ses attributs ; le message paraît au choix du plan, au chargement et au panneau Fond.
+- D9 (chargerFichier). [p] Un croquis vidé qu'« Annuler » ou « Rétablir » peut remplir est traité comme commencé, de même (reprise) qu'un croquis vide dont une saisie en cours a
+  déjà un point (tuyau, trait, alignement, cotes) : ce point se déplaçait avec l'origine (500 m dans l'essai). La rotation du plan est gardée ; réseaux chargés d'abord :
+  l'origine devient celle du plan. Un plan à plus de 10 000 km du premier n'est donc plus refusé quand le croquis est vide.
+- D10 (chercherFond). [p] Plus de douze textes trouvés : d'abord ceux qui sont écrits comme la frappe.
+- D11 (decoderDxf). [p] Fichier annoncé « dos850 » mais surtout en UTF-8, ou avec une marque UTF-8 et des octets isolés : lu comme un fichier mêlé. Reprise (vraiDos) : la page du
+  DOS n'est prise que si elle rend plus de lettres et de signes français que Windows-1252 ; un en-tête « dos850 » posé sur un texte de Windows est lu comme en v1.7.9.
+- D12 [p], hors de la demande (index.html : fondDejaLa, vcMemeLecture, marque lecture). Un fichier déjà dans l'étude, lu avant m253, est relu : identique, il est repris comme
+  avant ; sinon le plan juste est enregistré à part, et les croquis déjà faits gardent l'ancien. Reprise : les deux lectures se comparent dans la forme que rend une sauvegarde
+  restaurée (textes coupés à 200 signes, noms de calques à 120, couleurs vraies ôtées), sinon le plan était enregistré deux fois ; un croquis commencé sur un plan lu à une autre
+  échelle garde le sien quand on recharge le fichier (dit en pieds : relu à 5 800 km de là), et le message le dit (« Ce plan avait été lu à une autre échelle par une version
+  d'avant… ») ; « Fonds de l'étude » ne propose que le plan relu, puis l'ancien, une fois libre, « mal lu par une version d'avant », pour qu'on le retire.
+
+Scénarios (données fictives) :
+- vm/cadrage.js : m (T1), trois systèmes, déclarés ou non ; n (T2) ; o (T3), démonstration en CC49 et en Lambert 93 dans huit unités fausses et quatre vraies, petit plan local,
+  bornes de D3, plans de 300 m en millimètres et plans de 12 et 90 km en mètres, réseaux ; p (T4), distances ; q (T6), 78 natures ; r (T7), blocs, calques, démonstration coupée
+  en vingt endroits ; s (T10) ; t (T11), pages du DOS vraies ou annoncées à tort.
+- vm/dessin.js, contenuDxf (T5) : relecture stricte, rappels comparés à ceux du PDF en m, mm et km, plan droit et tourné, couleur, largeurs, textes de 40 à 300 mots.
+- navigateur/cadrage.js : n35 (T3), n36 (T4), n37 (T7), n38 (T9), n39 (D12), messages, vue, panneau Fond et DXF superposable. Reprise : n38, plan remplacé pendant la saisie d'un
+  tuyau ou d'un alignement ; n39, plan en mètres lu en pieds (croquis commencé, croquis neuf d'un autre dossier, ancien retiré), étude restaurée de sa sauvegarde.
+- Hors batterie (T8), contre la v1.7.8 : réseaux identiques ; 400 dessins lus, aucun écart hors de B et de D7 ; 80 croquis au hasard, rappels du DXF et du PDF à 0,001 mm ; la
+  démonstration coupée à chacun de ses 23 503 caractères : aucun trait abîmé, toujours dite. Reprise, contre la v1.7.9 : 360 plans et 648 réseaux locaux en millimètres, aucun écart
+  d'unité (15 et 15 avant la reprise).
+- Témoins changés : par D5, vérifiés entité par entité, compat.json (« dxf-entites » de 32 croquis sur 35), equipements.js c6 et c7, avant-projet.js p16 T3 ; par D9, le refus d'un
+  plan à plus de 10 000 km (n19) se vérifie sur un croquis commencé.
+
+Limites :
+- Plan local en mètres annoncé en pouces au-delà de 78 m, en centimètres dès 200 m, en pieds dès 7 m, en yards, en kilomètres ou en miles : l'unité annoncée est suivie, comme
+  avant ; de même un plan annoncé en yards, en Lambert 93 au nord de 6 500 km environ et en CC42, ou un plan de plus de 20 km environ. Dessin de moins de 20 m environ, vraiment
+  en millimètres, à une origine locale qui ressemble à la France (1 000 et 7 000 m) : lu en mètres.
+- Nature : codes RAEPA « 01 », « 02 », « 03 » à préciser, comme avant ; « prix_unitaire : 35 », « Non unitaire » et « unitaire : Non renseigné » lus unitaires, comme avant ;
+  « UN » hors d'un attribut qui parle du réseau (« libelle : UN ») : à préciser (v1.7.9 : unitaire). Géométries groupées d'un GeoJSON (GeometryCollection) : non lues, comme
+  avant.
+- Croquis commencé sur un plan mal lu par une version d'avant, dont le plan a depuis été retiré ou remplacé, ou manque sur l'appareil : le même fichier est relu à la bonne
+  échelle et ne tombe plus sous le dessin ; le message « ce plan ne couvre pas le croquis » le dit, l'ancien n'est pas repris.
+- Plan remplacé pendant une saisie : le croquis, encore vide, garde l'origine et l'unité du premier plan, comme en v1.7.9.
+- Réseaux en degrés chargés sans fond : rien à comparer, donc aucun avis avant le plan. Réseaux locaux de moins de 2 m dont les coordonnées ressemblent à des degrés de France :
+  avis à tort.
+- Vrai fichier « dos850 » dont les seuls accents sont È, Ô, Ù, Û ou Ï : lu en Windows-1252, comme avant (ces octets y sont aussi des lettres).
+- Noms de calques comparés avec leur casse : « Murs » gelé ne masque pas une entité écrite sur « MURS » (antérieur).
+- Étiquette qui sort du cadre du plan PDF : le PDF la ramène dedans, le DXF, sans cadre, la garde à sa place ; leurs traits de rappel diffèrent alors.
+- compat.json refait : à la réunion avec un correctif qui change le DXF, le régénérer (`--regenerer`), pas le fusionner à la main. Chromium seul.
+
+### Carte « Fait » de m253
+- **m253 fond de plan, réseaux publics et DXF : points, textes, unités, natures et calques lus justes ; fichier coupé, unité fausse, réseaux hors du plan : dits**. Fait : 25 déc. 2026.
+  - Fichiers : croquis/croquis.js (decoderDxf, uniteLue, lireDxf, ecartReseaux, preparerFond, chercherFond, chargerFichier, ecrireDxf, reseauDe, lireReseau) ; index.html
+    (fondDejaLa, vcMemeLecture, vcChoisirFond ; rien avant 3863) ; tests vm cadrage, dessin, compat, equipements, avant-projet et navigateur cadrage ; les deux LISEZMOI.
+  - Tests, v1.7.9 puis après : vm/cadrage.js 351/440 et 440/440 ; vm/dessin.js 237/258 et 258/258 ; navigateur/cadrage.js 172/195 et 195/195 ; verts : vm compat,
+    equipements, avant-projet et seize autres ; navigateur accroches, dessin, fenetres, place, reprendre et sorties. Relecture : onze défauts mineurs, tous corrigés.
+  - Limites : unités fausses des plans locaux au-delà de 78 m en pouces et de 200 m en centimètres ; croquis commencé sur un plan mal lu qui n'est plus sur l'appareil ;
+    codes RAEPA non lus ; compat.json à régénérer en cas de réunion.
+  - Deux essais ne dépendent plus de la charge de la machine : navigateur/fumee.js attend l'étude relue hors connexion au lieu de lire l'écran aussitôt ; vm/cadrage.js j9 mesure le
+    temps de calcul (20 à 30 ms, 14 copies ensemble comprises ; une recherche douze fois plus lente est vue).

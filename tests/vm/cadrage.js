@@ -49,6 +49,20 @@
 //     Lot Les Acacias », voie du plan « RD 12 ROUTE DE FICTIF »), l17 undecies) ;
 //     repli impossible (cible absente, adresse sans numéro, fond sans n° de voirie ou absent) ; décalage
 //     du fond ; messageRepere des résultats de l'adresse ; fond et cible intacts ; fond de 3 000 parcelles : médiane de 5 appels sous 100 ms.
+// m à t (m253 ; fichiers du fond et des réseaux, écrits ici ou tirés de VCroquis.demoDxf()) :
+// m : GeoJSON en degrés, en Lambert 93 et en CC49, système déclaré ou non : lignes, points et multipoints à leur place, à 2 cm près ;
+// n : MTEXT avec et sans objet incorporé (code 101, AutoCAD 2018), horizontal, tourné, direction écrite avant ou après ;
+// o : unité annoncée par l'en-tête ($INSUNITS), vraie ou fausse : démonstration en CC49 et en Lambert 93, petit plan local (longueur d'un
+//     mur), bornes de la règle (5 et 2 000 unités annoncées en millimètres), réseaux DXF ; unité ignorée dite, vraie unité convertie ;
+//     plan local de 300 m vraiment en millimètres, dont les nombres, pris pour des mètres, tomberaient en France, contre une commune, un
+//     département et un cartouche près de (0, 0), en mètres ;
+// p : VCroquis.ecartReseaux, distance des réseaux à l'emprise dense du plan : 0 sur le plan ou en travers, 1,9 km, 200 km, plus de
+//     10 000 km, degrés restés sur un plan local ;
+// q : nature d'un réseau GeoJSON : les 17 cas de la recherche, puis 61 autres (noms d'attributs courants, « non », « 0 », natures mêlées,
+//     « ep » ou « vannes » parmi d'autres mots, colonnes « UN » et « UNI ») ;
+// r : attribut de bloc sur son calque et de sa couleur, bloc posé sur un calque gelé ou éteint, fichier sans « EOF », coupé en 20 endroits ;
+// s : VCroquis.chercherFond, apostrophes et espaces équivalentes, dans la frappe et sur le plan ; rien de perdu, même ordre ;
+// t : accents : UTF-8 mêlé de 1, 10 et 100 octets isolés, Windows-1252, « dos850 » et « dos437 », vrais ou posés sur du Windows-1252.
 // Sur a3b9c90 (avant m182) : 0/105, chaque contrôle échoue (fonctions absentes), sans plantage ; après m182 : 105/105.
 // Sur 52dfdf1 (avant m183) : 105/187, h et i échouent (fonctions absentes), sans plantage ; après : 187/187 (avec le repli qui
 // compare des mots entiers, première version de m183 : 178/187, neuf contrôles des n° « 0104 » et « AB105 » échouent).
@@ -65,6 +79,8 @@
 // Relecture de la seconde reprise : sur c08d4a0, 215/257 ; avant la seconde reprise, 249/257 ; avant ses corrections, 254/257 (l17 nonies :
 // « Maison 3 Résidence 12 rue Fictive » trouvé sur le 3 ; l17 decies et undecies : « Appt 3 étage 2 12 » lu au 2, « Cidex 45 » trouvé
 // sur le 45, « rue Neuve Lot Les Acacias » sur l'allée des Acacias…) ; après : 257/257.
+// Avant m253 : 351/440 ; échouent deux contrôles de m, deux de n, 22 de o, les sept de p (fonction absente), 31 de q, neuf de r, neuf de s
+// et sept de t, sans plantage ; première version de m253, avant sa reprise : 413/440 (cinq de o, 19 de q, trois de t) ; après : 440/440.
 // usage : node tests/vm/cadrage.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, rapport} = require('./charger.js');
@@ -416,7 +432,7 @@ function filtreBase(fond, valeur){
 }
 /* frappes que la base trouve, ou ne trouve pas sans qu'une parcelle du plan soit lue : le même rendu, les mêmes textes, dans le même ordre */
 const FRAPPES = ['104', '106', '201', '209', '12', ' 12 ', '1', '2', '3', '10', '17', '18', 'rue', 'Rue Fictive', 'FICTIVE', 'rue fictive ', 'allee', 'Allée des',
-  'des essais', 'ESSAIS', 'ess', 'es', 'e', 'É', 'r', '', '   ', '999', '0', '01', '20', 'ZZZ', 'rue inconnue', 'rue  fictive', '10 4', '1,5', 'RUE 12', 'n° 12', 'AB',
+  'des essais', 'ESSAIS', 'ess', 'es', 'e', 'É', 'r', '', '   ', '999', '0', '01', '20', 'ZZZ', 'rue inconnue', '10 4', '1,5', 'RUE 12', 'n° 12', 'AB',
   '12 rue Fictive', '40 rue Fictive', '7 allée des Essais', 'lieu-dit Fictif'];
 /* frappes d'une référence cadastrale : textes attendus, par leur valeur, sur le calque des n° de parcelle de la démonstration */
 const REFS = [['AB 0104', ['104']], ['ab104', ['104']], ['000 AB 0104', ['104']], ['99001000AB0104', ['104']], ['Section AB n°104', ['104']],
@@ -578,11 +594,12 @@ function classement(fDoute){
     return L.length === copie.length && L.every((f, k) => f === copie[k] && inst(f) === a[k]) && JSON.stringify(c) === ac || 'fond, liste ou cible modifiés';
   });
   const G = sur(() => [grandFond(), grandFond(), grandFond(), grandFond()]);
-  controle('j9 : temps : quatre fonds de 3 000 parcelles et 6 000 textes, « AB 1525 » : médiane de 5 appels sous 200 ms (après un appel d\'échauffement), résultat juste', () => {
+  controle('j9 : temps : quatre fonds de 3 000 parcelles et 6 000 textes, « AB 1525 » : médiane du temps de calcul de 5 appels sous 200 ms (après un appel d\'échauffement), résultat juste', () => {
     if (typeof G === 'string') return G;
     V.classerFonds(G, {refCad: 'AB 1525'});
     const t = [], res = [];
-    for (let k = 0; k < 5; k++){ const t0 = process.hrtime.bigint(); res.push(V.classerFonds(G, {refCad: 'AB 1525'})); t.push(Number(process.hrtime.bigint() - t0) / 1e6); }
+    /* temps de calcul, pas temps écoulé : une machine chargée (batterie à plusieurs files) triplait et plus le second */
+    for (let k = 0; k < 5; k++){ const t0 = process.cpuUsage(); res.push(V.classerFonds(G, {refCad: 'AB 1525'})); const d = process.cpuUsage(t0); t.push((d.user + d.system) / 1000); }
     t.sort((a, b) => a - b);
     const r = res[0], ok = Array.isArray(r) && r.length === 4 && r.every((c, k) => c.fond === G[k] && c.etat === 'trouve' && c.mention === 'contient la parcelle AB 1525');
     R.info('j9 : médiane ' + t[2].toFixed(1) + ' ms (5 appels : ' + t.map(x => x.toFixed(1)).join(', ') + ')');
@@ -1106,6 +1123,252 @@ function adresse(fDoute){
   });
 }
 
+/* ---------- m à t (m253) : fichiers du fond et des réseaux ---------- */
+/* démonstration réécrite : coordonnées déplacées de (dx, dy), multipliées par k ; ins : $INSUNITS annoncé (null : absent) */
+function demoEn(k, ins, dx, dy){
+  const L = V.demoDxf().split('\r\n'), dec = k < 1 ? 9 : 6;
+  let bloc = false;
+  for (let i = 0; i + 1 < L.length; i += 2){
+    const c = +L[i], v = L[i + 1];
+    if (v === 'BLOCK' || v === 'ENDBLK') bloc = v === 'BLOCK';
+    if ([10, 20, 11, 21, 40].indexOf(c) < 0) continue;
+    /* sommet « 0.0 » de l'en-tête d'une POLYLINE et géométrie du bloc : pas de déplacement */
+    const d = bloc || +v === 0 || c === 40 ? 0 : c < 20 ? (dx || 0) : (dy || 0);
+    L[i + 1] = ((+v + d) * k).toFixed(dec);
+  }
+  if (ins != null) L.splice(L.indexOf('ANSI_1252') + 1, 0, '  9', '$INSUNITS', ' 70', String(ins));
+  return Buffer.from(L.join('\r\n'), 'utf8');
+}
+/* contenu d'un fond, sans son identité ni ce que l'en-tête annonce ; place (en mètres du fichier) de ses points */
+const contenu = f => Object.assign({}, f, {id: 0, cree: 0, nom: 0, insunits: 0, uIgnore: 0, xy: Array.from(f.xy)});
+const abs = f => Array.from(f.xy).map((v, i) => v + (i % 2 ? f.origine.y : f.origine.x) * f.u);
+const lireF = (b, type) => V.lireFondDxf(b, 'Plan fictif', type);
+/* entités sans décalage d'origine : liste [code, valeur, code, valeur…] ; fichier : calques [nom, couleur, code 70], blocs {nom: entités}, entités */
+const gr = (...a) => { const L = []; for (let i = 0; i < a.length; i += 2) groupes(L, a[i], a[i + 1]); return L.join('\r\n') + '\r\n'; };
+function dxf(ents, o){
+  o = o || {};
+  return gr(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, o.ver || 'AC1009') + (o.cp ? gr(9, '$DWGCODEPAGE', 3, o.cp) : '') + (o.ins != null ? gr(9, '$INSUNITS', 70, o.ins) : '') + gr(0, 'ENDSEC')
+    + (o.calques ? gr(0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LAYER', 70, o.calques.length) + o.calques.map(c => gr(0, 'LAYER', 2, c[0], 70, c[2] || 0, 62, c[1], 6, 'CONTINUOUS')).join('') + gr(0, 'ENDTAB', 0, 'ENDSEC') : '')
+    + (o.blocs ? gr(0, 'SECTION', 2, 'BLOCKS') + Object.keys(o.blocs).map(n => gr(0, 'BLOCK', 8, '0', 2, n, 70, 0, 10, '0.0', 20, '0.0', 30, '0.0') + o.blocs[n].join('') + gr(0, 'ENDBLK', 8, '0')).join('') + gr(0, 'ENDSEC') : '')
+    + gr(0, 'SECTION', 2, 'ENTITIES') + ents.join('') + gr(0, 'ENDSEC', 0, 'EOF');
+}
+const lig = (lay, x0, y0, x1, y1, ...p) => gr(0, 'LINE', 8, lay, ...p, 10, x0, 20, y0, 30, '0.0', 11, x1, 21, y1, 31, '0.0');
+const X0 = 1700100, Y0 = 8200100;
+
+/* m (T1) : GeoJSON, points et lignes, dans quatre systèmes */
+function geojson(){
+  const P = [[20, 5], [60, -4.5], [61.5, -6]].map(([x, y]) => [demo.origine.x + x, demo.origine.y + y]);
+  const EPSG = {CC49: 'urn:ogc:def:crs:EPSG::3949', L93: 'urn:ogc:def:crs:EPSG::2154', WGS84: 'urn:ogc:def:crs:EPSG::4326'};
+  ['WGS84', 'L93', 'CC49'].forEach(sys => [true, false].forEach(dit => {
+    const Q = P.map(p => V.convertir(p[0], p[1], 'CC49', sys));
+    const j = {type: 'FeatureCollection', features: [['LineString', [Q[0], Q[1]]], ['Point', Q[0]], ['MultiPoint', [Q[1], Q[2]]]].map(([type, c]) => ({type: 'Feature', properties: {reseau: 'EU'}, geometry: {type, coordinates: c}}))};
+    if (dit) j.crs = {type: 'name', properties: {name: EPSG[sys]}};
+    controle('m : GeoJSON en ' + sys + (dit ? '' : ', système non déclaré') + ' : ligne et trois points (un seul, puis deux) à leur place à 2 cm près, cercles de 0,45 m', () => {
+      const f = V.lireReseau(Buffer.from(JSON.stringify(j), 'utf8'), 'Réseaux fictifs', demo), A = abs(f);
+      if (f.L.length !== 4) return f.L.length + ' traits';
+      const pts = l => { const r = []; for (let k = l.d; k < l.d + l.n; k++) r.push([A[2 * k], A[2 * k + 1]]); return r; };
+      const e = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), L0 = pts(f.L[0]);
+      if (L0.length !== 2 || e(L0[0], P[0]) > .02 || e(L0[1], P[1]) > .02) return 'ligne : ' + J(L0);
+      for (let i = 0; i < 3; i++){
+        const c = pts(f.L[i + 1]).slice(1), m = [0, 1].map(k => c.reduce((s, p) => s + p[k], 0) / c.length), d = c.map(p => e(p, P[i]));
+        if (e(m, P[i]) > .02) return 'point ' + (i + 1) + ' à ' + e(m, P[i]).toFixed(2) + ' m de sa place';
+        if (Math.min(...d) < .43 || Math.max(...d) > .47) return 'rayon de ' + Math.min(...d).toFixed(3) + ' à ' + Math.max(...d).toFixed(3) + ' m';
+      }
+      return true;
+    });
+  }));
+}
+
+/* n (T2) : MTEXT, objet incorporé d'AutoCAD 2018 (code 101) */
+function mtexte(){
+  const objet = [101, 'Embedded Object', 70, 1, 10, '1.0', 20, '0.0', 30, '0.0', 11, X0 + 5, 21, Y0 + 5, 31, '0.0', 40, '12.0', 41, '0.0', 42, '9.0', 43, '2.0', 50, '33.0', 71, 9, 72, 1, 44, '12.0', 45, '12.5', 73, 0, 74, 0, 46, '0.0'];
+  const mt = (dir, obj) => gr(0, 'MTEXT', 5, '2A', 100, 'AcDbEntity', 8, 'TEXTES', 100, 'AcDbMText', 10, X0 + 5, 20, Y0 + 5, 30, '0.0', 40, '2.0', 41, '12.0', 71, 1, 72, 5, 1, 'RUE FICTIVE', 7, 'STANDARD', ...dir, 73, 1, 44, '1.0', ...(obj ? objet : []));
+  const cos = Math.cos(Math.PI / 6).toFixed(9);
+  [['horizontal', [], 0], ['tourné de 30° (code 50)', [50, '30.0'], 30], ['tourné de 30° (direction 11, 21)', [11, cos, 21, '0.5', 31, '0.0'], 30], ['direction 11, 21 vers le bas', [11, '0.0', 21, '-1.0', 31, '0.0'], -90]].forEach(([nom, dir, deg]) =>
+    [false, true].forEach(obj => controle('n : MTEXT ' + nom + (obj ? ', avec objet incorporé' : ', sans objet incorporé') + ' : ' + deg + '°, à sa place, hauteur 2 m, une fois', () => {
+      const f = lireF(Buffer.from(dxf([lig('0', X0, Y0, X0 + 20, Y0), mt(dir, obj)], {ver: 'AC1032'}), 'utf8')), t = f.T[0];
+      return f.T.length === 1 && t.t === 'RUE FICTIVE' && Math.abs(t.r * 180 / Math.PI - deg) < 1e-6 && Math.abs(t.h - 2) < 1e-6 && t.ha === 0 && t.va === 3
+        && Math.abs(t.x + f.origine.x - X0 - 5) < 1e-3 && Math.abs(t.y + f.origine.y - Y0 - 5) < 1e-3 || J([f.T.length, t, t.r * 180 / Math.PI]);
+    })));
+}
+
+/* o (T3) : unité annoncée ($INSUNITS), vraie ou fausse */
+const NOMU = {1: 'pouces', 2: 'pieds', 3: 'miles', 4: 'millimètres', 5: 'centimètres', 6: 'mètres', 7: 'kilomètres', 10: 'yards', 14: 'décimètres'};
+function unites(){
+  const base = contenu(lireF(demoEn(1, null))), L93 = V.convertir(1700060, 8200000, 'CC49', 'L93'), dL = [Math.round(L93[0]) - 1700060, Math.round(L93[1]) - 8200000];
+  controle('o : la démonstration, sans unité annoncée : lue comme avant, sans champ de plus', () => { const f = lireF(demoEn(1, null)); return f.u === 1 && !('uIgnore' in f) && !('incomplet' in f) || J(Object.keys(f)); });
+  [0, 6].forEach(ins => controle('o : la démonstration, $INSUNITS ' + ins + ' : la même, sans avis', () => { const f = lireF(demoEn(1, ins)); return !('uIgnore' in f) && egal(contenu(f), base) || 'autre fond'; }));
+  [1, 2, 3, 4, 5, 7, 10, 14].forEach(ins => controle('o : la démonstration, en mètres (CC49), annoncée en ' + NOMU[ins] + ' : le même fond, et l\'unité ignorée est dite', () => {
+    const f = lireF(demoEn(1, ins)); return f.u === 1 && f.uIgnore === true && f.insunits === ins && egal(contenu(f), base) || J([f.u, f.uIgnore, f.bbox]);
+  }));
+  [4, 2, 1].forEach(ins => controle('o : la même en Lambert 93, en mètres, annoncée en ' + NOMU[ins] + ' : mètres', () => {
+    const f = lireF(demoEn(1, ins, dL[0], dL[1])); return f.u === 1 && f.uIgnore === true && Math.abs(f.bbox[2] - f.bbox[0] - (demo.bbox[2] - demo.bbox[0])) < .01 || J([f.u, f.uIgnore, f.bbox]);
+  }));
+  [[1000, 4], [100, 5], [.001, 7], [1 / .3048, 2]].forEach(([k, ins]) => controle('o : la démonstration vraiment écrite en ' + NOMU[ins] + ', annoncée ainsi : convertie en mètres, chaque point à sa place à 2 mm près, sans avis', () => {
+    const f = lireF(demoEn(k, ins)), a = abs(f), b = abs(demo);
+    if ('uIgnore' in f || f.u === 1) return J([f.u, f.uIgnore]);
+    const e = a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0); return a.length === b.length && e < 2e-3 + 1e-3 || 'écart ' + e;
+  }));
+  /* plan local : maison de 10 × 8 m sur un terrain de 20 × 15 m, coin en (100, 200) */
+  const maison = (k, ins, ...plus) => { const q = (x0, y0, x1, y1) => [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].map(s => lig('PLAN', ...s.map((v, i) => (v + (i % 2 ? 200 : 100)) * k))); return Buffer.from(dxf([...q(5, 3, 15, 11), ...q(0, 0, 20, 15), ...plus], {ins}), 'utf8'); };
+  const dims = f => [f.bbox[2] - f.bbox[0], f.bbox[3] - f.bbox[1], Math.hypot(f.xy[2] - f.xy[0], f.xy[3] - f.xy[1])].map(v => +v.toFixed(3));
+  [[1, 4, 1], [1, 5, 1], [1, 1, 1], [1, 6, 1], [1000, 4, .001], [100, 5, .01]].forEach(([k, ins, u]) => controle('o : petit plan local écrit en ' + (k === 1 ? 'mètres' : NOMU[ins]) + ', annoncé en ' + NOMU[ins] + ' : terrain de 20 × 15 m, mur de 10 m' + (u === 1 && ins !== 6 ? ', unité ignorée' : ''), () => {
+    const f = lireF(maison(k, ins)); return f.u === u && !!f.uIgnore === (u === 1 && ins !== 6) && egal(dims(f), [20, 15, 10], 2e-3) || J([f.u, f.uIgnore, dims(f)]);
+  }));
+  /* bornes de la règle des coordonnées locales : annoncé en millimètres, moins de 2 m ; en mètres, de 5 m à 100 km */
+  [[4.9, false], [5, true], [1999, true], [2000, false], [100000, false]].forEach(([l, m]) => controle('o : plan local de ' + l + ' unités, annoncé en millimètres : ' + (m ? 'mètres' : 'millimètres'), () => {
+    const f = lireF(Buffer.from(dxf([lig('0', 10, 10, 10 + l, 10), lig('0', 10, 10, 10, 10 + l / 2)], {ins: 4}), 'utf8')); return f.u === (m ? 1 : .001) && !!f.uIgnore === m || J([f.u, f.uIgnore]);
+  }));
+  controle('o : plan local en millimètres dont presque tous les points sont dans un dessin de 0,2 m : un seul trait de 15 m suffit, l\'unité vaut', () => {
+    const f = lireF(maison(1000, 4, ...Array.from({length: 400}, (_, i) => lig('LOGO', 100000 + i % 20 * 10, 200000 + (i / 20 | 0) * 10, 100000 + i % 20 * 10 + 5, 200000 + (i / 20 | 0) * 10)))); return f.u === .001 && !f.uIgnore || J([f.u, f.uIgnore]);
+  });
+  /* dessin local vraiment en millimètres dont les coordonnées, lues en mètres, tomberaient en France : 300 km de large, l'unité annoncée vaut ;
+     un plan de commune, un plan avec son cartouche près de (0, 0) ou les réseaux d'un département, en mètres, restent en mètres */
+  const trame = (x0, y0, l, k, ...plus) => Buffer.from(dxf(Array.from({length: 100}, (_, i) => [x0 + l * (i % 10) / 10, y0 + l * (i / 10 | 0) / 10]).map(([x, y]) => lig('PARCELLE', ...[x, y, x + l / 10, y + l / 10].map(v => (v * k).toFixed(3)))).concat(plus), {ins: 4}), 'utf8');
+  const large = (nom, u, l, lire) => controle('o : ' + nom + ' : ' + (u === 1 ? 'mètres, unité ignorée' : 'millimètres') + ', ' + (l < 1000 ? l + ' m' : l / 1000 + ' km') + ' de large', () => { const f = lire(); return f.u === u && !!f.uIgnore === (u === 1) && Math.abs(f.bboxDense[2] - f.bboxDense[0] - l) < l * .1 || J([f.u, f.uIgnore, f.bboxDense]); });
+  [[1000, 1000], [1000, 2000], [2000, 2000], [1000, 5000]].forEach(([x, y]) => large('plan local de 300 m en millimètres, coin en (' + x + ' ; ' + y + ') m', .001, 300, () => lireF(trame(x, y, 300, 1000))));
+  large('plan d\'une commune en CC49, en mètres, annoncé en millimètres', 1, 12000, () => lireF(trame(1695000, 8195000, 12000, 1)));
+  controle('o : plan en CC49, en mètres, annoncé en millimètres, un sixième du dessin (cartouche) près de (0, 0) : mètres, unité ignorée', () => { const f = lireF(trame(X0, Y0, 300, 1, ...Array.from({length: 20}, (_, i) => lig('CARTOUCHE', i, 0, i, 10)))); return f.u === 1 && f.uIgnore === true || J([f.u, f.uIgnore]); });
+  large('réseaux d\'un département en Lambert 93, en mètres, annoncés en millimètres', 1, 90000, () => V.lireReseau(trame(650000, 6750000, 90000, 1), 'Réseaux fictifs', null));
+  large('réseaux locaux de 300 m en millimètres, coin en (1000 ; 1000) m', .001, 300, () => V.lireReseau(trame(1000, 1000, 300, 1000), 'Réseaux fictifs', null));
+  /* réseaux : même règle, puis la conversion vers le système du plan */
+  const res = (sys, k, ins) => { const P = [[20, 5], [60, -4.5]].map(([x, y]) => V.convertir(demo.origine.x + x, demo.origine.y + y, 'CC49', sys)); return Buffer.from(dxf([lig('EU', (P[0][0] * k).toFixed(3), (P[0][1] * k).toFixed(3), (P[1][0] * k).toFixed(3), (P[1][1] * k).toFixed(3))], {ins}), 'utf8'); };
+  [['CC49', 1, 4, true], ['L93', 1, 4, true], ['L93', 1, 2, true], ['L93', 1000, 4, false], ['CC49', 1, 6, false]].forEach(([sys, k, ins, ign]) => controle('o : réseaux DXF en ' + sys + ', écrits en ' + (k === 1 ? 'mètres' : 'millimètres') + ', annoncés en ' + NOMU[ins] + ' : à leur place sur le plan, à 1 cm près', () => {
+    const f = V.lireReseau(res(sys, k, ins), 'Réseaux fictifs', demo), a = abs(f), b = [20, 5, 60, -4.5].map((v, i) => v + (i % 2 ? demo.origine.y : demo.origine.x));
+    return !!f.uIgnore === ign && a.every((v, i) => Math.abs(v - b[i]) < .01) || J([f.uIgnore, f.u, a, b]);
+  }));
+}
+
+/* p (T4) : distance des réseaux à l'emprise dense du plan */
+function ecarts(){
+  const b = demo.bboxDense, ox = demo.origine.x, oy = demo.origine.y;
+  const res = (...s) => lireF(Buffer.from(dxf(s.map(q => lig('EU', q[0] + ox, q[1] + oy, q[2] + ox, q[3] + oy))), 'utf8'), 'reseau');
+  const pour = (nom, att, tol, ...s) => controle('p : VCroquis.ecartReseaux, ' + nom + ' : ' + att + ' m', () => { const d = V.ecartReseaux(res(...s), demo); return Math.abs(d - att) <= tol || d; });
+  pour('trait sur le plan', 0, 0, [b[0] + 5, b[1] + 5, b[0] + 9, b[1] + 9]);
+  pour('trait qui traverse le plan, bouts à 3 km', 0, 0, [b[0] - 3000, 0, b[2] + 3000, 0]);
+  pour('réseaux à 1,9 km à l\'est', 1900, .1, [b[2] + 1900, 0, b[2] + 2500, 0], [b[2] + 5000, 0, b[2] + 5100, 0]);
+  pour('réseaux à 200 km au nord', 2e5, 1, [0, b[3] + 2e5, 10, b[3] + 2e5 + 10]);
+  controle('p : réseaux à plus de 10 000 km : distance infinie ; fond ou réseaux absents : 0', () => {
+    const r = res([0, 0, 1, 1]); r.origine = {x: 1e9, y: 0}; return V.ecartReseaux(r, demo) === Infinity && V.ecartReseaux(null, demo) === 0 && V.ecartReseaux(r, null) === 0;
+  });
+  /* plan en coordonnées locales, près de (0, 0) : des réseaux en degrés y resteraient en degrés, à quelques mètres de l'origine */
+  const plan = lireF(Buffer.from(dxf([lig('BATI', 0, 0, 150, 0), lig('BATI', 150, 0, 150, 130)]), 'utf8'));
+  const geo = g => V.lireReseau(Buffer.from(J({type: 'Feature', properties: {reseau: 'EU'}, geometry: g})), 'Réseaux fictifs', plan);
+  controle('p : plan en coordonnées locales, réseaux restés en degrés (ligne, points) : distance infinie', () => {
+    const d = [{type: 'LineString', coordinates: [[2.35, 48.85], [2.351, 48.851]]}, {type: 'MultiPoint', coordinates: [[2.35, 48.85], [2.36, 48.86]]}].map(g => V.ecartReseaux(geo(g), plan));
+    return d.every(v => v === Infinity) || String(d);
+  });
+  controle('p : plan en coordonnées locales, réseaux locaux dans la même fenêtre (2 à 9 m, 42 à 50 m) : mesurés, à 17 m', () => {
+    const d = V.ecartReseaux(lireF(Buffer.from(dxf([lig('EU', 2, 42, 9, 50)]), 'utf8'), 'reseau'), plan); return Math.abs(d - 17) < .01 || String(d);
+  });
+}
+
+/* q (T6) : nature d'un réseau GeoJSON lue dans ses attributs ; les 17 cas de la recherche d'abord */
+const NATURES = [
+  ['EU', {reseau: 'EU'}], ['EU', {nature: 'Eaux usées', materiau: 'PVC'}], ['EP', {nature: 'Eaux pluviales'}], ['UNITAIRE', {nature: 'Unitaire'}], ['EP', {nature: 'EP'}],
+  ['EU', {nature: 'Eaux usées', observation: 'Regard sous un enrobé'}], ['EP', {nature: 'Eaux pluviales', observation: 'Tampon caché par un massif'}], ['EU', {reseau: 'EU', unitaire: 'non'}],
+  ['EU', {reseau: 'EU', observation: 'Ancien réseau pluvial abandonné à côté'}], ['EU', {type_reseau: 'reseau_eu'}], ['EP', {type_reseau: 'reseau_ep'}], ['EU', {type: 'Séparatif eaux usées', unitaire: false}],
+  ['EU', {reseau: 'EU', ep: 4.9, diam: 200}], ['EU', {typreseau: 'EAUX_USEES'}], ['EP', {typreseau: 'EAUX_PLUVIALES'}], ['EU', {contcanass: 'Eaux usées', typreseau: 'séparatif'}], ['EU', {rue: 'Rue des Un Mille', reseau: 'EU'}],
+  /* « un » et « uni » : la valeur entière d'un attribut qui parle du réseau */
+  ['UNITAIRE', {type: 'UN'}], ['UNITAIRE', {TYPE_RESEAU: ' Uni '}], ['RESEAU', {observation: 'Un regard sous un enrobé'}], ['RESEAU', {type: 'Regard un tampon'}], ['RESEAU', {nombre: 'un'}],
+  /* attribut nommé d'après un réseau : sa valeur compte */
+  ['UNITAIRE', {unitaire: 'oui'}], ['UNITAIRE', {unitaire: true, eu: 'oui', ep: 'oui'}], ['EU', {eaux_usees: 1, eaux_pluviales: 0}], ['EP', {EU: 'Non', EP: 'Oui'}], ['EU', {'Eaux usées': 'x', 'Eaux pluviales': ''}],
+  ['EU', {eaux_usees: 'PVC 200', eaux_pluviales: null}], ['RESEAU', {unitaire: 'faux', diam: 300}], ['RESEAU', {ep: 4.9, diam: 200}], ['RESEAU', {prix_unitaire: 0}],
+  /* mots entiers ; soulignés, tirets et chiffres les séparent ; accents, capitales */
+  ['EU', {LAYER: 'EU_COLLECTEUR_300'}], ['EP', {calque: 'VRD-EP-EXISTANT'}], ['EU', {type: 'EU160'}], ['UNITAIRE', {categorie: 'RESEAU UNITAIRE'}], ['EU', {effluent: 'Eaux vannes'}], ['EU', {usage: 'Eaux ménagères'}],
+  ['EU', {fonction: 'Collecte EAUXUSEES'}], ['EP', {res: 'Eau de pluie'}], ['EP', {nat_eff: 'pluvial'}], ['RESEAU', {type: 'Vanne'}], ['RESEAU', {lieu: 'Rue du Musée'}], ['RESEAU', {observation: 'Déménager la cuve'}],
+  /* le premier rang l'emporte ; deux natures au même rang : à préciser ; « unitaire » l'emporte dans une même valeur */
+  ['EP', {nature: 'Pluvial', remarque: 'ancien réseau unitaire'}], ['EU', {type: 'Regard', commentaire: 'EU'}], ['EP', {type: 'Regard', nom: 'Bassin pluvial'}], ['RESEAU', {type: 'EU', nature: 'EP'}],
+  ['RESEAU', {reseau: 'EU et EP'}], ['UNITAIRE', {reseau: 'Unitaire EU/EP'}], ['RESEAU', {observation: 'EU et EP en tranche commune'}], ['RESEAU', {}], ['RESEAU', {type: null, nature: ''}],
+  /* « unitaire » l'emporte aussi sur une autre nature du même rang */
+  ['UNITAIRE', {type: 'Unitaire', effluent: 'Eaux usées'}], ['UNITAIRE', {reseau: 'Unitaire', type_ouvrage: 'Avaloir eaux pluviales'}], ['UNITAIRE', {TYPE_RES: 'UN', NATURE_EFF: 'EU'}], ['UNITAIRE', {type: 'Unitaire', eu: 'oui', ep: 'non'}],
+  /* « ep » ou « eu » parmi d'autres mots d'un nom (épaisseur, raccordement, nombre) : « oui » seulement, et à défaut du reste */
+  ['EU', {libelle: 'EU 200 PVC', ep_mm: 4.9}], ['EU', {libelle: 'EU 200', ep_tuyau: '5,9'}], ['RESEAU', {ep_mm: 8, materiau: 'PVC'}], ['EU', {libelle: 'Collecteur EU', raccord_ep: 'non raccordé'}],
+  ['EP', {libelle: 'Collecteur EP', raccord_eu: 'non raccordé'}], ['EU', {libelle: 'Collecteur EU', raccord_ep: 'oui'}], ['EU', {type: 'EU', nb_ep: 1}], ['EP', {materiau: 'PVC', ass_eu: 'non', ass_ep: 'oui'}],
+  ['EP', {reseau_ep: 200}], ['EU', {eaux_usees_eu: 'PVC 200'}],
+  /* « vannes » : les eaux vannes, pas une chambre à vannes ; « ménager » se suffit */
+  ['EP', {reseau: 'EP', type: 'Regard de vannes'}], ['EP', {reseau: 'EP', type_ouvrage: 'Chambre à vannes'}], ['UNITAIRE', {reseau: 'Unitaire', type_ouvrage: 'Chambre à vannes'}], ['EU', {effluent: 'Vannes'}],
+  ['EU', {effluent: 'Ménager'}], ['EU', {nature: 'Effluents ménagers'}], ['EU', {nature: 'Eaux grises et vannes'}],
+  /* colonnes de oui et de non nommées « EP », « EU », « UN » ou « UNI » */
+  ['UNITAIRE', {EP: 0, EU: 0, UN: 1}], ['UNITAIRE', {EP: 'N', EU: 'N', UN: 'O'}], ['UNITAIRE', {EU: 'non', EP: 'non', UNI: 'oui'}], ['EP', {EP: 1, EU: 0, UN: 0}], ['RESEAU', {UN: 'Rue Fictive', diam: 300}]
+];
+function natures(){
+  const lu = p => { const b = V.lireGeojson({type: 'Feature', properties: p, geometry: {type: 'LineString', coordinates: [[3, 49], [3.001, 49]]}}); return b.lignes[0].lay + ' ' + b.lignes[0].aci; };
+  const ACI = {EU: 1, EP: 3, UNITAIRE: 6, RESEAU: 7};
+  NATURES.forEach(([att, p]) => controle('q : ' + J(p) + ' : ' + (att === 'RESEAU' ? 'à préciser' : att), () => lu(p) === att + ' ' + ACI[att] || lu(p)));
+  controle('q : sans attributs (null), géométrie seule : à préciser', () => lu(null) === 'RESEAU 7' && V.lireGeojson({type: 'LineString', coordinates: [[3, 49], [3.001, 49]]}).lignes[0].lay === 'RESEAU');
+}
+
+/* r (T7) : attributs de bloc, calques gelés et éteints, fichier coupé */
+function blocsCalques(){
+  const att = (lay, s, x, ...p) => gr(0, 'ATTRIB', 8, lay, ...p, 10, X0 + x, 20, Y0 + 15, 30, '0.0', 40, '2.0', 1, s, 2, 'NUM', 70, 0);
+  const ins = (lay, bloc, x, A, ...p) => gr(0, 'INSERT', 8, lay, ...p, 66, A ? 1 : 0, 2, bloc, 10, X0 + x, 20, Y0, 30, '0.0') + (A ? A.join('') + gr(0, 'SEQEND', 8, lay) : '');
+  const CAL = [['0', 7], ['PARCELLE', 7], ['PARCELLETEX', 3], ['BLOCS', 5], ['GELE', 1, 1], ['ETEINT', -4], ['MURS', 6]];
+  const blocs = {CADRE: [lig('0', 0, 0, 0, 30), lig('MURS', 1, 1, 5, 1)], EMBOITE: [gr(0, 'INSERT', 8, 'MURS', 2, 'CADRE', 10, '0.0', 20, '0.0', 30, '0.0'), lig('GELE', 2, 2, 3, 3)]};
+  const lire = ents => lireF(Buffer.from(dxf([lig('PARCELLE', X0 - 50, Y0 - 50, X0 + 50, Y0 - 50), ...ents], {calques: CAL, blocs}), 'utf8'));
+  const cal = (f, q) => { const c = f.calques[q.c]; return c.nom + (c.vis ? '' : ' masqué'); }, desc = f => [f.L.slice(1).map(l => cal(f, l) + ' ' + l.aci), f.T.map(t => t.t + ' ' + cal(f, t) + ' ' + t.aci)];
+  [['« 106 » sur PARCELLETEX, INSERT sur BLOCS : son calque et la couleur de ce calque', [ins('BLOCS', 'CADRE', 0, [att('PARCELLETEX', '106', 8)])], [['BLOCS 5', 'MURS 6'], ['106 PARCELLETEX 3']]],
+    ['attribut sur le calque 0 : celui de l\'INSERT', [ins('BLOCS', 'CADRE', 0, [att('0', '107', 8)])], [['BLOCS 5', 'MURS 6'], ['107 BLOCS 5']]],
+    ['couleur « du bloc » (0) : celle de l\'INSERT ; couleur propre : la sienne', [ins('BLOCS', 'CADRE', 0, [att('PARCELLETEX', '108', 8, 62, 0), att('PARCELLETEX', '109', 12, 62, 2)], 62, 1)], [['BLOCS 5', 'MURS 6'], ['108 PARCELLETEX 1', '109 PARCELLETEX 2']]],
+    ['attribut sur un calque gelé ou éteint : masqué', [ins('BLOCS', 'CADRE', 0, [att('GELE', '110', 8), att('ETEINT', '111', 12)])], [['BLOCS 5', 'MURS 6'], ['110 GELE masqué 1', '111 ETEINT masqué 4']]],
+    ['INSERT sur un calque gelé : tout le contenu et l\'attribut masqués, sous ce calque, chacun de sa couleur', [ins('GELE', 'CADRE', 0, [att('PARCELLETEX', '112', 8)])], [['GELE masqué 1', 'GELE masqué 6'], ['112 GELE masqué 3']]],
+    ['bloc emboîté dans un INSERT gelé : masqué aussi', [ins('GELE', 'EMBOITE', 0)], [['GELE masqué 6', 'GELE masqué 6', 'GELE masqué 1'], []]],
+    ['INSERT sur un calque éteint : seul ce qui est sur ce calque est masqué', [ins('ETEINT', 'CADRE', 0, [att('0', '113', 8), att('PARCELLETEX', '114', 12)])], [['ETEINT masqué 4', 'MURS 6'], ['113 ETEINT masqué 4', '114 PARCELLETEX 3']]]
+  ].forEach(([nom, ents, att2]) => controle('r : ' + nom, () => attendu(desc(lire(ents)), att2)));
+  controle('r : parcelle du dossier trouvée par le n° d\'un attribut (PARCELLETEX) d\'un bloc posé sur un autre calque', () => {
+    const f = lire([parc(100, 100, 120, 130), ins('BLOCS', 'CADRE', 0, [att('PARCELLETEX', '106', 8)])]); return V.reperer(f, {refCad: 'AB 106'}, O0).etat === 'trouve' || J(V.reperer(f, {refCad: 'AB 106'}, O0));
+  });
+  /* fichier coupé : vingt endroits de la section des entités de la démonstration, à la fin d'un groupe, au milieu d'une valeur ou d'un code */
+  const s = V.demoDxf(), d0 = s.indexOf('ENTITIES') + 700, b0 = V.lireDxf(Buffer.from(s, 'utf8')), G = t => J([t.lay, t.pts || [t.x, t.y, t.t]]);
+  controle('r : démonstration entière : complète (aucun champ « incomplet »), sans « EOF » final ni saut de ligne : tous ses traits, incomplète', () => {
+    const f = lireF(Buffer.from(s.trim(), 'utf8')), g = lireF(Buffer.from(s.replace(/  0\r\nEOF\r\n$/, ''), 'utf8')), h = lireF(Buffer.from(s + '\x1a', 'utf8'));
+    return !('incomplet' in f) && !('incomplet' in h) && g.incomplet === true && egal(contenu(Object.assign({}, g, {incomplet: 0})), contenu(Object.assign({}, f, {incomplet: 0}))) || J([f.incomplet, g.incomplet, h.incomplet, g.stats]);
+  });
+  const mauvais = [], N = 20;
+  for (let k = 0; k < N; k++){
+    const p = Math.round(d0 + (s.length - d0 - 40) * k / (N - 1)) + k % 7, f = sur(() => lireF(Buffer.from(s.slice(0, p), 'utf8'))), b = sur(() => V.lireDxf(Buffer.from(s.slice(0, p), 'utf8')));
+    if (typeof f === 'string' || typeof b === 'string'){ mauvais.push(p + ' : ' + (typeof f === 'string' ? f : b)); continue; }
+    const el = b.lignes.every((l, i) => G(l) === G(b0.lignes[i])) && b.textes.every((t, i) => G(t) === G(b0.textes[i]));
+    if (!f.incomplet) mauvais.push(p + ' : pas dit'); else if (!el) mauvais.push(p + ' : un trait ou un texte abîmé (' + b.lignes.length + ' traits, emprise ' + J(f.bbox.map(Math.round)) + ')');
+  }
+  controle('r : démonstration coupée en ' + N + ' endroits : dite incomplète, chaque trait et chaque texte lus entiers, aucun ne file vers (0, 0)', () => !mauvais.length || mauvais.length + ' sur ' + N + ' : ' + mauvais.slice(0, 3).join(' ; '));
+}
+
+/* s (T10) : « Chercher sur le plan », apostrophes et espaces */
+function espaces(){
+  const T = ['RUE DE L\'ÉGLISE', 'RUE DE L’ÉCOLE', 'CHEMIN  DU  MODÈLE', 'ALLÉE DES TILLEULS', '12  bis', 'RUE DE L`ABREUVOIR'], f = fondFictif(T.map((s, i) => texteDxf('VOIETEX', s, 10 * i, 0, 2)).concat(parc(0, 0, 60, 30)));
+  [['rue de l\'église', 0], ['rue de l’église', 0], ['rue de lʼéglise', 0], ['l\'école', 1], ['L’ECOLE', 1], ['l´école', 1], ['l\'abreuvoir', 5], ['chemin du modele', 2], ['Chemin  du  modèle', 2], ['chemin du modele', 2],
+    ['allée des tilleuls', 3], ['allée des  tilleuls', 3], ['  allée   des tilleuls ', 3], ['12', 4], ['12 bis', 4]].forEach(([q, i]) => controle('s : « ' + q + ' » trouve « ' + T[i] + ' »', () => memes(V.chercherFond(f, q), [f.T[i]])));
+  controle('s : deux espaces dans la frappe, sur la démonstration : « rue  fictive » trouve comme « rue fictive »', () => memes(V.chercherFond(demo, 'rue  fictive'), filtreBase(demo, 'rue fictive')));
+  controle('s : tout ce que le filtre d\'avant trouvait l\'est encore, dans le même ordre, avant ce qui est trouvé en plus', () => {
+    const g = fondFictif([texteDxf('VOIETEX', 'RUE DE L’ÉCOLE', 0, 0, 2)].concat(Array.from({length: 13}, (_, i) => texteDxf('VOIETEX', 'RUE DE L\'ÉCOLE ' + i, 0, 10 * i, 2)), parc(0, 0, 60, 30)));
+    const b = filtreBase(g, 'l\'école'); return b.length === 12 && memes(V.chercherFond(g, 'l\'école'), b);
+  });
+}
+
+/* t (T11) : accents */
+const DOS = {'É': 0x90, 'È': 0xD4, 'Ê': 0xD2, 'À': 0xB7, 'Ç': 0x80, 'Ô': 0xE2, 'Î': 0xD7, 'Ù': 0xEB, 'é': 0x82, 'è': 0x8A, 'ê': 0x88, 'à': 0x85, 'ç': 0x87, 'ô': 0x93, 'î': 0x8C, 'ù': 0x97, 'û': 0x96, 'ë': 0x89, 'ï': 0x8B, 'â': 0x83, '°': 0xF8};
+const DOS437 = Object.assign({}, DOS, {'È': 0, 'Ê': 0, 'À': 0, 'Ô': 0, 'Î': 0, 'Ù': 0});
+function accents(){
+  const octets = (S, t) => Buffer.concat(S.map(s => Buffer.from([...s].map(c => { if (c.charCodeAt(0) < 128) return c.charCodeAt(0); if (!t[c]) throw new Error('octet de ' + c); return t[c]; }))));
+  const plan = (noms, cp) => dxf([lig('0', X0, Y0, X0 + 90, Y0)].concat(noms.map((s, i) => gr(0, 'TEXT', 8, 'VOIETEX', 10, X0 + i, 20, Y0 + i, 30, '0.0', 40, '2.0', 1, s))), {cp});
+  const lus = b => { const f = lireF(b); return [f.T.map(t => t.t), f.encodage]; };
+  const CAPS = 'ALLÉE DES CHÊNES, CÔTÉ PRÉ À GAUCHE, FAÇADE, FENÎL, OÙ, RUE DE LA GRÈVE', MIN = 'allée des chênes, côté pré à gauche, façade, fenîl, où, grève, sûr, noël, maïs, bâti n° 12';
+  /* suites UTF-8 valides et octets Windows-1252 isolés dans un même fichier */
+  const melange = (nU, nI) => { const L = Array.from({length: nU}, (_, i) => 'ALLÉE ' + i).concat(Array.from({length: nI}, (_, i) => 'PRÉ ' + i)), s = plan(L.map((x, i) => i < nU ? x : x.replace('É', '\uE000')), 'ANSI_1252'), b = Buffer.from(s, 'utf8'), out = []; for (let i = 0; i < b.length; i++) if (b[i] === 0xEE && b[i + 1] === 0x80 && b[i + 2] === 0x80){ out.push(0xC9); i += 2; } else out.push(b[i]); return {b: Buffer.from(out), L}; };
+  [[30, 1], [30, 10], [150, 100]].forEach(([nU, nI]) => controle('t : UTF-8 avec ' + nI + ' octet' + (nI > 1 ? 's' : '') + ' Windows-1252 isolé' + (nI > 1 ? 's' : '') + ' (' + nU + ' suites valides) : tous les accents lus', () => { const m = melange(nU, nI), r = lus(m.b); return attendu(r, [m.L, 'UTF-8']); }));
+  controle('t : autant d\'octets isolés que de suites valides : comme avant, tout en Windows-1252', () => { const m = melange(5, 5), r = lus(m.b); return r[1] === 'windows-1252' && r[0][0] === 'ALLÃ‰E 0' && r[0][5] === 'PRÉ 0' || J(r); });
+  controle('t : Windows-1252 pur : comme avant', () => attendu(lus(Buffer.from(plan([CAPS, MIN], 'ANSI_1252'), 'latin1')), [[CAPS, MIN], 'windows-1252']));
+  ['dos850', 'DOS850'].forEach(cp => controle('t : en-tête « ' + cp + ' » : capitales et minuscules accentuées, signe degré', () => attendu(lus(octets([plan([CAPS, MIN], cp)], DOS)), [[CAPS, MIN], 'dos850'])));
+  controle('t : en-tête « dos437 » : minuscules accentuées, É et Ç', () => attendu(lus(octets([plan(['ALLÉE, FAÇADE', MIN], 'dos437')], DOS437)), [['ALLÉE, FAÇADE', MIN], 'dos437']));
+  /* l'en-tête ment parfois : texte écrit en Windows-1252 (accents courants, puis « Ø », « ê » et « â » seuls, que les deux tables rendent en lettres) */
+  ['dos850', 'dos437'].forEach(cp => controle('t : en-tête « ' + cp + ' » sur un texte écrit en Windows-1252 : comme avant, tout en Windows-1252', () => attendu(lus(Buffer.from(plan([CAPS, MIN], cp), 'latin1')), [[CAPS, MIN], 'windows-1252'])));
+  controle('t : en-tête « dos850 », Windows-1252 aux seuls accents « Ø », « ê », « â » : comme avant', () => attendu(lus(Buffer.from(plan(['Ø200', 'Rue du Chêne', 'Allee du Château'], 'dos850'), 'latin1')), [['Ø200', 'Rue du Chêne', 'Allee du Château'], 'windows-1252']));
+  controle('t : en-tête « dos850 », vrai DOS aux seules capitales accentuées : « RUE DE L\'ÉGLISE », « PRÉ À GAUCHE »', () => attendu(lus(octets([plan(['RUE DE L\'ÉGLISE', 'PRÉ À GAUCHE'], 'dos850')], DOS)), [['RUE DE L\'ÉGLISE', 'PRÉ À GAUCHE'], 'dos850']));
+  controle('t : en-tête « dos850 » sur un fichier en UTF-8 valide : UTF-8', () => attendu(lus(Buffer.from(plan([CAPS, MIN], 'dos850'), 'utf8')), [[CAPS, MIN], 'UTF-8']));
+  controle('t : en-tête « dos850 », aucun accent : comme avant', () => attendu(lus(Buffer.from(plan(['RUE FICTIVE'], 'dos850'), 'latin1')), [['RUE FICTIVE'], 'ASCII']));
+}
+
 (async () => {
   lecture();
   demonstration();
@@ -1119,5 +1382,13 @@ function adresse(fDoute){
   classement(fDoute);
   zone();
   adresse(fDoute);
+  geojson();
+  mtexte();
+  unites();
+  ecarts();
+  natures();
+  blocsCalques();
+  espaces();
+  accents();
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });

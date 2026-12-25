@@ -42,6 +42,8 @@ const R = C.rapport('fumee');
     await C.pause(p, 1500);
     await A.ctx.setOffline(true);
     await p.reload(); await p.waitForSelector('[data-act="etude-new"], #app', {timeout: 15000});
+    /* « #app » est dans la page avant que l'étude soit relue : attendre son nom, sinon une machine chargée donne un faux défaut */
+    await p.waitForFunction(() => /Étude fictive|12 rue Fictive/.test(document.body.innerText), null, {timeout: 20000}).catch(() => {});
     const t2 = await p.evaluate(() => document.body.innerText);
     R.ok(/Étude fictive/.test(t2) || /12 rue Fictive/.test(t2), 'application rouverte hors connexion, étude retrouvée');
     await A.ctx.setOffline(false);

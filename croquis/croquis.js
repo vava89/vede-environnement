@@ -455,15 +455,51 @@ VC.aciRgb = aciRgb;
 /* ---------- Lecture DXF (ASCII, R12 à R2018) ----------
    Entités lues : LINE, LWPOLYLINE, POLYLINE 2D et 3D, ARC, CIRCLE, ELLIPSE, SPLINE, SOLID, TRACE, LEADER, TEXT, ATTRIB, MTEXT,
    INSERT (blocs imbriqués, échelles, rotation, miroir, réseaux MINSERT) et DIMENSION (bloc anonyme). Le reste est compté puis ignoré. */
+/* octets 128 à 255 des deux pages de code du DOS que des DXF annoncent encore (m253, D11) */
+var DOS = {850: 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00AD±‗¾¶§÷¸°¨·¹³²■\u00A0',
+  437: 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00A0'};
+/* longueur de la suite UTF-8 valide (2 à 4 octets) qui commence en i ; 0 : octet isolé */
+function suiteUtf8(u, i){
+  var a = u[i], b = u[i + 1], n = a >= 0xC2 && a <= 0xDF ? 2 : (a & 0xF0) === 0xE0 ? 3 : a >= 0xF0 && a <= 0xF4 ? 4 : 0;
+  if (!n || i + n > u.length || (a === 0xE0 && b < 0xA0) || (a === 0xED && b > 0x9F) || (a === 0xF0 && b < 0x90) || (a === 0xF4 && b > 0x8F)) return 0;
+  for (var k = 1; k < n; k++) if ((u[i + k] & 0xC0) !== 0x80) return 0;
+  return n;
+}
+/* UTF-8 mêlé d'octets isolés (texte ajouté par un autre logiciel) : les suites valides en UTF-8, les octets isolés en Windows-1252 ;
+   null quand les suites ne sont pas plus nombreuses que les octets isolés */
+function lireMele(u8){
+  var seuls = [], n = 0, i = 0, k, d = 0, s = '';
+  while (i < u8.length){ if (u8[i] < 0x80){ i++; continue; } k = suiteUtf8(u8, i); if (k) n++; else seuls.push(i); i += k || 1; }
+  if (n <= seuls.length) return null;
+  var du = new TextDecoder('utf-8', {ignoreBOM: true}), d1 = new TextDecoder('windows-1252');
+  seuls.forEach(function(p){ s += du.decode(u8.subarray(d, p)) + d1.decode(u8.subarray(p, p + 1)); d = p + 1; });
+  return s + du.decode(u8.subarray(d));
+}
+function lireDos(u8, table){
+  var out = [];
+  for (var i = 0; i < u8.length; i += 8192) out.push(Array.prototype.map.call(u8.subarray(i, i + 8192), function(b){ return b < 0x80 ? String.fromCharCode(b) : table.charAt(b - 0x80); }).join(''));
+  return out.join('');
+}
+/* l'en-tête ment parfois : la page du DOS n'est prise que si elle rend plus de lettres et de signes français que Windows-1252 */
+function vraiDos(u8, table){
+  var fr = /[àâäçéèêëîïôöùûüœÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŒØ°²«»’]/, w = new Uint8Array(128), n = 0, i;
+  for (i = 0; i < 128; i++) w[i] = 128 + i;
+  var win = new TextDecoder('windows-1252').decode(w);
+  for (i = 0; i < u8.length; i++) if (u8[i] >= 0x80) n += fr.test(table.charAt(u8[i] - 0x80)) - fr.test(win.charAt(u8[i] - 0x80));
+  return n > 0;
+}
 function decoderDxf(u8){
   var debut = new TextDecoder('latin1').decode(u8.subarray(0, Math.min(u8.length, 40000)));
   if (/^AutoCAD Binary DXF/.test(debut)) throw new Error('Ce DXF est enregistré en binaire : réenregistrez-le en DXF ASCII (texte).');
-  if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return {txt: new TextDecoder('utf-8').decode(u8.subarray(3)), enc: 'UTF-8'};
+  if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return {txt: lireMele(u8.subarray(3)) || new TextDecoder('utf-8').decode(u8.subarray(3)), enc: 'UTF-8'};
   var ver = /\$ACADVER\s*\r?\n\s*1\s*\r?\n\s*(AC\d+)/.exec(debut), cp = /\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*(\S+)/.exec(debut);
   var haut = false; for (var i = 0; i < u8.length; i++) if (u8[i] >= 0x80){ haut = true; break; }
   if (!haut) return {txt: new TextDecoder('latin1').decode(u8), enc: 'ASCII', version: ver && ver[1]};
   /* des octets qui forment de l'UTF-8 valide sont de l'UTF-8 (versions 2007 et suivantes, ou export mal déclaré) : en Windows-1252, une telle suite est presque impossible */
   try { return {txt: new TextDecoder('utf-8', {fatal: true}).decode(u8), enc: 'UTF-8', version: ver && ver[1]}; } catch(e){}
+  var mele = lireMele(u8), dos = cp && /^dos_?(850|437)$/i.exec(cp[1]);
+  if (mele) return {txt: mele, enc: 'UTF-8', version: ver && ver[1]};
+  if (dos && vraiDos(u8, DOS[dos[1]])) return {txt: lireDos(u8, DOS[dos[1]]), enc: 'dos' + dos[1], version: ver && ver[1]};
   var m = cp && /^ANSI_(\d{3,4})$/i.exec(cp[1]), lab = 'windows-1252';
   if (m) lab = {'932': 'shift_jis', '936': 'gbk', '949': 'euc-kr', '950': 'big5'}[m[1]] || (/^(874|125\d)$/.test(m[1]) ? 'windows-' + m[1] : lab);
   try { return {txt: new TextDecoder(lab).decode(u8), enc: lab, version: ver && ver[1]}; } catch(e2){ return {txt: new TextDecoder('windows-1252').decode(u8), enc: 'windows-1252', version: ver && ver[1]}; }
@@ -527,15 +563,43 @@ function splinePts(deg, knots, ctrl, w, out){
   }
   return out;
 }
-/* Lecture brute : en-tête, calques, blocs, entités ; renvoie lignes et textes en coordonnées du fichier */
-function lireDxf(input){
+/* $INSUNITS : mètres par unité */
+var UNITES = {1: .0254, 2: .3048, 3: 1609.344, 4: .001, 5: .01, 6: 1, 7: 1000, 10: .9144, 14: .1};
+/* points d'un dessin (sommets et textes), 40 000 environ au plus, pour ses médianes et son emprise dense */
+function pointsPris(brut){
+  var xs = [], ys = [], k, tot = brut.textes.length, cpt = 0;
+  brut.lignes.forEach(function(l){ tot += l.pts.length / 2; });
+  var pas = Math.max(1, Math.floor(tot / 40000));
+  brut.lignes.forEach(function(l){ for (k = 0; k < l.pts.length; k += 2){ if ((cpt++ % pas) === 0){ xs.push(l.pts[k]); ys.push(l.pts[k + 1]); } } });
+  brut.textes.forEach(function(t){ if ((cpt++ % pas) === 0){ xs.push(t.x); ys.push(t.y); } });
+  return {x: xs, y: ys};
+}
+/* unité du dessin, en mètres (m253, D3). L'en-tête ment souvent : gabarit en millimètres, plan dessiné en mètres. L'unité annoncée u vaut
+   quand elle fait tomber le plan dans un système connu (Lambert 93, CC42 à CC50) ; sinon, s'il y tombe tel quel et que la moitié centrale de
+   ses points y tient en moins de max mètres (10 km ; réseaux : 100 km), il est en mètres : un petit plan local en millimètres y ferait des
+   centaines de kilomètres. En coordonnées locales, elle vaut aussi, sauf si le plan entier mesurerait moins de 2 m et, lu en mètres, de 5 m
+   à 100 km */
+function uniteLue(u, brut, max){
+  if (u === 1) return 1;
+  var P = pointsPris(brut), x = percentile(P.x, .5), y = percentile(P.y, .5), connu = function(X, Y){ return crsPossibles(X, Y).some(function(k){ return enFrance(k, X, Y); }); };
+  if (connu(x * u, y * u)) return u;
+  if (connu(x, y) && [P.x, P.y].every(function(a){ return percentile(a, .75) - percentile(a, .25) < (max || 1e4); })) return 1;
+  var b = [Infinity, Infinity, -Infinity, -Infinity], voir = function(X, Y){ b = [Math.min(b[0], X), Math.min(b[1], Y), Math.max(b[2], X), Math.max(b[3], Y)]; };
+  brut.lignes.forEach(function(l){ for (var k = 0; k < l.pts.length; k += 2) voir(l.pts[k], l.pts[k + 1]); });
+  brut.textes.forEach(function(t){ voir(t.x, t.y); });
+  var t = Math.max(b[2] - b[0], b[3] - b[1]);
+  return t * u < 2 && t >= 5 && t <= 1e5 ? 1 : u;
+}
+/* Lecture brute : en-tête, calques, blocs, entités ; renvoie lignes et textes en coordonnées du fichier ; max : voir uniteLue */
+function lireDxf(input, max){
   var u8 = input instanceof Uint8Array ? input : new Uint8Array(input);
   var dec = decoderDxf(u8), L = dec.txt.split(/\r\n|\n|\r/), n = L.length, i = 0;
-  var hdr = {}, calques = {}, ordreCalques = [], blocs = {}, ents = [], ign = {};
+  var hdr = {}, calques = {}, ordreCalques = [], blocs = {}, ents = [], ign = {}, fin = false;
   function code(k){ return parseInt(L[k], 10); }
   function groupe(){
-    var g = {t: (L[i + 1] || '').trim(), c: [], v: []}; i += 2;
-    while (i + 1 < n){ var c = code(i); if (c === 0) break; if (!isNaN(c)){ g.c.push(c); g.v.push(L[i + 1]); } i += 2; }
+    var g = {t: (L[i + 1] || '').trim(), c: [], v: []}, joint = false; i += 2;
+    /* code 101 (AutoCAD 2018) : la suite décrit un objet incorporé, dont les codes 10, 11, 40… ne sont pas ceux de l'entité (m253, D2) */
+    while (i + 1 < n){ var c = code(i); if (c === 0) break; if (c === 101) joint = true; if (!joint && !isNaN(c)){ g.c.push(c); g.v.push(L[i + 1]); } i += 2; }
     return g;
   }
   function lireHeader(){
@@ -547,7 +611,7 @@ function lireDxf(input){
       if (code(i) !== 0){ i += 2; continue; }
       var t = (L[i + 1] || '').trim(); if (t === 'ENDSEC'){ i += 2; return; } if (t === 'EOF') return;
       var g = groupe();
-      if (g.t === 'LAYER'){ var nm = (gv(g, 2) || '').trim(); if (!nm) continue; var col = gn(g, 62, 7), fl = gn(g, 70, 0); if (!calques[nm]) ordreCalques.push(nm); calques[nm] = {nom: nm, aci: Math.abs(col) || 7, rgb: g.c.indexOf(420) >= 0 ? gn(g, 420, 0) : null, visible: col >= 0 && !(fl & 1), lt: (gv(g, 6) || '').trim()}; }
+      if (g.t === 'LAYER'){ var nm = (gv(g, 2) || '').trim(); if (!nm) continue; var col = gn(g, 62, 7), fl = gn(g, 70, 0); if (!calques[nm]) ordreCalques.push(nm); calques[nm] = {nom: nm, aci: Math.abs(col) || 7, rgb: g.c.indexOf(420) >= 0 ? gn(g, 420, 0) : null, visible: col >= 0 && !(fl & 1), gele: !!(fl & 1), lt: (gv(g, 6) || '').trim()}; }
     }
   }
   function lireEnts(liste, stop){
@@ -557,10 +621,13 @@ function lireDxf(input){
       if (t === stop){ groupe(); return; }
       if (t === 'ENDSEC' || t === 'EOF') return;
       var g = groupe();
-      if (g.t === 'POLYLINE'){ g.vx = []; while (i + 1 < n && code(i) === 0){ var t2 = (L[i + 1] || '').trim(); if (t2 === 'VERTEX') g.vx.push(groupe()); else { if (t2 === 'SEQEND') groupe(); break; } } }
-      else if (g.t === 'INSERT' && gn(g, 66, 0) === 1){ g.att = []; while (i + 1 < n && code(i) === 0){ var t3 = (L[i + 1] || '').trim(); if (t3 === 'ATTRIB') g.att.push(groupe()); else { if (t3 === 'SEQEND') groupe(); break; } } }
+      if (g.t === 'POLYLINE'){ g.vx = []; while (i + 1 < n && code(i) === 0){ var t2 = (L[i + 1] || '').trim(); if (t2 === 'VERTEX') g.vx.push(groupe()); else { if (t2 === 'SEQEND') g.clos = groupe(); break; } } }
+      else if (g.t === 'INSERT' && gn(g, 66, 0) === 1){ g.att = []; while (i + 1 < n && code(i) === 0){ var t3 = (L[i + 1] || '').trim(); if (t3 === 'ATTRIB') g.att.push(groupe()); else { if (t3 === 'SEQEND') g.clos = groupe(); break; } } }
       liste.push(g);
     }
+    /* fin du fichier au milieu des entités (m253, D7) : la dernière, sans doute incomplète, est écartée ; celle d'avant aussi, quand ses
+       sommets ou ses attributs n'ont pas leur SEQEND (coupure dans le nom du suivant) */
+    liste.pop(); var av = liste[liste.length - 1]; if (av && (av.vx || av.att) && !av.clos) liste.pop();
   }
   function lireBlocs(){
     while (i + 1 < n){
@@ -576,7 +643,7 @@ function lireDxf(input){
       i += 2; var nm = code(i) === 2 ? (L[i + 1] || '').trim() : ''; if (nm) i += 2;
       if (nm === 'HEADER') lireHeader(); else if (nm === 'TABLES') lireTables(); else if (nm === 'BLOCKS') lireBlocs(); else if (nm === 'ENTITIES') lireEnts(ents, 'ENDSEC');
       else { while (i + 1 < n && !(code(i) === 0 && (L[i + 1] || '').trim() === 'ENDSEC')) i += 2; i += 2; }
-    } else if (c0 === 0 && v0 === 'EOF') break;
+    } else if (c0 === 0 && v0 === 'EOF'){ fin = true; break; }
     else i += 2;
   }
   /* Géométrie */
@@ -620,8 +687,9 @@ function lireDxf(input){
   }
   function entite(g, M, ctx, prof){
     if (gn(g, 67, 0) === 1 || gn(g, 60, 0) === 1) return;
-    var lay = calque(gv(g, 8)); if (lay === '0' && ctx.lay) lay = ctx.lay;
-    var col = couleur(g, lay, ctx), t = g.t, pts, k;
+    var propre = calque(gv(g, 8)); if (propre === '0' && ctx.lay) propre = ctx.lay;
+    /* bloc posé sur un calque gelé (m253, D7) : tout son contenu est rangé sous ce calque, masqué avec lui, chacun de sa couleur */
+    var lay = ctx.gele || propre, col = couleur(g, propre, ctx), t = g.t, pts, k;
     nEnt++;
     switch (t){
       case 'LINE': poly([gn(g, 10, 0), gn(g, 20, 0), gn(g, 11, 0), gn(g, 21, 0)], false, lay, col, M); break;
@@ -685,11 +753,11 @@ function lireDxf(input){
         textePose(s, gn(g, 10, 0), gn(g, 20, 0), gn(g, 40, 1), rotm, mha, mva, 1, M, lay, col); break;
       }
       case 'INSERT': case 'DIMENSION': {
-        var bn = (gv(g, 2) || '').trim().toUpperCase(), bl = blocs[bn];
+        var bn = (gv(g, 2) || '').trim().toUpperCase(), bl = blocs[bn], gele = ctx.gele || (calques[propre].gele ? propre : null);
         if (bl && prof < 12 && !ctx.pile[bn]){
           var nc = 1, nr = 1, dc = 0, dr = 0, ix = gn(g, 10, 0), iy = gn(g, 20, 0), sx = gn(g, 41, 1), sy = gn(g, 42, 1), ro = gn(g, 50, 0) * Math.PI / 180, cs = Math.cos(ro), sn = Math.sin(ro);
           if (t === 'INSERT'){ nc = Math.max(1, gn(g, 70, 1) | 0); nr = Math.max(1, gn(g, 71, 1) | 0); dc = gn(g, 44, 0); dr = gn(g, 45, 0); if (nc * nr > 400){ nc = 1; nr = 1; } }
-          var sub = {lay: lay, col: col, pile: Object.assign({}, ctx.pile)}; sub.pile[bn] = true;
+          var sub = {lay: propre, col: col, gele: gele, pile: Object.assign({}, ctx.pile)}; sub.pile[bn] = true;
           for (var ci = 0; ci < nc; ci++) for (var ri = 0; ri < nr; ri++){
             var Mc;
             if (t === 'DIMENSION') Mc = M;
@@ -700,7 +768,8 @@ function lireDxf(input){
             for (var e = 0; e < bl.ents.length; e++) entite(bl.ents[e], Mc, sub, prof + 1);
           }
         } else if (!bl) ign['bloc absent'] = (ign['bloc absent'] || 0) + 1;
-        (g.att || []).forEach(function(at){ texte(at, M, lay, col, true); });
+        /* attribut : sur son propre calque (« 0 » : celui du bloc), de sa couleur (m253, D7) */
+        (g.att || []).forEach(function(at){ var la = calque(gv(at, 8)); if (la === '0') la = propre; texte(at, M, gele || la, couleur(at, la, {col: col}), true); });
         break;
       }
       default: ign[t] = (ign[t] || 0) + 1; nEnt--;
@@ -708,9 +777,12 @@ function lireDxf(input){
   }
   for (var e = 0; e < ents.length; e++) entite(ents[e], M_ID, {lay: null, col: null, pile: {}}, 0);
   var ins = hdr.$INSUNITS && parseInt(hdr.$INSUNITS[70], 10);
-  var U = {1: .0254, 2: .3048, 3: 1609.344, 4: .001, 5: .01, 6: 1, 7: 1000, 10: .9144, 14: .1}[ins] || 1;
-  return {version: (hdr.$ACADVER && hdr.$ACADVER[1]) || dec.version || '', encodage: dec.enc, insunits: ins || 0, u: U,
+  var U = UNITES[ins] || 1, brut = {version: (hdr.$ACADVER && hdr.$ACADVER[1]) || dec.version || '', encodage: dec.enc, insunits: ins || 0, u: U,
     calques: ordreCalques.map(function(nm){ return calques[nm]; }), lignes: lignes, textes: textes, ignores: ign, nEnt: nEnt};
+  brut.u = uniteLue(U, brut, max); if (brut.u !== U) brut.uIgnore = true;
+  /* sans « EOF », dernière ligne d'un DXF : envoi ou copie interrompus (m253, D7) */
+  if (!fin && !/[\r\n]\s*EOF\s*$/.test(dec.txt.slice(-40))) brut.incomplet = true;
+  return brut;
 }
 VC.lireDxf = lireDxf;
 
@@ -725,6 +797,18 @@ function decalageFond(f, doc){
   return isFinite(x) && isFinite(y) && Math.abs(x) <= 1e7 && Math.abs(y) <= 1e7 ? {x: x, y: y} : null;
 }
 VC.decalageFond = decalageFond;
+/* distance, en mètres, des réseaux publics à l'emprise dense du plan (m253, D4) : 0 quand un trait ou un texte la touche ; Infinity
+   quand elle ne se mesure pas (réseaux restés en degrés, plan en mètres ; plus de 10 000 km) */
+function ecartReseaux(res, fond){
+  if (!res || !fond) return 0;
+  var deg = function(f){ var u = f.u || 1, x = f.origine.x * u, y = f.origine.y * u, q = f.bbox; return x + q[0] > -5.5 && x + q[2] < 10 && y + q[1] > 41 && y + q[3] < 51.5 && q[2] - q[0] < 2 && q[3] - q[1] < 2; };
+  var o = decalageFond(res, fond), b = fond.bboxDense || fond.bbox, m = Infinity; if (!o || (deg(res) && !deg(fond))) return m;
+  var voir = function(x0, y0, x1, y1){ m = Math.min(m, Math.hypot(Math.max(0, b[0] - o.x - Math.max(x0, x1), Math.min(x0, x1) + o.x - b[2]), Math.max(0, b[1] - o.y - Math.max(y0, y1), Math.min(y0, y1) + o.y - b[3]))); };
+  res.L.forEach(function(l){ for (var k = 2 * l.d; k < 2 * (l.d + l.n - 1); k += 2) voir(res.xy[k], res.xy[k + 1], res.xy[k + 2], res.xy[k + 3]); });
+  res.T.forEach(function(t){ voir(t.x, t.y, t.x, t.y); });
+  return m;
+}
+VC.ecartReseaux = ecartReseaux;
 function percentile(arr, p){ if (!arr.length) return 0; var a = arr.slice().sort(function(x, y){ return x - y; }); return a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))]; }
 function styleCalque(nom){
   var n = String(nom).toUpperCase();
@@ -737,13 +821,8 @@ function styleCalque(nom){
   return 'autre';
 }
 function preparerFond(brut, nom, type){
-  var xs = [], ys = [], i, k, pas = 1, tot = 0;
-  brut.lignes.forEach(function(l){ tot += l.pts.length / 2; }); tot += brut.textes.length;
-  pas = Math.max(1, Math.floor(tot / 40000));
-  var cpt = 0;
-  brut.lignes.forEach(function(l){ for (k = 0; k < l.pts.length; k += 2){ if ((cpt++ % pas) === 0){ xs.push(l.pts[k]); ys.push(l.pts[k + 1]); } } });
-  brut.textes.forEach(function(t){ if ((cpt++ % pas) === 0){ xs.push(t.x); ys.push(t.y); } });
-  if (!xs.length) throw new Error('Ce DXF ne contient aucun trait ni texte lisible dans l\'espace objet.');
+  var pris = pointsPris(brut), xs = pris.x, ys = pris.y, i, k;
+  if (!xs.length) throw new Error('Ce DXF ne contient aucun trait ni texte lisible dans l\'espace objet' + (brut.incomplet ? ' (fichier incomplet)' : '') + '.');
   var u = brut.u || 1, med = function(a){ return percentile(a, .5); };
   var arr = function(x){ var g = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, 100 / u))))); return Math.round(x / g) * g; };
   var ox = arr(med(xs)), oy = arr(med(ys));
@@ -773,9 +852,13 @@ function preparerFond(brut, nom, type){
   var dense = lx.length ? [percentile(lx, .02), percentile(ly, .02), percentile(lx, .98), percentile(ly, .98)] : [x0, y0, x1, y1];
   dense = [Math.max(dense[0], x0), Math.max(dense[1], y0), Math.min(dense[2], x1), Math.min(dense[3], y1)];
   if (!(dense[2] > dense[0])){ dense[0] -= 25; dense[2] += 25; } if (!(dense[3] > dense[1])){ dense[1] -= 25; dense[3] += 25; }
-  return {id: uid(), nom: nom || 'Fond de plan', type: type || 'cadastre', cree: nowISO(), origine: {x: ox, y: oy}, u: u,
+  var f = {id: uid(), nom: nom || 'Fond de plan', type: type || 'cadastre', cree: nowISO(), origine: {x: ox, y: oy}, u: u,
     version: brut.version, encodage: brut.encodage, insunits: brut.insunits, calques: calques, L: L, xy: xy, T: T,
     bbox: [x0, y0, x1, y1], bboxDense: dense, stats: {lignes: L.length, points: nPts, textes: T.length, entites: brut.nEnt, ignores: brut.ignores}};
+  /* unité de l'en-tête ignorée, fichier coupé (m253) : notés seulement alors */
+  if (brut.uIgnore) f.uIgnore = true;
+  if (brut.incomplet) f.incomplet = true;
+  return f;
 }
 VC.preparerFond = preparerFond;
 VC.lireFondDxf = function(buf, nom, type){ return preparerFond(lireDxf(buf), nom, type); };
@@ -1004,14 +1087,19 @@ function textesReconnus(fond){
    de chiffres sans ses zéros de tête : « 0104 » et « AB104 » valent 104), parcelle par parcelle dans l'ordre de lecture, sans doublon.
    Rien n'est modifié. */
 function chercherFond(fond, q){
-  var T = fond && Array.isArray(fond.T) ? fond.T : [], qn = norm(q).trim();
+  /* apostrophes et espaces : toutes équivalentes, dans la frappe comme sur le plan (m253, D10) */
+  var uni = function(s){ return norm(s).replace(/[’‘ʼ′´`‛]/g, "'").replace(/\s+/g, ' '); };
+  var T = fond && Array.isArray(fond.T) ? fond.T : [], qn = uni(q).trim();
   if (!qn) return [];
-  var chiffres = /^\d+$/.test(qn), mots = function(t){ return norm(t.t).replace(/\s+/g, ' ').split(/[^a-z0-9]+/); };
+  var chiffres = /^\d+$/.test(qn);
   var res = T.filter(function(t){
     if (!t) return false;
-    return chiffres ? mots(t).indexOf(qn) >= 0 : norm(t.t).replace(/\s+/g, ' ').indexOf(qn) >= 0;
-  }).slice(0, 12);
-  if (res.length) return res;
+    return chiffres ? uni(t.t).split(/[^a-z0-9]+/).indexOf(qn) >= 0 : uni(t.t).indexOf(qn) >= 0;
+  });
+  /* plus de 12 : d'abord les textes écrits comme la frappe */
+  var pareil = function(t){ return norm(t.t).replace(/\s+/g, ' ').indexOf(norm(q).trim()) >= 0; };
+  if (res.length > 12 && !chiffres) res = res.filter(pareil).concat(res.filter(function(t){ return !pareil(t); }));
+  if (res.length) return res.slice(0, 12);
   var items = lireRefCad(q), autres = (norm(q).toUpperCase().match(/[A-Z]+/g) || []).filter(function(m){ return m.length >= 3 && !Object.prototype.hasOwnProperty.call(MOTS_REF, m); });
   if (!items.length || autres.length) return [];
   /* numéros d'un texte, comme reperer les lit : chaque suite de chiffres, sans ses zéros de tête (ce que « Aller au dossier » cadre,
@@ -9605,10 +9693,12 @@ function editeur(racine, opts){
     h += '<p><strong>Conclusion proposée :</strong> ' + esc(CONCL[conclusion(S.liste, S.an)] || '—') + '</p>';
     return h;
   }
+  /* unité du fichier et ce qu'il a de douteux (m253) : unité de l'en-tête ignorée, fichier coupé */
+  function ditFichier(f, quoi){ return (f.uIgnore ? ' · unités de l\'en-tête ignorées : ' + quoi + ' en mètres' : f.u !== 1 && f === S.fond ? ' · unités converties en mètres' : '') + (f.incomplet ? ' · fichier incomplet : des traits peuvent manquer' : ''); }
   function calquesHtml(){
     var f = S.fond, h = '<h4>Fond de plan</h4>';
     if (f){
-      h += '<p><strong>' + esc(f.nom) + '</strong><br><span class="vc-muet">' + esc(f.stats.lignes) + ' traits, ' + esc(f.stats.textes) + ' textes · DXF ' + esc(f.version || '') + (f.u !== 1 ? ' · unités converties en mètres' : '') + '</span></p>';
+      h += '<p><strong>' + esc(f.nom) + '</strong><br><span class="vc-muet">' + esc(f.stats.lignes) + ' traits, ' + esc(f.stats.textes) + ' textes · DXF ' + esc(f.version || '') + ditFichier(f, 'plan') + '</span></p>';
       /* parcelle du dossier (m183) : adresse et référence cadastrale, puce « Aller au dossier » quand la référence se lit ; puis le
          nombre de textes reconnus du fond. m209 : repli sur l'adresse possible, la ligne même sans référence, et la puce */
       var rc = S.cible ? String(S.cible.refCad == null ? '' : S.cible.refCad).trim() : '', rp = repliPossible(f, S.cible, S.doc.adresse);
@@ -9626,7 +9716,7 @@ function editeur(racine, opts){
     } else h += '<p class="vc-muet">Aucun fond. Chargez le plan cadastral DXF de la rue : il reste sur l\'appareil.</p>';
     h += '<label class="vc-b vc-bt vc-fichier">' + ico('calques', 18) + (f ? 'Remplacer le fond (DXF)' : 'Charger un plan DXF') + '<input type="file" accept=".dxf,.DXF" data-a="fondFichier" hidden></label>';
     h += '<h4>Réseaux du Département</h4>';
-    if (S.reseau) h += '<p><strong>' + esc(S.reseau.nom) + '</strong><br><span class="vc-muet">' + esc(S.reseau.stats.lignes) + ' traits, ' + esc(S.reseau.stats.textes) + ' textes</span></p><div class="vc-chips"><button type="button" class="vc-chip" data-a="aff" data-k="reseau" aria-pressed="' + S.aff.reseau + '">Afficher</button><button type="button" class="vc-chip" data-a="reseauRetirer">Retirer</button></div>';
+    if (S.reseau) h += '<p><strong>' + esc(S.reseau.nom) + '</strong><br><span class="vc-muet">' + esc(S.reseau.stats.lignes) + ' traits, ' + esc(S.reseau.stats.textes) + ' textes' + ditFichier(S.reseau, 'réseaux') + '</span></p><div class="vc-chips"><button type="button" class="vc-chip" data-a="aff" data-k="reseau" aria-pressed="' + S.aff.reseau + '">Afficher</button><button type="button" class="vc-chip" data-a="reseauRetirer">Retirer</button></div>';
     else h += '<p class="vc-muet">Couche des réseaux publics, en DXF ou en GeoJSON, affichée en couleur sous le croquis.</p>';
     h += '<label class="vc-b vc-bt vc-fichier">' + ico('pub', 18) + (S.reseau ? 'Remplacer les réseaux' : 'Charger les réseaux (DXF, GeoJSON)') + '<input type="file" accept=".dxf,.DXF,.geojson,.json" data-a="reseauFichier" hidden></label>';
     h += '<h4>Affichage</h4><div class="vc-chips"><button type="button" class="vc-chip" data-a="aff" data-k="etiquettes" aria-pressed="' + S.aff.etiquettes + '">Étiquettes</button><button type="button" class="vc-chip" data-a="aligner">' + ico('aligner', 18) + 'Aligner le plan sur une voie</button></div>';
@@ -10268,19 +10358,31 @@ function editeur(racine, opts){
     Promise.resolve(opts.chargerFond(f, type, function(t){ if (!fini && t) avis.push(String(t)); })).then(function(fo){
       fini = true;
       if (!fo) return;
-      var ud = S.doc.u || 1, cale = S.doc.origine && (S.doc.origine.x || S.doc.origine.y), recale = '', orig = S.doc.origine, horsPlan = false;
+      /* croquis vide, sans objet à rendre par Annuler ou Rétablir, ni point déjà touché d'une saisie en cours (tracé, alignement, cotes), qui a sa
+         place dans le repère d'avant : le plan s'installe comme le premier, même s'il en remplace un autre (m253, D9) */
+      var saisie = (S.brouillon && S.brouillon.pts.length) || (S.aligner && S.aligner.length) || S.cotes;
+      var neuf = type !== 'reseau' && !S.doc.el.length && !saisie && !S.undo.concat(S.redo).some(function(h){ return h !== BARRIERE && h.slice(0, 8) !== '{"el":[]'; });
+      /* le plan du croquis, relu à une autre échelle que par une version d'avant (m253, D12) : il ne serait plus sous le dessin, l'ancien y reste */
+      if (type !== 'reseau' && !neuf && S.fond && fo.empreinte && fo.empreinte === S.fond.empreinte && fo.u !== S.fond.u){ toast('Ce plan avait été lu à une autre échelle par une version d\'avant : relu, il ne tomberait plus sous le dessin. Ce croquis garde l\'ancien ; le plan relu servira aux croquis neufs.', 9000); return; }
+      /* réseaux déjà chargés dans un autre système que le plan (Lambert 93, degrés : m253, D4) : le plan attend */
+      var attendre = function(k){ var nom = function(s){ return s === 'WGS84' ? 'degrés' : s; }; toast('Ce plan est en ' + nom(k.d) + ', les réseaux chargés en ' + nom(k.s) + ' : retirez d\'abord les réseaux (Fond), chargez le plan, puis rechargez les réseaux : ils seront convertis.', 9000); };
+      if (type !== 'reseau' && S.reseau){
+        var rs = S.reseau, rb = rs.bboxDense || rs.bbox || [0, 0, 0, 0], ru = rs.u || 1, rx = rs.origine.x * ru + (rb[0] + rb[2]) / 2, ry = rs.origine.y * ru + (rb[1] + rb[3]) / 2, kr = caleSur(rx, ry, crsPossibles(rx, ry), fo);
+        if (kr && kr.s) return attendre(kr);
+      }
+      var ud = S.doc.u || 1, cale = !neuf && S.doc.origine && (S.doc.origine.x || S.doc.origine.y), recale = '', orig = S.doc.origine, horsPlan = false;
       if (type !== 'reseau' && cale){
         /* centre du dessin (l'origine, médiane de toute la rue, peut en être à des centaines de mètres), en mètres dans le système du croquis */
         var bP = emprisePlan(S.doc), c0 = bP ? depuisPlan((bP[0] + bP[2]) / 2, (bP[1] + bP[3]) / 2, S.doc.rot || 0) : {x: 0, y: 0};
         var Wx = S.doc.origine.x * ud + c0.x, Wy = S.doc.origine.y * ud + c0.y, k = caleSur(Wx, Wy, crsPossibles(Wx, Wy), fo);
         if (!k) horsPlan = true;
         else if (k.s){
-          if (S.reseau){ toast('Ce plan est en ' + k.d + ', les réseaux chargés en ' + k.s + ' : retirez d\'abord les réseaux (Fond), chargez le plan, puis rechargez les réseaux : ils seront convertis.', 9000); return; }
+          if (S.reseau) return attendre(k);
           var q = convertir(Wx, Wy, k.s, k.d); orig = {x: (q[0] - c0.x) / ud, y: (q[1] - c0.y) / ud}; recale = k.s + ' vers ' + k.d;
         }
       }
-      if (cale && !decalageFond(fo, {origine: orig, u: ud})){ toast('Ce plan est à plus de 10 000 km du croquis : il n\'est pas chargé.', 7000); return; }
-      if (recale) S.doc.origine = orig;
+      if ((cale && !decalageFond(fo, {origine: orig, u: ud})) || (neuf && S.reseau && !decalageFond(fo, S.reseau))){ toast('Ce plan est à plus de 10 000 km du croquis : il n\'est pas chargé.', 7000); return; }
+      if (recale) S.doc.origine = orig; else if (neuf) S.doc.origine = {x: 0, y: 0};
       if (type === 'reseau'){ S.reseau = fo; S.doc.reseauId = fo.id; }
       else { S.fond = fo; S.doc.fondId = fo.id; }
       var cal = caler(fo, type);
@@ -10296,8 +10398,12 @@ function editeur(racine, opts){
       var ign = Object.keys(fo.stats.ignores || {}).filter(function(k){ return !/^(POINT|VIEWPORT|ATTDEF|SEQEND)$/.test(k); });
       var msgFond = (type === 'reseau' ? 'Réseaux chargés : ' : 'Fond chargé : ') + fo.stats.lignes + ' traits, ' + fo.stats.textes + ' textes' + (ign.length ? ' (non affiché : ' + ign.join(', ') + ')' : '') + (recale ? ' ; croquis recalé (' + recale + ')' : '')
         + (horsPlan ? '. Attention : ce plan ne couvre pas le croquis (aucun système de coordonnées ne l\'y ramène) ; vérifiez qu\'il s\'agit du bon plan.' : '');
-      /* à la suite : les avis de l'hôte, le message du calage (m184), puis celui du repérage (m182) ; 9 s dès qu'une partie est jointe */
-      var parts = avis.concat([cal, rep && rep.msg]).filter(Boolean), msg = msgFond;
+      /* réseaux à plus de 2 km du plan (m253, D4) : dit au chargement des uns comme de l'autre ; ils restent chargés */
+      var km = ecartReseaux(S.reseau, S.fond) / 1000, loin = km > 2 ? 'Ces réseaux ne tombent pas sur le plan : vérifiez la commune et le système de coordonnées (Lambert 93, CC42 à CC50 ou degrés).'
+        + (isFinite(km) ? ' Le plus proche est à ' + (km < 9.95 ? frNum(km, 1) : String(Math.round(km)).replace(/\B(?=(\d{3})+$)/g, ' ')) + ' km du plan.' : '') : '';
+      /* à la suite : fichier coupé, réseaux ailleurs (m253), les avis de l'hôte, le message du calage (m184), puis celui du repérage (m182) ;
+         9 s dès qu'une partie est jointe */
+      var parts = [fo.incomplet && 'Fichier incomplet : des traits peuvent manquer.', loin].concat(avis, [cal, rep && rep.msg]).filter(Boolean), msg = msgFond;
       parts.forEach(function(t){ msg += (/\.$/.test(msg) ? ' ' : '. ') + t; });
       toast(msg, parts.length || recale || horsPlan ? 9000 : 5000);
     }).catch(function(err){ fini = true; toast('Chargement impossible : ' + (err && err.message ? err.message : err), 7000); });
@@ -13216,6 +13322,17 @@ function versCp1252(s){
   return out.subarray(0, n);
 }
 function dxfTxtSortie(s){ return String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').replace(/Ø/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p').replace(/ | /g, ' '); }
+/* lignes écrites d'un texte (m253, D5) : 255 caractères au plus, limite du R12 (« ° », écrit « %%d », en compte trois), coupées entre deux
+   mots ; un mot plus long l'est aussi, jamais au milieu de « %%d » */
+function lignesDxf(s){
+  var out = [];
+  String(s).split('\n').forEach(function(l){
+    var t = dxfTxtSortie(l), k; if (t.length > 255) t = t.replace(/ +$/, '');
+    while (t.length > 255){ k = t.lastIndexOf(' ', 255); if (k < 1) k = 255 - /%{0,2}$/.exec(t.slice(0, 255))[0].length; out.push(t.slice(0, k)); t = t.slice(k).replace(/^ +/, ''); }
+    out.push(t);
+  });
+  return out;
+}
 function ecrireDxf(doc, an, liste){
   completerP(doc); an = an || analyser(doc, 'edl'); liste = liste || anomaliesDoc(doc, an);
   var Ech = echelleDoc(doc), m = Ech / 1000, u = doc.u || 1, O = doc.origine || {x: 0, y: 0}, idx = indexDoc(doc), rot = doc.rot || 0, rotDeg = rot * 180 / Math.PI;
@@ -13335,9 +13452,10 @@ function ecrireDxf(doc, an, liste){
      projet, qui est en tirets */
   function dentsDxf(D, cal, col, lt){ D.forEach(function(q){ ligne(q[0], q[1], cal, col, lt); }); }
   function texte(s, x, y, h, cal, col, ang){
-    String(s).split('\n').forEach(function(l, i, A){
+    lignesDxf(s).forEach(function(l, i, A){
+      if (!l.trim()) return;
       var dy = ((A.length - 1) / 2 - i) * h * 1.6, p = depuisPlan(0, dy, rot), px = x + p.x, py = y + p.y;
-      g(0, 'TEXT'); g(8, cal); if (col != null) g(62, col); g(10, X(px)); g(20, Y(py)); g(30, '0.0'); g(40, f(h / u)); g(1, dxfTxtSortie(l)); if (ang) g(50, f(ang)); g(72, 1); g(73, 2); g(11, X(px)); g(21, Y(py)); g(31, '0.0');
+      g(0, 'TEXT'); g(8, cal); if (col != null) g(62, col); g(10, X(px)); g(20, Y(py)); g(30, '0.0'); g(40, f(h / u)); g(1, l); if (ang) g(50, f(ang)); g(72, 1); g(73, 2); g(11, X(px)); g(21, Y(py)); g(31, '0.0');
     });
   }
   var parLigne = piecesParTrace(an);
@@ -13354,7 +13472,7 @@ function ecrireDxf(doc, an, liste){
       return;
     }
     if (e.t === 'lim'){ poly(P, 'VEDE-COMPLEMENT-FOND'); return; }
-    if (e.t === 'col'){ poly(P, 'VEDE-COLLECTEURS', {col: (RES[e.p.res] || RES.EU).aci, larg: .6 * m}); return; }
+    if (e.t === 'col'){ poly(P, 'VEDE-COLLECTEURS', {col: (RES[e.p.res] || RES.EU).aci, larg: .6 * mu}); return; }
     /* tracé d'un type inconnu : trait neutre sur le calque 0 */
     if (!estCanalisation(e.t)){ poly(P, '0'); return; }
     /* drain (m121) : sur VEDE-DRAINS, chaque pièce de la couleur de son réseau, avec ses dents ; le statut prime (projet, à supprimer).
@@ -13369,7 +13487,7 @@ function ecrireDxf(doc, an, liste){
     if (!ms.length) ms = [{pts: P, res: resLigne(e, an)}];
     ms.forEach(function(mc){
       var cal = st === 'supprimer' ? 'VEDE-A-SUPPRIMER' : drain ? 'VEDE-DRAINS' : calRes(mc.res), aci = (RES[mc.res] || RES.INC).aci;
-      poly(mc.pts, cal, {lt: st === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain ? aci : null});
+      poly(mc.pts, cal, {lt: st === 'presume' || mc.res === 'INC' ? 'VEDE_PRESUME' : null, col: st === 'supprimer' || drain || mc.res === 'MIX' ? aci : null});
       if (mc.pts.length >= 2) dentsDxf(dentsPiece(dents, plageDents(mc, pc)), cal, aci);
       if (mc.p && an.sensPiece[mc.p.id] && (!pc || derniereD[mc.p.id] === e.id)){
         var mi = milieuChemin(pc ? ptsPiece(Pv, rg, mc.p) : mc.pts), sg = an.sensPiece[mc.p.id];
@@ -13394,6 +13512,14 @@ function ecrireDxf(doc, an, liste){
     /* écart d'un texte libre depuis son point (e.decal : le DXF est l'état des lieux ; positions propres de l'avant-projet, m169) */
     var a = ancreDe(e, idx, an), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), Ech) : decalLab(e.lab || placerEtiquette(doc, an, e, Ech, idx) || {dx: 0, dy: 0}, Ech), d = depuisPlan(lab.dx, lab.dy, rot);
     var r = couleurTexte(e, an), col = libre ? 7 : (RES[r] || RES.INC).aci;
+    /* trait de rappel, là où le plan PDF le trace (m253, D5) : du bord du symbole à celui du texte, calculés en mm du papier */
+    if (!libre && e.k === 'pt'){
+      var px = lab.dx / m, py = lab.dy / m, bt = boiteTexte(txt, TAILLE_ETIQ), R = departTrait(e.t), dd = Math.hypot(px, py), bord = boiteBord([px - bt.w / 2, py - bt.h / 2, px + bt.w / 2, py + bt.h / 2], 0, 0, px, py);
+      if (bord && dd > R + 3 && Math.hypot(bord.x, bord.y) > R + .8){
+        var q0 = depuisPlan(px / dd * R * m, py / dd * R * m, rot), q1 = depuisPlan(bord.x * m, bord.y * m, rot);
+        ligne({x: a.x + q0.x, y: a.y + q0.y}, {x: a.x + q1.x, y: a.y + q1.y}, 'VEDE-ETIQUETTES', col);
+      }
+    }
     texte(txt, a.x + d.x, a.y + d.y, (libre ? (num(e.taille) || 2.5) : TAILLE_ETIQ) * .72 * m, libre ? 'VEDE-ANNOTATIONS' : 'VEDE-ETIQUETTES', col, rotDeg);
   });
   var posB = placerBulles(doc, an, liste, Ech, idx);
@@ -13450,11 +13576,13 @@ function caleSur(x, y, srcs, f){
   return out.length === 1 ? out[0] : null;
 }
 VC.caleSur = caleSur;
+/* point (mètres) qui retombe en France, dans la bande de latitude de sa zone, lu dans le système k ; jamais en degrés */
+function enFrance(k, x, y){ if (!CRS[k]) return false; var ll = CRS[k].depuis(x, y); return ll[0] > -5.5 && ll[0] < 10 && ll[1] > 41 && ll[1] < 51.5 && (k === 'L93' || Math.abs(ll[1] - +k.slice(2)) <= 1); }
 function crsDe(x, y){
   var c = crsPossibles(x, y);
   if (c.length < 2) return c[0] || null;
   /* lecture ambiguë (est de la France en Lambert 93, ou zone CC) : celle qui retombe en France, dans la bande de latitude de sa zone, l'emporte */
-  var ok = c.filter(function(k){ var ll = CRS[k].depuis(x, y); return ll[0] > -5.5 && ll[0] < 10 && ll[1] > 41 && ll[1] < 51.5 && (k === 'L93' || Math.abs(ll[1] - +k.slice(2)) <= 1); });
+  var ok = c.filter(function(k){ return enFrance(k, x, y); });
   return ok.length === 1 ? ok[0] : null;
 }
 function convertir(x, y, de, vers){
@@ -13463,21 +13591,56 @@ function convertir(x, y, de, vers){
   return vers === 'WGS84' ? ll : CRS[vers].vers(ll[0], ll[1]);
 }
 VC.crsDe = crsDe; VC.convertir = convertir;
+/* Nature d'un réseau lue dans ses attributs (m253, D6). D'abord les attributs dont le nom parle du réseau (NOM_RES), et ceux qui portent le
+   nom d'un réseau et disent oui (« unitaire : oui ») ; à défaut, les autres, observations comprises ; à défaut encore, un oui à un nom dont
+   « eu » ou « ep » n'est qu'un des mots (« raccord_ep »). Par mots entiers (soulignés, tirets et chiffres les séparent) ; une valeur « non »,
+   « faux », « 0 » ou vide ne compte pas ; au même rang, « unitaire » l'emporte, EU et EP ensemble : à préciser */
+var NOM_RES = /reseau|type|nature|categor|fonction|effluent|usage|contenu|contcan|canalis|collecteur|layer|calque|couche|classe|famille|systeme| (res|typ|nat|cat|fonc) /;
+function motsRes(s){ return ' ' + s.replace(/[^a-z]+/g, ' ').trim() + ' '; }
+/* natures que disent des mots ; rang1 : valeur d'un attribut qui parle du réseau, où « un », « uni » et « vannes » (valeur entière : une
+   chambre à vannes n'est pas un réseau d'eaux vannes) ou « ménager » se suffisent */
+function naturesRes(m, rang1){
+  if (/unitaire/.test(m) || (rang1 && /^ uni? $/.test(m))) return ['UNITAIRE'];
+  return [/pluvia| ep | eaux? de pluie/.test(m) && 'EP', (/ eu | usee|eaux? ?(usee|vanne|menager)/.test(m) || (rang1 && /^ vannes $| eaux \w+ et vannes | menag(er|ere)s? /.test(m))) && 'EU'].filter(Boolean);
+}
+/* noms : ce que disent les noms d'attributs, lus une fois pour tout le fichier ; siOui : seul un oui y compte (attribut nommé « un » ou « uni » :
+   1 ; nom où « eu » ou « ep », parmi d'autres mots, est tout ce qui parle d'un réseau : 2, au dernier rang) */
+function reseauDe(p, noms){
+  var ks = Object.keys(p || {}), lu = {};
+  function lire(rang){
+    ks.forEach(function(k){
+      if (!noms[k]){
+        var m = motsRes(norm(k)), un = /^ uni? $/.test(m), parle = NOM_RES.test(m);
+        noms[k] = {m: m, parle: parle, r: un ? ['UNITAIRE'] : naturesRes(m), siOui: un ? 1 : !parle && / e[up] /.test(m) && m.length > 4 && !naturesRes(m.replace(/ e[up](?= )/g, '')).length ? 2 : 0};
+      }
+      var N = noms[k]; if (!rang && !N.parle && !N.r.length) return;
+      var v = norm(p[k]).trim(), r = naturesRes(motsRes(v), N.parle), n = N.parle ? 0 : 1;
+      if (!/[a-z0-9]/.test(v) || /^(no?n?|f(aux|alse)?|0+([.,]0+)?|null|neant|aucune?|inconnue?|nc|nr)$/.test(v)) return;
+      /* « eaux_usees : oui », « EU : 200 » ; « ep : 4,9 » est une épaisseur */
+      if (!r.length){
+        var oui = /^(o(ui)?|y(es)?|v(rai)?|true|1|x)$/.test(v);
+        if (!oui && (N.siOui || (N.m === ' ep ' && parseFloat(v.replace(',', '.')) < 50))) return;
+        r = N.r; n = !oui ? 1 : N.siOui === 2 ? 2 : 0;
+      }
+      if (n === rang) r.forEach(function(q){ lu[q] = 1; });
+    });
+    return Object.keys(lu);
+  }
+  var ns = lire(0); if (!ns.length) ns = lire(1); if (!ns.length) ns = lire(2);
+  var q = ns.length === 1 ? ns[0] : ns.indexOf('UNITAIRE') >= 0 ? 'UNITAIRE' : 'RESEAU';
+  return [q, {EU: 1, EP: 3, UNITAIRE: 6, RESEAU: 7}[q]];
+}
 /* Lecture brute d'un GeoJSON (lignes, polygones, points) ; couleur selon le réseau lu dans les propriétés */
 function lireGeojson(txt){
-  var j = typeof txt === 'string' ? JSON.parse(txt) : txt, lignes = [], textes = [], calques = {}, ordre = [];
+  var j = typeof txt === 'string' ? JSON.parse(txt) : txt, lignes = [], textes = [], calques = {}, ordre = [], noms = Object.create(null);
   var crsNom = j && j.crs && j.crs.properties && String(j.crs.properties.name || ''), m = /EPSG:{1,2}(\d+)/i.exec(crsNom || ''), declare = null;
   if (m){ var c = +m[1]; declare = c === 2154 ? 'L93' : c >= 3942 && c <= 3950 ? 'CC' + (c - 3900) : c === 4326 || c === 4171 ? 'WGS84' : null; }
-  function reseauDe(p){
-    var s = norm(Object.keys(p || {}).map(function(k){ return k + ' ' + p[k]; }).join(' '));
-    if (/unitaire|\bun\b|\buni\b/.test(s)) return ['UNITAIRE', 6]; if (/pluvia|\bep\b|eaux? de pluie/.test(s)) return ['EP', 3]; if (/usee|\beu\b|vanne|menager/.test(s)) return ['EU', 1]; return ['RESEAU', 7];
-  }
   function calque(n, aci){ if (!calques[n]){ calques[n] = {nom: n, aci: aci, rgb: null, visible: true, lt: ''}; ordre.push(n); } return n; }
   (j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [{type: 'Feature', geometry: j, properties: {}}]).forEach(function(ft){
     var gm = ft && ft.geometry; if (!gm) return;
-    var r = reseauDe(ft.properties), lay = calque(r[0], r[1]);
+    var r = reseauDe(ft.properties, noms), lay = calque(r[0], r[1]);
     function ligne(cs, ferme){ var pts = []; cs.forEach(function(c){ pts.push(+c[0], +c[1]); }); if (pts.length >= 4) lignes.push({lay: lay, aci: r[1], rgb: null, pts: pts, ferme: !!ferme}); }
-    function point(c){ var pts = arcPts(+c[0], +c[1], .45, 0, 2 * Math.PI, []); lignes.push({lay: lay, aci: r[1], rgb: null, pts: pts, ferme: true, point: true}); }
+    function point(c){ var pts = arcPts(+c[0], +c[1], .45, 0, 2 * Math.PI, []); lignes.push({lay: lay, aci: r[1], rgb: null, pts: pts, ferme: true, point: [+c[0], +c[1]]}); }
     var T2 = gm.type, C = gm.coordinates;
     if (T2 === 'LineString') ligne(C); else if (T2 === 'MultiLineString') C.forEach(function(l){ ligne(l); });
     else if (T2 === 'Polygon') C.forEach(function(l){ ligne(l, true); }); else if (T2 === 'MultiPolygon') C.forEach(function(p){ p.forEach(function(l){ ligne(l, true); }); });
@@ -13488,18 +13651,22 @@ function lireGeojson(txt){
 /* Réseaux du Département : DXF ou GeoJSON, ramenés dans le système du fond (Lambert 93, CC ou degrés) */
 function lireReseau(buf, nom, fondRef){
   var u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf), debut = new TextDecoder('utf-8').decode(u8.subarray(0, 200)).trim(), brut;
-  brut = /^[\[{]/.test(debut) ? lireGeojson(new TextDecoder('utf-8').decode(u8)) : lireDxf(u8);
+  brut = /^[\[{]/.test(debut) ? lireGeojson(new TextDecoder('utf-8').decode(u8)) : lireDxf(u8, 1e5);
   var conv = null;
   if (fondRef){
     var cible = crsDe(fondRef.origine.x * (fondRef.u || 1), fondRef.origine.y * (fondRef.u || 1)), src = brut.crs, k, n = 0, sx = 0, sy = 0, ub = brut.u || 1;
-    brut.lignes.slice(0, 50).forEach(function(l){ sx += l.pts[0]; sy += l.pts[1]; n++; });
+    brut.lignes.slice(0, 50).forEach(function(l){ var p = l.point || l.pts; sx += p[0]; sy += p[1]; n++; });
     var mx = n ? sx / n * ub : 0, my = n ? sy / n * ub : 0;
     if (!src && n) src = crsDe(mx, my);
     /* système d'un côté ou de l'autre impossible à départager (Haute-Corse…) : la lecture qui fait tomber les réseaux sur le cadastre */
     if (!(src && cible) && n){ var ch = caleSur(mx, my, src ? [src] : crsPossibles(mx, my), fondRef); if (ch){ src = ch.s; cible = ch.d; } }
     if (src && cible && src !== cible && CRS[cible] && (src === 'WGS84' || CRS[src])){
       /* lus en unités du fichier (kilomètres, millimètres…) : passés en mètres, puis dans le système du cadastre */
-      brut.lignes.forEach(function(l){ for (k = 0; k < l.pts.length; k += 2){ var q = convertir(l.pts[k] * ub, l.pts[k + 1] * ub, src, cible); l.pts[k] = q[0]; l.pts[k + 1] = q[1]; } if (l.point){ var c0 = [0, 0]; for (k = 0; k < l.pts.length; k += 2){ c0[0] += l.pts[k]; c0[1] += l.pts[k + 1]; } c0[0] /= l.pts.length / 2; c0[1] /= l.pts.length / 2; l.pts = arcPts(c0[0], c0[1], .45, 0, 2 * Math.PI, []); } });
+      brut.lignes.forEach(function(l){
+        /* un point : converti lui-même, puis son cercle de 0,45 m tracé autour (m253, D1) */
+        if (l.point){ var c = convertir(l.point[0] * ub, l.point[1] * ub, src, cible); l.pts = arcPts(c[0], c[1], .45, 0, 2 * Math.PI, []); return; }
+        for (k = 0; k < l.pts.length; k += 2){ var q = convertir(l.pts[k] * ub, l.pts[k + 1] * ub, src, cible); l.pts[k] = q[0]; l.pts[k + 1] = q[1]; }
+      });
       brut.textes.forEach(function(t){ var q = convertir(t.x * ub, t.y * ub, src, cible); t.x = q[0]; t.y = q[1]; t.h = (t.h || 0) * ub; });
       brut.u = 1; conv = src + ' vers ' + cible;
     }
