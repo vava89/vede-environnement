@@ -43,6 +43,11 @@ INSTALLATION SUR LA TABLETTE
   s'imprime, au constat et sur la fiche Préco, seulement quand le
   premier est vide. La fiche Préco imprime en entier le nom, les
   adresses, le téléphone et le mail : un texte long continue à la ligne.
+- Au constat et sur la fiche PDF, un signe que la police n'a pas est
+  écrit autrement (« ≤ » : « <= », « ≠ » : « différent de », « Ÿ » :
+  « Y ») et un emoji est retiré ; un constat déjà signé ne change pas.
+  Le rappel « Observations trop longues » paraît quand le PDF du constat
+  les coupe, et dit si la suite est sur la fiche.
 - Dans toute étude, importée ou non, le bouton « Dossier » de la liste
   (ou « Ajouter un dossier » dans le menu de l'étude) ajoute un dossier.
   Un dossier créé à la main peut être modifié (numéro, adresse) ou

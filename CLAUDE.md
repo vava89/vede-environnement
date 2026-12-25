@@ -64,7 +64,10 @@
   du domicile n'est écrite qu'une fois, et une mise à jour garde ce que le tableau ne donne pas et montre avant de confirmer les dossiers
   commencés dont l'adresse changerait (Q64 a du 23 déc. 2026) ;
   m245 aussi : place manquante sur la tablette : une restauration qui échoue laisse l'étude en place, une saisie refusée est gardée puis
-  réécrite, et l'écran le dit (défauts trouvés le 23 déc. 2026).
+  réécrite, et l'écran le dit (défauts trouvés le 23 déc. 2026) ;
+  m248 aussi : au constat et sur la fiche, « Demande du » et le « Nombre » de la catégorie trop longs sont réduits au lieu d'en recouvrir
+  d'autres, un signe que la police n'a pas (« Ÿ », « ≤ ») s'imprime par son équivalent, et « Observations trop longues » paraît quand le
+  PDF coupe (défauts trouvés le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

@@ -398,7 +398,7 @@ function plural(n, one, many){ return n + ' ' + (n > 1 ? many : one); }
 function debounce(fn, ms){ var t; return function(){ var a = arguments; clearTimeout(t); t = setTimeout(function(){ fn.apply(null, a); }, ms); }; }
 function groupBy(arr, key){ var m = new Map(); arr.forEach(function(x){ var k = x[key]; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; }
 function colLetter(j){ var s = ''; j = j + 1; while (j > 0){ var m = (j - 1) % 26; s = String.fromCharCode(65 + m) + s; j = Math.floor((j - 1) / 26); } return s; }
-function fixTel(t){ var s = String(t == null ? '' : t).trim(); return /^\d{9}$/.test(s) ? '0' + s : s; }
+function fixTel(t){ var s = String(t == null ? '' : t).trim(); return /^[1-9]\d{8}$/.test(s) ? '0' + s : s; }
 function telHref(t){ return String(t).replace(/[^\d+]/g, ''); }
 function fmtMo(b){ var mo = (b || 0) / 1048576; return (mo < 10 ? mo.toFixed(1) : String(Math.round(mo))).replace('.', ',') + ' Mo'; }
 function blobToAB(b){ if (b && typeof b.arrayBuffer === 'function') return b.arrayBuffer(); return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.readAsArrayBuffer(b); }); }
@@ -1348,7 +1348,7 @@ var CONTACT_IMP = {nom: 'nom', domicile: 'domicile', domVille: 'domVille', tel: 
 var QUALITES = ['Locataire', 'Occupant', 'Gardien', 'Syndic', 'Agence immobilière', 'Membre de la famille', 'Voisin', 'Autre'];
 var CONTACT_LIB = {nom: 'nom', domicile: 'adresse', domVille: 'ville', tel: 'téléphone', mail: 'mail'};
 /* Valeur comparable : chiffres et lettres pour un téléphone (m247 : une annotation compte), mail en minuscules sans espaces, sinon espaces réduits et minuscules */
-function ctcNorm(k, s){ s = String(s == null ? '' : s); if (/^(tel|tel2|rTel)$/.test(k)) return telCle(s).toLowerCase(); if (/^(mail|rMail)$/.test(k)) return s.replace(/\s+/g, '').toLowerCase(); return s.replace(/\s+/g, ' ').trim().toLowerCase(); }
+function ctcNorm(k, s){ s = String(s == null ? '' : s); if (/^(tel|tel2|rTel)$/.test(k)) return telSansZero(s).toLowerCase(); if (/^(mail|rMail)$/.test(k)) return s.replace(/\s+/g, '').toLowerCase(); return s.replace(/\s+/g, ' ').trim().toLowerCase(); }
 /* Égalité stricte, espaces près (mise en forme près pour un téléphone) : une correction de la seule casse (« M. DUPONT » → « M. Dupont ») est une vraie correction, gardée */
 function ctcExact(k, a, b){ if (/^(mail|rMail)$/.test(k)) return ctcNorm(k, a) === ctcNorm(k, b); var f = /^(tel|tel2|rTel)$/.test(k) ? telCle : function(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }; return f(a) === f(b); }
 function ctcHas(v, k){ return !!(v && v.contact && Object.prototype.hasOwnProperty.call(v.contact, k)); }
@@ -1806,19 +1806,19 @@ var FICHE_CSS = '.fiche{font-family:"Century Gothic","Jost","Futura","Avenir Nex
 function ficheDomicile(v){ var d = [ctc(v, 'domicile'), ctc(v, 'domVille')].filter(Boolean).join(' - '), F = v.constat && v.constat.fige; return v.contact !== null ? villeUneFois(d) : F && F.domTxt || d; }   /* constat signé (constatFige) : le texte de la signature */
 /* Lignes de la fiche sans puce : les marques de liste saisies en début de ligne (*, -, •, ->, →, ▪…) sont retirées,
    sauf un tiret collé à un chiffre (cote négative) ; « + » et « > » sont gardés (+0,30 m, >= 3 %).
-   La première lettre passe en majuscule, sauf unité ou notation (m², ml, pH, ø, a)…). */
-var PUCE = /^(?:[-=]+>|[*•·●○◦▪▫■□►▸➢➤→⇒✓✔⁃‣]+|[-–—‐‑−]+(?![\d,.])|o(?=\t))\s*/;
+   La première lettre passe en majuscule, sauf unité ou notation (m², ml, pH, ø, a)…). m248 (D9) : puces collées de Word ou d'un PDF (U+F0xx), ou tapées au clavier, aussi ; PUCE_AV : la règle d'avant, gardée par un constat signé avant m248 (constatObsAuto) */
+var PUCE = /^(?:[-=]+>|(?:[*•·●○◦▪▫■□►▸➢➤→⇒✓✔⁃‣◆◇♦❖❑∙⋅‧★☆∗⟶➔➜➡⇨▶↳✅☐☑☒\uF06C\uF06E\uF06F\uF071\uF076\uF077\uF0A7\uF0A8\uF0AE\uF0B7\uF0D8\uF0E0\uF0E8\uF0FC\uF0FE]\uFE0F?)+|[-–—‐‑−‒―➖\uF02D]+(?![\d,.])|o(?=\t))\s*/, PUCE_AV = /^(?:[-=]+>|[*•·●○◦▪▫■□►▸➢➤→⇒✓✔⁃‣]+|[-–—‐‑−]+(?![\d,.])|o(?=\t))\s*/;
 var NOTATION = /^(?:\p{Ll}[).]\s|(?:ml|cm|mm|dm|km|m)(?=[\s²³\d]|$)|\p{Ll}\p{Lu}|ø)/u;
-function sansPuce(s, siPuce){
+function sansPuce(s, siPuce, av){
   s = String(s || '').trim(); var s0 = s, p;
-  do { p = s; s = s.replace(PUCE, '').trim(); } while (s !== p);
+  do { p = s; s = s.replace(av ? PUCE_AV : PUCE, '').trim(); } while (s !== p);
   if (siPuce && s === s0) return s;  // ligne de suite d'une observation : casse d'origine gardée
   if (/^\p{Ll}/u.test(s) && !NOTATION.test(s)) s = s.charAt(0).toUpperCase() + s.slice(1);
   return s;
 }
 /* obs = true : texte suivi (observation), seules la première ligne et les lignes qui avaient une puce prennent la majuscule */
-function lignesSansPuce(s, obs){ return String(s || '').split(/\r?\n/).map(function(x, i){ return sansPuce(x, obs && i > 0); }).filter(Boolean); }
-function obsLine(a){ var loc = String(a.localisation || '').trim(), o = lignesSansPuce(a.observation, true).join('\n'); return o + (loc ? (o ? ' ' : '') + '(' + loc + ')' : ''); }
+function lignesSansPuce(s, obs, av){ return String(s || '').split(/\r?\n/).map(function(x, i){ return sansPuce(x, obs && i > 0, av); }).filter(Boolean); }
+function obsLine(a, av){ var loc = String(a.localisation || '').trim(), o = lignesSansPuce(a.observation, true, av).join('\n'); return o + (loc ? (o ? ' ' : '') + '(' + loc + ')' : ''); }
 function precoLines(s){ return lignesSansPuce(s); }
 function ficheInner(e, v, list, fa){
   var hd = ficheHeader(e, v), A = window.VEDE_ASSETS || {};
@@ -1875,7 +1875,7 @@ function pdfLibOk(){ if (!(window.jspdf && window.jspdf.jsPDF)){ toast('Le modul
    lettre par lettre, sans toucher aux accents français ; seul ce qui n'a aucun équivalent est retiré */
 var PDF_TRANS = {'\u0131': 'i', '\u0130': 'I', '\u0142': 'l', '\u0141': 'L', '\u0111': 'd', '\u0110': 'D', '\u0127': 'h', '\u0126': 'H', '\u0167': 't', '\u0166': 'T', '\u2009': ' ', '\u202F': ' ', '\u2010': '-', '\u2011': '-'};
 function pdfText(s){
-  return String(s == null ? '' : s).normalize('NFC').replace(/\u2192/g, '->').replace(/\u2212/g, '-').replace(/\t/g, ' ').replace(/[^\n\u0020-\u007E\u00A0-\u00FF\u0152\u0153\u0178\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g, function(c){
+  return pdfSignes(String(s == null ? '' : s).normalize('NFC')).replace(/\u2192/g, '->').replace(/\u2212/g, '-').replace(/\t/g, ' ').replace(/[^\n\u0020-\u007E\u00A0-\u00FF\u0152\u0153\u0178\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g, function(c){
     if (PDF_TRANS[c] != null) return PDF_TRANS[c];
     var b = c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return /^[\u0020-\u007E\u00A0-\u00FF]+$/.test(b) ? b : '';
   });
@@ -1986,7 +1986,7 @@ function drawFiche(doc, e, v, list, fa){
 }
 async function drawPhotos(doc, v, list){
   var ph = [];
-  list.forEach(function(a, i){ (a.photos || []).forEach(function(pid, k){ ph.push({pid: pid, cap: 'A' + (i + 1) + ' (' + a.reseau + ') : ' + lignesSansPuce(a.observation, true).join(' ').slice(0, 70) + ', photo ' + (k + 1)}); }); });
+  list.forEach(function(a, i){ (a.photos || []).forEach(function(pid, k){ ph.push({pid: pid, cap: ['A' + (i + 1) + ' (' + a.reseau + ') : ', lignesSansPuce(a.observation, true).join(' '), ', photo ' + (k + 1)]}); }); });
   if (!ph.length) return;
   doc.addPage();
   var colW = (595.28 - 56 - 14) / 2, cellH = 230, y = 58, n = 0;
@@ -2001,7 +2001,7 @@ async function drawPhotos(doc, v, list){
       var url = await abToDataUrl(p.data, p.type), ip = doc.getImageProperties(url), s = Math.min(colW / ip.width, cellH / ip.height);
       doc.addImage(url, /png/.test(p.type || '') ? 'PNG' : 'JPEG', x + (colW - ip.width * s) / 2, y + (cellH - ip.height * s) / 2, ip.width * s, ip.height * s);
     } catch(err){ setF(doc, 'italic', 9, PDFC.gris); doc.text('Photo illisible', x + 4, y + 14); }
-    setF(doc, 'normal', 8.5, PDFC.gris); doc.text(doc.splitTextToSize(pdfText(ph[j].cap), colW)[0], x, y + cellH + 11);
+    setF(doc, 'normal', 8.5, PDFC.gris); doc.text(photoLegende(doc, ph[j].cap, colW), x, y + cellH + 11);
     n++;
   }
 }
@@ -2298,7 +2298,7 @@ function constatEval(v, list){
   return E;
 }
 /* m203 : « … (à arbitrer) » pour une anomalie du dossier à arbitrer (Q14 a) ; le texte des réserves ne la contient pas. m217 (Q26 a) : ce texte des réserves est aussi le texte gris du champ « Réserves » (constatHtml), ce que le PDF imprime champ vide, même champ rempli au rendu (vidé ensuite, il le redit) ; constat signé : E.reservesText, gelé ; visite non effectuée : aucun (m229) */
-function constatObsAuto(E, reservesSeules){ return E.anoms.filter(function(a){ return !reservesSeules || natureAnom(a) === 'reserve'; }).map(function(a){ return obsLine(a).replace(/\n/g, ', ') + (reservesSeules ? '' : natureSuffixe(a)); }).join(' ; '); }
+function constatObsAuto(E, reservesSeules){ var av = !!E.c.signeLe && !(E.c.fige && E.c.fige.textes); return E.anoms.filter(function(a){ return !reservesSeules || natureAnom(a) === 'reserve'; }).map(function(a){ return obsLine(a, av).replace(/\n/g, ', ') + (reservesSeules ? '' : natureSuffixe(a)); }).join(' ; '); }
 function constatContenu(v){ var c = v.constat; return !!c && !!(c.signeLe || c.sigTech || c.sigProp || c.croquis || !croqEmpty(croqModel(c)) || c.conclusion || c.reseau || c.rows.some(rowActive)); }
 /* Comparaison tolérante d'une identité figée : accents mal décodés par les versions précédentes (« allÃ©e »), apostrophes perdues, ponctuation, espaces, casse */
 function idCanon(s){ s = String(s == null ? '' : s); try { if (/[ÃÂ]/.test(s)) s = decodeURIComponent(escape(s)); } catch(e){} return norm(s).replace(/[^a-z0-9]/g, ''); }
@@ -2336,7 +2336,7 @@ function constatIssues(v, list){
   var E = constatEval(v, list), c = E.c, out = [];
   if (constatNonEffectue(v)){
     if (E.anoms.length || E.rows.some(function(x){ return rowActive(x.r); })) out.push('Dossier au statut « ' + stLabel(v.statut) + ' » alors que des anomalies ou des installations sont saisies : passez-le en « Visitée » si la visite a eu lieu. Les absences notées restent listées.');
-    return out;
+    return out.concat(cstObsRappel(Object.assign({}, E, {obsText: String(c.observations || '').trim()})));
   }
   if (v.statut !== 'visitee') out.push('Le dossier n\'est pas au statut « Visitée ».');
   if (!v.dateVisite) out.push('Date de visite manquante.');
@@ -2363,7 +2363,7 @@ function constatIssues(v, list){
   if ((c.conclusion === 'conformes' || c.conclusion === 'reserves') && E.arbD) E.anoms.forEach(function(a){ if (natureAnom(a) === 'arbitrer') out.push('Conclusion « ' + conclLabel(c.conclusion) + ' » choisie alors que l\'anomalie A' + (list.indexOf(a) + 1) + ' reste à arbitrer : choisissez sa nature dans l\'anomalie.'); });
   if (!E.conclusion) out.push('Conclusion non précisée.');
   if (!String(E.soussigne || '').trim()) out.push('Nom du signataire manquant (« Je, soussigné ») : renseignez la fiche contact ou le champ du constat.');
-  if (E.obsText.length > 470) out.push('Observations trop longues pour le cadre du constat (' + E.obsText.length + ' caractères, environ 470 au maximum) : raccourcissez-les ; le détail reste sur la fiche.');
+  out = out.concat(cstObsRappel(E));
   list.forEach(function(a, i){ if (a.brouillon) out.push('Anomalie A' + (i + 1) + ' non validée.'); });
   return out.concat(vcEcarts(v, c));
 }
@@ -3262,7 +3262,7 @@ function cstEntete(doc, v, E){
 function drawConstatP1(doc, v, E){
   var c = E.c, P = CPC;
   cstEntete(doc, v, E);
-  cTxt(doc, 'Demande du ' + (c.demande || '…..../…..../…....'), 563.3, 96.4, {f: 'times', st: 'italic', sz: 10.5, col: P.vert, al: 'right'});
+  cstDemande(doc, c.demande || '…..../…..../…....');
   cTxt(doc, 'Visite du ' + (v.dateVisite && !constatNonEffectue(v) ? fmtDate(v.dateVisite) : '…..../…..../…....'), 562.7, 109.9, {f: 'times', st: 'italic', sz: 10.5, col: P.bleu, al: 'right'});
   var x = 220.4 + cTxt(doc, 'Si visite non effectuée, motif :  ', 220.4, 141.5, {st: 'italic', sz: 10.5, col: P.orangeV});
   CST_MOTIFS.forEach(function(m){ x += cOpt(doc, x, 141.5, v.statut === m[0], m[1], {st: 'italic', sz: 10.5, col: P.orangeV}) + 8; });
@@ -3280,8 +3280,8 @@ function drawConstatP1(doc, v, E){
   var cells = CST_CATEG_PLACES;
   CATEG.forEach(function(k){
     var p = cells[k[0]], sel = c.categorie === k[0] && String(c.categorieNb || '').trim(), w;
-    if (p[2]){ cTxt(doc, p[2], p[0], p[1], {f: 'times', sz: 9}); w = cTxt(doc, p[3], p[0], p[1] + 9.3, {f: 'times', sz: 9}); if (sel) cTxt(doc, ' ' + c.categorieNb, p[0] + w, p[1] + 9.3, {sz: 9.5, col: P.bleuB}); }
-    else { w = cTxt(doc, k[1] + ' :', p[0], p[1], {f: 'times', sz: 9}); if (sel) cTxt(doc, ' ' + c.categorieNb, p[0] + w, p[1], {sz: 9.5, col: P.bleuB}); }
+    if (p[2]){ cTxt(doc, p[2], p[0], p[1], {f: 'times', sz: 9}); w = cTxt(doc, p[3], p[0], p[1] + 9.3, {f: 'times', sz: 9}); if (sel) cstNombre(doc, c.categorieNb, p[0] + w, p[1] + 9.3); }
+    else { w = cTxt(doc, k[1] + ' :', p[0], p[1], {f: 'times', sz: 9}); if (sel) cstNombre(doc, c.categorieNb, p[0] + w, p[1]); }
   });
   cHead(doc, 'Contrôle des installations privatives :', 42.6, 316.9);
   CST_METH_PLACES.forEach(function(m){ cOpt(doc, m[1], 333.4, E.meth[m[0]], m[2], {f: 'times', sz: 10}); });
@@ -3829,9 +3829,9 @@ function cstNoteD(doc){
 function cstObsTexte(E){ return pdfText(E.obsText || '').replace(/\s*\n\s*/g, ' ; '); }
 /* m160 (DL6) : observations, titre et texte ajusté (deux lignes de 10 pt ; au-delà, jusqu'à 6 pt et trois lignes), ou deux lignes de
    pointillés sans texte (sorties de drawConstatP2 sans changement) */
-function cstObservations(doc, E){
+function cstObservations(doc, E, mesure){
   var P = CPC;
-  cHead(doc, 'Observations :', 42.6, 558.4);
+  if (!mesure) cHead(doc, 'Observations :', 42.6, 558.4);
   var obs = cstObsTexte(E);
   if (obs){
     /* Deux lignes comme sur le formulaire ; au-delà, la police diminue jusqu'à 6 pt et une troisième ligne s'ajoute */
@@ -3840,9 +3840,9 @@ function cstObservations(doc, E){
       doc.setFont(doc.__font, 'normal'); doc.setFontSize(osz);
       var l1 = doc.splitTextToSize(obs, 444)[0], rest = obs.slice(l1.length).trim(), rl = rest ? doc.splitTextToSize(rest, 521) : [];
       if (rl.length <= (osz <= 7.5 ? 2 : 1)) fit = {sz: osz, l1: l1, rl: rl};
-      else if (osz <= 6){ var last = rl[1] || ''; while (last.length > 1 && doc.getTextWidth(last + ' … (suite sur la fiche)') > 521) last = last.slice(0, -1); fit = {sz: osz, l1: l1, rl: [rl[0], last.replace(/\s+$/, '') + ' … (suite sur la fiche)']}; }
+      else if (osz <= 6) fit = cstObsCoupe(doc, E, obs, l1, rl);
     }
-    cTxt(doc, fit.l1, 115, 558.4, {sz: fit.sz, col: P.val});
+    if (mesure) return fit; cTxt(doc, fit.l1, 115, 558.4, {sz: fit.sz, col: P.val});
     fit.rl.forEach(function(t, j){ cTxt(doc, t, 42.6, (fit.rl.length > 1 ? 571.5 : 576) + j * fit.sz * 1.12, {sz: fit.sz, col: P.val}); });
   } else { cDots(doc, 113, 559, 559.4, P.noir); cDots(doc, 42.6, 563.8, 577, P.noir); }
 }
@@ -3892,7 +3892,7 @@ function drawConstatDeleste(doc, v, E){
   L.forEach(function(e){ if (ids1.indexOf(e.id) >= 0) D[e.id] = e; });
   function dec(id, dessin){ if (D[id]) cstDecale(doc, D[id].dy, dessin); }
   cstEntete(doc, v, E);
-  if (cstPlein(c.demande)) cTxt(doc, 'Demande du ' + c.demande, 563.3, 96.4, {f: 'times', st: 'italic', sz: 10.5, col: P.vert, al: 'right'});
+  if (cstPlein(c.demande)) cstDemande(doc, c.demande);
   if (v.dateVisite && !constatNonEffectue(v)) cTxt(doc, 'Visite du ' + fmtDate(v.dateVisite), 562.7, 109.9, {f: 'times', st: 'italic', sz: 10.5, col: P.bleu, al: 'right'});
   if (constatNonEffectue(v)){
     x = 220.4 + cTxt(doc, 'Si visite non effectuée, motif :  ', 220.4, 141.5, {st: 'italic', sz: 10.5, col: P.orangeV});
@@ -3922,8 +3922,8 @@ function drawConstatDeleste(doc, v, E){
       /* même écart au coin de la case délestée (49,5 ; 254,5) qu'au coin de sa case dans la grille du formulaire */
       [49.5, 134.5, 219.5, 304.5, 389.5, 474.5].forEach(function(g){ if (g <= p[0]) gx = g; });
       gy = p[1] < 278 ? 254.5 : 278; px = 49.5 + (p[0] - gx); py = 254.5 + (p[1] - gy);
-      if (p[2]){ cTxt(doc, p[2], px, py, {f: 'times', sz: 9}); w = cTxt(doc, p[3], px, py + 9.3, {f: 'times', sz: 9}); cTxt(doc, ' ' + c.categorieNb, px + w, py + 9.3, {sz: 9.5, col: P.bleuB}); }
-      else { w = cTxt(doc, k[1] + ' :', px, py, {f: 'times', sz: 9}); cTxt(doc, ' ' + c.categorieNb, px + w, py, {sz: 9.5, col: P.bleuB}); }
+      if (p[2]){ cTxt(doc, p[2], px, py, {f: 'times', sz: 9}); w = cTxt(doc, p[3], px, py + 9.3, {f: 'times', sz: 9}); cstNombre(doc, c.categorieNb, px + w, py + 9.3, 560); }
+      else { w = cTxt(doc, k[1] + ' :', px, py, {f: 'times', sz: 9}); cstNombre(doc, c.categorieNb, px + w, py, 560); }
     });
   });
   dec('controle', function(){
@@ -4093,22 +4093,26 @@ function drawConstatP2Deleste(doc, v, E, els){
 /* m247 (section m247 de .claude/conception-mineurs.md) : téléphones, et identification de la fiche Préco imprimée en entier.
    telCle : chiffres et lettres d'un téléphone (« 06 39 98 00 01 (fils) » n'est pas « 06 39 98 00 01 »), sans sa mise en forme (D4) */
 function telCle(s){ return String(s == null ? '' : s).replace(/[^\d\p{L}]/gu, ''); }
+/* m248 (D8) : la même, pour dire si un téléphone a changé ; avant m248, « 063998001 » était rangé et imprimé avec un zéro de plus (« 0063998001 ») */
+function telSansZero(s){ return telCle(s).replace(/^00(?=\d{8}$)/, '0'); }
 /* téléphone imprimé du propriétaire : le premier ou, s'il est vide, « Autre téléphone » (D8, Q57 a) */
 function telProprio(v){ var t = ctc(v, 'tel'); return fmtTel(fixTel(t.trim() ? t : ctc(v, 'tel2'))); }
-/* téléphone du constat : signé, celui de la signature (fige.telTxt) ; signé avant m247, le premier numéro, dix chiffres deux par deux (D7) */
+/* téléphone du constat : signé, celui de la signature (fige.telTxt) ; signé avant m247, le premier numéro, dix chiffres deux par deux (D7), un zéro devant
+   neuf chiffres même quand ils commencent par 0 (m248, D8) */
 function telConstat(v){
   var c = v.constat, t, d; if (!c || !c.signeLe) return telProprio(v);
   if (c.fige && c.fige.telTxt != null) return c.fige.telTxt;
-  t = fixTel(ctc(v, 'tel')); d = t.replace(/\D/g, ''); return d.length === 10 ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : t;
+  t = ctc(v, 'tel').trim().replace(/^\d{9}$/, '0$&'); d = t.replace(/\D/g, ''); return d.length === 10 ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : t;
 }
 /* téléphone t dans sa place du constat PDF (136 pt) : quand un texte écrit avant le numéro ferait couper celui-ci, le numéro seul, comme avant */
 function telPlace(doc, t){
   var d = t.replace(/\D/g, ''); return d.length === 10 && cFit(doc, t, 136, 10.5).s.replace(/\D/g, '') !== d ? fmtTel(t.replace(/^[\s\S]*?(?=[+(][\s+(]*[1-9]|[+(]*\d)|\D+$/g, '')) : t;
 }
-/* téléphone changé depuis la signature (mention du constat signé) : celui qui s'imprime ; signé avant m247, les chiffres du premier (D7) */
+/* téléphone changé depuis la signature (mention du constat signé) : celui qui s'imprime ; signé avant m247, les chiffres du premier (D7) ; le zéro de plus
+   d'avant m248 n'est pas un changement (m248, D8) */
 function telChange(v, F, FV){
   if (F.telTxt != null) return ctcNorm('tel', F.telTxt) !== ctcNorm('tel', telProprio(v));
-  return String(FV.tel == null ? '' : FV.tel).replace(/\D/g, '') !== ctc(v, 'tel').replace(/\D/g, '');
+  return telSansZero(String(FV.tel == null ? '' : FV.tel).replace(/\D/g, '')) !== telSansZero(ctc(v, 'tel').replace(/\D/g, ''));
 }
 /* rangée de l'identification de la fiche (D1) : chaque colonne [texte, x, largeur, style, couleur] en entier, coupée à sa largeur (une ligne
    vide au bout, laissée par un espace final, ne compte pas) ; la rangée prend la hauteur de la plus haute et continue en haut de la page
@@ -4133,11 +4137,101 @@ function constatPourDessin(v, list){
   return {vv: vv, E: E};
 }
 function drawConstat(doc, v, list, first){
-  var D = constatPourDessin(v, list), vv = D.vv, E = D.E;
+  var D = constatPourDessin(v, list), vv = D.vv, E = D.E, av = PDF_AV;
   if (!first) doc.addPage();
-  /* m159 (DL5) : marque 3, le délesté */
-  if (constatMep(E.c) === 3){ drawConstatDeleste(doc, vv, E); return; }
-  drawConstatP1(doc, vv, E); doc.addPage(); drawConstatP2(doc, vv, E);
+  /* m248 (D6) : signé avant m248 (sans la marque c.fige.textes), le constat se dessine aux règles d'avant */
+  PDF_AV = !!E.c.signeLe && !(E.c.fige && E.c.fige.textes);
+  try {
+    /* m159 (DL5) : marque 3, le délesté */
+    if (constatMep(E.c) === 3){ drawConstatDeleste(doc, vv, E); return; }
+    drawConstatP1(doc, vv, E); doc.addPage(); drawConstatP2(doc, vv, E);
+  } finally { PDF_AV = av; }
+}
+/* ---------- m248 : textes trop longs et signes que la police n'a pas (constat et fiche PDF ; section m248 de .claude/conception-mineurs.md) ----------
+   PDF_AV : vrai le temps du dessin d'un constat signé avant m248 (drawConstat) ; aucune règle de m248 n'y vaut, ses appels de dessin ne changent pas (D6).
+   PDF_HORS : signes hors de la police ou des équivalents de pdfText ; un texte qui n'en a aucun n'est pas touché (D7) */
+var PDF_AV = false, PDF_HORS = /[^\n\t\u0020-\u007E\u00A0-\u00AC\u00AE-\u00FF\u0152\u0153\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/gu;
+/* équivalents (D3) : PDF_MOTS, entre deux espaces ; PDF_SIGNES, sur place. U+F0xx : signes collés de Word, polices Symbol et Wingdings */
+var PDF_MOTS = pdfTable([['différent de', '≠≢\uF0B9'], ['environ', '≈≃≅\uF0BB'], ['pour mille', '‰'], ['pour dix mille', '‱'], ['vers le haut', '↑⬆⇧↗↖\uF0AD'], ['vers le bas', '↓⬇⇩↘↙\uF0AF'],
+  ['infini', '∞'], ['racine de', '√'], ['somme', '∑Σ'], ['alpha', 'α'], ['bêta', 'β'], ['gamma', 'γ'], ['delta', '∆Δ'], ['pi', 'πΠ'], ['ohm', 'Ω']]);
+var PDF_SIGNES = pdfTable([['Y', 'Ÿ'], ['<=', '≤⩽≦≯\uF0A3'], ['>=', '≥⩾≧≮\uF0B3'], ['>', '≰›'], ['<', '≱‹'], ['<<', '≪'], ['>>', '≫'], ['~', '∼˜'], ['=', '≡'], ['Ø', '⌀∅⊘Φφϕ'], ['µ', 'μ'], ['°', '˚\uF0B0'], ['±', '\uF0B1'], ['×', '\uF0B4'],
+  ['\'', '′‵ʹˈ‚‛'], ['"', '″ʺ˝„‟'], ['’', 'ʼ'], ['«', '《'], ['»', '》'], ['^', 'ˆ'], ['<-', '←⬅⟵⇐⇦◀\uF0AC\uF0DF\uF0E7'], ['->', '→⟶➔➜➡⇨➤►▶▸↳\uF0AE\uF0E0\uF0E8'], ['<->', '↔\uF0F3'], ['=>', '⇒'], ['<=>', '⇔'], ['•', '‣◦●○■□▪▫◆◇♦➢❖❑\uF06C\uF06E\uF06F\uF071\uF076\uF077\uF0A7\uF0A8\uF0B7\uF0D8'],
+  ['OK', '✓✔✅\uF0FC'], ['x', '✗✘✕✖❌\uF0FB'], ['[x]', '☑☒\uF0FE'], ['[ ]', '☐'], ['/!\\', '⚠'], ['!', '❗'], ['?', '❓'], ['?!', '‽'], ['+', '➕†'], ['++', '‡'], ['-', '−➖⁃\uF02D'], ['*', '★☆∗'], ['m²', '㎡'], ['m³', '㎥'], ['n°', '№'], ['(TM)', '™'],
+  ['/', '⁄∕'], ['–', '‒'], ['—', '―'], ['·', '‧∙⋅'], [':', '∶'], ['…', '⋯'], ['SS', 'ẞ'], ['N', 'Ŋ'], ['n', 'ŋ'], ['E', 'Ə'], ['e', 'ə'], ['f', 'ƒ']]);
+function pdfTable(l){ var t = {}; l.forEach(function(p){ p[1].split('').forEach(function(c){ t[c] = p[0]; }); }); return t; }
+/* signe c : son équivalent, sinon ses lettres et chiffres (ligatures, fractions, exposants, indices, pleine chasse, accents étrangers), sinon U+0000 */
+function pdfSigne(c){
+  var t = PDF_SIGNES[c] || PDF_TRANS[c], b; if (t) return t;
+  b = c.normalize('NFKD').replace(/[\u0300-\u0337\u0339-\u036F]/g, ''); if (!b || b === c) return '\u0000';
+  t = b.replace(PDF_HORS, pdfSigne); return t.indexOf('\u0000') < 0 ? t : '\u0000';
+}
+/* texte s, aux signes de la police : exposants après un chiffre (« 10⁴ » : « 10^4 »), fraction après un nombre (« 2⅓ » : « 2 1/3 »), mots entre deux
+   espaces, équivalents ; un signe sans équivalent (emoji) est retiré, avec l'espace qu'il laisserait en double ou en trop */
+function pdfSignes(s){
+  if (PDF_AV || s.search(PDF_HORS) < 0) return s;
+  return s.replace(/\r\n?|[\u000B\u000C\u2028\u2029]/g, '\n').replace(/\u0085/g, ' ').replace(/[\p{Cf}\uFE00-\uFE0F\u20E3]/gu, '')
+    .replace(/(\d?)([¹²³]*[\u2070\u2074-\u207E][¹²³\u2070\u2074-\u207E]*)/g, function(m, d, e){ return d + (d ? '^' : '') + e.normalize('NFKD'); })
+    .replace(/(\d)(?=[\u2150-\u215F\u2189])/g, '$1 ')
+    .replace(new RegExp('[' + Object.keys(PDF_MOTS).join('') + ']', 'g'), function(c, i, t){
+      return (/(?:^|[\s([{«“‘\/])["']?$/.test(t.slice(0, i)) ? '' : ' ') + PDF_MOTS[c] + (/^["']?(?:$|[\s)\]}»”’.,;:!?\/…])/.test(t.slice(i + 1)) || PDF_MOTS[t[i + 1]] ? '' : ' '); })
+    .replace(PDF_HORS, pdfSigne)
+    .replace(/(?:[ \u00A0]*\u0000)+(?=$|[\n,.)\]}…])/g, '').replace(/(^|[ \u00A0\n(\[{])(?:\u0000[ \u00A0]?)+|\u0000/g, '$1');
+}
+/* le texte t, dessiné par cTxt avec les options o, tient sur une ligne de w points */
+function cstTient(doc, t, w, o){ t = pdfText(t); doc.setFont(o.f || doc.__font, o.st || 'normal'); doc.setFontSize(o.sz); return t.indexOf('\n') < 0 && doc.getTextWidth(t) <= w; }
+/* « Demande du … », contre le bord droit (D1) : réduit (cFit) à la place libre à droite du titre, dont la seconde ligne finit à 382 */
+function cstDemande(doc, d){
+  var o = {f: 'times', st: 'italic', sz: 10.5, col: CPC.vert, al: 'right'}, t = 'Demande du ' + d, f;
+  if (!PDF_AV && !cstTient(doc, t, 177.3, o)){ f = cFit(doc, pdfText(t), 177.3, 10.5, o); t = f.s; o.sz = f.sz; }
+  cTxt(doc, t, 563.3, 96.4, o);
+}
+/* « Nombre » de la catégorie, derrière son libellé qui finit en x (D2) : réduit (cFit) jusqu'à bord (délesté : le cadre, rien n'est imprimé à droite de la case choisie ;
+   formulaire complet : le trait de droite de sa case), puis coupé par « … », jamais à l'intérieur d'un nombre (« 125 », « 1 250 », « 1.250 », « 1'250 »). Le texte jusqu'au
+   premier nombre (« plus de 100 ») passe au besoin sous 7 pt, plus près du libellé, « environ » écrit « env. » ; s'il ne tient pas en 3,5 pt, il est coupé avant ce nombre
+   (« plus de… »). « … » n'est omis, faute de place, que si aucun autre nombre ne suit : « 60 à 70 » ne s'imprime jamais « 60 » */
+function cstNombre(doc, nb, x, y, bord){
+  var o = {sz: 9.5, col: CPC.bleuB}, w = (bord || [134.5, 219.5, 304.5, 389.5, 474.5, 560].filter(function(b){ return b > x; })[0]) - x - 0.5, t, n, f, s;
+  if (PDF_AV || cstTient(doc, ' ' + nb, w, o)){ cTxt(doc, ' ' + nb, x, y, o); return; }
+  w -= 1.5; t = pdfText(nb).replace(/\s+/g, ' ').trim(); n = (/^\D*\d+(?:[ .,'’]\d+)*/.exec(t) || [''])[0]; f = cFit(doc, t, w, 9.5, {});
+  if (f.s !== t){
+    s = t; while (s && doc.getTextWidth(s + '…') > w) s = s.replace(/(?:\d+(?:[ .,'’]\d+)*|[^])$/, '');
+    f.s = s.replace(/\s+$/, '') + '…';
+    if (s.indexOf(n) !== 0) [n, n.replace(/\benviron\b/i, 'env.')].some(function(v){
+      return [n === t ? '' : '…', /\d/.test(t.slice(n.length)) ? '…' : ''].some(function(e){ var g = cFit(doc, v + e, w + 0.6, 7, {}, 3.5); if (g.s !== v + e) return false; f = g; x -= 0.6; return true; });
+    });
+  }
+  cTxt(doc, f.s, x + 1.5, y, {sz: f.sz, col: CPC.bleuB});
+}
+/* légende c d'une photo, [« A1 (EU) : », observation, « , photo n »], sur une ligne de w points, police déjà réglée (D4) : l'observation est coupée par
+   « … » pour que « , photo n » y tienne toujours (300 signes n'y tiennent jamais : pas la peine de mesurer plus) */
+function photoLegende(doc, c, w){
+  var l = c[1].length > 70 ? [] : doc.splitTextToSize(pdfText(c.join('')), w), d = pdfText(c[0]), f = pdfText(c[2]);
+  return l.length === 1 ? l[0] : d + cFit(doc, pdfText(c[1]).slice(0, 300), w - doc.getTextWidth(d + f), 8.5, {}, 8.5).s + f;
+}
+/* observations qui ne tiennent pas dans leur cadre (cstObservations ; D5) : en 6 pt, la dernière ligne coupée. « (suite sur la fiche) » seulement si tout ce que le
+   lecteur ne voit pas vient des anomalies ; sinon « … » seul (D5 bis). tient : caractères imprimés */
+function cstObsCoupe(doc, E, obs, l1, rl){
+  var f, tape = E.c.signeLe ? (E.c.fige || {}).suite : cstObsTape(E);
+  function coupe(bout){ var d = rl[1] || ''; while (d.length > 1 && doc.getTextWidth(d + bout) > 521) d = d.slice(0, -1); d = d.replace(/\s+$/, '');
+    return {sz: 6, l1: l1, rl: [rl[0], d + bout], coupe: true, tient: l1.length + rl[0].length + d.length + 2, lu: (l1 + rl[0] + d).replace(/\s+/g, '').length}; }
+  f = coupe(' … (suite sur la fiche)'); f.suite = PDF_AV || f.lu >= tape;
+  return f.suite ? f : coupe('…');
+}
+/* où finit, dans les observations, le dernier passage (entre deux « ; ») qui n'est pas repris tel quel des anomalies, en signes sans les espaces ; 0 : aucun */
+function cstObsTape(E){
+  var n = 0, fin = 0, repris = Object.create(null), nu = function(s){ return s.replace(/\s+/g, ''); };
+  cstObsTexte({obsText: constatObsAuto(E)}).split(';').forEach(function(x){ repris[nu(x)] = 1; });
+  cstObsTexte(E).split(';').forEach(function(x){ x = nu(x); n += x.length; if (x && !repris[x]) fin = n; n++; });
+  return fin;
+}
+/* rappel « Observations trop longues » (D5) : mesuré comme au dessin (cstObservations), sur un document gardé pour cela ; sans la bibliothèque PDF, environ 470 */
+var CST_MESURE = null;
+function cstObsRappel(E){
+  var t = cstObsTexte(E), f = {coupe: t.length > 470, tient: 470, suite: true};
+  if (E.c.signeLe || t.length < 100) return [];
+  if (window.jspdf && window.jspdf.jsPDF) f = cstObservations(CST_MESURE = CST_MESURE || newPdf(), E, true);
+  return !f.coupe ? [] : ['Observations trop longues pour le cadre du constat (' + t.length + ' caractères, environ ' + Math.floor(f.tient / 10) * 10 + ' au maximum) : raccourcissez-les ; '
+    + (f.suite ? 'le détail reste sur la fiche.' : 'la fin ne sera pas imprimée.')];
 }
 function constatFileName(v){ var hd = ficheHeader(S.etude, v); return safeNameFr('Constat ' + v.numero + (hd.ville ? ' - ' + hd.ville : ''), 120) + '.pdf'; }
 async function constatPdfBlob(v){
@@ -6217,6 +6311,9 @@ var CONSTAT_ACTIONS = {
        à v1.7.8), la règle de m234 (av235 de constatEval et de l'éditeur) ; un correctif de la même règle mis en ligne avec lui n'en
        demande pas d'autre */
     c.fige.mots = 4;
+    /* m248 (D6) : textes, les règles d'impression de m248 (pdfSignes, « Demande du », « Nombre », observations, téléphone) ; suite, la fin de ce que les
+       observations ont de tapé à la main (cstObsTape). Jamais au gel (constatGeler) : signé sans elles, le constat garde ses appels de dessin */
+    c.fige.textes = 1; c.fige.suite = cstObsTape(constatPourDessin(v, anomsOf(v.id)).E);
     c.signeLe = nowISO(); constatTouch(v); await flushSaves(); toast('Constat validé et verrouillé'); render();
   },
   'c-unlock': async function(){ var v = curVisit(), c = constatOf(v); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },
@@ -6653,7 +6750,7 @@ function majExport(v, w, r, m){
   CHAMPS_MAJ.forEach(function(c){
     var k = c[0], n = sansErreur(r[k], c[1][1]), J = c[1].map(function(q){ return m[q]; }).filter(function(j){ return j >= 0; });
     if (k === 'domicile') n = villeUneFois(n);
-    var autre = k !== 'numero' && !J.some(function(j){ return er[j]; }) && (c[1].some(function(q){ return m[q] >= 0 && m[q] !== A.propose[q]; }) || J.some(function(j){ return change[j] || !A.noms[j] && ![w, sans].some(function(u){ return ctcExact(k, n, ecrit(u, k)); }); }));
+    var autre = k !== 'numero' && !J.some(function(j){ return er[j]; }) && (c[1].some(function(q){ return m[q] >= 0 && m[q] !== A.propose[q]; }) || J.some(function(j){ return change[j] || !A.noms[j] && ![w, sans].some(function(u){ return k === 'tel' ? telSansZero(n) === telSansZero(ecrit(u, k)) : ctcExact(k, n, ecrit(u, k)); }); }));
     val[k] = autre ? n : w[k]; if (autre && k === 'domicile') change.dom = true;
   });
   if (change.dom){

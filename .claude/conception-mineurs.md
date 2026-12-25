@@ -2870,3 +2870,85 @@ Limites :
     codes RAEPA non lus ; compat.json à régénérer en cas de réunion.
   - Deux essais ne dépendent plus de la charge de la machine : navigateur/fumee.js attend l'étude relue hors connexion au lieu de lire l'écran aussitôt ; vm/cadrage.js j9 mesure le
     temps de calcul (20 à 30 ms, 14 copies ensemble comprises ; une recherche douze fois plus lente est vue).
+
+## m248 : constat et fiche PDF, aucun texte n'en recouvre un autre, aucun signe ne disparaît sans équivalent (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Étape 0 (v1.7.8, puis base du correctif : mêmes défauts ; données fictives, appels de dessin et texte du vrai PDF) :
+- A (moyen). « Demande du » long (dès 178 pt, une trentaine de signes) s'imprime par-dessus le titre du constat, dans les deux présentations. B (mineur). « Nombre » de la catégorie
+  déborde sur les cases voisines, parfois hors de la page : 10,5 à 58,2 pt libres selon la catégorie ; « 100 » dépasse déjà la case « Centre commercial ». Banc au hasard (b3.js),
+  100 constats : 63 recouvrements et 2 textes hors de la page, tous de A et B.
+- C (moyen). « Ÿ » disparaît : la police du PDF ne l'a pas, pdfText le gardait (« L'HAŸ-EXEMPLE » : « L'HA-EXEMPLE »). D (moyen). « ≤ », « ≥ », « ≈ », « ‰ » disparaissent, « ≠ »
+  devient « = ». Perdus aussi : ⌀ ∅, primes, ligatures, flèches sauf « → », fractions sauf ½ ¼ ¾, exposants, indices, puces de Word, espaces fines d'un texte collé.
+- E (mineur). Légende d'une photo : 70 signes d'observation, puis la première ligne seulement ; « , photo 2 » se perd. F (mineur). Observations, premier texte coupé au PDF : 307 signes
+  (lettres larges), 449 (capitales), 450 (chiffres), 552 (liste), 572 (minuscules), 944 (lettres fines) ; le rappel, lui, paraît à 471.
+- G (moyen). Observations tapées à la main et coupées : « … (suite sur la fiche) » et « le détail reste sur la fiche », alors que la fiche ne porte que les anomalies.
+  H (mineur). fixTel met un 0 devant « 063998001 ».
+Relectures de la première version (25 déc. 2026) : cinq défauts, corrigés dans cette reprise.
+- R4 (majeur). « Nombre » n'était gardé entier qu'écrit en tête : « plus de 100 » : « plus de 1… », « 1 250 » : « 1 2… » (premier nombre faux ou perdu 41 fois sur 228 par présentation) ;
+  au délesté, la v1.7.9 l'écrivait en entier sans rien recouvrir.
+- R1 à R3 (mineurs). Le zéro que D8 ne met plus (« 0063998001 » rangé par la v1.7.9, « 063998001 » aujourd'hui) passait pour un changement : « le tableau a changé » ; export de la
+  v1.7.9 redonné, dont le numéro faux prenait la place de celui du tableau ; constat signé en v1.7.8 ou avant, dit changé.
+- R5 (mineur). Puces collées de Word ou d'un PDF, ou tapées (➡, ✅, ☐), jusque-là perdues à l'impression : « • », « -> », « OK », « [ ] » en tête de chaque ligne de la fiche, des légendes
+  et des observations reprises du dossier.
+
+Décisions ([p] : choix fait seul) :
+- D1 (cstDemande). « Demande du … », contre le bord droit, a 177,3 pt : la place à droite de la seconde ligne du titre. Au-delà, cFit : réduit jusqu'à 7 pt, puis « … ».
+- D2 (cstNombre). Formulaire complet : « Nombre » s'arrête au trait de droite de sa case. Délesté : au cadre, puisque rien n'est imprimé à droite de la case choisie (il en franchit le trait,
+  comme en v1.7.9). Au-delà, même règle. [p] Jamais coupé dans un nombre, où qu'il soit, chiffres joints par une espace, un point, une virgule ou une apostrophe. Le texte jusqu'à son premier nombre
+  (« 125 », « plus de 100 ») descend au besoin jusqu'à 3,5 pt, un peu plus près du libellé ; s'il n'y tient pas, « environ » s'écrit « env. », puis il est coupé
+  avant ce nombre (« plus de… ») : ni nombre faux, ni nombre sans son mot. « … » n'est omis, faute de place, que si aucun autre nombre ne suit : « 60 à 70 » ne s'imprime jamais « 60 ».
+- D3 (pdfSignes, appelée par pdfText). « Ÿ » : « Y » ; « ≤ » : « <= » ; « ≥ » : « >= » ; « ⌀ », « ∅ » : « Ø » ; entre deux espaces justes, « ≠ » : « différent de », « ≈ » : « environ »,
+  « ‰ » : « pour mille », « ↑ » : « vers le haut », « ↓ » : « vers le bas » ; primes, guillemets étrangers, tirets, espaces : ceux de la police ; ligatures, fractions, indices, chiffres
+  cerclés, lettres étrangères : leurs lettres et chiffres (décomposition du navigateur). Tables PDF_MOTS et PDF_SIGNES, avec les signes collés de Word (Symbol, Wingdings).
+  [p] « 10⁴ » : « 10^4 » (et non « 104 ») ; « 2⅓ » : « 2 1/3 » ; puces et cases pleines : « • » ; « ✓ » : « OK » ; trait d'union conditionnel retiré (il s'imprimait).
+  Un signe sans équivalent (emoji) est retiré avec l'espace qu'il laisserait en double. Un texte sans aucun de ces signes n'est pas touché.
+- D4 (photoLegende). L'observation est coupée par « … » pour que « , photo n » tienne sur la ligne. [p] Plus de coupe muette à 70 signes : une légende plus longue qui tient est entière.
+- D5 (cstObsRappel). Le rappel se mesure avec la fonction du dessin (cstObservations, sans dessiner, sur un document gardé pour cela : 2 ms pour 900 signes) : il paraît quand le PDF
+  coupe, et seulement alors ; « environ … au maximum » : ce que le PDF imprime de ce texte. [p] De même pour une visite non effectuée, qui n'avait aucun rappel.
+- D5 bis (cstObsTape). « (suite sur la fiche) » et « le détail reste sur la fiche » si ce qui manque vient des anomalies, passage par passage (entre deux « ; ») ; sinon « … » seul et
+  « la fin ne sera pas imprimée ». Une phrase tapée devant les anomalies, imprimée en entier, ne compte pas ; une anomalie corrigée à la main dans le champ compte comme tapée.
+- D6. Marques posées par « Valider le constat signé », jamais par constatGeler : c.fige.textes (1) et c.fige.suite (où finit le dernier passage tapé à la main). Signé sans elles :
+  PDF_AV, levé le temps du dessin (drawConstat), écarte toutes ces règles. « Modifier », puis signer : la marque du jour. La fiche suit toujours les règles du jour, même derrière
+  un tel constat dans le même PDF.
+- D7. Rien de tout cela dans le texte : mêmes appels de dessin.
+- D8 (fixTel). Un 0 devant neuf chiffres qui ne commencent pas par 0 (cellule numérique d'un tableau), et eux seuls ; constat signé avant : l'ancien zéro gardé (telConstat), et le
+  téléphone n'est pas dit changé (telChange). [p] telSansZero : « 00 » devant huit chiffres vaut « 0 », seulement pour dire si un téléphone a changé (ctcNorm, majExport, telChange, constats
+  signés sans telTxt compris). Pas dans telCle, comme proposé : ctcExact s'en sert pour garder une saisie du terrain, et « 063998001 » corrigé sur « 0063998001 » aurait disparu.
+- D9 (PUCE). Ces puces (41 signes de plus, suivis ou non de U+FE0F) sont retirées en tête de ligne comme « • » ; un tiret devant un chiffre reste. [p] Un constat signé sans la marque
+  « textes » garde l'ancienne règle (PUCE_AV, constatObsAuto) : sans elle, ses observations seraient dites changées, et le PDF d'un constat de v1.3.0, signé sans gel, changerait.
+
+Scénarios (données fictives) :
+- constat-deleste.js, fonction m248 (--seul=m248) : T1, 204 constats par présentation, « Demande du » et « Nombre » de 1 à 80 signes, douze catégories, puis dix-neuf écritures d'un nombre
+  dans chacune (« plus de 100 », « env. 60 », « 1.250 », « 1 250 », « 60 à 70 »…) ; T2, soixante textes par famille de signes, puis chaque champ libre du constat et du dossier, aux appels
+  de dessin et dans le texte du vrai PDF ; 46 puces en tête des lignes d'une anomalie ; T4, rappel exactement quand le PDF coupe (six écritures, à trois signes près), suite sur la
+  fiche ou non, refus de visite, constat signé ; T5, huit défauts signés aux marques de huit générations (v1.3.0 à m247), au témoin constat-textes.json, rien n'est dit changé, puis
+  « Modifier » et signé de nouveau, de même ; T6, trente constats ordinaires, un sur trois signé, deux présentations, au même témoin.
+- fiche-facade.js, fonction fiches248 (--seul=m248) : T3, légendes, observations de 40 à 200 signes, puis de 3 000, quatre écritures, une à douze photos ; T2, champs libres de la
+  fiche et légendes, 46 puces en tête de ligne (PDF, légendes, aperçu), un tiret collé à un chiffre gardé ; T6, dix fiches à photos (« legendes » au témoin).
+- dossier.js, fonction telephones : T8, neuf chiffres commençant par 0, par 6, dix chiffres, numéro annoté, second téléphone, personne rencontrée, tableau, constats signés de huit
+  générations ; étude de la v1.7.9, puis le même tableau, un tableau changé, un export d'alors, intact ou corrigé au bureau, redonné ; de même, constats signés, telTxt ou non.
+- Hors batterie : T7, banc b3.js, et sa variante aux signes semés dans tous les champs ; « Nombre » tiré au hasard (1 200 écritures) ; T6 rejoué sur la v1.7.8.
+
+Limites :
+- Plan du croquis (croquis.js, sa propre fonction de texte, non touchée) : « Ÿ » s'y imprime ; le défaut D y reste (« ≤ », « ≥ » et « ‰ » perdus, « ≠ » devient « = », « ≈ » « ~ »).
+- Toujours retirés, sans équivalent court : emojis, chiffres cerclés noirs, « ▲ », « ▼ », « ↕ », cœurs et piques, monnaies étrangères, lettres grecques peu courantes, écritures non latines.
+- « Nombre », formulaire complet : dans les cinq cases étroites (collectifs de 21 logements et plus, centres hospitalier et commercial), « plus de 100 » ou « 60 à 70 » s'imprime « pl… »
+  ou « … », sans que l'écran le dise ; au délesté, il s'imprime en entier.
+- Une étude importée avant m248 garde « 0063998001 » : le tableau l'avait rangé ainsi ; la prochaine mise à jour par le tableau le corrige. Entre « 0063998001 » et « 063998001 », plus
+  aucun changement n'est annoncé, même voulu ; une saisie du terrain reste gardée.
+- En tête de ligne, une liste à cases perd ses cases (« ☑ », « ☐ »), comme en v1.7.9 ; « ❌ », « ⚠ », « ← » et « › » s'y impriment par leur équivalent. Un champ « Observations » rempli
+  avant m248 par « Reprendre » avec une puce de Word la garde (« • »).
+- Antérieur, écarté : « Nb » d'une ligne du tableau écrit en texte recouvrirait la croix de « Raccordée sur » ; la saisie n'y garde que des chiffres, et trois chiffres tiennent.
+- Bibliothèque PDF absente : le rappel garde le seuil d'environ 470 signes. Chromium seul.
+
+### Carte « Fait » de m248
+- **m248 constat et fiche PDF : aucun texte n'en recouvre un autre, aucun signe ne disparaît sans équivalent ; rappel des observations juste ; « 063998001 » gardé tel quel**. Fait : 25 déc.
+  - Fichiers : index.html (avant 3863, vingt et une lignes changées en place, lignes fixes intactes ; après : drawConstatDeleste, telSansZero, telConstat, telChange, drawConstat, bloc m248,
+    marques à « Valider », majExport) ; tests/navigateur/constat-deleste.js, fiche-facade.js, dossier.js, commun.js (textePdf, PUCES), témoins constat-textes.json (neuf) et
+    fiche-facade.json (« legendes ») ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests, avant ce correctif puis après : constat 18/58 et 58/58, fiche 2/12 et 12/12, téléphones 71/78 et 78/78 ; première version : 53/58, 10/12, 74/78. Altérations de
+    la reprise : 18 sur 18 vues (trois après resserrement du test) ; suites du fil principal (« 60 à 70 », « 1'250 », « env. ») : 24 fautes avant, aucune après.
+    Verts en entier : constat-deleste 726/726, fiche-facade 58/58, dossier 6219/6219, quinze autres au navigateur, six en mémoire.
+  - Hors batterie : bancs au hasard, 500 constats (200 aux signes semés), aucun recouvrement, rien hors de la page ; 1 200 « Nombre » au hasard, aucun coupé dans
+    un nombre, délesté comme en v1.7.9 ; 60 constats signés en v1.7.9, mêmes appels, aucune mention nouvelle.
+  - Limites : la liste ci-dessus ; d'abord, le plan du croquis perd encore « ≤ », « ≥ » et « ‰ », et un constat signé avant m248 garde ses défauts (D6).

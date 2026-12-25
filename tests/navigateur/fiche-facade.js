@@ -26,14 +26,23 @@
 // T2 trois numéros, numéro annoté, avec un mail court, long ou vide : de même, le téléphone à gauche, le mail à droite.
 // T3 vingt fiches ordinaires (chaque texte sur une ligne) : PDF et aperçu identiques au témoin (« ordinaires »).
 // T6 refus, absence, hors zone avec une date : le libellé de la date sans date, au PDF et à l'aperçu ; visite effectuée : la date.
-// usage : node tests/navigateur/fiche-facade.js [-v] [--app=<dossier>] [--relever]
+// m248 (section m248 de .claude/conception-mineurs.md), dans un profil à part ; --seul=m248 ne lance que lui :
+// T3 légendes des photos, observations de 40 à 200 signes, puis de 3 000, en quatre écritures, une à douze photos : « , photo n » toujours au
+//   bout, sur la ligne et dans la colonne ; l'observation entière quand elle y tient, sinon coupée au plus long par « … ».
+// T2 signes que la police n'a pas, dans chaque champ libre de la fiche et dans les légendes : leurs équivalents, aux appels de dessin et dans le
+//   texte du vrai PDF (pdftotext, s'il est là) ; un constat signé avant m248, suivi de la fiche : lui comme avant, elle aux règles du jour ;
+//   46 puces collées ou tapées en tête de ligne : retirées comme « • », au PDF, dans les légendes et à l'aperçu ; un tiret collé à un chiffre
+//   (« -2 cm au siphon ») reste.
+// T6 dix fiches à photos, légendes courtes : PDF identique au témoin (« legendes »).
+// usage : node tests/navigateur/fiche-facade.js [-v] [--app=<dossier>] [--relever] [--seul=m248]
 // Sur 3699e30 (avant m205) : 12/26 ; échouent 1, 1b, 1c, 1d, 3 (JPEG et PNG), la photo après le constat signé et 6 ; passent 2, 4, 5 et
 // la console. Première version de m205 : 24/26 (1d). Après m205 : 26/26. Sur la v1.7.8 (avant m247) : 31/46 (T1, T2, T6). Après m247 : 46/46.
+// Avant m248 : 2/12 sur ses seuls contrôles (T3, quatre ; T2, six ; y passent T6 et la console). Après m248 : 58/58.
 'use strict';
 const C = require('./commun.js'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('fiche-facade');
 const ATT = 8000;
-const RELEVER = process.argv.indexOf('--relever') >= 0;
+const RELEVER = process.argv.indexOf('--relever') >= 0, SEUL_M248 = process.argv.indexOf('--seul=m248') >= 0;
 const TEMOIN = path.join(__dirname, 'temoins', 'fiche-facade.json');
 /* signature fictive (image PNG d'un point), comme dans arbitrer.js */
 const SIG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -293,11 +302,85 @@ async function fiches247(){
   } finally { R.ok(!A.erreurs.length, 'm247 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 3).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ===== m248 : légendes des photos (T3), signes que la police n'a pas (T2), fiches à photos ordinaires (T6) =====
+   (section m248 de .claude/conception-mineurs.md) : anomalies en mémoire l, [observation, nombre de photos, autres champs], douze photos
+   fictives (image d'un point) dans le magasin « photos » */
+const poserPhotos = (p, l, v) => poserFiche(p, {v}).then(() => p.evaluate(async ([l, sig]) => { const T = window.__VT, v = T.S.visites[0], u = Uint8Array.from(atob(sig.split(',')[1]), c => c.charCodeAt(0));
+  for (let k = 1; k <= 12; k++) await T.DB.put('photos', {id: 'photo-legende-' + k, anomalieId: 'anom-fictive-1', visiteId: v.id, etudeId: v.etudeId, data: u.buffer, type: 'image/png', w: 1, h: 1, createdAt: '2026-11-18T10:00:00.000Z'});
+  T.S.anoms = T.S.anoms.filter(a => a.visiteId !== v.id).concat(l.map((a, i) => { const t = '2026-11-18T10:' + String(i).padStart(2, '0') + ':00.000Z'; return Object.assign({id: 'anom-fictive-' + (i + 1), etudeId: v.etudeId, visiteId: v.id,
+    reseau: i % 3 ? 'EU' : 'EP', observation: a[0], preconisation: 'Préconisation fictive', localisation: '', photos: Array.from({length: a[1]}, (x, k) => 'photo-legende-' + (k + 1)), brouillon: false, nc: true, createdAt: t, updatedAt: t}, a[2]); })); }, [l, SIG]));
+/* légendes imprimées, sous le titre de la page des photos : appels du relevé L de la fiche */
+const legendes = L => { const i = L.findIndex(x => x[0] === 't' && /^N° \S+ : photos$/.test(x[4])); return i < 0 ? [] : L.slice(i + 1).filter(x => x[0] === 't'); };
+const PHRASE = 'regard de façade encombré par des racines et tampon descellé sous le gravier de l\'allée côté rue ', ECRITURES = {minuscules: PHRASE, capitales: PHRASE.toUpperCase(), larges: 'MWMW WMWMW ', fines: 'il lit iii lil '};
+const texteDe = (g, n) => ECRITURES[g].repeat(Math.ceil(n / ECRITURES[g].length)).slice(0, n).replace(/\s$/, 'e').replace(/^./, c => c.toUpperCase());
+/* dix fiches à photos ordinaires (T6) : la légende tient sur sa ligne, observation de 60 signes au plus, une ou plusieurs lignes, avec ou sans puces */
+const LEGENDES = Array.from({length: 10}, (x, k) => Array.from({length: 1 + k % 4}, (y, i) => [(k + i) % 5 === 4 ? '- Regard bouché\n- tampon descellé' : (k + i) % 5 === 3 ? 'Évier « raccordé » à l’œuvre – 2 €' : texteDe(k % 2 ? 'fines' : 'minuscules', 5 + (7 * k + 13 * i) % 45), (k + i) % 4]));
+async function releveLegendes(p, ids){
+  const out = [], nu = s => ids.reduce((t, id) => t.split(id).join('ID'), s);
+  for (const l of LEGENDES){ await poserPhotos(p, l); const L = await C.relevePdf(p, {fiche: {photos: true}}); out.push([L.length, H(nu(JS(L)))]); }
+  return out;
+}
+/* champs libres de la fiche (T2) : saisis, puis imprimés */
+const SIGNES = {v: {nom: 'Nom Fictif LOUŸS', adresse: '12 rue Fictive ≥ 3', domicile: '14 rue Fictive ≈ 3', domVille: '99000 L\'HAŸ-EXEMPLE', tel: '06 39 98 12 34 ≠ fax', mail: 'nom.\uFB01ctif@exemple.org', obsEP: 'Grille ≤ 5 ㎝ 🚧 côté rue', obsEU: 'Fosse ⅓ pleine'},
+  a: [['Pente ≤ 1 % 🚧 côté L\'HAŸ', 2, {localisation: 'cave ↓ 5′', preconisation: '✓ Tuyau ⌀ 100, 3 ‰\n● Reprise ≥ 2 m'}]]};
+const SIGNES_ATT = ['Nom Fictif LOUYS', '12 rue Fictive >= 3', '14 rue Fictive environ 3', '99000 L\'HAY-EXEMPLE', '06 39 98 12 34 différent de fax', 'nom.fictif@exemple.org', 'Grille <= 5 cm côté rue', 'Fosse 1/3 pleine',
+  'Pente <= 1 % côté L\'HAY', 'cave vers le bas 5\'', 'Tuyau Ø 100, 3 pour mille', 'Reprise >= 2 m', 'A1 (EP) : Pente <= 1 % côté L\'HAY, photo 1', 'A1 (EP) : Pente <= 1 % côté L\'HAY, photo 2'];
+async function fiches248(){
+  const A = await C.ouvrir({fuseau: 'Europe/Paris'}), p = A.p; p.setDefaultTimeout(ATT);
+  try {
+    await C.etudeEtDossier(p); const ids = await preparer(p), vu = e => e.length ? ' (' + e.length + ' en défaut ; ' + e[0] + ')' : '';
+    await cas('m248 T6', async () => {
+      let tem = null; try { tem = JSON.parse(fs.readFileSync(TEMOIN, 'utf8')).legendes; } catch (e){}
+      const lu = await releveLegendes(p, ids), dif = lu.map((x, i) => JS(x) === JS(tem && tem[i]) ? 0 : i + 1).filter(Boolean);
+      R.ok(!!tem && tem.length === 10 && !dif.length, 'm248 T6 dix fiches à photos, légendes courtes : mêmes appels de dessin qu\'avant ce correctif (' + (tem ? dif.length ? 'fiches différentes : ' + dif.join(', ') : lu.reduce((n, x) => n + x[0], 0) + ' appels' : 'témoin absent') + ')');
+    });
+    /* T3 (E, D4) : « , photo n » au bout de chaque légende, sur sa ligne et dans sa colonne ; observation entière quand elle y tient, sinon coupée au plus long par « … » */
+    const COL = (PW - 56 - 14) / 2;
+    for (const g of Object.keys(ECRITURES)) await cas('m248 T3 ' + g, async () => {
+      await poserPhotos(p, Array.from({length: 17}, (x, i) => [texteDe(g, 40 + 10 * i), 1 + 5 * i % 12]).concat([[texteDe(g, 3000), 2]]));
+      const att = await p.evaluate(() => { const T = window.__VT; return T.anomsOf(T.S.visites[0].id).reduce((l, a, i) => l.concat(a.photos.map((x, k) => ['A' + (i + 1) + ' (' + a.reseau + ') : ', a.observation, ', photo ' + (k + 1)])), []); });
+      const L = legendes(await C.relevePdf(p, {fiche: {photos: true}})), e = [];
+      const W = await p.evaluate(l => { const d = window.__VT.newPdf(); d.setFont(d.__font, 'normal'); d.setFontSize(8.5); return l.map(t => d.getTextWidth(t)); }, L.map(x => x[4]).concat(att.map(a => a.join(''))));
+      if (L.length !== att.length) e.push(L.length + ' légendes au lieu de ' + att.length);
+      else L.forEach((x, j) => { const [d, t, f] = att[j], s = x[4], c = s.slice(d.length, s.length - f.length), entier = W[L.length + j] <= COL;
+        const x1 = s.indexOf(d) || s.slice(-f.length) !== f ? '« ' + f.slice(2) + ' » absent' : /\n/.test(s) || W[j] > COL + 0.01 ? 'plus large que sa colonne (' + W[j].toFixed(1) + ' pt)' : x[6] !== 'normal' || x[7] !== 8.5 ? 'taille ou style changé'
+          : entier ? (c === t ? '' : 'coupée alors qu\'elle tient') : !/[^\s…]…$/.test(c) || t.indexOf(c.slice(0, -1)) !== 0 ? 'ni entière, ni coupée par « … »' : W[j] < COL - 14 ? 'coupée trop tôt (' + W[j].toFixed(1) + ' pt)' : '';
+        if (x1) e.push('observation de ' + t.length + ' signes, « ' + s + ' » : ' + x1); });
+      R.ok(!e.length && att.length > 90, 'm248 T3 légendes, observations de 40 à 200 signes, puis de 3 000 (' + g + '), une à douze photos : « , photo n » toujours imprimé, sur sa ligne (' + att.length + ' légendes)' + vu(e));
+    });
+    /* T2, puces : en tête de chaque ligne d'une observation et d'une préconisation, une puce collée ou tapée au clavier est retirée comme « • » (PDF, légendes, aperçu) */
+    await cas('m248 T2 puces', async () => {
+      const LISTE = [' regard bouché', ' tampon descellé', ' reprendre', ' poser un siphon'], COTES = ['0,30 m sous la rue', '2 cm au siphon', '1,5 % à reprendre', '3 mm au joint'];
+      const lire = async (q, t) => { await poserPhotos(p, q.map(c => [c + t[0] + '\n' + c + t[1], 1, {preconisation: c + t[2] + '\n' + c + t[3]}])); const L = await C.relevePdf(p, {fiche: {photos: true}}); await apercu(p);
+        return [L.filter(x => x[0] === 't').map(x => x[4]), await p.evaluate(() => [...document.querySelectorAll('.fiche .f-tab td')].map(x => x.innerText))]; };
+      const lu = await lire(C.PUCES, LISTE), att = await lire(C.PUCES.map(() => '•'), LISTE), nom = ['PDF et légendes', 'aperçu'];
+      lu.forEach((l, k) => { const e = att[k].map((t, i) => t === l[i] ? '' : '« ' + l[i] + ' » au lieu de « ' + t + ' »').filter(Boolean), n = att[k].filter(t => /^Regard bouché/.test(t)).length;
+        R.ok(!e.length && l.length === att[k].length && n === C.PUCES.length && !/•/.test(att[k].join('')), 'm248 T2 puces collées ou tapées en tête de ligne (' + C.PUCES.length + ') : ' + nom[k] + ' comme avec « • »' + vu(e)); });
+      /* … sauf un tiret collé à un chiffre (cote négative), gardé */
+      const TIR = C.PUCES.filter(c => /^[‒―➖\uF02D]$/.test(c)).concat('-', '−'), cotes = await lire(TIR, COTES);
+      const e = COTES.concat(COTES).filter((t, i) => { const s = cotes[i >> 2].join('\n').split(t); return s.length <= TIR.length || s.slice(0, -1).some(x => !/[-‒–—―−➖\uF02D]$/.test(x)); });
+      R.ok(TIR.length === 6 && !e.length, 'm248 T2 tirets collés à un chiffre en tête de ligne (' + TIR.length + ') : gardés, au PDF, dans les légendes et à l\'aperçu' + vu(e));
+    });
+    /* T2 (C, D) : signes que la police n'a pas, dans chaque champ libre de la fiche, aux appels de dessin puis dans le texte du vrai PDF ; après un
+       constat signé avant ce correctif (sans la marque « textes »), le constat garde ses textes et la fiche suit les règles du jour (D6) */
+    await cas('m248 T2', async () => {
+      const O = {fiche: {photos: true}}, T = L => L.filter(x => x[0] === 't').map(x => x[4]), manque = (l, t) => l.filter(a => !t.some(s => s.indexOf(a) >= 0));
+      await poserPhotos(p, SIGNES.a, SIGNES.v);
+      const m = manque(SIGNES_ATT, T(await C.relevePdf(p, O))), V = await C.textePdf(p, O), mV = V === null ? [] : manque(SIGNES_ATT, [V]);
+      R.ok(!m.length, 'm248 T2 fiche et légendes : chaque champ libre avec les équivalents (' + SIGNES_ATT.length + ' textes)' + vu(m));
+      if (V === null) R.info('pdftotext absent : le texte du vrai PDF n\'est pas relu'); else R.ok(!mV.length, 'm248 T2 fiche et légendes : de même dans le texte du vrai PDF (pdftotext)' + vu(mV));
+      await p.evaluate(async sig => { const T = window.__VT, c = T.S.visites[0].constat; c.sigTech = sig; await T.ACTIONS['c-lock'](); await T.flushSaves(); delete c.fige.textes; delete c.fige.suite; }, SIG);
+      const S = T(await C.relevePdf(p, {fiche: {constat: true, photos: true}})), i = S.indexOf(DATE_T), k = S.findIndex((s, j) => j < i && s === SIGNES.v.nom), n = manque(SIGNES_ATT, S.slice(S.lastIndexOf('Nom Fictif LOUYS')));
+      R.ok(k >= 0 && i > k && !n.length, 'm248 T2 constat signé avant ce correctif, suivi de la fiche : lui comme avant, elle aux règles du jour' + (k < 0 ? ' (constat changé)' : '') + vu(n));
+    });
+  } finally { R.ok(!A.erreurs.length, 'm248 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 3).join(' | ') : '')); await A.fermer(); }
+}
+
 async function relever(){
   const T = [];
   for (let k = 0; k < 2; k++){
     const A = await C.ouvrir({fuseau: 'Europe/Paris'});
-    try { await C.etudeEtDossier(A.p); const ids = await preparer(A.p); T.push((await releveTemoin(A.p, ids)).T); T[k].ordinaires = await releveOrdinaires(A.p, ids);
+    try { await C.etudeEtDossier(A.p); const ids = await preparer(A.p); T.push((await releveTemoin(A.p, ids)).T); T[k].ordinaires = await releveOrdinaires(A.p, ids); T[k].legendes = await releveLegendes(A.p, ids);
       R.ok(!A.erreurs.length, 'relevé ' + (k + 1) + ' : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); }
     finally { await A.fermer(); }
   }
@@ -451,7 +534,7 @@ async function principal(){
 }
 
 (async () => {
-  try { if (RELEVER) await relever(); else { notice(); await principal(); await fiches247(); } }
+  try { if (RELEVER) await relever(); else if (SEUL_M248) await fiches248(); else { notice(); await principal(); await fiches247(); await fiches248(); } }
   catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   finally { R.fin(); }
 })();

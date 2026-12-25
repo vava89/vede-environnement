@@ -155,6 +155,19 @@
 //     premier ; toute chaîne du témoin une empreinte ou une valeur fictive). Migration : les cas de dossier.js, constat-boite.js et
 //     rejets.js qui supposaient le formulaire complet par défaut le rangent (C.formeConstat), leurs attentes inchangées ; ici, seuls D1
 //     (« Par défaut (délesté) »), D2 (sans choix : le délesté) et D4 (dossier neuf signé sans choix : marque 3) changent d'attente.
+// m248 (défauts A à D, F et G ; D1 à D3, D5 à D7, D9 de sa section dans .claude/conception-mineurs.md), dans sa propre page ; --seul=m248 ne
+//     lance que lui. T1 : 204 constats par présentation, « Demande du » et « Nombre » de la catégorie de 1 à 80 signes, les douze catégories,
+//     puis dix-neuf écritures d'un nombre (« plus de 100 », « 1 250 ») dans chacune : aucun texte n'en recouvre un autre ni ne sort de la page
+//     (boîtes mesurées avec les polices du PDF) ; « Demande du » à sa place, réduit jusqu'à 7 pt, puis coupé par « … » ; « Nombre » dans sa
+//     case (délesté : jusqu'au cadre), jamais coupé dans un nombre ; courts : inchangés. T2 : soixante textes par famille de signes (attendu
+//     écrit en clair), puis chaque champ libre du constat et du dossier, aux appels de dessin et dans le texte du vrai PDF (pdftotext, s'il est
+//     là) ; 46 puces en tête des lignes d'une anomalie. T4 : le rappel « Observations trop longues » paraît quand le PDF coupe (six écritures, à
+//     trois signes près autour du premier texte coupé) ; « (suite sur la fiche) » et « le détail reste sur la fiche » seulement si ce qui
+//     manque vient des anomalies, sinon « … » seul et « la fin ne sera pas imprimée » ; refus de visite ; signé, puis anomalies changées.
+//     T5 : huit défauts, signés aux marques de huit générations (v1.3.0 à m247) : le même PDF qu'avant, rien n'est dit changé ; « Modifier »,
+//     puis signé de nouveau : les règles du jour, de même. T6 : trente constats ordinaires, un sur trois signé, deux présentations : mêmes appels
+//     qu'avant. T5 et T6 se comparent au témoin tests/navigateur/temoins/constat-textes.json (124 relevés : nombre d'appels et empreinte),
+//     relevé sur la version d'avant par --relever=m248 (deux passages, chacun dans un profil neuf ; n'écrit que lui).
 // Échouaient sur 74dc8ef (avant m159), 99 contrôles sur 150 : D2, D3 (le tableau et la page 1 attendue), D5, D6, D9 et D13 (pas de
 // calcul constatDeleste, page 1 du formulaire). Y passaient : T0, D1, les garde-fous du tableau du formulaire et de cstColonnes, la
 // page 2 (alors celle du formulaire), l'égalité des trois relevés de D9 (le croquis de terrain n'y change rien) et l'absence d'erreur.
@@ -180,6 +193,10 @@
 // formulaire imprimé sans choix, avant et après l'en-tête enregistré, la marque 2 à la signature) ; F2 (a), ses trois contrôles (le
 // formulaire imprimé, croquis désactivé ou module absent ; la marque 2). Y passent : T0, T3 (son témoin y est relevé), F3 (a), les autres
 // contrôles de D1 à D13, P1 et P2, et l'absence d'erreur.
+// Échouent avant m248, 40 contrôles sur les 58 de m248 : T1 (six), T2 (quatorze : tous, sauf les signes inchangés), T4 (douze : les huit
+// écritures, les trois saisies à la main et le refus de visite) et T5 (huit : « Modifier », puis signé de nouveau). Y passent : les
+// égalités au témoin de T5 et T6, qui y est relevé, « rien n'est dit changé » (T5), la suite sur la fiche des anomalies de T4 et l'absence
+// d'erreur.
 'use strict';
 const C = require('./commun.js'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('constat-deleste');
@@ -188,6 +205,9 @@ const TEMOIN = path.join(__dirname, 'temoins', 'constat-signe.json');
 /* m163 : témoin de T3 (constats signés délestés), relevé par --relever=T3, qui ne lance que T3 ; il ne réécrit jamais celui de T0 */
 const RELEVER_T3 = process.argv.indexOf('--relever=T3') >= 0;
 const TEMOIN_T3 = path.join(__dirname, 'temoins', 'constat-deleste-signe.json');
+/* m248 : témoin de ses scénarios T5 et T6, relevé par --relever=m248, qui n'écrit que lui ; --seul=m248 ne lance que m248 */
+const RELEVER_M248 = process.argv.indexOf('--relever=m248') >= 0, SEUL_M248 = process.argv.indexOf('--seul=m248') >= 0;
+const TEMOIN_M248 = path.join(__dirname, 'temoins', 'constat-textes.json');
 /* signature fictive (image PNG d'un point), comme dans constat-boite.js ; sert aussi de croquis de position */
 const SIG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 /* valeurs fictives saisies par le test : seules chaînes que le témoin garde en clair (chacune doit se dire fictive) */
@@ -1966,12 +1986,304 @@ async function casF(){
   } finally { await A.fermer(); }
 }
 
+/* ---------- m248 : textes longs, signes que la police n'a pas (section m248 de .claude/conception-mineurs.md) ---------- */
+
+/* textes fictifs de n signes, par écriture ; jamais de blanc au bout (le constat l'ôterait) */
+const PHRASE = 'regard de façade encombré par des racines et tampon descellé sous le gravier de l\'allée côté rue ';
+const ECRITURES = {minuscules: PHRASE, capitales: PHRASE.toUpperCase(), liste: PHRASE.replace(/ (sous|côté|et) /g, '\n- $1 ').replace(/ $/, '\n'), chiffres: '1234567890 ',
+  larges: 'MWMW WMWMW ', fines: 'il lit iii lil '};
+const texteDe = (g, n) => ECRITURES[g].repeat(Math.ceil(n / ECRITURES[g].length)).slice(0, n).replace(/\s$/, 'e');
+const serre = s => String(s).replace(/\s+/g, '');
+/* textes d'un relevé avec leur place : une boîte par ligne d'un texte, mesurée avec les polices du PDF (newPdf) */
+const boites = (p, L) => p.evaluate(L => {
+  const d = window.__VT.newPdf(), out = [];
+  L.forEach(a => {
+    d.setFont(a[5], a[6]); d.setFontSize(a[7]); const al = (JSON.parse(a[9]) || {}).align;
+    a[4].split('\n').forEach((t, i) => { if (!t.trim()) return; const w = d.getTextWidth(t), x0 = al === 'right' ? a[2] - w : al === 'center' ? a[2] - w / 2 : a[2];
+      out.push({t, p: a[1], x0, x1: x0 + w, y: a[3] + i * a[7] * d.getLineHeightFactor(), sz: a[7], times: a[5] === 'times', col: String(a[8])}); });
+  });
+  return out;
+}, L.filter(a => a[0] === 't'));
+/* largeurs [[texte, police ('' : celle des valeurs), style, taille]…] */
+const largeurs = (p, l) => p.evaluate(l => { const d = window.__VT.newPdf(); return l.map(([t, f, st, sz]) => { d.setFont(f || d.__font, st); d.setFontSize(sz); return d.getTextWidth(t); }); }, l);
+/* textes qui se recouvrent (même hauteur à 0,62 fois la plus petite taille près, plus de 1,5 pt en commun) ou sortent du cadre de la page ;
+   les textes fixes sont dits par empreinte */
+function recouvrements(B, saisis){
+  const dit = b => (saisis.some(s => s && b.t.indexOf(String(s).slice(0, 8)) >= 0) ? '« ' + b.t.slice(0, 40) + ' »' : H(b.t)) + ' (page ' + b.p + ', x ' + b.x0.toFixed(1) + ' à ' + b.x1.toFixed(1) + ', y ' + b.y.toFixed(1) + ')', out = [];
+  B.forEach((a, i) => {
+    if (a.x0 < 15 || a.x1 > 580.28 || a.y < 15 || a.y > 827) out.push(dit(a) + ' hors du cadre');
+    B.slice(i + 1).forEach(b => { if (a.p === b.p && Math.abs(a.y - b.y) < 0.62 * Math.min(a.sz, b.sz) && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1.5) out.push(dit(a) + ' sur ' + dit(b)); });
+  });
+  return out;
+}
+const faute1 = f => f.length ? ' (' + f.length + ' faute(s) ; ' + f[0].slice(0, 260) + ')' : '';
+
+/* T1 (A, B ; D1, D2) : « Demande du » et « Nombre » de la catégorie, de 1 à 80 signes, dans les douze catégories et les deux présentations ; puis les
+   écritures usuelles du nombre (ECRITS : il n'est pas en tête, il s'écrit avec une espace, un point ou une virgule, un second le suit), dans chaque catégorie */
+const CATEGORIES = ['habitation', 'pc', 'c50', 'c100', 'c101', 'pub_acc', 'hosp', 'usine', 'entreprise', 'commerce', 'ccial', 'pub_sans'];
+const NOMBRES = ['1', '12', '100', '125', '1000'], COMPTES = ['3 bureaux', '2 commerces, 1 atelier', '125 logements', '12 lots'];
+const ECRITS = ['plus de 100', 'moins de 50', 'env. 60', '+100', '> 100', '101 et +', '60 à 70', '1.250', '1 250', '12,5', 'environ 1 250 logements', '3 bureaux et 125 logements', '12 500, '.repeat(20) + '12',
+  'environ 60', 'env. 60 à 70', 'entre 50 et 100', 'bât A : 60, bât B : 70', '1\'250', 'env. 12’500'];
+/* nombres d'un texte, écritures d'ECRITS comprises : [[début, fin]…] */
+const nombresDe = t => { const out = [], re = /\d+(?:[ .,'’]\d+)*/g; let m; while ((m = re.exec(t))) out.push([m.index, m.index + m[0].length]); return out; };
+/* faute du nombre nb imprimé « dit » en sz points quand il ne tient pas en 9,5 pt : entier, ou coupé par « … », jamais à l'intérieur d'un nombre ; sous 7 pt,
+   seulement pour garder le premier (le texte jusqu'à lui) ; « … » n'est omis que si aucun autre nombre ne suit ; tient35, suite35 : ce début-là tiendrait
+   en 3,5 pt, seul ou suivi de « … » */
+function nombreFaute(dit, nb, sz, tient35, suite35){
+  const l = nombresDe(nb), fin = l.length ? l[0][1] : 0, lu = dit.replace(/…$/, ''), n = lu.length;
+  if (sz < 3.5 || sz > 9.5) return 'en ' + sz + ' pt';
+  if (dit === nb) return sz < 7 && n !== fin ? 'en ' + sz + ' pt' : '';
+  if (nb.indexOf(lu) !== 0) return 'autre texte';
+  if (l.some(x => x[0] < n && n < x[1])) return 'coupé dans un nombre';
+  if (n < fin) return (l.length > 1 ? suite35 : tient35) ? 'premier nombre perdu' : sz === 7 ? '' : 'en ' + sz + ' pt';
+  if (dit === lu && l.some(x => x[0] >= n)) return 'nombre suivant passé sous silence';
+  return dit === lu && (n !== fin || suite35) ? 'coupé sans « … »' : sz === 7 || sz < 7 && n === fin ? '' : 'en ' + sz + ' pt';
+}
+async function m248t1(p){
+  const G = ['minuscules', 'capitales', 'chiffres', 'larges'], BORDS = [134.5, 219.5, 304.5, 389.5, 474.5, 560];
+  for (const forme of ['deleste', 'complet']){
+    const fR = [], fD = [], fN = [], CAS = []; let court = 0, longs = 0, reduits = 0;
+    for (let i = 0; i < 48; i++){
+      const n = 5 + Math.round(i * 75 / 47), k = Math.floor(i / 12);
+      CAS.push([texteDe(G[(i + k) % 4], n), CATEGORIES[(i * 5 + k) % 12], k === 0 ? NOMBRES[i % 5] : k === 1 ? COMPTES[i % 4] : k === 2 ? texteDe(['minuscules', 'capitales', 'larges'][i % 3], 85 - n) : NOMBRES[3 + i % 2]]);
+    }
+    CATEGORIES.forEach(cat => ECRITS.forEach(nb => CAS.push(['10/11/2026', cat, nb])));
+    for (const [demande, cat, nb] of CAS){
+      await poser(p, avec({champs: {demande, categorie: cat, categorieNb: nb}}));
+      const B = await boites(p, await imprimer(p, forme)), ou = cat + ', « ' + demande.slice(0, 12) + '… » (' + demande.length + '), « ' + nb.slice(0, 26) + ' » : ';
+      recouvrements(B, [demande, nb]).forEach(f => fR.push(ou + f));
+      const D = B.filter(b => /^Demande du /.test(b.t)), t = 'Demande du ' + demande, jN = B.findIndex(b => b.col === '0,0,255' && !b.times), N = B[jN], lab = B[jN - 1], fin = (nombresDe(nb)[0] || [0, 0])[1];
+      const bref = nb.replace(/^environ(?= )/, 'env.'), debut = (nombresDe(bref)[0] || [0, 0])[1];   /* « environ » s'écrit « env. » si le nombre ne tient qu'ainsi */
+      const [wD, wN, w35, wS, e35, eS] = N && lab ? await largeurs(p, [[t, 'times', 'italic', 10.5], [' ' + nb, '', 'normal', 9.5], [nb.slice(0, fin), '', 'normal', 3.5], [nb.slice(0, fin) + '…', '', 'normal', 3.5],
+        [bref.slice(0, debut), '', 'normal', 3.5], [bref.slice(0, debut) + '…', '', 'normal', 3.5]]) : [0, 0, 0, 0, 0, 0];
+      if (D.length !== 1 || !pres(D[0].x1, 563.3, 0.01) || D[0].y !== 96.4 || !D[0].times) fD.push(ou + D.length + ' texte(s)');
+      else if (wD <= 177.3){ court++; if (D[0].t !== t || D[0].sz !== 10.5) fD.push(ou + 'texte court changé (' + D[0].sz + ' pt)'); }
+      else { longs++; if (!(D[0].t === t && D[0].sz < 10.5 && D[0].sz >= 7 || D[0].sz === 7 && /…$/.test(D[0].t) && t.indexOf(D[0].t.slice(0, -1)) === 0)) fD.push(ou + 'ni entier, ni coupé en 7 pt (' + D[0].sz + ' pt)'); }
+      if (!N || !lab){ fN.push(ou + 'nombre introuvable'); continue; }
+      /* délesté : rien n'est imprimé à droite de la case choisie, la place va jusqu'au bord du cadre */
+      const bord = forme === 'deleste' ? 560 : BORDS.find(b => b > N.x0), place = bord - 0.5 - lab.x1, dit = N.t.trim(), court1 = wN <= place;
+      const tient = w => w <= place - 0.9, seul = (w, s) => tient(nombresDe(nb).length > 1 ? s : w), abrege = bref !== nb && /^env\. /.test(dit);
+      const fN1 = court1 ? '' : abrege && seul(w35, wS) ? 'abrégé sans besoin' : nombreFaute(dit, abrege ? bref : nb, N.sz, tient(abrege ? e35 : w35), tient(abrege ? eS : wS))
+        || (!abrege && bref !== nb && dit.replace(/…$/, '').length < fin && seul(e35, eS) ? '« env. » aurait suffi' : '');
+      if (N.y !== lab.y || N.x0 < lab.x1 - 0.01 || N.x1 > bord) fN.push(ou + 'hors de sa place (x ' + N.x0.toFixed(1) + ' à ' + N.x1.toFixed(1) + ', bord ' + bord + ')');
+      else if (court1 ? N.t !== ' ' + nb || N.sz !== 9.5 || !pres(N.x0, lab.x1, 0.01) : fN1) fN.push(ou + '« ' + dit + ' », ' + (fN1 || 'court et changé (' + N.sz + ' pt)'));
+      if (!court1) reduits++;
+    }
+    const nom = forme === 'deleste' ? 'délesté' : 'formulaire complet';
+    R.ok(!fR.length, 'm248 T1, ' + nom + ' : ' + CAS.length + ' constats, aucun texte n\'en recouvre un autre ni ne sort de la page' + faute1(fR));
+    R.ok(!fD.length && court >= 10 && longs >= 10, 'm248 T1, ' + nom + ' : « Demande du … » à sa place, réduit jusqu\'à 7 pt puis coupé par « … » ; court, inchangé (' + court + ' courts, ' + longs + ' longs)' + faute1(fD));
+    R.ok(!fN.length && reduits >= (forme === 'deleste' ? 12 : 100), 'm248 T1, ' + nom + ' : « Nombre » de la catégorie à sa place, jamais coupé dans un nombre, où qu\'il soit et de quelque façon qu\'il s\'écrive ; court, inchangé (' + reduits + ' trop longs)' + faute1(fN));
+  }
+}
+
+/* T2 (C, D ; D3) : signes saisis et signes imprimés, par famille */
+const SIGNES = {
+  'lettres': [['L\'HAŸ-EXEMPLE', 'L\'HAY-EXEMPLE'], ['LOUŸS', 'LOUYS'], ['pro\uFB01l, re\uFB02ux, e\uFB00ondré, di\uFB03cile, si\uFB04et', 'profil, reflux, effondré, difficile, sifflet'], ['Łódź', 'Lódz'], ['STRA\u1E9EE', 'STRASSE']],
+  'comparaisons': [['Pente ≤ 1 %', 'Pente <= 1 %'], ['≥80 cm', '>=80 cm'], ['⩽ 3 ⩾ 2', '<= 3 >= 2'], ['≯ 3, ≮ 2', '<= 3, >= 2'], ['regard ≠ boîte', 'regard différent de boîte'], ['A≠B', 'A différent de B'],
+    ['(≈2 m)', '(environ 2 m)'], ['≃ 2 m, ≅ 3 m', 'environ 2 m, environ 3 m'], ['1‰, puis 5 ‰.', '1 pour mille, puis 5 pour mille.'], ['∼ 3 m', '~ 3 m'], ['a≡b, a ≪ b ≫ c', 'a=b, a << b >> c'], ['\uF0A3 3 \uF0B3 2 \uF0B9 4 \uF0BB 5', '<= 3 >= 2 différent de 4 environ 5']],
+  'mesures': [['⌀ 100, ∅100, Φ 125, ⊘ 160', 'Ø 100, Ø100, Ø 125, Ø 160'], ['5′ 30″, 5˝', '5\' 30", 5"'], ['12 ㎡, 3 ㎥, 40 ㎝', '12 m², 3 m³, 40 cm'], ['20 ℃, 20 ˚C', '20 °C, 20 °C'], ['5 μm', '5 µm'], ['№ 12', 'n° 12'], ['3 Ω', '3 ohm'], ['℅ Nom Fictif', 'c/o Nom Fictif'],
+    ['√2, π', 'racine de 2, pi']],
+  'fractions, exposants, indices': [['⅓', '1/3'], ['2⅓ m, 2 ⅔ m', '2 1/3 m, 2 2/3 m'], ['1⁄5', '1/5'], ['10⁴, 10⁻³, 10¹⁴', '10^4, 10^-3, 10^14'], ['m⁴, CO₂', 'm4, CO2'], ['① ② Ⅳ', '1 2 IV']],
+  'flèches': [['a → b ← c ↔ d', 'a -> b <- c <-> d'], ['↑ étage, cave↓', 'vers le haut étage, cave vers le bas'], ['⬆️ étage', 'vers le haut étage'], ['a ⇒ b ⇐ c ➜ d ⇨ e', 'a => b <- c -> d -> e']],
+  'puces, cases, ponctuation': [['\uF0B7 regard, \uF02D boîte', '• regard, - boîte'], ['● ▪ ◦ ‣ ♦ ❖', '• • • • • •'], ['✓ ✔️ ✅ ✗ ❌', 'OK OK OK x x'], ['☑ oui ☐ non', '[x] oui [ ] non'], ['⚠️ fuite', '/!\\ fuite'], ['„a‟ ‚b‛ ‹c› 《d》', '"a" \'b\' <c> «d»'], ['a‐b‑c−d‒e', 'a-b-c-d–e']],
+  'espaces et invisibles': [['1\u2009000\u202F€', '1 000 €'], ['a\u2003b', 'a b'], ['a\u200Bb\uFEFF', 'ab'], ['assai\u00ADnissement', 'assainissement'], ['a\u2028b\u000Bc\r\nd', 'a\nb\nc\nd']],
+  'sans équivalent, retirés sans espace double': [['Regard 🚧 bouché', 'Regard bouché'], ['🚧 Travaux', 'Travaux'], ['a 👷🏽‍♂️ 🚧 b, 漢 c', 'a b, c'], ['a🚧b', 'ab'], ['a' + '🚧'.repeat(300) + ' b', 'a b']],
+  'inchangés': ['àâäéèêëîïôöùûüÿçæœ ÀÂÄÉÈÊËÎÏÔÖÙÛÜÇÆŒ', '€ £ § © ® ° º ª µ', '« a » “b” ‘c’ l’eau', '– — … •', '½ ¼ ¾ ² ³ ¹ 10³', '± × ÷ ~ ^ | \\ / _ # @ & % { } [ ] < > = + *', 'a  b\n\n c '].map(s => [s, s])
+};
+/* champs libres du constat, puis du dossier : [chemin, saisi, imprimé] ; textes courts, chacun reconnaissable dans le PDF */
+const CHAMPS = [['demande', 'LOUŸS ≤ 2', 'Demande du LOUYS <= 2'], ['refCad', 'AŸ ≥ 106', 'AY >= 106'], ['typePropriete', 'Maison ≠ cave', 'Maison différent de cave'], ['nbLogements', '≈ 3 lots', 'environ 3 lots'],
+  ['categorieNb', '≤ 5', '<= 5'], ['desagrLoc', 'cave ↓ puits ⅓', 'cave vers le bas puits 1/3'], ['boite.distEU', '≤ 1⅓ m', '<= 1 1/3 m'], ['boite.coteEU', '⌀ int.', 'Ø int.'], ['boite.profEU', '≥ 80 ㎝', '>= 80 cm'], ['boite.teEU', '✓ vu', 'OK vu'],
+  ['boite.distEP', '5′ 30″', '5\' 30"'], ['boite.coteEP', '✗ ext.', 'x ext.'], ['boite.profEP', '⅔ m', '2/3 m'], ['boite.teEP', '3‰', '3 pour mille'], ['reseauGest', 'Régie LOUŸS', 'Régie LOUYS'], ['reseauRue', 'rue Fictive ← sente', 'rue Fictive <- sente'],
+  ['reserves', 'Réserve \uFB01ctive ⌀ 100', 'Réserve fictive Ø 100'], ['observations', 'Pente ≤ 1 % 🚧 regard ≠ boîte ; L\'HAŸ-EXEMPLE', 'Pente <= 1 % regard différent de boîte ; L\'HAY-EXEMPLE'], ['soussigne', 'M. LOUŸS Fictif', 'M. LOUYS Fictif']];
+const CHAMPS_DOS = [['nom', 'Nom Fictif LOUŸS', 'Nom Fictif LOUYS'], ['adresse', '12 rue Fictive ≥ 3', '12 rue Fictive >= 3'], ['commune', '99000 L\'HAŸ-EXEMPLE', '99000 L\'HAY-EXEMPLE'], ['domicile', '14 rue Fictive ≈ 3', '14 rue Fictive environ 3'],
+  ['domVille', '99000 LŸ-EXEMPLE', '99000 LY-EXEMPLE'], ['tel', '06 39 98 12 34 ≠ fax', '06 39 98 12 34 différent de fax'], ['mail', 'nom.\uFB01ctif@exemple.org', 'nom.fictif@exemple.org']];
+const LIGNE_M248 = {groupe: 'EU', label: 'Cuve ≥ 2 m³', nb: '≤2', raccord: 'EU_D', methodes: ['visuel']}, LIGNE_ATT = ['Cuve >= 2 m³', '<=2'];
+const signesPartout = () => { const s = avec({ajouts: [LIGNE_M248], champs: {conclusion: 'reserves', reseau: 'territorial', desagr: 'oui', categorie: 'habitation', boite: {}}});
+  CHAMPS.forEach(([k, t]) => { const q = k.split('.'); if (q[1]) s.champs[q[0]][q[1]] = t; else s.champs[k] = t; }); CHAMPS_DOS.forEach(([k, t]) => { s.visite[k] = t; }); return s; };
+async function m248t2(p){
+  for (const fam of Object.keys(SIGNES)){
+    const lu = await p.evaluate(l => l.map(s => [window.__VT.pdfText(s), window.__VT.pdfText(window.__VT.pdfText(s))]), SIGNES[fam].map(x => x[0]));
+    const f = SIGNES[fam].map(([s, att], i) => lu[i][0] !== att ? '« ' + s + ' » : « ' + lu[i][0] + ' » au lieu de « ' + att + ' »' : lu[i][1] !== att ? '« ' + s + ' » : change au second passage' : '').filter(Boolean);
+    R.ok(!f.length, 'm248 T2, ' + fam + ' : ' + SIGNES[fam].length + ' textes' + faute1(f));
+  }
+  const ATT = CHAMPS.concat(CHAMPS_DOS).map(x => x[2]).concat(LIGNE_ATT);
+  for (const forme of ['deleste', 'complet']){
+    const nom = forme === 'deleste' ? 'délesté' : 'formulaire complet';
+    await poser(p, signesPartout());
+    const T = textes(await imprimer(p, forme)).map(t => t.t), f = ATT.filter(a => !T.some(t => t.trim() === a || t.indexOf(a) >= 0));
+    R.ok(!f.length, 'm248 T2, ' + nom + ' : chaque champ libre du constat et du dossier s\'imprime avec les équivalents (' + ATT.length + ' textes)' + faute1(f));
+    const V = await C.textePdf(p), g = V === null ? [] : ATT.filter(a => V.indexOf(a) < 0);
+    if (V === null) R.info('pdftotext absent : le texte du vrai PDF n\'est pas relu'); else R.ok(!g.length, 'm248 T2, ' + nom + ' : de même dans le texte du vrai PDF (pdftotext)' + faute1(g));
+    /* observations reprises d'une anomalie : une puce collée ou tapée en tête de ses lignes est retirée, comme « • » */
+    const q = []; await poser(p, avec({champs: {observations: ''}}));
+    for (const c of C.PUCES.concat('•')){ await poserAnoms(p, [c + ' descente reliée aux eaux usées\n' + c + ' siphon absent']); const o = obsImprimees(await imprimer(p, forme)).join(' '); if (o !== 'Descente reliée aux eaux usées, Siphon absent') q.push(C.nomPuce(c) + ' : « ' + o + ' »'); }
+    R.ok(!q.length, 'm248 T2, ' + nom + ' : puces en tête des lignes d\'une anomalie (' + C.PUCES.length + '), observations reprises comme avec « • »' + faute1(q)); await poserAnoms(p, []);
+  }
+}
+
+/* T4 (F, G ; D5, D5 bis) : le rappel « Observations trop longues » paraît exactement quand le PDF coupe, et dit où est la suite */
+const RAPPEL = /^Observations trop longues pour le cadre du constat \((\d+) caractères, environ (\d+) au maximum\) : raccourcissez-les ; (le détail reste sur la fiche|la fin ne sera pas imprimée)\.$/;
+const SUITE = '… (suite sur la fiche)';
+/* lignes d'observations imprimées, sous leur titre */
+function obsImprimees(L){
+  const i = L.findIndex(a => a[0] === 't' && a[4] === 'Observations :'), out = [];
+  for (let j = i + 1; i >= 0 && j < L.length; j++){ const a = L[j]; if (a[0] === 'l') continue; if (a[0] !== 't' || a[5] === 'times' || a[6] !== 'normal' || a[3] - L[i][3] > 26) break; out.push(a[4]); }
+  return out;
+}
+/* observations t (undefined : celles du constat) imprimées, et rappels du dossier ; coupe : ce qui s'imprime n'est pas le texte entier */
+async function obsEssai(p, forme, t, entier){
+  const rap = await p.evaluate(t => { const T = window.__VT, v = T.S.visites[0]; if (t !== null) v.constat.observations = t; return T.constatIssues(v, T.anomsOf(v.id)).filter(x => /^Observations trop longues/.test(x)); }, t === undefined ? null : t);
+  const O = obsImprimees(await imprimer(p, forme)), att = serre(String(entier === undefined ? t : entier).replace(/\s*\n\s*/g, ' ; '));
+  return {rap, O, coupe: serre(O.join('')) !== att, fin: O[O.length - 1] || ''};
+}
+/* faute d'un essai : rappel sans coupe, coupe sans rappel, message ou nombres faux, fin inattendue ('' : aucune) */
+function obsFaute(e, suite){
+  if (!e.O.length) return 'observations introuvables';
+  if (e.coupe !== (e.rap.length === 1)) return e.coupe ? 'coupé sans rappel' : 'rappel sans coupe';
+  if (!e.coupe) return /…/.test(e.fin) ? 'entier, mais « … »' : '';
+  const m = RAPPEL.exec(e.rap[0]); if (!m || +m[1] <= +m[2]) return 'rappel : « ' + e.rap[0] + ' »';
+  if ((m[3] === 'le détail reste sur la fiche') !== suite) return 'rappel : « ' + m[3] + ' »';
+  return suite ? (e.fin.slice(-SUITE.length) === SUITE ? '' : 'fin : « ' + e.fin.slice(-30) + ' »') : /[^\s…]…$/.test(e.fin) ? '' : 'fin : « ' + e.fin.slice(-30) + ' »';
+}
+/* anomalies fictives du dossier, en mémoire (textes : [] pour aucune) */
+const poserAnoms = (p, l) => p.evaluate(l => { const T = window.__VT, v = T.S.visites[0]; T.S.anoms = T.S.anoms.filter(a => a.visiteId !== v.id).concat(l.map((t, i) => ({id: 'anom-fictive-' + (i + 1), etudeId: v.etudeId, visiteId: v.id, reseau: 'EU',
+  observation: t, preconisation: 'Préconisation fictive', localisation: '', photos: [], photoNonRequise: true, brouillon: false, nc: true, createdAt: '2026-11-18T10:' + (10 + i) + ':00.000Z', updatedAt: '2026-11-18T10:' + (10 + i) + ':00.000Z'}))); }, l);
+const ANOMS = Array.from({length: 14}, (x, i) => 'Anomalie fictive n° ' + (i + 1) + ', ' + PHRASE.slice(0, 40 + i).trim());
+async function m248t4(p){
+  await poserAnoms(p, []); await poser(p, avec({}));
+  for (const [forme, g] of [['deleste', 'minuscules'], ['deleste', 'capitales'], ['deleste', 'liste'], ['deleste', 'chiffres'], ['deleste', 'larges'], ['deleste', 'fines'], ['complet', 'capitales'], ['complet', 'liste']]){
+    let a = 100, b = 1200; while (b - a > 1){ const m = (a + b) >> 1; if ((await obsEssai(p, forme, texteDe(g, m))).coupe) b = m; else a = m; }
+    const f = []; let nC = 0;
+    for (const n of [100, 300, 470, 471, 600, 900].concat([-3, -2, -1, 0, 1, 2, 3].map(d => b + d))){ const e = await obsEssai(p, forme, texteDe(g, n)), x = obsFaute(e, false); if (e.coupe) nC++; if (x) f.push(n + ' caractères : ' + x); }
+    R.ok(!f.length && nC >= 4 && nC <= 12, 'm248 T4, ' + (forme === 'deleste' ? 'délesté' : 'formulaire complet') + ', ' + g + ' (coupé dès ' + b + ' caractères) : rappel exactement quand le PDF coupe, « … » au bout' + faute1(f));
+  }
+  const AUTO = ANOMS.join(' ; '), LONG = texteDe('minuscules', 900), CAS = [
+    ['champ vide, quatorze anomalies : la suite est sur la fiche', '', AUTO, true], ['« Reprendre les anomalies pour les modifier », rien de changé : de même', AUTO, AUTO, true],
+    ['texte tapé à la main : « … » seul', LONG, LONG, false], ['phrase tapée devant les anomalies reprises : la suite est sur la fiche', 'Visite avec Nom Fictif ; ' + AUTO, 'Visite avec Nom Fictif ; ' + AUTO, true],
+    ['phrase tapée après les anomalies reprises : « … » seul', AUTO + ' ; visite avec Nom Fictif', AUTO + ' ; visite avec Nom Fictif', false],
+    ['dernière anomalie corrigée à la main : « … » seul', AUTO + ' rue Fictive', AUTO + ' rue Fictive', false], ['première anomalie corrigée à la main, imprimée en entier : la suite est sur la fiche', 'X' + AUTO, 'X' + AUTO, true]];
+  await poserAnoms(p, ANOMS);
+  for (const [nom, t, entier, suite] of CAS){
+    const f = []; for (const forme of ['deleste', 'complet']){ const e = await obsEssai(p, forme, t, entier), x = e.coupe ? obsFaute(e, suite) : 'pas de coupe'; if (x) f.push(forme + ', ' + x); }
+    R.ok(!f.length, 'm248 T4, ' + nom + faute1(f));
+  }
+  /* visite non effectuée : seule la saisie s'imprime ; le rappel y vaut aussi */
+  await poser(p, avec({statut: 'refus', champs: {observations: LONG}}));
+  const r1 = await obsEssai(p, 'deleste', LONG), r2 = await obsEssai(p, 'deleste', '', '');
+  R.ok(r1.coupe && !obsFaute(r1, false) && !r2.O.length && !r2.rap.length, 'm248 T4, refus de visite : une saisie trop longue a son rappel et « … » ; champ vide, rien (' + obsFaute(r1, false) + ' ; ' + r2.rap.length + ' rappel(s))');
+  /* signé : la fin du texte est celle du jour de la signature, même quand les anomalies changent */
+  await poserAnoms(p, ANOMS); await poser(p, avec({champs: {observations: ''}})); await C.formeConstat(p, 'deleste');
+  await signerDossier(p); const s1 = await C.relevePdf(p); await poserAnoms(p, ['Autre anomalie fictive']); const s2 = await C.relevePdf(p), e12 = ecartEmp(s2, s1), O1 = obsImprimees(s1);
+  R.ok(!e12 && (O1[O1.length - 1] || '').slice(-SUITE.length) === SUITE, 'm248 T4, signé, puis les anomalies changées : le constat ne change pas' + (e12 ? ' (' + e12 + ')' : ''));
+  await poserAnoms(p, []);
+}
+
+/* anomalies à puces, et les observations que les versions d'avant en figeaient à la signature : la puce y reste, sans s'imprimer */
+const PUCEES = ['\uF0B7 descente reliée aux eaux usées\n\uF0B7 siphon absent', '➡\uFE0F regard de façade encombré', '✅ grille obstruée'], PUCEES_AV = '\uF0B7 descente reliée aux eaux usées, \uF0B7 siphon absent ; ➡\uFE0F regard de façade encombré ; ✅ grille obstruée';
+/* T5 (D6) : constats de chaque défaut, signés, à la marque de chaque version ; T6 (D7) : constats ordinaires, un sur trois signé du jour. Le
+   témoin (nombre d'appels et empreinte du relevé entier) est relevé sur la version d'avant */
+const DEFAUTS = [
+  ['« Demande du » et « Nombre » longs', () => avec({champs: {demande: texteDe('minuscules', 70), categorie: 'ccial', categorieNb: '2 commerces, 1 atelier'}})],
+  ['signes dans tous les champs', signesPartout],
+  ['capitales trop longues', () => avec({champs: {observations: texteDe('capitales', 460)}})],
+  ['saisie trop longue', () => avec({champs: {observations: texteDe('minuscules', 900)}})],
+  ['anomalies trop longues', () => avec({champs: {observations: ''}}), ANOMS],
+  ['téléphone de neuf chiffres commençant par 0', () => avec({visite: {tel: '063998001'}})],
+  ['puces en tête d\'une anomalie', () => avec({champs: {observations: ''}}), PUCEES, PUCEES_AV],
+  ['retours à la ligne et emoji', () => avec({visite: {adresse: '12 rue Fictive 🚧 bis'}, champs: {demande: '10/11/2026\npar mail', observations: 'Observation ≤ 1\n- fictive 🚧 fin\u2028suite', reserves: 'Réserve 🚧 fictive'}})]];
+/* marques laissées par chaque version (fige.mep : m147, m161 ; fige.mots : m210 à m235 ; fige.telTxt : m247) ; « telTxt » : celui du jour, avec l'ancien zéro */
+const GENERATIONS = [['v1.3.0, sans gel', null], ['v1.3.0, gelé ensuite', {base: 1}], ['v1.7.1, sans marque', {}], ['v1.7.2, formulaire', {mep: 2}], ['v1.7.3, délesté', {mep: 3}], ['v1.7.8, délesté', {mep: 3, mots: 3}],
+  ['m247, délesté', {mep: 3, mots: 4, telTxt: 1}], ['m247, formulaire', {mep: 2, mots: 4, telTxt: 1}]];
+const marquer = (p, m) => p.evaluate(m => {
+  const v = window.__VT.S.visites[0], c = v.constat; window.__m248 = window.__m248 || JSON.stringify(c.fige); if (m === null){ delete c.fige; return; }
+  const f = c.fige = JSON.parse(window.__m248), t = f.telTxt; ['mep', 'telTxt', 'mots', 'textes', 'suite', 'base'].forEach(k => { delete f[k]; });
+  if (m.base) f.base = {statut: v.statut, dateVisite: v.dateVisite, nom: v.nom, adresse: v.adresse, commune: v.commune, domicile: v.domicile, domVille: v.domVille, tel: v.tel, mail: v.mail};
+  if (m.mep) f.mep = m.mep; if (m.mots) f.mots = m.mots; if (m.telTxt) f.telTxt = v.tel === '063998001' ? '00 63 99 80 01' : t;
+}, m);
+const au = (L, i) => L[i % L.length];
+/* i-ième constat ordinaire : textes qui tiennent dans leur case, signes de la police, observations de 420 caractères au plus */
+const ordinaire = i => ({statut: i % 10 === 9 ? 'refus' : undefined, visite: {nom: au(['Nom Fictif', 'M. et Mme Fictif-Exemple', 'SCI Fictive', ''], i), tel: au(['06 39 98 12 34', '0199001234', '', '06 39 98 12 34 (fils)', '639981234'], i),
+    mail: au(['nom.fictif@exemple.org', '', 'syndic.fictif@exemple.org'], i), domicile: au(['', '14 rue Fictive, bâtiment B', '12 rue Fictive'], i), domVille: au(['', '99000 Ville-Exemple'], i), adresse: au(['12 rue Fictive', '125 bis, avenue de l’Exemple'], i)},
+  lignes: Object.assign({wc: {nb: String(1 + i % 3), raccord: au(['EU_D', 'EU_T', 'UN_D'], i), methodes: au([['visuel'], ['eau', 'fluo'], []], i)}}, i % 2 ? {gout_av: {nb: '2', raccord: au(['EP_D', 'GARG', 'PUITS'], i), methodes: ['visuel']}} : {}, i % 4 === 2 ? {siphon_sol: {nb: '1', raccord: 'EP_T'}} : {}),
+  ajouts: i % 5 === 3 ? [{groupe: 'EP', label: 'Ligne fictive n° ' + i, nb: '1', raccord: 'EP_D', methodes: ['reso']}] : [],
+  champs: {demande: au(['10/11/2026', '', 'mail du 10/11/2026', 'courrier du 10/11/2026'], i), refCad: au(['AB 106', '', 'AB 106, AB 107'], i), typePropriete: au(['Maison fictive', 'Pavillon', ''], i), nbLogements: au(['1', '12', '2 (dont 1 loué)'], i),
+    categorie: CATEGORIES[i % 12], categorieNb: au(['1', '3', '', '2', '8'], i), desagr: au(['non', 'oui', ''], i), desagrLoc: i % 3 === 1 ? 'Cave fictive' : '', epRecup: i % 4 === 1 ? {recup: true, puisard: true} : {}, croquis: i % 6 === 4 ? SIG : '',
+    boite: au([{}, {distEU: '1,2 m', coteEU: 'intérieur', profEU: '0,80 m', teEU: 'oui'}, {distEP: 'en limite', profEP: '±1 m'}], i), reseau: au(['departemental', 'territorial', ''], i), reseauGest: 'Gestionnaire fictif', reseauRue: au(['Rue fictive', ''], i),
+    conclusion: au(['', 'reserves', 'conformes', 'non_conformes'], i), reserves: au(['', 'Réserve fictive « œuvre » : 2 € – ½…'], i), observations: i % 4 === 3 ? 'Observation fictive\n- à surveiller' : i % 4 ? texteDe('minuscules', 20 + 14 * i) : '',
+    precos: precosSeules(au([['boite_EU', 'sepEU'], [], ['boiteCr_EP', 'gargCr', 'pubEP_T'], ['raccEUsep', 'pubEU_D']], i)), soussigne: au(['Nom Fictif', ''], i)}});
+/* observations figées par les versions d'avant (DEFAUTS, quatrième case), et ce que l'écran d'un constat signé dirait changé */
+const figerObs = (p, o) => p.evaluate(o => { const F = window.__VT.S.visites[0].constat.fige, x = F.observations; if (o) F.observations = o; return x; }, o || null);
+const ditChange = p => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], E = T.constatEval(v, T.anomsOf(v.id)); return [E.coordChange ? 'coordonnées' : '', E.changed ? E.changeWhy.join(', ') : ''].filter(Boolean).join(', '); });
+let DITS = [];
+/* relevés de T5 et T6 : {nom: [appels, empreinte]} */
+async function releveM248(p, ids){
+  DITS = [];
+  const T = {}, noter = (nom, L) => { const E = empreintes(L, ids); T[nom] = [E.length, H(JSON.stringify(E))]; };
+  for (const [nom, faire, anoms, obs] of DEFAUTS){
+    await poserAnoms(p, anoms || []); await poser(p, faire()); await C.formeConstat(p, 'deleste');
+    await p.evaluate(() => { delete window.__m248; }); await signerDossier(p); const fige = await figerObs(p, obs);
+    if (RELEVER_M248 && obs && fige !== obs) throw new Error('observations figées : « ' + fige + ' » au lieu de « ' + obs + ' »');
+    for (const [gen, m] of GENERATIONS){ await marquer(p, m); noter('T5, ' + nom + ', ' + gen, await C.relevePdf(p)); const d = await ditChange(p); if (d) DITS.push(nom + ', ' + gen + ' : ' + d); }
+  }
+  for (let i = 0; i < 30; i++) for (const forme of ['deleste', 'complet']){
+    await poserAnoms(p, i % 4 === 0 ? ANOMS.slice(0, 1 + i % 5) : []); await poser(p, ordinaire(i)); await C.formeConstat(p, forme);
+    if (i % 3 === 0) await signerDossier(p);
+    noter('T6, constat ' + (i + 1) + (i % 3 ? '' : ' signé') + ', ' + forme, await C.relevePdf(p));
+  }
+  await poserAnoms(p, []);
+  return T;
+}
+const ouvrirM248 = async fn => { const A = await C.ouvrir({fuseau: 'Europe/Paris'}), p = A.p; try { await C.etudeEtDossier(p); await fn(p, await p.evaluate(() => [window.__VT.S.etude.id, window.__VT.S.visites[0].id])); return A.erreurs; } finally { await A.fermer(); } };
+async function m248t5(p, ids){
+  let tem = null; try { tem = JSON.parse(fs.readFileSync(TEMOIN_M248, 'utf8')); } catch (e){}
+  if (!R.ok(!!tem && Object.keys(tem).every(k => Array.isArray(tem[k]) && tem[k].length === 2 && typeof tem[k][0] === 'number' && EMPREINTE.test(tem[k][1])),
+    'm248 T5 : témoin présent, en empreintes (' + path.relative(C.RACINE, TEMOIN_M248) + ' ; à relever sur la version d\'avant par --relever=m248)')) return;
+  const T = await releveM248(p, ids), ecarts = pre => Object.keys(Object.assign({}, tem, T)).filter(k => k.indexOf(pre) === 0 && JSON.stringify(T[k]) !== JSON.stringify(tem[k])).map(k => k + ' (' + (T[k] || ['aucun'])[0] + ' appels, ' + (tem[k] || ['aucun'])[0] + ' au témoin)');
+  for (const [nom] of DEFAUTS){ const f = ecarts('T5, ' + nom); R.ok(!f.length, 'm248 T5, ' + nom + ' : signé avant ce correctif, le même PDF, de la v1.3.0 à m247 (' + GENERATIONS.length + ' relevés)' + faute1(f)); }
+  R.ok(!DITS.length, 'm248 T5 : signé avant ce correctif, rien n\'est dit changé depuis la signature (' + DEFAUTS.length * GENERATIONS.length + ' constats)' + faute1(DITS));
+  const g = ecarts('T6'), n6 = Object.keys(T).filter(k => /^T6/.test(k)).length;
+  R.ok(!g.length && n6 === 60, 'm248 T6 : trente constats ordinaires, deux présentations, un sur trois signé : mêmes appels de dessin qu\'avant (' + n6 + ' relevés)' + faute1(g));
+  /* « Modifier », puis signer de nouveau : les règles du jour */
+  for (const [nom, faire, anoms, obs] of DEFAUTS){
+    await poserAnoms(p, anoms || []); await poser(p, faire()); await C.formeConstat(p, 'deleste'); await signerDossier(p); await figerObs(p, obs);
+    await p.evaluate(() => { delete window.__m248; }); await marquer(p, {mep: 3, mots: 4, telTxt: 1}); const av = await C.relevePdf(p);
+    await p.evaluate(() => { delete window.__m248; window.__m248u = window.__VT.ACTIONS['c-unlock'](); });
+    await p.waitForSelector('#modal-root .modal .m-foot [data-mi="1"]'); await p.click('#modal-root .modal .m-foot [data-mi="1"]');
+    await p.evaluate(async () => { await window.__m248u; delete window.__m248u; }); await C.pause(p, 400);
+    await signerDossier(p);
+    const marque = await p.evaluate(() => window.__VT.S.visites[0].constat.fige.textes), L = await C.relevePdf(p), O = obsImprimees(L), T1 = textes(L).map(t => t.t), fin = O[O.length - 1] || '', f = [];
+    if (marque !== 1) f.push('marque ' + marque);
+    const dit = await ditChange(p); if (dit) f.push('dit changé : ' + dit);
+    if (!ecartEmp(L, av)) f.push('le PDF n\'a pas changé');
+    recouvrements(await boites(p, L), []).forEach(x => f.push(x));
+    if (/signes/.test(nom)) CHAMPS.concat(CHAMPS_DOS).forEach(x => { if (!T1.some(t => t.indexOf(x[2]) >= 0)) f.push('« ' + x[2] + ' » absent'); });
+    if (/capitales|saisie/.test(nom) && !/[^\s…]…$/.test(fin) || /anomalies/.test(nom) && fin.slice(-SUITE.length) !== SUITE) f.push('fin : « ' + fin.slice(-30) + ' »');
+    if (/téléphone/.test(nom) && !T1.some(t => t.trim() === '063998001')) f.push('téléphone');
+    if (/puces/.test(nom) && O.join(' ') !== 'Descente reliée aux eaux usées, Siphon absent ; Regard de façade encombré ; Grille obstruée') f.push('puces : « ' + O.join(' | ') + ' »');
+    if (/retours/.test(nom) && !(T1.indexOf('Demande du 10/11/2026 par mail') >= 0 && O.join(' ') === 'Observation <= 1 ; - fictive fin ; suite')) f.push('retours à la ligne : « ' + O.join(' | ') + ' »');
+    /* « anomalies » : signé de nouveau, la suite est sur la fiche comme avant ; rien ne change, sauf la marque */
+    R.ok(!f.filter(x => !(/anomalies/.test(nom) && /n'a pas changé/.test(x))).length, 'm248 T5, ' + nom + ' : « Modifier », puis signé de nouveau : les règles du jour, rien n\'est dit changé' + faute1(f));
+  }
+}
+async function m248(){
+  if (RELEVER_M248){
+    const T = []; for (let n = 0; n < 2; n++) await ouvrirM248(async (p, ids) => { T.push(await releveM248(p, ids)); });
+    const cles = Object.keys(T[0]), f = cles.filter(k => JSON.stringify(T[0][k]) !== JSON.stringify(T[1][k]));
+    if (!R.ok(!f.length && cles.length === DEFAUTS.length * GENERATIONS.length + 60, 'm248 : deux relevés identiques, chacun dans un profil neuf (' + cles.length + ')' + faute1(f))) return;
+    fs.writeFileSync(TEMOIN_M248, '{\n' + cles.map(k => JSON.stringify(k) + ': ' + JSON.stringify(T[0][k])).join(',\n') + '\n}\n'); R.info('témoin m248 écrit : ' + path.relative(C.RACINE, TEMOIN_M248));
+    return;
+  }
+  const err = await ouvrirM248(async (p, ids) => { await m248t1(p); await m248t2(p); await m248t4(p); await m248t5(p, ids); });
+  R.ok(!err.length, 'm248 : aucune erreur de la page (' + err.slice(0, 2).join(' ; ').slice(0, 200) + ')');
+}
+
 (async () => {
   try {
     if (RELEVER_T3) await t3();
+    else if (RELEVER_M248 || SEUL_M248) await m248();
     else {
       await t0();
-      if (!RELEVER){ await t3(); await casD(); await casP(); await casF(); }
+      if (!RELEVER){ await t3(); await casD(); await casP(); await casF(); await m248(); }
     }
   } catch (e){ R.ok(false, 'exception : ' + String(e && e.message || e).split('\n')[0].slice(0, 300)); }
   R.fin();
