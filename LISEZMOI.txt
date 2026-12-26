@@ -56,6 +56,15 @@ INSTALLATION SUR LA TABLETTE
   observations remplies avant cette version n'ont pas ce rappel tant
   qu'on n'y touche pas. Signé avec des observations remplies, le constat
   dit aussi que le dossier a changé depuis la signature.
+- Si le constat change après la signature du propriétaire (conclusion,
+  installation, boîte, texte, nom, adresse…), « Valider le constat
+  signé » prévient et dit ce qui a changé : faire signer à nouveau,
+  valider quand même (une faute de frappe corrigée) ou annuler.
+- Autre point à vérifier, qui ne bloque rien : une anomalie saisie à la
+  main que le constat ne range sur aucune ligne, ou dont la ligne n'a
+  pas de nombre. Choisissez l'installation dans l'anomalie, ou
+  « Aucune ». Visite non effectuée : l'adresse du branchement et le nom
+  du propriétaire manquants y sont dits.
 - Dans toute étude, importée ou non, le bouton « Dossier » de la liste
   (ou « Ajouter un dossier » dans le menu de l'étude) ajoute un dossier.
   Un dossier créé à la main peut être modifié (numéro, adresse) ou

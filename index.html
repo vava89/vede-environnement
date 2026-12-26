@@ -2336,12 +2336,12 @@ function constatIssues(v, list){
   var E = constatEval(v, list), c = E.c, out = [];
   if (constatNonEffectue(v)){
     if (E.anoms.length || E.rows.some(function(x){ return rowActive(x.r); })) out.push('Dossier au statut « ' + stLabel(v.statut) + ' » alors que des anomalies ou des installations sont saisies : passez-le en « Visitée » si la visite a eu lieu. Les absences notées restent à l\'écran du constat ; le PDF d\'une visite effectuée ne les imprime pas.');
-    return out.concat(cstObsRappel(Object.assign({}, E, {obsText: String(c.observations || '').trim()})));
+    return out.concat(cstSansIdent(v), cstObsRappel(Object.assign({}, E, {obsText: String(c.observations || '').trim()})));   /* m255 (D9) : ce que ce constat imprime, et rien d'autre */
   }
   if (v.statut !== 'visitee') out.push('Le dossier n\'est pas au statut « Visitée ».');
   if (!v.dateVisite) out.push('Date de visite manquante.');
-  if (!String(v.adresse || '').trim()) out.push('Adresse du branchement manquante' + (v.manuel ? ' : « Modifier le numéro ou l\'adresse », dans le dossier.' : '.'));
-  if (!ctc(v, 'nom').trim()) out.push('Nom du propriétaire manquant : renseignez la fiche contact.');
+  /* adresse du branchement et nom du propriétaire : imprimés que la visite soit effectuée ou non */
+  out = out.concat(cstSansIdent(v));
   if (!METH.some(function(m){ return E.meth[m[0]]; })) out.push('Aucune méthode de contrôle (visuel, eau, fluorescéine, fumée, résonance).');
   if (!E.rows.some(function(x){ return rowActive(x.r); })) out.push('Aucune installation décrite : indiquez au moins un nombre.');
   E.rows.forEach(function(x){
@@ -2365,7 +2365,7 @@ function constatIssues(v, list){
   if (!String(E.soussigne || '').trim()) out.push('Nom du signataire manquant (« Je, soussigné ») : renseignez la fiche contact ou le champ du constat.');
   out = out.concat(cstObsSuivi(E, list), cstObsRappel(E));
   list.forEach(function(a, i){ if (a.brouillon) out.push('Anomalie A' + (i + 1) + ' non validée.'); });
-  return out.concat(vcEcarts(v, c));
+  return cstSansLigne(E, list, out.concat(vcEcarts(v, c)));
 }
 
 /* Écran du constat */
@@ -2505,7 +2505,7 @@ async function signatureModal(title, existing){
     html: '<div class="sigpad-wrap"><canvas class="sigpad" width="1000" height="400"></canvas></div><p class="muted small">Signez dans le cadre, au doigt ou au stylet.</p>',
     actions: [{label: 'Annuler', value: null}, {label: 'Effacer', collect: function(){ if (pad) pad.clear(); empty = true; return false; }}, {label: 'Valider', cls: 'primary', collect: function(w){
       if (!pad || (!pad.isDirty() && empty)){ toast('Signez dans le cadre.'); return false; }
-      return w.querySelector('canvas').toDataURL('image/png');
+      return pad.isDirty() ? w.querySelector('canvas').toDataURL('image/png') : existing;   /* m255 : rien de tracé, la signature d'avant telle quelle */
     }}],
     onMount: async function(w){
       var cv = w.querySelector('canvas');
@@ -4246,7 +4246,7 @@ function cstObsVues(anoms, k){
   var l = [];
   anoms.forEach(function(a){
     var t = a.brouillon ? '' : constatObsAuto({c: {}, anoms: [a]}, k === 'reserves');
-    if (t) l.push([a.id, cstMarque(t), (lignesSansPuce(a.observation, true)[0] || String(a.localisation || '').trim()).slice(0, 80)]);
+    if (t) l.push([a.id, cstMarque(t), cstDebut(a)]);
   });
   return l;
 }
@@ -4301,6 +4301,111 @@ function cstObsSuivi(E, list){
     if (chg.length) out.push(f[1] + listeTrois(chg) + (chg.length > 1 ? ' ont été changées' : ' a été changée') + depuis);
     if (moins.length) out.push(f[1] + (moins.length > 1 ? 'des anomalies retirées' : 'une anomalie retirée') + ' du dossier' + (res ? ' ou des réserves' : '') + ', ' + listeTrois(moins) + ', y '
       + (moins.length > 1 ? 'sont' : 'est') + ' peut-être encore.');
+  });
+  return out;
+}
+/* m255 (D1 à D5 ; Q58 a) : ce que le constat disait, tel qu'il s'imprime (constatFigeCalc), quand le propriétaire l'a signé, pour prévenir à « Valider » s'il a changé
+   depuis. Gardé avec sa signature (c.propVu), jamais imprimé ni exporté : sig, la signature dont il s'agit (une version d'avant peut l'avoir refaite sans toucher à la
+   note) ; conclusion ; e, une empreinte par partie du constat (cstEmpreinte : espaces et fins de ligne mis à part), les réserves seulement si elles s'impriment ; rows, libellé et
+   empreinte de chaque ligne comptée */
+var CST_PROP = [['observations', 'Observations'], ['reserves', 'Réserves'], ['precos', 'Préconisations'], ['rows', 'Installations : '], ['meth', 'Méthodes de contrôle'], ['boite', 'Boîte de branchement'],
+  ['reseau', 'Réseau desservant'], ['recup', 'Récupération des EP'], ['desagr', 'Désagréments déjà subis'], ['soussigne', 'Nom du signataire'], ['adresse', 'Adresse du branchement'], ['nom', 'Nom du propriétaire']];
+function cstPropNote(v){
+  var c = v.constat, F = constatFigeCalc(v), B = c.boite || {}, n = {sig: cstEmpreinte(c.sigProp), conclusion: F.conclusion, e: {}, rows: []};
+  var coches = function(l, o){ return l.filter(function(x){ return o && o[x[0]]; }).map(function(x){ return x[0]; }).join('|'); };
+  var T = {observations: F.observations, reserves: F.conclusion === 'reserves' ? F.reserves : null, precos: coches(PRECO_ALL, F.precos), meth: coches(METH, F.meth),
+    boite: CST_BOITE.map(function(b){ return [B[b[0] + 'EU'], B[b[0] + 'EP']].join('|'); }).join('|'), reseau: [c.reseau, c.reseau === 'territorial' ? c.reseauGest : '', c.reseauRue].join('|'),
+    recup: coches(EP_RECUP, c.epRecup), desagr: [c.desagr, c.desagr === 'oui' ? c.desagrLoc : ''].join('|'), soussigne: F.soussigne, adresse: idCanon([F.visite.adresse, F.visite.commune].join(' ')), nom: idCanon(F.visite.nom)};
+  Object.keys(T).forEach(function(k){ if (T[k] !== null) n.e[k] = cstEmpreinte(T[k]); });
+  c.rows.filter(rowActive).forEach(function(r){ n.rows.push([r.label, cstEmpreinte([r.groupe, r.label, r.nb, r.raccord, vcMethKey(r.methodes), F.conf[r.id]].join('|'))]); });
+  return n;
+}
+/* ce qui a changé depuis cette signature, dans l'ordre du constat ; rien sans note (signé avant la mise à jour) ni pour une visite non effectuée. Lignes comparées par ce qu'elles
+   disent : supprimée puis ressaisie à l'identique, une ligne n'a pas changé */
+function cstPropEcarts(v){
+  var c = v.constat || {}, n = c.propVu, out = [], m, dit = function(k){ return '« ' + (conclLabel(k) || 'non précisée') + ' »'; };
+  if (!n || typeof n !== 'object' || n.sig !== cstEmpreinte(c.sigProp) || constatNonEffectue(v)) return out;
+  m = cstPropNote(v);
+  if (typeof n.conclusion === 'string' && n.conclusion !== m.conclusion) out.push('Conclusion : ' + dit(n.conclusion) + ' devient ' + dit(m.conclusion));
+  CST_PROP.forEach(function(p){
+    var k = p[0], a = (n.e || {})[k], l = [], avant;
+    if (k !== 'rows'){ if (typeof a === 'string' && m.e[k] && a !== m.e[k]) out.push(p[1]); return; }
+    if (!Array.isArray(n.rows) || !n.rows.every(function(x){ return Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string'; })) return;
+    avant = n.rows.slice();
+    m.rows.forEach(function(x){ var i = avant.findIndex(function(y){ return y[1] === x[1]; }); if (i >= 0) avant.splice(i, 1); else l.push(x[0]); });
+    l = l.concat(avant.map(function(x){ return x[0]; })); l = l.filter(function(x, i){ return l.indexOf(x) === i; });
+    if (l.length) out.push(p[1] + l.join(', '));
+  });
+  return out;
+}
+/* signature du propriétaire posée. La personne a signé « Je, soussigné X » : ce nom ne bouge plus ; rempli d'office (soussigneAuto), il suit une nouvelle signature. Cadre rouvert par
+   « Refaire » et validé sans rien tracer : la même signature, qui garde sa note, ou n'en a toujours pas */
+function cstPropSigner(v, png){
+  var c = v.constat, meme = png === c.sigProp; c.sigProp = png;
+  if (c.soussigneAuto || !String(c.soussigne || '').trim()){ c.soussigne = signataireAuto(v); if (c.soussigne) c.soussigneAuto = true; else delete c.soussigneAuto; }
+  if (!meme) c.propVu = cstPropNote(v);
+}
+/* D2 : avant « Valider ». Vrai : la validation continue. Faux : fenêtre fermée ou « Annuler », signature annulée ; rien n'est validé ni perdu */
+async function cstPropVerif(){
+  var v = curVisit(), id = v && v.id, l = v && v.constat && !v.constat.signeLe ? cstPropEcarts(v) : [], r, png, nomme;
+  if (!l.length) return true;
+  if (MODALS.length) return false;   /* la question est déjà posée */
+  r = await openModal({title: 'Le constat a changé depuis la signature du propriétaire',
+    html: '<p>Ce qui a été signé n\'est plus ce que le constat imprimera :</p><ul class="manu-difs">' + l.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><p>Une faute de frappe corrigée ne demande pas une seconde signature : « Valider quand même » garde celle qui a été donnée.</p>',
+    actions: [{label: 'Annuler', value: null}, {label: 'Valider quand même', value: 'garder'}, {label: 'Faire signer à nouveau', cls: 'primary', value: 'signer'}]});
+  if (r !== 'signer') return r === 'garder';
+  png = await signatureModal('Signature du propriétaire', ''); v = curVisit();
+  if (!png || !v || v.id !== id || !v.constat || v.constat.signeLe) return false;
+  nomme = cstPlein(v.constat.soussigne); cstPropSigner(v, png); constatTouch(v);
+  /* le nom rempli d'office vient de disparaître (« Une autre personne », sans son nom) : la signature est gardée, le point à vérifier se voit avant « Valider » */
+  if (nomme && !cstPlein(v.constat.soussigne)){ render(); toast('Nom du signataire manquant : le constat n\'est pas encore validé.', 4500); return false; }
+  return true;
+}
+/* m255 (D9) : ce qu'un constat imprime toujours et qui manque : adresse du branchement, nom du propriétaire (la date de la visite ne s'imprime que si elle a eu lieu) */
+function cstSansIdent(v){
+  return (String(v.adresse || '').trim() ? [] : ['Adresse du branchement manquante' + (v.manuel ? ' : « Modifier le numéro ou l\'adresse », dans le dossier.' : '.')])
+    .concat(ctc(v, 'nom').trim() ? [] : ['Nom du propriétaire manquant : renseignez la fiche contact.']);
+}
+/* début du texte d'une anomalie, qui la nomme dans un rappel */
+function cstDebut(a){ return (lignesSansPuce(a.observation, true)[0] || String(a.localisation || '').trim()).slice(0, 80); }
+/* m255 (D7) : l'anomalie nomme un ouvrage qui n'a pas de ligne au tableau (boîte, regard, réseau…). Là où vont les eaux, il ne compte pas : « Urinoir raccordé au réseau EP » parle
+   d'une installation. Lu juste avant l'ouvrage : une préposition seule s'il est de l'autre réseau (CST_DANS), sinon après un verbe de raccordement ou de rejet (CST_VERS). De même
+   « branchement de… » : le raccordement d'une installation (« Mauvais branchement de la chaudière »), sauf celui d'un ouvrage, des eaux ou d'un bâtiment (« Branchement de la maison ») */
+var CST_BOITES = 'boites?|regards?|tampons?|cunettes?|fosses?|puits?|puisards?|collecteurs?|canalisations?|reseaux?|troncons?';
+var CST_OUVRAGE = '(?:' + CST_BOITES + '|branchements?(?!(?:[ /&]+(?:non conforme|sauvage|incorrect|illicite|direct|eu|ep)s?)* (?:de|du|des|d) (?!(?:(?:la|les?|l|deux) )?(?:' + CST_BOITES +
+  '|eaux?|eu|ep|ev|assainissement|egouts?|maisons?|pavillons?|villas?|immeubles?|batiments?|habitations?|logements?|appartements?|(?:co)?proprietes?|parcelles?|lotissements?|residences?|voisins?|rue|origine|n|\\d+)\\b)))\\b';
+var CST_PREP = '\\b(?:aux?|a|sur|dans|vers)(?: (?:les?|la|l|une?|meme|ancien(?:ne)?))* $';
+var CST_DANS = new RegExp(CST_PREP), CST_VERS = new RegExp('\\b(?:(?:raccorde|branche|connecte|deverse)(?!ment)\\w*|(?:relie|rejett?e|evacue|renvo[iy]e|dirige|jett?e|debouche|vidange)\\w*|va|vont|' +
+  '(?:raccordement|branchement|connexion|rejet|evacuation|deversement)s?(?: \\w+){0,2} d(?:e|u|es)?\\b)[^.,;:|]*?' + CST_PREP);
+function cstOuvrage(a){
+  var t = norm(a.observation + ' | ' + (a.localisation || '')).replace(/[-'’\s]+/g, ' '), oui = false;
+  t.replace(new RegExp('\\b' + CST_OUVRAGE + '(?: (?:de|du|des|d)(?: (?:la|l))? ' + CST_OUVRAGE + ')*(?:(?: (?:de|du|des|d|publics?|prive|visite))* (?:(ep|eaux? pluviales?|pluvia\\w+)|(eu|ev|eaux? (?:usees?|vannes?)))\\b)?', 'g'), function(m, ep, eu, i){
+    var av = t.slice(0, i); if (!CST_VERS.test(av) && !((a.reseau === 'EP' ? eu : ep) && CST_DANS.test(av))) oui = true; return m;
+  });
+  return oui;
+}
+/* D7 : l'anomalie a nomme un ouvrage. Sa pièce (cuisine, salle de bain) n'en dit que le lieu (« Canalisation percée », « Cuisine ») : elle n'y compte pas, sauf si une phrase dit son
+   défaut à elle (« Regard cassé. Cuisine sur EP. ») ou celui de ses eaux, de son branchement, de sa canalisation (« Canalisation de la cuisine raccordée sur EP ») */
+function cstSansPiece(a){
+  var lu = function(s){ return norm(s || '').replace(/[-']/g, ' '); }, P = new RegExp(PIECE_MOTS, 'g'), o = lu(a.observation), x = o.replace(P, '_');
+  if (x.split(/[.,;:|\n]|\bet\b/).some(function(s){ return PIECE_SUJET.test(s); }) || /\b(?:eaux(?: usees)?|eu|evacuations?|vidanges?|canalisations?|reseaux?|collecteurs?|branchements?|raccordements?|rejets?) (?:de )?(?:la |les )?_/.test(x)) return a;
+  return Object.assign({}, a, {observation: o.replace(P, ' '), localisation: lu(a.localisation).replace(P, ' ')});
+}
+/* m255 (D6 à D8 ; Q59 a) : anomalie saisie ou retouchée à la main qu'aucune ligne du constat ne porte (constatEval) : un point à vérifier, après tous les autres (out), qui ne
+   bloque rien. Portée par une ligne si celle-ci avait un nombre : c'est lui qui manque, et c'est dit une fois par ligne, si rien ne le dit déjà. Rien pour une anomalie posée
+   par le croquis, ni pour une anomalie type laissée telle quelle (a.catTexte), dans son réseau pour une type d'origine (reconnue à son seul texte : choisie avant m250, elle n'a pas
+   de catTexte) */
+function cstSansLigne(E, list, out){
+  var c = E.c, dits = [], compte = c.rows.some(rowActive), essai = {rows: c.rows.map(function(r){ return rowActive(r) ? r : Object.assign({}, r, {nb: '1'}); })};
+  if (!c.signeLe) E.anoms.forEach(function(a){
+    var cr = a.croquis || {}, t = cstCanon(a.observation), types = SEEDS.filter(function(s){ return cstCanon(s[1]) === t; }), nom = 'A' + (list.indexOf(a) + 1), ouv, l;
+    if (a.installation === 'aucune' || cr.cle || cr.regle || (types.length ? types.some(function(s){ return s[0] === a.reseau; }) : t === cstCanon(a.catTexte)) || E.rows.some(function(x){ return x.anoms.indexOf(a) >= 0; })) return;
+    ouv = cstOuvrage(a); l = anomRows(essai, ouv ? cstSansPiece(a) : a).filter(function(r){ return c.rows.indexOf(r) < 0; });
+    l.forEach(function(r){
+      if (compte && dits.indexOf(r.id) < 0 && !out.some(function(m){ return m.indexOf(r.label + ' : ') === 0 && /nombre non | 0 au constat/.test(m); })) out.push(nom + ' : la ligne « ' + r.label + ' » ' + (/0/.test(rowById(c, r.id).nb) ? 'est à 0.' : 'n\'a pas de nombre.'));
+      dits.push(r.id);
+    });
+    if (!l.length && !ouv) out.push(nom + ' « ' + cstDebut(a) + ' » n\'est rangée sur aucune ligne du constat : vérifiez la conformité de l\'installation concernée, ou choisissez l\'installation dans l\'anomalie.');
   });
   return out;
 }
@@ -6622,7 +6727,7 @@ var CONSTAT_ACTIONS = {
   'c-croquis-del': async function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; if (!(await confirmModal('Effacer le croquis ?', 'Le croquis de position du branchement sera effacé.', 'Effacer', true))) return; c.croquis = ''; delete c.croquisV; constatTouch(v); render(); },
   'c-sign': async function(el){
     var v = curVisit(), c0 = v.constat; if (c0 && c0.signeLe) return; var tech = el.dataset.who === 'tech';
-    if (!tech){ var iss = constatIssues(v, anomsOf(v.id)); if (iss.length && !(await confirmModal('Faire signer malgré tout ?', iss.length + (iss.length > 1 ? ' points restent à vérifier : ' : ' point reste à vérifier : ') + iss.slice(0, 4).join(' ') + (iss.length > 4 ? ' …' : ''), 'Faire signer'))) return; }
+    if (!tech){ await vcResumeSiBesoin(v); var iss = constatIssues(v, anomsOf(v.id)); if (iss.length && !(await confirmModal('Faire signer malgré tout ?', iss.length + (iss.length > 1 ? ' points restent à vérifier : ' : ' point reste à vérifier : ') + iss.slice(0, 4).join(' ') + (iss.length > 4 ? ' …' : ''), 'Faire signer'))) return; }
     var saved = tech ? await DB.get('meta', 'sigTech') : null, png = null;
     if (tech && saved && imgData(saved.v) && !(c0 && c0.sigTech)){
       var use = await openModal({title: 'Signature du technicien', html: '<div class="sig-box"><img src="' + imgData(saved.v) + '" alt="Signature enregistrée"></div><p>Utiliser votre signature enregistrée ?</p>', actions: [{label: 'Signer à nouveau', value: 'new'}, {label: 'Utiliser', cls: 'primary', value: 'use'}]});
@@ -6632,12 +6737,12 @@ var CONSTAT_ACTIONS = {
     if (!png) return;
     var c = constatOf(v);
     if (tech){ c.sigTech = png; await DB.put('meta', {k: 'sigTech', v: png}).catch(function(){}); }
-    /* la personne a signé « Je, soussigné X » : ce nom ne bouge plus ; rempli d'office (soussigneAuto), il suit une nouvelle signature */
-    else { c.sigProp = png; if (c.soussigneAuto || !String(c.soussigne || '').trim()){ c.soussigne = signataireAuto(v); if (c.soussigne) c.soussigneAuto = true; else delete c.soussigneAuto; } }
+    else cstPropSigner(v, png);
     constatTouch(v); render();
   },
   'c-lock': async function(){
     if (curVisit()){ await croquisAJour(curVisit()); await vcResumeSiBesoin(curVisit()); }
+    if (!(await cstPropVerif())) return;   /* m255 (Q58 a) : le constat a changé depuis la signature du propriétaire */
     /* relu après les attentes (m193, reprise) : un second toucher de « Valider le constat signé », arrivé avant le rendu, trouve le
        constat signé par le premier et s'arrête ; recalculé, le gel y perdrait les marques de la signature (arbitrer, m119 ;
        puitsSansCroquis, m193) et le constat paraîtrait changé ; signeLe n'est pas redaté */
@@ -6679,7 +6784,7 @@ var CONSTAT_ACTIONS = {
   },
   /* m252 (D1) : croquis supprimé, ou refait, depuis la signature : le constat s'en détache, comme si la suppression l'avait précédée. Plan lu dans la base
      (une autre fenêtre a pu l'effacer), pendant la question ; lecture impossible : rien de plus */
-  'c-unlock': async function(){ var v = curVisit(), c = constatOf(v), pid = (c.croqAuto || {}).plan, pl = DB.get('plans', v.id).catch(function(){ return {id: pid}; }); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; pl = await pl; if (pid && !(pl && pl.id === pid)) vcDetacherConstat(c); c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },
+  'c-unlock': async function(){ var v = curVisit(), c = constatOf(v), pid = (c.croqAuto || {}).plan, pl = DB.get('plans', v.id).catch(function(){ return {id: pid}; }); if (!(await confirmModal('Modifier le constat signé ?', 'Les signatures du technicien et du propriétaire seront effacées : il faudra faire signer à nouveau.', 'Modifier', true))) return; pl = await pl; if (pid && !(pl && pl.id === pid)) vcDetacherConstat(c); c.signeLe = ''; c.sigTech = ''; c.sigProp = ''; delete c.propVu; delete c.fige; if (c.soussigneAuto){ c.soussigne = ''; delete c.soussigneAuto; } constatTouch(v); await flushSaves(); render(); },
   'c-delete': async function(){ var v = curVisit(); if (!v.constat || v.constat.signeLe) return; if (!(await confirmModal('Supprimer le constat ?', 'Toute la saisie du constat de ce dossier sera effacée (installations, croquis, signatures). Les anomalies du dossier sont conservées.', 'Supprimer', true))) return; delete v.constat; constatTouch(v); await flushSaves(); toast('Constat supprimé'); go('#/e/' + v.etudeId + '/v/' + v.id); },
   'dl-constat': function(el, ev){ return sortieGardee('constat:' + el.dataset.vid, function(){ return downloadConstatPdf(el.dataset.vid); }, ev); },
   'c-mail': function(el){ var v = S.visites.find(function(x){ return x.id === el.dataset.vid; }) || curVisit(); if (v) return mailModal(v); },

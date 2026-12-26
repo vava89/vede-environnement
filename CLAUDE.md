@@ -87,7 +87,10 @@
   photo » montre ce qui est enregistré ; un téléphone étranger ou annoté s'appelle depuis l'en-tête du dossier ; le tableau est lu sous
   des en-têtes fusionnés, avec « Section cadastrale » et l'adresse du propriétaire ; « Retirer la dernière » absence rend le statut
   qu'elle avait remplacé ; un point seul ne vaut pas signature ; de deux façades choisies dans deux affichages, la dernière choisie reste
-  (défauts trouvés le 23 déc. 2026).
+  (défauts trouvés le 23 déc. 2026) ;
+  m255 aussi : « Valider » dit ce qui a changé au constat depuis la signature du propriétaire et propose de le faire signer à nouveau (on
+  peut passer outre ; signé avant : rien) ; une anomalie saisie à la main rangée sur aucune ligne, ou sur une ligne sans nombre, donne un
+  point à vérifier qui ne bloque rien ; visite non effectuée, l'adresse ou le nom manquants y sont dits (Q58 a et Q59 a du 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

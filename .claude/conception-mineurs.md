@@ -3800,3 +3800,98 @@ Limites :
   - Hors batterie : 69 altérations toutes vues ; 450 suites au hasard, 0 écart sur 78 604 « retirée puis rendue » (avant : 2 212 sur 82 082), et 40 sur le code repris, de même ; banc de m237, 1 250 suites : aucun écart hors de ceux voulus ; scripts des relecteurs rejoués ; constat signé intact, 8 relevés sur 8.
   - Limites : deux regards, ou deux objets de la même ligne du constat, ne se distinguent pas : le premier refait prend la gardée (annoncé, « Annuler » la délie) ; gardée à placer à la main quand deux objets conviennent (E4) ou sans ligne du formulaire (E2) ; jumelle « Écartée » dans l'ancien croquis non vue : deux lignes du constat encore échangées si l'autre descente est refaite d'abord (E2, antérieur) ; orpheline « Retirée du plan » replacée après « Annuler » (E3, antérieur) ; texte d'une anomalie du seul avant-projet non annoncé (E1).
   - Réunion à blanc avec la tête 76394af (m256) : aucun conflit sur les neuf fichiers ; sur la copie réunie, verts : annuler 90, reprendre 80, fenetres 254, constat-suivi 116 et les 23 suites vm.
+
+## m255 : constat, prévenir à « Valider » quand il a changé depuis la signature du propriétaire, et rappeler l'anomalie rangée sur aucune ligne (26 déc. 2026)
+
+Réponses de l'utilisateur au formulaire (23 déc.), mot pour mot :
+- Q58 a : « Prévenir au moment de « Valider », et proposer de faire signer à nouveau » ; note : « On peut passer outre : une faute de frappe corrigée ne demande pas une seconde
+  signature. »
+- Q59 a : « Oui : un rappel dans la liste des points à vérifier » ; note : « « A1 n'est rangée sur aucune ligne du constat ». Il n'empêche pas de signer. »
+
+Étape 0, mesurée sur 10c7e48 (vrais gestes ; données fictives). Aucun des trois points n'était réglé par un correctif posé depuis :
+- A. Le propriétaire signe, une seule chose change, puis « Valider » : conclusion, observations, réserves, raccordement, nature d'une anomalie, boîte, nom du signataire. Sept
+  fois sur sept, le constat est validé sans un mot, avec la signature d'avant.
+- B. « Odeur persistante », « Raccord fissuré », « Descente EP obstruée » rangée en EU, « Lave-linge raccordé sur le réseau EP » (ligne sans nombre) : « Constat complet, prêt à
+  signer », WC « Oui ». En mémoire : 46 des 56 anomalies types et 24 des 1 628 textes de m234 ne vont sur aucune ligne.
+- C. Visite non effectuée (absent, refus, hors zone), PDF élément par élément, deux présentations : l'adresse, la commune et le nom du propriétaire s'impriment ; la date de la
+  visite, jamais. Sans adresse et sans nom : « Constat complet, prêt à signer ».
+
+Décisions appliquées (choix faits sans l'utilisateur) :
+- D1. c.propVu, posé avec c.sigProp (cstPropSigner) d'après constatFigeCalc : la conclusion en clair, une empreinte courte (cstEmpreinte) par partie, et par ligne comptée son
+  libellé et l'empreinte de ce qu'elle imprime. 742 signes pour un constat de treize lignes ; aucune image. La note porte l'empreinte de sa signature (sig) : refaite ou effacée
+  par une version d'avant, la note ne vaut plus rien et rien n'est dit.
+- D2. Dans 'c-lock', après la relecture du croquis : « Le constat a changé depuis la signature du propriétaire », la liste (dans l'ordre du constat), et « Une faute de frappe
+  corrigée ne demande pas une seconde signature : « Valider quand même » garde celle qui a été donnée. » Boutons « Annuler », « Valider quand même », « Faire signer à nouveau »
+  (principal). Échap, retour, toucher à côté ou signature annulée : rien n'est validé, l'ancienne signature reste. Nom du signataire rempli d'office et vide à la nouvelle
+  signature (« Une autre personne », sans son nom) : cette signature est gardée, un message et le point à vérifier le disent, la validation s'arrête une fois ; « Valider » encore
+  passe outre. Nom déjà manquant avant : elle reprend.
+- D3. Réserves : comparées seulement si les deux conclusions sont « Conformes avec réserves », seul cas où elles s'impriment. La casse et la ponctuation comptent pour le nom du
+  signataire, pas pour l'adresse ni pour le nom du propriétaire (idCanon). Une ligne supprimée puis ressaisie à l'identique n'a pas changé. Une méthode changée nomme sa ligne, et
+  « Méthodes de contrôle » si la liste du constat change aussi.
+- D4. À la lettre. Visite passée « Absent », puis « Visitée » : comparée partie par partie.
+- D5. « Modifier » efface la note, « Refaire » et « Faire signer à nouveau » la remplacent ; « Refaire » validé sans rien tracer : la même signature, au signe près
+  (signatureModal rend celle qu'il a reçue), garde sa note, ou n'en a toujours pas (D4) ; après « Valider » elle reste, sans que le constat paraisse changé. 'c-sign' relit
+  d'abord le croquis (vcResumeSiBesoin), comme 'c-lock' : sans cela, une anomalie à arbitrer donnait une fausse fenêtre.
+- D6. cstSansLigne lit ce que constatEval a rangé (E.rows) et ne connaît aucun nom d'installation : m241 la fera suivre sans retouche. « Telle quelle » : le texte d'une type
+  d'origine, dans son réseau (réseau changé ensuite : lue comme un texte tapé), ou celui de la type personnelle choisie (a.catTexte, m250). Ces rappels viennent après tous les
+  autres : « Faire signer malgré tout ? » garde ses quatre points d'avant.
+- D7. Mots neufs (cstOuvrage), lus dans l'observation et la localisation : boîte, regard, tampon, cunette, fosse, puits, puisard, collecteur, canalisation, réseau, tronçon, et
+  branchement (ajouté). Un ouvrage où vont les eaux ne compte pas : « Urinoir raccordé au réseau EP » garde le rappel. Les motifs existants (ANOM_OUVR, PIECE_ENNUI, PIECE_AUTRUI,
+  PIECE_OUVRAGE) mêlent des installations : écartés. « Branchement de… » n'est un ouvrage que pour un ouvrage, les eaux ou un bâtiment (« Branchement de la maison ») : « Mauvais
+  branchement de la chaudière » garde le rappel. Une pièce (cuisine, salle de bain) n'est que le lieu de l'ouvrage (cstSansPiece, sur PIECE_MOTS et PIECE_SUJET) : « Canalisation
+  percée », « Cuisine » non comptée : rien. Son nombre manquant est dit quand un appareil est nommé, ou quand le défaut est le sien (« Regard cassé. Cuisine sur EP. »), celui de
+  ses eaux, de son branchement ou de sa canalisation. Ligne sans nombre : « A1 : la ligne « Lave-linge » n'a pas de nombre. » ou « … est à 0. », une fois par ligne, et seulement
+  si rien ne le dit déjà (« Lave-linge : nombre non précisé. », « Aucune installation décrite… »).
+- Bruit mesuré avec le code final : 56 types telles quelles, aucun rappel ; tapées à la main ou retouchées, 18 ; 1 628 textes, 7 rappels relus un à un. Quatre avec réseau (« Tout
+  l'étage sur EP », « machine garage sur EP », « Bidet RDC sur EP », « Descente côté jardin percée »), trois sans réseau, que l'application refuse. 147 textes plausibles : aucun
+  rappel inutile, trois muets (identiques à une type). Lus de 6 092 façons, les 1 628 textes donnent un rappel de moins que la première version, aucun de plus.
+- D8. À la lettre.
+- D9. Visite non effectuée : « Adresse du branchement manquante. » et « Nom du propriétaire manquant : … », les phrases d'une visite effectuée ; pas la date, que ce constat
+  n'imprime jamais (écart à la lettre de T5 bis).
+
+Scénarios : tests/navigateur/constat-suivi.js (--seul=m255 : cette partie seule), 162 contrôles, dans l'ordre de la spécification. T1 : 25 fenêtres au texte exact, chaque champ
+de D1, puis tout à la fois ; quatre façons de fermer ; les trois choix ; « Refaire », tracé ou non ; nom du signataire devenu vide. T2 : dix cas muets. T3 : signé avant la mise à
+jour, note abîmée, visite non effectuée, « Modifier », note ni imprimée ni exportée, seconds touchers, autre affichage, sauvegarde rendue ailleurs. T4 : croquis à arbitrer,
+retenu, étiquette et objet déplacés, second WC. T5 : 89 contrôles, dont l'ouvrage dans une pièce, « branchement de… » et les 56 types au réseau changé. T5 bis : 20. T6, hors du
+dépôt : dix constats fictifs (non signés, signés, changés depuis, visites non effectuées), deux présentations, 22 relevés, 6 011 appels de dessin identiques avant et après.
+
+Au hasard, en mémoire, face à un relevé de l'imprimé écrit à part : 12 000 constats signés, 72 000 suites de changements (dont 31 991 sans effet imprimé), aucune fenêtre de trop,
+aucune qui manque. Fenêtre à l'écran : boutons entiers de 320 à 1 180 px de large. Sauvegarde rendue à la version d'avant (10c7e48), puis de nouveau à celle-ci, par l'écran :
+aucune erreur, constat validé et imprimé là-bas (112 textes au PDF, autant ici) ; texte changé là-bas, la fenêtre le dit ici ; signature refaite là-bas, rien n'est dit (sig).
+
+Relectures : deux relecteurs, six défauts mineurs, corrigés en une reprise (nom devenu vide, « Refaire » sans rien tracer, pièce qui n'est que le lieu de l'ouvrage, type au
+réseau changé, « branchement de… », « se jette » et « puit »). Contrôles neufs : la première version en rate quatorze (148 sur 162).
+
+Limites :
+- Signé par le propriétaire avant cette version : rien n'est dit (D4).
+- Type de propriété, logements, catégorie, références cadastrales, « Demande du », croquis de position : hors de la liste de D1, non comparés.
+- Une anomalie type laissée telle quelle et rangée sur aucune ligne (46 sur 56), ou dont la ligne n'a pas de nombre : pas de rappel ; de même un texte tapé, mot pour mot celui
+  d'une type d'origine. Une type personnelle choisie avant m250 et laissée telle quelle : rappel, comme un texte tapé ; une type personnelle dont on change le réseau : pas de
+  rappel ; une type personnelle au texte d'une type d'origine de l'autre réseau : rappel.
+- Anomalie posée par le croquis, même retouchée ensuite : pas de rappel. Placée sur le plan mais saisie à la main : rappel.
+- [p] Une anomalie qui dit plusieurs lieux (m240), dont un au moins est rangé : pas de rappel pour les autres.
+- Croquis supprimé en gardant ses anomalies : trois textes de sa liste rapide (« Poste de relevage : hors service », « Clapet anti-retour : hors service », « Té de visite : cassé
+  ou fissuré ») reçoivent le rappel.
+- Nom du signataire rempli après la nouvelle signature : la fenêtre le dit, comme après « Refaire ».
+- Si une version future change la façon d'écrire une partie du constat, un constat signé par le propriétaire avant elle et validé après peut recevoir une fenêtre de trop.
+- Une installation que le constat ne range pas, nommée avec un ouvrage (« Gouttière percée près du regard ») : pas de rappel (D7). « Clapet », « tuyau », « conduite », « chute »,
+  « drain » : rappel, ils ne sont pas dans cette liste. « Branchement des EP sur EU » : pas de rappel ; « branchement de » suivi d'un mot inconnu (« de faible pente ») : un
+  rappel de trop ; « s'écoule », « tombe », « piqué sur » un ouvrage : pas de rappel ; de même « Regard bouché, refoulement dans la cuisine », cuisine non comptée.
+
+Dérogation à écrire dans CLAUDE.md, prête dans m255/doc/appliquer.py : « m255 aussi : « Valider » dit ce qui a changé au constat depuis la signature du propriétaire et propose de
+le faire signer à nouveau (on peut passer outre ; signé avant : rien) ; une anomalie saisie à la main rangée sur aucune ligne, ou sur une ligne sans nombre, donne un point à
+vérifier qui ne bloque rien ; visite non effectuée, l'adresse ou le nom manquants y sont dits (Q58 a et Q59 a du 23 déc. 2026) ».
+
+Aucune ligne ajoutée ni retirée avant la 3863 ; cinq lignes y changent en place (constatIssues, signatureModal), les lignes fixes sont intactes. La partie écran de m258 emploie
+« Tampon fonte manquant » au lieu de « Clapet anti-retour absent », que m255 rappellerait.
+
+### Carte « Fait » de m255
+- **m255 : constat, prévenir à « Valider » quand il a changé depuis la signature du propriétaire (Q58 a), et rappeler l'anomalie rangée sur aucune ligne (Q59 a)**. Fait : 26 déc.
+  - Écran : à « Valider », une fenêtre nomme ce qui a changé ; faire signer à nouveau, valider quand même ou annuler. Points à vérifier : anomalie rangée sur aucune ligne, ligne
+    sans nombre ; visite non effectuée : adresse ou nom manquants. Rien ne bloque ; ni les PDF ni un constat signé ne changent.
+  - Fichiers : index.html (neuf fonctions neuves, cstPropNote à cstSansLigne ; constatIssues, signatureModal, cstObsVues, c-sign, c-lock et c-unlock touchées), LISEZMOI.txt,
+    tests/LISEZMOI.md.
+  - Tests : constat-suivi.js (reproduit le défaut), partie neuve 68/161 sur 10c7e48, 162/162 après ; en entier 278/278. Verts aussi : dossier 7315, constat-deleste 726, ecrans
+    343, fenetres 245, arbitrer 100, glissade 53, facade 43, sans-p 39, reserves 18 (et quatorze autres suites sur la première version) ; vm : constat 23, compat 280, regles 61,
+    bareme 85, rejets 217, sans-p 92.
+  - Limites : plus haut ; surtout, rien si le propriétaire a signé avant cette version, ni pour une anomalie type laissée telle quelle.
