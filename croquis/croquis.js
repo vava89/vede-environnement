@@ -779,7 +779,9 @@ function lireDxf(input, max){
   var ins = hdr.$INSUNITS && parseInt(hdr.$INSUNITS[70], 10);
   var U = UNITES[ins] || 1, brut = {version: (hdr.$ACADVER && hdr.$ACADVER[1]) || dec.version || '', encodage: dec.enc, insunits: ins || 0, u: U,
     calques: ordreCalques.map(function(nm){ return calques[nm]; }), lignes: lignes, textes: textes, ignores: ign, nEnt: nEnt};
-  brut.u = uniteLue(U, brut, max); if (brut.u !== U) brut.uIgnore = true;
+  /* m259 : notre export (ecrireDxf) dit son unité en première ligne ; elle prime */
+  var dite = /^VEDE Terrain : 1 unite = ([\d.]+) m$/.exec((L[1] || '').trim());
+  if (dite && +dite[1] > 0) brut.u = +dite[1]; else { brut.u = uniteLue(U, brut, max); if (brut.u !== U) brut.uIgnore = true; }
   /* sans « EOF », dernière ligne d'un DXF : envoi ou copie interrompus (m253, D7) */
   if (!fin && !/[\r\n]\s*EOF\s*$/.test(dec.txt.slice(-40))) brut.incomplet = true;
   return brut;
@@ -4137,15 +4139,15 @@ function minusculeEtiq(s){ var c = s.charAt(1); return c && c !== c.toLowerCase(
    s'ils diffèrent. Titre d'office « Salle de bain » si le groupe a une douche, une baignoire ou une salle de bain, sinon aucun : une
    seule ligne, initiale en capitale, niveau commun à la fin. Un nom égal au titre n'est pas répété, sauf avec un niveau à lui [p] ; seul
    le premier de la liste est omis : deux salles de bain réunies se lisent encore deux. Au-delà de quatre appareils listés [p], leurs
-   lettres (abObj, telles quelles ; au plan PDF, pdf vrai, comme pdfNu les écrit sur le symbole ; sans lettres, le nom : siphon de
+   lettres (abObj, telles quelles ; au plan PDF et au DXF, ecrit, comme sur le symbole : pdfNu ; sans lettres, le nom : siphon de
    garage [p]). La liste suit l'ordre de l'étiquette (ORDRE_ETIQ), porteur compris ; le titre choisi reste celui du porteur, g.objets[0]
    (m141). */
-function texteGroupe(g, pre, pdf){
+function texteGroupe(g, pre, ecrit){
   var por = g.objets[0], objs = g.objets.slice().sort(triEtiq), tc = por.p ? por.p.etiqTitre : null, nivs = objs.map(libNiv), items = [], liste;
   var titre = aCle(TITRES_ETIQ, tc) ? TITRES_ETIQ[tc] : objs.some(function(o){ return o.t === 'douche' || o.t === 'baignoire' || o.t === 'sdb'; }) ? 'Salle de bain' : '';
   var commun = nivs.every(function(n){ return n === nivs[0]; }), niv = commun && nivs[0] ? ' (' + nivs[0] + ')' : '', omis = !(commun && titre);
   objs.forEach(function(o, i){ var nom = libDe(o); if (!omis && norm(nom) === norm(titre)){ omis = true; return; } items.push({o: o, nom: nom, nv: nivs[i]}); });
-  liste = items.map(function(x){ var ab = items.length > 4 ? abObj(x.o) : ''; return ((pdf ? pdfNu(ab) : ab) || minusculeEtiq(x.nom)) + (!commun && x.nv ? ' (' + x.nv + ')' : ''); }).join(', ');
+  liste = items.map(function(x){ var ab = items.length > 4 ? abObj(x.o) : ''; return ((ecrit ? ecrit(ab) : ab) || minusculeEtiq(x.nom)) + (!commun && x.nv ? ' (' + x.nv + ')' : ''); }).join(', ');
   if (titre) return pre + titre + niv + (liste ? '\n' + liste : '');
   return pre + liste.charAt(0).toUpperCase() + liste.slice(1) + niv;
 }
@@ -4175,7 +4177,7 @@ function texteEtiquette(e, an){
     var pre = e.p.st === 'projet' ? 'Projet : ' : e.p.st === 'supprimer' && avp ? 'À supprimer : ' : '';
     if (ty.role === 'source'){
       /* porteur d'une étiquette commune (m134 ; D6) : le texte du groupe, après son étiquette personnalisée */
-      if (grp) return texteGroupe(grp, pre, an.plis);
+      if (grp) return texteGroupe(grp, pre, an.plis ? pdfNu : an.lettres);
       /* libellé de l'objet (m131 ; D5) : « WC + lave-mains » s'affiche même sans niveau (ce n'est pas l'abréviation du type), suivi du
          niveau s'il y en a un */
       var s = libDe(e);
@@ -11834,7 +11836,9 @@ var CSS = [
 '.vc-b[aria-pressed="true"]{background:var(--brand-soft,#D9ECEB);color:var(--brand,#0F5C63)}',
 '.vc-b:disabled{opacity:.35;cursor:default}',
 '.vc-b:focus-visible,.vc-o:focus-visible,.vc-chip:focus-visible,.vc-pitem:focus-visible{outline:3px solid var(--brand,#0F5C63);outline-offset:1px}',
-'.vc-badge{white-space:nowrap;font-style:normal;background:#D4650A;color:#fff;border-radius:999px;font-size:12px;line-height:18px;padding:0 7px;min-width:20px;text-align:center}',
+/* m259 : au coin de son bouton, hors de la mise en page : la pastille qui paraît, change ou s'efface ne déplace plus « Annuler » ni
+   « Rétablir » sous le doigt */
+'.vc-badge{position:absolute;top:-5px;right:0;white-space:nowrap;font-style:normal;background:#D4650A;color:#fff;border-radius:999px;font-size:12px;line-height:18px;padding:0 4px;min-width:20px;text-align:center}',
 '.vc-sep{width:1px;height:28px;background:var(--line,#C7D1D8);margin:0 4px}',
 '.vc-outils{position:absolute;left:0;top:58px;bottom:0;width:78px;display:flex;flex-direction:column;gap:3px;padding:6px;background:var(--surface,#fff);border-right:1px solid var(--line,#C7D1D8);z-index:5;overflow-y:auto}',
 '.vc-o{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px;flex:none}',
@@ -12097,13 +12101,22 @@ function largeurPdf(pdf, t, em, gras){
     return w + LARG_PDF[k] * em;
   }, 0); }));
 }
+/* m259 : largeur crénée (mm) de la ligne l : textePdf la centre d'après elle, puis jsPDF l'imprime sans crénage (largeurPdf), donc plus loin à
+   droite. Mesurée par l'instance du releveur (mesurePdf) : aucun ordre de dessin */
+function creneePdf(l, em, gras){
+  if (!mesurePdf) releveurPdf();
+  var q = mesurePdf.pdf; q.setFont('helvetica', gras ? 'bold' : 'normal'); q.setFontSize(em / .3528); return q.getTextWidth(l);
+}
 /* m254 (D2) : texte t d'une étiquette ou d'un texte libre, de hauteur em (mm), dans un cadre large de w (mm). Plus large que lui : {t, w, plie},
-   ses lignes, pliées à 100 mm. Sinon {t, w}, sa largeur imprimée, quand sa boîte (boiteTexte) est plus large que le cadre ou plus étroite que lui
-   (capitales ; zone suspecte ou texte long) ; null : comme avant */
-function plierPlan(pdf, t, em, gras, w, zone){
-  var a = boiteTexte(t, em).w, r = zone || a * 1.8 > w ? largeurPdf(pdf, pdfTxt(t), em, gras) : 0;
-  if (r > w){ t = pdf.splitTextToSize(pdfTxt(t), 100, policePdf(gras, em / .3528)).join('\n'); return {t: t, w: largeurPdf(pdf, t, em, gras), plie: true}; }
-  return a > w || r > a ? {t: t, w: r} : null;
+   ses lignes, pliées à 100 mm. Sinon {t, w}, quand sa boîte (boiteTexte) est plus large que le cadre ou plus étroite que lui (capitales ; m259 :
+   quelle que soit sa longueur) ; null : comme avant. w : largeur imprimée ; m259 : c, ce dont le milieu du texte imprimé est à droite du centre
+   d'après lequel textePdf le pose (rien quand il est plié : o.larg) */
+function plierPlan(pdf, t, em, gras, w){
+  var s = pdfTxt(t), a = boiteTexte(t, em).w, r = largeurPdf(pdf, s, em, gras), g = 0, d = 0;
+  if (r > w){ t = pdf.splitTextToSize(s, 100, policePdf(gras, em / .3528)).join('\n'); return {t: t, w: largeurPdf(pdf, t, em, gras), c: 0, plie: true}; }
+  if (a <= w && r <= a) return null;
+  s.split('\n').forEach(function(l){ var k = creneePdf(l, em, gras) / 2; g = Math.max(g, k); d = Math.max(d, largeurPdf(pdf, l, em, gras) - k); });
+  return {t: t, w: Math.min(w, g + d), c: (d - g) / 2};
 }
 function lisible(deg){ deg = deg % 360; if (deg > 180) deg -= 360; else if (deg <= -180) deg += 360; if (deg > 90.5) deg -= 180; else if (deg < -90.5) deg += 180; return deg; }
 function couleurTexte(e, an){
@@ -12141,12 +12154,18 @@ function dansCadrePage(F, reserve, cx, cy, w, h){
 VC.dansCadrePage = dansCadrePage;
 /* cadre du plan sur la page du PDF (mm) : celui de pdfPlan, que l'aperçu du plan reprend au lâcher (A15 ; m170) */
 function cadrePlan(){ return {x: 7, y: 7, w: CADRE.w, h: CADRE.h}; }
+/* centre (x, y) d'une marque, ramené dans le cadre F et hors des zones réservées comme pdfPlan le fait (dansCadrePage) : boîte de son texte, ou
+   2 r + 0,6 pour une bulle ; m259 : et place de son texte imprimé (imp), qui la déborde (g et d : de x au bord gauche et au bord droit) */
+function dansCadreMarque(mq, F, reserve, x, y){
+  var b = mq.k === 'bulle' ? 2 * mq.r + .6 : 0, p = mq.imp || {w: 0, c: 0}, a = b || (mq.w > F.w - 2 ? 0 : mq.w), g = Math.max(a / 2, p.w / 2 - p.c), d = Math.max(a / 2, p.w / 2 + p.c);
+  var q = dansCadrePage(F, reserve, x + (d - g) / 2, y, g + d, b || mq.h);
+  return {x: q.x - (d - g) / 2, y: q.y};
+}
 /* lâcher d'une marque de l'aperçu du plan (A15 ; m170), sans rien écrire : le point lâché (X, Y, mm de page) ramené dans le cadre et hors
    des zones réservées, comme pdfPlan le fait (boîte de la marque : celle de son texte, ou 2 r + 0,6 pour une bulle), et la position à
    écrire, à la main, à l'échelle Ech du plan (sorte 'lab' et mq.id pour une étiquette ou un texte, 'bulle' et mq.cle pour une bulle) */
 function placeLachee(mq, X, Y, Ech){
-  var m = Ech / 1000, F = cadrePlan(), reserve = zonesReservees(F, barreEchelle(m) / m);
-  var w = mq.k === 'bulle' ? 2 * mq.r + .6 : mq.w, h = mq.k === 'bulle' ? 2 * mq.r + .6 : mq.h, q = dansCadrePage(F, reserve, X, Y, w, h);
+  var m = Ech / 1000, F = cadrePlan(), q = dansCadreMarque(mq, F, zonesReservees(F, barreEchelle(m) / m), X, Y);
   return {x: q.x, y: q.y, v: {dx: (q.x - mq.A.x) * m, dy: (mq.A.y - q.y) * m, E: Ech, main: true}};
 }
 VC.cadrePlan = cadrePlan; VC.placeLachee = placeLachee;
@@ -12392,14 +12411,14 @@ function pdfPlan(doc, fond, o){
   });
   /* étiquettes et textes libres, horizontaux sur le papier */
   if (o.marque) o.marque({k: 'segs', liste: segsPapier()}); /* aperçu du plan : segments des traits, gardés à part */
-  /* m254 (D2) : an.plis, id → {t, w, plie, lab} (plierPlan) : étiquettes et textes plus larges que le cadre, pliés ; une étiquette posée d'office
+  /* m254 (D2) : an.plis, id → {t, w, c, plie, lab} (plierPlan) : étiquettes et textes plus larges que le cadre, pliés ; une étiquette posée d'office
      est replacée avec ses lignes (lab). texteEtiquette et labPlanDe les lisent : les autres étiquettes et les bulles les évitent. Non pliés,
      ils ne bougent que s'ils sortent du cadre. dit (D1) : clés (cleNote) des notes écrites en entier sur le plan */
   var dit = {}; an.plis = {};
   doc.el.forEach(function(e){
     var libre = e.k === 'tx', L = libre ? null : labPlanDe(doc, e, mode, an), t = libre ? e.txt : texteEtiquette(e, an), q;
     if (!t || (!libre && !montrer(e)) || (L && L.off)) return;
-    q = plierPlan(pdf, t, libre ? num(e.taille) || 2.5 : TAILLE_ETIQ, !libre, F.w - 2, e.t === 'zone'); if (!q) return;
+    q = plierPlan(pdf, t, libre ? num(e.taille) || 2.5 : TAILLE_ETIQ, !libre, F.w - 2); if (!q) return;
     an.plis[e.id] = q; if (q.plie && !libre && !(L && (L.main || L.ecart))) q.lab = placerEtiquette(doc, an, e, Ech, idx, null, mode, cachesJ);
   });
   doc.el.forEach(function(e){
@@ -12413,25 +12432,29 @@ function pdfPlan(doc, fond, o){
     if (!libre && L && L.off){ if (o.marque) o.marque({k: 'masquee', id: e.id, txt: txt}); return; }
     var a = ancreDe(e, idx, an), A = papier(a.x, a.y), lab = L || (libre ? {dx: 0, dy: 0} : placerEtiquette(doc, an, e, Ech, idx, null, mode, cachesJ) || {dx: 0, dy: 0});
     var dl = decalLab(lab, Ech), cx = A.x + dl.dx / m, cy = A.y - dl.dy / m, em = libre ? (num(e.taille) || 2.5) : TAILLE_ETIQ, col = libre ? [25, 25, 25] : hexRgb(TXT_RES[couleurTexte(e, an)] || TXT_RES.INC);
-    var bq = boiteTexte(txt, em); if (pli && pli.plie) bq.w = pli.w;
+    var bq = boiteTexte(txt, em), dc = 0; if (pli && pli.plie) bq.w = pli.w;
     var labDedans = cx >= RC[0] && cx <= RC[2] && cy >= RC[1] && cy <= RC[3];
+    /* m259 : entier : posé en x, le texte imprimé tient entre les côtés du cadre ; deborde : plus large que sa boîte (capitales), il en sort,
+       et sa boîte devient sa place exacte : large de pli.w, centrée (cx) à dc à droite de x */
+    function entier(x){ return Math.abs(x + (pli ? pli.c : 0) - F.x - F.w / 2) <= (F.w - (pli || bq).w) / 2; }
+    function deborde(x){ if (!pli || entier(x)) return false; bq.w = pli.w; dc = pli.c; return true; }
     /* ancre hors du cadre : seule une étiquette placée à la main garde sa position (ramenée dans le cadre) ; posée d'office, elle se place
        le long de la partie visible de son trait */
     if (dansRC(A) || (labDedans && L && L.main)){
-      var q0 = dansCadre(cx, cy, bq.w, bq.h);
-      if (pli && !pli.plie && Math.abs(q0.x - F.x - F.w / 2) > (F.w - pli.w) / 2){ bq.w = pli.w; q0 = dansCadre(cx, cy, bq.w, bq.h); }
+      var q0 = dansCadre(cx, cy, bq.w, bq.h); if (deborde(q0.x)) q0 = dansCadre(cx + dc, cy, bq.w, bq.h);
       cx = q0.x; cy = q0.y;
     }
-    else if (labDedans && L && L.ecart){ /* place posée par « Espacer » : imprimée telle quelle (positions propres, m169) */ }
+    else if (labDedans && L && L.ecart){ /* place posée par « Espacer » : imprimée telle quelle (positions propres, m169) */ if (deborde(cx)) cx = dansCadre(cx + dc, cy, bq.w, bq.h).x; }
     else if (!libre && e.k === 'ln'){
       /* ancre et étiquette hors du cadre (collecteur de la rue) : le long du plus long morceau visible, d'un côté du trait, là où elle
          ne touche ni un autre trait, ni un symbole, ni une étiquette déjà posée ; à égalité, au milieu et du côté du centre du plan
          (leLongDuMorceau, m198) */
       var mv = morceauVisible(e);
-      if (mv){ var meil = leLongDuMorceau(e, mv, bq.w, bq.h, symbPapier().concat(imprimees)); cx = meil.x; cy = meil.y; }
+      if (mv){ var obs = symbPapier().concat(imprimees), meil = leLongDuMorceau(e, mv, bq.w, bq.h, obs); if (deborde(meil.x)) meil = leLongDuMorceau(e, mv, bq.w, bq.h, obs); cx = meil.x; cy = meil.y; }
     }
     if (o.marque){ var stM = libre || (L && L.main) ? 'main' : L && L.ecart ? 'ecart' : mv ? 'collecteur' : 'office';
-      var mqE = {k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx, cy: cy, w: bq.w, h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null};
+      var mqE = {k: libre ? 'tx' : 'etiq', id: e.id, A: {x: A.x, y: A.y}, cx: cx - dc, cy: cy, w: bq.w - 2 * Math.abs(dc), h: bq.h, em: em, statut: stM, support: stM === 'collecteur' ? mv : null};
+      if (pli) mqE.imp = {w: pli.w, c: pli.c}; /* m259 : place du texte imprimé, lue au lâcher et par « Espacer » (dansCadreMarque) */
       /* m179 (question 13, option a) : objHors, vrai quand l'objet de l'étiquette est hors du cadre : un point dont le centre (A) est
          au-delà du bord du cadre, même si son dessin y entre en partie (le cercle d'une zone suspecte) ; un tracé dont aucun segment
          dessiné n'a un morceau de plus de 0,3 mm dans le cadre (traceVu ; son ancre A peut être dehors alors qu'il se voit en partie). Un
@@ -12447,8 +12470,8 @@ function pdfPlan(doc, fond, o){
       var bt = bq, bx = [cx - bt.w / 2, cy - bt.h / 2, cx + bt.w / 2, cy + bt.h / 2], R = departTrait(e.t), dd = Math.hypot(cx - A.x, cy - A.y), bord = boiteBord(bx, A.x, A.y, cx, cy);
       if (bord && dd > R + 3 && Math.hypot(bord.x - A.x, bord.y - A.y) > R + .8){ pdf.setDrawColor(col[0], col[1], col[2]); pdf.setLineWidth(.15); pdf.line(A.x + (cx - A.x) / dd * R, A.y + (cy - A.y) / dd * R, bord.x, bord.y); }
     }
-    textePdf(pdf, txt, cx, cy, em, 0, {coul: col, halo: true, gras: !libre, larg: !!pli && bq.w === pli.w});
-    if (e.t === 'zone' && !e.p.etiq && Math.abs(cx - F.x - F.w / 2) <= (F.w - (pli || bq).w) / 2 && Math.abs(cy - F.y - F.h / 2) <= (F.h - bq.h) / 2) dit[cleNote(e, an)] = true;
+    textePdf(pdf, txt, cx - dc, cy, em, 0, {coul: col, halo: true, gras: !libre, larg: !!pli && !!pli.plie});
+    if (e.t === 'zone' && !e.p.etiq && entier(cx - dc) && Math.abs(cy - F.y - F.h / 2) <= (F.h - bq.h) / 2) dit[cleNote(e, an)] = true;
     if (o.marque) o.marque(null);
   });
   /* bulles : sur l'avant-projet, celles de l'état des lieux (une préconisation par anomalie) */
@@ -13497,7 +13520,7 @@ function placesMarque(M, cx, cy, Ech){
   var m = Ech / 1000, F = cadrePlan(), reserve = zonesReservees(F, barreEchelle(m) / m), out = [], bulle = M.k === 'bulle';
   var w = bulle ? 2 * M.r + .6 : M.w, h = bulle ? 2 * M.r + .6 : M.h;
   function poser(x, y){
-    var q = dansCadrePage(F, reserve, x, y, w, h), i;
+    var q = dansCadreMarque(M, F, reserve, x, y), i;
     if (Math.abs(q.x - cx) <= .01 && Math.abs(q.y - cy) <= .01) return;
     for (i = 0; i < out.length; i++) if (Math.abs(q.x - out[i].x) <= .01 && Math.abs(q.y - out[i].y) <= .01) return;
     out.push({x: q.x, y: q.y});
@@ -13700,7 +13723,13 @@ function versCp1252(s){
   }
   return out.subarray(0, n);
 }
-function dxfTxtSortie(s){ return String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').replace(/Ø/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p').replace(/ | /g, ' '); }
+/* m259 : un signe que Windows-1252 n'a pas (« ≤ », « ⌀ »…) s'écrit comme au plan PDF (pdfTxt ; lettres d'un symbole : pdfNu), non « ? » ; ceux
+   qu'il a sans que la police du plan les ait (« ‰ », « ™ »…), et la tabulation, restent */
+function dxfSignes(s, ecrit){ return String(s == null ? '' : s).split(/([\t‚ƒ„†‡ˆ‰‹˜™›]+)/).map(function(q, i){ return i % 2 ? q : ecrit(q); }).join(''); }
+function dxfTxtSortie(s, ecrit){
+  return dxfSignes(s, ecrit || pdfTxt)
+    .replace(/[\r\n]+/g, ' ').replace(/Ø/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p').replace(/ | /g, ' ');
+}
 /* lignes écrites d'un texte (m253, D5) : 255 caractères au plus, limite du R12 (« ° », écrit « %%d », en compte trois), coupées entre deux
    mots ; un mot plus long l'est aussi, jamais au milieu de « %%d » */
 function lignesDxf(s){
@@ -13731,6 +13760,8 @@ function ecrireDxf(doc, an, liste){
   /* calque des drains (vert 3, m121), déclaré seulement s'il sert : un drain « projet » ou « à supprimer » reste sur le calque de son statut */
   if (doc.el.some(function(e){ var st = e.p && e.p.st; return !!drainDe(e) && e.v.length >= 2 && st !== 'projet' && st !== 'supprimer'; })) CAL['VEDE-DRAINS'] = 3;
   function calRes(r){ return r === 'EU' ? 'VEDE-EU' : r === 'EP' ? 'VEDE-EP' : r === 'UN' ? 'VEDE-UNITAIRE' : r === 'PRJ' ? 'VEDE-PROJET' : 'VEDE-RESEAU-A-PRECISER'; }
+  /* m259 : unité du dessin, quand ce n'est pas le mètre ; en commentaire (code 999) : le R12 n'a pas de variable d'en-tête pour elle ; relue par lireDxf */
+  if (u !== 1) g(999, 'VEDE Terrain : 1 unite = ' + u + ' m');
   /* en-tête */
   g(0, 'SECTION'); g(2, 'HEADER');
   g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$DWGCODEPAGE'); g(3, 'ANSI_1252');
@@ -13811,7 +13842,7 @@ function ecrireDxf(doc, an, liste){
         for (var i = 0; i < q.pts.length; i += 2){ g(0, 'VERTEX'); g(8, '0'); g(10, f(q.pts[i])); g(20, f(q.pts[i + 1])); g(30, '0.0'); }
         g(0, 'SEQEND'); g(8, '0');
       } else if (q.k === 't' && q.s){
-        g(0, 'TEXT'); g(8, '0'); g(62, 0); g(10, f(q.x)); g(20, f(q.y)); g(30, '0.0'); g(40, f(q.h * .72)); g(1, dxfTxtSortie(q.s)); if (b.a) g(50, b.a); g(72, 1); g(73, 2); g(11, f(q.x)); g(21, f(q.y)); g(31, '0.0');
+        g(0, 'TEXT'); g(8, '0'); g(62, 0); g(10, f(q.x)); g(20, f(q.y)); g(30, '0.0'); g(40, f(q.h * .72)); g(1, dxfTxtSortie(q.s, pdfNu)); if (b.a) g(50, b.a); g(72, 1); g(73, 2); g(11, f(q.x)); g(21, f(q.y)); g(31, '0.0');
       }
     });
     g(0, 'ENDBLK'); g(8, '0');
@@ -13885,8 +13916,10 @@ function ecrireDxf(doc, an, liste){
     /* bloc : sa variante si ses lettres doivent rester droites (cleIns, m196) ; angle : angIns (m154) */
     g(10, X(e.x)); g(20, Y(e.y)); g(30, '0.0'); g(41, f(mu)); g(42, f(mu)); g(43, f(mu)); g(50, f(angIns(e)));
   });
+  /* m259 : les lettres d'une étiquette commune (texteGroupe), comme sur le symbole, non en mots (pdfTxt : « B environ ») */
+  var anE = Object.assign({}, an, {lettres: function(s){ return dxfSignes(s, pdfNu); }});
   doc.el.forEach(function(e){
-    var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, an);
+    var libre = e.k === 'tx', txt = libre ? e.txt : texteEtiquette(e, anE);
     if (!txt || (!libre && e.lab && e.lab.off)) return;
     /* écart d'un texte libre depuis son point (e.decal : le DXF est l'état des lieux ; positions propres de l'avant-projet, m169) */
     var a = ancreDe(e, idx, an), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), Ech) : decalLab(e.lab || placerEtiquette(doc, an, e, Ech, idx) || {dx: 0, dy: 0}, Ech), d = depuisPlan(lab.dx, lab.dy, rot);

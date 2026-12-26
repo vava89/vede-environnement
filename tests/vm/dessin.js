@@ -54,6 +54,12 @@
 // d'un tuyau, texte libre ; tuyau « plusieurs réseaux » de la couleur 32 du plan, comme son regard ; collecteur de 0,12 m au 1/200 dans
 // cinq unités ; textes de 40, 120 et 300 mots, « mot » de 300 signes « ° », lignes vides : ni TEXT vide ni TEXT de plus de 255
 // caractères, tous les mots, l'un sous l'autre. Avant m253 : 237/258 (12 rappels, le tuyau, 4 largeurs, 4 textes) ; après : 258/258.
+// m259 : un signe que Windows-1252 n'a pas s'écrit comme au plan PDF, jamais « ? » (étiquette, texte libre, abréviation, sur le symbole comme
+// dans l'étiquette commune de cinq appareils) ;
+// témoin : les 218 signes de Windows-1252 et la tabulation, tels quels. Un dessin qui n'est pas en mètres dit son unité en tête du fichier
+// (commentaire, code 999) : export de neuf unités, en repère local et en CC49, relu en fond et en réseaux à sa place et à sa taille ;
+// témoins : export d'avant, commentaire d'un autre logiciel ou mal placé, unité nulle : lus comme avant. Avant m259 : 272/305 (17 signes,
+// 16 unités) ; après : 305/305.
 // usage : node tests/vm/dessin.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, copie, rapport} = require('./charger.js');
@@ -894,15 +900,15 @@ function lettresDxf(){
     'lettres, import : le DXF se relit par VCroquis.lireDxf sans erreur ni entité ignorée, chaque « FS » et « MA » à la place de son symbole, à la rotation du plan, même hauteur, calque et couleur que sur un symbole jamais tourné (plan tourné de 30° : '
     + (Array.isArray(l6) ? l6.join(', ') : l6) + ' ; plan droit : ' + (Array.isArray(l7) ? l7.join(', ') : l7) + ' ; avant : à l\'angle de l\'INSERT)');
 }
-/* --- Contenu du DXF d'export (m253, D5) : trait de rappel, couleur « plusieurs réseaux », largeur des collecteurs, textes --- */
+/* --- Contenu du DXF d'export (m253, D5) : trait de rappel, couleur « plusieurs réseaux », largeur des collecteurs, textes ; signes et unité (m259) --- */
 async function contenuDxf(){
   const CH = require('./charger.js'), ch = CH.charger({pdf: true}), W = ch.V, {dxf, pdf} = CH.rendus(ch), doc = CH.doc, RD = Math.PI / 180;
   const ent = (x, type, cal) => x.ents.filter(q => q.type === type && (!cal || q.cal === cal)), pr = v => +(+v).toFixed(3);
-  /* lecture stricte d'un R12 : paires code et valeur, sections, calques, types de ligne et blocs déclarés, coordonnées écrites, polylignes
-     d'au moins deux sommets, textes de 1 à 255 caractères, « EOF » à la fin ; '' si tout est juste */
+  /* lecture stricte d'un R12 : paires code et valeur (commentaires, code 999, passés), sections, calques, types de ligne et blocs déclarés,
+     coordonnées écrites, polylignes d'au moins deux sommets, textes de 1 à 255 caractères, « EOF » à la fin ; '' si tout est juste */
   const strict = texte => {
     const L = texte.split('\n'), P = [], dec = {LAYER: [], LTYPE: [], STYLE: [], BLOCK: []}; if (L.pop() !== '' || L.length % 2) return 'nombre de lignes';
-    for (let i = 0; i < L.length; i += 2){ if (!/^ {0,2}\d{1,3}$/.test(L[i]) || L[i].length < 3) return 'code « ' + L[i] + ' »'; P.push([+L[i], L[i + 1]]); }
+    for (let i = 0; i < L.length; i += 2){ if (!/^ {0,2}\d{1,3}$/.test(L[i]) || L[i].length < 3) return 'code « ' + L[i] + ' »'; if (+L[i] !== 999) P.push([+L[i], L[i + 1]]); }
     if (P[P.length - 1].join() !== '0,EOF' || P.filter(p => p[0] === 0 && p[1] === 'SECTION').length !== P.filter(p => p[0] === 0 && p[1] === 'ENDSEC').length) return 'sections ou fin';
     const E = []; let sec = ''; P.forEach(p => { if (p[0] === 0) E.push({t: p[1], sec, P: []}); else { if (E[E.length - 1].t === 'SECTION') sec = p[1]; E[E.length - 1].P.push(p); } });
     const v = (e, c) => (e.P.find(p => p[0] === c) || [])[1]; E.forEach(e => { if (dec[e.t] && (e.sec === 'TABLES' || e.sec === 'BLOCKS')) dec[e.t].push(v(e, 2)); });
@@ -974,6 +980,48 @@ async function contenuDxf(){
   R.ok(T6.map(q => q.t).join() === 'Haut,Bas' && Math.abs(T6[0].y - T6[1].y - 3 * pas) < 2e-3 && Math.abs((T6[0].y + T6[1].y) / 2 - 5) < 2e-3 && !strict(x6.texte), 'contenu du DXF : lignes vides ou faites d\'espaces : pas de TEXT vide, les autres lignes à leur place (' + T6.map(q => q.t + ' à ' + pr(q.y)).join(', ') + ')');
   /* relu par l'application : rien d'ignoré, fichier complet, autant de textes et de traits */
   const b = W.lireDxf(Buffer.from(W.ecrireDxf(copie(d2)))); R.ok(!Object.keys(b.ignores).length && !b.incomplet && b.u === 1 && !b.uIgnore && b.textes.length >= ent(x2, 'TEXT').length, 'contenu du DXF : relu par l\'application sans rien d\'ignoré, complet, en mètres');
+
+  /* 5. signes (m259) : ce que Windows-1252 n'a pas est écrit comme au plan PDF (pdfTxt ; sur un symbole : pdfNu), jamais « ? » ; étiquette,
+     texte libre et abréviation ; textes décodés des octets écrits */
+  const w1252 = new TextDecoder('windows-1252'), ecrits = d => { const L = w1252.decode(W.ecrireDxf(copie(d))).split('\r\n'), T = []; let e = ''; for (let i = 0; i + 1 < L.length; i += 2){ if (+L[i] === 0) e = L[i + 1]; else if (+L[i] === 1 && e === 'TEXT') T.push(L[i + 1]); } return T; };
+  const libre = txt => { const d = doc({}); d.el.push({id: 'x', k: 'tx', x: 5, y: 5, txt, p: {}}); return d; }, etiq = txt => { const d = doc({o: [['r', 'regard', 0, 0, {etiq: txt}]]}); d.el[0].lab = {dx: 1, dy: 1, E: 100}; return d; };
+  const plan = s => W.pdfTxt(s).replace(/Ø/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p');
+  const SIGNES = [['Chute ≤ 2 cm', 'Chute <= 2 cm'], ['Pente ≥ 2 %', 'Pente >= 2 %'], ['EU → rue', 'EU -> rue'], ['PVC ⌀100', 'PVC %%c100'], ['À ≈ 2 m', 'À environ 2 m'], ['−0,80', '-0,80'], ['amiante‑ciment, ⅔ du mur', 'amiante-ciment, 2/3 du mur'],
+    ['e\u0301te\u0301, Łódź', 'été, Lódz'], ['clé 😀 au voisin', 'clé au voisin']];
+  SIGNES.forEach(([s, v]) => { const a = ecrits(etiq(s)), b = ecrits(libre(s)); R.ok(a.join() === v && b.join() === v && plan(s) === v && !strict(dxf(libre(s)).texte), 'signes du DXF : « ' + s + ' » : « ' + v + ' », comme au plan PDF (étiquette « ' + a.join() + ' », texte libre « ' + b.join() + ' »)'); });
+  const dest = ab => { const d = doc({o: [['e', 'exutoire', 0, 0, {nom: 'Fossé ≤ fictif', ab}], ['a', 'autre_eu', 9, 0, {nom: 'Appareil ≤ fictif', ab}]]}); return ecrits(d); };
+  const AB = [['B≈', 'B~'], ['B↑', 'B'], ['B→', 'B->'], ['Bé', 'Bé'], ['B°', 'B%%d']];
+  AB.forEach(([ab, v]) => { const T = dest(ab), P = T.filter(t => t.length < 5); R.ok(P.length === 2 && P.every(t => t === v), 'signes du DXF : abréviation « ' + ab + ' » d\'une destination et d\'un autre appareil : « ' + v + ' » sur le symbole, comme au plan (' + P.join(', ') + ')'); });
+  /* étiquette commune de cinq appareils : leurs lettres, celles du symbole, jamais des mots ; « ‰ », de Windows-1252, y reste comme sur le symbole */
+  const commune = ab => { const d = doc({o: ['wc', 'evier', 'lavevaisselle', 'lavelinge', 'autre_eu'].map((t, i) => [t, t, i * 2, 0, i ? {nom: 'Bassin fictif', ab, etiqAvec: 'wc'} : {}])}); d.el[0].lab = null; return ecrits(d); };
+  AB.concat([['B≠', 'B='], ['B‰', 'B‰']]).forEach(([ab, v]) => { const T = commune(ab); R.ok(T.filter(t => t === v).length === 1 && T.filter(t => t.length > 5).join() === 'Év, WC, LV, LL, ' + v, 'signes du DXF : abréviation « ' + ab + ' » dans l\'étiquette commune de cinq appareils : « ' + v + ' », comme sur le symbole (' + T.join(' | ') + ')'); });
+  const x7 = libre('😀\n≤'), x8 = ecrits(libre('≤ '.repeat(200).trim()));
+  R.ok(ecrits(x7).join() === '<=' && !strict(dxf(x7).texte), 'signes du DXF : une ligne faite d\'un seul émoji : pas de TEXT (' + ecrits(x7).join(', ') + ')');
+  R.ok(x8.every(t => t.length <= 255) && x8.length > 1 && x8.join(' ') === '<= '.repeat(200).trim(), 'signes du DXF : 200 « ≤ » : coupés après le remplacement, 255 caractères au plus (' + x8.map(t => t.length).join(', ') + ')');
+  /* témoin : les 218 signes de Windows-1252, « ‰ » et « ™ » compris, que la police du plan n'a pas, écrits comme avant m259 */
+  const tous = Array.from({length: 256}, (_, i) => i).filter(i => i > 31 && [127, 129, 141, 143, 144, 157].indexOf(i) < 0).map(i => w1252.decode(Uint8Array.of(i))).join(''), lu = ecrits(libre('«' + tous + '»\tfin')).join('|');
+  R.ok(tous.length === 218 && lu === '«' + tous.replace('Ø', '%%c').replace('°', '%%d').replace('±', '%%p').replace('\u00a0', ' ') + '»\tfin', 'signes du DXF, témoin : les 218 signes de Windows-1252 et la tabulation écrits tels quels (« Ø » : « %%c », « ° » : « %%d », « ± » : « %%p »)');
+
+  /* 6. unité (m259) : un dessin qui n'est pas en mètres la dit en tête du fichier (commentaire, code 999), et l'application la relit : fond d'un
+     croquis neuf et réseaux du même croquis à leur place et à leur taille ; en mètres, rien d'ajouté */
+  const UN = [[1, 6, 'mètres'], [.001, 4, 'millimètres'], [.01, 5, 'centimètres'], [.1, 14, 'décimètres'], [1000, 7, 'kilomètres'], [.3048, 2, 'pieds'], [.0254, 1, 'pouces'], [.9144, 10, 'yards'], [1609.344, 3, 'miles']];
+  const planU = (u, ins, x, y) => { const L = [0, 'SECTION', 2, 'HEADER', 9, '$INSUNITS', 70, ins, 0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES'], q = v => (v / u).toFixed(8);
+    [[-30, -30, 30, -30], [30, -30, 30, 30], [30, 30, -30, 30], [-30, 30, -30, -30]].forEach(s => L.push(0, 'LINE', 8, 'BATI', 10, q(x + s[0]), 20, q(y + s[1]), 11, q(x + s[2]), 21, q(y + s[3]))); return Buffer.from(L.concat(0, 'ENDSEC', 0, 'EOF').join('\r\n') + '\r\n'); };
+  const lire = (o, f) => { try { return f(o); } catch (e){ return {err: e.message}; } }, emp = f => f.err ? [f.err] : [f.origine.x * f.u + f.bbox[0], f.origine.y * f.u + f.bbox[1], f.origine.x * f.u + f.bbox[2], f.origine.y * f.u + f.bbox[3]], ecart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  for (const [lieu, x, y] of [['local', 40, 60], ['CC49', 1700000, 8200000]]) for (const [u, ins, nu] of UN){
+    const f = W.lireFondDxf(planU(u, ins, x, y), 'plan fictif'), d = doc({o: [['w', 'wc', -4, 0], ['r', 'regard', 0, 2], ['b', 'boite', 5, 2]], l: [['t', 'tr', 'EU', '', ['w', 'r']], ['s', 'tr', 'EU', '', ['r', 'b']]]});
+    const cx = x - f.origine.x * f.u, cy = y - f.origine.y * f.u; d.u = f.u; d.origine = f.origine; d.echelle = 100; d.el.forEach(e => (e.v || [e]).forEach(p => { p.x += cx; p.y += cy; }));
+    const enM = W.lireFondDxf(W.ecrireDxf(Object.assign(copie(d), {u: 1, origine: {x: f.origine.x * u, y: f.origine.y * u}})), 'x'), vrai = emp(enM);
+    const oct = W.ecrireDxf(copie(d)), txt = w1252.decode(oct), tete = /^999\r\n(.*)\r\n/.exec(txt), n = lire(oct, o => W.lireFondDxf(o, 'x')), r = lire(oct, o => W.lireReseau(o, 'x', f)), de = r.err ? null : W.decalageFond(r, d);
+    const enF = n.err ? 1e9 : ecart(emp(n), vrai), enR = de ? ecart([r.bbox[0] + de.x, r.bbox[1] + de.y, r.bbox[2] + de.x, r.bbox[3] + de.y], vrai.map((v, i) => v - (i % 2 ? f.origine.y : f.origine.x) * u)) : 1e9;
+    R.ok(f.u === u && n.u === u && !n.uIgnore && enF < .02 && enR < .02 && !strict(txt.replace(/\r/g, '')) && (tete ? u !== 1 && tete[1] === 'VEDE Terrain : 1 unite = ' + u + ' m' : u === 1) && /^(999\r\n.*\r\n)? {2}0\r\nSECTION\r\n/.test(txt),
+      'unité du DXF : croquis sur un plan en ' + nu + ' (' + lieu + ') : ' + (u === 1 ? 'aucun commentaire' : 'unité dite en tête') + ', export relu en fond et en réseaux à sa place et à sa taille (' + (tete ? '« ' + tete[1] + ' »' : 'pas de commentaire') + ' ; lu ' + (n.err || n.u) + ' m par unité ; écart du fond ' + pr(enF) + ' m, des réseaux ' + (r.err || (de ? pr(enR) + ' m' : 'refusés')) + ')');
+  }
+  /* témoins : sans ce commentaire (export d'avant), avec celui d'un autre logiciel, ou plus loin que la première ligne : lu comme avant */
+  const dm = doc({o: [['w', 'wc', 0, 0], ['r', 'regard', 9, 0]]}); dm.u = .001; dm.origine = {x: 5e6, y: 3e6}; const mm = w1252.decode(W.ecrireDxf(dm)).replace(/^999\r\n.*\r\n/, ''), DIT = 'VEDE Terrain : 1 unite = 0.001 m';
+  const relu = t => { const f = W.lireDxf(Buffer.from(t, 'latin1')); return f.u + (f.uIgnore ? ' ignorée' : ''); }, INS = '  9\r\n$INSUNITS\r\n 70\r\n4\r\n';
+  [['sans commentaire', mm, '1'], ['commentaire d\'un autre logiciel', '999\r\ndxflib 3.26.4.0\r\n' + mm, '1'], ['commentaire de l\'unité ailleurs qu\'en tête', mm.replace('$INSBASE', '$INSBASE\r\n999\r\n' + DIT), '1'], ['unité nulle', '999\r\n' + DIT.replace('0.001', '0') + '\r\n' + mm, '1'],
+    ['autre logiciel, annoncé en millimètres', '999\r\ndxflib 3.26.4.0\r\n' + mm.replace('  9\r\n$INSBASE', INS + '  9\r\n$INSBASE'), '0.001']].forEach(([nom, t, v]) => { const l = relu(t); R.ok(l === v, 'unité du DXF, témoin : ' + nom + ' : lu comme avant (' + l + ' m par unité)'); });
 }
 pivot().catch(e => R.ok(false, 'disque : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1])).then(() => {
   try { lettresDxf(); } catch (e){ R.ok(false, 'lettres : exception : ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }

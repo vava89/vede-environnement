@@ -153,6 +153,11 @@
 // (u) o et g (suites de m254) : à l'avant-projet, une préconisation, en gras, ne touche plus la colonne suivante, et le tableau des
 // préconisations a toujours une ligne (« Aucune préconisation. ») ; avant ces suites, o et g échouent. Empreintes de k relevées de nouveau
 // (trois sur cinq) : sans les deux lignes de croquis.js qui font cela, les précédentes reviennent.
+// (u) p, q et r (m259) : une étiquette personnalisée ou un texte libre en capitales, plus large imprimé que ne le dit son nombre de signes,
+// près d'un bord. p, posé à la main, par « Espacer », d'office ou le long d'un collecteur : entier dans le cadre, et seul un texte qui en
+// sortait bouge, du nécessaire ; témoin : 8 plans où rien ne touche le bord, ou dont l'objet est hors du cadre, relevés sur 10c7e48 (même
+// empreinte). q, rangé par « Espacer » : le plan obtenu est celui qu'il a calculé, et son message en dit les chevauchements et les coupes.
+// r, lâché du doigt dans l'aperçu : dessiné là où il est lâché. Sur 10c7e48 (avant m259) : 201/204 ; après : 204/204.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>] [--empreintes] (--empreintes : affiche les empreintes de (s) d)
 'use strict';
@@ -3572,6 +3577,7 @@ const EMPREINTES_U = {
   "111 signes de la police": '2b2b525a59044ff8', // 1 plan
   "légendes de 28 lignes au plus": '405897bc36e78e92' // 96 plans
 };
+const EMPREINTE_P = '3bde110f6b31bc3f'; // (u) p, relevée sur 10c7e48 (avant m259)
 ctrl('(u) k : plans sans note, sans texte long et de moins de 16 anomalies, signes de la police, légendes de 28 lignes au plus : mêmes appels de dessin qu\'avant m254, à la page 2 de l\'avant-projet près (« Aucune préconisation. », gras à sa mesure)', () => {
   const ko = [];
   PLANS_U.forEach(([nom, f]) => {
@@ -3618,6 +3624,81 @@ ctrl('(u) n : abréviation d\'une destination, d\'un autre appareil : jamais éc
     if (e !== 'Év, WC, LV, LL, ' + att) ko.push('étiquette commune « ' + ab + ' » : « ' + e + ' »');
   });
   return [!ko.length, (ko.length ? ko.length + ' écarts : ' : '') + ko.slice(0, 4).join(' ; ')];
+});
+/* m259 : textes en capitales, imprimés plus larges que leur boîte (boiteTexte : 0,56 em par signe, .3 em de plus) quand elle tient dans le cadre.
+   capU(n) : n signes ; mesureP : {a, w, K}, leur boîte, leur largeur imprimée (signe par signe) et leur largeur crénée, sur laquelle textePdf les
+   centre ; attenduP : la place d'un texte posé en x0 (mm), à mi-hauteur du cadre : {cx, w, x} (centre et largeur de sa marque, début de sa ligne).
+   Sa boîte est ramenée dans le cadre (borneP : début d'une boîte de l mm, à 1 mm du cadre au moins) ; seulement si le texte imprimé en sort encore,
+   c'est lui qui l'est */
+const capU = n => 'REGARD À REMPLACER DEVANT LA TERRASSE, TAMPON CASSÉ SOUS LES GRAVIERS, ACCÈS PAR LE JARDIN DU VOISIN'.slice(0, n).trim();
+const mesureP = (t, gras, em) => { const p = new J0({unit: 'mm'}); p.setFont('helvetica', gras ? 'bold' : 'normal'); p.setFontSize(em / .3528); return {a: em * (.56 * t.length + .3), w: t.split('').reduce((q, c) => q + p.getTextWidth(c), 0), K: p.getTextWidth(t)}; };
+const borneP = (x, l) => Math.min(Math.max(x, 8), 211 - l);
+const attenduP = ({a, w, K}, x0) => { const b = borneP(x0 - a / 2, a) + (a - K) / 2, hors = w > a && (b < 7 || b + w > 212), x = hors ? borneP(x0 - K / 2, w) : b; return {cx: x + K / 2, w: hors ? K : a, x}; };
+const TAILLES_P = [20, 32, 44, 56, 68, 74, 80, 92], LOIN_P = [['H0', 'regard', -18, -16], ['H1', 'regard', 18, 16]];
+/* lignes imprimées de la marque m */
+const lignesP = (rel, m) => m ? lignesReleveur({ordres: m.ordres.map(o => rel.pages[0].ordres[o])}).filter(q => q.mode !== 'trait') : [];
+/* plans de 12 textes posés l'un sous l'autre, un tous les 2 m : cas(i) : {t, em, x0 (mm), l} ; l : la clé de leur place ('main', 'ecart'), ou un texte libre */
+const plansP = (cas, l) => Array.from({length: Math.ceil(cas.length / 12)}, (_, k) => { const lot = cas.slice(k * 12, k * 12 + 12), d = Object.assign(doc({o: LOIN_P.concat(l ? lot.map((c, i) => ['T' + i, 'regard', 0, 11 - 2 * i, {etiq: c.t}]) : [])}), {echelle: 200});
+  lot.forEach((c, i) => { const dx = (c.x0 - 109.5) / 5; if (l) lab(d, 'T' + i, {dx, dy: 0, E: 200, [l]: true}); else d.el.push({id: 'T' + i, k: 'tx', x: dx, y: 11 - 2 * i, txt: c.t, taille: c.em}); }); return {d, lot}; });
+ctrl('(u) p : étiquette personnalisée ou texte libre en capitales près d\'un bord : entier dans le cadre, qu\'il soit posé d\'office, à la main, par « Espacer » ou le long d\'un collecteur de la rue ; seul un texte qui en sortait bouge, du nécessaire ; loin du bord, mêmes ordres qu\'avant m259', () => {
+  const ko = []; let n = 0, bouge = 0;
+  const vu = (nom, rel, m, t) => { const L = lignesP(rel, m); n++; if (L.map(q => q.t).join(' ') !== t) ko.push(nom + ' : « ' + L.map(q => q.t).join(' ') + ' »'); else if (!dansU(L[0], CADRE_U)) ko.push(nom + ' : ' + L[0].x.toFixed(2) + ' à ' + (L[0].x + L[0].w).toFixed(2)); return L[0]; };
+  /* place demandée : le bord du texte imprimé de 3 mm dans le cadre à 5 mm dehors, à gauche et à droite, puis à 0,05 mm du cadre, dedans et dehors ;
+     « AVAV… », très crénée, s'imprime 2 à 4 mm plus à droite que son centre ; un texte de 202,6 mm remplit presque le cadre (205 mm) */
+  [['main', 2.1], ['ecart', 2.1], ['', 2.5], ['', 3.5]].forEach(([l, em]) => {
+    const cas = [].concat(...TAILLES_P.filter(k => em < 3 || k < 57).map(capU).concat('AV'.repeat(30), em < 3 ? [] : [capU(97) + '.']).map(t => [].concat(...[-1, 1].map(s => Array.from({length: 19}, (_, i) => { const M = mesureP(t, !!l, em); return {t, em, M, x0: 109.5 + s * (i < 17 ? 99.3 + i / 2 - M.w / 2 : 102.5 - (s < 0 ? M.K / 2 : M.w - M.K / 2) + (i - 17.5) / 10)}; })))));
+    plansP(cas, l).forEach(({d, lot}) => { const rel = rU(d); lot.forEach((c, i) => {
+      const m = rel.marques.find(q => q.k === (l ? 'etiq' : 'tx') && q.id === 'T' + i), nom = [l || 'texte libre', em, c.t.length, c.x0.toFixed(2)].join(' '), L = vu(nom, rel, m, c.t), A = attenduP(c.M, m.A.x + (l ? c.x0 - 109.5 : 0));
+      if (L && [m.cx - A.cx, m.w - A.w, L.x - A.x].some(v => Math.abs(v) > .02)) ko.push(nom + ' : ' + court([m.cx, m.w, L.x].map(v => +v.toFixed(2))) + ' au lieu de ' + court([A.cx, A.w, A.x].map(v => +v.toFixed(2)))); if (A.w !== c.M.a) bouge++;
+    }); });
+  });
+  /* posée d'office */
+  TAILLES_P.forEach((k, j) => [-19.5, -13, 13, 19.5].forEach((x, i) => { const d = Object.assign(doc({o: LOIN_P.concat(Array.from({length: 6}, (_, q) => ['T' + q, 'regard', x, 12 - 5 * q, {etiq: capU(k + q)}]))}), {echelle: 200}); d.el.forEach(e => { if (/^T/.test(e.id)) e.lab = null; });
+    const rel = rU(d, (i + j) % 2 ? 'avp' : 'edl'); for (let q = 0; q < 6; q++) vu(['office', k + q, x, q].join(' '), rel, rel.marques.find(z => z.k === 'etiq' && z.id === 'T' + q), capU(k + q)); }));
+  /* collecteur C dont l'ancre sort du cadre : le long de son morceau visible (30 à 60 mm), ou où « Espacer » l'a posée, le milieu de son texte à 5 v mm
+     de la place où il touche le cadre (v > 0 : dehors) : elle n'en bouge que coupée, du nécessaire */
+  TAILLES_P.slice(0, 5).map(capU).concat('AV'.repeat(30)).forEach(t => [-1, 1].forEach(s => [8.5, 10, 12, 14.5].forEach(x => [null, .2, -.3].forEach(v => {
+    const {w, K} = mesureP(t, true, 2.1), dx = s * (20.5 - w / 10 + v - (90 + x) / 2), d = Object.assign(doc({o: LOIN_P, l: [['C', 'col', 'EU', '', [[s * x, 0], [s * 90, 0]], 0, {etiq: t}]]}), {echelle: 200}); lab(d, 'C', v && {dx, dy: 1, E: 200, ecart: true});
+    const nom = ['collecteur', t.length, s * x, v ? 'Espacer ' + v : 'office'].join(' '), rel = rU(d), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'C'), L = vu(nom, rel, m, t), a = m.A.x + 5 * dx - K / 2, b = a < 7 || a + w > 212 ? borneP(a, w) : a;
+    if (v && !(Math.abs(L.x - b) < .01)) ko.push(nom + ' : commence à ' + L.x.toFixed(2) + ' au lieu de ' + b.toFixed(2));
+  }))));
+  /* deux lignes de 203 mm, l'une crénée (« AV »), l'autre non, dans un ordre puis dans l'autre : leur place (204,8 mm) passe la largeur utile du
+     cadre (203 mm), elles y restent entières */
+  const DEUX = ['H'.repeat(77) + 'MMM', 'H'.repeat(53) + 'AV'.repeat(15)];
+  plansP([DEUX, DEUX.slice().reverse()].map((q, i) => ({t: q.join('\n'), em: 3.5, x0: 105.5 + 8 * i})), '').forEach(({d}) => { const rel = rU(d); ['T0', 'T1'].forEach(id => { const L = lignesP(rel, rel.marques.find(q => q.k === 'tx' && q.id === id)); n++; if (L.length !== 2 || L.some(q => !dansU(q, CADRE_U))) ko.push('deux lignes ' + id + ' : ' + L.map(q => q.x.toFixed(2) + ' à ' + (q.x + q.w).toFixed(2)).join(' ; ')); }); });
+  /* témoin : les mêmes, le bord du texte imprimé de 1 à 9 mm dans le cadre ; étiquettes d'un point et d'un tracé hors du cadre, à gauche et à droite */
+  const dehorsP = s => { const d = Object.assign(doc({o: LOIN_P.concat([['X', 'regard', s * 80, 4, {etiq: capU(44)}], ['Y', 'regard', -s * 80, 0]]), l: [['V', 'tr', 'EU', '', [[s * 40, 10], [s * 55, 10]], 0, {etiq: capU(32)}]]}), {echelle: 200}); ['X', 'V'].forEach(id => lab(d, id, null)); return {d}; };
+  const T = [-1, 1].map(dehorsP).concat(...[['main', 2.1], ['ecart', 2.1], ['', 2.5]].map(([l, em]) => plansP([].concat(...TAILLES_P.map(k => [-1, 1].map(s => { const t = capU(k); return {t, em, x0: 109.5 + s * (102.5 - 1 - k % 9 - mesureP(t, !!l, em).w / 2)}; }))), l)));
+  const e = crypto.createHash('sha256').update(T.map(({d}) => empreinteS(rU(d), d)).join()).digest('hex').slice(0, 16);
+  if (AFFICHER_S) R.info('témoin de (u) p : \'' + e + '\', // ' + T.length + ' plans');
+  if (e !== EMPREINTE_P) ko.push('témoin (' + T.length + ' plans) : ' + e);
+  return [n > 1000 && bouge > 300 && !ko.length, n + ' textes, ' + bouge + ' replacés' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* « Espacer » : nb regards du côté s, à x m du centre, un tous les pas m ; leurs étiquettes en capitales, de k signes et plus, l'une sur l'autre à 4 mm du
+   bord, où leur boîte tient encore dans le cadre */
+const pileP = (s, k, x, nb, pas) => croquisR(LOIN_P.concat(Array.from({length: nb}, (_, i) => ['T' + i, 'regard', s * (x - i % 2 * .7), pas * (i - nb / 2), {etiq: capU(k + i)}])), null, d => d.el.forEach(e => {
+  e.lab = /^H/.test(e.id) ? {off: true} : {dx: s * (98.5 - mesureP(e.p.etiq, true, 2.1).w / 2) / 5 - e.x, dy: 1 - e.y * .35, E: 200, ecart: true}; }));
+ctrl('(u) q : « Espacer » range des étiquettes en capitales près d\'un bord : le plan obtenu est celui qu\'il a calculé (égal, sans erreur), le message dit les chevauchements et les coupes qui y restent ; chaque texte est entier et garde sa place autour de son centre', () => {
+  const ko = [], L = r => r.marques.filter(m => m.k === 'etiq').map(m => ({m, l: lignesP(r, m)[0] || {}})); let n = 0, bouges = 0, bord = 0, reste = 0;
+  [[12, .5], [16, .4], [14, .3]].forEach(([nb, pas]) => [-1, 1].forEach(s => [20, 32, 44, 56].forEach(k => [15, 18].forEach(x => {
+    const c = casR(pileP(s, k, x, nb, pas)), nom = [nb, s * x, k].join(' '), res = V.espacerPlan(c.rel, c.E), ap = V.appliquerEspacer(c.d, c.mode, c.rel, c.E, res, c.relever), r2 = c.relever(c.d), p = V.chevauchementsPlan(r2), F = L(r2);
+    n++; bouges += res.deplaces.length; if (res.N + res.K) reste++;
+    if (!ap.egal || ap.erreurs.length) ko.push(nom + ' : ' + (ap.erreurs[0] || 'pas égal'));
+    if (p.paires.length !== res.N || p.coupes.length !== res.K) ko.push(nom + ' : ' + V.messageEspacer(res) + ' ; en vrai ' + p.paires.length + ' et ' + p.coupes.length);
+    L(c.rel).forEach(({m, l}, i) => { const q = F[i], g = (q.l.x - q.m.cx) - (l.x - m.cx); if (q.m.id !== m.id || q.l.t !== l.t || !dansU(q.l, CADRE_U)) ko.push(nom + ' ' + m.id + ' coupée'); else if (!(Math.abs(g) < 1e-3)) ko.push(nom + ' ' + m.id + ' glisse de ' + g.toFixed(2)); if (Math.abs(q.l.x + q.l.w - 211) < .05) bord++; });
+  }))));
+  return [n === 48 && bouges > 400 && bord > 20 && reste > 0 && !ko.length, n + ' plans, ' + bouges + ' étiquettes espacées, ' + bord + ' à 1 mm du bord droit, ' + reste + ' plans avec un reste' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+ctrl('(u) r : étiquette ou texte libre en capitales lâché près d\'un bord dans l\'aperçu du plan : dessiné là où le lâcher le pose, entier, à 1 mm du cadre au moins ; lâché de nouveau au même endroit, il ne bouge pas', () => {
+  const ko = [], LONG = 'à reprendre avant la vente, tampon scellé sous les graviers, accès par le jardin du voisin, clé au local technique'; let n = 0;
+  /* LONG, 114 signes en minuscules : la boîte (224 mm à 3,5 mm) est plus large que le cadre, le texte imprimé non */
+  [['etiq', 2.1], ['tx', 2.5], ['tx', 3.5]].forEach(([sorte, em]) => TAILLES_P.filter(k => em < 3 || k < 57).map(capU).concat(em < 3 ? [] : [LONG]).forEach(t => {
+    const k = t.length, d = Object.assign(doc({o: LOIN_P.concat(sorte === 'etiq' ? [['T0', 'regard', 0, 0, {etiq: t}]] : [])}), {echelle: 200}); if (sorte === 'tx') d.el.push({id: 'T0', k: 'tx', x: 0, y: 0, txt: t, taille: em}); else lab(d, 'T0', null);
+    const voir = q => { const rel = rU(q), m = rel.marques.find(z => z.k === sorte && z.id === 'T0'); return {m, l: lignesP(rel, m)[0]}; }, v0 = voir(d);
+    [7, 9, 14, 205, 210, 212].forEach(X => { const nom = [sorte, em, k, X].join(' '), p = V.placeLachee(v0.m, X, 100, 200), d1 = copie(d); V.ecrirePos(d1, 'edl', 'lab', 'T0', p.v); const v = voir(d1), p2 = V.placeLachee(v.m, v.m.cx, v.m.cy, 200); n++;
+      if (Math.hypot(v.m.cx - p.x, v.m.cy - p.y) > 1e-6) ko.push(nom + ' : dessiné à ' + (v.m.cx - p.x).toFixed(2) + ' mm du lâcher'); else if (!dansU(v.l, [8, 8, 211, 198])) ko.push(nom + ' : ' + v.l.x.toFixed(2) + ' à ' + (v.l.x + v.l.w).toFixed(2)); else if (Math.hypot(p2.x - p.x, p2.y - p.y) > 1e-6) ko.push(nom + ' : second lâcher, ' + (p2.x - p.x).toFixed(2) + ' mm'); });
+  }));
+  return [n === 126 && !ko.length, n + ' lâchers' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
 });
 
 /* (s) bulle d'un tracé dont l'ancre sort du cadre (m198 ; réponse 13 b du 8 déc. au formulaire du 7 déc., question 13 du 29 nov. ; suite
@@ -3689,7 +3770,8 @@ ctrl('(s) c : U vu sur 50 mm, sa bulle placée à la main à 3 m à gauche de l\
 const crypto = require('crypto'), AFFICHER_S = process.argv.includes('--empreintes');
 const empreinteS = (rel, d) => {
   /* les identifiants tirés au hasard (uid : ceux de la démonstration) sont remplacés par leur rang dans le croquis */
-  let s = JSON.stringify({pages: rel.pages.map(pg => pg.ordres), marques: rel.marques, segs: rel.segs, masquees: rel.masquees});
+  /* m259 : imp, la place imprimée d'une marque (plierPlan), n'y compte pas : aucun ordre de dessin */
+  let s = JSON.stringify({pages: rel.pages.map(pg => pg.ordres), marques: rel.marques.map(m => { const q = Object.assign({}, m); delete q.imp; return q; }), segs: rel.segs, masquees: rel.masquees});
   [...new Set(JSON.stringify(d).match(/"e[0-9a-z]{10,}"/g) || [])].forEach((q, k) => { s = s.split(q.slice(1, -1)).join('#' + k); });
   return crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 };

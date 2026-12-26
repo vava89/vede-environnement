@@ -14,12 +14,17 @@
 // T4, témoins : zoom, rotations, « Annuler », « Rétablir », « + 0,5 m » du rayon d'une zone, touchés trois fois à 0,1 s : chaque toucher compte ;
 //      bascule touchée deux fois, même si elle se déplace : revenue à son état ; commande voisine (moins de 48 px) déjà en place : elle agit ;
 //      « même endroit » : ignoré à 46 px, agit à 50 px ; Entrée et Espace : jamais filtrés, même sur la commande venue sous le doigt.
+//      Depuis m259 : grille posée puis supprimée, « Annuler » deux fois et « Rétablir » deux fois, à 0,1 s et à 1 s : la pastille de « Contrôles »,
+//      qui paraît ou s'efface à chaque pas, ne met plus le bouton d'à côté sous le doigt.
 // T5 : chaque commande des fiches de tous les objets, des tracés, de Contrôles, des Réglages, des autres panneaux, des palettes, des barres, du
 //      menu de la poignée, des dialogues et de l'aperçu, touchée deux fois au même point : événements posés dans la page pour toutes, vrais
 //      touchers à 0,1 s pour chaque paire différente (commande touchée, commande ou zone venue sous le doigt). Seules les commandes de REPETES,
 //      restées sous le doigt, agissent deux fois.
-// Le cas de Contrôles (T1) est dans reprendre.js (31). Quatre pages à la fois. Options : --vue=large ou tel, --partie=gestes (T2 à T4) ou scenes
-// (T5), --scenes=<expression> (T5, noms des scènes), --sonde (relevé de T5).
+// T6 (m259) : la barre du haut à douze tailles, de 360 × 640 à 1 280 × 800, debout et couché, pour cinq comptes de cette pastille (vide, « 1 »,
+//      « 0 · 2 », « 12 », « 12 · 22 ») : rien ne bouge, aucun bouton hors de la barre ni couvert ; vide, elle n'est ni vue, ni touchée, ni lue ;
+//      pleine, elle est vue en entier et lue. Avant m259 : 155/166 (huit de T4, trois de T6) ; après : 166/166.
+// Le cas de Contrôles (T1) est dans reprendre.js (31). Quatre pages à la fois. Options : --vue=large ou tel, --partie=gestes (T2 à T4, T6) ou
+// scenes (T5), --scenes=<expression> (T5, noms des scènes), --sonde (relevé de T5).
 'use strict';
 const C = require('./commun.js');
 const R = C.rapport('second-toucher'), JS = JSON.stringify, PAN = '.vc .vc-panneau', DLG = '.vc .vc-modal';
@@ -176,6 +181,10 @@ function scenesEtats(){
   const pasDe = page1('const J = JSON.stringify; ed.selectionner("W"); S.undo = []; ["a", "b", "c", "d"].forEach(n => { document.querySelector(".vc .vc-panneau [data-a=prop][data-k=meth]").click(); }); ed.annuler(); ed.annuler();');
   for (const n of [null, 'controles', 'reglages']) ad('barres, panneau ' + n, regards(), {dans: B_BAR, prep: suite(pasDe, page1('S.sel = null; S.panneau = null; ed.synchroniser(); if (x) ed.ouvrirPanneau(x);', n))});
   ad('barres, fiche', regards(), {dans: B_BAR, prep: suite(pasDe, page1('ed.selectionner("R1");'))});
+  /* grille posée (une fois l'image du dessin à jour : le toucher lit ses zones), puis supprimée (m259) : chaque pas défait ou refait montre ou efface
+     la pastille de « Contrôles » (« 0 · 2 ») */
+  const grille = page1('return new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))).then(() => { ed.choisirOutil({k: "pt", t: "grille", pal: "ep"}); const q = S.vue.ecran(0, 0); ed.tap(q.x, q.y); document.querySelector(".vc .vc-panneau [data-a=supprimer]").click(); });'), PAS = BAR('annuler') + ',' + BAR('refaire');
+  ad('grille supprimée', [], {dans: PAS, prep: grille}); ad('grille supprimée, tout défait', [], {dans: PAS, prep: suite(grille, page1('ed.annuler(); ed.annuler();'))});
   for (const k of ['tr', 'eu', 'ep', 'reg', 'equ', 'pub', 'ann']) ad('palette ' + k, regards(), {dans: B_PAL, avant: clic('.vc .vc-o[data-pal="' + k + '"]')});
   ad('accrochages', regards(), {dans: B_ACC, avant: clic('.vc .vc-nav [data-a="accroches"]')});
   /* barre d'aide des modes */
@@ -276,7 +285,9 @@ async function dialogues(A, sc){
 
 /* T4 : témoins, comparés aux mêmes commandes actionnées par programme (clics sans appui, jamais filtrés) */
 const FOIS = [['barres, panneau null', NAV('zoomp'), 3], ['barres, panneau null', NAV('zoomm'), 3], ['barres, panneau null', NAV('rotg'), 3], ['barres, panneau null', NAV('rotd'), 3], ['barres, panneau null', BAR('annuler'), 2], ['barres, panneau null', BAR('refaire'), 2],
-  ['zone', PA('rayon') + '[data-v=".5"]', 3]];
+  ['zone', PA('rayon') + '[data-v=".5"]', 3],
+  /* la pastille de « Contrôles » paraît, puis s'efface (m259) : à une seconde, rien n'arrêtait un toucher tombé sur le bouton d'à côté */
+  ['grille supprimée', BAR('annuler'), 2, 1000], ['grille supprimée', BAR('annuler'), 2], ['grille supprimée, tout défait', BAR('refaire'), 2, 1000], ['grille supprimée, tout défait', BAR('refaire'), 2]];
 const BASCULES = [['wc', PA('etiqOnOff')], ['Réglages', PA('aide') + '[data-k="angles"]'], ['Fond', PAN + ' label:has(input[data-a="calque"])'], ['barres, panneau null', '.vc .vc-o[data-pal="tr"]'], ['barres, panneau null', '.vc .vc-barre [data-p="controles"]'],
   /* le panneau redessiné replie la liste des calques : elle monte de 23 px, et le second toucher, 18 px plus haut, la trouve où elle n'était pas */
   ['Fond', PA('aff') + '[data-k="etiquettes"]', [14, 32], 'large']];
@@ -286,8 +297,8 @@ const VOISINS = [['barres, panneau null', NAV('zoomp'), NAV('zoomm')], ['barres,
   ['Fond, calques repliés', PA('reseauRetirer'), PAN + ' label:has([data-a="reseauFichier"])', 'tel']];
 async function temoins(A, sc){
   const p = A.p, attendu = async (s, L) => { await A.remettre(s); return p.evaluate(L => window.__doigt.clics(L), L); }, etat = () => p.evaluate(() => window.__doigt.etat()), mot = () => p.evaluate(() => document.querySelector('.vc .vc-toast').textContent), ecart = (a, b) => Object.keys(a).filter(k => a[k] !== b[k]);
-  for (const [nom, sel, n] of FOIS){ const r = await A.toucher(sc(nom), sel, 0, n), e = await etat(), x = ecart(e, await attendu(sc(nom), Array(n).fill([sel])));
-    R.ok(!r.absent && r.total.length && !x.length && !MOT.test(r.message), 'T4 ' + A.vue + ', ' + nom + ', ' + n + ' touchers, chacun compte : ' + dit(r) + (x.length ? ' ; écart : ' + x.join(' ') : '')); }
+  for (const [nom, sel, n, ms] of FOIS){ const r = await A.toucher(sc(nom), sel, 0, n, ms), e = await etat(), x = ecart(e, await attendu(sc(nom), Array(n).fill([sel])));
+    R.ok(!r.absent && r.total.length && !x.length && !MOT.test(r.message), 'T4 ' + A.vue + ', ' + nom + ', ' + n + ' touchers' + (ms ? ' à ' + ms / 1000 + ' s' : '') + ', chacun compte : ' + dit(r) + (x.length ? ' ; écart : ' + x.join(' ') : '')); }
   const enfoncee = sel => p.evaluate(s => { const b = document.querySelector(s), i = b.querySelector('input'); return i ? i.checked : b.getAttribute('aria-pressed'); }, sel);
   for (const [nom, sel, haut, vue] of BASCULES){ if (vue && vue !== A.vue) continue; let i = 0; await A.poser(sc(nom)); await A.remettre(sc(nom)); const av = await enfoncee(sel), r = await A.toucher(sc(nom), sel, 0, 2, 100, haut && (q => A.taper({x: q.x, y: q.y - haut[i++ % 2]}))), ap = await enfoncee(sel), e = await etat(), x = ecart(e, await attendu(sc(nom), [[sel], [sel]]));
     R.ok(!r.absent && r.depuis.length && r.change.length && av === ap && !x.length && !MOT.test(r.message), 'T4 ' + A.vue + ', bascule touchée deux fois, revenue à son état (' + av + ', ' + ap + ') : ' + dit(r) + (x.length ? ' ; écart : ' + x.join(' ') : '')); }
@@ -309,6 +320,35 @@ async function temoins(A, sc){
   }
 }
 
+/* T6 (m259) : la barre du haut à douze tailles, debout et couché, pour cinq comptes de la pastille de « Contrôles » (anomalies retenues, points à
+   compléter) ; la mesure de référence est celle de la pastille vide */
+const TAILLES = [[360, 640], [390, 844], [420, 900], [421, 900], [480, 900], [800, 1280], [1024, 1366], [640, 360], [760, 412], [844, 390], [1024, 768], [1280, 800]], COMPTES = [[0, 0], [1, 0], [0, 2], [12, 0], [12, 22]];
+async function barre(A){
+  const p = A.p, s = await p.context().newCDPSession(p), ref = {}, F = {bouge: [], couvre: [], vide: [], pleine: []}, zone = Pt('Z', 'zone', 0, 9, {r: '1'}); let n = 0;
+  /* ce que dit un lecteur d'écran sur « Contrôles » */
+  const lu = async () => { const o = await s.send('Runtime.evaluate', {expression: 'document.querySelector(".vc .vc-barre [data-p=controles]")'}), a = await s.send('Accessibility.getPartialAXTree', {objectId: o.result.objectId, fetchRelatives: false}); return (a.nodes[0].name || {}).value || ''; };
+  for (const [na, nb] of COMPTES){
+    await C.injecter(p, {el: [zone].concat(Array.from({length: nb / 2}, (x, i) => Pt('G' + i, 'grille', 30 * i, 0))), anomManu: Array.from({length: na}, (x, i) => saisie('m' + i, 'Z', 'retenue'))});
+    for (const [w, h] of TAILLES){
+      await p.setViewportSize({width: w, height: h}); await C.pause(p, 50);
+      const m = await p.evaluate(() => { const B = document.querySelector('.vc .vc-barre'), g = B.querySelector('.vc-badge'), c = r => [r.left, r.right, r.top, r.bottom].map(x => Math.round(x * 10) / 10), b = [...B.querySelectorAll('button')], r = g.getBoundingClientRect(), touche = [[.5, .5], [.1, .5], [.9, .5]].some(([x, y]) => r.width && document.elementsFromPoint(r.left + r.width * x, r.top + r.height * y).includes(g));
+        /* dessin de l'icône de « Contrôles », et son mot quand il se voit (le haut de sa ligne, un septième, est vide) */
+        const svg = g.parentNode.querySelector('svg'), mot = document.createRange(); mot.selectNodeContents(g.parentNode.querySelector('span')); const q = mot.getBoundingClientRect();
+        return {ico: Math.round(svg.getBoundingClientRect().width), libre: [...svg.querySelectorAll('*')].map(x => c(x.getBoundingClientRect())).concat([c({left: q.left, right: q.right, top: q.top + q.height / 7, bottom: q.bottom})]), barre: c(B.getBoundingClientRect()), b: b.map(x => [x.dataset.a || x.dataset.p].concat(c(x.getBoundingClientRect()))), t: g.textContent, g: c(r), vue: g.checkVisibility({visibilityProperty: true}), touche, coupe: g.scrollWidth > g.clientWidth + 1}; });
+      const t = w + ' × ' + h + (na + nb ? ' (« ' + m.t + ' »)' : ''), z = ref[w + 'x' + h] = ref[w + 'x' + h] || m, dx = Math.max(...m.b.map((x, i) => Math.abs(x[1] - z.b[i][1]))), croise = (x, y) => Math.min(x[1], y[1]) - Math.max(x[0], y[0]) > .5 && Math.min(x[3], y[3]) - Math.max(x[2], y[2]) > .5, nom = await lu(); n++;
+      if (dx > .1) F.bouge.push(t + ' : ' + dx.toFixed(0) + ' px');
+      m.b.forEach((x, i) => { if (x[1] < m.barre[0] || x[2] > m.barre[1]) F.couvre.push(t + ' : ' + x[0] + ' hors de la barre'); m.b.slice(i + 1).forEach(y => { if (croise(x.slice(1), y.slice(1))) F.couvre.push(t + ' : ' + x[0] + ' sur ' + y[0]); }); if (m.vue && x[0] !== 'controles' && croise(m.g, x.slice(1))) F.couvre.push(t + ' : la pastille sur ' + x[0]); });
+      if (m.vue && (m.libre.some(x => croise(m.g, x)) || Math.abs(m.g[1] - m.b.find(x => x[0] === 'controles')[2]) > 1)) F.couvre.push(t + ' : la pastille sur l\'icône ou le mot de « Contrôles », ou loin de son coin');
+      if (!(na + nb)){ if (m.vue || m.touche || /\d/.test(nom)) F.vide.push(t + ' : ' + (m.vue ? 'vue ' : '') + (m.touche ? 'touchée ' : '') + 'lue « ' + nom + ' »'); }
+      else if (!m.vue || !m.touche || m.coupe || m.t !== na + (nb ? ' · ' + nb : '') || nom.indexOf(m.t) < 0 || m.g[2] < m.barre[2] || m.g[3] > m.barre[3] || m.ico !== 22) F.pleine.push(t + ' : ' + JS([m.vue, m.touche, m.coupe, m.g, nom, m.ico]));
+    }
+  }
+  await p.setViewportSize(VUES[A.vue]);
+  const dire = (L, bon) => bon + (L.length ? ' ; ' + L.length + ' mesure(s) fausse(s) sur ' + n + ' : ' + L.slice(0, 6).join(' ; ') : '');
+  R.ok(!F.bouge.length, 'T6 ' + dire(F.bouge, 'la barre ne bouge pas quand la pastille change')); R.ok(!F.couvre.length, 'T6 ' + dire(F.couvre, 'aucun bouton hors de la barre ni couvert'));
+  R.ok(!F.vide.length, 'T6 ' + dire(F.vide, 'pastille vide : ni vue, ni touchée, ni lue')); R.ok(n === 60 && !F.pleine.length, 'T6 ' + dire(F.pleine, 'pastille pleine : vue en entier dans la barre, et lue ; l\'icône garde sa taille'));
+}
+
 (async () => {
   const vues = (arg('vue') || 'large,tel').split(','), filtre = arg('scenes') && new RegExp(arg('scenes'));
   const ouvrir = async (vue, f) => { const A = await page(vue); try { await f(A); R.ok(!A.erreurs.length, vue + ' : aucune erreur dans la page' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); } finally { await A.fermer(); } };
@@ -316,7 +356,7 @@ async function temoins(A, sc){
   const nommes = async A => { const L = await scenes(A); return n => { const s = L.find(x => x.nom === n); if (!s) throw new Error('scène inconnue : ' + n); return s; }; };
   const partie = arg('partie') || (filtre ? 'scenes' : '');
   await Promise.all(vues.map(vue => Promise.all([
-    partie === 'scenes' ? null : ouvrir(vue, async A => { const sc = await nommes(A); await gestes(A, sc); await temoins(A, sc); await dialogues(A, sc); }),
+    partie === 'scenes' ? null : ouvrir(vue, async A => { const sc = await nommes(A); await gestes(A, sc); await temoins(A, sc); await dialogues(A, sc); if (vue === vues[0]) await barre(A); }),
     partie === 'gestes' ? null : ouvrir(vue, async A => { const B = await jouer(A, (await scenes(A)).filter(x => !filtre || filtre.test(x.nom)));
       R.ok(!B.quitte && !B.fautes.length && (filtre || B.n - B.absentes > 2000), 'T5 ' + vue + ' : ' + (B.n - B.absentes) + ' commandes touchées deux fois (' + B.reels + ' par de vrais touchers) en ' + B.s + ' s, ' + B.fautes.length + ' défaut(s)' + (B.quitte ? ' ; éditeur quitté : ' + B.quitte : ''));
       B.fautes.slice(0, SONDE ? 999 : 12).forEach(x => R.info(vue + ' ! ' + x)); if (SONDE) R.info(vue + ', agissent deux fois : ' + Object.keys(B.repete).join(' ')); }),

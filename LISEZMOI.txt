@@ -829,7 +829,9 @@ CROQUIS DE TERRAIN (facultatif)
   à l'avant-projet, il marque le départ du tuyau projeté.
 - Sorties : plan de l'état des lieux et plan d'avant-projet en PDF, plan
   DXF pour la DAO (dans le croquis, « Sorties »), « Plan PDF » sur la page
-  du dossier. L'export de l'étude joint le plan PDF dans le dossier. Le
+  du dossier. L'export de l'étude joint le plan PDF dans le dossier. Un
+  plan DXF exporté puis rechargé dans l'application garde sa taille, même
+  dessiné sur un fond en millimètres (m259). Le
   plan de l'état des lieux imprime la conclusion choisie dans le constat
   (« Conclusion du constat »). Pour un constat signé, c'est celle qu'il
   atteste, choisie ou proposée au moment de la signature, même si le

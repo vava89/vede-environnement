@@ -3895,3 +3895,89 @@ Aucune ligne ajoutée ni retirée avant la 3863 ; cinq lignes y changent en plac
     343, fenetres 245, arbitrer 100, glissade 53, facade 43, sans-p 39, reserves 18 (et quatorze autres suites sur la première version) ; vm : constat 23, compat 280, regles 61,
     bareme 85, rejets 217, sans-p 92.
   - Limites : plus haut ; surtout, rien si le propriétaire a signé avant cette version, ni pour une anomalie type laissée telle quelle.
+
+## m259 : croquis, petits restes de la relecture d'ensemble : étiquette en capitales au bord du plan, signes et unité du DXF, barre du haut qui ne glisse plus (26 déc. 2026)
+
+Étape 0, mesurée sur 10c7e48 (état réuni : m236, m253, m248, m243, m252, m254, m251, m250, m240, m258 ; données fictives ; plans relevés ordre par ordre, sans image). Aucun des
+quatre défauts n'était réglé par un correctif posé depuis :
+- A1 (mineur, livrable). Une étiquette personnalisée ou un texte libre en capitales s'imprime plus large que ne le dit son nombre de signes ; près d'un bord, sa première ou sa
+  dernière lettre est coupée par le cadre. 600 plans au hasard (dessins, textes et échelles variés) : 86 textes coupés, sur 73 plans, de 4,3 mm au plus. Pas seulement les
+  étiquettes posées d'office : aussi celle d'un collecteur de la rue, le long de sa partie visible (24 sur 362, 3,4 mm), et la place donnée par « Espacer ».
+- A2 (mineur, livrable). DXF exporté : « Chute ≤ 2 cm » s'écrit « Chute ? 2 cm » ; de même « ≥ », « → », « ⌀ », « ≈ », « − », « ⅔ », le trait d'union insécable, un émoji ; « ≠ »
+  s'écrit « = », le contraire. Une abréviation « B≈ » : « B? » sur le symbole et dans l'étiquette commune de plus de quatre appareils.
+- A3 (mineur). Croquis dessiné sur un plan en millimètres : le DXF exporté est en millimètres et ne le dit pas. Relu par l'application : 1 000 fois trop grand, ou refusé. Neuf
+  unités, quatre endroits (repère local, CC49…) : 32 cas faux sur 36, en fond comme en réseaux.
+- D1 (moyen). La pastille de « Contrôles » qui paraît, change ou s'efface pousse la barre du haut de 26 à 52 px quand les mots se voient (de 844 à 1 280 px de large), de 16 à
+  46 px avec les seules icônes (de 412 à 800 px), de 11 à 26 px à 375 et 390 px : « Rétablir » prend la place d'« Annuler », et la garde de m236 (0,6 s) ne protège plus à une
+  seconde. Vu aussi : de 360 à 421 px de large, la pastille écrase l'icône de « Contrôles » (jusqu'à 6 px au lieu de 22 ; à 360 px, rien ne glisse), et son texte en sort.
+
+Décisions appliquées (choix faits sans l'utilisateur ; [r] : à la reprise) :
+- A1. plierPlan mesure toujours la largeur imprimée et, pour un texte plus large que sa boîte, sa place exacte : jsPDF centre avec le crénage et imprime sans, donc plus loin à
+  droite (creneePdf ; aucun ordre de dessin). Cette place ne remplace celle de la boîte que si le texte imprimé, posé où il l'est aujourd'hui, sort du cadre (entier, deborde,
+  dans les trois façons de le placer) : il est alors ramené du nécessaire, à 1 mm du cadre. Entier, il ne bouge pas, si près du cadre qu'il soit. La place enregistrée d'une
+  étiquette ne change jamais ; posée à la main et entière, elle ne bouge pas à l'impression (m243, Q28 b) ; coupée, elle est ramenée, comme l'était déjà une étiquette plus large
+  que prévu.
+- A1, « Espacer » et le lâcher dans l'aperçu [r]. La marque d'une étiquette porte la place de son texte imprimé (imp) ; placesMarque et placeLachee ramènent au cadre comme le plan
+  imprime (dansCadreMarque) : le plan obtenu est celui qu'« Espacer » a calculé, son message compte juste, et une étiquette lâchée au bord est dessinée là où elle est lâchée.
+- A2. dxfTxtSortie passe par pdfTxt (les équivalents du plan, m254) : une seule table. « ⌀ » donne « Ø », donc « %%c ». Les lettres d'un symbole suivent pdfNu, comme au plan :
+  « B~ », non « B environ », et de même dans l'étiquette commune de plus de quatre appareils [r]. Les onze signes que Windows-1252 a et que la police du plan n'a pas (« ‰ »,
+  « ™ », « † »…), et la tabulation, sortent tels quels, comme avant. La coupe à 255 caractères se fait après le remplacement.
+- A3. Première ligne du fichier : commentaire 999, « VEDE Terrain : 1 unite = 0.001 m ». lireDxf la relit ; elle prime sur l'unité supposée (uniteLue), pour ce texte exact et en
+  tête seulement. En mètres, rien n'est écrit : le fichier est le même, à l'octet près.
+- D1. La pastille est posée au coin de son bouton, hors de la mise en page (une règle CSS). Elle ne prend aucune place : rien ne bouge, à aucune taille ni pour aucun compte.
+  « hidden » reste ce qui la cache : ni vue, ni touchée, ni lue. La piste du relecteur (place réservée de 46 px) est juste elle aussi, mais laisse l'icône écrasée, en permanence,
+  de 360 à 421 px, et un vide dans la barre ; écartée.
+- Le reste de la barre et des palettes : 164 commandes touchées une fois, sur les deux tailles ; barre d'aide d'un tracé, à douze tailles. Aucune autre ne se déplace sous le
+  doigt. « Métré » et « Coupe » n'existent pas dans le croquis, et la barre du haut n'a pas de seconde ligne. Une autre commande vient sous le doigt dans huit cas sur 328, quand
+  un mode ou une palette se ferme (« Terminé » et « Annuler » de « Réunir » : la fiche revient ; sur téléphone, quatre choix d'une palette : « Cotes » paraît), et après « Point »
+  sur le seul point d'un escalier, à 360 et 390 px de large (« Cotes ») : ce n'est pas un glissement, on n'y touche pas deux fois exprès, et m236 arrête le second toucher rapide.
+  Gardé.
+
+Relectures (deux) et reprise, 26 déc. : aucun défaut majeur ; quatre mineurs, tous dans A1 et A2, corrigés, chacun avec un essai qui échoue sur la première version : « Espacer »
+plaçait au bord d'après la largeur estimée et annonçait un compte faux (deux plans sur 500) ; une étiquette ramenée du bord glissait de 0,3 mm quand « Espacer » l'en éloignait ;
+une étiquette entière, posée à la main à moins de 0,6 mm du bord gauche, bougeait (de 1 mm au plus) ; l'abréviation « B≈ » s'écrivait en mots dans l'étiquette commune. Vu et
+corrigé en chemin : avec la première version, une étiquette en capitales lâchée au bord dans l'aperçu était dessinée jusqu'à 1,5 mm plus loin (avant m259 : coupée).
+
+Scénarios (données fictives) :
+- A1 : tests/vm/apercu.js, (u) p : textes de 20 à 92 capitales, sur une ou deux lignes, très crénés ou non, en étiquette et en texte libre (2,5 et 3,5 mm), posés à la main, par
+  « Espacer », d'office ou le long d'un collecteur, de 9 mm dans le cadre à 5 mm dehors, à gauche et à droite : entiers, à la place attendue, et immobiles s'ils étaient entiers.
+  Témoin : 8 plans où rien ne touche le bord, ou dont l'objet est hors du cadre : même empreinte qu'avant.
+- A1 [r], même fichier : (u) q, « Espacer » sur 48 plans d'étiquettes en capitales près d'un bord : le plan obtenu est celui du calcul, le message dit les chevauchements et les
+  coupes qui restent, aucun texte ne glisse autour de son centre ; (u) r, 126 lâchers près d'un bord : dessiné où il est lâché, entier, immobile au second lâcher.
+- A2, A3 : tests/vm/dessin.js, contenu du DXF, 5 et 6 : neuf textes, cinq abréviations sur le symbole et sept dans l'étiquette commune de cinq appareils [r], comparés au plan
+  PDF ; les 218 signes de Windows-1252 tels quels ; neuf unités, en repère local et en CC49, export relu en fond et en réseaux à sa place et à sa taille ; témoins : export
+  d'avant, commentaire d'un autre logiciel, mal placé, ou unité nulle : lus comme avant.
+- D1 : tests/navigateur/second-toucher.js, T4 : grille posée puis supprimée, « Annuler » deux fois et « Rétablir » deux fois, à 0,1 s et à 1 s, au doigt : chaque toucher compte.
+  T6 : la barre à douze tailles, de 360 × 640 à 1 280 × 800, debout et couché, pour cinq comptes (vide, « 1 », « 0 · 2 », « 12 », « 12 · 22 ») : rien ne bouge, aucun bouton hors
+  de la barre ni couvert, pastille vide ni vue, ni touchée, ni lue, pastille pleine vue en entier et lue.
+- Hors batterie, version finale : A1, mesuré sur les lettres imprimées, 600 plans au hasard (14 487 textes) : 86 coupés avant, aucun après ; 90 bougent, dont aucun n'était
+  entier ; aucun autre ordre de dessin ne change. « Espacer », 1 250 plans : le plan obtenu est partout celui du calcul, et le message compte juste. 960 étiquettes posées à la
+  main près des bords : 54 coupées avant, aucune après. 360 lâchers au bord dans l'aperçu : 102 dessinés coupés avant, aucun après. Temps d'un plan de 200 objets : inchangé ;
+  +4 % quand leurs 200 étiquettes sont en capitales (médiane de six mesures, machine chargée). A2 et A3, 720 DXF sans signe rare et en mètres : mêmes octets ; 720 avec des signes
+  rares : seules leurs lignes changent ; 720 dans une autre unité : seule la première ligne s'ajoute, et tous sont relus justes. Neuf unités à quatre endroits : 32 cas faux sur
+  36 avant, aucun après ; dans Chromium, l'export d'un croquis en millimètres se recharge en fond et en réseaux à sa taille. D1, 21 tailles et huit comptes, jusqu'à « 112 ·
+  88 » : 0 px (56 px au plus avant) ; la pastille ne touche ni la coche ni le mot. Chaque ligne corrigée altérée à son tour, 21 essais, puis 22 à la reprise : un test échoue
+  chaque fois.
+
+Limites :
+- A1. L'étiquette d'un objet qui est hors du cadre (échelle imposée) reste coupée ou absente, comme avant. Un texte à moins de 0,01 mm du cadre peut compter comme coupé (arrondi
+  des tailles) et reculer d'1 mm : 2 sur 4 560 posés au plus près des bords. Un texte long, ou celui d'une zone suspecte, que 10c7e48 ramenait à 1 mm d'après une place
+  approchée, peut rester, entier, à moins d'1 mm du cadre : 9 sur les mêmes 4 560 ; aucun sur les 600 plans.
+- A2. « 10⁴ » s'écrit « 10^4 », comme au plan ; [p] certains logiciels de DAO lisent « ^ » comme un code (non vérifié).
+- A3. Un DXF réenregistré par un logiciel de DAO peut perdre le commentaire [p] : il est alors lu comme avant. De même un export d'avant m259. Aucun export n'a été ouvert dans un
+  logiciel de DAO : l'application et le lecteur des tests seulement.
+- D1. La pastille dépasse de 5 px au-dessus de son bouton, dans la marge de la barre, et de 3,5 px à gauche au-delà de « 12 · 22 » (« 112 · 88 »), de 360 à 420 px de large. Elle
+  ne touche jamais ni le dessin de l'icône, ni le mot.
+- Antérieurs, hors de la tâche : « Point » d'un tracé touché une fois de trop, lentement, au même endroit, tombe sur le plan et y pose un point, visible : de deux points à un à
+  600 × 960 et 640 × 360, après le dernier à 412 × 915 et 480 × 900 (à 0,3 s, m236 l'arrête, avec un message). Aucun bouton n'y vient sous le doigt : laissé.
+
+Dérogation à CLAUDE.md : aucune (tout est dans le croquis ; croquis désactivé ou absent, rien ne change).
+
+### Carte « Fait » de m259
+- **m259 : croquis, une étiquette en capitales reste entière au bord du plan, le DXF écrit ses signes et dit son unité, la barre du haut ne glisse plus sous le doigt (relecture d'ensemble de la seconde version)**. Fait : 26 déc., mesure, test qui reproduit, puis correction ; une reprise après les deux relectures (quatre défauts mineurs, tous corrigés, un essai chacun).
+  - Fichiers : croquis/croquis.js (plierPlan, creneePdf et dansCadreMarque neuves, placeLachee, placesMarque, pdfPlan ; texteGroupe, texteEtiquette, dxfTxtSortie, dxfSignes neuve, ecrireDxf, lireDxf ; règle .vc-badge) ; LISEZMOI.txt, croquis/LISEZMOI.txt ; tests/vm : apercu.js, dessin.js, compat (.js et .json : deux sorties refigées, la ligne de l'unité) ; tests/navigateur/second-toucher.js ; tests/LISEZMOI.md.
+  - Tests, avant puis après : vm/apercu, (u) p, q et r, 201 et 204 sur 204 ; vm/dessin 272 et 305 sur 305 ; second-toucher 155 et 166 sur 166 ; vm/compat 280/280 ; verts aussi : cadrage, equipements, avant-projet, boite, drain, rejets, sans-p, coupe, coupe-rendu, escalier ; mise-en-page 412/412, apercu (navigateur) 153/153, sorties 48/48. Batterie complète : au fil principal.
+  - Hors batterie : 600 plans au hasard, 86 textes coupés avant, aucun après, aucun texte entier déplacé ; « Espacer », 1 250 plans, égal au calcul ; 720 DXF sans signe rare et en mètres, mêmes octets ; barre à 21 tailles et huit comptes, 0 px (56 au plus avant).
+  - Limites : étiquette d'un objet hors du cadre toujours coupée ; un texte à moins de 0,01 mm du cadre peut reculer d'1 mm ; DXF réenregistré ailleurs, ou d'avant m259 : lu comme avant ; aucun export ouvert dans un logiciel de DAO ; pastille 5 px au-dessus de son bouton.
+  - Antérieurs, laissés : « Point » d'un tracé touché une fois de trop, lentement, pose un point sur le plan (quatre tailles) ; modes et palettes qui se ferment sous le doigt (huit cas sur 328).
+  - Chromium seul ; tablette, stylet et Safari réels non essayés.
