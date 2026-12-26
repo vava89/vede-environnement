@@ -673,11 +673,15 @@ CROQUIS DE TERRAIN (facultatif)
   « Extérieur », « Cour », « Garage », « Chambre 2 »…) s'écrit avant
   « : », une virgule, un tiret ou un retour à la ligne, ou juste avant
   l'installation (« Étage WC bouché ») ; la localisation le complète
-  (« Appartement 2 »). Une installation suivie de son propre lieu garde
-  le sien (« RDC : évier bouché. WC à l'étage descellé. »). « Étage :
-  RAS » ou « Rien à l'étage » n'y range rien, ni « Étage : WC conforme »
-  (« réparé », « non visité ») quand un autre lieu a un défaut ;
-  « Étage : idem » reprend l'installation dite avant. Quand le
+  (« Appartement 2 »). Une localisation qui ne fait que redire
+  l'installation du texte (« WC de l'étage descellé », localisation
+  « WC ») n'ajoute pas la ligne du formulaire ; au moindre doute
+  (« Les deux WC », « WC et WC 2 »), les deux lignes comptent. Une
+  installation suivie de son propre lieu garde le sien (« RDC : évier
+  bouché. WC à l'étage descellé. »). « Étage : RAS » ou « Rien à
+  l'étage » n'y range rien, ni « Étage : WC conforme » (« réparé »,
+  « non visité ») quand un autre lieu a un défaut ; « Étage : idem »
+  reprend l'installation dite avant. Quand le
   texte parle aussi d'un autre endroit ou de plusieurs installations
   (« WC à l'étage bouché, celui du RDC aussi », « WC du RDC et de
   l'étage »), la ligne du formulaire compte également. Les autres
@@ -926,8 +930,9 @@ PHOTOS PENDANT LEUR ENREGISTREMENT
   autre étude : elles vont à l'anomalie, ou à la façade, pour laquelle
   on les a prises, et le message de fin nomme l'anomalie quand elle
   n'est plus affichée (« 3 photos ajoutées à A1 »). Attendez ce message
-  avant de fermer l'application (les photos en cours seraient perdues)
-  ou de lancer une sortie (elles n'y seraient pas).
+  avant de fermer l'application (les photos en cours seraient perdues).
+  Une fiche PDF ou un export lancés avant ce message attendent la fin de
+  l'enregistrement, et l'écran le dit.
 - Une photo que l'appareil n'a pas pu enregistrer est annoncée, avec la
   raison (« 2 photos ajoutées, 1 non enregistrée : … ») : reprenez-la.
 - « Photo introuvable » : l'anomalie, ou la façade, a une photo que

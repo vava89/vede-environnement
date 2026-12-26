@@ -166,12 +166,12 @@ a{color:inherit}
 .flag{display:inline-flex;color:var(--warn)}
 .empty-li{padding:24px 16px;color:var(--muted)}
 .pick-hint{margin:12vh auto 0;max-width:40ch;text-align:center}
-.vhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.vhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}
 .vtitle{display:flex;gap:14px;align-items:flex-start;min-width:0}
 .bignum{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:46px;line-height:.92;font-variant-numeric:tabular-nums}
 .vaddr-l{font-size:21px;font-weight:600;line-height:1.2}
 .vsub-l{color:var(--muted)}
-.pn{display:flex;gap:6px;flex:0 0 auto}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:0 0 246px}.pn .btn{min-width:0}.pn .btn b{font-weight:inherit;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn span{opacity:.45;pointer-events:none}/* m261 (D2) : la même place sur chaque dossier, quels que soient l'adresse et les numéros ; étroit : au-dessus du numéro */@media (max-width:700px),(min-width:960px) and (max-width:1123px){.vhead{flex-wrap:wrap}.pn{order:-1;flex:1 0 100%}}
 .contact{margin:0 0 12px;font-weight:600}
 .contact a{color:var(--ep)}
 .card{background:var(--surface);border:1px solid var(--line-2);border-radius:16px;padding:14px 14px 2px;margin:0 0 14px}
@@ -732,7 +732,7 @@ async function render(){
         if (rr.top < haut || rr.bottom > mr.bottom) nmn.scrollTop += (rr.top + rr.bottom) / 2 - (haut + mr.bottom) / 2;
       }
     }
-    if (out.after) await out.after();
+    clavRendre(); if (out.after) await out.after();
     updateNet();
   } catch(e){ reportError(e, 'Affichage'); }
 }
@@ -888,7 +888,7 @@ function guessMap(H){
   return m;
 }
 function mapFromPrev(H, prev, rows){   /* rows : les lignes sous les en-têtes */
-  var X = exportApp(H, prev); if (X) return carteExport(H, mapFromPrev(X, prev, rows)); if (exportApp(H)){ X = guessMap(H); MAP_KEYS.forEach(function(k){ var h = cleH((prev.headers || [])[(prev.map || {})[k]]), j = /^tableau : ./.test(h) && !COL_CHAMP[k] && !/^dom/.test(k) ? H.map(cleH).indexOf(h) : -1; if (j >= 0 && !(X[k] >= 0)) X[k] = j; }); return X; } var g = guessMap(H), N = H.map(cleH), m = prev.map || {}, vieux = prev.headers || [], refus = refusDe(prev), V = vieux.map(cleH).concat(refus), out = {}, connus = new Set(S.visites.map(function(v){ return numKey(v.numero); }));
+  prev = Object.assign({}, prev, {headers: makeHeaders(prev.headers || [])}); var X = exportApp(H, prev); if (X) return carteExport(H, mapFromPrev(X, prev, rows)); if (exportApp(H)){ X = guessMap(H); MAP_KEYS.forEach(function(k){ var h = cleH((prev.headers || [])[(prev.map || {})[k]]), j = /^tableau : ./.test(h) && !COL_CHAMP[k] && !/^dom/.test(k) ? H.map(cleH).indexOf(h) : -1; if (j >= 0 && !(X[k] >= 0)) X[k] = j; }); return X; } var g = guessMap(H), N = H.map(cleH), m = prev.map || {}, vieux = prev.headers || [], refus = refusDe(prev), V = vieux.map(cleH).concat(refus), out = {}, connus = new Set(S.visites.map(function(v){ return numKey(v.numero); }));
   function neuve(j){ return V.indexOf(N[j]) < 0; }
   MAP_KEYS.forEach(function(k){ var h = m[k] >= 0 ? vieux[m[k]] : '', j = h ? H.indexOf(h) : -1; out[k] = h && j < 0 ? N.indexOf(cleH(h)) : j; });   /* la colonne d'avant, retrouvée par son nom */
   CHAMPS_MAJ.forEach(function(c){ var perdu = c[1].some(function(k){ return m[k] >= 0 && out[k] < 0; }), rempli = c[1].some(function(k){ return out[k] >= 0; }); c[1].forEach(function(k, i){   /* sinon celle qu'on propose (refusée : l'autre du champ) : nouvelle, ou à la place d'une autre qui n'est plus là */
@@ -1313,7 +1313,7 @@ function listPaneHtml(){
     + '<button type="button" class="btn" data-act="v-new" aria-label="Ajouter un dossier">' + svg(I.plus, 20) + '<span class="lp-add-t">Dossier</span></button></div>'
     + '<div class="chips" id="lp-chips">' + chipsHtml() + '</div></div><ul class="vlist" id="vlist">' + listRowsHtml() + '</ul>';
 }
-function refreshListPane(){ if (!S.etude) return;   /* étude quittée avant la mise à jour attendue */ var s = $('#lp-stats'); if (s) s.innerHTML = lpStatsHtml(); var c = $('#lp-chips'); if (c) c.innerHTML = chipsHtml(); var ul = $('#vlist'); if (ul) ul.innerHTML = listRowsHtml(); }
+function refreshListPane(){ if (!S.etude) return;   /* étude quittée avant la mise à jour attendue */ var s = $('#lp-stats'); if (s) s.innerHTML = lpStatsHtml(); var c = $('#lp-chips'); if (c) c.innerHTML = chipsHtml(); var ul = $('#vlist'); if (ul) ul.innerHTML = listRowsHtml(); clavRendre(); }
 var refreshListSoon = debounce(refreshListPane, 400);
 
 /* ---------- Dossier de visite ---------- */
@@ -1503,8 +1503,8 @@ function visitHtml(){
   var e = S.etude, v = curVisit(), list = anomsOf(v.id), i = S.visites.indexOf(v), prev = S.visites[i - 1], next = S.visites[i + 1], base = '#/e/' + esc(e.id) + '/v/';
   var h = '<div class="vhead"><div class="vtitle"><span class="bignum">' + esc(v.numero) + '</span><div><div class="vaddr-l">' + esc(v.adresse || 'Adresse non renseignée') + '</div>'
     + ((v.commune || ctc(v, 'nom')) ? '<div class="vsub-l">' + esc([v.commune, ctc(v, 'nom')].filter(Boolean).join(', ')) + '</div>' : '') + '</div></div>'
-    + '<nav class="pn" aria-label="Dossiers voisins">' + (prev ? '<a class="btn sm" href="' + base + esc(prev.id) + '" aria-label="Dossier précédent, ' + esc(prev.numero) + '">' + svg(I.back, 18) + esc(prev.numero) + '</a>' : '')
-    + (next ? '<a class="btn sm" href="' + base + esc(next.id) + '" aria-label="Dossier suivant, ' + esc(next.numero) + '">' + esc(next.numero) + svg(I.next, 18) + '</a>' : '') + '</nav></div>';
+    + (prev || next ? '<nav class="pn" aria-label="Dossiers voisins">' + (prev ? '<a class="btn sm" href="' + base + esc(prev.id) + '" aria-label="Dossier précédent, ' + esc(prev.numero) + '">' + svg(I.back, 18) + '<b>' + esc(prev.numero) + '</b></a>' : '<span class="btn sm" aria-hidden="true">' + svg(I.back, 18) + '</span>')   /* m261 (D2) : la place d'un voisin absent est gardée */
+    + (next ? '<a class="btn sm" href="' + base + esc(next.id) + '" aria-label="Dossier suivant, ' + esc(next.numero) + '"><b>' + esc(next.numero) + '</b>' + svg(I.next, 18) + '</a>' : '<span class="btn sm" aria-hidden="true">' + svg(I.next, 18) + '</span>') + '</nav>' : '') + '</div>';
   var dom = ficheDomicile(v), c = [], ch = '';
   ['tel', 'tel2'].forEach(function(k){ var val = ctc(v, k); if (val.trim()) c.push(telHtml(val)); });
   var ms = mailsDe(ctc(v, 'mail')); if (ms.length) ms.forEach(function(m){ c.push('<a href="mailto:' + esc(m) + '">' + esc(m) + '</a>'); }); else if (ctc(v, 'mail').trim()) c.push(esc(ctc(v, 'mail')));
@@ -1743,9 +1743,9 @@ async function pickType(){
   }
   function item(x){ return '<button type="button" class="pick-item ' + net.toLowerCase() + '" data-m="pick" data-id="' + esc(x.id) + '"><div class="po">' + esc(x.observation) + '</div><div class="pp">' + esc(x.preconisation) + '</div></button>'; }
   function listHtml(){
-    var nq = norm(q).trim();
+    var nq = cleRecherche(q);   /* m261 (C4) : comme la liste des dossiers */
     if (nq){
-      var hits = pool.filter(function(x){ return norm(x.observation + ' ' + x.preconisation + ' ' + catLabel(x.categorie)).indexOf(nq) >= 0; });
+      var hits = pool.filter(function(x){ return cleRecherche(x.observation + ' ' + x.preconisation + ' ' + catLabel(x.categorie)).indexOf(nq) >= 0; });
       return hits.length ? hits.map(item).join('') : '<p class="muted">Aucune anomalie type ' + net + ' ne correspond. Saisissez-la librement : en la validant, vous pourrez l\'ajouter à vos types.</p>';
     }
     if (!pool.length) return '<p class="muted">Aucune anomalie type ' + net + ' pour l\'instant. Saisissez-la librement : en la validant, vous pourrez l\'ajouter à vos types.</p>';
@@ -2020,7 +2020,7 @@ async function fichePdfBlob(v, opts){
 }
 async function downloadFichePdf(vid){
   if (!pdfLibOk()) return false;
-  await flushSaves();
+  await photosAttendues(); await flushSaves();
   var v = S.visites.find(function(x){ return x.id === vid; }); if (!v) return false;
   try { return await saveFile(await fichePdfBlob(v, {photos: false}), ficheFileName(v)); }
   catch(err){ reportError(err, 'Fiche PDF impossible'); return false; }
@@ -5380,6 +5380,9 @@ function anomParLieu(c, a, aj, lire){
       var l = lire(z), t = z.zone ? z.observation : zoneSansReseau(z.observation), k = t === z.observation ? l : lire(Object.assign({}, z, {observation: t}));
       return k.some(function(r){ return !r.std && l.indexOf(r) < 0; }) ? k : l; };
     Z.forEach(function(z){ U = U.concat(une(z)); });
+    /* m261 : sans tête, la localisation peut répéter l'installation du texte (« WC de l'étage descellé. », « WC » ; « WC descellé. », « Étage, WC ») : si les deux ne disent rien d'autre que
+       le libellé de la ligne ajoutée, elle compte seule, comme si on l'avait écrit une seule fois */
+    if (!Z.length && a.localisation){ var A = lire(Object.assign({}, a, {zone: ''})).filter(function(r){ return !r.std; }); return A.some(function(r){ return anomNeDitQue(a, r.label); }) ? A : []; }
     /* une installation que la localisation répète (« RDC : évier bouché. Étage : WC descellé. », « WC ») ne compte sur la ligne du formulaire que si un lieu du texte l'y range,
        ou si la localisation la dit ailleurs (« WC RDC, WC étage ») */
     if (U.length && a.localisation){
@@ -5533,6 +5536,19 @@ var PIECE_TIERS = /^\W*(?:(?:\d|une?|deux|les?|la|l|petite?|grande?) )*(?:compte
     PIECE_OUVRAGE = /gouttiere|descente|puisard|puits|caniveau|grille|regard|fosse/,
     PIECE_TOUCHE = /raccord|branch|reli|conform|travaux|evacu|ecoul|siphon|canalis|tuyau|conduite|bonde|vidang|fuite|repar|repris|debouch|\bcur|regard|boite|reseau|\beu\b|\beaux?\b|egout|\b(?:ok|bon|bien|normal|correct|regle|ordre|etat|plus)|\?/,
     PIECE_SAUF = /^\W*(?:(?:tout )?(?:le )?reste(?: (?:de )?(?:la |l )?(?:installation|logement|maison|pavillon))?|(?:les )?autres? (?:points?|pieces?|installations?|equipements?|appareils?)) (?:est |sont )?(?:conformes?|ok|r\.? ?a\.? ?s|bons?|correcte?s?|en regle|(?:raccordee?s? )?(?:sur|aux?|en) eu|(?:n )?(?:a |ont |\| )?(?:pas|non) (?:ete )?(?:vue?|controlee?|verifiee?|visitee?|testee?|visible|accessible)s?)\W*$/;
+/* m261 : l'observation et la localisation ne disent que ce libellé, d'une seule installation : ses mots, une fois au plus dans chacune, un état connu et, à la fin, le réseau. Un mot de plus
+   (« les deux WC », « WC et WC 2 », « surtout à l'étage », « évacuation du WC »), un pluriel (« lave-linges », « machines à laver » et « WCs » compris, que motsUn met au singulier),
+   deux bouts de phrase ayant chacun son état (« WC bouché, étage descellé ») : le doute, et les lignes comptées comme avant */
+var ANOM_NOM = new RegExp(PIECE_MOTS + '|' + ANOM_APP.source + '|' + ANOM_EP.source, 'g'), ANOM_FAITS = '\\b(?:(?:' + PIECE_FAIT + ')e?s?|defectueu\\w+|hors service|hs|(?:non|mal|pas) (?:etanche|fixe|raccorde|branche)e?s?)\\b|' + PIECE_USE,
+    ANOM_FAIT = new RegExp(ANOM_FAITS, 'g'), ANOM_ETAT = new RegExp('\\b(?:les?|la|l|de|du|d|aux?|en|dans|est|sont)\\b|' + ANOM_FAITS, 'g'), ANOM_PLURIEL = /\blave ?linges\b|\bmachines a laver\b|\bw\.? ?c\.? ?s\b/,
+    ANOM_FIN = /(?:\W+(?:est|sont))?(?:\W+(?:raccord|branch|reli|connect|rejet|evacu)ee?s?)?(?:\W+(?:sur|vers|dans|aux?|en))?(?:\W+(?:les?|la|l|reseaux?|eaux|des?|du|d))*\W+(?:e[pu]|pluviales|usees)\W*$/;
+function anomNeDitQue(a, label){
+  var mots = function(t){ return motsUn(anomLu(t)).replace(ANOM_FIN, ' ').replace(ANOM_ETAT, ' ').match(/[a-z0-9]+|[&+\/]/g) || []; }, L = mots(label);
+  if (ANOM_PLURIEL.test(anomLu(a.observation) + ' ; ' + anomLu(a.localisation))) return false;
+  /* chaque état devient « _ » : un mot, son état, un autre mot, le sien */
+  if (/[a-z0-9] _(?: _)* (?:[a-z0-9]+ )+_/.test(motsUn(anomLu(a.observation)).replace(ANOM_FIN, ' _ ').replace(ANOM_FAIT, ' _ ').replace(ANOM_ETAT, ' ').replace(/[^a-z0-9_]+/g, ' '))) return false;
+  return (motsUn(anomLu(label)).match(ANOM_NOM) || []).length === 1 && [a.observation, a.localisation].every(function(t){ return mots(t).every(function(m, i, M){ return L.indexOf(m) >= 0 && M.indexOf(m) === i; }); });
+}
 /* filet : cette lecture n'empêche jamais d'ouvrir un écran ni d'imprimer ; une erreur est dite à la console et la ligne « Évier » reste seule. M : membres et séparateurs du texte (morceaux, anomLu) ;
    situe(x) : la pièce y situe un WC ou un lave-linge compté (m234, D5) ; F : où la ligne ajoutée est nommée (anomAjoutees) */
 function pieceEnumeree(a, P, situe, M, F, av240){
@@ -6648,17 +6664,55 @@ function mailCfgReprise(){
 }
 function onMailCfgField(t){ clearTimeout(mailCfgT); mailCfgV[t.dataset.mc] = t.value; mailCfgT = setTimeout(mailCfgEcrire, 300); }
 /* m249 (D7) : points à vérifier avant de signer (constat non signé) ; ils suivent la frappe (onConstatField) 300 ms après la dernière touche,
-   sans redessiner l'écran. La liste est au-dessus de « Je, soussigné » : le défilement compense sa hauteur, pour que le champ où l'on tape ne bouge pas */
+   sans redessiner l'écran. La liste est au-dessus de « Je, soussigné » : le défilement compense sa hauteur, pour que le champ où l'on tape ne bouge pas.
+   m261 (C1) : avec eux, tout l'écran du constat (réponses, conclusion, préconisations, écarts, textes gris ; écran large : la liste de gauche),
+   tel qu'un rendu le montrerait, par redessiner : rien n'est remplacé de ce qui reste. Doigt posé : la mise à jour attend qu'il se lève (deux
+   secondes au plus) ; un clic la fait aussitôt, avant son action, et c'est alors la commande touchée qui ne bouge pas (une étiquette vaut sa case) */
 function rappelsHtml(iss){
   return iss.length ? '<div class="issues" id="c-rappels" role="status"><div class="it">' + svg(I.warn) + 'À vérifier avant de signer</div><ul>' + iss.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>'
     : '<p class="okline" id="c-rappels">' + svg(I.check) + 'Constat complet, prêt à signer</p>';
 }
-function refreshRappelsUI(){
-  var v = curVisit(), x = $('#c-rappels'), d = document.createElement('div'), a = document.activeElement || document.body, y; if (!v || !x) return;
-  d.innerHTML = rappelsHtml(constatIssues(v, anomsOf(v.id))); if (d.textContent === x.textContent) return;
-  y = a.getBoundingClientRect().top; x.parentNode.replaceChild(d.firstChild, x); ($('#dp') || $('#main')).scrollTop += a.getBoundingClientRect().top - y;
+var FRAPPE = {t: 0, pose: 0, l: 0};   /* mise à jour attendue (minuterie) ; heure de l'appui en cours, 0 une fois levé ; largeur de la page dont la hauteur est gardée */
+function refreshRappelsUI(el){
+  clearTimeout(FRAPPE.t); FRAPPE.t = 0;
+  var x = $('#c-rappels'), lp = $('#lp'), a, y; if (!curVisit() || !x) return;
+  x = x.closest('.page'); a = x.contains(el) ? el : document.activeElement || document.body; y = a.getBoundingClientRect().top;
+  x.style.minHeight = x.offsetHeight + 'px'; FRAPPE.l = x.offsetWidth;   /* page raccourcie : défilée tout en bas, elle remonterait sous le doigt */
+  redessiner(x, constatHtml(), el); if (lp) redessiner(lp, listPaneHtml(), el);
+  if (a.isConnected) ($('#dp') || $('#main')).scrollTop += a.getBoundingClientRect().top - y;
 }
-var refreshRappelsSoon = debounce(refreshRappelsUI, 300);
+function refreshRappelsSoon(){
+  clearTimeout(FRAPPE.t); FRAPPE.t = setTimeout(function(){ if (Date.now() - FRAPPE.pose < 2000) refreshRappelsSoon(); else refreshRappelsUI(); }, 300);
+}
+document.addEventListener('pointerdown', function(){ FRAPPE.pose = Date.now(); }, true);
+['pointerup', 'pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ FRAPPE.pose = 0; }, true); });
+document.addEventListener('click', function(ev){ if (FRAPPE.t) refreshRappelsUI((commande(ev.target) || {}).control || ev.target); }, true);
+/* appareil tourné : la hauteur gardée valait pour l'autre largeur ; clavier de la tablette (hauteur seule) : elle reste */
+window.addEventListener('resize', function(){ var r = $('#c-rappels'), x = r && r.closest('.page'); if (x && x.offsetWidth !== FRAPPE.l) x.style.minHeight = ''; });
+/* le contenu de x devient html sans qu'aucun nœud qui reste soit remplacé (apparies) : un bouton sous le doigt, le champ actif, son curseur et son
+   clavier restent. La valeur du champ actif n'est jamais touchée, ni celle de la case touchée (el), déjà cochée quand son clic arrive, ou que son étiquette va cocher */
+function redessiner(x, html, el){
+  var t = document.createElement('template'), Y; if (el && el.type === 'checkbox') el.checked = el.checked;   /* jamais touchée, elle suivrait sinon l'attribut que pose apparies */
+  t.innerHTML = html; apparies(x, t.content); Y = $$('input,select,textarea', t.content);
+  $$('input,select,textarea', x).forEach(function(c, i){ var k = c.type === 'checkbox' ? 'checked' : 'value'; if (c !== document.activeElement && c !== el && c[k] !== Y[i][k]) c[k] = Y[i][k]; });
+}
+/* enfants de x et de y appariés dans l'ordre, par leur nature, leur id et leurs data- ; textes et attributs posés s'ils diffèrent, le reste ajouté ou ôté */
+function apparies(x, y){
+  function l(n){ return Array.from(n); }
+  function cle(n){ return [n.nodeName, n.id, JSON.stringify(n.dataset)].join('|'); }
+  var X = l(x.childNodes), Y = l(y.childNodes), a = X.map(cle), b = Y.map(cle), i = 0, j = 0, p, q;
+  while (i < X.length || j < Y.length){
+    if (i < X.length && a[i] === b[j]){
+      p = X[i++]; q = Y[j++]; if (p.isEqualNode(q)) continue;
+      if (p.nodeType !== 1){ p.nodeValue = q.nodeValue; continue; }
+      l(q.attributes).forEach(function(k){ if (p.getAttribute(k.name) !== k.value) p.setAttribute(k.name, k.value); });
+      l(p.attributes).forEach(function(k){ if (!q.hasAttribute(k.name) && !(p.tagName === 'TEXTAREA' && k.name === 'style')) p.removeAttribute(k.name); });   /* zone de texte agrandie à la main */
+      if (p.tagName !== 'TEXTAREA') apparies(p, q);
+    }
+    else if (i < X.length && b.indexOf(a[i], j) < 0) x.removeChild(X[i++]);
+    else x.insertBefore(document.importNode(Y[j++], true), X[i] || null);
+  }
+}
 /* m249 (D4) : contacts posés sur un cadre tracé (padStrokes), un trait par contact. Un contact posé pendant qu'un autre trace est retenu : rien
    n'est dessiné tant qu'il n'a pas bougé de 12 px à l'écran, puis tout son trait paraît. Le doigt, le stylet ou la souris seuls tracent dès la pose,
    comme avant. Paume posée avant le doigt ou le stylet : elle n'a laissé qu'un point ; quand l'autre trace, ce point est ôté (av : le cadre avant la
@@ -7124,7 +7178,7 @@ function refusDe(src){ var H = src.headers || [], m = src.map || {}, p = guessMa
    4e case : gardée, le constat ne la lit pas (excelVal). garde, brutes : les champs et les colonnes que l'aperçu dit gardés, ou perdus (ailleurs). v n'est pas modifié */
 function valeursMaj(d, r, m){
   var v = sansErreurs(d); if (r.app) return majExport(d, v, r, m);
-  var src = S.etude.source || {}, pm = src.map || {}, ph = src.headers || [], er = r.err || {}, avant = v.excel || [], A = avant.map(function(p){ return cleH(p[0]); }), N = r.excel.map(function(p){ return cleH(p[0]); }), val = {}, tient = {}, dits = {}, saisie = {}, garde = [], brutes = [],
+  var src = S.etude.source || {}, pm = src.map || {}, ph = makeHeaders(src.headers || []), er = r.err || {}, avant = v.excel || [], A = avant.map(function(p){ return cleH(p[0]); }), N = r.excel.map(function(p){ return cleH(p[0]); }), val = {}, tient = {}, dits = {}, saisie = {}, garde = [], brutes = [],
     g = v.absentDernierImport ? guessMap(A) : {};   /* absent du tableau précédent : ses colonnes sont d'un tableau plus ancien */
   var cles = avant.map(function(p, i){ return p[2] || MAP_KEYS.filter(function(k){ return pm[k] >= 0 && ph[pm[k]] === p[0]; })[0] || MAP_KEYS.filter(function(k){ return g[k] === i; })[0] || ''; });
   function champ(k){ return CHAMPS_MAJ.filter(function(c){ return c[1].indexOf(k) >= 0; })[0]; }
@@ -7177,7 +7231,7 @@ function nomsMaj(champs, colonnes){
 /* Aperçu : la colonne prise à la place d'une autre qui n'est plus là, déjà là ou nouvelle (la même sous un autre nom, ou une autre) */
 function avisRemplace(H, m){
   if (exportApp(H, S.etude.source || {})) return '';
-  var src = S.etude.source || {}, pm = src.map || {}, vieux = src.headers || [], V = vieux.map(cleH), N = H.map(cleH);
+  var src = S.etude.source || {}, pm = src.map || {}, vieux = makeHeaders(src.headers || []), V = vieux.map(cleH), N = H.map(cleH);
   function noms(l){ return listeTrois(l.map(function(h){ return '« ' + h + ' »'; })); }
   return CHAMPS_MAJ.map(function(c){
     var partis = c[1].filter(function(k){ return pm[k] >= 0 && N.indexOf(V[pm[k]]) < 0; }).map(function(k){ return vieux[pm[k]]; }),
@@ -7267,8 +7321,9 @@ function majExport(v, w, r, m){
       val.contact = Object.assign({}, o, {domicile: ficheDomicile(w)}); val.contactBase = Object.assign({domicile: ctcImp(w, 'domicile')}, w.contactBase); delete val.contact.domVille; delete val.contactBase.domVille;
     }
   }
-  return {val: val, excel: w.excel, garde: [], brutes: [], ailleurs: false, change: !!val.contact || CHAMPS_MAJ.some(function(c){ return String(val[c[0]] || '') !== String(v[c[0]] || ''); }) || JSON.stringify(w.excel) !== JSON.stringify(v.excel || [])};
+  return {val: val, excel: w.excel, garde: [], brutes: [], ailleurs: false, change: !!val.contact || CHAMPS_MAJ.some(function(c){ return String(val[c[0]] || '') !== String(v[c[0]] || ''); }) || JSON.stringify(w.excel.map(cases)) !== JSON.stringify((v.excel || []).map(cases))};
 }
+function cases(p){ return p.slice(1); }   /* une colonne du tableau sans son nom (m261, B1 : sansErreurs peut l'avoir changé) */
 /* Le tableau de l'étude reste celui d'origine ; s'y ajoutent les colonnes ajoutées au bureau, avec au moins une valeur */
 function sourceExport(src, res, m){
   if (!src) return src;
@@ -7285,8 +7340,10 @@ function sansErreur(x, dedans){
   var s = String(x == null ? '' : x), t = ERREUR_TABLEAU.test(s.trim()) ? '' : dedans ? s.replace(ERREUR_DEDANS, '$1') : s;
   return t === s ? x : t.replace(/\s+/g, ' ').replace(/^ ?- | - ?$/g, '').trim();
 }
+/* m261 (B1) : une étude importée avant m250 peut avoir deux colonnes du même nom (« Remarque (2) ») : partout où ses colonnes sont comparées à celles
+   d'un nouveau tableau ou d'un export, leurs noms sont ceux que donne makeHeaders (« Remarque (2) (2) »), comme dans l'export ; distincts, ils ne changent pas */
 function sansErreurs(v){
-  var w = Object.assign({}, v, {excel: (v.excel || []).map(function(p){ p = p.slice(); p[1] = sansErreur(p[1]); return p; })});
+  var X = v.excel || [], H = makeHeaders(X.map(function(p){ return p[0]; })), w = Object.assign({}, v, {excel: X.map(function(p, i){ p = p.slice(); p[0] = H[i]; p[1] = sansErreur(p[1]); return p; })});
   CHAMPS_MAJ.forEach(function(c){ w[c[0]] = sansErreur(v[c[0]], c[1][1]); });
   return w;
 }
@@ -7474,9 +7531,7 @@ async function preparerCroquisSauvegarde(data, croq){
 }
 async function exportEtude(){
   if (!libsOk()) return false;
-  /* une photo encore en traitement finit d'abord : elle manquerait à la sauvegarde sans que l'écran le dise */
-  if (photosEnCours()){ var att = busyModal('Préparation de l\'export'); att.set('Une photo finit de s\'enregistrer…'); await photosFinies(); att.close(); }
-  await flushSaves(); var t0 = nowISO(), n0 = affVoir();
+  await photosAttendues(); await flushSaves(); var t0 = nowISO(), n0 = affVoir();
   var e = S.etude, vs = S.visites.slice(), as = S.anoms.slice(), busy = busyModal('Préparation de l\'export'), pdfOk = !!(window.jspdf && window.jspdf.jsPDF);
   try {
     var zip = new JSZip(), rootName = safeName('Obs & preco - ' + e.nom, 90), root = zip.folder(rootName);
@@ -7535,7 +7590,7 @@ async function exportEtude(){
 }
 async function exportRecapOnly(){
   if (!libsOk()) return;
-  await flushSaves();
+  await photosAttendues(); await flushSaves();
   /* m250 (D6) : le type de chaque photo, lue une à la fois : son nom est celui du ZIP ; base refusée (m245) : « .jpg », et le tableau sort quand même */
   var e = S.etude, vs = S.visites, as = S.anoms, types = new Map(), l = [].concat.apply([], as.map(function(a){ return a.photos || []; }));
   try { for (var i = 0; i < l.length; i++){ var p = await DB.get('photos', l[i]); if (p) types.set(p.id, p.type); } } catch(err){}
@@ -7543,12 +7598,12 @@ async function exportRecapOnly(){
   await saveFile(new Blob([data], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), safeName('Recapitulatif - ' + e.nom + ' - ' + todayStr(), 120) + '.xlsx');
 }
 async function exportCsv(){
-  await flushSaves();
+  await photosAttendues(); await flushSaves();
   return saveFile(new Blob([etudeCsv(S.etude, S.visites, S.anoms)], {type: 'text/csv;charset=utf-8'}), safeNameFr(S.etude.nom + ' - ' + todayStr(), 120) + '.csv');
 }
 async function exportFichesPdf(preset){
   if (!libsOk() || !pdfLibOk()) return false;
-  await flushSaves();
+  await photosAttendues(); await flushSaves();
   var e = S.etude, by = groupBy(S.anoms, 'visiteId');
   var nA = S.visites.filter(function(v){ return (by.get(v.id) || []).length > 0; }).length;
   var nV = S.visites.filter(function(v){ return v.statut === 'visitee' || (by.get(v.id) || []).length > 0; }).length;
@@ -7701,8 +7756,9 @@ function autoInst(v, a){
   var r = anomRow({rows: c.rows}, Object.assign({}, a, {installation: ''}), s && constatMep(c) < 2, s && !(m >= 1), s && !(m >= 2), s && !(m >= 3), s && !(m >= 4), s && !(m >= 5));
   return 'Automatique' + (r ? ' : ' + r.label : ', aucune trouvée');
 }
-/* D8 : recherche de la liste ; apostrophes de toutes formes, virgules, tirets et espaces comptent comme une espace, des deux côtés */
-function cleRecherche(s){ return norm(s).replace(/[\s'\u2018\u2019\u201b\u02bc\u02b9\u2032`\u00b4,\-\u2010-\u2015\u2212]+/g, ' ').trim(); }
+/* D8 : recherche de la liste ; apostrophes de toutes formes, virgules, tirets et espaces comptent comme une espace, des deux côtés ; m261 (C4) :
+   « œ » compte comme « oe » et « æ » comme « ae » (norm les laisse) ; la recherche dans les anomalies types s'en sert aussi */
+function cleRecherche(s){ return norm(s).replace(/\u0153/g, 'oe').replace(/\u00e6/g, 'ae').replace(/[\s'\u2018\u2019\u201b\u02bc\u02b9\u2032`\u00b4,\-\u2010-\u2015\u2212]+/g, ' ').trim(); }
 /* ---------- Fenêtres ---------- */
 var MODALS = [];
 /* Double appui involontaire : un second appui au même endroit, juste après une fenêtre ouverte ou fermée par le premier,
@@ -7744,6 +7800,23 @@ document.addEventListener('click', function(ev){
   APPUI = {t: t, x: x, y: y, gen: FEN_GEN, cle: cle, pres: b && b.closest('.vc') ? [] : commandesPres(x, y), cours: 0};
 }, true);
 document.addEventListener('input', function(ev){ if (!/^(checkbox|radio)$/.test(ev.target.type)) APPUI.t = -1e9; }, true);
+/* m261 (D3) : clavier d'un ordinateur. La commande qui a le focus (bouton, lien, case, liste) est notée à chaque touche, puis suivie ; quand un
+   dessin du même écran l'a retirée, sa pareille (cleCommande, et son rang parmi les pareilles) reçoit le focus, sans défilement. Un champ de
+   saisie ne le reçoit pas, une fenêtre ouverte garde le sien. Tout appui (doigt, stylet, souris) efface la note : rien ne change pour lui */
+var CLAV = null;
+function clavPareilles(cle){ return $$('#app ' + cle.split('|')[0]).filter(function(x){ return cleCommande(x) === cle; }); }
+function clavNoter(b){
+  if (!b || !b.closest || b.closest('#modal-root')) return;
+  var cle = b.matches('textarea,input:not([type="checkbox"]):not([type="radio"])') ? '' : cleCommande(b);
+  CLAV = {cle: cle, n: cle ? clavPareilles(cle).indexOf(b) : -1, h: S.shownHash};
+}
+function clavRendre(){
+  var a = document.activeElement, b; if (!CLAV || !CLAV.cle || a && a !== document.body || CLAV.h !== S.shownHash || $('#modal-root').firstChild) return;
+  b = clavPareilles(CLAV.cle)[CLAV.n]; if (b) b.focus({preventScroll: true});
+}
+document.addEventListener('keydown', function(){ clavNoter(document.activeElement); }, true);
+document.addEventListener('focusin', function(ev){ if (CLAV) clavNoter(ev.target); }, true);
+document.addEventListener('pointerdown', function(){ CLAV = null; }, true);
 function openModal(o){
   return new Promise(function(resolve){
     var actions = o.actions || [], w = document.createElement('div'); w.className = 'modal-back' + (o.full ? ' full' : ''); var pushed = false, ouverte = Date.now(), touchee = false;
@@ -7867,7 +7940,8 @@ async function viewBiblio(){
   return {bar: barHtml({back: '#/', title: 'Anomalies types'}), body: b};
 }
 async function biblioForm(item){
-  var net = item.reseau === 'EP' ? 'EP' : 'EU', cat = item.id ? (item.categorie || autoCat(item.reseau, item.observation)) : '';
+  /* m261 (C3) : la catégorie rangée est celle que donne le libellé : « Automatique » reste choisie, et suit le libellé changé ; une autre a été choisie */
+  var net = item.reseau === 'EP' ? 'EP' : 'EU', cat = item.categorie !== autoCat(item.reseau, item.observation) ? item.categorie || '' : '';
   /* m204 (D4, D2) : puces Nature ; la nature affichée est gardée (texte retouché compris). Tant qu'on n'y a pas touché, elle suit le réseau
      (sur un autre réseau, l'origine du texte). Type verrouillé : nature imposée, puces inactives, cadenas « Règle imposée » */
   var nat0 = natureType(Object.assign({}, item, {reseau: net})), nat = nat0, natTouchee = false;
@@ -7941,6 +8015,13 @@ function telHtml(val){
 /* photos en cours d'ajout (m242) : attend leur fin, 2 min au plus */
 function photosEnCours(){ return Object.keys(PHOTOS_COURS).some(function(k){ return PHOTOS_COURS[k]; }); }
 async function photosFinies(){ for (var w = 0; w < 600 && photosEnCours(); w++) await new Promise(function(ok){ setTimeout(ok, 200); }); }
+/* m261 (C2) : une photo encore en traitement finit avant tout export qui la porte ou la compte (étude complète, fiches PDF, fiche d'un dossier, tableau
+   Excel, CSV) : elle y manquerait sans que l'écran le dise. Refusée par la base, elle n'est plus en cours, et l'export se fait */
+async function photosAttendues(){
+  if (!photosEnCours()) return;
+  var att = busyModal('Préparation de l\'export'); att.set('Une photo finit de s\'enregistrer…');
+  await photosFinies(); att.close();
+}
 function photoVivant(st, id){ return (S.etude && (st === 'visites' ? S.visites : S.anoms).filter(function(x){ return x.id === id; })[0]) || null; }
 async function photoPorteur(st, id, vid, eid){ return await dossierSupprime(vid) ? null : S.etude && S.etude.id === eid ? photoVivant(st, id) : (await DB.get(st, id)) || null; }
 function photoAnomalie(pid){ return S.anoms.filter(function(a){ return a.visiteId === S.route.vid && (a.photos || []).indexOf(pid) >= 0; })[0] || null; }
@@ -8159,7 +8240,7 @@ var ACTIONS = {
     var b = await DB.get('biblio', el.dataset.id), nv = el.dataset.v; if (!b || !natureValide(nv) || verrouType(b) || natureType(b) === nv) return;
     if (nv === natureOrigine(b)) delete b.nature; else b.nature = nv;
     b.updatedAt = nowISO(); await DB.put('biblio', b);
-    var row = el.closest('[data-nat-id]'); if (row) row.outerHTML = natLigneHtml(b);
+    var row = el.closest('[data-nat-id]'); if (row) row.outerHTML = natLigneHtml(b); clavRendre();
   },
   /* m206 (D11) : nature d'une ligne de la liste rapide ou d'une règle du croquis (écart seul gardé ; règle imposée : rien ; m208 : la
      réserve d'une règle de rejet est offerte), ligne remplacée sur place ; les croquis déjà commencés gardent leur barème */
@@ -8169,7 +8250,7 @@ var ACTIONS = {
     var bar = await barLire(); if (barValeur(bar, q, l) === nv) return;
     if (nv === l.origine) delete bar[q][l.cle]; else bar[q][l.cle] = nv;
     await barEcrire(bar);
-    var row = el.closest('[data-bar]'); if (row) row.outerHTML = barLigneHtml(q, l, bar);
+    var row = el.closest('[data-bar]'); if (row) row.outerHTML = barLigneHtml(q, l, bar); clavRendre();
   },
   'nat-origine': async function(){
     if (!(await confirmModal('Revenir au barème d\'origine ?', 'Les anomalies types, la liste rapide et les règles du croquis reprennent leur nature d\'origine. Les anomalies déjà saisies et les croquis déjà commencés ne changent pas.', 'Revenir'))) return;
@@ -8787,6 +8868,7 @@ document.addEventListener('change', function(ev){
   if (t.matches('[data-imp]')) return onImpChange(t);
   if (t.id === 'save-type'){ var sa = curAnom(); S.saveType = t.checked && sa ? sa.id : null; return; }   /* m250 (D3) : la case suit l'anomalie ouverte (editHtml ; render la vide en la quittant) */
   if (t.matches('select[data-cf],select[data-cr],[data-cp]')) return affRefuse() ? undefined : onConstatField(t, true);
+  if (t.matches('[data-cr="nb"]')) return refreshRappelsSoon();   /* m261 (C1) : « 2 fois », quitté, montre le 2 gardé */
   if (t.matches('[data-cf="reserves"],[data-cf="observations"],[data-cf="soussigne"]')) return S.route && AFF.chg[S.route.vid] ? undefined : onConstatQuitte(t);
   if ((t.type === 'checkbox' || t.type === 'date') && t.matches('[data-vf],[data-af]') && !affRefuse()){ if (t.matches('[data-vf]')) onVisitField(t); else onAnomField(t); }
 });

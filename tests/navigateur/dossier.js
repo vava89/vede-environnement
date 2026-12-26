@@ -4246,13 +4246,13 @@ async function planCoupe(){
 }
 
 /* ---------- m249 : saisie du constat, rien de saisi ni de signé n'est perdu ou faussé par un toucher (T3 : glissade.js ; T5 : sorties.js) ---------- */
-/* constat du dossier affiché ; geste qui le redessine, attendu : une marque posée sur les signatures, que le rendu ôte */
+/* constat du dossier affiché ; geste qui le redessine, attendu : une marque posée sur les signatures (propriété du nœud : la mise à jour en place, m261, la garde), que le rendu ôte */
 const auConstat = async (p, o) => { await p.evaluate(o => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; if (o && !v.constat) v.constat = T.constatEval(v, []).c; Object.assign(v, o && o.v); Object.assign(v.constat || {}, o && o.c);
     ((o && o.lignes) || []).forEach(x => Object.assign(v.constat.rows.find(r => r.id === x.id), x)); location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; T.render(); }, o || null);
   await p.waitForSelector('[data-act="c-conf"][data-row="wc"]'); await C.pause(p, 600); };
-const marquer = p => p.evaluate(() => { const s = document.querySelector('.sigs'); if (s) s.dataset.m249 = '1'; });
+const marquer = p => p.evaluate(() => { const s = document.querySelector('.sigs'); if (s) s.m249 = '1'; });
 const redessine = async (p, fn) => { await marquer(p); await fn();
-  await p.waitForFunction(() => { const s = document.querySelector('.sigs'); return !!s && !s.dataset.m249; }, null, {timeout: 10000}); };
+  await p.waitForFunction(() => { const s = document.querySelector('.sigs'); return !!s && !s.m249; }, null, {timeout: 10000}); };
 /* 500 ms avant chaque toucher : plus vite, la page défilée amène la ligne suivante sous le même point et ce second toucher est ignoré (m250) */
 const toucheConf = (p, id, v) => redessine(p, async () => { await C.pause(p, 500); await p.tap('[data-act="c-conf"][data-row="' + id + '"][data-v="' + v + '"]'); });
 /* croix des rangées labs au PDF du constat, page 1 (libellé à x 70,8, entier ou son début s'il passe à la ligne ; colonne : l'en-tête « Oui » ou « Non »
@@ -4316,7 +4316,7 @@ async function reprendreSansPerdre(){
   const QO = 'Remplacer vos observations ?|Le texte saisi sera remplacé par la liste des anomalies.|Annuler, Remplacer', QB = 'Remplacer les mesures de la boîte ?|Les mesures saisies seront remplacées par « sans objet ».|Annuler, Remplacer';
   /* le bouton act touché, passé le délai du double appui : la fenêtre ouverte, ou '' si l'écran s'est redessiné sans rien demander */
   const touche = async act => { await C.pause(p, 500); await marquer(p); await p.tap('[data-act="' + act + '"]');
-    await p.waitForFunction(() => document.querySelector('#modal-root .modal-back') || !document.querySelector('.sigs').dataset.m249, null, {timeout: 10000}); return fenetreVue(p); };
+    await p.waitForFunction(() => document.querySelector('#modal-root .modal-back') || !document.querySelector('.sigs').m249, null, {timeout: 10000}); return fenetreVue(p); };
   const maj = () => p.evaluate(() => window.__VT.S.visites[0].updatedAt);
   const obs = {act: 'c-obs-fill', q: QO, poser: x => redessine(p, () => p.evaluate(x => { const T = window.__VT; T.S.visites[0].constat.observations = x; T.render(); }, x)), lire: () => p.evaluate(() => window.__VT.S.visites[0].constat.observations)};
   const boite = {act: 'c-boite-so', q: QB, poser: x => redessine(p, () => p.evaluate(x => { const T = window.__VT; T.S.visites[0].constat.boite = JSON.parse(JSON.stringify(x)); T.render(); }, x)),
@@ -4430,7 +4430,7 @@ async function listeAuFil(){
         /* frappes : texte tapé, puis deux flèches vers la gauche et une lettre au milieu : le curseur doit y rester ; efface : le champ vidé au clavier */
         const taper = async (quoi, sel, texte, milieu, liste, valeur) => {
           await p.evaluate(([sel, place]) => { const i = document.querySelector(sel), z = document.querySelector('#dp') || document.querySelector('#main'); i.focus({preventScroll: true}); i.setSelectionRange(0, i.value.length);
-            z.scrollTop += i.getBoundingClientRect().top - innerHeight * place; document.querySelector('.sigs').dataset.m249 = '1';
+            z.scrollTop += i.getBoundingClientRect().top - innerHeight * place; document.querySelector('.sigs').m249 = '1';
             const m = window.__m249 = {i, blur: 0, frappe: 0, suite: 0, txt: ''}, lu = () => [...document.querySelectorAll('.issues li, .okline')].map(x => x.textContent).join(' | '); m.txt = lu();
             i.addEventListener('blur', () => { m.blur++; }); i.addEventListener('input', () => { m.frappe = performance.now(); m.suite = 0; m.haut = i.getBoundingClientRect().top; });
             new MutationObserver(() => { const x = lu(); if (x !== m.txt){ m.txt = x; m.suite = performance.now(); } }).observe(document.body, {childList: true, subtree: true, characterData: true}); }, [sel, place]);
@@ -4438,7 +4438,7 @@ async function listeAuFil(){
           if (milieu){ await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.type(milieu); }
           await p.waitForFunction(() => window.__m249.suite, null, {timeout: 2500}).catch(() => null); await C.pause(p, 120);
           const e = await p.evaluate(() => { const m = window.__m249; return {liste: m.txt, ms: m.suite ? Math.round(m.suite - m.frappe) : null, actif: document.activeElement === m.i && m.i.isConnected, blur: m.blur, curseur: m.i.selectionStart, valeur: m.i.value,
-            redessine: !(document.querySelector('.sigs') || {dataset: {}}).dataset.m249, dy: Math.round(m.i.getBoundingClientRect().top - m.haut)}; });
+            redessine: !(document.querySelector('.sigs') || {}).m249, dy: Math.round(m.i.getBoundingClientRect().top - m.haut)}; });
           const cur = milieu ? texte.length - 2 + milieu.length : valeur.length, ok1 = e.liste === liste && e.ms !== null && e.ms <= 1000, ok2 = e.actif && !e.blur && e.curseur === cur && e.valeur === valeur && !e.redessine && Math.abs(e.dy) <= 1;
           R.ok(ok1, t + ecran + ', champ à ' + place + ' : ' + quoi + ' : la liste suit (' + (e.ms === null ? 'inchangée après 2,5 s' : e.ms + ' ms') + ')' + (e.liste === liste ? '' : ' ; obtenu : ' + e.liste));
           R.ok(ok2, t + ecran + ', champ à ' + place + ' : ' + quoi + ' : focus, curseur et place du champ gardés, écran non redessiné' + (ok2 ? '' : ' (obtenu : ' + JSON.stringify(e) + ')'));

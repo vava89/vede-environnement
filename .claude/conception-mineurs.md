@@ -3981,3 +3981,82 @@ Dérogation à CLAUDE.md : aucune (tout est dans le croquis ; croquis désactiv�
   - Limites : étiquette d'un objet hors du cadre toujours coupée ; un texte à moins de 0,01 mm du cadre peut reculer d'1 mm ; DXF réenregistré ailleurs, ou d'avant m259 : lu comme avant ; aucun export ouvert dans un logiciel de DAO ; pastille 5 px au-dessus de son bouton.
   - Antérieurs, laissés : « Point » d'un tracé touché une fois de trop, lentement, pose un point sur le plan (quatre tailles) ; modes et palettes qui se ferment sous le doigt (huit cas sur 328).
   - Chromium seul ; tablette, stylet et Safari réels non essayés.
+
+## m261 : dossier, constat et exports, petits restes de la relecture d'ensemble (26 déc. 2026)
+
+Étape 0, mesurée sur 10c7e48 (m240 et m258 compris ; vrais gestes, données fictives) ; aucun de ces défauts n'était réglé par un correctif posé depuis :
+- B1. Colonnes « Remarque », « Remarque (2) », « Remarque (2) » : une case corrigée au bureau dans l'export va dans une colonne de plus que l'export suivant ne montre pas ; l'export
+  redonné tel quel réécrit tous les dossiers ; une case en erreur efface la valeur d'avant ; un champ pris dans la troisième colonne passe à la deuxième, sans avis.
+- B2. « WC de l'étage descellé. », localisation « WC » (ou « WC descellé. », « Étage, WC ») : rangée sur « WC » et sur « WC à l'étage » ; sans la localisation, sur la seconde seule.
+- C1. Évier sur le réseau EP, nombre tapé en dernier : l'écran reste sur « Conformes », sans réponse ni préconisation ; le PDF demandé à ce moment imprime « non conformes » et « * séparation ».
+- C2. Photo choisie moins de 0,3 s avant : absente du PDF de la fiche, des fiches en lot et des comptes du récapitulatif (Excel et CSV). « Exporter l'étude complète » l'attendait déjà.
+- C3. Libellé corrigé après l'enregistrement d'une anomalie type « Automatique » : la catégorie d'avant reste, et la fiche montre cette catégorie au lieu d'« Automatique ».
+- C4. « oeuvre » ne trouve pas « œuvre », ni l'inverse (dossiers et anomalies types).
+- D2. « Suivant » change de place à presque chaque dossier (14, 15, 16, puis 15 : le doigt posé au même endroit revient en arrière).
+- D3. Entrée sur « + » : le bouton perd le focus ; les frappes suivantes ne font rien et Tab repart du haut de la page.
+
+Décisions appliquées (choix faits sans l'utilisateur) :
+- B1. Partout où les colonnes d'une étude sont comparées à celles d'un tableau, leurs noms sont ceux de makeHeaders (« Remarque (2) (2) »), comme dans l'export. La base n'est pas
+  réécrite ; des noms distincts ne changent pas.
+- B2. Texte sans lieu en tête : quand l'observation et la localisation ne disent que le libellé d'une ligne ajoutée (ses mots, une fois au plus dans chacune, un état connu et, à la fin,
+  le réseau), cette ligne compte seule, comme si on l'avait écrit une seule fois. Dans le doute, les deux lignes, comme avant : un mot de plus, un pluriel, une installation dite deux fois
+  ou par un nombre (« Les deux WC », « WC et WC 2 », « WC, WC de l'étage », « WC et à l'étage bouchés », « Évacuation du WC percée à la cave »), un libellé à deux installations,
+  deux bouts de phrase ayant chacun son état (« WC bouché, étage descellé », « WC bouché. Étage sur EP. »). « Lave-linges », « machines à laver » et « WCs » sont des pluriels comme les autres.
+  Première version, corrigée après relecture : un lieu et une ligne trouvée suffisaient ; l'anomalie quittait la ligne du formulaire quand la localisation ou le texte disait deux
+  installations du même genre, et « WC » redevenait conforme (jusqu'à 768 lignes justes perdues sur 768). Une liste de mots de doute ne se ferme pas (448 sur 610 encore perdues au banc
+  suivant) : la règle va donc à l'envers. Trois lignes dans anomParLieu, une fonction à part ; anomRows n'est pas touchée (m241 y travaille). La marque de signature 5 vaut aussi pour cette
+  règle ; 4 ou moins : règle d'avant.
+  Mesures, avant puis après. 1 628 phrases : aucune ne change. 14 562 textes à deux installations (énumérés, « les deux », grilles et siphons compris) : 2 431 justes, les mêmes. Mots de doute
+  (4 320 textes) et localisations à double sens (3 696) : aucune seconde installation perdue ; dix textes changent, qui n'en disent qu'une (« WC - étage sur EP »).
+  Pluriels (3 600) et deux états (19 200) : 3 390 lignes du formulaire justes, les mêmes. 58 752 phrases fabriquées, à l'attendu connu : 39 729 justes, puis 42 363, aucune ligne juste perdue.
+- C1. 300 ms après la dernière touche, l'écran est calculé comme à l'affichage (constatHtml ; en écran large, la liste de gauche aussi), puis reporté nœud par nœud : un texte ou un
+  attribut qui diffère, une ligne de plus ou de moins. Ni le champ actif ni aucune commande qui reste n'est remplacé. Doigt posé : la mise à jour attend qu'il se lève, deux secondes au
+  plus. Toucher avant les 300 ms : l'écran suit d'abord, la commande touchée ne bouge pas, puis son action part ; « Constat PDF », « Signature » et « Valider » agissent donc sur un écran
+  à jour. Case proposée touchée avant les 300 ms, elle ou son libellé : elle prend l'inverse de ce que l'écran montrait, jamais celui de la mise à jour. Un nombre quitté montre la valeur
+  gardée (« 2 fois » : 2). La page garde sa hauteur jusqu'à l'affichage suivant (raccourcie, elle remonterait sous le doigt), clavier de la tablette ouvert ou refermé compris ; appareil
+  tourné, la hauteur gardée ne vaut plus et part.
+- C2. La même attente et la même fenêtre que « Exporter l'étude complète », avant la fenêtre de choix des fiches. Le constat PDF ne porte aucune photo : il n'attend rien.
+- C3. « Automatique » reste choisie quand la catégorie rangée est celle qu'autoCat donne à l'ancien texte ; elle est recalculée à l'enregistrement. Une catégorie différente, donc choisie à
+  la main, reste. Conséquence : une catégorie choisie à la main, mais égale à celle du libellé, est montrée « Automatique ». Les anomalies déjà posées ne changent pas.
+- C4. cleRecherche rapproche œ et oe, æ et ae ; la recherche des anomalies types s'en sert aussi (apostrophes et tirets compris). L'application n'a pas d'autre recherche.
+- D2. Barre de largeur fixe, en deux moitiés, à droite de l'adresse ; au-dessus du numéro sous 700 px et de 960 à 1 123 px. Place d'un voisin absent : une flèche grisée, ni lien, ni arrêt
+  de Tab, cachée au lecteur d'écran. Étude d'un seul dossier : pas de barre.
+- D3. L'endroit commun est sûr : le correctif vaut pour toute l'application. La commande qui a le focus est notée à chaque touche du clavier ; quand un dessin du même écran l'a retirée, sa
+  pareille (cleCommande, m250) le reçoit, sans défilement. Tout appui du doigt, du stylet ou de la souris efface la note. Une liste changée aux flèches garde aussi le focus (chaque
+  flèche redessine l'écran) ; jamais un champ de saisie, ni l'écran sous une fenêtre ouverte ; un nouvel écran : comme avant.
+
+Scénarios : tests/navigateur/restes-ecrans.js, 194 contrôles, une partie par point : « voisins », « recherche », « types », « photos », « tableau », « repetition », « clavier », « frappe » (contenu : tests/LISEZMOI.md).
+« frappe » tape puis efface chacun des 24 à 27 champs de l'écran et compare l'écran entier à celui d'un affichage complet : sans croquis, avec croquis, croquis désactivé ou absent, visite non effectuée.
+Hors batterie : dix constats et dix fiches PDF, mêmes appels de dessin avant et après (dont deux constats signés par l'application d'avant, marques 5 et 4) ; composition au clavier tactile jamais
+interrompue ; processeur ralenti quatre fois, écran large : 60 à 200 ms à 300 dossiers, 80 à 490 ms à 600 (un affichage complet : 320 à 710 et 650 à 1 550).
+
+Essai de m249 (dossier.js, « la liste suit la frappe ») : sa marque « écran non redessiné » était un attribut data- posé dans la page ; la mise à jour en place ôte tout attribut
+étranger sans remplacer le nœud. Elle devient une propriété du nœud, que seul un nœud remplacé perd : le contrôle dit toujours la même chose (il échoue si « Je, soussigné » est remplacé).
+Altération de chaque ligne corrigée : vue par la suite neuve (pour les cases en erreur de B1, par tableau.js), les neuf de B2 et les cinq de C1 ajoutées à la reprise comprises. Une garde
+est sans effet mesurable et reste : D3, « un autre élément a déjà le focus » (la note suit toujours le focus).
+
+Limites :
+- B2. Dans le doute, la ligne du formulaire reste comptée en trop, comme avant : mot de plus (« WC du palier de l'étage », « 1er étage », « Rejet du WC (étage) sur EP », « WC de l'étage, fuite »),
+  autre défaut dans le même texte, pluriel (« Éviers »), ligne ajoutée à deux installations. Sur 1 182 répétitions tirées des 1 628 phrases, 45 sont justes de plus, 170 gardent cette ligne
+  en trop.
+- C1. Doigt laissé posé plus de deux secondes : l'écran suit dessous. Page raccourcie : un blanc en bas, jusqu'à l'affichage suivant ou un appareil tourné. Nombre venu du
+  croquis, effacé : l'affichage suivant le reprend une fois, comme avant.
+- C2. L'attente dure deux minutes au plus (m242) ; au-delà, l'export se fait sans la photo.
+- D2. Un numéro de plus d'une dizaine de signes est coupé par « … » dans la barre ; le lecteur d'écran le dit en entier.
+- D3. Fenêtre fermée sans que l'écran soit redessiné (« Annuler » d'un menu) : le focus n'est pas rendu, comme avant.
+- Outil commun des tests (`ouvrir`), antérieur et non touché : si l'application ne s'ouvre pas du tout (faute de syntaxe), le navigateur reste ouvert et la suite ne se termine pas.
+
+Dérogation à CLAUDE.md (« m261 aussi »), au bout de celles des autres correctifs.
+
+### Carte « Fait » de m261
+- Fichiers : index.html (dix lignes changées en place avant la ligne 3863, fonctions neuves après), tests/navigateur/restes-ecrans.js (neuf), tests/navigateur/dossier.js (marque d'un essai de m249),
+  tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt (deux phrases). CLAUDE.md (dérogation). croquis/ n'est pas touché.
+- Fait : B1 colonnes du même nom ; B2 localisation qui répète l'installation ; C1 écran du constat à jour 300 ms après la frappe ; C2 photo en cours attendue par les exports ; C3 catégorie
+  « Automatique » ; C4 œ et oe, æ et ae ; D2 dossiers voisins en place ; D3 focus gardé au clavier d'un ordinateur.
+- Limites : B2, au moindre doute les deux lignes, comme avant ; doigt posé plus de deux secondes, l'écran suit dessous ; blanc en bas d'une page raccourcie ; attente d'une photo : deux minutes au plus ;
+  numéro de plus d'une dizaine de signes coupé dans la barre des voisins.
+- Reprise (deux majeurs de B2, trois mineurs de C1) : restes-ecrans 113 sur 194 avant, 194 sur 194 après ; ses parties « repetition » et « frappe » : 53 sur 58 sur la première version.
+  Vérification : les cinq corrigés ; deux restes rares de B2 (le pluriel de « lave-linge », de « machine à laver » et de « WC » ; deux états, le second dit par son seul lieu), corrigés aussi.
+- Verts aussi, sur l'arbre : dossier 7 315, ecrans 343, constat-suivi 116, second-toucher 154, fenetres 245, oui-non 34, et sans navigateur constat, analyse, regles, bareme, sans-p, compat ; réuni à
+  dd85c77 (m255 à m259) : dossier 7 315, constat-suivi 278, constat-deleste 726, constat-boite 119, tableau 691, photos 110, sorties 48, ecrans 343. PDF : vingt identiques sur vingt, des deux côtés.
+- Réunion essayée avec dd85c77 : aucun conflit, sauf tests/tout.sh et tests/LISEZMOI.md (une ligne à garder des deux côtés) ; avec l'état en cours de m241 : aucun, et aucune ligne juste perdue.

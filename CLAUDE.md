@@ -90,7 +90,13 @@
   (défauts trouvés le 23 déc. 2026) ;
   m255 aussi : « Valider » dit ce qui a changé au constat depuis la signature du propriétaire et propose de le faire signer à nouveau (on
   peut passer outre ; signé avant : rien) ; une anomalie saisie à la main rangée sur aucune ligne, ou sur une ligne sans nombre, donne un
-  point à vérifier qui ne bloque rien ; visite non effectuée, l'adresse ou le nom manquants y sont dits (Q58 a et Q59 a du 23 déc. 2026).
+  point à vérifier qui ne bloque rien ; visite non effectuée, l'adresse ou le nom manquants y sont dits (Q58 a et Q59 a du 23 déc. 2026) ;
+  m261 aussi : l'écran du constat suit la frappe (réponses, conclusion, préconisations), comme le PDF ; une fiche ou un export attend la
+  photo en cours d'enregistrement, et le dit ; une localisation qui ne fait que redire l'installation du texte (« WC de l'étage », « WC »)
+  n'ajoute pas la ligne du formulaire (au moindre doute, les deux lignes, comme avant) ; une étude ancienne aux colonnes du même nom se
+  met à jour sans perte ; « oe » trouve « œ » ; la catégorie « Automatique » d'une anomalie type suit son libellé ; les dossiers voisins
+  gardent leur place ; au clavier d'un ordinateur, le bouton actionné garde le focus (défauts trouvés à la relecture d'ensemble du 26 déc.
+  2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
