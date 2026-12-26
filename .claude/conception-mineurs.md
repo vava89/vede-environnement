@@ -3500,3 +3500,80 @@ bouchée. Étage : WC bouché. » avec « Cuisine RDC » ; correctif à part) ; 
   - Règle : 23 000 octets ; 0,3 ms par anomalie (0,1 avant), sans effet visible. Réunion avec m250 (d109567) essayée à part : « Automatique » y est calculé par autoInst, qui reçoit aussi la marque 5 (« s && !(m >= 5) », vérifié par 232) ; le reste, conflits de voisinage.
   - Limites : lieux non reconnus en tête (« Au 1er », « Niveau 1 », « Bâtiment A », « Lot 1 », « Mezzanine », « Façade avant »…) et mots différents (« Appt 2 » et « appartement 2 », « Rez-de-chaussée » et « RDC », « toilettes » et « WC ») : règle d'avant ; « WC » en plus quand un logement est dit et que la ligne ne le dit pas ; « RDC : évier bouché. Étage : fuite sous la salle de bain. » : l'évier seul (Q51 b).
   - Chromium seul ; tablette et Safari réels non essayés.
+
+## m258 : constat, un rappel quand les observations ou les réserves écrites ne suivent plus le dossier (25 déc. 2026)
+
+Étape 0, mesurée sur 45202f4 (vrais gestes, jusqu'aux deux présentations du PDF ; données fictives). Aucun des trois défauts n'était réglé par un correctif posé depuis :
+- A. A2 « Clapet anti-retour absent » ajoutée après « Reprendre les anomalies pour les modifier », ou après un texte tapé : dans aucun des deux PDF ; « Constat complet, prêt à
+  signer » ; « Faire signer » ne demande rien. Champ vide : A2 est imprimée.
+- B. A1 supprimée et raccordement corrigé : « Conformes », WC « Oui », et A1 toujours imprimée dans les observations.
+- C. Constat signé, observations remplies, puis A2 ajoutée : ni le constat ni la carte du dossier ne disent « changé ». Champ vide : ils le disent.
+- Une réserve ajoutée quand seul « Réserves » est rempli s'imprime dans les observations restées vides (deux PDF) : gardé, et vérifié par un test.
+
+Décisions appliquées (choix faits sans l'utilisateur) :
+- D1. c.obsVu = {observations, reserves} : par anomalie que le champ vide imprimerait, [identifiant, marque de sa phrase imprimée, 80 premiers caractères]. La marque ne lit que les
+  lettres et les chiffres. Le début est de plus que la spécification : lui seul nomme encore une anomalie retirée. Noté à chaque frappe et par le bouton ; effacé quand le champ
+  est vidé. Suit la sauvegarde ; jamais imprimé ni exporté. Ce qui est abîmé dans la note est sauté.
+- D2. Une phrase par sorte et par champ, juste avant « Observations trop longues ». Plus de trois anomalies : trois noms, puis « et N autre(s) » (listeTrois). « Réserves » :
+  seulement si la conclusion est « Conformes avec réserves », seul cas où le champ se voit et s'imprime ; « retirée du dossier ou des réserves ».
+- D3. « Déjà dite » se compte face au texte d'office du jour : deux anomalies au même texte (deux descentes, deux lieux), le champ n'en dit qu'une : la seconde est rappelée.
+  Trois ajouts à la lettre de la spécification, pour ne pas laisser passer un texte faux :
+  - changée, son ancienne phrase restée telle quelle au champ, où qu'elle soit (puce, numéro, virgule, phrase devant ou à la suite), et plus vraie (lieu ou suite corrigés,
+    « (réserve) » ou « (à arbitrer) » devenus faux) : rappelée. Un simple ajout (lieu, suite), la casse, les espaces, les accents ou la ponctuation : rien ;
+  - retirée, sa phrase retouchée (« WC du rez-de-chaussée raccordé… ») : rappelée si un passage du champ a les trois quarts de ses mots. Sans cela, le défaut B restait entier
+    dès que l'opérateur modifiait la reprise, ce à quoi sert le bouton ;
+  - supprimée, puis refaite (dossier, ou objet effacé puis reposé au croquis) : c'est la même anomalie, reconnue à sa phrase imprimée, à défaut à son début. Pareille : rien,
+    même si le champ la dit autrement. Autre lieu, autre suite ou autre nature, et l'ancienne phrase encore au champ : « a été changée ».
+- D4. La question de m249 suffit : « Annuler » garde le texte et le rappel, « Remplacer » note de nouveau.
+- D5. Bruit de la règle « par le texte seul », sans rien de changé au dossier (2 000 dossiers fictifs par façon, 56 anomalies types) : 0 % des constats rappelés si la reprise est
+  intacte, 95 à 97 % si un mot est ajouté ou retiré, 100 % si le texte est tapé. Donc aucun rappel tant que le champ n'est pas touché.
+- D6. « Valider » pose c.fige.obsAuto, empreinte du texte d'office, quand les observations sont remplies et la visite effectuée ; constatEval la compare. Elle couvre aussi les
+  réserves. Jamais posée au gel : un constat signé avant ne change pas d'état.
+- D7. Une anomalie du croquis à arbitrer n'est pas au dossier : rien. Retenue : « ajoutée » ; écartée : « retirée ». Devenir « à arbitrer » ne donne pas de rappel de plus. Une
+  anomalie du dossier, ajoutée « à arbitrer », est rappelée comme les autres : le champ vide l'imprimerait.
+- D8. Visite non effectuée : rien. Un texte tapé alors (« Absent… ») ne s'appuie sur aucune anomalie : le dossier passé en « Visitée », celles qu'il ne dit pas sont rappelées.
+- Pour m255 : cstEmpreinte(texte), courte, insensible aux espaces et aux fins de ligne ; c.fige.obsAuto dit déjà le texte d'office à la signature ; c.obsVu suit le constat.
+
+Scénarios : tests/navigateur/constat-suivi.js, 116 contrôles. 1 à 3 : les trois cas, par l'écran. 4 : texte tapé. 5 : changée (quatorze cas). 6 : retirée, phrase laissée, retouchée,
+effacée. 7 : plusieurs, texte coupé à 80 caractères. 8 : rappels inutiles. 9 : « Réserves ». 10 : D5. 11 : D6. 12 : D8 et anomalie non validée. 13 : note abîmée, CSV, classeur, PDF. 14 et 15 :
+D7, objet reposé au croquis, croquis désactivé ou absent. 16 : sauvegarde rendue sur une autre tablette. 17 : supprimée puis refaite, par l'écran jusqu'aux deux PDF, puis à
+l'identique, avec un autre lieu, une autre suite, une autre nature, une autre au même texte restant, et au champ « Réserves ». 18 : reprise mise en forme, puis lieu et nature corrigés.
+
+Relecture (deux relecteurs, 25 déc.) et reprise (25 et 26 déc.) :
+- 1, majeur : supprimée puis refaite avec un autre lieu, une autre suite ou une autre nature : aucun rappel, et les deux PDF imprimaient l'ancien. Corrigé (D3, troisième ajout).
+- 2, mineur : l'ancienne phrase n'était reconnue que seule entre deux « ; » ou fins de ligne. Corrigé (D3, premier ajout).
+- 3, mineur : supprimée puis refaite à l'identique, texte retouché : dite « ajoutée ». Corrigé.
+- Vus en reprenant, corrigés : un lieu ajouté à une réserve, ou une suite à une anomalie qui a déjà un lieu, donnait « changée » ; « Lot 1 » devenu « Lot 12 » ne donnait rien ;
+  une anomalie ajoutée au texte long, que la coupe à 80 caractères arrête au milieu d'un nombre (« 1250 mm »), n'était pas rappelée (scénario 7).
+
+Limites :
+- Non-conformité supprimée puis refaite, ou corrigée, dont le nouveau lieu commence lettre pour lettre par l'ancien (« Rue » puis « Ruelle », « Bâtiment A » puis « Bâtiment
+  annexe ») : pas de rappel (8 paires de lieux sur 7 140 essayées) ; une réserve, elle, est rappelée.
+- [p] Toute retouche du texte, même sans rapport, efface le rappel. Constat rempli avant m258 : aucun rappel tant que le champ n'est pas touché (D5).
+- Retirée, sa phrase très retouchée (moins des trois quarts des mots ; trois mots au plus et un de changé) ou fondue avec une autre (« WC et évier raccordés… ») : pas de rappel.
+- Lieu, suite ou nature corrigés dans l'anomalie, alors que sa phrase a été retouchée au champ en son milieu : pas de rappel si sa première phrase y est (D3 à la lettre).
+- « Conformes avec réserves » choisi à la main, une réserve supprimée puis refaite « à arbitrer » : le champ « Réserves » la dit « retirée » (D7 n'en voudrait pas).
+- Texte retouché dans une version d'avant m258 : la note n'a pas suivi ; un rappel de trop, ou manquant, jusqu'à la retouche suivante.
+- Rares, vus au hasard : deux anomalies du même texte dont le lieu ou la nature changent à la fois, sans rappel (4 dossiers sur 120 000) ; une anomalie retirée, sa phrase effacée
+  du champ, dite « peut-être encore » quand tous ses mots ou presque sont épars dans une même liste à virgules (2 sur 160 000).
+- Si une version future change la façon d'écrire une anomalie au constat, un texte tapé peut recevoir une fois « changée ».
+
+Dérogation à écrire dans CLAUDE.md (avec m252 et les autres « aussi ») : « m258 aussi : des observations ou des réserves écrites ou reprises que le dossier dépasse ensuite donnent un
+point à vérifier (anomalie ajoutée, changée ou retirée), qui ne bloque rien, et un constat signé dont les observations sont remplies dit lui aussi que le dossier a changé (défaut
+trouvé à la relecture d'ensemble de la v1.7.9) ».
+
+Réunion à blanc avec b9bc975 (m250 et m240 compris) : un seul conflit, la ligne des suites de tests/tout.sh (« constat-suivi » après « constat-deleste » ; garder « ecrans » à la fin).
+index.html, LISEZMOI.txt et tests/LISEZMOI.md se réunissent seuls, lignes fixes intactes. Sur la copie réunie, version finale, tout vert :
+constat-suivi 116, constat-deleste 726, ecrans 343, constat-boite 119, et les six suites vm de la carte.
+Aucune ligne ajoutée avant la 3863.
+
+### Carte « Fait » de m258
+- **m258 : constat, un rappel quand les observations ou les réserves écrites ne suivent plus le dossier**. Fait : 26 déc., relu par deux relecteurs (1 majeur, 2 mineurs, corrigés à la reprise ; reprise vérifiée par un troisième agent).
+  - Écran : une phrase par sorte (anomalie ajoutée, changée, retirée ; supprimée puis refaite ailleurs : « changée ») dans les points à vérifier, sans rien bloquer ; elle part dès que le texte
+    est retouché ou repris. Signé, observations remplies : « Le dossier a changé depuis la signature (observations) ». Les PDF ne changent pas, un constat signé non plus.
+  - Fichiers : index.html (cstEmpreinte, cstCanon, cstMarque, cstObsVues, cstObsNoter, cstObsSuivi, neuves ; une ligne touchée dans constatEval, constatIssues, onConstatField et c-obs-fill,
+    trois ajoutées dans c-lock), LISEZMOI.txt, tests/LISEZMOI.md, tests/tout.sh. Test qui reproduit : tests/navigateur/constat-suivi.js, neuf, 18 cas : 55/116 sur 45202f4, 116/116 après.
+  - Verts, version finale : dossier 6362, constat-deleste 726, constat-boite 119, arbitrer 100, reprendre 80, rejets 143, bareme 54, sans-p 39, oui-non 34, reserves 18, fumee 10 ; vm : constat 23, compat 280,
+    regles 61, bareme 85, rejets 217, sans-p 92. Hors batterie, au hasard : 40 000 dossiers fictifs, dix règles tenues ; 160 000 à textes longs ou variés, aucun rappel
+    manquant hors D7 et limites ; constats d'avant m258 : mêmes PDF, même état.
+  - Limites : plus haut ; surtout, rien pour un champ rempli avant m258 et resté tel quel, et toute retouche efface le rappel.

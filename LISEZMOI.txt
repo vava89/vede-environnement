@@ -48,6 +48,13 @@ INSTALLATION SUR LA TABLETTE
   « Y ») et un emoji est retiré ; un constat déjà signé ne change pas.
   Le rappel « Observations trop longues » paraît quand le PDF du constat
   les coupe, et dit si la suite est sur la fiche.
+- Au constat, des observations (ou des réserves) écrites ou reprises ne
+  suivent plus le dossier. Un point à vérifier, qui ne bloque rien, dit
+  l'anomalie ajoutée, changée ou retirée depuis ; il part dès que le
+  texte est retouché ou repris. Champ vide, tout suit le dossier. Des
+  observations remplies avant cette version n'ont pas ce rappel tant
+  qu'on n'y touche pas. Signé avec des observations remplies, le constat
+  dit aussi que le dossier a changé depuis la signature.
 - Dans toute étude, importée ou non, le bouton « Dossier » de la liste
   (ou « Ajouter un dossier » dans le menu de l'étude) ajoute un dossier.
   Un dossier créé à la main peut être modifié (numéro, adresse) ou

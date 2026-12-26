@@ -2290,7 +2290,7 @@ function constatEval(v, list){
        résumé du croquis prêt (null), sans rien à arbitrer, avant m119, ni pour un plan intact depuis la signature (vcPlanIntact, m194) */
     var FA = F.arbitrer && typeof F.arbitrer === 'object' ? F.arbitrer : null, Av = FA ? vcArbitrage(v, c, true) : null;
     if (Av && !vcPlanIntact(Av, FA, c.signeLe) && (Av.n !== (FA.n || 0) || JSON.stringify(Av.lignes) !== JSON.stringify(Array.isArray(FA.lignes) ? FA.lignes : []))) why.push('anomalies à arbitrer');
-    if (JSON.stringify(precos) !== JSON.stringify(F.precos)) why.push('préconisations'); if (E.obsText !== F.observations || E.reservesText !== F.reserves) why.push('observations');
+    if (JSON.stringify(precos) !== JSON.stringify(F.precos)) why.push('préconisations'); if (E.obsText !== F.observations || E.reservesText !== F.reserves || F.obsAuto && F.obsAuto !== cstEmpreinte(constatObsAuto(E))) why.push('observations');
     E.changeWhy = why; E.changed = why.length > 0;
     rows.forEach(function(x){ x.conf = F.conf[x.r.id] || ''; });
     E.conclusion = F.conclusion; E.precos = F.precos; E.meth = F.meth; E.obsText = F.observations; E.reservesText = F.reserves; E.fige = F;
@@ -2363,7 +2363,7 @@ function constatIssues(v, list){
   if ((c.conclusion === 'conformes' || c.conclusion === 'reserves') && E.arbD) E.anoms.forEach(function(a){ if (natureAnom(a) === 'arbitrer') out.push('Conclusion « ' + conclLabel(c.conclusion) + ' » choisie alors que l\'anomalie A' + (list.indexOf(a) + 1) + ' reste à arbitrer : choisissez sa nature dans l\'anomalie.'); });
   if (!E.conclusion) out.push('Conclusion non précisée.');
   if (!String(E.soussigne || '').trim()) out.push('Nom du signataire manquant (« Je, soussigné ») : renseignez la fiche contact ou le champ du constat.');
-  out = out.concat(cstObsRappel(E));
+  out = out.concat(cstObsSuivi(E, list), cstObsRappel(E));
   list.forEach(function(a, i){ if (a.brouillon) out.push('Anomalie A' + (i + 1) + ' non validée.'); });
   return out.concat(vcEcarts(v, c));
 }
@@ -2474,7 +2474,7 @@ function setPath(o, path, val){ var p = path.split('.'), t = o; for (var i = 0; 
 function getPath(o, path){ return path.split('.').reduce(function(t, k){ return t == null ? undefined : t[k]; }, o); }
 function onConstatField(t, commit){
   var v = curVisit(); if (!v) return; var c = constatOf(v); if (c.signeLe) return;
-  if (t.dataset.cf){ setPath(c, t.dataset.cf, t.value); if (t.dataset.cf === 'soussigne') delete c.soussigneAuto; }
+  if (t.dataset.cf){ setPath(c, t.dataset.cf, t.value); cstObsNoter(v, t.dataset.cf); if (t.dataset.cf === 'soussigne') delete c.soussigneAuto; }
   else if (t.dataset.cr){ var r = rowById(c, t.dataset.row); if (!r) return; r[t.dataset.cr] = t.dataset.cr === 'nb' ? t.value.replace(/[^\d]/g, '') : t.value; if (t.dataset.cr === 'nb') delete r.nbPose; }
   else if (t.dataset.cp){ c.precos[t.dataset.cp] = t.checked; }
   constatTouch(v);
@@ -4232,6 +4232,77 @@ function cstObsRappel(E){
   if (window.jspdf && window.jspdf.jsPDF) f = cstObservations(CST_MESURE = CST_MESURE || newPdf(), E, true);
   return !f.coupe ? [] : ['Observations trop longues pour le cadre du constat (' + t.length + ' caractères, environ ' + Math.floor(f.tient / 10) * 10 + ' au maximum) : raccourcissez-les ; '
     + (f.suite ? 'le détail reste sur la fiche.' : 'la fin ne sera pas imprimée.')];
+}
+/* m258 : les observations et les réserves écrites ou reprises ne suivent plus le dossier : ce que l'opérateur avait au dossier est noté avec
+   le constat (c.obsVu ; jamais imprimé ni exporté), et un point à vérifier dit ce qui a changé depuis, sans rien bloquer. cstEmpreinte :
+   empreinte courte d'un texte, espaces et fins de ligne mis à part ; cstCanon : ses lettres et ses chiffres seuls, sans casse ni accents (un
+   « z » sépare deux nombres : « lot 1, 2 grilles » n'est pas « lot 12 grilles ») ; cstMarque : l'empreinte de ceux-ci */
+function cstEmpreinte(s){ return empreinte(new TextEncoder().encode(String(s == null ? '' : s).replace(/\s+/g, ''))); }
+function cstCanon(s){ return norm(s).replace(/(\d)[^a-z0-9]+(?=\d)/g, '$1z').replace(/[^a-z0-9]/g, ''); }
+function cstMarque(s){ return cstEmpreinte(cstCanon(s)); }
+/* anomalies que le champ k (« observations » ou « reserves ») vide imprimerait : identifiant, marque de la phrase imprimée, début du texte
+   (80 caractères), qui nomme encore l'anomalie une fois retirée */
+function cstObsVues(anoms, k){
+  var l = [];
+  anoms.forEach(function(a){
+    var t = a.brouillon ? '' : constatObsAuto({c: {}, anoms: [a]}, k === 'reserves');
+    if (t) l.push([a.id, cstMarque(t), (lignesSansPuce(a.observation, true)[0] || String(a.localisation || '').trim()).slice(0, 80)]);
+  });
+  return l;
+}
+/* D1 : champ repris par le bouton, ou touché au clavier ; vide, plus rien n'est noté : il suit le dossier */
+function cstObsNoter(v, k){
+  if (k !== 'observations' && k !== 'reserves') return;
+  var c = v.constat, m = c.obsVu = Object.assign({}, c.obsVu);
+  if (cstPlein(c[k])) m[k] = cstObsVues(constatNonEffectue(v) ? [] : anomsOf(v.id), k); else delete m[k];
+}
+/* D2, D3 : ce que le champ rempli ne dit pas, ou dit à tort, compté face au texte d'office (celui que le champ vide imprimerait : deux
+   anomalies peuvent dire la même chose). Ajoutée ou changée : sa première phrase manque au champ. Changée ou retirée : son ancienne phrase y
+   est encore, où qu'elle soit, et ne vaut plus (lieu, suite, « (réserve) ») ; retirée, sa première phrase même retouchée. Supprimée puis
+   refaite, c'est la même anomalie. Rien de noté (constat d'avant m258) : rien (D5). « À arbitrer » : jamais un rappel de plus (D7) */
+function cstObsSuivi(E, list){
+  var out = [], c = E.c;
+  var phrase = function(s){ return (/^.{8,}?[.!?](?=\s+\p{Lu}|\s*$)/u.exec(s) || [s])[0]; }, mots = function(s){ return norm(s).match(/[a-z0-9]+/g) || []; };
+  [['observations', 'Observations : '], ['reserves', 'Réserves : ']].forEach(function(f){
+    var k = f[0], res = k === 'reserves', txt = String(c[k] || ''), note = (c.obsVu || {})[k];
+    if (c.signeLe || !cstPlein(txt) || !Array.isArray(note) || res && E.conclusion !== 'reserves') return;
+    note = note.filter(function(y){ return Array.isArray(y) && typeof y[1] === 'string' && typeof y[2] === 'string'; });
+    var vues = cstObsVues(E.anoms, k), auto = constatObsAuto(E, res), T = cstCanon(txt), U = cstCanon(auto), plus = [], chg = [], moins = [], depuis = ' depuis que vous les avez écrites.';
+    /* ce qui était noté de chaque anomalie de vues : même identifiant ; sinon, supprimée puis refaite (saisie, croquis), une notée qui n'est plus au dossier, de même phrase, à défaut de même début */
+    var libres = note.filter(function(y){ return !list.some(function(a){ return a.id === y[0]; }); }), de = vues.map(function(x){ return note.find(function(y){ return y[0] === x[0]; }); });
+    [1, 2].forEach(function(q){ vues.forEach(function(x, j){ var i = de[j] ? -1 : libres.findIndex(function(y){ return cstCanon(y[q]) === cstCanon(x[q]); }); if (i >= 0) de[j] = libres.splice(i, 1)[0]; }); });
+    /* fois où t dit p (« lot 1 » n'est pas dans « lot 12 ») ; première phrase de s, sans le nombre qui finit un texte coupé à 80 caractères (« 1250 » y devient « 125 ») : le champ moins le texte d'office ; passages qui ont les trois quarts de ses mots */
+    var fois = function(t, p){ return t.split(new RegExp(p.replace(/\d$/, '$&(?!\\d)'))).length - 1; }, ecart = function(s){ var p = cstCanon(phrase(s.length > 79 ? s.replace(/\d+$/, '') : s)); return p ? fois(T, p) - fois(U, p) : 0; };
+    var proches = function(t, s){
+      var w = mots(phrase(s));
+      return t.split(/[;\n]|[.!?](?=\s+\p{Lu})/u).filter(function(x){ var l = mots(x); return w.length && w.filter(function(m){ return l.indexOf(m) >= 0; }).length >= .75 * w.length; }).length;
+    };
+    /* ancienne phrase, de marque m (empreinte et longueur), que le champ dit encore telle quelle, où qu'elle soit, plus souvent que le texte d'office */
+    var reste = function(m){
+      var u = new TextEncoder().encode(T), n = +m.split('-')[1] || 0, i = 0, p; while (i + n <= u.length && empreinte(u.subarray(i, i + n)) !== m) i++;
+      p = i + n <= u.length ? T.substr(i, n) : ''; return p && fois(T, p) > fois(U, p) ? p : '';
+    };
+    /* p vaut-elle toujours pour a : des lignes, un lieu ou une nature en plus seulement ? */
+    var vaut = function(p, a){ var l = lignesSansPuce(a.observation, true);
+      return [a.localisation, ''].some(function(z){ return (l.length ? l : ['']).some(function(x, i){ return fois(cstCanon(obsLine({observation: l.slice(0, i + 1).join('\n'), localisation: z}) + (res ? '' : natureSuffixe(a))), p); }); }); };
+    vues.forEach(function(x, j){
+      var i = list.findIndex(function(a){ return a.id === x[0]; }), a = list[i], y = de[j], nom = 'A' + (i + 1) + ' « ' + x[2] + ' »', o, p;
+      if (!y){ if (ecart(x[2]) < 0) plus.push(nom); return; }
+      if (y[1] === x[1]) return;
+      o = obsLine(a); if (natureAnom(a) === 'arbitrer' && (y[1] === cstMarque(o) || y[1] === cstMarque(o + ' (réserve)'))) return;
+      if (ecart(x[2]) < 0 || (p = reste(y[1])) && !vaut(p, a)) chg.push(nom);
+    });
+    note.forEach(function(y){
+      var nom = '« ' + y[2] + ' »';
+      if (moins.indexOf(nom) >= 0 || de.indexOf(y) >= 0 || list.some(function(a){ return a.id === y[0] && natureAnom(a) === 'arbitrer'; })) return;
+      if (ecart(y[2]) > 0 || proches(txt, y[2]) > proches(auto, y[2]) || reste(y[1])) moins.push(nom);
+    });
+    if (plus.length) out.push(f[1] + listeTrois(plus) + (plus.length > 1 ? ' ont été ajoutées' : ' a été ajoutée') + depuis);
+    if (chg.length) out.push(f[1] + listeTrois(chg) + (chg.length > 1 ? ' ont été changées' : ' a été changée') + depuis);
+    if (moins.length) out.push(f[1] + (moins.length > 1 ? 'des anomalies retirées' : 'une anomalie retirée') + ' du dossier' + (res ? ' ou des réserves' : '') + ', ' + listeTrois(moins) + ', y '
+      + (moins.length > 1 ? 'sont' : 'est') + ' peut-être encore.');
+  });
+  return out;
 }
 function constatFileName(v){ var hd = ficheHeader(S.etude, v); return safeNameFr('Constat ' + v.numero + (hd.ville ? ' - ' + hd.ville : ''), 120) + '.pdf'; }
 async function constatPdfBlob(v){
@@ -6529,7 +6600,7 @@ var CONSTAT_ACTIONS = {
   },
   'c-delrow': async function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var r = rowById(c, el.dataset.row); if (!r || r.std) return; if (!(await confirmModal('Supprimer la ligne « ' + r.label + ' » ?', 'Les anomalies liées à cette installation ne le seront plus.', 'Supprimer', true))) return; c.rows = c.rows.filter(function(x){ return x !== r; }); if (c.croqAuto){ var Pd = vcProvenance(c); if (typeof r.croq === 'string') Pd.refus[r.croq] = true; delete Pd.rows[r.id]; delete Pd.crees[r.id]; } constatTouch(v); render(); },
   'c-boite-so': async function(){ var v = curVisit(), c = constatOf(v), b = c.boite || {}; if (c.signeLe) return; if (Object.keys(b).some(function(k){ return cstPlein(b[k]) && norm(b[k]).trim() !== 'sans objet'; }) && !(await confirmModal('Remplacer les mesures de la boîte ?', 'Les mesures saisies seront remplacées par « sans objet ».', 'Remplacer'))) return; c.boite = {distEU: 'sans objet', distEP: 'sans objet', coteEU: 'sans objet', coteEP: 'sans objet', profEU: 'sans objet', profEP: 'sans objet', teEU: 'sans objet', teEP: 'sans objet'}; constatTouch(v); render(); },
-  'c-obs-fill': async function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var t = constatObsAuto(constatEval(v, anomsOf(v.id))), nu = function(x){ return String(x || '').replace(/\s+/g, ''); }; if (nu(c.observations) && nu(c.observations) !== nu(t) && !(await confirmModal('Remplacer vos observations ?', 'Le texte saisi sera remplacé par la liste des anomalies.', 'Remplacer'))) return; c.observations = t; constatTouch(v); render(); },
+  'c-obs-fill': async function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var t = constatObsAuto(constatEval(v, anomsOf(v.id))), nu = function(x){ return String(x || '').replace(/\s+/g, ''); }; if (nu(c.observations) && nu(c.observations) !== nu(t) && !(await confirmModal('Remplacer vos observations ?', 'Le texte saisi sera remplacé par la liste des anomalies.', 'Remplacer'))) return; c.observations = t; cstObsNoter(v, 'observations'); constatTouch(v); render(); },
   'c-croquis': async function(){ var v = curVisit(); if (!v || (v.constat && v.constat.signeLe)) return; await croquisEditor(v); if (v.constat){ await croquisAJour(v, affAuto()); await flushSaves(); } render(); },
   'c-croquis-del': async function(){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; if (!(await confirmModal('Effacer le croquis ?', 'Le croquis de position du branchement sera effacé.', 'Effacer', true))) return; c.croquis = ''; delete c.croquisV; constatTouch(v); render(); },
   'c-sign': async function(el){
@@ -6584,6 +6655,9 @@ var CONSTAT_ACTIONS = {
     /* m248 (D6) : textes, les règles d'impression de m248 (pdfSignes, « Demande du », « Nombre », observations, téléphone) ; suite, la fin de ce que les
        observations ont de tapé à la main (cstObsTape). Jamais au gel (constatGeler) : signé sans elles, le constat garde ses appels de dessin */
     c.fige.textes = 1; c.fige.suite = cstObsTape(constatPourDessin(v, anomsOf(v.id)).E);
+    /* m258 (D6) : observations remplies : empreinte du texte que le champ vide aurait imprimé, pour dire « changé » comme avec lui (constatEval) ; jamais au gel :
+       un constat signé sans elle ne change pas d'état */
+    if (cstPlein(c.observations) && !constatNonEffectue(v)) c.fige.obsAuto = cstEmpreinte(constatObsAuto(constatEval(v, anomsOf(v.id))));
     c.signeLe = nowISO(); constatTouch(v); await flushSaves(); toast('Constat validé et verrouillé'); render();
   },
   /* m252 (D1) : croquis supprimé, ou refait, depuis la signature : le constat s'en détache, comme si la suppression l'avait précédée. Plan lu dans la base

@@ -79,7 +79,10 @@
   déc. 2026 ; Q62 a et Q63 b) ;
   m240 aussi : une anomalie qui dit plusieurs lieux en tête de phrase (« RDC : évier bouché. Étage : WC descellé. ») se range lieu par
   lieu quand une ligne est ajoutée à la main, et un lieu dit en règle n'y range rien ; « exutoire EP », « pollution du réseau EP » en fin
-  de texte se lisent comme une connexion au réseau EP (limite de m234 et défauts trouvés le 23 déc. 2026).
+  de texte se lisent comme une connexion au réseau EP (limite de m234 et défauts trouvés le 23 déc. 2026) ;
+  m258 aussi : des observations ou des réserves écrites ou reprises, que le dossier dépasse ensuite, donnent un point à vérifier (anomalie
+  ajoutée, changée ou retirée) qui ne bloque rien, et un constat signé dont les observations sont remplies dit lui aussi que le dossier a
+  changé (défaut trouvé à la relecture d'ensemble de la v1.7.9).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
