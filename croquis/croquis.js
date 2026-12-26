@@ -2309,6 +2309,12 @@ function analyser(doc, mode){
     while (file.length){ var v = file.shift(); (pr[v] || []).forEach(function(q){ var u = q.n; if (vus[u]) return; vus[u] = true; var ou = objs[u]; if (ou && T[ou.t].boite){ bt.push(u); return; } file.push(u); }); }
     return vus[s] || !bt.length ? null : bt.sort()[0];
   }
+  /* m260 : une fosse est sur l'un des plus courts chemins jusqu'au nœud t */
+  function fosseSur(pr, t){
+    var vus = {}, file = [t];
+    while (file.length){ var v = file.pop(); if (fosses[v]) return true; if (!vus[v]){ vus[v] = true; (pr[v] || []).forEach(function(q){ file.push(q.n); }); } }
+    return false;
+  }
   /* le nœud b est sur chaque plus court chemin de s jusqu'à e */
   function domineDag(pr, s, b, e){ if (b === e) return true; var vus = {}, file = [e]; vus[e] = true; while (file.length){ var v = file.shift(); if (v === s) return false; (pr[v] || []).forEach(function(q){ if (q.n === b || vus[q.n]) return; vus[q.n] = true; file.push(q.n); }); } return true; }
   function indiqueRes(p){ return !p.col && /^(EU|EP|UN)$/.test(p.l.p.res || ''); }
@@ -2397,6 +2403,17 @@ function analyser(doc, mode){
     if (!ok.length) ok = fossesMoins(id, cibles);
     ok.sort(function(a, b){ return (r.dist[b] - r.dist[a]) || (a < b ? -1 : a > b ? 1 : 0); });
     return ok[0] || null;
+  }
+  /* fosse comptée vers des extrémités libres au réseau présumé (porte) : fosse. Évitée seulement vers celles qui peuvent être des arrivées
+     (entrée de la maison laissée libre) : l'eau la traverse si ce sont des arrivées. L'analyse ne le sait pas : la fosse est « à arbitrer »
+     (douteuse) et aucune conformité n'est proposée tant que l'opérateur ne l'a ni retenue ni écartée (ou n'a pas indiqué le sens du tracé, ou
+     dessiné l'exutoire) */
+  function fosseLibre(id, r, pr, porte){
+    function vers(L){ return fosseDe(id, r, pr, L.map(function(ch){ return ch.nodes[0]; })); }
+    var f = vers(porte), par = f || porte.length < 2 ? [] : porte.map(function(ch){ return vers([ch]); }), d = null;
+    if (par.some(Boolean) && porte.every(function(ch, i){ return par[i] || arriveePossible(ch); }))
+      d = vers(porte.filter(function(ch, i){ return par[i]; })) || par.filter(Boolean).sort(function(a, b){ return (r.dist[b] - r.dist[a]) || (a < b ? -1 : a > b ? 1 : 0); })[0];
+    return {fosse: f, douteuse: d};
   }
   /* Gestionnaire et cohérence des boîtes au réseau indiqué : collecteurs atteints au-delà de la boîte */
   /* le collecteur le plus proche de la boîte, en traversant les autres boîtes (boîte intérieure puis boîte en limite) ; le nœud 'D:' d'un
@@ -2513,15 +2530,40 @@ function analyser(doc, mode){
     });
   });
   function issues(L){ return L.reduce(function(x, q){ x[q.p.id] = x[q.p.l.id] = q.amene ? 1 : 2; return x; }, {}); }
+  /* m260 : fosses du plan ; un parcours qui les évite (sauf) montre où l'eau va quand une ancienne fosse est contournée. descend : le sens de
+     l'eau dans ces parcours. Un appareil n'est pas un passage : un tuyau sans sens qui finit sur lui en part, l'eau des autres n'y entre pas
+     (relié à deux boîtes, il n'est pas le by-pass de la fosse). Entre deux appareils, les deux sens ; un tuyau d'un seul trait qui passe par
+     un appareil le traverse. rebours : le même sens, pour une marche à rebours */
+  var fosses = {}, appareils = {};
+  Object.keys(objs).forEach(function(n){ var ty = T[objs[n].t]; if (ty.fosse) fosses[n] = true; if (ty.role === 'source' && !estDrainSrc(n)) appareils[n] = true; });
+  function descend(p){ var x = appareils[p.a] && !p.i0, y = appareils[p.b] && p.i1 === p.l.v.length - 1; return p.sens || !x === !y ? p.sens : x ? 1 : -1; }
+  function rebours(p){ return -descend(p); }
+  /* descend pour l'eau de la source s : celle d'un point « Drain » relié à un appareil y entre */
+  function part(s){ return !objs[s] || objs[s].t !== 'drain' ? descend : function(p){ return p.a === s || p.b === s ? p.sens : descend(p); }; }
   suite = Object.keys(boites).reduce(function(S, b){
-    var sauf = {}, ps = pcsB[b], so; sauf[b] = true;
+    var sauf = {}, ps = pcsB[b], so, amont; sauf[b] = true;
     function equipe(){ return srcs.some(function(id){ return !estDrainSrc(id) && parcours([id], {terminal: terminalCollecteur}).vus[b]; }); }
     function marche(q, arr){ return parcours([q.u], {sauf: sauf, terminal: terminalCollecteur, arr: arr}); }
+    /* m260 : fosse n contournée avant la boîte : l'eau d'un appareil peut atteindre la boîte sans aucune fosse, ou entrer dans celle-ci par un
+       voisin et aller de là à la boîte sans repasser par lui (marches à rebours, une fois pour tous les appareils). Un appareil relié des deux
+       côtés ne le dit pas seul, la fosse pouvant couler vers l'un ou vers l'autre : il faut qu'un autre nœud mène des deux côtés, que l'eau
+       de la fosse n'atteigne aucune boîte d'avant elle, ou que tous les appareils soient des deux côtés */
+    function contournee(n){
+      var sn = {}, A = amont = amont || parcours([b], {traverserDepart: true, sauf: fosses, terminal: terminalCollecteur, sens: rebours}).vus;
+      var w = parcours([n], {terminal: terminalCollecteur, sens: descend}).vus; sn[b] = sn[n] = true;
+      return adj[n].some(function(p){
+        var u = p.a === n ? p.b : p.a, su = {}, v; su[u] = true;
+        if (p.sens && (p.sens === 1) !== (p.b === n) || !parcours([n], {sauf: su, terminal: terminalCollecteur}).vus[b]) return false;
+        v = parcours([u], {sauf: sn, terminal: terminalCollecteur, sens: rebours}).vus;
+        return srcs.some(function(id){ return A[id] && v[id]; }) && (Object.keys(v).some(function(m){ return A[m] && !appareils[m]; })
+          || !Object.keys(boites).some(function(m){ return w[m] && v[m]; }) || srcs.every(function(id){ return !A[id] === !v[id]; }));
+      });
+    }
     function sorties(amene){ return ps.filter(function(q){
       if (q.retour || q.amene !== amene || amene && !ps.some(function(x){ return x !== q && x.amene; })) return false;
       if (marche(q).term.some(function(t){ return t.col; })) return true;
       var w = !q.col && marche(q, arrB);
-      return !!w && (w.term.length > 0 || Object.keys(w.vus).some(function(n){ return objs[n] && T[objs[n].t].fosse || boutLibre(n) && !!drainsDuBout(n) && equipe(); }));
+      return !!w && (w.term.length > 0 || Object.keys(w.vus).some(function(n){ return fosses[n] && !(amene && contournee(n)) || boutLibre(n) && !!drainsDuBout(n) && equipe(); }));
     }); }
     so = sorties(false); if (!so.length) so = sorties(true);
     if (so.length) S[b] = issues(so.concat(ps.filter(function(q){ return !q.amene; })));
@@ -2536,15 +2578,90 @@ function analyser(doc, mode){
     var bl = Object.keys(suite).filter(function(b){ if (finit(b)) return false; var x = suite[b], ok; ouvrir(b); ok = finit(b, terminalCollecteur); suite[b] = x; return ok; });
     bl.forEach(ouvrir); return !bl.length;
   });
+  /* m260 : la fosse ne se juge que sur le dessin, jamais sur le réseau indiqué. L'eau de la boîte traversée rencontre une fosse (remonte : même
+     après une boîte où elle n'entre pas, cul-de-sac à rouvrir), et n'atteint aucun exutoire sans elle (descend) : si elle le peut en quittant la
+     boîte comme si son réseau n'était pas indiqué, aussi par une arrivée sans sens quand une autre pièce amène de l'eau (reprises : by-pass où un
+     autre appareil est branché), la boîte se quitte aussi par les arrivées qui y mènent elles-mêmes sans fosse (pas par le tuyau d'un appareil
+     branché aussi ailleurs). Sinon, dès que l'une mène sans fosse à une extrémité libre de plus qui convient (convient ; un bout sans réseau ne
+     suffit pas à côté d'un drain qui ne convient pas : un WC s'y disperserait), par toutes, sauf celles qui ne mènent qu'à des extrémités
+     qui ne conviennent pas. Ensemble à chaque tour : l'ordre du dessin ne compte pas */
+  function eau(b, sauf, sens){ return parcours([b], {traverserDepart: true, sauf: sauf, sens: sens}); }
+  /* suite du même croquis sans réseau indiqué : les boîtes se quittent par toutes leurs pièces, et aucun tuyau sans sens ne mène à l'appareil où
+     il finit (2, fermee : comme part) */
+  var ouvertes = null;
+  function tout(){
+    return ouvertes = ouvertes || Object.keys(boites).concat(Object.keys(appareils)).reduce(function(O, n){
+      O[n] = {}; (adj[n] || []).forEach(function(p){ O[n][p.id] = O[n][p.l.id] = !p.sens && part(p.a === n ? p.b : p.a)(p) === (p.a === n ? 1 : -1) ? 2 : 1; }); return O; }, {});
+  }
+  function reprises(b){ return pcsB[b].filter(function(q){ return pcsB[b].some(function(y){ return y !== q && y.amene; }); }); }
+  function ouverte(b, L){ return Object.assign(issues(L), suite[b]); }
+  /* extrémité libre où l'arrivée q mène l'eau de la boîte b : elle convient si cette eau n'atteint sinon, par une fosse, que des boîtes au
+     réseau de ce tuyau, comme toutes celles qu'elle rencontre. Sans aucun exutoire, si ce tuyau est au réseau de la boîte, ou sans réseau : un
+     autre, ou un drain de collecte (« EP »), amène l'eau à la boîte, elle ne repart pas par lui, sauf si une fosse y mène déjà cette eau (parFosse).
+     Faute d'une extrémité au réseau de la boîte, un tuyau unitaire convient aussi et, pour une boîte unitaire, un tuyau au réseau des eaux
+     qu'elle reçoit par ailleurs (« EU » dès qu'un appareil d'eaux usées y mène, sans réseau indiqué : une autre boîte ne l'arrête pas) */
+  function convient(bout, b, q, parFosse){
+    var e = eau(b), k = objs[b].p.res, res = adj[bout][0].l.p.res, z = {}, S = suite, eu;
+    if (e.term.length) return e.term.every(function(t){ return t.boite; }) && Object.keys(e.vus).every(function(n){ return !boites[n] || objs[n].p.res === res; });
+    if (drainsDuBout(bout)) res = 'EP';
+    if (!res || res === k || parFosse[bout]) return true;
+    if (Object.keys(e.vus).some(function(n){ return boutLibre(n) && adj[n][0].l.p.res === k; })) return false;
+    if (res === 'UN' || k !== 'UN') return res === 'UN' && drainDe(adj[bout][0].l) !== 'collecte';
+    z[q.u] = true; suite = tout();
+    eu = Object.keys(appareils).some(function(id){ return !z[id] && T[objs[id].t].nat === 'EU' && parcours([id], {sauf: z}).vus[b]; }); suite = S;
+    return res === (eu ? 'EU' : 'EP');
+  }
+  /* W : ce que l'eau de chaque boîte traversée atteint sans fosse ; parFosse : ce qu'une fosse seule laisse atteindre à celle de b, ou d'une
+     boîte qui mène à b sans fosse */
+  function rouverte(b, W){
+    var x = suite[b], L = reprises(b), parFosse = {}, E, U, N;
+    E = L.map(function(q){ suite[b] = issues([q]); return eau(b, fosses, descend); }); suite[b] = x;
+    U = L.filter(function(q, i){ return E[i].term.length; });
+    N = E.map(function(v){ return U.length ? [] : Object.keys(v.vus).filter(function(m){ return boutLibre(m) && !W[b].vus[m]; }); });
+    if (N.some(function(n){ return n.length; })){
+      Object.keys(W).forEach(function(c){ if (W[c].vus[b]) Object.keys(eau(c).vus).forEach(function(n){ if (!W[c].vus[n]) parFosse[n] = true; }); });
+      suite[b] = ouverte(b, L);
+      N = N.map(function(n, i){ var c = n.filter(function(m){ return convient(m, b, L[i], parFosse); }); if (!n.length) return 0;
+        return c.length && (c.length === n.length || c.some(function(m){ return drainsDuBout(m) || adj[m][0].l.p.res; })) ? 1 : -1; });
+      if (N.indexOf(1) >= 0) U = L.filter(function(q, i){ return N[i] >= 0; });
+    }
+    suite[b] = x; return U.length ? ouverte(b, U) : null;
+  }
+  if (Object.keys(fosses).length) Object.keys(suite).some(function(){
+    var O = {}, W = {}; Object.keys(suite).forEach(function(b){ W[b] = eau(b, fosses, descend); });
+    Object.keys(suite).forEach(function(b){
+      var r = parcours([b], {traverserDepart: true, remonte: true}).vus, o;
+      if (!W[b].term.length && Object.keys(fosses).some(function(n){ return r[n]; }) && (o = rouverte(b, W))) O[b] = o;
+    });
+    Object.keys(O).forEach(function(b){ suite[b] = O[b]; }); return !Object.keys(O).length;
+  });
   /* une fosse ou un bout de drain où l'eau ne va pas n'est pas une suite : si l'eau de la boîte traversée ne finit que dans d'autres boîtes au
-     réseau indiqué, sans fosse sur ses plus courts chemins, la boîte redevient l'exutoire, au réseau de sa fiche */
+     réseau indiqué, qu'elle peut toutes atteindre sans fosse (m260 : l'une par l'autre au besoin, ou par une arrivée, comme ci-dessus ; dans
+     le sens de descend, sauf une boîte qu'il ne laisse pas atteindre du tout), la boîte redevient l'exutoire, au réseau de sa fiche */
   function vaine(b){
-    var L = parcours([b], {traverserDepart: true, traverserInf: true}), f = L.term.map(function(t){ return t.noeud; }), v = {}, n;
-    if (!f.length || L.term.some(function(t){ return !t.boite; })) return false;
-    while (f.length){ n = f.pop(); if (v[n]) continue; v[n] = true; if (objs[n] && T[objs[n].t] && T[objs[n].t].fosse) return false; (L.preds[n] || []).forEach(function(m){ f.push(m); }); }
-    return true;
+    var L = eau(b).term, x = suite[b], v, w, z; if (!L.length || L.some(function(t){ return !t.boite; })) return false;
+    function vus(sauf, sens){ return parcours([b], {sauf: sauf, terminal: terminalCollecteur, sens: sens}).vus; }
+    suite[b] = ouverte(b, reprises(b)); v = vus(fosses, descend); w = vus(null, descend); z = vus(fosses); suite[b] = x;
+    return L.every(function(t){ return (w[t.noeud] ? v : z)[t.noeud]; });
   }
   Object.keys(suite).some(function(){ var bl = Object.keys(suite).filter(vaine); bl.forEach(function(b){ delete suite[b]; }); return !bl.length; });
+  /* m260 : l'eau de la source id (nature nat) ne finit que dans des boîtes au réseau indiqué (res), après une fosse : rien n'est dessiné après
+     elles. Si elle traverse aussi une boîte sans fosse, la fosse se juge comme sur le même croquis sans réseau indiqué, vers les extrémités
+     libres, quand aucun exutoire n'est atteint et que toutes celles qui ont un réseau ont celui des boîtes (null : rien ne change). Rien ne
+     change non plus quand la première boîte atteinte sans fosse (prem) est au réseau contraire à cette eau, autre que res : sinon rien ne dirait
+     cette connexion. Le bout d'un drain de collecte n'est pas un by-pass : il ne compte que pour les eaux pluviales, au réseau des boîtes.
+     Aucune extrémité libre au dessin (libre) : rien à lire */
+  var libre = null;
+  function fosseSansReseau(id, res, nat){
+    if (libre === null) libre = Object.keys(adj).some(boutLibre);
+    var S = suite, contraire = nat === 'EU' ? 'EP' : 'EU', z = null, prem, r, pr, L;
+    suite = {}; prem = libre ? parcours([id], {sauf: fosses}).term : []; suite = S;
+    if (!prem.length || res !== contraire && prem.some(function(t){ return t.res === contraire; })) return z;
+    suite = tout(); r = parcours([id]); pr = predsDe(r, id);
+    L = r.term.length ? [] : libresDe(r, pr, id).filter(function(ch){ return ch.res && (nat === 'EP' && ch.res === res || !drainsDuBout(ch.nodes[0])); });
+    if (L.length && L.every(function(ch){ return ch.res === res; })) z = fosseLibre(id, r, pr, L);
+    suite = S; return z;
+  }
   /* m129 (Q6 b, décision du 13 nov. 2026) : un drain de collecte dont la sortie n'est pas dessinée disperse dans le sol l'eau des
      équipements qui l'atteignent. Son bout libre (ses seules pièces, drain indiqué ni EU ni unitaire : boutDispersant) coupe le chemin,
      après tout tronçon indiqué qui y mène : l'eau d'un équipement (source qui n'est ni un drain de collecte compté ni un point « Drain »)
@@ -2563,6 +2680,7 @@ function analyser(doc, mode){
   }
   function boutDispersant(nd, id){ var ls = drainsDuBout(nd); return !!ls && (!estDrainSrc(id) || ls.every(function(l){ return dispE[l.id]; })); }
   function suitDrain(id){ return !estDrainSrc(id) || !!dispA[id] || (!!objs[id] && Object.keys(tenuPar[id] || {}).some(function(k){ return dispA[k]; })); }
+  var jugees = {};
   srcs.filter(function(id){ return !estDrainSrc(id); }).concat(srcs.filter(function(id){ return !!objs[id] && objs[id].t === 'drain'; }), srcs.filter(function(id){ return !objs[id]; })).forEach(function(id){
     var ld = !objs[id] && lignes[id], s = ld ? 'dr:' + id : id, virt = [];
     if (ld){ resVers = {};
@@ -2573,11 +2691,19 @@ function analyser(doc, mode){
     /* exutoires du plus proche au plus lointain (à égalité, dans un ordre fixe) ; boîte sur chaque plus court chemin ; regard où le
        branchement arrive sur le collecteur (celui d'un plus court chemin sans boîte, s'il y en a) ; fosse septique (fosseDe) */
     r.term.sort(function(a, b){ return a.dist - b.dist || (a.noeud < b.noeud ? -1 : a.noeud > b.noeud ? 1 : 0); });
-    r.term.forEach(function(t){
-      if (nets.indexOf(t.res) < 0) nets.push(t.res); gests[t.res] = gestDe(t);
+    /* m260 : fosse contournée, un collecteur atteint : vers un collecteur ou une boîte qu'une fosse précède sur un plus court chemin (parF), la
+       boîte et l'arrivée au collecteur se lisent sur le chemin qui évite les fosses (rf). S'il y en a un, seuls comptent ceux que l'eau
+       atteint sans fosse (tl) */
+    var parF = {}, rf, pf = pr, tl = [];
+    if (Object.keys(fosses).some(function(n){ return r.vus[n]; }) && r.term.some(function(t){ return t.col; })) r.term.forEach(function(t){ if (fosseSur(pr, t.noeud)) parF[t.noeud] = true; });
+    if (Object.keys(parF).length){ rf = parcours([s], {sauf: fosses, sens: part(s)}); tl = r.term.filter(function(t){ return (t.col || t.boite) && (!parF[t.noeud] || rf.vus[t.noeud]); }); }
+    if (tl.some(function(t){ return rf.vus[t.noeud]; })) pf = predsDe(rf, s); else tl = r.term;
+    r.term.forEach(function(t){ if (nets.indexOf(t.res) < 0) nets.push(t.res); gests[t.res] = gestDe(t); });
+    tl.forEach(function(t){
+      var pt = parF[t.noeud] ? pf : pr;
       /* m251 : un collecteur atteint, seule compte une boîte de son chemin, pas celle d'une autre branche (voisin) */
-      if (!boite && (t.col || !r.term.some(function(x){ return x.col; }))) boite = boiteSur(pr, s, t.noeud);
-      if (t.col){ var ps = (pr[t.noeud] || []).map(function(q){ return q.n; }).sort(), sb = ps.filter(function(u){ return !boiteSur(pr, s, u); }); entree[t.id] = sb[0] || ps[0] || id; }
+      if (!boite && (t.col || !tl.some(function(x){ return x.col; }))) boite = boiteSur(pt, s, t.noeud);
+      if (t.col){ var ps = (pt[t.noeud] || []).map(function(q){ return q.n; }).sort(), sb = ps.filter(function(u){ return !boiteSur(pt, s, u); }); entree[t.id] = sb[0] || ps[0] || id; }
     });
     /* m145 (D11 ; réponse q7-trop-plein du 16 nov. 2026, choix b) : la source atteint un puisard ou une infiltration au sol : un second
        parcours (rx) les traverse et suit leur trop-plein (garde-fou : parcours). Il ne sert qu'à compter ce que le trop-plein atteint (bloc
@@ -2622,7 +2748,18 @@ function analyser(doc, mode){
       if (p.sens && !p.col && !p.virt){ vusP[k] = true; avalDrain(p).forEach(function(k2){ vusP[k2] = true; }); }
     });
     Object.keys(vusP).forEach(function(k){ var q = Object.prototype.hasOwnProperty.call(eauxP, k) ? eauxP[k] : (eauxP[k] = {EU: 0, EP: 0}); q[nat]++; });
-    if (r.term.length){ fosse = fosseDe(s, r, pr, r.term.map(function(t){ return t.noeud; })); noterSens(pr, r.term.map(function(t){ return t.noeud; }), !!ld); }
+    /* m260 : un exutoire atteint sans fosse (rf) : aucune ne compte ; fosseDe le dirait aussi, plus lentement. L'eau ne finit que dans des boîtes
+       au même réseau indiqué : fosseSansReseau. Lue une fois pour les sources de même nature qu'un seul tuyau, de même réseau, relie au même
+       nœud (jugees) */
+    if (r.term.length){
+      var tn = r.term.map(function(t){ return t.noeud; }), t0 = adj[s][0], cle = adj[s].length > 1 || t0.i0 || t0.i1 !== t0.l.v.length - 1 ? '' : (t0.a === s ? t0.b : t0.a) + '|' + t0.l.p.res + '|' + nat, jg = jugees[cle], sr;
+      if (!jg){
+        fosse = rf && tn.some(function(n){ return rf.vus[n]; }) ? null : fosseDe(s, r, pr, tn);
+        sr = fosse && nets.length === 1 && r.term.every(function(t){ return t.boite; }) ? fosseSansReseau(s, nets[0], nat) : null;
+        jg = sr && !sr.fosse ? sr : {fosse: fosse, douteuse: null}; if (cle) jugees[cle] = jg;
+      }
+      fosse = jg.fosse; fosseDouteuse = jg.douteuse; noterSens(pr, tn, !!ld);
+    }
     /* m129 (Q7 a) : drain d'infiltration qui atteint aussi un autre exutoire (ouvrage qu'il tient, tuyau parti d'un de ses sommets) : les
        exutoires que la source atteint sans ses liens sont avant lui ; s'il est le seul, elle disperse dans le sol (le drain compte pour un)
        et chaque exutoire atteint au-delà garde sa règle et sa case du constat (apres) ; si elle en atteint un autre avant lui
@@ -2682,17 +2819,8 @@ function analyser(doc, mode){
         else { nets = exl; presume = true; gests[exl[0]] = (doc.gest && doc.gest[exl[0]]) || 'D'; }
         /* fosse septique ou boîte de l'exutoire présumé : comme pour un exutoire dessiné, vers chaque extrémité libre qui porte ce réseau ; une
            autre extrémité libre peut être une arrivée (fosse en amont du regard, son entrée venant de la maison, appareils non dessinés) */
-        var porte = parBoutsDisp ? disp : versLibres.filter(function(ch){ return ch.res === exl[0]; });
-        fosse = fosseDe(s, r, pr, porte.map(function(ch){ return ch.nodes[0]; })); noterSens(pr, porte.map(function(ch){ return ch.nodes[0]; }), !!ld);
-        /* fosse évitée seulement vers des extrémités libres qui peuvent être des arrivées (entrée de la maison laissée libre) : l'eau la traverse
-           si ce sont des arrivées. L'analyse ne le sait pas : la fosse est « à arbitrer » et aucune conformité n'est proposée tant que
-           l'opérateur ne l'a ni retenue ni écartée (ou n'a pas indiqué le sens du tracé, ou dessiné l'exutoire) */
-        if (!fosse && porte.length > 1){
-          var parBout = porte.map(function(ch){ return fosseDe(s, r, pr, [ch.nodes[0]]); });
-          if (parBout.some(Boolean) && porte.every(function(ch, i){ return parBout[i] || arriveePossible(ch); }))
-            fosseDouteuse = fosseDe(s, r, pr, porte.filter(function(ch, i){ return parBout[i]; }).map(function(ch){ return ch.nodes[0]; }))
-              || parBout.filter(Boolean).sort(function(a, b){ return (r.dist[b] - r.dist[a]) || (a < b ? -1 : a > b ? 1 : 0); })[0];
-        }
+        var porte = parBoutsDisp ? disp : versLibres.filter(function(ch){ return ch.res === exl[0]; }), fl = fosseLibre(s, r, pr, porte);
+        fosse = fl.fosse; fosseDouteuse = fl.douteuse; noterSens(pr, porte.map(function(ch){ return ch.nodes[0]; }), !!ld);
         boite = Object.keys(objs).filter(function(n){ return T[objs[n].t].boite && r.vus[n] && porte.every(function(ch){ return domineDag(pr, s, n, ch.nodes[0]); }); })
           .sort(function(a, b){ return (r.dist[b] - r.dist[a]) || (a < b ? -1 : a > b ? 1 : 0); })[0] || null;
       }
@@ -3013,7 +3141,7 @@ function reglesAnomalies(doc, an){
      point source passe avant un drain de collecte (m123 : la place ne change pas quand on dessine un drain) */
   var sbSrc = {};
   Object.keys(an.resObj).forEach(function(id){
-    var r = an.resObj[id], t0 = r.etat === 'ok' && !r.boite && r.term.filter(function(t){ return t.col; })[0]; if (!t0) return;
+    var r = an.resObj[id], t0 = r.etat === 'ok' && !r.boite && r.term.filter(function(t){ return t.col && r.entree[t.id]; })[0]; if (!t0) return;
     var k = 'sansboite:' + t0.id + ':' + t0.res, cur = sbSrc[k];
     if (!cur || (an.objs[id] && !an.objs[cur]) || (!an.objs[id] === !an.objs[cur] && id < cur)) sbSrc[k] = id;
   });
@@ -3045,8 +3173,9 @@ function reglesAnomalies(doc, an){
       if (ty.nat === 'EU' && !r.fosse && r.fosseDouteuse && an.objs[r.fosseDouteuse]) ajoute({cle: 'fosse:' + r.fosseDouteuse, objId: r.fosseDouteuse, reseau: 'EU', obs: 'Fosse septique : eaux usées traversant la fosse', preco: 'Suppression de la fosse septique et raccordement direct au branchement EU', nc: true, codes: ['suppFosse'], cat: 'autre', arbitrer: true, douteuse: true});
       if (ty.nat === 'EP' && !r.fosse && r.fosseDouteuse && an.objs[r.fosseDouteuse]) ajoute({cle: 'ep-fosse:' + id, objId: id, reseau: 'EP', obs: lib + ' : rejet dans la fosse septique', preco: 'Déconnexion des EP de la fosse ; raccordement au branchement EP ou gestion à la parcelle', nc: true, codes: ['decoEP', 'raccEPep'], cat: 'inversion', arbitrer: true, douteuse: true});
       if (ty.nat === 'EP' && r.fosse && an.objs[r.fosse]) ajoute({cle: 'ep-fosse:' + id, objId: id, reseau: 'EP', obs: lib + ' : rejet dans la fosse septique', preco: 'Déconnexion des EP de la fosse ; raccordement au branchement EP ou gestion à la parcelle', nc: true, codes: ['decoEP', 'raccEPep'], cat: 'inversion'});
-      if (r.term.some(function(t){ return t.col; }) && !r.boite){
-        var t0 = r.term.filter(function(t){ return t.col; })[0], s0 = sbSrc['sansboite:' + t0.id + ':' + t0.res] || id, ent = an.resObj[s0].entree[t0.id] || s0;
+      var t0 = !r.boite && r.term.filter(function(t){ return t.col && r.entree[t.id]; })[0];
+      if (t0){
+        var s0 = sbSrc['sansboite:' + t0.id + ':' + t0.res] || id, ent = an.resObj[s0].entree[t0.id] || s0;
         ajoute({cle: 'sansboite:' + t0.id + ':' + t0.res, objId: an.objs[ent] ? ent : s0, reseau: t0.res === 'EP' ? 'EP' : 'EU', obs: 'Branchement ' + libRes(t0.res) + ' : pas de boîte de branchement en limite de propriété', preco: 'Création d\'une boîte de branchement ' + libRes(t0.res) + ' en limite de propriété, sur le branchement existant', nc: true, codes: ['boiteEx_' + (t0.res === 'UN' ? 'UN' : t0.res)], cat: 'regard', arbitrer: true});
       }
     }

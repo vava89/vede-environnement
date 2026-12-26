@@ -31,6 +31,11 @@
 // vert (témoin). La section « Anomalies » de cette fiche montre l'anomalie, avec « Voir » la fosse, et se décide là ; celle de la fosse n'a pas
 // « Voir », celle de la boîte est vide (témoins). Constat repris du croquis (« Fosse septique », non) et page 2 du plan d'accord avec la fiche.
 // Le témoin (7) ne change pas. Avant m251 : page I 3/9 (les trois témoins, console comprise) ; après : 9/9.
+// m260 (section m260 de .claude/conception-mineurs.md, D1 à D4) : page J. Derrière une boîte au réseau indiqué, une ancienne fosse septique que
+// l'eau peut éviter ne compte pas. 24 : by-pass par une seconde boîte où arrive la cuisine. 25 : by-pass parti d'un regard, la boîte dessus : pas
+// de question « Pas de boîte de branchement ». 26 : fosse contournée entre deux boîtes, collecteur non dessiné. 27 : deux appareils, chacun sa
+// boîte, une fosse pour les deux et la rue en bouts libres, rien après la boîte au bout de la fosse. Pour chacun : fiches des appareils,
+// anomalies du croquis, constat repris par le bouton, page 2 et conclusion du plan. Avant m260 : page J 1/5 (la console) ; après : 5/5.
 'use strict';
 const C = require('./commun'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('arbitrer');
@@ -846,8 +851,40 @@ async function pageI(){
   } finally { R.ok(!A.erreurs.length, 'I : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- J : ancienne fosse contournée derrière une boîte au réseau indiqué, boîte sur le by-pass (m260 ; 24 à 27) ---------- */
+
+async function pageJ(){
+  const A = await C.ouvrir(), p = A.p, EU = 'réseau EU départemental';
+  /* croquis en abrégé (« a-b » : tuyau sans sens, « a>b » : orienté, « _ » : bout libre « Tronçon EU » ; J1 et J2 : raccords au collecteur EU),
+     posé dans l'éditeur ouvert */
+  const POS = {w: ['wc', -3, 12], s: ['sdb', 0, 12], k: ['cuisine', 10, 8], B1: ['boite', 0, 8], R: ['regard', 0, 8], F: ['fosse', 0, 3], B2: ['boite', 6, 3], B3: ['boite', 3, -3], J1: ['', 0, -4], J2: ['', 6, -4]};
+  const poser = txt => { const T = txt.split(' ').map(x => x.split(/[->]/)), e = [];
+    [...new Set([].concat(...T))].filter(id => id !== '_').forEach(id => { const q = POS[id]; e.push(q[0] ? C.P(id, q[0], q[1], q[2], q[0] === 'boite' ? {res: 'EU'} : {}) : C.J(id, q[1], q[2])); });
+    const I = C.index(e), vers = (a, b) => b === '_' ? [POS[a][1] + 4, POS[a][2] - 4] : b;
+    txt.split(' ').forEach((x, i) => { const [a, b] = T[i]; e.push(C.L('t' + i, 'tr', [a, vers(a, b)], I, {res: b === '_' ? 'EU' : '', sens: x.indexOf('>') > 0 ? 1 : 0})); });
+    if (I.J1) e.push(C.L('C', 'col', [[-10, -4], 'J1', 'J2', [14, -4]], I)); return C.injecter(p, {el: e}); };
+  /* tête des fiches du WC et de la salle de bain (ou de la cuisine), anomalies du croquis ; constat repris par « Reprendre du croquis » : lignes, conclusion
+     proposée ; plan PDF, page 2 : rejets constatés, conclusion */
+  const fiche = async id => { await p.evaluate(id => window.__vcEd.selectionner(id), id); await C.pause(p, 300);
+    return p.evaluate(() => { const e = document.querySelector('.vc .vc-ftete .vc-etat'); return e ? e.className.replace('vc-etat', '').trim() + ' ' + e.textContent : 'aucune fiche'; }); };
+  const lire = async (txt, autre) => { await poser(txt); const f = [await fiche('w'), await fiche(autre || 's')], l = await enregistrerCroquis(p); await C.pause(p, 500); await C.fermerCroquis(p);
+    await versConstat(p); await pretCroquis(p); await p.click('[data-act="c-croq-fill"]'); await C.pause(p, 1200);
+    const c = await evalC(p), t = await textesPlan(p); await rouvrirCroquis(p);
+    return JS([f, l, c.lg, c.auto, t.filter(x => x.indexOf(EU) === 0).join(' | '), conclPlan(t)]); };
+  const att = (lg, n) => JS([['ok Rejet : ' + EU, 'ok Rejet : ' + EU], '', lg, 'conformes', Array(n).fill(EU).join(' | '), 'Conclusion proposée : Conformes']);
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
+    const a = await lire('w-B1 s-B1 B1-F F-J1 B1-B2 B2-J2 k-B2'), b = await lire('w-R s-R R-F F-J1 R-B2 B2-J2'), d = await lire('w-B1 s-B1 B1-F F-B2 B1-B2');
+    const g = await lire('w>B1 k>B2 B1>F B2>F F-B3 B1>B3 B2>_ B3>_', 'k');
+    R.ok(a === att({wc: 'oui', sdb: 'oui', cuisine: 'oui'}, 3), '24 boîte « EU », ancienne fosse jusqu\'au collecteur, by-pass par une seconde boîte où arrive la cuisine : conforme sur les fiches, au constat repris et au plan (' + a + ')');
+    R.ok(b === att({wc: 'oui', sdb: 'oui'}, 2), '25 by-pass parti d\'un regard, la boîte dessus : pas de question « Pas de boîte de branchement », conforme (' + b + ')');
+    R.ok(d === att({wc: 'oui', sdb: 'oui'}, 2), '26 deux boîtes « EU », l\'ancienne fosse contournée entre elles, collecteur non dessiné : conforme (' + d + ')');
+    R.ok(g === att({wc: 'oui', cuisine: 'oui'}, 2), '27 chacun sa boîte « EU », une ancienne fosse pour les deux, la rue en bouts libres « Tronçon EU », rien après la boîte au bout de la fosse : conforme (' + g + ')');
+  } finally { R.ok(!A.erreurs.length, 'J : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
-  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF, pageG, pageH, pageI]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
+  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF, pageG, pageH, pageI, pageJ]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
   try { await temoin(); } catch (e){ R.ok(false, 'témoin : exception : ' + (e && e.message || e)); }
   R.fin();
 })();

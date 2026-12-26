@@ -4229,3 +4229,192 @@ d'ensemble du 26 déc. 2026). »
 - Limites : rappel de m255 pour un type choisi en v1.7.9 ; anomalie gardée sans doute, comme en v1.7.9 ; mesures de temps hors des suites.
 - Verts : navigateur, restes-ecrans 220, restes 267, dossier 7 318, ecrans 351, annuler 92, constat-suivi 278, photos 110, sorties 48, fenetres 254, place 342, reprendre 80, tableau 691, second-toucher 166 ; sans navigateur,
   copie 60, sans-p 92, constat 23, analyse 292, regles 61, bareme 85, compat 280, rejets 217, boite 205. Batterie complète, commit et envoi : fil principal.
+
+## m260 : croquis, une ancienne fosse contournée ne compte plus derrière une boîte au réseau indiqué, et la boîte posée sur le by-pass est reconnue (suites de m251 ; relecture d'ensemble du 26 déc. 2026)
+
+Règles de l'utilisateur : « Fosse septique hors fonction grâce à un by-pass : pas d'anomalie (elle ne compte que si l'eau ne peut pas l'éviter) » ; Q61 a : « Ce qui est
+dessiné après la boîte, quand il y a quelque chose ; sinon le réseau indiqué ». Attendu commun : la lecture du même croquis sans réseau indiqué (D6 de m251).
+
+Étape 0, mesurée sur b9bc975 (vm et vrais gestes au navigateur ; croquis fictifs) ; la v1.7.9 en ligne dit « Conformes » partout où le défaut est né de m251 :
+- D1 (majeur, « Non conformes » à tort, né de m251). Aucun sens indiqué : WC et salle de bain > boîte 1 « EU » > ancienne fosse > collecteur EU ; by-pass boîte 1 > boîte 2
+  « EU » (ou regard, raccord, poste) > collecteur, une cuisine sur le by-pass. La cuisine fait du by-pass une arrivée de la boîte 1 : l'eau n'en sortait que par la fosse,
+  comptée traversée. Orienté, le by-pass l'enlevait ; fosse et by-pass réunis avant le collecteur : pas de défaut.
+- D1, deux autres dessins de même cause (majeurs, trouvés à la relecture de m260). L'ancienne fosse a gardé sa sortie d'autrefois (puisard, épandage, puits, milieu naturel) :
+  attendu « relié à plusieurs réseaux », « À compléter », sans anomalie. Le collecteur n'est pas dessiné, les tuyaux « Tronçon EU » restent libres côté rue : attendu
+  « Conformes », ou la fosse « à arbitrer » si les sorties n'ont pas de sens.
+- D2 (majeur, question à tort, né de m251 ; boîte sans réseau : antérieur). By-pass parti d'un regard, d'un raccord ou de l'appareil, la boîte dessus, même tout orienté :
+  « Pas de boîte de branchement » à arbitrer et conclusion vide. La boîte était cherchée sur les plus courts chemins, fosse comprise. Trouvé en plus : la même question quand
+  la boîte « EU » finit le by-pass et que la fosse seule va jusqu'au collecteur ; et la question oubliée, dans toutes les versions, quand la boîte n'est que sur la branche de
+  la fosse et que le by-pass va à un autre collecteur.
+- D3 (mineur, né de m251). Deux boîtes « EU », l'ancienne fosse contournée entre elles, rien après, aucun sens ou un seul tuyau orienté : « À compléter ».
+- D4 (majeur, « Non conformes » à tort, né de m251 ; trouvé à la vérification finale de m260). Collecteur non dessiné, l'ancienne fosse mène à une autre boîte « EU » que rien
+  ne suit : WC > boîte 1 > ancienne fosse > boîte 2, le by-pass laissé libre (« Tronçon EU ») depuis la boîte 1, droit, par un regard ou par une boîte 3 qui porte la cuisine.
+  La boîte 2 n'est une sortie que par le réseau de sa fiche, mais les bouts libres n'étaient alors plus lus. Même défaut quand la boîte 1 porte une ancienne fosse sans issue,
+  et qu'une autre fosse, plus loin, mène à la boîte 2.
+- D5 (rare, né de m251, trouvé en plus). Un point « Drain » relié sans sens à un appareil : pour lui seul, la fosse contournée comptait encore, ou « Pas de boîte de
+  branchement » était demandé.
+- Nés de versions de travail de m260, corrigés et gardés en témoins : un appareil relié à deux boîtes pris pour le by-pass ; deux appareils, chacun sa boîte, et une seule
+  fosse, ou une boîte en cul-de-sac sur le by-pass (« Non conformes » au lieu de « Conformes »). À la dernière relecture : la fosse écartée par D4 quand la première boîte est
+  au réseau contraire à l'eau (« Conformes » sans que rien ne dise cette connexion) ; le bout libre d'un drain de collecte pris pour le by-pass ; une boîte rouverte par le
+  drain ou le « Tronçon EP » qui l'alimente, une ancienne fosse sans issue posée sur elle (« dispersion dans le sol », ou l'anomalie de la descente perdue).
+
+Décisions appliquées (croquis/croquis.js, `analyser` et les deux lecteurs de la question dans `reglesAnomalies` ; ni `synchroniser`, ni index.html) :
+- Parcours sans fosse (`fosses`, `descend`) : il montre où l'eau va, fosse contournée. Un appareil n'y est pas un passage : un tuyau sans sens qui finit sur lui en part, l'eau
+  des autres n'y entre pas ; relié à deux boîtes, il n'est donc pas le by-pass. Un tuyau d'un seul trait qui passe par lui le traverse. L'eau d'un point « Drain » relié à lui
+  y entre (D5, `part`).
+- D1, une règle générale : la fosse ne se juge que sur le dessin, jamais sur le réseau indiqué. L'eau d'une boîte traversée rencontre une fosse et n'atteint aucun exutoire
+  sans elle : si elle le peut en quittant la boîte comme si son réseau n'était pas indiqué (`ouverte` : aussi par une arrivée sans sens, quand une autre pièce amène de l'eau),
+  la boîte se quitte ainsi ; sinon, de même vers une extrémité libre de plus, si elle convient (`rouverte`, `convient`). Toutes les boîtes ensemble, à chaque tour, celles en
+  cul-de-sac comprises. « Traversée », « évitée » et « à arbitrer » sont alors ce que dit le même croquis sans réseau (sauf si le seul lien est un appareil à deux tuyaux : la
+  fosse compte) ; le réseau indiqué ne sert qu'aux boîtes que rien ne suit.
+- Vers un exutoire, la boîte ne se rouvre que par les arrivées qui y mènent elles-mêmes sans fosse, donc pas par le tuyau d'un appareil branché aussi ailleurs. Vers une
+  extrémité libre qui convient, par toutes, comme sans réseau indiqué, sauf celles qui ne mènent qu'à des extrémités qui ne conviennent pas, et celles où un bout sans réseau
+  est seul à convenir à côté d'un bout qui ne convient pas (un drain de collecte au même regard : le WC s'y disperserait) : la règle stricte partout, essayée, mettait à
+  arbitrer une fosse évitée et en oubliait une inévitable.
+- Une extrémité libre convient si l'eau de la boîte n'atteint sinon, par une fosse, que des boîtes au réseau de ce tuyau, comme toutes celles qu'elle rencontre. Sans aucun
+  exutoire, elle convient si ce tuyau est au réseau de la boîte ou sans réseau, ou si une fosse, seule, y mène déjà cette eau (`parFosse` : la fosse est alors contournée). Un
+  tuyau d'un autre réseau, ou un drain de collecte (« EP », ou mis à « Unitaire » sur une boîte « EU » ou « EP »), amène l'eau à la boîte, elle ne repart pas par lui (règle de
+  m251). Faute d'une extrémité au réseau de la boîte, un tuyau unitaire convient, et, pour une boîte unitaire, un tuyau au réseau des eaux qu'elle reçoit par ailleurs (« EU »
+  dès qu'un appareil d'eaux usées y mène, lu sans réseau indiqué). La piste de la relecture seule (le réseau de la boîte, ou aucun) : 10 essais échouent ; une boîte unitaire
+  toujours « EU » : 4.
+- D4, la même règle quand l'eau ne finit que dans des boîtes au même réseau indiqué, après une fosse (`fosseSansReseau`) : la fosse se juge comme sans réseau indiqué, vers les
+  extrémités libres ; évitée, elle ne compte pas ; évitée seulement vers un bout qui peut être une arrivée, elle est « à arbitrer ». Quatre conditions : (i) l'eau traverse
+  sans fosse au moins une boîte que quelque chose suit ; (ii) elle n'atteint aucun exutoire dessiné ; (iii) les bouts libres au réseau indiqué portent tous celui des boîtes ;
+  (iv) la première boîte atteinte sans fosse n'est pas au réseau contraire à l'eau (« EP » pour un WC, « EU » pour une descente), sauf si les boîtes au bout de la fosse le
+  sont aussi : sinon rien ne dirait cette connexion. Le bout d'un drain de collecte n'est pas un by-pass : il ne compte que pour les eaux pluviales, au réseau des boîtes.
+  Seule la fosse change : le réseau, la boîte et le sens affichés restent ceux de la boîte (Q61 a). Les bouts libres se lisent en un seul endroit (`fosseLibre`), boîtes sans
+  réseau comprises.
+- L'extrémité libre de plus (D1) reste utile à côté de D4 : elle sert quand l'eau ne finit dans aucune boîte. Sans elle, 27 essais et l'oracle échouent ; si toute extrémité
+  convenait, 24 essais. Sans regarder les boîtes traversées, une boîte unitaire sur le chemin rendait « À compléter » un dessin conforme.
+- Préférée aux deux retouches de la relecture : une règle au lieu de trois marches, et `fosseDe` rendue mot pour mot à b9bc975. Formes plus courtes essayées et écartées
+  (ouvrir toujours, pour tout nœud ou tout bout libre de plus, ou dès qu'aucun exutoire n'est atteint) : « Conformes » là où une cuisine à deux tuyaux est le seul lien ; ces
+  dessins sont des témoins.
+- D2 (boucle des sources). Un collecteur atteint : quand une fosse précède un collecteur ou une boîte sur un plus court chemin, la boîte et l'arrivée au collecteur se lisent
+  sur le chemin qui évite les fosses, et vers les seuls exutoires que l'eau atteint sans fosse, s'il y en a. La question se pose au premier collecteur dont l'arrivée est lue.
+- D3 (`contournee`, `vaine`). Une fosse où l'eau peut aller par une arrivée de la boîte n'est pas une suite quand l'eau d'un appareil peut atteindre la boîte sans aucune
+  fosse, ou entrer dans celle-ci par un voisin et aller de là à la boîte sans repasser par lui. Un appareil relié des deux côtés ne le dit pas seul. Rien après la dernière
+  boîte : la première garde son réseau (règle de m251), si l'eau peut atteindre sans fosse toutes les boîtes où elle finit.
+- Temps : `fosseDe` n'est pas relancée quand un exutoire est atteint sans fosse, car elle n'en compterait aucune (280 610 croquis : même lecture entière, avec et sans ce
+  raccourci) ; le verdict de la fosse se lit une fois pour les appareils aux mêmes eaux qu'un seul tuyau, de même réseau, relie au même nœud (`jugees` ; 146 041 croquis : même
+  lecture) ; sans extrémité libre au dessin, D4 ne lit rien.
+- Écarté : lire toute la question sans fosse dès le départ (deux branchements réunis avant une fosse devenaient conformes à tort) ; la limite de m251 sur le puisard, la
+  gargouille, le milieu naturel ou le puits relié sans sens à la boîte, un lavabo sur le regard : même famille, mais la correction toucherait des croquis sans fosse.
+
+Limites de m251 levées : une boîte traversée se quitte aussi par une arrivée sans sens, quand l'eau évite ainsi une ancienne fosse ; une fosse contournée entre deux boîtes
+n'est plus prise pour une suite (« Puisard ou fosse sans appareil… » reste vrai d'une fosse en cul-de-sac).
+
+Attentes changées, lues une à une :
+- analyse.js, « fosse de l'autre branche », M sans sens : F1 au lieu de F2. M y est le by-pass de F3 (dessin de D1) : l'eau de la boîte le prend aussi, comme sans réseau
+  indiqué et en v1.7.9. F1 et F2, une par branche, sont alors à égalité, et l'ordre des noms désigne F1 ; la conclusion reste « Non conformes ». M orienté : F2, inchangé.
+- fosse-oracle.js, son oracle : il portait la même erreur. Il suit les règles ci-dessus (fosse contournée avant la boîte ; boîte quittée comme si son réseau n'était pas
+  indiqué, quand son eau évite ainsi la fosse) et juge en plus des croquis sans collecteur, vers les bouts libres (D4). Contrôlé sur quatre autres graines de 24 000 croquis :
+  4/4, dont 184 131 dessins à bouts libres.
+- Cinq attentes de la première version de m260 (fosse-contournee.js) : by-pass qui mène aussi au collecteur EP ou à une boîte « EP », branche voisine au collecteur EP :
+  « relié à plusieurs réseaux », comme sans réseau indiqué ; autre ancienne fosse sans suite sur une boîte du by-pass (deux dessins) : la boîte 1 garde son réseau, comme en
+  v1.7.9.
+
+Scénarios (données fictives) :
+- tests/vm/fosse-contournee.js, qui reproduit (fin du fichier, dessins en abrégé, chacun dans quatre ordres ; « = » : comparé au même dessin sans réseau, « ≈ » : ses seules
+  anomalies et sa conclusion) : D1 par une boîte, un regard, un raccord, un poste, un autre collecteur, deux fosses, EP, unitaire, avant-projet ; ancienne sortie gardée
+  (puisard, épandage, puits, milieu naturel) ; collecteur non dessiné, sorties orientées ou non ; D2 par un regard, un raccord, l'appareil, tout orienté, boîte sans réseau,
+  by-pass plus long, boîte au bout ; D3 sans sens, un tuyau orienté, trois boîtes, boîte « EP » ; appareil à deux tuyaux, avec et sans by-pass, avant-projet, collecteur non
+  dessiné. Témoins : fosse non évitable, une fosse par branche, by-pass orienté vers la boîte, boîte absente, avant, après, sur la seule branche de la fosse, d'un voisin,
+  drain, fosse sans rien après (« à compléter »).
+- Le même, D4 : deux appareils à une fosse et un seul branchement (droit, regard, boîte 3), orientés ou non, EP, unitaire, avant-projet, la cuisine sur les deux boîtes, la
+  boîte en cul-de-sac, une fosse sans issue à la boîte 1 ; by-pass à un puisard, la cuisine sur les deux boîtes, droite ou par un regard ; D5, deux dessins ; la limite et ses
+  deux remèdes. Témoins : pas de by-pass, chacune des quatre conditions (WC sur une boîte 1 « EP », descente sur une boîte 1 « EU », lavabo et WC sur deux boîtes), bout libre
+  sans réseau ou d'un autre réseau, drain de collecte « Déduit » ou « EP » au lieu du by-pass, boîte unitaire sur le chemin, collecteur dessiné après la boîte 2, deux fosses
+  côte à côte, by-pass « Projet » à l'état des lieux.
+- Le même, réouverture d'une boîte où une ancienne fosse sans issue est posée : drain « EP » ou « Déduit », regard d'eaux pluviales, sur la boîte ou sur une seconde ; bout
+  libre au réseau de la boîte, sans réseau, unitaire ; boîte unitaire qui reçoit des eaux usées, pluviales, ou les deux ; bout où une fosse contournée mène déjà ;
+  bout sans réseau et drain au même regard ; drain mis à « Unitaire ».
+- tests/vm/fosse-oracle.js, quatrième contrôle : 6 000 croquis au hasard sans collecteur (bouts libres), la fosse comptée ou à arbitrer comme l'oracle.
+- tests/navigateur/arbitrer.js, page J (24 à 27) : D1, D2, D3 et D4 (deux appareils, une fosse), des fiches au constat repris par le bouton, à la page 2 et à la conclusion du
+  plan.
+
+Mesures (hors dépôt, code final ; croquis au hasard à fosse et by-pass, boîtes au réseau indiqué, bouts libres et exutoires de toutes sortes) :
+- « Non conformes », ou fosse à arbitrer, là où le même croquis sans réseau sur aucune boîte dit « Conformes » (b9bc975, v1.7.9, m260) :
+  - sans appareil à deux tuyaux, 25 320 croquis : 33, 5, 5 ; bouts libres seulement, 29 646 : 76, 27, 24 ; avec un appareil à deux tuyaux, 7 648 : 7 sur b9bc975, 0 avec m260 ;
+  - ceux qui restent tiennent aux conditions de D4 ou à une boîte d'un autre réseau, et b9bc975 les dit pareil.
+- Dans l'autre sens, « Conformes » là où la fosse compterait sans réseau indiqué et où b9bc975 disait autre chose : 108 sur 150 967. Partout, l'eau atteint une sortie sans
+  fosse (une boîte au réseau indiqué que rien ne suit compte, Q61 a), et la v1.7.9 dit « Conformes ».
+- Là où b9bc975 et le croquis sans réseau disent tous deux « Conformes », m260 dit autre chose sur 38 croquis de 179 522 : 36 ont la conclusion du même croquis privé de ses
+  fosses (une boîte que rien ne suit garde son réseau, m251), 2 ont des boîtes de réseaux différents (limite ci-dessous).
+- Dessins de D4, fosse comptée à tort, sur b9bc975 puis avec m260 : 150 à un seul branchement, 69 puis 3 (la limite ci-dessous) ; 1 920 à deux branchements, 544 puis 0.
+- By-pass dessinés comme sur le terrain, réponse connue d'avance : 9 000, tous justes (avant : 8 278 ; 218 fosses et 216 questions à tort, 288 « Exutoire non dessiné »).
+- Fosse comptée alors que le dessin seul laisse l'eau l'éviter, 231 897 petits croquis : 1 412 puis 7, tous par un appareil relié des deux côtés. Fosse oubliée, 185 851
+  autres : 0.
+- Question de la boîte, 17 694 croquis à by-pass lus avec et sans leurs fosses : posée en trop 115 puis 4, ailleurs 25 puis 1 (le seul lien est un appareil à deux tuyaux, lu
+  comme avant, ou l'appareil va aussi droit au collecteur), oubliée 59 puis 2 (comme avant).
+- Croquis sans fosse : 91 277, identiques à l'octet près. À fosse sans by-pass : 72 différents sur 68 206 ; aucune fosse inévitable n'y est oubliée. La fosse y est en
+  cul-de-sac, ou contournée seulement si l'on réunit les bouts libres, comme dans « WC > boîte 1 > fosse sans suite ; boîte 1 > regard > bout libre », demandé par la
+  relecture.
+- Ordre du dessin : 66 873 croquis, 0 écart. 772 constats signés (en v1.7.9 ou sur b9bc975, avant-projet compris) : rien d'imprimé ni d'enregistré ne change avant
+  « Modifier ».
+- Altérations du code : 168, dont 154 vues par fosse-contournee.js ou l'oracle ; les 14 autres, des économies de temps, ne changent aucun résultat (la dernière : 0 sur 130 441
+  croquis).
+- Temps, contre b9bc975 : 200 objets, de 1 à 20 % de moins ; 28 fosses contournées sur un croquis, un quart de plus (1,1 ms). Contre m260 avant D4 : 80 appareils, de 31 % de
+  moins à 7 % de plus ; une maison où D4 ou la réouverture joue, de 4 à 24 % de plus (0,03 ms au plus), la moitié de plus quand deux boîtes mènent à la fosse (0,19 à 0,28
+  ms) ; les autres, de 54 % de moins à 3 % de plus. Deux dessins extrêmes (aucun croquis réel) : trente boîtes à la suite, une fosse contournée après chacune, quatre à neuf
+  fois plus que b9bc975 (0,16 à 0,38 s), jusqu'à la moitié de plus que m260 avant D4 ; soixante appareils et soixante bouts libres, quatre fois plus que l'un et l'autre (0,14
+  s).
+- Réuni à blanc avec d6a4810 (m257, m259, m261, m262 et m263 compris) : les sept fichiers sans conflit, 23 suites vm vertes.
+
+Limites (le dessin les règle : le sens d'un tuyau, ou le collecteur) :
+- Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture (anomalie ou question retirée, conclusion rendue). Un constat signé ne change pas.
+- Fosse vers la boîte 2, by-pass sans sens jusqu'à une boîte 3 qui porte la cuisine, rien après aucune boîte : « Non conformes », comme avant (v1.7.9 : « Conformes »), car le
+  dessin se lit aussi « la boîte 3 est en amont ». Indiquer le sens du by-pass, ou dessiner le collecteur (à défaut, un tuyau « Tronçon EU » laissé libre) après la boîte 3.
+- D4 ne joue pas, la fosse compte comme avant : bout libre du by-pass sans réseau (ou qui ne le tient que du tuyau d'un autre appareil) ou d'un autre réseau, boîte 2 d'un
+  autre réseau (v1.7.9 : « Conformes ») ; aucune boîte avant la fosse (comme en v1.7.9 ; b9bc975 disait parfois « Conformes »). Tracer le bout du by-pass au réseau des boîtes,
+  ou dessiner le collecteur. Ni quand la première boîte est au réseau contraire à l'eau (WC sur une boîte 1 « EP ») : « Non conformes » par la fosse, comme avant, sans que
+  cette boîte soit dite (la v1.7.9 la disait) ; vérifier son réseau.
+- Zone « EP », un drain de collecte sur la boîte 2 : l'eau pourrait s'y disperser ; la fosse est à arbitrer, ou compte si le bout du by-pass est sans réseau, comme sans réseau
+  indiqué (v1.7.9, et parfois avant : « Conformes »). Tracer le by-pass au réseau de la boîte et indiquer son sens, ou dessiner le collecteur et y relier les deux boîtes.
+- Un appareil branché sur la boîte 2, au bout de la fosse, et le by-pass laissé libre depuis la boîte 1 : la fosse compte pour lui, « Non conformes », comme avant et sans
+  réseau indiqué (v1.7.9 : « Conformes »). Le sens du by-pass, ou un collecteur à son seul bout, n'y change rien : indiquer le sens de la fosse, vers la boîte 2, ou dessiner
+  le collecteur et y relier les deux boîtes.
+- By-pass à bout libre, alors que la fosse mène à un exutoire dessiné : la fosse compte, comme avant et sans réseau indiqué (v1.7.9 : « Conformes ») ; dessiner le collecteur
+  au bout du by-pass.
+- Une seule boîte « EU », la fosse contournée après elle et rien ensuite : « À compléter », comme avant et sans réseau indiqué (v1.7.9 : « Conformes ») ; dessiner le
+  collecteur, ou un tuyau « Tronçon EU » laissé libre côté rue. De même une boîte unitaire où arrive un drain de collecte ; dessiner le collecteur.
+- Zone unitaire, une ancienne fosse sur le chemin. Un « Tronçon EU » laissé libre vaut pour toute l'eau : une descente est « EP vers EU », comme sans réseau indiqué (avant :
+  de même, ou « À compléter » quand le by-pass passe par un regard où arrive un appareil, ou qu'un drain de collecte s'y ajoute ; v1.7.9 : « Conformes ») ; le tracer en
+  « Tronçon unitaire », ou dessiner le collecteur. À deux boîtes, un drain de collecte sur la seconde : indiquer aussi le sens entre elles. La fosse que seul un drain de
+  collecte contourne compte pour une descente, comme avant (v1.7.9 et sans réseau indiqué : « Conformes ») ; laisser libre un « Tronçon unitaire » à la boîte 1.
+- Une boîte « EU » qui porte un WC, reliée à une boîte « EP » qui porte une ancienne fosse sans issue et un drain de collecte : l'eau du WC se disperse par ce drain, « Non
+  conformes », comme sans réseau indiqué (avant : « À compléter » ; v1.7.9 : « Conformes ») ; indiquer le sens entre les deux boîtes.
+- Une ancienne fosse sans issue sur une boîte « EU » ou unitaire, et un regard d'où partent un tuyau libre sans réseau et un drain de collecte : « À compléter », comme avant,
+  et comme quand le drain est sur la boîte (v1.7.9, zone unitaire : « Conformes ») ; dessiner le collecteur.
+- La boîte 2 « EU » au bout du by-pass, rien après elle, un appareil dessus, l'ancienne fosse au puisard ou à sortie libre « EU » : « Non conformes » (sortie sans réseau : « À
+  compléter »), comme avant et sans réseau indiqué (v1.7.9 : « Conformes ») ; dessiner le collecteur après la boîte 2, ou indiquer le sens du by-pass et celui de la sortie de
+  la fosse (au puisard : « relié à plusieurs réseaux »).
+- Deux boîtes reliées par la seule fosse ou par deux fosses côte à côte, un appareil de chaque côté, sans sens et rien après : « À compléter » ; indiquer le sens de la fosse
+  (non conforme en amont).
+- By-pass qui mène aussi à un autre réseau : la fosse ne compte plus, l'appareil est « relié à plusieurs réseaux », comme sans réseau indiqué ; l'anomalie de la boîte reliée à
+  l'autre collecteur reste. Indiquer le sens des tuyaux.
+- Boîte au réseau indiqué atteinte sans fosse, rien après elle : son réseau compte (Q61 a) et la fosse non, même si, sans réseau indiqué, l'eau ne pourrait sortir que par la
+  fosse ; comme en v1.7.9.
+- Boîtes de réseaux différents au bout du by-pass et de la fosse (« unitaire » et « EU »), sans sens et rien après : chacune compte à son réseau (Q61 a), « relié à plusieurs
+  réseaux », parfois « Conformes » avant ; indiquer le sens des tuyaux, ou le bon réseau de la boîte.
+- Un appareil relié des deux côtés par deux tuyaux n'est jamais le by-pass : la fosse compte.
+- Avant-projet, fosse « À supprimer » mais ses tuyaux gardés : la question reste posée, comme avant (le chemin sans boîte est réel) ; supprimer aussi les tuyaux.
+- Antérieur, hors de l'analyse (`boitesConstat`) : en zone unitaire, une boîte sans réseau indiqué, sur un by-pass plus long que la branche de la fosse, comptée au constat en
+  EU et en EP même sans eaux pluviales (indiquer « EU » dans sa fiche).
+- Antérieur (limite écrite de m251 : le réseau du tuyau vaut) : une ancienne fosse sans issue sur une boîte « EP » qui reçoit un WC, un « Tronçon EU » laissé libre :
+  « Conformes » (v1.7.9 : « Non conformes ») ; vérifier le réseau de la boîte.
+- Antérieur (m251) : à côté d'une ancienne fosse sans issue, une seconde, inévitable, par où peut aussi venir l'eau d'un autre appareil, vers un bout libre : « À compléter »
+  au lieu de « Non conformes » ; indiquer le sens de la seconde, ou dessiner le collecteur.
+- Antérieur (m251) : un drain de collecte à bout libre sur une boîte « EU » qu'une ancienne fosse suit : « EP vers EU » n'est plus dit de ce drain (v1.7.9 le disait), comme
+  d'un « Tronçon » libre contraire à la fiche ; dessiner le collecteur.
+- Limite de m251 laissée : puisard, gargouille, milieu naturel ou puits relié sans sens à la boîte, un lavabo sur le regard ; indiquer le sens de la boîte vers le regard.
+
+### Carte « Fait » de m260
+- **m260 : croquis, une ancienne fosse contournée par un by-pass ne compte plus derrière une boîte au réseau indiqué, même quand rien n'est dessiné après la boîte au bout de la fosse ; la boîte posée sur le by-pass est reconnue ; deux boîtes que relie une fosse contournée gardent leur réseau (suites de m251)**. Fait : 26 déc., tests d'abord ; trois reprises après relecture, puis une suite (D4, D5, réouverture des boîtes), reprise une fois et relue de nouveau.
+  - Règle : la fosse ne se juge que sur le dessin, jamais sur le réseau indiqué ; quand rien ne suit la boîte au bout de la fosse, vers les tuyaux laissés libres, sous quatre conditions (D4). Vers un exutoire, une boîte ne se rouvre que par les arrivées qui y mènent sans fosse ; vers un tuyau libre, jamais par un drain ni un tuyau d'un autre réseau, qui lui amène l'eau, sauf si une fosse y mène déjà ; ni par un bout sans réseau au même regard que ce drain.
+  - Fichiers : croquis/croquis.js (`analyser` : fosseSur, fosses, appareils, descend, rebours, part, contournee, eau, tout, reprises, ouverte, convient, rouverte, vaine, fosseLibre, fosseSansReseau, jugees, boucle des sources ; `reglesAnomalies` : les deux lecteurs de la question) ; croquis/LISEZMOI.txt ; tests/vm : fosse-contournee, fosse-oracle, analyse ; tests/navigateur/arbitrer.js ; tests/LISEZMOI.md.
+  - Tests : fosse-contournee.js 163/299 sur b9bc975, 89/299 sur la v1.7.9, 266/299 avant la dernière reprise, puis 299/299 ; fosse-oracle.js 1/4, puis 4/4 ; arbitrer.js 101/105, puis 105/105 ; analyse.js 292/292 (une attente changée) ; les 23 suites vm vertes ; rejets 143/143, constat-boite 119/119 ; 172 altérations, 158 vues, 14 sans effet sur le résultat.
+  - Hors batterie, « Non conformes » ou fosse à arbitrer là où le même croquis sans réseau dit « Conformes » (b9bc975, v1.7.9, m260) : 33, 5, 5 sur 25 320 ; bouts libres seulement, 76, 27, 24 sur 29 646. By-pass dessinés comme sur le terrain : 9 000 justes (8 278 avant). Ordre du dessin : 0 écart sur 66 873. 772 constats signés intacts.
+  - Croquis sans fosse : identiques à l'octet près (91 277). À fosse sans by-pass : 72 sur 68 206 changent (fosse en cul-de-sac, bouts libres), sans fosse inévitable oubliée.
+  - Temps, 200 objets : de 1 à 20 % de moins que b9bc975 ; contre m260 avant D4, une maison où D4 ou la réouverture joue, de 4 à 24 % de plus (0,03 ms au plus), la moitié quand deux boîtes mènent à la fosse (0,09 ms) ; 28 fosses, un quart de plus (1,1 ms). Réuni à blanc avec d6a4810 : sans conflit, 23 suites vm vertes.
+  - Limites, à régler par le dessin : by-pass sans sens jusqu'à une boîte qui porte la cuisine, rien après (indiquer son sens, ou dessiner le collecteur) ; bout libre du by-pass sans réseau ou d'un autre réseau, ou fosse menant à un exutoire dessiné (dessiner le collecteur) ; une seule boîte et rien après (idem) ; deux boîtes reliées par la seule fosse (indiquer son sens) ; bout libre sans réseau et drain de collecte au même regard (dessiner le collecteur) ; aucune boîte avant la fosse (dessiner le collecteur) ; un appareil sur la boîte au bout de la fosse (indiquer le sens de la fosse) ; première boîte au réseau contraire à l'eau (vérifier son réseau) ; zone unitaire, bout « Tronçon EU » ou drain (tracer en « Tronçon unitaire », ou dessiner le collecteur) ; zone « EP », drain sur la boîte au bout de la fosse (indiquer le sens du by-pass) ; by-pass vers un autre réseau, ou vers une boîte d'un autre réseau (« relié à plusieurs réseaux » : indiquer les sens) ; avant-projet, fosse « À supprimer » aux tuyaux gardés (question posée).
+  - Autres limites : un appareil à deux tuyaux n'est jamais un by-pass ; antérieurs : boîte sans réseau en zone unitaire comptée en EU et en EP ; une ancienne fosse sans issue qui en cache une autre, inévitable (« À compléter »), ou sur une boîte « EP », un « Tronçon EU » libre (« Conformes ») ; un drain de collecte sur une boîte « EU » qu'une ancienne fosse suit (« EP vers EU » n'est plus dit) ; limite de m251 gardée (puisard, gargouille, milieu naturel ou puits relié sans sens, lavabo sur le regard). Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; constat signé intact.
