@@ -4060,3 +4060,96 @@ Dérogation à CLAUDE.md (« m261 aussi »), au bout de celles des autres correc
 - Verts aussi, sur l'arbre : dossier 7 315, ecrans 343, constat-suivi 116, second-toucher 154, fenetres 245, oui-non 34, et sans navigateur constat, analyse, regles, bareme, sans-p, compat ; réuni à
   dd85c77 (m255 à m259) : dossier 7 315, constat-suivi 278, constat-deleste 726, constat-boite 119, tableau 691, photos 110, sorties 48, ecrans 343. PDF : vingt identiques sur vingt, des deux côtés.
 - Réunion essayée avec dd85c77 : aucun conflit, sauf tests/tout.sh et tests/LISEZMOI.md (une ligne à garder des deux côtés) ; avec l'état en cours de m241 : aucun, et aucune ligne juste perdue.
+
+## m262 : croquis et plans, l'ouvrage posé sur un tuyau qui va vers un drain d'infiltration est de la couleur de son tuyau (Q65 a du 26 déc. 2026)
+
+Réponse de l'utilisateur (26 déc. 2026) : « De la couleur de leur tuyau (rouge) » ; note de l'option : « Le dessin seulement : l'anomalie et la conclusion ne changent pas. »
+Tout est dans croquis/croquis.js ; ni analyser, ni reglesAnomalies, ni index.html ne changent.
+
+Étape 0, mesurée sur 3cb8f41 (dessins fictifs ; plans, écran et DXF relevés ordre par ordre, sans image) :
+- WC > regard > drain : tuyau et drain rouges ; regard et raccord du drain verts à l'écran, au plan (donc à l'aperçu) et au DXF ; étiquette « Regard EP », verte partout ; légende :
+  « Eaux pluviales (EP) » alors qu'aucun tuyau n'est vert ; tableau « Ouvrages annotés » : « EP ». De même pour la fosse, le raccord montré, et le regard en tête, au milieu ou au
+  bout du drain rouge.
+- Drain qui rejoint au-delà un réseau EU : tuyau d'un WC rouge, tuyau d'une descente vert, mais leurs regards et raccords bruns (« Plusieurs réseaux atteints »). Tuyau que
+  l'opérateur a indiqué EU et qui finit dans un drain : rouge, ses ouvrages bruns aussi.
+- Avant-projet : ouvrage « À supprimer » vert à l'écran (réseau de l'état des lieux), son texte gris ; le plan ne le dessine pas.
+- Fiche du regard : « Regard », « Réseau EP déduit », à côté d'un symbole toujours gris : la fiche ne montre aucun symbole rouge.
+
+Décisions appliquées ([p] : choix fait sans l'utilisateur) :
+- La règle (resDuTuyau, suivreTuyau). Un regard, une fosse, un té, un poste de relevage, un clapet ou un raccord que l'analyse juge en EP ou « plusieurs réseaux » prend la couleur
+  dessinée de ses tuyaux (resMorceau), si toutes les pièces de tuyau qui le touchent ont la même, rouge ou verte, et si seul un drain d'infiltration cause l'écart. S'il n'a aucun
+  tuyau, il prend celle des drains qui le tiennent, si elle est rouge [p] ; tenu aussi par un collecteur, il garde le réseau du collecteur. Un tuyau et un drain de couleurs
+  différentes : le tuyau l'emporte. Sinon : la couleur du réseau jugé, comme avant.
+- « À cause d'un drain ». Une pièce sans réseau indiqué n'est rouge ou verte que si elle ne mène qu'à ce réseau ou, avant tout autre exutoire, à des drains (an.eauxPieces, m165 à
+  m233) : rien de plus à vérifier. La pièce d'un tuyau au réseau indiqué l'est où qu'elle mène : elle seule est suivie (exutoiresPiece : sens des tuyaux, boîtes au réseau indiqué
+  de m251, amorce sans appareil), sans aller au-delà d'un drain ; un exutoire d'un autre réseau (puisard, boîte, collecteur…) laisse à l'ouvrage la couleur du réseau jugé. Sans
+  drain dans l'affaire, rien ne peut donc changer (D4).
+- Une seule règle, lue par le symbole et la légende (reseauPt), le texte (écran, plan, DXF), l'étiquette et le tableau ; jamais par l'analyse, les anomalies, Contrôles, le constat,
+  la fiche ni le réseau proposé à une anomalie ajoutée à la main. Cherchée une fois par analyse et par ouvrage. resDrain, sortie de resLigne, donne la couleur du drain aux deux.
+- Étiquette et tableau : quand la couleur n'est pas celle du réseau jugé, aucun réseau n'est écrit (« Regard », et non « Regard EP » ni « Regard EU ») [p]. Une étiquette écrite par
+  l'opérateur ne change pas. Légende : elle suit les couleurs dessinées, sans règle de plus (m239).
+- Place de cette étiquette (reprise, défaut mineur de la relecture) : une place d'office (e.lab) vaut pour les deux plans. Calculée pour « Regard », elle était trop étroite pour
+  « Regard EU », que l'avant-projet écrit dès qu'un tuyau « Projet » mène le regard à une boîte EU : 0,75 mm sur son propre symbole. Elle se calcule donc comme si le réseau tu était
+  écrit (texteEtiquette, paramètre mesure, lu par placerEtiquette, obstaclesPlan et le suivi des textes de m243) : places, obstacles, bulles et moment des reposes sont ceux d'avant
+  m262. Mesurer la seule place ne suffisait pas au doigt : posé seul, le regard dit déjà « Regard », et rien ne le reposait à l'arrivée du drain. Prix [p] : à l'état des lieux,
+  « Regard » est à 2,9 mm de son symbole au lieu de 1,1, au bout du même trait de rappel.
+- Inchangés [p] : boîte de branchement (même sans réseau), regard public, appareil, exutoire, note, destination ; un ouvrage « Projet » reste bleu, « Projet : Regard EP », et garde
+  son réseau au tableau de l'avant-projet. « À supprimer » suit la même règle sur l'état des lieux : son texte, gris à l'écran, y est rouge là où elle s'applique.
+- Cas que la spécification ne disait pas [p] : tuyau indiqué EU vers le seul drain : ouvrage rouge ; vers un puisard aussi : brun, comme avant. Le statut d'un tuyau ou d'un drain
+  ne compte pas (un tuyau « Projet », bleu, compte par son réseau). Raccord au départ d'un trop-plein : rouge si ce tuyau est indiqué EU, brun comme lui sinon. Raccord posé à la
+  main sur le passage d'un tuyau : gris, comme avant (limite de m239).
+- Croquis déjà fait (m243) : à l'ouverture rien n'est réécrit ; l'étiquette raccourcie garde sa place, donc tient dans l'ancienne, et aucune bulle ne bouge. Un geste qui change ensuite le texte d'un objet ne
+  repose que son étiquette d'office ; une étiquette placée à la main ne bouge jamais.
+- D8, proposition non écrite dans le code : « Réseau EP déduit (dessiné comme son tuyau) » à l'en-tête de la fiche tient sur la même ligne (259 px) à 360, 412, 800 et 1 280 px de
+  large et ne déplace rien. Le symbole de la fiche étant gris, le doute est faible : laissé en l'état.
+
+Scénarios (dessins fictifs) :
+- tests/vm/drain.js, d26 : T1 à T4, regard, fosse, té, poste, clapet, raccord sur le tuyau d'un WC vers un drain, regard en tête, au milieu et au bout du drain : rouges à
+  l'écran, au plan PDF et au DXF, « Regard », aucune ligne verte à la légende ; étiquette écrite par l'opérateur gardée. T5, WC et descente au même regard : comme avant ; T6,
+  descente seule : vert, « Regard EP ». T7, réseau EU au-delà du drain : rouge pour le WC, vert pour la descente, brun sur le tuyau commun. T8, descente plus loin sur le drain.
+  T9, témoins : puisard, puits, infiltration au sol, milieu naturel, drain de collecte, collecteurs, boîte, réseau indiqué (dont un tuyau EU vers un collecteur EP ou derrière une
+  boîte EP), boîte sans réseau, regard public. T10, tampon béton : « Regard EP : tampon béton », en réserve. T11, « Projet », « À supprimer », tuyau coupé, zone unitaire. T12,
+  tableau « Ouvrages annotés ». T14 (reprise), 42 croquis où un tuyau « Projet » vers une boîte EU remplace le drain : « Regard EU » ne touche rien à l'avant-projet ; place et
+  obstacles sont ceux de « Regard EP » écrit par l'opérateur. Puis 900 croquis au hasard contre la règle récrite à part.
+- tests/navigateur/drain.js, c4 : l'écran ; la fiche et l'anomalie ajoutée à la main, en EP comme avant ; T13, croquis enregistré avec les étiquettes de la version d'avant,
+  rouvert et refermé : identique à l'octet dans la base, chaque étiquette à sa place ; reprise : un tuyau devenu drain d'infiltration puis « À supprimer », un tuyau « Projet » vers une
+  boîte EU : l'étiquette est reposée au large, aucun chevauchement à l'avant-projet.
+- Attentes reprises, voulues par Q65 : légende de d21 à d24 (l'ouvrage brun posé sur un tuyau rouge ou vert n'a plus de ligne brune ; restent la boîte sans réseau et le raccord d'un
+  trop-plein unitaire) ; quatre empreintes de tests/vm/avant-projet.js : sur 480 plans, 11 changent, par la seule couleur de ces ouvrages, de leur étiquette et des lignes de la
+  légende ; la règle retirée, les empreintes d'avant reviennent (161/161).
+
+Mesures hors batterie, version finale :
+- Sans drain d'infiltration (D4), 5 400 croquis au hasard, 10 800 plans, 157 572 objets : écran, plan PDF, DXF, analyse, règles et constat identiques à l'octet près ; et 12 000
+  plans plus durs (tuyaux orientés, indiqués EU, collecteurs EP ou unitaires) : couleur et texte identiques.
+- Avec drains, 2 100 croquis, 4 200 plans, 61 456 objets : analyse, règles et constat identiques à l'octet près ; 545 plans changent, tous du genre voulu (635 ouvrages verts et 137
+  bruns devenus rouges, 32 bruns devenus verts). Contre une marche de l'eau récrite à part, 13 333 plans : aucun écart.
+- Étiquettes (T13) : 3 000 croquis au hasard, aucun déplacement ; 3 000 croquis serrés, 56 712 étiquettes, 10 748 raccourcies d'office : chacune tient dans la place de l'ancienne ;
+  chevauchements : 6 246 avant, 6 064 après ; aucune des 2 658 placées à la main ne bouge.
+- Reprise. Maisons fictives, drain remplacé par un tuyau « Projet » vers une boîte EU : 0 avant-projet touché sur 300 (177 en première version, 0 avant m262) ; serrées, 29 sur 600
+  (468 ; 29). Croquis déjà faits : 0 bulle déplacée sur 3 236 (56). 1 800 croquis au hasard à drains : places d'office, obstacles, étiquettes et bulles des deux plans,
+  chevauchements : ceux de 3cb8f41. Sans drain, 1 000 croquis : écran, plan, DXF et analyse identiques à l'octet près. Les gestes du relecteur, au doigt : « Aucun chevauchement ».
+- Temps, 200 objets : l'écran se redessine en 4,5 ms (3,9 avant), 2,0 (1,9) et 2,8 (2,6), selon le dessin ; premier dessin après une analyse : 0,5 ms de plus au plus. Cas extrême,
+  tous les tuyaux indiqués EU vers des drains : jusqu'à 41 ms de plus, une fois après chaque analyse (qui en prend 20 à 47), jamais au redessin.
+- Règle altérée ligne par ligne, 28 essais : 26 font échouer d26 ; les deux autres ne changent aucun dessin (la règle cherchée à chaque dessin au lieu d'une fois ; les tuyaux sans
+  réseau indiqué suivis eux aussi, ce qui ne sert à rien).
+
+Limites :
+- La fiche dit « Réseau EP déduit » pour un ouvrage que le plan dessine en rouge (réseau jugé, D8) ; la phrase proposée ci-dessus lève le doute, si l'utilisateur la veut.
+- Une boîte de branchement sans réseau et un regard public posés sur un tuyau rouge restent verts ou bruns : leur réseau compte au constat.
+- Place donnée par « Espacer » ou au doigt à l'état des lieux, avant tout projet : elle l'est pour « Regard » ; « Regard EU », écrit ensuite, peut mordre sur le symbole ou un voisin.
+  L'aperçu le dit, « Espacer » le répare (600 maisons serrées, 25 plans espacés : 5 avant-projets touchés, 0 avant m262).
+- Ouvrage jugé « plusieurs réseaux » : il n'écrivait déjà aucun réseau ; même morsure possible à l'avant-projet, comme avant (limite de m243, une seule place pour les deux plans).
+- Plan imprimé à une échelle trop grande pour sa page : l'étiquette « Dispersion dans le sol » d'un drain, que le plan place lui-même, peut prendre la place libérée par une étiquette
+  raccourcie (2 croquis serrés sur 3 000), sans rien recouvrir.
+- Aucune image regardée, aucun essai sur tablette (consigne) : couleurs et textes lus dans les ordres de dessin.
+
+### Carte « Fait » de m262
+- Fichiers : croquis/croquis.js (resDuTuyau, suivreTuyau, exutoiresPiece, resDrain, texteEtiquette) ; les deux LISEZMOI et celui des tests ; tests/vm/drain.js (d26 ; légende de d21 à
+  d24), tests/vm/avant-projet.js (quatre empreintes), tests/navigateur/drain.js (c4).
+- Fait : regard, fosse, té, poste de relevage, clapet et raccord d'un tuyau rouge (ou vert) qui va vers un drain d'infiltration ont sa couleur à l'écran, au plan PDF, à la légende et au
+  DXF ; « Regard » sans réseau, au tableau « Ouvrages annotés » aussi. Reprise : cette étiquette garde la place de « Regard EP », et « Regard EU », à l'avant-projet, ne touche plus son
+  symbole. Analyse, anomalies, constat, fiche et données enregistrées : identiques.
+- Limites : la fiche dit toujours « Réseau EP déduit » (phrase proposée, non écrite) ; boîte de branchement, regard public et « Projet » inchangés [p] ; place donnée par « Espacer » ou
+  au doigt avant le projet : « Regard EU » peut mordre, l'aperçu le dit ; aucune image regardée, aucun essai sur tablette.
+- Tests : tests/vm/drain.js 252/252 (236 sur 3cb8f41 ; 251 sur la première version : T14), les 23 suites sans navigateur vertes ; navigateur : drain 59/59 (c4 : 3 sur 6 avant),
+  equipements 206, apercu 153, coupe 108, sorties 48 ; dix autres vertes sur la première version. Batterie complète : au fil principal.

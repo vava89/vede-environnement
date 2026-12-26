@@ -288,11 +288,16 @@ CROQUIS DE TERRAIN (facultatif)
   lui ; ce que le drain atteint au-delà de lui (trop-plein parti plus
   loin sur le drain, ouvrage posé sur lui) ne change pas cette couleur.
   Un regard posé sur ce tuyau, comme celui posé sur le drain, reste un
-  regard EP (tampon béton : réserve). Quand le drain atteint ainsi un
+  regard EP (tampon béton : réserve). Depuis m262, il est dessiné de la
+  couleur de ses tuyaux quand ils ont tous la même, ou de celle du
+  drain rouge qui le tient seul : sur le tuyau d'un WC, un regard rouge,
+  avec l'étiquette « Regard » au lieu de « Regard EP » ; de même une
+  fosse, un té, un poste de relevage, un clapet ou un raccord, jamais
+  une boîte de branchement. Quand le drain atteint ainsi un
   réseau EU ou unitaire, le tuyau d'un WC reste rouge, comme les autres
   tuyaux de WC (depuis m218), celui d'une descente ou d'une grille reste
   vert, comme les autres tuyaux de descente (depuis m224), et un regard
-  posé sur l'un d'eux reste « plusieurs réseaux ». Dans ce cas, un
+  posé sur l'un d'eux reste jugé « plusieurs réseaux ». Dans ce cas, un
   regard posé sur le drain là où arrive le tuyau (d'ordinaire, au
   premier sommet du drain) ou au départ de son trop-plein est aussi
   « plusieurs réseaux » (tampon béton : non conforme ; de même au

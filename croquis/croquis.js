@@ -3928,8 +3928,8 @@ function methLib(m){ return (m || []).map(function(k){ for (var i = 0; i < METH.
    2026 : « rouge comme les autres tuyaux de WC »), EP si elle ne porte que des EP (m224, Q30 a du 21 déc. 2026 : « vert comme les autres
    tuyaux de descente ») ; si elle porte les deux, ou si des eaux de l'autre nature peuvent y passer sans être au compte (doute, posé par
    analyser ; m224 pour une pièce sans EU, m233 pour une pièce sans EP), elle reste MIX. Changent sa couleur et ce qui lit resLigne
-   (étiquette, tête de la fiche, message de fin de tracé, réseau proposé à une anomalie ajoutée à la main) ; rejets, anomalies calculées,
-   constat et regards, non */
+   (étiquette, tête de la fiche, message de fin de tracé, réseau proposé à une anomalie ajoutée à la main) et, depuis m262, le dessin des
+   ouvrages posés sur le tuyau (resDuTuyau) ; rejets, anomalies calculées, constat et réseau jugé de ces ouvrages, non */
 function resMorceau(p, an){
   var rp = an.resPiece[p.id], ep = an.eauxPieces, q = ep && typeof ep === 'object' && Object.prototype.hasOwnProperty.call(ep, p.id) ? ep[p.id] : null;
   if (rp.deduit !== true || (rp.res !== 'EP' && rp.res !== 'MIX') || !q || typeof q !== 'object' || q.doute) return rp.res;
@@ -3980,6 +3980,11 @@ function majoriteRes(mcs, A){
   if ((k === 'EP' || k === 'MIX') && plus('EU')) return 'EU';
   return k === 'MIX' && plus('EP') ? 'EP' : k;
 }
+/* couleur du drain d'infiltration id d'après les eaux qu'il reçoit (an.eauxDrains ; m142, voir resLigne) ; '' sans source */
+function resDrain(id, an){
+  var q = an && an.eauxDrains && Object.prototype.hasOwnProperty.call(an.eauxDrains, id) ? an.eauxDrains[id] : null;
+  return q && q.EP ? 'EP' : q && q.EU ? 'EU' : '';
+}
 function resLigne(e, an){
   if (e.t === 'col') return RES[e.p.res] ? e.p.res : 'EU';
   /* complément du fond, escalier, tracé d'un type inconnu : gris du complément */
@@ -4001,12 +4006,7 @@ function resLigne(e, an){
      majorité et les règles rouge et verte portent sur toutes les pièces du tracé virtuel, un drain d'infiltration lit les eaux de la
      référence */
   var pc = placeChaine(e, an), cle = pc ? pc.ref : e.id;
-  if (drainDe(e) === 'infiltration'){
-    var q = an && an.eauxDrains && Object.prototype.hasOwnProperty.call(an.eauxDrains, cle) ? an.eauxDrains[cle] : null;
-    if (q && q.EP) return 'EP';
-    if (q && q.EU) return 'EU';
-    return an && an.ref && !(an.lignes && Object.prototype.hasOwnProperty.call(an.lignes, cle)) ? resLigne(e, an.ref) : 'EP';
-  }
+  if (drainDe(e) === 'infiltration') return resDrain(cle, an) || (an && an.ref && !(an.lignes && Object.prototype.hasOwnProperty.call(an.lignes, cle)) ? resLigne(e, an.ref) : 'EP');
   if (RES[e.p.res] && e.p.res !== 'PRJ') return e.p.res;
   if (!an) return 'INC';
   /* m188 (S28) : partie absente du mode (avant-projet après un retrait : an.ref.partDe la connaît, an.lignes non) : la même majorité, sur
@@ -4156,8 +4156,11 @@ function plisDe(e, an){ return an && an.plis && Object.prototype.hasOwnProperty.
 /* Étiquette d'un élément. Avec l'analyse de l'avant-projet (an.mode 'avp'), un symbole « À supprimer » prend le préfixe « À supprimer : »
    et un tracé le suffixe « à supprimer ». Depuis m186, ils ne servent qu'à l'écran « Après l'avant-projet » : le plan PDF d'avant-projet et
    son aperçu ne dessinent plus ces éléments. Le DXF ne les porte pas : Sorties lui passe l'analyse de l'état des lieux, et il range ces
-   éléments sur le calque VEDE-A-SUPPRIMER */
-function texteEtiquette(e, an){
+   éléments sur le calque VEDE-A-SUPPRIMER.
+   mesure (m262) : texte qui se mesure, jamais écrit ; le réseau que resDuTuyau tait y compte. Une place d'office vaut pour les deux plans, et
+   l'avant-projet écrit souvent « Regard EU » là où l'état des lieux dit « Regard » : placerEtiquette, obstaclesPlan et le suivi des textes
+   (m243) gardent la place de « Regard EP » ; les bulles d'un croquis déjà fait gardent aussi la leur */
+function texteEtiquette(e, an, mesure){
   var pli = plisDe(e, an); if (pli) return pli.t;
   /* membre d'une étiquette commune (m134 ; D6) : aucune étiquette, même personnalisée (elle revient quand le groupe se défait) */
   var grp = groupeEtiquette(e, an);
@@ -4173,7 +4176,7 @@ function texteEtiquette(e, an){
   var ty, det = [], avp = !!(an && an.mode === 'avp');
   if (e.k === 'pt'){
     ty = T[e.t]; if (!ty || ty.sansEtiquette) return '';
-    var res = an && (an.resPt[e.id] || (an.ref && an.ref.resPt[e.id])), lr = /^(EU|EP|UN)$/.test(res) ? ' ' + libRes(res) : '';
+    var res = an && (an.resPt[e.id] || (an.ref && an.ref.resPt[e.id])), lr = /^(EU|EP|UN)$/.test(res) && (mesure || !resDuTuyau(e, an)) ? ' ' + libRes(res) : '';
     var pre = e.p.st === 'projet' ? 'Projet : ' : e.p.st === 'supprimer' && avp ? 'À supprimer : ' : '';
     if (ty.role === 'source'){
       /* porteur d'une étiquette commune (m134 ; D6) : le texte du groupe, après son étiquette personnalisée */
@@ -4242,6 +4245,48 @@ function labEcran(e, an){
 /* ---------- Symboles : primitives en millimètres papier, y en haut, centrées sur l'objet ---------- */
 var BLANC = [255, 255, 255];
 function rayonSymbole(t){ var f = (T[t] || {forme: 'app'}).forme; return {app: 1.9, app2: 2.3, descente: 1.25, grille: 1.6, caniveau: 2.7, siphon: 1.5, regard: 1.7, boite: 1.9, te: 1.4, clapet: 1.3, fosse: 2.6, point: .7, puisard: 2.1, puits: 2.1, infiltration: 2.1, exutoire: 2.1, gargouille: 1.9, regpub: 1.7, test: 2, zone: 1}[f] || 1.6; }
+/* m262 (Q65 a du 26 déc. 2026 : « De la couleur de leur tuyau (rouge) » ; « Le dessin seulement : l'anomalie et la conclusion ne changent pas ») :
+   couleur, EU ou EP, d'un ouvrage posé sur un tuyau (regard, fosse, té, poste de relevage, clapet, raccord) quand un drain d'infiltration, et lui
+   seul, le fait juger d'un autre réseau (an.resPt : EP, ou MIX) : celle de ses tuyaux (resMorceau), s'ils ont tous la même ; s'il n'en a pas, celle
+   des drains qui le tiennent, si elle est rouge (resDrain). '' sinon : la couleur du réseau jugé. Jamais pour une boîte de branchement, un regard
+   public ni un ouvrage « Projet » ; un tuyau ou un drain « Projet » compte par son réseau, non par son bleu. Lue par reseauPt et couleurTexte
+   (symbole, texte, légende), par l'étiquette et par la table « Ouvrages annotés », qui n'écrivent alors aucun réseau ; jamais par l'analyse, les
+   anomalies ni le constat. Cherchée une fois par analyse et par ouvrage (duTuyau, propriété non énumérable de l'analyse) : un croquis chargé se
+   redessine aussi vite */
+function resDuTuyau(e, an){
+  var ty = T[e.t] || {}, A = an && (an.resPt[e.id] ? an : an.ref), r = A && A.resPt[e.id];
+  if (ty.role !== 'passage' || ty.boite || e.t === 'regard_pub' || (e.p && e.p.st === 'projet') || (r !== 'EP' && r !== 'MIX')) return '';
+  if (!A.duTuyau) Object.defineProperty(A, 'duTuyau', {value: Object.create(null)});
+  if (A.duTuyau[e.id] == null) A.duTuyau[e.id] = suivreTuyau(e.id, A, r);
+  return A.duTuyau[e.id];
+}
+/* La pièce d'un tuyau sans réseau n'est rouge ou verte que si elle ne mène qu'à ce réseau, ou à des drains avant tout autre exutoire
+   (eauxPieces). Celle d'un tuyau au réseau indiqué l'est où qu'elle mène : ses exutoires sont suivis, et l'un d'eux d'un autre réseau (puisard,
+   boîte…) laisse à l'ouvrage la couleur du réseau jugé */
+function suivreTuyau(id, A, r){
+  var ps = (A.adj[id] || []).filter(function(p){ return !p.col; }), c = ps.length ? resMorceau(ps[0], A) : '';
+  if (!ps.length) return Object.keys(A.lignes).every(function(k){
+    var l = A.lignes[k]; return !l.v.some(function(v){ return v.a === id; }) || drainDe(l) === 'infiltration' && resDrain(l.id, A) === 'EU';
+  }) ? 'EU' : '';
+  return (c === 'EU' || c === 'EP') && c !== r && ps.every(function(p){
+    return resMorceau(p, A) === c && (A.resPiece[p.id].deduit || exutoiresPiece(p, A).every(function(x){ return x === c || x === 'DISP'; }));
+  }) ? c : '';
+}
+/* réseaux des exutoires où va l'eau de la pièce p, suivie comme dans l'analyse (parcours : sens des tuyaux, boîte au réseau indiqué ; amorce
+   sans appareil, quand rien n'est atteint : remonte), sans aller au-delà d'un drain d'infiltration ('DISP') */
+function exutoiresPiece(p, A, remonte){
+  var vu = {}, file = [], t = [], k, n, o, x;
+  function va(m){ if (!vu[m]){ vu[m] = true; file.push(m); } }
+  if (p.sens !== -1) va(p.b);
+  if (p.sens !== 1) va(p.a);
+  for (k = 0; k < file.length; k++){
+    n = file[k]; o = A.objs[n];
+    x = n.indexOf('D:') === 0 ? 'DISP' : n.indexOf('C:') === 0 ? resLigne(A.lignes[n.slice(2)], A) : o && (T[o.t].exu || A.boites[n] && !(A.suite && A.suite[n])) ? A.resPt[n] : '';
+    if (x) t.push(x);
+    else (A.adj[n] || []).forEach(function(q){ if (!q.lien && (q.sens === 1 ? q.a : q.sens === -1 ? q.b : n) === n && !fermee(A.suite, n, q, remonte)) va(q.a === n ? q.b : q.a); });
+  }
+  return t.length || remonte ? t : exutoiresPiece(p, A, true);
+}
 /* couleur d'un objet : reseauPt en donne la clé dans RES ; la légende du plan PDF en tire ses lignes (m239), sans autre règle */
 function reseauPt(e, an){
   var ty = T[e.t] || {};
@@ -4249,7 +4294,7 @@ function reseauPt(e, an){
   if (ty.role === 'note') return 'ANN';
   if (ty.role === 'source') return ty.nat;
   if (ty.exu) return 'EP';
-  var r = an && (an.resPt[e.id] || (an.ref && an.ref.resPt[e.id]));
+  var r = resDuTuyau(e, an) || (an && (an.resPt[e.id] || (an.ref && an.ref.resPt[e.id])));
   return RES[r] ? r : 'INC';
 }
 function couleurPt(e, an){ return RES[reseauPt(e, an)].rgb; }
@@ -4504,7 +4549,7 @@ function ancreBulle(ob, idx, an){ return ob.k === 'ln' ? ancreDe(ob, idx, an) : 
    les étiquettes font obstacle (positions propres de l'avant-projet, m169) ; caches : raccords que ce plan ne montre pas (obstaclesPlan,
    m188 ; facultatif) */
 function placerEtiquette(doc, an, e, E, idx, obstacles, mode, caches){
-  var txt = texteEtiquette(e, an); if (!txt) return null;
+  var txt = texteEtiquette(e, an, true); if (!txt) return null;
   var m = E / 1000, rot = doc.rot || 0, b = boiteTexte(txt, TAILLE_ETIQ * m), a = ancreDe(e, idx, an), A = versPlan(a.x, a.y, rot), cands = [];
   if (e.k === 'pt'){
     var r = (rayonSymbole(e.t) + 1.1) * m;
@@ -4877,7 +4922,7 @@ function obstaclesPlan(doc, an, E, idx, sauf, mode, caches){
     /* étiquette du plan mode (positions propres de l'avant-projet, m169) ; un texte libre, comme pdfPlan le dessine (m243) */
     var L = tx ? decalPlan(doc, e, mode) || {} : labPlanDe(doc, e, mode, an);
     if (e.id !== sauf && L && (tx || !L.off)){
-      var txt = tx ? e.txt : texteEtiquette(e, an); if (!txt) return;
+      var txt = tx ? e.txt : texteEtiquette(e, an, true); if (!txt) return;
       var b = boiteTexte(txt, (tx ? num(e.taille) || 2.5 : TAILLE_ETIQ) * m), a = ancreDe(e, idx, an), A2 = versPlan(a.x, a.y, rot);
       var dl = decalLab(L, E); boites.push([A2.x + dl.dx - b.w / 2, A2.y + dl.dy - b.h / 2, A2.x + dl.dx + b.w / 2, A2.y + dl.dy + b.h / 2]);
     }
@@ -5068,7 +5113,7 @@ function dessinerCroquis(ctx, doc, an, vue, dpr, o){
     /* écart d'un texte libre depuis son point (e.decal : l'écran suit l'état des lieux ; positions propres de l'avant-projet, m169) */
     var a = ancreDe(e, idx, an), A = vue.ecran(a.x, a.y), lab = libre ? decalLab(decalPlan(doc, e, 'edl'), E) : decalLab(labE || placerEtiquette(doc, an, e, E, idx) || {dx: 0, dy: 0}, E);
     var cx = A.x + lab.dx * vue.s, cy = A.y - lab.dy * vue.s, L = String(txt).split('\n');
-    var col = libre ? '#1f2328' : e.k === 'pt' ? (TXT_RES[(function(){ var r = an.resPt[e.id]; var ty = T[e.t] || {}; if (e.p.st === 'projet') return 'PRJ'; if (ty.role === 'source') return ty.nat; if (ty.role === 'note') return 'ANN'; return r; })()] || TXT_RES.INC) : TXT_RES[resLigne(e, an)] || TXT_RES.INC;
+    var col = libre ? '#1f2328' : e.k === 'pt' ? (TXT_RES[(function(){ var r = resDuTuyau(e, an) || an.resPt[e.id]; var ty = T[e.t] || {}; if (e.p.st === 'projet') return 'PRJ'; if (ty.role === 'source') return ty.nat; if (ty.role === 'note') return 'ANN'; return r; })()] || TXT_RES.INC) : TXT_RES[resLigne(e, an)] || TXT_RES.INC;
     ctx.globalAlpha = attenue(e) ? .4 : 1;
     ctx.font = (libre ? '500 ' : '600 ') + h.toFixed(1) + 'px Barlow, "Segoe UI", Roboto, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     var w = 0; L.forEach(function(l){ w = Math.max(w, ctx.measureText(l).width); }); var lh = h * 1.22, bh = lh * L.length;
@@ -5939,7 +5984,7 @@ function editeur(racine, opts){
     otes: [],
     /* étiquette commune (m135 ; D7) : mode « Réunir » (null, ou {porteur, ids, modif, dernier}) */
     reunir: null,
-    /* textes des étiquettes au dernier changement (m243) : id → texte, jamais écrits dans le croquis ; null : à relire (suivreTextes) */
+    /* textes des étiquettes au dernier changement (m243) : id → texte mesuré (m262), jamais écrits dans le croquis ; null : à relire (suivreTextes) */
     textes: null,
     /* mode « Couper » (m190 ; S37) : null, ou {id, etape : 'toucher' ou 'choix', som ou seg, j, pt, t0, eclaire} */
     couper: null,
@@ -8802,7 +8847,7 @@ function editeur(racine, opts){
      pour lequel elle est posée est gardé : changement() ne la repose pas une seconde fois (m243) */
   function replacerEtiq(o){
     if (!o || (o.lab && (o.lab.main || o.lab.off))) return;
-    var an = anLab(o); o.lab = null; o.lab = placerEtiquette(S.doc, an, o, E(), idx()); if (S.textes) S.textes[o.id] = texteEtiquette(o, an);
+    var an = anLab(o); o.lab = null; o.lab = placerEtiquette(S.doc, an, o, E(), idx()); if (S.textes) S.textes[o.id] = texteEtiquette(o, an, true);
   }
   /* analyse qui donne le texte à suivre et la place d'office de l'étiquette de e : celle du plan où e.lab s'imprime, quel que soit le plan
      affiché. L'état des lieux (que le DXF lit aussi), sauf pour un élément « Projet », que seul l'avant-projet imprime. Un geste sur le projet
@@ -8817,8 +8862,9 @@ function editeur(racine, opts){
      placée garde sa place si le nouveau texte tient dans la boîte de l'ancien (Ø100 corrigé en Ø125). Rien ne bouge sans geste : à
      l'ouverture, à l'appel de l'hôte (synchroniser) et par « Annuler » ou « Rétablir » (restaurer : S.textes null), les textes sont seulement
      relus (lireTextes) ; ils ne dépendent pas du plan affiché (anLab). L'analyse est refaite après la repose : elle garde la place de
-     l'étiquette d'un tuyau coupé (contracterCoupes), que l'écran lit (labEcran) */
-  function lireTextes(){ S.textes = Object.create(null); S.doc.el.forEach(function(e){ if (e.k !== 'tx') S.textes[e.id] = texteEtiquette(e, anLab(e)); }); }
+     l'étiquette d'un tuyau coupé (contracterCoupes), que l'écran lit (labEcran). Le texte suivi est celui qui se mesure (m262, texteEtiquette) :
+     un regard au réseau inconnu dont le tuyau devient un drain d'infiltration dit toujours « Regard », et prend pourtant la place de « Regard EP » */
+  function lireTextes(){ S.textes = Object.create(null); S.doc.el.forEach(function(e){ if (e.k !== 'tx') S.textes[e.id] = texteEtiquette(e, anLab(e), true); }); }
   function suivreTextes(){
     var av = S.textes; lireTextes(); if (!av) return;
     var ch = S.doc.el.filter(function(e){
@@ -12124,7 +12170,7 @@ function couleurTexte(e, an){
   var ty = T[e.t] || {};
   if (e.p && e.p.st === 'projet') return 'PRJ';
   if (ty.role === 'source') return ty.nat; if (ty.role === 'note') return 'ANN'; if (ty.exu) return 'EP';
-  return (an && an.resPt[e.id]) || 'INC';
+  return resDuTuyau(e, an) || (an && an.resPt[e.id]) || 'INC';
 }
 function hexRgb(h){ h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
 /* Escalier sur le papier (G : VCroquis.geo.escalier, ou null : rien), en gris du complément ; papier : point du croquis vers le papier (mm) ;
@@ -12739,8 +12785,8 @@ function texteAReprendre(n){ return 'À reprendre : le croquis retient ' + (n > 
 /* m254 (D1) : tableau « Ouvrages annotés » de la page 2, dans l'ordre du dessin : chaque objet dont la note n'est écrite ni sur le plan ni au
    tableau des équipements (dit : clés de cleNote) ; à l'avant-projet, les seuls « Projet » et « À supprimer ». Une note dont rien ne s'imprime
    (émojis) ne compte pas. Le réseau d'un « Projet » est celui de l'avant-projet, celui des autres vient de l'état des lieux ; un exutoire a
-   celui des eaux qu'il reçoit (eauxRecues), pas celui de sa couleur au plan, toujours EP (reseauPt). Un tuyau coupé a une ligne, avec son
-   statut si toutes ses parties l'ont */
+   celui des eaux qu'il reçoit (eauxRecues), pas celui de sa couleur au plan, toujours EP (reseauPt) ; un ouvrage dessiné de la couleur de son
+   tuyau (resDuTuyau, m262) n'en a aucun. Un tuyau coupé a une ligne, avec son statut si toutes ses parties l'ont */
 function cleNote(e, an){ var c = placeChaine(e, an); return (c ? c.ref : e.id) + '\n' + String((e.p && e.p.obs) || '').trim(); }
 /* réseaux (EU, EP) des équipements et des drains dont l'analyse A mène l'eau à l'exutoire id, par un trop-plein aussi ; '' : aucun */
 function eauxRecues(id, A){
@@ -12760,7 +12806,7 @@ function ouvragesAnnotes(doc, an, mode, dit){
     A = st === 'Projet' ? avp : edl; k = cleNote(e, A);
     if (dit[k]) return;
     if (vu[k]){ if (vu[k].st !== st) vu[k].st = ''; return; }
-    o = Object.assign({}, e, {p: Object.assign({}, p, {st: ''})}); r = e.k === 'ln' ? resLigne(o, A) : reseauPt(o, A);
+    o = Object.assign({}, e, {p: Object.assign({}, p, {st: ''})}); r = e.k === 'ln' ? resLigne(o, A) : resDuTuyau(o, A) ? (st === 'Projet' ? A.resPt[e.id] : '') : reseauPt(o, A);
     r = (T[e.t] || {}).exu ? eauxRecues(e.id, A) : /^(EU|EP|UN)$/.test(r) ? libRes(r) : /^(INC|MIX)$/.test(r) ? RES[r].nom : '';
     out.push(vu[k] = {st: st, nom: e.k === 'ln' ? nomTrace(e.t, p) : estDest(e.t) ? destDe(e).nom : libEquipement(e), res: r, obs: obs});
   });

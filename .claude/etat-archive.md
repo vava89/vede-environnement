@@ -193,6 +193,20 @@
 - Q62 (d24-q7, « Tableau CSV ouvert dans un tableur ») : a, « Non : garder le CSV tel quel, et conseiller l'export Excel sur l'écran » (13:47 UTC ; note : « L'export Excel garde tout tel quel. ») : m250
 - Q63 (d24-q8, « Constat signé d'une visite non effectuée » dans « Tous les dossiers visités ») : b, « Non : seulement les visites effectuées » (13:48 UTC) : rien ne change
 - Q64 (d24-q9, « Second tableau dont les numéros ont été refaits ») : a, « Prévenir avant la mise à jour : la liste des dossiers commencés dont l'adresse changerait » (13:48 UTC ; note : « Vous vérifiez, puis vous confirmez ou vous annulez. Vient avec la prochaine version. ») : m246
+- Version 23 du formulaire (d25-), toutes a, sans commentaire : Q65 (d25-q1, « Plan : eaux usées qui vont vers un drain d'infiltration ») : a, « De la couleur de leur tuyau (rouge) » (2026-12-26 00:20 UTC ; note de l'option : « Le dessin seulement : l'anomalie et la conclusion ne changent pas. ») : m262 (dessin seulement)
+- Q66 (d25-q2, « Croquis : méthodes « Caméra » et « Déclaré » ») : a, « Rien : garder le rappel, vous choisissez la méthode » (00:21 UTC) : déjà en place
+- Q67 (d25-q3, « Constat : « Oui » ou « Non » touché sans nombre ») : a, « Oui : le nombre passe à 1 » (00:21 UTC) : déjà en place
+- Q68 (d25-q4, « Constat : un toucher à côté d'une fenêtre ») : a, « Oui : rien de saisi n'est perdu par un toucher à côté » (00:22 UTC) : déjà en place
+- Q69 (d25-q5, « Constat : l'évier et la pièce dans une même anomalie ») : a, « La ligne « Évier » seule, comme avant » (00:23 UTC ; note de l'option : « Vous pouvez choisir une autre ligne dans l'anomalie, ou la saisir à part. ») : déjà en place
+- Q70 (d25-q6, « Croquis : « Annuler » et une anomalie modifiée au dossier ») : a, « Oui : la saisie du dossier l'emporte » (00:23 UTC) : déjà en place
+- Q71 (d25-q7, « Croquis refait : l'anomalie gardée au dossier ») : a, « Oui : votre saisie dans Contrôles l'emporte » (00:24 UTC) : déjà en place
+- Q72 (d25-q8, « Plan : la légende des couleurs ») : a, « Oui : une ligne par couleur dessinée » (00:24 UTC) : déjà en place
+- Q73 (d25-q9, « Photos : une anomalie quittée avant la fin de l'enregistrement ») : a, « Oui » (00:24 UTC) : déjà en place
+- Q74 (d25-q10, « Application ouverte deux fois sur la même tablette ») : a, « Oui : relire d'office » (00:25 UTC) : déjà en place
+- Q75 (d25-q11, « Tablette pleine : le bandeau ») : a, « Oui » (00:25 UTC) : déjà en place
+- Q76 (d25-q12, « Tableau : une colonne qui manque à la mise à jour ») : a, « Oui : garder ce que le tableau ne donne pas » (00:26 UTC) : déjà en place
+- Q77 (d25-q13, « Tableau : deux lignes avec le même numéro ») : a, « Oui : rapprocher par numéro et adresse » (00:26 UTC) : déjà en place
+- Q78 (d25-q14, « Fiche Préco : textes longs et téléphone ») : a, « Oui » (00:26 UTC) : déjà en place
 
 ## Fusions v1.7.1 à v1.7.6 (ligne retirée de l'état des travaux le 22 déc. 2026)
 - v1.7.1 (PR #13, 16 nov. : m116 à m136, 21) ; v1.7.2 (PR #14, 23 nov. : m137 à m156, 20) ; v1.7.3 (PR #15, 28 nov. : m158 à m168, 11) ; v1.7.4 (PR #16, 29 nov. : m169 à m177, 9 ; relue : aucun défaut né d'elle) ; v1.7.5 (PR #17, 6 déc. : m178 à m189, 12) ; v1.7.6 (PR #18, 12 déc. : m190 à m200, 11 ; relue : deux mineurs, corrigés par m200).
