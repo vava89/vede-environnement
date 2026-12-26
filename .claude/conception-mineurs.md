@@ -4418,3 +4418,126 @@ Limites (le dessin les règle : le sens d'un tuyau, ou le collecteur) :
   - Temps, 200 objets : de 1 à 20 % de moins que b9bc975 ; contre m260 avant D4, une maison où D4 ou la réouverture joue, de 4 à 24 % de plus (0,03 ms au plus), la moitié quand deux boîtes mènent à la fosse (0,09 ms) ; 28 fosses, un quart de plus (1,1 ms). Réuni à blanc avec d6a4810 : sans conflit, 23 suites vm vertes.
   - Limites, à régler par le dessin : by-pass sans sens jusqu'à une boîte qui porte la cuisine, rien après (indiquer son sens, ou dessiner le collecteur) ; bout libre du by-pass sans réseau ou d'un autre réseau, ou fosse menant à un exutoire dessiné (dessiner le collecteur) ; une seule boîte et rien après (idem) ; deux boîtes reliées par la seule fosse (indiquer son sens) ; bout libre sans réseau et drain de collecte au même regard (dessiner le collecteur) ; aucune boîte avant la fosse (dessiner le collecteur) ; un appareil sur la boîte au bout de la fosse (indiquer le sens de la fosse) ; première boîte au réseau contraire à l'eau (vérifier son réseau) ; zone unitaire, bout « Tronçon EU » ou drain (tracer en « Tronçon unitaire », ou dessiner le collecteur) ; zone « EP », drain sur la boîte au bout de la fosse (indiquer le sens du by-pass) ; by-pass vers un autre réseau, ou vers une boîte d'un autre réseau (« relié à plusieurs réseaux » : indiquer les sens) ; avant-projet, fosse « À supprimer » aux tuyaux gardés (question posée).
   - Autres limites : un appareil à deux tuyaux n'est jamais un by-pass ; antérieurs : boîte sans réseau en zone unitaire comptée en EU et en EP ; une ancienne fosse sans issue qui en cache une autre, inévitable (« À compléter »), ou sur une boîte « EP », un « Tronçon EU » libre (« Conformes ») ; un drain de collecte sur une boîte « EU » qu'une ancienne fosse suit (« EP vers EU » n'est plus dit) ; limite de m251 gardée (puisard, gargouille, milieu naturel ou puits relié sans sens, lavabo sur le regard). Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; constat signé intact.
+
+## m241 : constat, une descente dite « à l'avant », « en façade arrière », « côté rue » se range à sa ligne de gouttière, et dans le doute rien ne change (Q60 a) ; deux restes du rangement des eaux usées (R1, R2) (26 déc. 2026)
+
+Réponse de l'utilisateur au formulaire (23 déc.), mot pour mot :
+- Q60 a : « Oui : « EP arrière » et « côté jardin » valent la gouttière arrière ; « EP avant » et « côté rue », la gouttière avant ».
+
+Défaut (antérieur, v1.5.1) : rowSides ne lisait « avant » ou « arrière » que collé au mot (« Descente EP avant ») ou dans la localisation. « Descente à l'avant bouchée »,
+« Descente bouchée, façade avant », « Façade avant : descente obstruée » n'allaient sur aucune ligne : « Gouttière(s) avant » restait déclarée conforme. R1 : « WC sur EP. Salle
+de bain sur EU. » mettait aussi la salle de bain, à son bon réseau, en non-conformité. R2 : avec la ligne ajoutée « Salle de bain étage », « Évier et salle de bain étage sur
+EP » laissait « Évier » conforme.
+
+Étape 0 (application en mémoire, textes fictifs à réponse écrite d'avance) : 38 des 108 textes de la consigne justes. La règle n'est lue que par anomRows (constatEval,
+« Automatique » de l'éditeur, double compte, PDF) : tous suivent. Un seul mot (« flaque », « prévoir », « accès au sous-sol ») peut mettre en cause une gouttière saine ; or
+m255 rappelle l'anomalie rangée sur aucune ligne : ne pas savoir coûte peu, se tromper coûte cher.
+
+Décisions (choix faits sans l'utilisateur, hors Q60 a) :
+- F1. cotesDits ne remplace la lecture d'avant (rowSides, zones de m240 comprises) que si toute l'observation est comprise. Un mot inconnu (« Descente à l'avant bouchée, flaque
+  dans la cour »), aucun côté trouvé, une erreur imprévue (dite à la console, « m241 ») : la lecture d'avant, telle quelle, sans rien ajouter ni retirer. Une phrase à part qui
+  ne nomme ni descente ni côté (« Voir photo. », « Regard cassé. ») ne compte pas, sauf une réparation (« Réparée depuis. » : doute) ; juste après une descente dite en règle,
+  c'est peut-être d'elle (F6).
+- Lecture. coteJetons change chaque mot connu en une lettre (COTE_JETONS, liste fermée, dans l'ordre ; légende en tête du bloc) ; cotesLus lit cette suite, courte. Un côté va à
+  l'ouvrage nommé avant lui (« Descente obstruée, grille arrière bouchée » : Grilles seule) ; dit en tête, il vaut jusqu'à la tête suivante ; une énumération a un seul sort
+  (« Raccorder les descentes avant et arrière au réseau EP », « Remplacer les descentes avant et arrière (regard cassé) » : les deux) ; « arrière percée », « celle de l'arrière
+  percée », « Idem à l'arrière » : une autre descente ; « pas à l'avant » : écarté. Le temps et la position (« avant travaux », « avant le regard », « à l'arrière du regard »,
+  « avant-toit ») ne disent aucun côté. Doute : un côté qui ne trouve pas sa place ; une seconde descente sans état (« Descente avant cassée, descente arrière en PVC ») ; un
+  côté qui est peut-être celui du réseau, pas d'une seconde descente (« Descente arrière sur EU. À raccorder au réseau EP existant côté rue. », « Descente avant sur EU.
+  Raccorder la descente sur EP, à l'arrière. », « Descente avant bouchée. La descente est sur EU à l'arrière. » ; de même « celle-ci », « va au réseau EU », « au réseau EP qui
+  se trouve »).
+- F2. La localisation donne le côté quand l'observation nomme une descente et n'en dit aucun, ou seulement après l'endroit où va l'eau (« raccordée au réseau EU côté rue » en
+  « Façade arrière » : l'arrière). « Avant » et « arrière », dits de la même descente ou en localisation, priment sur « rue » et « jardin » (« Descente côté rue obstruée » en
+  « Façade arrière » : l'arrière) ; une autre descente garde son côté (« Façade avant : descente conforme. Descente côté jardin bouchée. » : l'arrière). Elle n'est lue que
+  comprise en entier : « Cour » ne compte pas ; « Jardin, façade arrière » (un mot inconnu) vaut comme avant, sans céder à « côté rue ». Celle qui ne dit qu'un temps ou une
+  position (« Avant travaux », « Arrière du regard ») ne donne aucun côté.
+- F3. « Côté rue » vaut l'avant, « côté jardin » l'arrière (Q60 a) ; « sur la rue », « sur le jardin » disent une destination, jamais un côté, sauf « façade sur rue ».
+- F4. Un renvoi (« celle de l'arrière aussi », « idem », « même défaut ») avec une localisation qui donne un côté : comme avant.
+- F5. Une descente qui n'est que le repère d'un autre ouvrage (« Grille bouchée en pied de descente à l'arrière » : Grilles seule), ou raccordée ailleurs qu'aux EU ou aux EP à
+  côté d'un défaut sûr : comme avant. « Pied de descente cassé », « coude », « fuite de la descente » : la descente elle-même.
+- F6. Avec un défaut sûr (cassée, sur EU, non raccordée…), la descente que le texte dit en règle perd sa ligne (« Descente avant sur EP. Descente arrière sur EU. » : l'arrière
+  seul), sauf si une descente sans côté est elle aussi en défaut, ou si le défaut dit juste après elle peut être le sien : les deux, que le côté touche le mot ou non
+  (« Descente à l'avant sur EP, regard bouché. Descente à l'arrière sur EU. »). Peut être le sien : ce qui est dit du regard, de son tampon ou du tuyau, « bouchée avant le
+  regard », « va au regard EU existant », une phrase à part qui dit le défaut d'une telle pièce (« Coude cassé. ») ou un défaut sans son objet (« Percée. »). Pas ce qui est dit
+  d'un ouvrage qui a sa ligne (« grille bouchée ») ou dont le côté est écrit (« regard avant bouché »). Une autre phrase à part non comprise (« Voir photo. », « Propriétaire
+  absent. ») : la ligne d'avant reste, l'autre s'ajoute. Un conseil ou un état dit à la fin n'est pas pour elle (« Descente avant sur EU. Descente arrière conforme. À raccorder
+  sur EP. » : l'avant). « Descentes à l'avant et à l'arrière : celle de l'avant conforme, arrière bouchée » : le détail prime (coteDetail). Sinon, ce qui était rangé le reste
+  (« Descente avant conforme »).
+  Un verdict qui conclut l'observation (« …, descente arrière sur EP, non conforme. », « => NC », « OK mais NC », « Habitation non conforme. ») n'est pas le défaut de la
+  descente dite en règle, quand une autre en a un. Ce qui est dit d'un ouvrage qui n'est pas à la descente (avaloir, fosse, regard des eaux usées ou du voisin) non plus, ni
+  d'une pièce dite réparée ou remplacée. « Avant : descente OK arrière : descente HS » : les deux points font une tête ; sans eux, à qui est ce côté ? comme avant.
+- F7. « EP » sans descente : phrase par phrase, une grammaire fermée (COTE_EPS : au plus le raccordement, « EP », le côté, un état, une destination). « EP toiture arrière »
+  vaut « EP arrière » ; « Regard EP arrière », « EP de la cour arrière » : comme avant. Dans un texte qui nomme une descente, « EP avant sur EU » compte comme une descente.
+- F8. L'observation ne nomme aucun ouvrage et la localisation dit une descente et son côté (« Raccordée au réseau EU » en « Descente en façade arrière ») : ce côté, si
+  l'observation est comprise (« Mur humide » ne l'est pas).
+- F9. Défauts lus, choisis par la mesure : bouchée, cassée, percée…, à réparer, à remplacer, qui déborde, mal fixée, pleine de feuilles, se rejette au sol, sans regard en pied
+  de chute, n'est plus raccordée… « Descente de la véranda », « de l'appentis » : une descente ; « descente de garage » : une rampe, jamais. « Façade avant : RAS. » n'ajoute
+  rien. « Constat : », « Anomalies : » en tête sont ôtés.
+- F10. R1 (sansBien) : une phrase à part qui dit seulement une installation à son bon réseau ne compte pas, si le reste du texte en range une autre (« WC sur EP. Salle de bain
+  sur EU. » : le WC seul). R2 (avecAppareils) : la ligne ajoutée reconnue seule n'efface plus l'évier (ou le lavabo), le WC ou le lave-linge que le texte énumère avec elle, au
+  même sort et pour un défaut connu (forme A de m235) ; elle reste toujours. Dans le doute, comme avant.
+- F11. COTES_LUS garde les textes lus (vidée au-delà de 3 000) : la liste des dossiers se refait à chaque lettre tapée dans la recherche. sansBien sort aussitôt quand
+  l'observation n'a qu'une phrase, ou ne nomme pas le réseau.
+- Constat signé sans la marque 5 (pas encore en ligne) : la règle de sa signature. Lignes ajoutées à la main : inchangées, hors R2.
+
+Scénarios (tests/navigateur/dossier.js, coteDescente et bonReseau ; données fictives). Leurs noms gardent les points de la consigne : D1 le côté dit (a après le mot, b dans la
+phrase, c en tête, d les deux), D2 temps et position, D3 autre ouvrage, D4 localisation, D5 aucun côté, D5 bis « EP » seul, D6 ce qui était rangé le reste, D7 constat signé, D8
+lignes ajoutées.
+- 234 à 238 : D1 ; D2, D3, D5, D6 ; D5 bis, rue et jardin ; D4 ; D8. 239, 241 : constatEval, toutes les marques, éditeur « Automatique », « Modifier » puis signer. 240 : écran
+  et PDF, croquis activé, désactivé, absent. 242 : filet. 243 à 247 : R1, R2, chaque marque, écran et PDF, filet.
+- 248. T1 : 149 textes dans le doute, la lecture d'avant (F1), dont trois à l'écran et au PDF ; T2 : 112 textes, F5 à F9 ; T3 : le rappel « aucune ligne » de m255, et le
+  constat se signe ; T4 : 3 000 phrases au hasard : le côté dit ; un mot étranger glissé, la lecture d'avant ; une phrase à part ajoutée, ou relues après toutes les autres
+  (F11), le même côté.
+- 249. T1, T2 : 66 textes des relecteurs ; T3 : 59 textes, chaque décision de F1 à F9 ; T4 : trois textes à l'écran et au PDF, croquis activé, désactivé, absent.
+- 250. 143 textes : un groupe par défaut trouvé à la relecture de cette règle et à ses deux vérifications, et des témoins ; deux textes à l'écran et au PDF.
+- Attendus antérieurs changés : neuf textes de 210 (T13 de m234 : R2 y ajoute l'appareil énuméré), un de 223 (suites, 6 : R1) ; 225 cherche pieceLue quels que soient ses
+  paramètres.
+
+Mesures hors du dépôt, application en mémoire (« comme avant » : le rangement d'avant m241) :
+- 108 textes de la consigne : tous justes (38 avant). 1 357 textes de terrain volontairement tordus : 1 078 justes (477 avant), 279 comme avant. 3 913 phrases construites :
+  3 373 justes (897 avant), 540 comme avant. 17 868 phrases d'un autre fait (« EP », rampes, sols) : justes, comme avant. Nulle part une ligne donnée ou retirée à tort. 47 469
+  autres phrases construites, en EP et en EU : 33 386 justes (25 341 avant), aucun recul. 400 000 phrases au hasard (modèle de 248, T4) : aucun écart.
+- Une ou deux descentes, le côté avant ou après l'état, avec ou sans virgule, contre une vérité écrite : 502 056 phrases, 396 266 justes (33 174 avant), le reste comme avant,
+  aucune ligne à tort. 9 004 592 autres phrases, construites autour des défauts trouvés (où raccorder, conseil à la fin, regard au pied, verbe devant une énumération,
+  localisation) : les seules lignes perdues ou à tort viennent de phrases tordues ou contradictoires.
+- Localisations : une descente ou « EP » (351 observations) en 27 endroits, avec ou sans point final, contre une vérité écrite : 27 729 lectures, 26 841 justes (11 362 avant),
+  le reste comme avant ; deux descentes, ou une descente et une grille, en huit endroits : 114 688 lectures, aucune ligne juste perdue ; 320, sans aucun défaut dit, changent de
+  côté (R1, limites).
+- R1, R2 : 8 017 textes jugés de m235, 7 540 justes (7 529 avant) ; 1 628 de m234, 1 503 justes (1 499) ; aucun recul. Constats signés (marques 1 à 4, sans marque, v1.7.1) :
+  609 360 lectures d'anomRows et 144 de constatEval, aucun écart.
+- Temps : 0,14 s au pire à 4 000 caractères (2 832 textes répétitifs, aucun qui s'emballe). Recherche, 300 dossiers signés, processeur ralenti quatre fois : 117 à 145 ms par
+  lettre avant, 136 à 154 après ; première lettre, 0,8 à 0,9 s (0,2 à 0,3 avant).
+
+Limites, aucune ligne, comme avant (le constat le rappelle, m255) :
+- Le côté : « av. », « arr. », « AR », « devant », « derrière la maison », « pignon », « côté cour », « gauche » ; « Rue » ou « Jardin » seul en localisation ; « à l'avant du
+  garage » (une position) ; « façade arrière percée » (la façade, peut-être) ; « Avant : EP. Arrière : EU. » ; « Trois descentes bouchées, une à l'avant ».
+- L'ouvrage : « chéneau », « DEP », « descente du garage ». Le défaut ou la suite : « à déboucher à l'arrière », « inaccessible », « ne ressort pas », « contrôlée », « regard à
+  créer », « sur EU rue », « sur EU de la rue », « sur EU, essai au colorant », « EP arrière dans un puits perdu ». Deux descentes : « OK à l'avant, sur EU à l'arrière ».
+Limites, une ligne à tort, comme avant : « Descente avant nettoyage », « Descente bouchée » en « Avant le garage » : l'avant ; « Descente avant sur EP. Descente à l'arrière
+bouchée, flaque. » : l'avant, sans l'arrière ; « Descente avant sur EP. Descente arrière sur EP. À déboucher. » : l'avant. Une ligne manque, comme avant : « Descente arrière
+bouchée. Descente sur EU côté rue. » : l'arrière ; « Descente avant sur EU. Descente à déboucher, à l'arrière. » : l'avant. Une ligne d'avant reste en trop : « Descente avant
+conforme. Descente arrière bouchée. Raccorder la descente au réseau EP. » : les deux. Changées : « Rejet au caniveau » en « descente avant » : l'avant et Grilles (Grilles seule
+avant) ; « Descente avant sur EP ; Grille bouchée ; EP avant rejet au caniveau » : Grilles seule ; « Descente avant sur EP. Descente arrière conforme. » (aucun défaut dit) :
+l'arrière au lieu de l'avant (R1) ; « Descente avant sur EP. Grille du regard bouchée. Descente arrière sur EU. » (ou « Regard sans grille. ») : l'arrière et Grilles, sans
+l'avant. « EP » avec un autre ouvrage : comme avant, même l'anomalie type « Siphon, grille et EP arrière raccordés sur le regard EU » (Grilles seule).
+Verdict ou conseil collé à la descente en règle, sans ponctuation ou entre parenthèses, quand une autre est en défaut (« …, descente arrière sur EP à reprendre », « bien
+raccordée NC », « sur EP (non conforme) ») : lu comme son défaut, les deux lignes. « Descente arrière bouchée. Descente à l'avant ok regard à déboucher » : l'arrière seule,
+comme avant.
+Limites de R1, comme avant : même phrase (« WC sur EP, salle de bain sur EU »), rien d'autre en défaut (« Salle de bain sur EU. »), une phrase sans installation ailleurs
+(« Réseau non visitable. »), « Salle de bain : EU », « sur EU (étage) », « rejet des eaux usées » ; en EP, descentes, gouttières et chutes seulement (« Grille sur EP » compte).
+Limites de R2, comme avant : pièce dite à part (« Évier bouché. Salle de bain étage sur EP. »), virgule sans « et », aucun défaut connu ; de trois éléments, la pièce dite avec
+la ligne ajoutée n'est pas rendue (« Évier, WC étage et salle de bain sur EP », ligne « WC étage » : l'évier, pas la salle de bain) ; en EP, la ligne ajoutée reconnue seule
+prend toute l'anomalie (« Descente à l'avant et grille garage bouchées », ligne « Grille garage » : la gouttière n'est pas comptée).
+Antérieurs vus (m235), non corrigés : « Évier et salle de bain sur EP, sauf la salle de bain » et « Tout est raccordé EU (salle de bain et évier) sauf le WC » comptent la salle
+de bain ; « Salle de bain, évier et lavabo sur EP » : l'évier seul.
+
+### Carte « Fait » de m241
+- Le côté d'une descente n'est lu autrement qu'avant que si toute l'observation est comprise ; sinon rien ne change, et le constat rappelle l'anomalie rangée sur aucune ligne
+  (m255).
+- Fichiers : index.html (coteJetons, cotesLus, coteDetail, cotesDits, sansBien, avecAppareils ; marque 5 des constats signés), LISEZMOI.txt, tests/LISEZMOI.md,
+  tests/navigateur/dossier.js.
+- Tests : 234 à 250 (coteDescente, bonReseau), 1336 sur 1336 ; sur l'application d'avant, 759 sur 1336.
+- Suites entières vertes : dossier 8651, constat-suivi 278, constat-deleste 726, restes 258, ecrans 343 ; suites sans navigateur (tests/tout.sh).
+- Hors batterie : plus de 9 millions de phrases construites, relues contre une réponse écrite ou l'application d'avant ; constats signés aux marques d'avant : aucun écart.
+- Limites : ci-dessus ; la plus visible, un mot que l'application ne connaît pas laisse l'anomalie sur aucune ligne de gouttière. Chromium seul ; tablette et Safari réels non
+  essayés.

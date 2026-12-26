@@ -100,7 +100,12 @@
   m263 aussi : un motif (« Absent », « Refus », « Hors zone ») choisi au dossier, puis ôté au constat, rend le statut qu'il avait remplacé
   ; la liste de gauche suit la fiche contact et ne ralentit plus la frappe au constat ; visite non effectuée, la phrase de l'écran dit
   aussi la date de la demande et le réseau desservant ; la catégorie d'un type choisi en v1.7.9 est gardée (défauts trouvés à la relecture
-  d'ensemble du 26 déc. 2026).
+  d'ensemble du 26 déc. 2026) ;
+  m241 aussi : une descente dite « à l'avant », « en façade arrière », « côté rue » ou « côté jardin » (texte ou localisation) se range à
+  sa ligne de gouttière, « EP arrière » aussi, quand tout le texte est compris ; au moindre doute, la lecture d'avant (Q60 a du 23 déc.
+  2026) ; une phrase qui dit seulement une installation à son bon réseau (« Salle de bain sur EU. ») ne la met plus en non-conformité
+  quand une autre est en défaut, et une ligne ajoutée à la main n'efface plus l'évier, le WC ou le lave-linge énuméré avec elle (défauts
+  trouvés le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

@@ -644,8 +644,9 @@ CROQUIS DE TERRAIN (facultatif)
   cuisine et WC sur EP »), ou dit de la pièce, à part, un défaut courant
   et rien d'autre (« Évier bouché. Salle de bain sur EP. »), l'anomalie
   compte sur les deux lignes, « Évier » et celle de la pièce, du
-  formulaire ou ajoutée à la main (pas avec un libellé comme « Salle de
-  bain étage », reconnu seul, comme avant). Dans le doute, « Évier »
+  formulaire ou ajoutée à la main (avec un libellé comme « Salle de bain
+  étage », reconnu seul, seulement quand le texte les énumère : « Évier
+  et salle de bain étage sur EP »). Dans le doute, « Évier »
   seule : pièce en règle ou réparée, même dans la phrase d'après
   (« Salle de bain sur EP. Raccordée depuis aux EU. »), défaut dit
   d'un autre local (« Évier et cuisine testés, garage sur EP »), mot
@@ -663,10 +664,39 @@ CROQUIS DE TERRAIN (facultatif)
   ligne à la pièce : l'anomalie compte sur les deux lignes. De même
   quand le texte les énumère (« WC et salle de bain : évacuation commune
   percée », « Cuisine, lave-linge ») : l'anomalie compte sur chacune de
-  leurs lignes. Une ligne ajoutée à la main au constat reçoit l'anomalie
-  dont le texte, au besoin avec la localisation, reprend les mots de son
-  libellé, dans l'ordre (« WC à l'étage », « WC 2 », « Lave-linge du
-  garage »), à la place de la ligne du formulaire de même nom ; « W.C. »
+  leurs lignes. Une installation dite à son bon réseau dans une phrase à
+  part, sans autre défaut, ne compte pas : « WC sur EP. Salle de bain
+  sur EU. » compte sur « WC » seul, « Descente avant sur EP. Descente
+  arrière sur EU. » sur « Gouttière(s) arrière » seule.
+  Une descente ou une gouttière va sur « Gouttière(s) avant » ou
+  « Gouttière(s) arrière » d'après le côté que dit le texte : « Descente
+  EP avant », « Descente à l'avant bouchée », « Descente obstruée,
+  façade arrière », ou en tête, jusqu'à la tête suivante : « Façade
+  avant : descente obstruée. Façade arrière : gouttière percée. » ;
+  « avant et arrière » : les deux. Celle que le texte dit en règle ne
+  compte pas (« Descente avant conforme, descente arrière percée »),
+  sauf si le défaut dit juste après peut être le sien (« Descente avant
+  sur EP, regard bouché. Descente arrière sur EU. » : les deux). « Côté
+  rue » vaut l'avant et « côté jardin » l'arrière, sauf si l'avant ou
+  l'arrière est dit de la même descente, ou dans la localisation. « EP
+  arrière » suffit (« Raccordement des EP arrière sur le réseau EU »),
+  mais pas après un autre ouvrage (« Regard EP arrière »), ni pour l'eau
+  d'un sol (« EP de la cour arrière »). Sans côté dans le texte, ou s'il
+  n'est dit qu'après l'endroit où va l'eau (« Descente raccordée au
+  réseau EU côté rue »), la localisation le donne. « Sur la rue », « sur
+  le jardin », « avant travaux », « avant-toit » ne disent pas un côté.
+  Écrivez simplement : ce côté ne compte que si l'application comprend
+  tout le texte (« Descente à l'avant bouchée », pas « Descente à
+  l'avant bouchée, flaque dans la cour »). Dans le doute, seul compte
+  « avant » ou « arrière » écrit juste après le mot (« Descente avant »)
+  ou dans la localisation ; sans lui, ou avec « pignon », « côté cour »,
+  « côté gauche », l'anomalie n'est rangée sur aucune ligne de
+  gouttière, et le constat le rappelle : écrivez l'avant ou l'arrière,
+  ou choisissez l'« Installation du constat » dans l'anomalie. Une ligne
+  ajoutée à la main au constat reçoit l'anomalie dont le texte, au
+  besoin avec la localisation, reprend les mots de son libellé, dans
+  l'ordre (« WC à l'étage », « WC 2 », « Lave-linge du garage »), à la
+  place de la ligne du formulaire de même nom ; « W.C. »
   y vaut « WC », et « machine à laver », « lave-linge » ; un numéro ou
   une lettre doit suivre le même mot (« WC 2 » n'est pas « 2 WC ») ;
   l'endroit peut être dit en tête (« Étage : WC bouché »), sauf si le
@@ -692,8 +722,9 @@ CROQUIS DE TERRAIN (facultatif)
   l'étage »), la ligne du formulaire compte également. Les autres
   installations que le texte énumère gardent la leur : « WC à l'étage et
   lave-linge : évacuation commune percée » compte aussi sur
-  « Lave-linge » (pas avec un libellé comme « WC étage », reconnu seul,
-  comme avant). Les mots entre parenthèses d'un libellé peuvent manquer
+  « Lave-linge » (un libellé comme « WC étage » est reconnu seul : il y
+  faut un défaut courant, commun aux deux, dans la même phrase). Les
+  mots entre parenthèses d'un libellé peuvent manquer
   au texte : « WC (étage) », seule ligne ajoutée de ce nom, prend
   l'anomalie de tout WC ; pour un second WC, écrivez plutôt « WC à
   l'étage ». Une pièce ajoutée avec un numéro (« Salle de bain 2 ») ne
@@ -708,12 +739,13 @@ CROQUIS DE TERRAIN (facultatif)
   « Évier » l'anomalie qui nomme l'évier et une pièce ; signé en
   v1.7.7 ou avant, il garde le rangement d'alors du WC, du lave-linge,
   de la pièce et des lignes ajoutées ; signé en v1.7.9 ou avant, il lit
-  encore d'un seul tenant l'anomalie qui dit plusieurs lieux : il ne
-  paraît pas changé depuis la signature. Les écarts entre le
-  croquis et le constat sont rappelés avant la signature, aussi pour une
-  ligne du croquis que vous avez supprimée du constat, puis ajoutée de
-  nouveau sous le même nom ou un nom voisin (rien n'y est rempli
-  d'office). Un constat
+  encore d'un seul tenant l'anomalie qui dit plusieurs lieux, et garde
+  le rangement d'alors des descentes et des installations dites à leur
+  bon réseau : il ne paraît pas changé depuis la signature. Les écarts
+  entre le croquis et le constat sont rappelés avant la signature, aussi
+  pour une ligne du croquis que vous avez supprimée du constat, puis
+  ajoutée de nouveau sous le même nom ou un nom voisin (rien n'y est
+  rempli d'office). Un constat
   signé n'est jamais modifié, et le croquis n'y rappelle plus d'écart.
   Le constat imprimé est délesté par défaut, avec ou sans croquis : il
   n'imprime que ce qui est rempli ou coché, sur une seule page quand
@@ -1318,8 +1350,10 @@ MISE À JOUR DE L'APPLICATION
   lave-linge, une cuisine, une salle de bain ou une ligne ajoutée à la
   main ; en v1.7.8 aussi, et parfois en v1.7.9, quand une même anomalie
   nomme l'évier et la cuisine ou la salle de bain ; en v1.7.9 aussi,
-  quand une anomalie dit un lieu en tête de phrase et que le constat a
-  une ligne ajoutée à la main. Il est intact : n'y touchez pas
+  quand une anomalie dit le côté d'une descente (« Descente à
+  l'avant »), une installation à son bon réseau ou, si le constat a une
+  ligne ajoutée à la main, un lieu en tête de phrase ou plusieurs
+  installations. Il est intact : n'y touchez pas
   « Modifier », qui efface les signatures ; mettez d'abord la tablette
   à jour.
 - Une tablette restée en v1.7.8, ou plus ancienne, imprime autrement,
