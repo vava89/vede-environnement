@@ -402,7 +402,8 @@
 //     PMR »). D, phrases de l'écran du constat vérifiées sur les appels de dessin des PDF : autres travaux, absences, visite non effectuée, « Rien
 //     à reprendre ». B, panneau « Constat » du croquis contre « Reprendre du croquis » sur un constat neuf, colonne par colonne : quarante et un
 //     croquis, un croquis neuf pas encore enregistré, les deux vues, le vrai geste, puis le croquis ouvert sans l'application. Ces quatre
-//     fonctions seules, sur b616998 (avant m252) : 72/143 ; après : 143/143.
+//     fonctions seules, sur b616998 (avant m252) : 72/143 ; après : 143/143. m263 (D2) : la phrase de la visite non effectuée dit aussi la date
+//     de la demande et le réseau desservant ; les mêmes champs vides, rien ne s'imprime (phrasesConstat, avant m263 : 17/20 ; après : 20/20).
 // usage : node tests/navigateur/dossier.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -4666,7 +4667,7 @@ async function phrasesConstat(){
     await C.etudeEtDossier(p); await G.neuf();
     await p.evaluate(async ([SIG, OBS, PRE]) => { const T = window.__VT, v = T.S.visites[0], c = v.constat = T.constatEval(v, []).c;
       Object.assign(v, {absences: ['2026-11-10', '2026-11-18'], nom: 'Nom Fictif', tel: '06 39 98 00 01', mail: 'nom.fictif@exemple.org', domicile: '7 rue Domicile', domVille: '99001 Ville-Domicile'});
-      Object.assign(c, {demande: '01/12/2026', refCad: 'AB 106', typePropriete: 'maison fictive', reseau: 'territorial', reseauGest: 'Gestion Fictive', observations: 'Portail fermé fictif', reserves: 'Réserves fictives saisies', desagr: 'oui', desagrLoc: 'sous-sol fictif', soussigne: 'Soussigné Fictif', sigTech: SIG});
+      Object.assign(c, {demande: '01/12/2026', refCad: 'AB 106', typePropriete: 'maison fictive', nbLogements: '37', reseau: 'territorial', reseauGest: 'Gestion Fictive', reseauRue: 'allée Repère', observations: 'Portail fermé fictif', reserves: 'Réserves fictives saisies', desagr: 'oui', desagrLoc: 'sous-sol fictif', soussigne: 'Soussigné Fictif', sigTech: SIG, sigProp: SIG});
       c.boite = {distEU: '0,81 m', profEP: '1,84 m'}; Object.assign(c.rows.find(x => x.id === 'wc'), {nb: '9', raccord: 'EU_D', methodes: ['eau']});
       T.S.anoms = [{id: 'a-m252', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: OBS, preconisation: PRE, localisation: 'Cour fictive', installation: 'wc', nc: true, photos: [], photoNonRequise: true, brouillon: false, createdAt: '2026-12-02T10:00:00.000Z', updatedAt: '2026-12-02T10:00:00.000Z'}];
       await T.DB.put('anomalies', T.S.anoms[0]); await T.DB.put('visites', v); await T.flushSaves(); }, [SIG, OBS, PRE]);
@@ -4675,17 +4676,24 @@ async function phrasesConstat(){
     R.ok(/Les autres travaux \(té, tampon, clapet…\) figurent sur la fiche Préco\./.test(e1) && !/figurent dans les observations/.test(e1) && f1.indexOf(PRE) >= 0 && f1.indexOf(OBS) >= 0 && Object.values(pdf).every(x => x.indexOf(PRE) < 0),
       t + 'autres travaux « … ' + ((/Les autres travaux[^.]*\./.exec(e1) || ['absente'])[0]) + ' » ; « ' + PRE + ' » : fiche ' + (f1.indexOf(PRE) >= 0 ? 'oui' : 'non') + ', constat ' + JSON.stringify(Object.keys(pdf).map(k => k + (pdf[k].indexOf(PRE) >= 0 ? ' oui' : ' non'))));
     R.ok(Object.values(pdf).every(x => x.indexOf('Absences : ') < 0 && x.indexOf('10/11/2026') < 0) && /Absences notées : 10\/11\/2026, 18\/11\/2026/.test(e1), t + 'visite effectuée : absences notées à l\'écran, pas au PDF');
-    const VU = {motif: null, 'propriétaire': ['Nom Fictif', '06 39 98 00 01', 'nom.fictif@exemple.org', '7 rue Domicile'], 'propriété': ['12 rue Fictive', 'AB 106', 'maison fictive', 'Gestion Fictive'], 'absences notées': ['Absences : 10/11/2026, 18/11/2026'], observations: ['Portail fermé fictif'], 'signature du technicien': ['Signature du technicien']};
+    /* m263 (D2) : la phrase dit aussi la date de la demande et le réseau desservant, que le PDF porte dès qu'ils sont remplis */
+    const VU = {demande: ['Demande du 01/12/2026'], motif: null, 'propriétaire': ['Nom Fictif', '06 39 98 00 01', 'nom.fictif@exemple.org', '7 rue Domicile'], 'propriété': ['12 rue Fictive', 'AB 106', 'maison fictive', '37'], 'absences notées': ['Absences : 10/11/2026, 18/11/2026'], 'réseau desservant': ['Habitation desservie par un réseau', 'Gestion Fictive', 'allée Repère'], observations: ['Portail fermé fictif'], 'signature du technicien': ['Signature du technicien']};
     const PAS = ['Réserves fictives saisies', 'sous-sol fictif', 'Soussigné Fictif', '0,81 m', '1,84 m', OBS, PRE, '02/12/2026'], MOTIF = {absent: 'absence', refus: 'refus', hors_zone: 'hors zone'};
     for (const s of ['absent', 'refus', 'hors_zone']){
-      await statut(s); const e = await page(), ph = (/Visite non effectuée \([^)]*\) : [^.]*\./.exec(e) || ['absente'])[0];
-      R.ok(/ : le constat porte les renseignements sur le propriétaire et la propriété, le motif, les absences notées, vos observations et la signature du technicien, sans installation ni conclusion\.$/.test(ph), t + s + ' : « ' + ph + ' »');
+      await statut(s); const e = await page(), ph = (/Visite non effectuée \([^)]*\) : [^.]*\./.exec(e) || ['absente'])[0], ims = {};
+      R.ok(/ : le constat porte la date de la demande, les renseignements sur le propriétaire et la propriété, le motif, les absences notées, le réseau desservant, vos observations et la signature du technicien, sans installation ni conclusion\.$/.test(ph), t + s + ' : « ' + ph + ' »');
       for (const f of ['deleste', 'complet']){
-        await C.formeConstat(p, f); const L = await C.relevePdf(p), x = L.filter(q => q[0] === 't').map(q => String(q[4])).join(' | ').replace(/\s+/g, ' '), bas = x.toLowerCase(), im = L.filter(q => q[0] === 'i').length;
+        await C.formeConstat(p, f); const L = await C.relevePdf(p), x = L.filter(q => q[0] === 't').map(q => String(q[4])).join(' | ').replace(/\s+/g, ' '), bas = x.toLowerCase(), im = ims[f] = L.filter(q => q[0] === 'i').length;
         const manque = Object.keys(VU).filter(k => k === 'motif' ? bas.indexOf(MOTIF[s]) < 0 : VU[k].some(y => x.indexOf(y) < 0)), trop = PAS.filter(y => x.indexOf(y) >= 0), nb = L.some(q => q[0] === 't' && String(q[4]).trim() === '9');
         R.ok(!manque.length && !trop.length && !nb, t + s + ', formulaire ' + (f === 'deleste' ? 'délesté' : 'complet') + ' : le PDF porte ce que dit la phrase (manque : ' + JSON.stringify(manque) + ' ; en trop : ' + JSON.stringify(trop) + (nb ? ', nombre du WC' : '') + ' ; ' + im + ' images)');
       }
       const r = (await G.lire()).rappels.join(' | ');
+      /* les mêmes champs vides : le formulaire délesté n'a ni demande, ni absences, ni réseau, ni conclusion ; le complet garde leurs libellés, sans valeur ; la signature du propriétaire n'y est jamais */
+      const im = await p.evaluate(() => { const T = window.__VT, c = T.S.visites[0].constat, k = {}; window.__k = [c, k, T.S.visites[0].absences]; ['demande', 'reseau', 'reseauGest', 'reseauRue', 'observations', 'sigProp'].forEach(x => { k[x] = c[x]; c[x] = ''; }); T.S.visites[0].absences = []; return Object.keys(k).length; }), w = {};
+      for (const f of ['deleste', 'complet']){ await C.formeConstat(p, f); const L = await C.relevePdf(p); w[f] = [L.filter(q => q[0] === 't').map(q => String(q[4])).join(' | ').replace(/\s+/g, ' '), L.filter(q => q[0] === 'i').length]; }
+      await p.evaluate(() => { const [c, k, a] = window.__k; Object.assign(c, k); window.__VT.S.visites[0].absences = a; });
+      R.ok(!/Demande du|Absences|Conclusion :|desservie|dans la rue|Observations :/.test(w.deleste[0]) && /Habitation desservie par un réseau/.test(w.complet[0]) && ['01/12/2026', '10/11/2026', 'Gestion Fictive', 'allée Repère', 'Portail fermé fictif'].every(y => w.complet[0].indexOf(y) < 0) && w.deleste[1] === ims.deleste && w.complet[1] === ims.complet,
+        t + s + ', ' + im + ' champs vidés : rien de tout cela au formulaire délesté, aucune valeur au complet, autant d\'images sans la signature du propriétaire');
       R.ok(/ : passez-le en « Visitée » si la visite a eu lieu\. Les absences notées restent à l'écran du constat ; le PDF d'une visite effectuée ne les imprime pas\.$/.test(r), t + s + ', installations saisies : « ' + r + ' »');
     }
     /* « Reprendre du croquis » */

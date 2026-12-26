@@ -41,6 +41,8 @@
 // l1 à l3 (E2) : « La retirer aussi » ne laisse plus la gardée ambiguë : le croquis refait la reprend, sans doublon. l4 : la retirée était sur une
 //     autre ligne du constat (descentes avant et arrière) : seule une descente de sa ligne reprend la gardée, dans tous les ordres. l5 : deux
 //     regards, que rien ne distingue : le premier refait la prend (limite, que la question annonce), « Annuler » la délie. l6, témoin.
+//     l7 (m263, D5) : le dossier passé par la v1.7.9 avant le croquis refait : aucune descente ne la prend ; placée à la main, elle remplace
+//     l'anomalie neuve. Témoin : de même sans ce passage (retireeAussi, avant m263 : 13/14 ; après : 14/14).
 // m1 à m4 (E3) : entrée au dossier par le dessin avec la nature ou le texte choisis dans Contrôles, elle en sort avec « Annuler ».
 // n1 à n5 (E4) : deux regards, l'anomalie neuve du premier retouchée, « Écartée » ou supprimée : la gardée ne passe pas sur le second.
 // Sur c1f3e96 (9/28) échouent a1 à a3, b1, c2 (« Rétablir » donnait à la copie un rang plus récent), d2, e1, f1 à f3, f6 à f8 et g1 à g3 ;
@@ -439,7 +441,7 @@ async function retireeAussi(p){
   const mettre = el => p.evaluate(el => { const ed = window.__vcEd; ed.etat.doc.el = el; ed.synchroniser(); }, el);
   /* l4 : une descente avant en réserve, une arrière intacte, vers une boîte EU ; f1, f2 : façades du croquis refait (vide : choisie ensuite) */
   const desc = (ids, f1, f2) => { const o = [Pv('D1', 'descente', -4, 20, {cote: f1}), Pv('D2', 'descente', 4, 20, {cote: f2}), bEU(6)], I = C.index(o); return o.concat(ids.map(id => C.L('L' + id, 'tr', [id, 'B'], I))); };
-  const voir = async () => (await p.evaluate(() => { const T = window.__VT; return T.S.anoms.map(a => [a.croquis.cle || 'sans lien', T.natureAnom(a), a.installation || '-'].join(' ')).sort(); })).join(', '), AV = 'avant', AR = 'arriere';
+  const voir = async () => (await p.evaluate(() => { const T = window.__VT; return T.S.anoms.map(a => [a.croquis.cle || 'sans lien', T.natureAnom(a), a.installation || '-'].join(' ') + (a.croquis.cle && a.croquis.texteDoute ? ' ?' : '')).sort(); })).join(', '), AV = 'avant', AR = 'arriere';   /* « ? » : reprise, ou placée sur un objet de sa règle, elle porte encore son texte de doute */
   const SEUL4 = 'sans lien reserve gout_av', D1 = 'ep-eu:D1 reserve gout_av', D2 = 'ep-eu:D2 nc gout_ar', garder4 = async (f1, f2) => { await neuf(p, desc(['D1', 'D2'], AV, AR)); await puce(p, 'decNc', 'ep-eu:D1', '0'); await refaire(p, desc([], f1, f2), ORIGINE, '1'); return [await voir()]; };
   for (const [quoi, pas, attendu] of [['la descente avant raccordée d\'abord', [['D1'], ['D1', 'D2']], [SEUL4, D1, D1 + ', ' + D2]], ['l\'arrière d\'abord', [['D2'], ['D2', 'D1']], [SEUL4, D2 + ', ' + SEUL4, D1 + ', ' + D2]], ['les deux d\'un coup', [['D1', 'D2']], [SEUL4, D1 + ', ' + D2]]]){
     const v = await garder4(AV, AR); for (const ids of pas){ await mettre(desc(ids, AV, AR)); v.push(await voir()); }
@@ -449,6 +451,15 @@ async function retireeAussi(p){
   const v4 = await garder4('', ''); await mettre(desc(['D1', 'D2'], '', '')); await controles(p); v4.push(await voir()); const t0 = (await entier(p)).tout, e4 = await allerRetour(p, [() => regler(p, 'D2', 'cote', AR), () => regler(p, 'D1', 'cote', AV)], 2); v4.push(await voir()); await annuler(p); v4.push(await voir()); await annuler(p); const t1 = (await entier(p)).tout;
   R.ok(!e4.length && t1 === t0 && JS(v4) === JS([SEUL4, ['ep-eu:D1 nc -', 'ep-eu:D2 nc -', SEUL4].join(', '), D1 + ', ' + D2, ['ep-eu:D1 nc -', D2, SEUL4].join(', ')]),
     'l4 la même, façades choisies ensuite, l\'arrière d\'abord : reprise par la descente mise à l\'avant ; « Annuler » rend la gardée telle quelle (' + vu(e4) + ' ; ' + JS(v4) + (t1 === t0 ? '' : ' ; ' + t0 + ' → ' + t1) + ')');
+  /* l7 (m263, D5) : la même, l'arrière d'abord, le dossier passé par la v1.7.9 avant le croquis refait (le lien réduit à ce qu'elle en garde) : ni l'une ni l'autre descente ne prend la gardée, comme quand
+     tout est fait en v1.7.9 (avant : l'arrière la prenait, avec sa réserve). Placée à la main sur la descente avant, elle y prend la place de l'anomalie neuve, sans doublon ; de même sans ce passage, sur l'arrière, qui la reprend encore quand le croquis est supprimé puis refait une seconde fois */
+  const par179 = () => p.evaluate(async () => { const T = window.__VT; for (const a of T.S.anoms){ const c = a.croquis, o = {codes: c.codes}; ['regle', 'texte', 'texteAv', 'cleAvant'].forEach(k => { if (c[k] != null) o[k] = c[k]; }); a.croquis = o; await T.DB.put('anomalies', a); } });
+  const poser = async id => { await controles(p); await C.pause(p, 650); if (!await p.$(PAN + ' [data-a="recPlacer"]')) return; await p.click(PAN + ' [data-a="recPlacer"]'); await C.pause(p, 120); await p.evaluate(id => { const ed = window.__vcEd, S = ed.etat, x = S.doc.el.find(e => e.id === id), c = S.vue.ecran(x.x, x.y); ed.tap(c.x, c.y); }, id); await C.pause(p, 120); };
+  const n1 = 'ep-eu:D1 nc gout_av', n2 = 'ep-eu:D2 nc gout_ar';
+  for (const [quoi, passer, id, attendu] of [['passé par la v1.7.9', par179, 'D1', [SEUL4, n2 + ', ' + SEUL4, [n1, n2, SEUL4].join(', '), D1 + ', ' + n2]], ['témoin, sans ce passage', () => 0, 'D2', [SEUL4, n2 + ', ' + SEUL4, 'ep-eu:D2 reserve gout_ar', 'ep-eu:D1 nc gout_av, ep-eu:D2 reserve gout_ar', 'ep-eu:D2 reserve gout_ar']]]){
+    const v = await garder4(AV, AR); await passer(); await mettre(desc(['D2'], AV, AR)); v.push(await voir()); if (id === 'D2'){ await poser(id); v.push(await voir()); } await mettre(desc(['D2', 'D1'], AV, AR)); v.push(await voir()); if (id === 'D1') await poser(id); else await refaire(p, desc(['D2'], AV, AR), ORIGINE, '1'); v.push(await voir());
+    R.ok(JS(v) === JS(attendu), 'l7 la même, l\'arrière d\'abord, ' + quoi + ', puis placée à la main sur ' + id + ' (' + JS(v) + ')');
+  }
   /* l5 : deux regards, que ni la règle, ni le texte, ni une ligne du constat ne distinguent : le premier refait prend la gardée. Limite, que dit la
      question ; « Annuler » la délie */
   const RUE = 'Création d\'une cunette au regard côté rue (fictif)', vus = () => { const o = plan(VUE); o.find(e => e.id === 'R1').p.cunette = 'oui'; return o; }, r = (id, t) => 'cunette:' + id + ' | ' + t, G = 'sans lien | ' + RUE, cun = id => regler(p, id, 'cunette', 'non');

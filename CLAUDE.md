@@ -96,7 +96,11 @@
   n'ajoute pas la ligne du formulaire (au moindre doute, les deux lignes, comme avant) ; une étude ancienne aux colonnes du même nom se
   met à jour sans perte ; « oe » trouve « œ » ; la catégorie « Automatique » d'une anomalie type suit son libellé ; les dossiers voisins
   gardent leur place ; au clavier d'un ordinateur, le bouton actionné garde le focus (défauts trouvés à la relecture d'ensemble du 26 déc.
-  2026).
+  2026) ;
+  m263 aussi : un motif (« Absent », « Refus », « Hors zone ») choisi au dossier, puis ôté au constat, rend le statut qu'il avait remplacé
+  ; la liste de gauche suit la fiche contact et ne ralentit plus la frappe au constat ; visite non effectuée, la phrase de l'écran dit
+  aussi la date de la demande et le réseau desservant ; la catégorie d'un type choisi en v1.7.9 est gardée (défauts trouvés à la relecture
+  d'ensemble du 26 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

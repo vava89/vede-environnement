@@ -9,11 +9,12 @@
 //     (chaque écriture retardée de 300 ms) : « Anomalie EU », « Créer l'étude » et « Valider » touchés deux fois n'agissent qu'une fois ;
 //     une puce de motif du constat et deux cases des Réglages, elles, reviennent.
 //   T2 installations du constat, dix largeurs. T3 case « Ajouter à mes anomalies types ». T4 Réglages quittés vite, à 0, 50 et 250 ms.
-//   T5 catégorie d'une anomalie venue d'un type, « Automatique … ». T6 exports : dossiers du ZIP, technicien du plan, nom des photos,
+//   T5 catégorie d'une anomalie venue d'un type, « Automatique … » ; m263 (D6) : réécrite par la frappe seulement, pas par un type choisi en
+//     v1.7.9, le croquis ou une mise à jour (T5 seul, avant m263 : 17/21 ; après : 21/21). T6 exports : dossiers du ZIP, technicien du plan, nom des photos,
 //     tableau récapitulatif seul même si les photos sont illisibles, en-têtes en double, fiches et constats signés séparés (Q63 b : un
 //     dossier absent n'y est pas). T7 étude ordinaire : mêmes exports que la v1.7.9 ; menu de l'étude, phrase sur le CSV (Q62 a).
 //   T8 recherche de la liste. T9 phrases comptées, étude supprimée.
-// Sur b616998 (avant m250) : 253/343 ; après : 343/343. Environ quatre minutes, trois pages à la fois.
+// Sur b616998 (avant m250) : 253/343 ; après : 343/343 (m263 : 351/351). Environ quatre minutes, trois pages à la fois.
 // usage : node tests/navigateur/ecrans.js [-v] [--cas=T1,T2…] [--complet] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -303,16 +304,34 @@ async function t4(p){
 
 /* ---------- T5 : catégorie d'une anomalie, « Automatique … » ---------- */
 async function t5(p){
-  await semer(p, {nb: 2, a: Array.from({length: 12}, () => [0, {observation: '', preconisation: ''}])});
-  /* deux types : t1 rangé à la main dans « Canalisations » (ses mots : « Regards et tampons »), t2 dont les mots ne disent rien */
-  await p.evaluate(() => window.__VT.DB.putMany('biblio', [['t1', 'Regard fictif sans fond', 'canal'], ['t2', 'Défaut fictif numéro deux', 'drainage']].map(x => ({id: x[0], reseau: 'EU', observation: x[1], preconisation: 'Travaux fictifs', categorie: x[2], usage: 0, createdAt: '2026-12-10T08:00:00.000Z', updatedAt: '2026-12-10T08:00:00.000Z'}))));
+  await semer(p, {nb: 2, a: Array.from({length: 17}, (_, i) => [0, i < 16 ? {observation: '', preconisation: ''} : {observation: 'Défaut fictif ancien', categorie: 'drainage'}])});
+  /* trois types : t1 rangé à la main dans « Canalisations » (ses mots : « Regards et tampons »), t2 dont les mots ne disent rien, t3 rangé à la main dans « Regards et tampons » (ses mots : « Canalisations ») */
+  await p.evaluate(() => window.__VT.DB.putMany('biblio', [['t1', 'Regard fictif sans fond', 'canal'], ['t2', 'Défaut fictif numéro deux', 'drainage'], ['t3', 'Fuite fictive au raccord', 'regard']].map(x => ({id: x[0], reseau: 'EU', observation: x[1], preconisation: 'Travaux fictifs', categorie: x[2], usage: 0, createdAt: '2026-12-10T08:00:00.000Z', updatedAt: '2026-12-10T08:00:00.000Z'}))));
   const cat = i => p.evaluate(async i => { const T = window.__VT; await T.flushSaves(); T.S.etude = null; await T.render(); const l = T.etudeCsv(T.S.etude, T.S.visites, T.S.anoms).split('\r\n').map(x => x.split(';')), k = l[0].indexOf('Catégorie'); return l[1 + i][k]; }, i);
-  const choisir = async (i, t) => { await aller(p, V(0) + '/a/a' + i); await p.click('[data-act="pick-type"]'); await p.waitForSelector('#modal-root [data-m="pick"]'); await C.pause(p, 550); await p.fill('#m-q', t === 't1' ? 'regard fictif' : 'numero deux'); await p.click('#modal-root [data-id="' + t + '"]');
+  const choisir = async (i, t) => { await aller(p, V(0) + '/a/a' + i); await p.click('[data-act="pick-type"]'); await p.waitForSelector('#modal-root [data-m="pick"]'); await C.pause(p, 550); await p.fill('#m-q', {t1: 'regard fictif', t2: 'numero deux', t3: 'fuite fictive'}[t]); await p.click('#modal-root [data-id="' + t + '"]');
     await p.waitForFunction(() => !document.querySelector('#modal-root .modal') && document.querySelector('[data-af="observation"]').value); await C.pause(p, 550); };
   const S5 = [['t1', null, 'Canalisations', 'type gardé'], ['t1', 'Regard fictif sans fond, côté rue', 'Canalisations', 'type annoté'], ['t1', 'À voir :  REGARD   fictif\nsans fond', 'Canalisations', 'casse, espaces et accents'],
     ['t1', 'Regards fictif sans fond', 'Regards et tampons', 'corrigé d\'une lettre, les mots disent une catégorie'], ['t2', 'Défaut fictif numéro douze', 'Drainage', 'corrigé, les mots ne disent rien'],
     ['t1', 'Descente fictive non visitable', 'Descentes EP', 'réécrit'], ['t2', 'Grille fictive bouchée', 'Grilles et siphons', 'réécrit (second type)'], ['t2', 'Autre défaut fictif', 'Drainage', 'réécrit, les mots ne disent rien']];
   for (let i = 0; i < S5.length; i++) await cas('T5 ' + S5[i][3], async () => { await choisir(i, S5[i][0]); if (S5[i][1]) await p.fill('[data-af="observation"]', S5[i][1]); egal('T5 ' + S5[i][3] + ' : catégorie de l\'export', await cat(i), S5[i][2]); });
+  /* m263 (D6) : seule une frappe dans cette application retire à l'anomalie la catégorie de son type. Un texte changé ailleurs garde la catégorie enregistrée : la v1.7.9 garde catTexte, qu'elle ne
+     connaît pas, sans l'écrire ni l'ôter quand on y choisit un type */
+  const ailleurs = (i, t) => p.evaluate(async ([i, t]) => { const T = window.__VT; await T.flushSaves(); const b = await T.DB.get('biblio', t), a = await T.DB.get('anomalies', 'a' + i); ['observation', 'preconisation', 'reseau', 'categorie'].forEach(k => { a[k] = b[k]; }); await T.DB.put('anomalies', a); T.S.etude = null; }, [i, t]);
+  const ecrire = async (i, x) => { await aller(p, V(0) + '/a/a' + i); await p.fill('[data-af="observation"]', x); };
+  const note = i => p.evaluate(async i => { const T = window.__VT; await T.flushSaves(); const x = (await T.DB.get('anomalies', 'a' + i)).catReecrit; return x === undefined ? null : x; }, i);
+  await cas('T5 texte changé ailleurs', async () => {
+    await choisir(12, 't1'); await ailleurs(12, 't3'); egal('T5 type choisi ici, puis un autre choisi en v1.7.9 : catégorie enregistrée', await cat(12), 'Regards et tampons');
+    await ecrire(12, 'Fuite fictive au raccord, côté rue'); egal('T5 ce second type retouché ensuite ici : catégorie enregistrée', await cat(12), 'Regards et tampons');
+    await choisir(13, 't1'); await p.fill('[data-af="observation"]', 'Descente fictive non visitable'); await ailleurs(13, 't3'); egal('T5 type réécrit ici, puis un autre choisi en v1.7.9 : catégorie enregistrée', await cat(13), 'Regards et tampons');
+    const vus = [], notes = []; await choisir(14, 't1'); for (const x of ['', 'Descente fictive', 'Regard fictif sans fond', 'Descente  FICTIVE']){ await ecrire(14, x); vus.push(await cat(14)); notes.push(await note(14)); }
+    egal('T5 type effacé, réécrit, remis, réécrit : catégorie des mots dès que le texte du type n\'y est plus et qu\'ils en disent une', vus, ['Canalisations', 'Descentes EP', 'Canalisations', 'Descentes EP']);
+    await aller(p, V(0) + '/a/a14'); await p.click('[data-act="pick-type"]'); await p.waitForSelector('#modal-root [data-m="pick"]'); await C.pause(p, 550); await p.fill('#m-q', 'fuite fictive'); await p.click('#modal-root [data-id="t3"]');
+    await p.waitForFunction(() => /Remplacer le texte/.test(document.querySelector('#modal-root').textContent)); await C.pause(p, 550); await p.click('#modal-root .btn.primary'); await p.waitForFunction(() => !document.querySelector('#modal-root .modal')); await C.pause(p, 550);
+    egal('T5 type réécrit, puis un autre type choisi ici : la sienne', await cat(14), 'Regards et tampons'); notes.push(await note(14));
+    egal('T5 texte réécrit : noté, oublié quand celui du type revient ou qu\'un type est choisi', notes, ['', 'Descente fictive', null, 'Descente  FICTIVE', null]);
+    await ecrire(15, 'Texte fictif'); await ailleurs(15, 't3'); await ecrire(15, 'Descente fictive'); egal('T5 type choisi en v1.7.9 sur un texte tapé ici, puis réécrit : catégorie enregistrée, comme avant m250', await cat(15), 'Regards et tampons');
+    await ecrire(16, 'Descente fictive'); egal('T5 anomalie d\'avant m250 (catégorie sans texte de type), réécrite : catégorie enregistrée', await cat(16), 'Drainage');
+  });
   await cas('T5 nouveau type', async () => {
     await choisir(8, 't1'); await p.fill('[data-af="observation"]', 'Descente fictive numéro huit'); await p.check('#save-type'); await p.click('[data-act="validate-anom"]'); await p.waitForFunction(h => window.__VT.S.shownHash === h, V(0)); await C.pause(p, 400);
     egal('T5 type réécrit puis ajouté aux anomalies types : catégorie du nouveau type', await p.evaluate(async () => (await window.__VT.DB.all('biblio')).filter(x => x.observation === 'Descente fictive numéro huit').map(x => x.categorie)), ['descente']);

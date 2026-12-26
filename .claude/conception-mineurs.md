@@ -4153,3 +4153,79 @@ Limites :
   au doigt avant le projet : « Regard EU » peut mordre, l'aperçu le dit ; aucune image regardée, aucun essai sur tablette.
 - Tests : tests/vm/drain.js 252/252 (236 sur 3cb8f41 ; 251 sur la première version : T14), les 23 suites sans navigateur vertes ; navigateur : drain 59/59 (c4 : 3 sur 6 avant),
   equipements 206, apercu 153, coupe 108, sorties 48 ; dix autres vertes sur la première version. Batterie complète : au fil principal.
+
+## m263 : dossier, constat et croquis, six petits défauts de la relecture d'ensemble, seconde partie (26 déc. 2026)
+
+Étape 0, mesurée sur 3cb8f41 (m261 compris ; vrais gestes, données fictives) ; aucun de ces défauts n'était réglé par un correctif posé depuis :
+- P1 (né de m261, C1). Écran large, constat ouvert, liste de gauche refaite 300 ms après la frappe : chaque dossier voisin au constat signé y est évalué quatre fois (trois à cinq avec
+  un filtre). Processeur ralenti quatre fois, une lettre toutes les 350 ms, 300 voisins signés : 496 ms entre la touche et son affichage, 1 448 au pire ; v1.7.9 : 48 et 128.
+- P2 (antérieur, m252). Visite non effectuée : la phrase de l'écran oublie deux choses que le constat imprime dès qu'elles sont remplies, le réseau desservant (gestionnaire et rue) et la
+  date de la demande.
+- P3 (antérieur). Dossier « À revoir », « Absent » touché au dossier, puis le même motif ôté au constat : « À visiter ». Sur les 66 429 suites de cinq gestes, 526 mauvais retours.
+- P4 (antérieur). Écran large : le nom tapé dans la fiche contact ne paraît dans la liste de gauche qu'à l'écran suivant.
+- P5 (né de m257). Deux descentes au réseau EU, celle de l'avant en réserve ; « Supprimer ce croquis », « La retirer aussi » ; l'étude passe par une v1.7.9, puis le croquis est refait, là-bas ou
+  ici, l'arrière d'abord : l'arrière prend la réserve et le texte de l'avant, et sa ligne du constat paraît conforme.
+- P6 (né de m250). Anomalie venue d'un type, autre type choisi en v1.7.9, retour ici : la catégorie choisie à la main pour ce type est écartée au profit de celle des mots (« Canalisations » au lieu de
+  « Regards et tampons », à l'export).
+
+Décisions appliquées ([p] : choix faits sans l'utilisateur) :
+- D1. Les points à vérifier d'un dossier sont comptés une fois par affichage de la liste, pour les chiffres de tête, les filtres, le tri et les lignes (nbPoints). Cela ne suffit pas : 112 ms et 584 au
+  pire à 300 voisins. Pendant la frappe au constat ou à la fiche contact (D4), ceux des voisins resservent donc d'une mise à jour à la suivante [p] ; au constat, la liste restée la même n'est pas
+  refaite. Toute écriture d'autre chose que le dossier affiché les fait oublier, à son début et à sa fin (un refus remet la mémoire en l'état) ; de même la base relue (second affichage), une photo lue ou
+  introuvable, un recalcul montré sans être écrit, le croquis activé ou désactivé, un croquis relu, un autre dossier affiché, et tout autre affichage de la liste (recherche, filtre, frappe d'une anomalie,
+  champs et notes du dossier). Seule exception : la date de l'étude, qui avance à chaque frappe et que ces points ne lisent pas.
+- D2. « … : le constat porte la date de la demande, les renseignements sur le propriétaire et la propriété, le motif, les absences notées, le réseau desservant, vos observations et la signature du
+  technicien, sans installation ni conclusion. » La date de la demande est ajoutée aussi [p] : même oubli, trouvé en vérifiant champ par champ. Le réseau est entre la propriété et les observations, comme
+  sur le constat, délesté ou complet.
+- D3. Au dossier comme au constat, un motif (« Absent », « Refus », « Hors zone ») garde le statut qu'il remplace, d'un motif à l'autre compris ; un autre statut l'oublie. La date, les absences et ce qu'une absence
+  notée avait remplacé (m256, D6) ne changent pas. Les autres endroits qui posent un statut (anomalie créée ou reprise du croquis, absence notée ou retirée, dossier neuf) étaient justes ; la mise à jour par
+  tableau n'en pose pas.
+- D4. La frappe de la fiche contact met la liste à jour comme celle d'une anomalie, 400 ms après la dernière touche. Repris après relecture : chaque pause évaluait tous les dossiers, et cette frappe devenait
+  plus lente qu'en v1.7.9 ; les points des voisins resservent (D1). Les lignes qui restent ne sont plus remplacées (redessiner, m261) et, pour ces deux frappes, la mise à jour attend la fin d'un appui en
+  cours, deux secondes au plus, comme au constat [p] : sans cela, un clic de souris sur la liste pouvait se perdre et, une recherche en cours, un toucher ouvrir le dossier voisin. Les autres saisies qui
+  changent la ligne d'un dossier (numéro, adresse, commune, statut, date de visite) la mettaient déjà à jour.
+- D5. En doute, les textes d'une anomalie gardée sont dans croquis.texteDoute et croquis.texteAvDoute, que la v1.7.9 ne lit pas : après un passage par elle, l'anomalie reste sans lien, à côté des
+  anomalies neuves, comme quand tout est fait là-bas (la question de « Supprimer ce croquis » dit quoi faire du doublon). Dans l'application à jour, m257 ne change pas. L'ancienne forme (texte ordinaire et marque de
+  doute, jamais en ligne) est encore lue : cela ne coûte rien.
+- D6. La réécriture se note à la frappe (a.catReecrit, le texte réécrit) et s'efface quand le texte du type revient ou qu'un type est choisi. Texte changé ailleurs que par la frappe (v1.7.9, croquis,
+  restauration) : la catégorie enregistrée vaut. Une frappe qui suit un tel changement ne la rend pas aux mots [p] : le texte du type n'y était déjà plus, l'opérateur ne l'a donc pas réécrit.
+
+Mesures, avant puis après :
+- P1, médiane / pire en ms (trois tours en alternance, machine partagée), à 0, 150 et 300 voisins signés : 24/56, 264/1 016 et 496/1 448, puis 24/56, 40/72 et 40/64 ; v1.7.9 dans les mêmes tours : 16/32, 48/112
+  et 56/96 (à 300 voisins, au pire 1,41 fois la v1.7.9 dans un même tour). Frappe d'une anomalie, de même : 32/120, 224/1 296 et 696/1 808, puis 32/72, 176/776 et 240/1 040 ; v1.7.9 : 40/88, 160/848 et 240/1 520.
+  Évaluations d'un voisin : 4 par affichage, 12 pour trois mises à jour pendant la frappe, puis 1 et 0. Essai au hasard, hors batterie (statuts, anomalies, constats signés puis changés, recherche, filtres,
+  photo en retard, refusée ou perdue, second affichage, réglage, croquis relu) : 2 978 gestes, 2 953 listes comparées à un rendu neuf, dont 1 621 pendant la frappe, et 52 723 nombres de points : aucun écart.
+- P4, fiche contact, une lettre toutes les 430 ms, de même : 24/24, 32/256 et 40/376 quand chaque pause évaluait tous les dossiers, puis 24/24, 24/32 et 40/72 ; v1.7.9, où la liste ne suivait pas : 16/16, 24/32 et 24/32.
+  Évaluations d'un voisin par pause : 1, puis 0. Frappe d'une anomalie, avant puis après la reprise : 32/72, 88/384 et 184/704, puis 16/40, 48/176 et 48/312 ; v1.7.9 : 16/48, 80/512 et 272/1 040.
+- Code final, le même essai au hasard, fiche contact et mises à jour par morceaux en plus : 1 949 gestes, 2 341 listes et 2 832 écrans comparés à un rendu neuf, 122 062 nombres de points : aucun écart.
+- P3 : 526 mauvais retours sur 66 429 suites, puis 0 ; seuls ces 526 statuts changent, dates et absences jamais. Avec « Hors zone » : 175 967 suites, 1 224 statuts changent, tous rendus justes.
+- P5, cinq chemins par vraies sauvegardes ZIP, chaque version avec son code : « supprimé ici, refait en v1.7.9 » et « supprimé ici, passé par la v1.7.9, refait ici » rejoignent mot pour mot « tout en v1.7.9 » ; les trois
+  autres ne changent pas. P6, quatre chemins de même : seul « type choisi ici, puis en v1.7.9, puis lu ici » change, et donne la catégorie du type.
+
+Scénarios : tests/navigateur/restes-ecrans.js, partie « liste » (13 sur 26 avant, 26 après) ; restes.js, cas J (24 sur 30, puis 30) ; ecrans.js, T5 (17 sur 21, puis 21) ; dossier.js, phrasesConstat (17 sur 20, puis 20) ;
+annuler.js, l7 (13 sur 14, puis 14) ; tests/vm/copie.js, k (56 sur 60, puis 60). Les suites comptent les évaluations, jamais le temps.
+Code altéré une ligne à la fois, suites relancées : chaque altération est vue, par ces contrôles ou (saisie qui attend d'être écrite, photo lue) par l'essai au hasard, sauf les gardes « au moindre doute », qu'aucun geste
+trouvé ne distingue : P1, accueil, autre dossier affiché, croquis activé, croquis relu, base relue, recalcul montré ; P3, oubli du statut gardé (177 155 suites de gestes, aucune différence) ; P5, ménage de texteAvDoute, et texteDoute
+lu seulement en doute. Reprise de P4 : six altérations (évaluations, liste montrée, lignes, filtres, chiffres, attente de l'appui), chacune vue par un contrôle et un seul.
+
+Limites :
+- P1. Un affichage complet, un filtre, une lettre cherchée, la frappe d'une anomalie ou des champs et notes du dossier évaluent encore chaque dossier, une fois (plusieurs en v1.7.9).
+- P4. Recherche en cours, le nom tapé peut faire entrer ou sortir le dossier affiché : la liste se décale à la mise à jour, et un appui commencé juste après vise la ligne qui vient de bouger. Pour les champs et
+  notes du dossier, la mise à jour n'attend pas la fin de l'appui, comme en v1.7.9.
+- P5. Une anomalie gardée sans doute (sans jumelle) reste reprise d'office après un passage par la v1.7.9, comme quand tout est fait là-bas. Une étude passée par la v1.7.9 depuis un état d'essai de m257 à m261 (jamais en
+  ligne) : comme avant.
+- P6. Le rappel « n'est rangée sur aucune ligne » (m255) reste donné pour un type choisi en v1.7.9. Un type choisi là-bas dont le texte est mot pour mot celui que l'opérateur avait écrit ici prend la catégorie des mots.
+  Textes réécrits avec un état d'essai de m250 à m261 (jamais en ligne) : la catégorie du type revient.
+
+Dérogation proposée à CLAUDE.md, au bout de celles des autres correctifs : « m263 aussi : un motif choisi au dossier, puis ôté au constat, rend le statut qu'il avait remplacé ; la liste de gauche suit la fiche contact et ne ralentit
+plus la frappe au constat ; visite non effectuée, la phrase de l'écran dit aussi la date de la demande et le réseau desservant ; la catégorie d'un type choisi en v1.7.9 est gardée (défauts trouvés à la relecture
+d'ensemble du 26 déc. 2026). »
+
+### Carte « Fait » de m263
+- Fichiers : index.html (lignes changées en place avant la ligne 3863, fonctions neuves après), croquis/croquis.js (textesLien, integEdl, reprise, pose à la main), tests/navigateur/restes-ecrans.js, restes.js, ecrans.js, dossier.js,
+  annuler.js, tests/vm/copie.js, tests/LISEZMOI.md. CLAUDE.md (dérogation). LISEZMOI.txt n'est pas touché.
+- Fait : P1 un dossier évalué une fois par affichage, aucun voisin pendant la frappe au constat ; P2 phrase de la visite non effectuée ; P3 statut rendu quand on ôte un motif ; P4 liste qui suit la fiche contact, sans
+  évaluer les voisins ni bouger sous un appui (reprise) ; P5 anomalie gardée en doute à l'abri de la v1.7.9 ; P6 catégorie d'un type choisi en v1.7.9.
+- Limites : rappel de m255 pour un type choisi en v1.7.9 ; anomalie gardée sans doute, comme en v1.7.9 ; mesures de temps hors des suites.
+- Verts : navigateur, restes-ecrans 220, restes 267, dossier 7 318, ecrans 351, annuler 92, constat-suivi 278, photos 110, sorties 48, fenetres 254, place 342, reprendre 80, tableau 691, second-toucher 166 ; sans navigateur,
+  copie 60, sans-p 92, constat 23, analyse 292, regles 61, bareme 85, compat 280, rejets 217, boite 205. Batterie complète, commit et envoi : fil principal.

@@ -3,7 +3,8 @@
 //   A1 photo citée que la base n'a plus : accueil, liste, rappel, carte, fiche de l'anomalie, croix, lecture refusée ; A2 la même, façade ; A3 export ZIP,
 //     fiche PDF, sauvegarde et restauration ; A4 second affichage ouvert ; A5 place pleine pendant l'ajout d'une photo, ou la croix.
 //   B « Pas de photo pour cette anomalie » après une photo ajoutée puis supprimée. D liens d'appel de l'en-tête du dossier. E en-têtes du tableau sur
-//   deux lignes. F numéro écrit trois fois (témoin, m246). H rappels du dossier, étude quittée. J « Retirer la dernière » absence, suites de gestes.
+//   deux lignes. F numéro écrit trois fois (témoin, m246). H rappels du dossier, étude quittée. J « Retirer la dernière » absence, suites de gestes ;
+//   m263 (D3) : motif choisi au dossier, puis ôté au constat (J seul, avant m263 : 24/30 ; après : 30/30).
 //   K cadre de signature. L colonnes du cadastre et du propriétaire. M façades choisies dans deux affichages.
 // usage : node tests/navigateur/restes.js [-v] [--cas=A1,B…] [--app=<dossier>]
 'use strict';
@@ -393,6 +394,11 @@ const SUITES = [
   ['« À revoir » choisi après deux absences, une troisième notée puis retirée', ['+', '+', 'a_revoir', '+', '-'], '2 a_revoir'], ['… deux notées puis une retirée', ['+', 'a_revoir', '+', '+', '-'], '2 absent'],
   ['« Absent » choisi à la main, une absence notée puis retirée', ['absent', '+', '-'], '0 absent'], ['motif « Absent » choisi, une absence notée puis retirée', ['motif absent', '+', '-'], '0 absent'], ['« Absent » choisi de nouveau après une visite, absence retirée', ['+', 'visitee', 'absent', '-'], '0 absent'],
   ['« Visitée » choisie après une absence, retirée', ['+', 'visitee', '-'], '0 visitee'], ['absence, « Visitée », une autre absence retirée', ['+', 'visitee', '+', '-'], '1 visitee'],
+  /* m263 (D3) : un motif choisi sur l'écran du dossier, puis ôté au constat, rend le statut qu'il avait remplacé */
+  ...[['absent', 'Absent'], ['refus', 'Refus'], ['hors_zone', 'Hors zone']].map(([m, n]) => ['dossier « À revoir », « ' + n + ' » choisi au dossier, motif ôté au constat', ['a_revoir', m, 'motif ' + m], '0 a_revoir']),
+  ['une absence, « Visitée », « Absent » choisi au dossier, motif ôté', ['+', 'visitee', 'absent', 'motif absent'], '1 visitee'], ['« À revoir », « Absent » puis « Refus » au dossier, motif ôté', ['a_revoir', 'absent', 'refus', 'motif refus'], '0 a_revoir'],
+  ['« À revoir », « Refus » au constat, « Absent » au dossier, motif ôté', ['a_revoir', 'motif refus', 'absent', 'motif absent'], '0 a_revoir'], ['motif au constat, « À visiter », puis « Visitée » et « Refus » au dossier, motif ôté', ['a_revoir', 'motif absent', 'a_visiter', 'visitee', 'refus', 'motif refus'], '0 visitee'],
+  ['motif choisi au dossier, « À visiter », même motif au constat, ôté', ['a_revoir', 'refus', 'a_visiter', 'motif refus', 'motif refus'], '0 a_visiter'], ['dossier neuf, « Refus » au dossier, motif ôté', ['refus', 'motif refus'], '0 a_visiter'],
 ];
 const jouer = (p, l, depart) => p.evaluate(async ([l, depart]) => { const T = window.__VT, v = T.S.visites[0]; if (window.__dt == null){ window.__dt = 0; const n = performance.now.bind(performance); performance.now = () => n() + window.__dt; }
   ['statutAvantMotif', 'absentPar'].forEach(k => { delete v[k]; }); Object.assign(v, {statut: 'a_visiter', dateVisite: '', absences: []}, depart); await T.flushSaves(); await T.render();

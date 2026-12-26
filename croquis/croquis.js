@@ -3247,13 +3247,16 @@ function reglesInteg(doc, an, idx){
    EP d'une destination : m127) ; jamais une réserve hors EP (res : réseau de l'enregistrement), sauf celle que doc.bareme donne
    (natBareme, m206 ; D4), tant que l'enregistrement garde le réseau de l'anomalie */
 function ncJugee(d, res){ return VC.ncAnomalie({reseau: d.reseau, observation: d.obs}) !== !!d.nc && (!!d.nc || res === 'EP' || (d.natBareme === true && res === d.reseau)); }
+/* textes par lesquels une règle reprend une anomalie gardée au dossier (lien cr) : [le sien, celui d'avant (m221)], null si absent. m263 (D5) :
+   en doute (m257), ils sont dans texteDoute et texteAvDoute, que la v1.7.9 ne lit pas (vcDelier, index.html) */
+function textesLien(cr){ return ['texte', 'texteAv'].map(function(k){ var d = cr.doute === true ? cr[k + 'Doute'] : null; return typeof d === 'string' ? d : typeof cr[k] === 'string' ? cr[k] : null; }); }
 /* État voulu sur l'état des lieux : liste numérotée comme le dossier, enregistrements à retirer */
 function integEdl(doc, an, ext, forcer, telQuel, garder, defaits){
   forcer = forcer || {}; defaits = defaits || {};
   var idx = indexDoc(doc), regles = reglesInteg(doc, an, idx), parRegle = {}, parCle = {}, liste = [], retirer = {}, sauv = doc.sauvegardes || {};
   regles.forEach(function(a){ parRegle[a.cle] = a; });
   ext.forEach(function(r){ var c = lienCle(r); if (c && parRegle[c] && !parCle[c]) parCle[c] = r; });
-  var reprises = {}, evinces = {}, libres = ext.filter(function(r){ var cr = r.croquis; return !!cr && !lienCle(r) && typeof cr.regle === 'string' && (typeof cr.texte === 'string' || typeof cr.texteAv === 'string') && !(typeof cr.objId === 'string' && cr.objId) && !(typeof cr.objEfface === 'string' && idx[cr.objEfface]); });
+  var reprises = {}, evinces = {}, libres = ext.filter(function(r){ var cr = r.croquis; return !!cr && !lienCle(r) && typeof cr.regle === 'string' && textesLien(cr).some(function(t){ return t !== null; }) && !(typeof cr.objId === 'string' && cr.objId) && !(typeof cr.objEfface === 'string' && idx[cr.objEfface]); });
   /* m238 : objEfface de retour dans le dessin (« Annuler ») : reconcilier remet l'anomalie sur son objet, aucune règle ne la prend */
   /* m221 (cinquième reprise, D8) : une anomalie figée déliée garde aussi le texte d'avant (texteAv) : une règle la reprend par son texte,
      sinon, aucune règle admise ne le portant, par texteAv. Sixième reprise (D8 complétée) : le texte prime sur le texte d'avant, pour une
@@ -3265,9 +3268,9 @@ function integEdl(doc, an, ext, forcer, telQuel, garder, defaits){
        prend une règle dont l'objet est sur sa ligne ; sans ligne, ou sur une ligne « Autres » (identifiant du constat), aucune */
     var surLigne = function(id){ return constatDeduit(doc, an).rows.some(function(w){ return w.id === cr.ligne && w.objets.indexOf(id) >= 0; }); };
     var admises = function(t){ return regles.filter(function(a){ var x = parCle[a.cle], s = sauv[a.cle]; return !a.manu && (x ? !reprises[x.id] && !evinces[x.id] && !!x.croquis.auto : s ? !!s.auto : !a.arbitrer || retenue(a)) && a.cle.split(':')[0] === cr.regle && a.obs === t && (cr.doute !== true || surLigne(a.objId)); }); };
-    var t = typeof cr.texte === 'string' ? cr.texte : null, rs = t !== null ? admises(t) : [];
-    if (!rs.length && typeof cr.texteAv === 'string'){ t = cr.texteAv; rs = admises(t); }
-    var parAv = t !== cr.texte, memes = libres.filter(function(x){ return x !== r && x.croquis.regle === cr.regle && (x.croquis.texte === t || (parAv && x.croquis.texteAv === t)); });
+    var tl = textesLien(cr), t = tl[0], rs = t !== null ? admises(t) : [];
+    if (!rs.length && tl[1] !== null){ t = tl[1]; rs = admises(t); }
+    var parAv = t !== tl[0], memes = libres.filter(function(x){ var y = textesLien(x.croquis); return x !== r && x.croquis.regle === cr.regle && (y[0] === t || (parAv && y[1] === t)); });
     /* m257 : l'objet doit être sans doute : une seule règle admise. Compte celle dont l'anomalie, née de ce croquis (auto), est au dossier, même
        retouchée, en est sortie (« Écartée », « À arbitrer » : sa copie ; supprimée) ou va y entrer (avant, seule une intacte comptait, et la
        gardée passait sur l'autre objet) ; ni une gardée placée à la main (sans auto), ni une règle « à arbitrer » jamais retenue. La règle prend
@@ -3537,7 +3540,7 @@ function reconcilier(doc, an, ext, o){
     /* anomalie gardée reprise par la règle (croquis refait) : elle en prend la clé */
     var reprise = lienCle(r) !== a.cle, crN = Object.assign({}, r.croquis, {cle: a.cle, objId: a.objId || null, codes: codes}, au ? {auto: nAu} : su ? {ligne: nAu.installation} : {});
     if (reprise){
-      delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv; delete crN.doute;   /* m221 (D8) : texteAv, d'une déliée seulement ; m257 : doute aussi */
+      delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv; delete crN.doute; delete crN.texteDoute; delete crN.texteAvDoute;   /* m221 (D8) : texteAv, d'une déliée seulement ; m257 : doute aussi ; m263 : et ses textes */
       /* m237 (point 31 ; Q42 a) : ce que l'opérateur a choisi (nature fixée) ou saisi (texte, préconisation autres que ceux de la règle) dans
          Contrôles avant de la retenir prime sur l'anomalie gardée, à la reprise seulement : ensuite, le dossier fait foi (cleAvant : elle
          tenait déjà à cette règle avant d'être placée ailleurs à la main) */
@@ -7304,7 +7307,8 @@ function editeur(racine, opts){
     }
     /* anomalie que le dessin ne produit plus, placée par le technicien : confirmée, elle n'est plus rappelée (un doublon sur l'objet l'est, par l'application) */
     var cle0 = typeof cr.cle === 'string' ? cr.cle : '';
-    delete cr.confirmee; delete cr.place; delete cr.texteAv;   /* m221 (D8) : placée, plus de texte d'avant */
+    delete cr.confirmee; delete cr.place; delete cr.texteAv; delete cr.texteAvDoute;   /* m221 (D8) : placée, plus de texte d'avant */
+    if (cle0 && typeof cr.texteDoute === 'string'){ cr.texte = cr.texteDoute; delete cr.texteDoute; }   /* m263 (D5) : une règle la porte, le doute ne se lit plus */
     /* m237 : replacée à la main sans avoir retrouvé de règle, elle garde la clé d'avant tant qu'une décision du croquis la porte (reconcilier :
        cette décision a déjà servi) ; celle d'un croquis supprimé est ôtée */
     if (cle0 || !S.doc.decisions[cr.cleAvant]) delete cr.cleAvant;

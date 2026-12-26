@@ -12,6 +12,11 @@
 //   clavier    D3 : après Entrée ou la barre d'espace, le focus revient au même bouton du constat ; au doigt et à la souris, rien ne change.
 //   frappe     C1 : 300 ms après la dernière touche, l'écran du constat est celui d'un affichage complet, champ par champ ; une case touchée par
 //              son libellé pendant l'attente prend l'état voulu ; l'appareil tourné ne laisse pas de vide au bas de la page.
+//   liste      m263 (D1, D4 de sa section), écran large : chaque dossier évalué une fois par affichage de la liste de gauche, filtre et recherche
+//              compris ; pendant la frappe au constat ou à la fiche contact, aucun voisin évalué, sauf après une autre écriture en base, et la
+//              liste reste celle d'un affichage complet : photo du voisin refusée, enregistrée ou introuvable, réglage changé, second
+//              affichage ; la frappe de la fiche contact la met à jour, champ, curseur, défilement et recherche gardés, sans remplacer une
+//              ligne ni rien bouger sous un appui. Seule, sur 3cb8f41 (avant m263) : 13/26 ; après : 26/26.
 // usage : node tests/navigateur/restes-ecrans.js [-v] [--partie=voisins,types…] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -524,6 +529,100 @@ async function frappeTourne(p){
 }
 const frappeChamps = (nom, o, avant) => async p => { await constat(p, o); if (avant) await avant(p); await champs(p, 'frappe, ' + nom); };
 
+/* ---------- liste : D1 et D4 de m263 ---------- */
+/* six dossiers : 0 affiché ; 1 et 2 au constat signé, l'adresse du 2 changée depuis ; 3 visité sans constat ; 4 absent, une anomalie ; 5 visité, une anomalie sans photo.
+   « compter » : un accesseur sur « aucuneAnomalie », que l'évaluation d'un dossier visité sans anomalie lit une fois ; « evalues » : dossiers 1, 2 et 3, depuis la dernière lecture */
+async function listeSemer(p){
+  await constat(p, {c: {soussigne: 'Autre Nom Fictif', sigTech: SIG, sigProp: SIG}}); const signe = await p.evaluate(async () => { await window.__VT.ACTIONS['c-lock'](); await window.__VT.flushSaves(); return JSON.stringify(window.__VT.S.visites[0].constat); });
+  await constat(p, {n: 6, a: [[4, {photoNonRequise: false}], [5, {photoNonRequise: false}]]});
+  await p.evaluate(async s => { const T = window.__VT, V = T.S.visites; V.slice(1).forEach((v, i) => Object.assign(v, i === 3 ? {statut: 'absent'} : {statut: 'visitee', dateVisite: '2026-12-10', aucuneAnomalie: i < 3})); V[1].adresse = V[0].adresse; V[1].constat = JSON.parse(s); V[2].constat = JSON.parse(s);
+    T.S.etude.lastExportAt = new Date(Date.now() + 100).toISOString(); await T.DB.put('etudes', T.S.etude); await T.DB.putMany('visites', V); await T.render(); }, signe);
+  await outils(p); await dort(500);
+}
+const compter = p => p.evaluate(() => { window.__ev = {}; window.__VT.S.visites.forEach(v => { let x = v.aucuneAnomalie; Object.defineProperty(v, 'aucuneAnomalie', {configurable: true, enumerable: true, get(){ window.__ev[v.id] = (window.__ev[v.id] || 0) + 1; return x; }, set(y){ x = y; }}); }); });
+const evalues = p => p.evaluate(() => { const e = window.__ev; window.__ev = {}; return ['v1', 'v2', 'v3'].map(k => e[k] || 0); });
+const drapeaux = p => p.evaluate(() => [...document.querySelectorAll('#vlist .vrow')].filter(x => x.querySelector('.flag')).map(x => x.dataset.vid).join(' '));
+async function liste(p){
+  const OBS = '[data-cf="observations"]', taper = async (s, t, ms) => { await p.focus(s); await p.keyboard.press('End'); await p.keyboard.type(t); await dort(ms || 450); };
+  /* frappe au constat : la mise à jour est attendue. « template » : le HTML relu pour être comparé à l'écran ; la page du constat, une fois par mise à jour ; la liste, seulement si elle change */
+  const attendre = async (geste, ms) => { const n = await p.evaluate(() => window.__tpl); await geste(); await p.waitForFunction(n => window.__tpl > n, n, {timeout: 9000}).catch(() => 0); await dort(ms || 100); }, maj = (t, ms) => attendre(() => taper(OBS, t, 1), ms);
+  await listeSemer(p); await compter(p); await p.evaluate(() => { const f = document.createElement; window.__tpl = 0; document.createElement = function(n){ if (n === 'template') window.__tpl++; return f.apply(document, arguments); }; });
+  await cas('liste, évaluations', async () => {
+    await p.evaluate(() => window.__VT.render()); await dort(60);
+    egal('liste, affichage complet : chaque voisin évalué une fois', [await evalues(p), await drapeaux(p)], [[1, 1, 1], 'v0 v2 v4 v5']);
+    await maj('a'); await evalues(p); await p.evaluate(() => { window.__tpl = 0; }); for (const t of 'bcd') await maj(t, 350);   /* 350 ms : dossier enregistré */
+    egal('liste, trois mises à jour pendant la frappe au constat, dossier enregistré entre-temps : aucun voisin évalué, la liste, restée la même, n\'est pas relue', [await evalues(p), await p.evaluate(() => window.__tpl), await p.evaluate(() => window.__VT.S.visites[0].constat.observations)], [[0, 0, 0], 3, 'abcd']);
+    egal('liste, frappe au constat : l\'écran est celui d\'un affichage complet', await p.evaluate(() => window.__ecart()), '');
+    /* toute autre écriture que celle du dossier affiché fait réévaluer les voisins ; une écriture retenue (« __tenir »), dès son départ, puis à sa fin : un refus l'aurait défaite */
+    const vus = []; for (const k of ['ce dossier', 'un voisin', 'une anomalie', 'une photo', 'un réglage']){
+      await p.evaluate(async k => { const T = window.__VT, V = T.S.visites; await (k === 'une photo' ? T.DB.del('photos', 'fictive') : k === 'un réglage' ? T.DB.put('meta', {k: 'fictif', v: 1}) : k === 'une anomalie' ? T.DB.put('anomalies', T.S.anoms[1]) : T.DB.put('visites', V[k === 'un voisin' ? 5 : 0])); }, k);
+      await evalues(p); await maj('e'); vus.push([k, ...await evalues(p)].join(' ')); }
+    egal('liste, écriture en base entre deux frappes : les voisins réévalués une fois, sauf pour le dossier affiché', vus, ['ce dossier 0 0 0', 'un voisin 1 1 1', 'une anomalie 1 1 1', 'une photo 1 1 1', 'un réglage 1 1 1']);
+    await p.evaluate(() => { const O = IDBObjectStore.prototype, put = O.put; O.put = function(){ const s = this, r = put.apply(s, arguments); if (s.name === 'anomalies') (function tenir(){ if (window.__tenir) s.count().onsuccess = tenir; })(); return r; }; window.__tenir = 1; window.__fin = window.__VT.DB.put('anomalies', window.__VT.S.anoms[1]); });
+    const w = []; await maj('f'); w.push(await evalues(p)); await maj('f'); w.push(await evalues(p)); await p.evaluate(async () => { window.__tenir = 0; await window.__fin; }); await maj('f'); w.push(await evalues(p)); await maj('f'); w.push(await evalues(p));
+    egal('liste, anomalie d\'un voisin en cours d\'écriture : réévalués à son départ, puis à sa fin', w, [[1, 1, 1], [0, 0, 0], [1, 1, 1], [0, 0, 0]]);
+    await evalues(p); await p.click('[data-act="filter"][data-v="a_completer"]'); await dort(60); egal('liste, filtre « À compléter » : chaque voisin évalué une fois', [await evalues(p), (await drapeaux(p)).split(' ').length], [[1, 1, 1], 4]);
+    await maj('e'); egal('liste, frappe au constat, filtre posé : aucun voisin évalué', await evalues(p), [0, 0, 0]);
+    await taper('#q', 'rue', 100); const q = await evalues(p); R.ok(q.every(n => n === 3), 'liste, trois lettres cherchées, filtre posé : chaque voisin évalué une fois par lettre' + (q.every(n => n === 3) ? '' : ' : ' + J(q)));
+    await p.evaluate(() => { const e = document.querySelector('#q'); e.value = ''; e.dispatchEvent(new Event('input', {bubbles: true})); }); await p.click('[data-act="filter"][data-v="toutes"]');
+    await aller(p, V(5) + '/a/a1'); await dort(500); await evalues(p); await taper('[data-af="observation"]', ' relue', 650); egal('liste, frappe d\'une anomalie : chaque voisin évalué une fois, à la fin', await evalues(p), [1, 1, 1]);
+  });
+  /* le dossier affiché est complet, sans constat ; un premier nombre le commence. « − » : un affichage complet entre deux frappes, dont la seconde rend la liste de la première */
+  await cas('liste, dossier affiché', async () => {
+    await constat(p, {n: 2, vierge: true}); const NB = '[data-row="wc"]', v = [await drapeaux(p)], suite = async f => { await f(); v.push(await drapeaux(p)); }, un = () => attendre(() => taper('[data-cr="nb"]' + NB, '1', 1));
+    await suite(un); await suite(() => attendre(() => p.keyboard.press('Backspace'))); await suite(un); await suite(async () => { await p.click('[data-act="c-nb"][data-d="-1"]' + NB); await dort(100); }); await suite(un);
+    egal('liste, premier nombre tapé au constat : le dossier affiché devient à compléter ; effacé, ou ôté par « − » : il ne l\'est plus ; retapé : il l\'est', v, ['', 'v0', '', 'v0', '', 'v0']);
+    /* la fin d'une photo de la façade met la liste à jour par morceaux, 400 ms après, entre deux frappes ; la seconde rend la liste d'avant la première */
+    egal('liste, photo de la façade enregistrée entre deux frappes au constat : la liste suit la dernière', await p.evaluate(async s => {
+      const dort = ms => new Promise(f => setTimeout(f, ms)), nb = x => { const e = document.querySelector(s); e.value = x; e.dispatchEvent(new Event('input', {bubbles: true})); }, c = document.createElement('canvas'); c.width = c.height = 30; c.getContext('2d').fillRect(0, 0, 9, 9); const b = await new Promise(f => c.toBlob(f, 'image/png'));
+      await window.__VT.addPhotos([new File([b], 'facade-fictive.png', {type: 'image/png'})], {facade: 'v0'}); nb(''); document.body.click(); await dort(200); nb('1'); await dort(260); nb(''); await dort(500); return [!!window.__VT.S.visites[0].facade, document.querySelectorAll('#vlist .flag').length]; }, '[data-cr="nb"]' + NB), [true, 0]);
+  });
+  /* pendant la frappe au constat, ce qui change un voisin paraît à la mise à jour suivante. « __refus » : l'anomalie du 5 est refusée par la base (place pleine) */
+  await cas('liste, voisin changé pendant la frappe', async () => {
+    await listeSemer(p); await p.evaluate(() => { const O = IDBObjectStore.prototype, put = O.put, tb = HTMLCanvasElement.prototype.toBlob; window.__refus = 0;
+      O.put = function(o){ if (this.name === 'anomalies' && window.__refus){ window.__refus--; throw new DOMException('place insuffisante (essai)', 'QuotaExceededError'); } return put.apply(this, arguments); };
+      window.__photo = () => new Promise(f => { const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 20, 20); tb.call(c, b => f(window.__VT.addPhotos([new File([b], 'image-fictive.png', {type: 'image/png'})], {anom: 'a1'})), 'image/png'); }); });
+    const suivre = async () => { await maj('x'); return [await drapeaux(p), await p.evaluate(() => window.__ecart())]; };
+    await maj('a'); await p.evaluate(async () => { window.__refus = 1; await window.__photo(); }); egal('liste, photo du dossier 5 refusée par la base : il reste à compléter', await suivre(), ['v0 v2 v4 v5', '']);
+    await maj('a'); await p.evaluate(() => window.__photo()); await maj('b'); egal('liste, photo du dossier 5 enregistrée : il n\'est plus à compléter', await suivre(), ['v0 v2 v4', '']);
+    /* la base n'a plus la photo (effacée hors de l'application) : cherchée, elle est dite introuvable */
+    await p.evaluate(async () => { const T = window.__VT, a = T.S.anoms.find(x => x.id === 'a1'); await T.DB.del('photos', a.photos[0]); }); await maj('c'); await aller(p, V(5) + '/a/a1'); await dort(300); await aller(p, V(0) + '/constat'); await dort(300); egal('liste, photo du dossier 5 introuvable : de nouveau à compléter', await suivre(), ['v0 v2 v4 v5', '']);
+    /* croquis désactivé, puis second affichage : le dossier 3 perd sa date de visite */
+    await p.evaluate(async () => { await window.__VT.ACTIONS['vc-actif']({checked: false}); }); await dort(200); egal('liste, réglage du croquis changé', await suivre(), ['v0 v2 v4 v5', '']);
+    const w = await p.context().newPage(); await w.goto(await p.evaluate(() => location.href)); await w.waitForFunction(() => window.__VT && window.__VT.S.visites.length === 6); await w.evaluate(async () => { const T = window.__VT, v = T.S.visites[3]; v.dateVisite = ''; v.updatedAt = new Date().toISOString(); await T.DB.put('visites', v); });
+    await p.waitForFunction(() => document.querySelector('#vlist .vrow[data-vid="v3"] .flag'), null, {timeout: 15000}); await dort(400); egal('liste, dossier 3 changé dans un second affichage', await suivre(), ['v0 v2 v3 v4 v5', '']); await w.close();
+  });
+}
+/* D4 : la ligne de gauche suit le nom de la fiche contact, sans que le champ, son curseur, le défilement ou la recherche bougent */
+async function listeContact(p){
+  await cas('liste, fiche contact', async () => {
+    await listeSemer(p); await aller(p, V(0) + '/contact'); await dort(300); const NOM = '[data-ctf="nom"]', ligne = () => p.evaluate(() => { const x = document.querySelector('#vlist .vrow[data-vid="v0"] .vsub'); return x && x.textContent; }), place = () => p.evaluate(s => { const e = document.querySelector(s); return [document.activeElement === e, e.selectionStart, Math.round(e.getBoundingClientRect().top), document.querySelector('#lp').scrollTop, document.querySelector('#dp').scrollTop]; }, NOM);
+    await p.focus(NOM); await p.evaluate(s => { const e = document.querySelector(s); e.setSelectionRange(3, 3); }, NOM); await p.keyboard.type(' Tout'); const a = await place(); await dort(700);
+    egal('liste, nom tapé dans la fiche contact : la ligne de gauche le montre, le champ, son curseur et le défilement ne bougent pas', [await ligne(), J(await place()) === J(a), a[0], a[1]], ['99000 Ville-Exemple, Nom Tout Fictif', true, true, 8]);
+    egal('liste, fiche contact : l\'écran est celui d\'un affichage complet', await p.evaluate(() => window.__ecart()), '');
+    await p.focus('#q'); await p.keyboard.type('tout fic'); await dort(100); const l = () => p.evaluate(() => [...document.querySelectorAll('#vlist .vrow')].map(x => x.dataset.vid).join(' ') + ' / ' + document.querySelector('#q').value), b = await l();
+    await p.focus(NOM); await p.keyboard.press('End'); await p.keyboard.type(' Neuf'); await dort(700); const c = await l(); await p.evaluate(s => { const e = document.querySelector(s); e.value = 'Autre'; e.dispatchEvent(new Event('input', {bubbles: true})); }, NOM); await dort(700);
+    egal('liste, recherche en cours pendant la frappe de la fiche contact : gardée, et la liste la suit', [b, c, await l()], ['v0 / tout fic', 'v0 / tout fic', ' / tout fic']);
+  });
+  /* chaque pause met la liste à jour : les voisins n'y sont réévalués qu'après une autre écriture, aucun élément n'est remplacé, et rien ne bouge sous un appui :
+     la recherche « 18 » ne montre que le dossier 3, le nom tapé fait entrer le dossier affiché au-dessus de lui */
+  await cas('liste, fiche contact, pauses', async () => {
+    await listeSemer(p); await compter(p); await aller(p, V(0) + '/contact'); await dort(300); const NOM = '[data-ctf="nom"]', w = [], ids = () => p.evaluate(() => [...document.querySelectorAll('#vlist .vrow')].map(x => x.dataset.vid).join(' '));
+    const pause = async t => { await p.focus(NOM); await p.keyboard.press('End'); await p.keyboard.type(t); await p.waitForFunction(s => document.querySelector('#vlist .vrow[data-vid="v0"] .vsub').textContent === '99000 Ville-Exemple, ' + document.querySelector(s).value, NOM, {timeout: 3000}).catch(() => 0); };
+    await p.evaluate(() => { window.__l = [...document.querySelectorAll('#lp *')]; }); await evalues(p); for (const t of 'abc') await pause(t); w.push(await evalues(p));
+    await p.evaluate(() => window.__VT.DB.put('visites', window.__VT.S.visites[5])); await evalues(p); for (const t of 'de'){ await pause(t); w.push(await evalues(p)); }
+    egal('liste, trois pauses dans la frappe de la fiche contact : aucun voisin évalué ; un autre dossier écrit : une fois chacun, à la suivante', w, [[0, 0, 0], [1, 1, 1], [0, 0, 0]]);
+    egal('liste, ces cinq pauses : aucun élément de la liste n\'est remplacé', await p.evaluate(() => window.__l.filter(x => !x.isConnected).length), 0);
+    await p.fill('#q', '18'); await dort(100); const b = await p.locator('#vlist .vrow[data-vid="v3"]').boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down();
+    await p.evaluate(s => { const e = document.querySelector(s); e.value = 'Nom Fictif 18'; e.dispatchEvent(new Event('input', {bubbles: true})); }, NOM); await dort(700); const q = await ids(); await p.mouse.up(); await dort(700);
+    egal('liste, appui sur un dossier quand le nom tapé en fait entrer un autre au-dessus : rien ne bouge, et c\'est lui qui s\'ouvre', [q, await ids(), await p.evaluate(() => location.hash)], ['v3', 'v0 v3', V(3)]);
+  });
+}
+/* téléphone : la liste occupe l'écran, chaque dossier y est évalué une fois */
+async function listeEtroite(p){
+  await cas('liste, écran étroit', async () => { await listeSemer(p); await compter(p); await aller(p, E); await dort(200); egal('liste, écran étroit : chaque dossier évalué une fois par affichage', [await evalues(p), await drapeaux(p)], [[1, 1, 1], 'v0 v2 v4 v5']); });
+}
+
 const PARTIES = {
   voisins: () => [[390, 844], [800, 1280], [960, 700], [1280, 800]].map(t => () => voisins(t[0], t[1])),
   recherche: () => [page('recherche', recherche)],
@@ -536,7 +635,8 @@ const PARTIES = {
     page('frappe, sans croquis', frappeChamps('dossier sans croquis', {l: FAUX, a: ANOMS})),
     page('frappe, croquis désactivé', frappeChamps('croquis désactivé', {l: FAUX, c: {desagr: 'oui', reseau: 'territorial', conclusion: 'reserves'}}, async p => { await p.evaluate(async () => { await window.__VT.ACTIONS['vc-actif']({checked: false}); await window.__VT.render(); }); await dort(200); })),
     page('frappe, croquis absent', frappeChamps('croquis absent', {l: FAUX, a: ANOMS}, async p => { await p.evaluate(async () => { Object.defineProperty(window, 'VCroquis', {value: undefined, configurable: true, writable: true}); await window.__VT.render(); }); await dort(200); })),
-    page('frappe, visite non effectuée', frappeChamps('visite non effectuée', {l: FAUX, v: {statut: 'absent', absences: ['2026-12-10']}, a: ANOMS}))]
+    page('frappe, visite non effectuée', frappeChamps('visite non effectuée', {l: FAUX, v: {statut: 'absent', absences: ['2026-12-10']}, a: ANOMS}))],
+  liste: () => [page('liste', liste, 1280, 800), page('liste, fiche contact', listeContact, 1280, 800), page('liste, écran étroit', listeEtroite)]
 };
 (async () => {
   const file = [];

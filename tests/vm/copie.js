@@ -24,7 +24,9 @@
 // j (m257, E1) : texte d'une anomalie qui est de l'opérateur (texteSaisi), dont « Supprimer ce croquis » annonce la perte ;
 // k (m257, E2) : gardée en doute (croquis.doute : une jumelle retirée du même geste était sur une autre ligne du constat), descentes avant et
 //     arrière vers le réseau EU : seule la prend une descente qui est sur sa ligne, quel que soit l'ordre ; la marque part à la reprise,
-//     vcDelier et lienValide (lues dans index.html) la gardent sur une déliée seulement ; témoin sans doute : la première dessinée.
+//     vcDelier et lienValide (lues dans index.html) la gardent sur une déliée seulement ; témoin sans doute : la première dessinée. m263 (D5) :
+//     le lien écrit par vcDelier, passé par la v1.7.9 (qui n'en garde que codes, règle, texte et texte d'avant), n'est plus pris par personne :
+//     ses textes sont dans texteDoute et texteAvDoute, qu'elle ne lit pas (avant : la première descente dessinée, l'arrière, le prenait).
 'use strict';
 const fs = require('fs'), path = require('path'), {charger, rapport} = require('./charger.js');
 const {V, dir} = charger(), R = rapport('copie');
@@ -163,10 +165,10 @@ function refait(ids, g, ...gestes){
 (function(){
   const T = 'Descente EP : rejet au réseau EU', AV = 'avant', AR = 'arriere', LG = {ligne: 'gout_av', doute: true};
   const essai = (l, ...pas) => {
-    const d = base(), ext = [{id: 'g1', createdAt: '2026-11-01', reseau: 'EP', observation: T, preconisation: DOS, localisation: '', installation: l.ligne, categorie: 'inversion', photos: [], croquis: Object.assign({codes: [], regle: 'ep-eu', texte: T}, l)}];
+    const d = base(), ext = [{id: 'g1', createdAt: '2026-11-01', reseau: 'EP', observation: T, preconisation: DOS, localisation: '', installation: l.ligne == null ? 'gout_av' : l.ligne, categorie: 'inversion', photos: [], croquis: Object.assign({codes: []}, l.regle ? {} : {regle: 'ep-eu', texte: T}, l)}];
     d.el.push(pt('j', 'jonction', 0, 0, {})); d.el.push(ln(d, 'C', 'col', 'EU', [[-10, 0], 'j', [10, 0]]));
     return pas.map(p => { p.forEach(([id, cote]) => { const e = d.el.find(x => x.id === id); if (e) e.p.cote = cote; else { d.el.push(pt(id, 'descente', d.el.length, 6, {cote})); d.el.push(ln(d, 't' + id, 'tr', '', [id, 'j'])); } }); synchro(d, ext); synchro(d, ext);
-      return ext.map(r => (r.id === 'g1' ? 'g1 ' : 'neuve ') + (r.croquis.cle ? r.croquis.cle.slice(6) : 'sans lien') + ('doute' in r.croquis ? ' ?' : '')).sort().join(', '); }).join(' ; ');
+      return ext.map(r => (r.id === 'g1' ? 'g1 ' : 'neuve ') + (r.croquis.cle ? r.croquis.cle.slice(6) : 'sans lien') + (['doute', 'texteDoute', 'texteAvDoute'].some(k => k in r.croquis) ? ' ?' : '')).sort().join(', '); }).join(' ; ');
   };
   [['gardée en doute (« Gouttière(s) avant »), l\'arrière d\'abord : elle attend la descente avant', LG, [[['r', AR]], [['a', AV]]], 'g1 sans lien ?, neuve r ; g1 a, neuve r'], ['gardée en doute (« Gouttière(s) avant »), l\'avant d\'abord', LG, [[['a', AV]], [['r', AR]]], 'g1 a ; g1 a, neuve r'], ['gardée en doute (« Gouttière(s) avant »), les deux d\'un coup', LG, [[['r', AR], ['a', AV]]], 'g1 a, neuve r'],
     ['gardée en doute (« Gouttière(s) avant »), façades choisies ensuite', LG, [[['a', ''], ['r', '']], [['r', AR]], [['a', AV]]], 'g1 sans lien ?, neuve a, neuve r ; g1 sans lien ?, neuve a, neuve r ; g1 a, neuve r'], ['gardée en doute (« Gouttière(s) avant »), deux descentes avant d\'un coup : elle reste sans lien', LG, [[['a', AV], ['b', AV]]], 'g1 sans lien ?, neuve a, neuve b'],
@@ -177,5 +179,15 @@ function refait(ids, g, ...gestes){
   const del = (c, q) => { const a = {croquis: Object.assign({}, c)}; delier(a, new Set(), q); return JSON.stringify(a.croquis.doute) + ' ' + a.croquis.ligne; }, val = c => JSON.stringify(valide(c).doute);
   const z = [del(lie, true), del(lie, false), del(deliee), del(Object.assign({doute: true}, lie)), val(deliee), val(Object.assign({objId: 'a'}, deliee)), val(Object.assign({doute: true}, lie)), val(Object.assign({}, deliee, {doute: 'oui'}))];
   R.ok(JSON.stringify(z) === JSON.stringify(['true gout_av', 'undefined gout_av', 'true gout_av', 'undefined gout_av', 'true', 'true', undefined, undefined]), 'k vcDelier note le doute et le garde sur une déliée, l\'ôte d\'une reliée ; lienValide (sauvegarde restaurée) de même (' + JSON.stringify(z) + ')');
+  /* m263 (D5) : v179, ce que la v1.7.9 garde du lien d'une déliée (son lienValide) ; figée : anomalie complétée dont le texte a suivi le dessin, reprise par celui d'avant (m221) */
+  const lien = (c, q) => { const a = {croquis: JSON.parse(JSON.stringify(c))}; delier(a, new Set(), q); return a.croquis; }, v179 = c => { const o = {}; ['codes', 'regle', 'texte', 'texteAv', 'cleAvant'].forEach(k => { if (c[k] != null) o[k] = c[k]; }); return o; };
+  const figee = {codes: [], cle: 'ep-eu:a', objId: 'a', auto: Object.assign({}, lie.auto, {obs: 'Autre texte fictif du dessin'}), gardeP: true, texteGel: T}, PAS = [[['r', AR]], [['a', AV]]], ATTEND = 'g1 sans lien ?, neuve r ; g1 a, neuve r', PERSONNE = 'g1 sans lien, neuve r ; g1 sans lien, neuve a, neuve r';
+  [['en doute', lien(lie, true), ATTEND], ['en doute, sauvegarde restaurée', valide(lien(lie, true)), ATTEND], ['en doute, déliée une seconde fois', lien(lien(lie, true)), ATTEND], ['en doute, passée par la v1.7.9 : aucune descente ne la prend', v179(lien(lie, true)), PERSONNE],
+    ['figée, en doute', lien(figee, true), ATTEND], ['figée, en doute, sauvegarde restaurée', valide(lien(figee, true)), ATTEND], ['figée, en doute, déliée une seconde fois', lien(lien(figee, true)), ATTEND], ['figée, en doute, passée par la v1.7.9', v179(lien(figee, true)), PERSONNE], ['témoin, sans doute, passée par la v1.7.9', v179(lien(lie, false)), 'g1 r ; g1 r, neuve a']]
+    .forEach(c => { const x = essai(c[1], ...PAS); R.ok(x === c[2], 'k lien écrit par vcDelier, l\'arrière d\'abord, ' + c[0] + ' (' + x + ')'); });
+  const D = lien(lie, true), y = [D, Object.assign({objId: 'a'}, D), Object.assign({}, D, {texteDoute: 'x'.repeat(500)}), Object.assign({}, D, {texteDoute: 5}), Object.assign({}, D, {doute: false}), Object.assign({cle: 'ep-eu:a'}, D, {regle: undefined})].map(c => valide(c).texteDoute || '');
+  R.ok(JSON.stringify(y) === JSON.stringify([T, T, '', '', '', '']), 'k lienValide garde ce texte d\'une anomalie en doute, placée à la main ou non, s\'il est un texte de moins de 500 signes (' + JSON.stringify(y) + ')');
+  const amb = app('vcAmbigus'), w = [[Object.assign({objId: 'a'}, D), lie], [Object.assign({objId: 'a'}, D)], [Object.assign({objId: 'a'}, D, {doute: false}), lie]].map(l => Array.from(amb(l.map(c => ({croquis: c})))));
+  R.ok(JSON.stringify(w) === JSON.stringify([['ep-eu|' + T], [], []]), 'k en doute, placée à la main : son texte compte encore entre deux anomalies de même règle du croquis supprimé (' + JSON.stringify(w) + ')');
 })();
 R.fin();
