@@ -523,10 +523,12 @@ CROQUIS DE TERRAIN (facultatif)
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la
   change plus et ne la retire jamais sans demander : si le dessin ne la
   produit plus, le dossier rappelle de la vérifier ; la placer sur le plan
-  la confirme. Une anomalie supprimée dans le dossier est écartée sur le
-  croquis. Quand une mise à jour de l'application juge autrement le
-  dessin, une anomalie qu'il ne produit plus reste au dossier jusqu'à la
-  réouverture du croquis ; le constat le rappelle d'ici là.
+  la confirme. « Annuler » rend l'état d'avant le geste, sans toucher à ce
+  que vous avez écrit au dossier depuis. Une anomalie supprimée dans le
+  dossier est écartée sur le croquis. Quand une mise à jour de
+  l'application juge autrement le dessin, une anomalie qu'il ne produit
+  plus reste au dossier jusqu'à la réouverture du croquis ; le constat le
+  rappelle d'ici là.
 - Supprimer un croquis (Réglages du croquis) : on choisit de retirer aussi
   les anomalies qu'il a créées et que personne n'a modifiées, ou de les
   garder dans la liste du dossier, sans lien avec un plan. Un croquis
@@ -536,7 +538,14 @@ CROQUIS DE TERRAIN (facultatif)
   au lieu de « Gouttière(s) avant »), sauf si vous en avez choisi une
   autre. Ce que le croquis avait rempli au constat reste, comme écrit à
   la main ; un constat signé ne change pas, et « Modifier » le met alors
-  dans le même état.
+  dans le même état. L'anomalie gardée va sur le premier objet redessiné
+  qui peut la porter : vérifiez que c'est le bon ; sinon, « Annuler » la
+  délie. Si deux objets peuvent la porter au même moment, elle reste sans
+  lien, et « Placer sur le croquis » la relie. Si une anomalie pareille,
+  retirée avec le croquis, était sur une autre ligne du constat (une
+  descente avant, une descente arrière), seul un objet de sa ligne la
+  reprend. Un texte écrit dans Contrôles sur une anomalie « Écartée » ou
+  « À arbitrer » se perd avec le croquis : la question le dit.
 - Constat : « Reprendre du croquis » (section Installations privatives)
   remplit le nombre, le raccordement et les méthodes des installations
   dessinées, sans remplacer ce qui a été saisi. Le panneau « Constat » du
@@ -978,7 +987,8 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   les natures qui changent. « Annuler » rend le barème d'avant, mais
   pas les photos supprimées ; « Rétablir » rend aussi le texte et la
   préconisation saisis ensuite dans Contrôles. Le bouton reste inactif
-  quand le croquis suit déjà le barème des Réglages.
+  quand le croquis suit déjà le barème des Réglages ; un barème changé
+  dans une autre fenêtre, croquis ouvert, est pris en compte.
 - Un rejet trouvé par le croquis et mis en réserve (règle du croquis
   réglée « Réserve », ou « Réserve » choisie dans Contrôles ou dans
   l'anomalie depuis cette version) rend sa ligne du constat conforme,

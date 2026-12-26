@@ -3246,8 +3246,8 @@ function reglesInteg(doc, an, idx){
    (natBareme, m206 ; D4), tant que l'enregistrement garde le réseau de l'anomalie */
 function ncJugee(d, res){ return VC.ncAnomalie({reseau: d.reseau, observation: d.obs}) !== !!d.nc && (!!d.nc || res === 'EP' || (d.natBareme === true && res === d.reseau)); }
 /* État voulu sur l'état des lieux : liste numérotée comme le dossier, enregistrements à retirer */
-function integEdl(doc, an, ext, forcer, telQuel, garder){
-  forcer = forcer || {};
+function integEdl(doc, an, ext, forcer, telQuel, garder, defaits){
+  forcer = forcer || {}; defaits = defaits || {};
   var idx = indexDoc(doc), regles = reglesInteg(doc, an, idx), parRegle = {}, parCle = {}, liste = [], retirer = {}, sauv = doc.sauvegardes || {};
   regles.forEach(function(a){ parRegle[a.cle] = a; });
   ext.forEach(function(r){ var c = lienCle(r); if (c && parRegle[c] && !parCle[c]) parCle[c] = r; });
@@ -3258,13 +3258,20 @@ function integEdl(doc, an, ext, forcer, telQuel, garder){
      même anomalie comme entre anomalies : reprise par son texte, seul le texte d'une autre déliée de même règle l'empêche (comme avant
      D8 ; un texteAv ne gêne jamais une anomalie qui se reprend par son texte) ; reprise par texteAv, le texte ou le texteAv d'une autre */
   libres.forEach(function(r){
-    var cr = r.croquis, admises = function(t){ return regles.filter(function(a){ var d0 = doc.decisions[a.cle] || {}, x = parCle[a.cle]; return !a.manu && !(x ? false : sauv[a.cle]) && (!x || (!reprises[x.id] && !evinces[x.id] && recIntact(x))) && a.cle.split(':')[0] === cr.regle && a.obs === t && (d0.st || (a.arbitrer ? 'arbitrer' : 'retenue')) === 'retenue'; }); };
+    var cr = r.croquis, retenue = function(a){ return ((doc.decisions[a.cle] || {}).st || (a.arbitrer ? 'arbitrer' : 'retenue')) === 'retenue'; };
+    /* m257 : gardée en doute (vcSupprimerPlan, index.html : une jumelle, retirée du même geste, était sur une autre ligne du constat) : seule la
+       prend une règle dont l'objet est sur sa ligne ; sans ligne, ou sur une ligne « Autres » (identifiant du constat), aucune */
+    var surLigne = function(id){ return constatDeduit(doc, an).rows.some(function(w){ return w.id === cr.ligne && w.objets.indexOf(id) >= 0; }); };
+    var admises = function(t){ return regles.filter(function(a){ var x = parCle[a.cle], s = sauv[a.cle]; return !a.manu && (x ? !reprises[x.id] && !evinces[x.id] && !!x.croquis.auto : s ? !!s.auto : !a.arbitrer || retenue(a)) && a.cle.split(':')[0] === cr.regle && a.obs === t && (cr.doute !== true || surLigne(a.objId)); }); };
     var t = typeof cr.texte === 'string' ? cr.texte : null, rs = t !== null ? admises(t) : [];
     if (!rs.length && typeof cr.texteAv === 'string'){ t = cr.texteAv; rs = admises(t); }
     var parAv = t !== cr.texte, memes = libres.filter(function(x){ return x !== r && x.croquis.regle === cr.regle && (x.croquis.texte === t || (parAv && x.croquis.texteAv === t)); });
-    /* une règle libre d'abord ; sinon une règle dont l'enregistrement, créé par ce croquis, est intact : il laisse la place à l'anomalie gardée */
-    var rl = rs.filter(function(a){ return !parCle[a.cle]; }), choix = rl.length ? rl : rs;
-    if (choix.length === 1 && !memes.length){ var x0 = parCle[choix[0].cle]; if (x0) evinces[x0.id] = x0; parCle[choix[0].cle] = r; reprises[r.id] = choix[0].cle; }
+    /* m257 : l'objet doit être sans doute : une seule règle admise. Compte celle dont l'anomalie, née de ce croquis (auto), est au dossier, même
+       retouchée, en est sortie (« Écartée », « À arbitrer » : sa copie ; supprimée) ou va y entrer (avant, seule une intacte comptait, et la
+       gardée passait sur l'autre objet) ; ni une gardée placée à la main (sans auto), ni une règle « à arbitrer » jamais retenue. La règle prend
+       la gardée si elle est retenue et libre, ou d'anomalie intacte, qui laisse la place */
+    var a1 = rs.length === 1 && !memes.length && retenue(rs[0]) ? rs[0] : null, x0 = a1 && parCle[a1.cle];
+    if (a1 && (x0 ? recIntact(x0) : !sauv[a1.cle])){ if (x0) evinces[x0.id] = x0; parCle[a1.cle] = r; reprises[r.id] = a1.cle; }
   });
   regles.forEach(function(a){
     var d = doc.decisions[a.cle] || {}, st = d.st || a.stManu || (a.arbitrer ? 'arbitrer' : 'retenue'), r = parCle[a.cle];
@@ -3300,7 +3307,10 @@ function integEdl(doc, an, ext, forcer, telQuel, garder){
            écrite, ou avec celle du dessin d'alors, qui a changé), comme en place (reconcilier) : celle du dessin d'aujourd'hui si c'est un
            jugement (ncJugee : jugement des EP d'une destination, m127), sinon la règle de l'application, sur le texte et le réseau retenus
            (texte « … tampon béton » : réserve ; un tampon béton passé en EP dont le texte nomme un défaut reste non conforme). Rien n'est
-           écrit à la recréation quand cette règle donne la nature retenue (ncLibre) */
+           écrit à la recréation quand cette règle donne la nature retenue (ncLibre). m257 : copie d'une gardée reprise (sv.nat : la nature
+           affichée au retrait, celle de cette règle) : ni le dessin ni son barème ne la jugent, comme en place (natG), sauf un jugement de la
+           destination choisi depuis sur sa fiche (oublierJugement, qui note le rang de la copie) : elle le suit, comme une anomalie du dessin */
+        if (typeof sv.nat === 'boolean' && rt.nat !== (sv.seq || 0)) it.natG = true;
         if (apres('nc')){ it.nc = !!vt.nc; fx = a.manu ? a.mFixe === true : d.natFixe === true; }
         /* m203 : copie d'une anomalie mise « À arbitrer » dans le dossier (sans nc) : retenue de nouveau ou retrait annulé, elle revient à
            arbitrer, comme une nature écrite ; nc, celle de la règle, n'est pas écrit (natArb : la création écrit arbitrer) */
@@ -3308,7 +3318,7 @@ function integEdl(doc, an, ext, forcer, telQuel, garder){
         else if (typeof sv.nc === 'boolean' && (ret.nc || sv.nc === !!a.nc)){ it.nc = sv.nc; fx = natFixee(sv); }
         else {
           var nL = VC.ncAnomalie({reseau: it.reseau, observation: it.obs});
-          it.nc = ncJugee(a, it.reseau) ? !!a.nc : nL;
+          it.nc = !it.natG && ncJugee(a, it.reseau) ? !!a.nc : nL;
           if (it.nc === nL) it.ncLibre = true;
         }
         /* m204 : nature venue d'une anomalie type (natType de la copie) : rendue avec la copie, sauf si la nature a été retouchée depuis
@@ -3334,8 +3344,8 @@ function integEdl(doc, an, ext, forcer, telQuel, garder){
     if (evinces[r.id] && !telQuel){ retirer[r.id] = r; return; }
     /* le dessin ne produit plus cette anomalie : retirée si personne n'y a touché, sinon gardée et signalée. m221 (relecture) : un élément
        du croquis vient d'être complété (garder : completerP) ; sa nature a pu tenir au p perdu, même sur un autre objet (destination jugée
-       puits) : gardée et signalée, jamais retirée d'office */
-    if (c && !parRegle[c] && ((recIntact(r) && !garder) || (doc.decisions[c] && doc.decisions[c].supprimee === true)) && !telQuel){ retirer[r.id] = r; return; }
+       puits) : gardée et signalée, jamais retirée d'office. m257 : defaits, celles que le pas défait avait fait entrer au dossier */
+    if (c && !parRegle[c] && (((recIntact(r) || defaits[r.id]) && !garder) || (doc.decisions[c] && doc.decisions[c].supprimee === true)) && !telQuel){ retirer[r.id] = r; return; }
     var oid = r.croquis && r.croquis.objId, d = doc.decisions['app:' + r.id] || {};
     liste.push(Object.assign({cle: 'app:' + r.id, auto: false, dossier: true, objId: oid && idx[oid] ? oid : null, st: 'retenue', bulle: d.bulle || null, orpheline: !!c, cat: 'autre', codes: []}, depuisRec(r)));
   });
@@ -3376,7 +3386,7 @@ function copieRetrait(doc, cle, r){
     reseau: r.reseau === 'EP' ? 'EP' : 'EU', nc: typeof r.nc === 'boolean' ? r.nc : undefined, arbitrer: r.arbitrer === true ? true : undefined, photoNonRequise: !!r.photoNonRequise, categorie: r.categorie || '',
     natChoix: r.natChoix === true ? true : undefined,   /* m208 (D10) : nature choisie à partir de 13.4, gardée avec elle */
     natFixe: natFixee(r) ? true : undefined,   /* m220 (Q25 a) : nature fixée par l'opérateur, gardée avec elle */
-    auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, ligne: r.croquis && !r.croquis.auto && typeof r.croquis.ligne === 'string' ? r.croquis.ligne : undefined, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
+    auto: r.croquis && r.croquis.auto ? Object.assign({}, r.croquis.auto) : null, ligne: r.croquis && !r.croquis.auto && typeof r.croquis.ligne === 'string' ? r.croquis.ligne : undefined, nat: r.croquis && !r.croquis.auto ? VC.ncAnomalie(r) : undefined, garde: !!(r.croquis && r.croquis.garde), seq: doc.seq,
     /* m204 : nature venue d'une anomalie type (r.natType {reseau, nature}, lue seulement valide), rendue avec la copie */
     natType: natTypeCopie(r.natType)};
 }
@@ -3388,13 +3398,15 @@ VC.copieRetrait = copieRetrait;
    {creer: [champs], maj: [{id, champs}], retirer: [id], doc: bool}. Le texte d'un enregistrement retiré par une décision
    est gardé dans doc.decisions : retenir à nouveau l'anomalie le rend. o.forcer : enregistrements à photos dont le retrait est confirmé.
    o.completes (m221, relecture) : id des éléments que l'éditeur a complétés à l'ouverture ou à la restauration d'un état ; avec ceux que
-   completerP complète ici, aucune anomalie n'est retirée parce que le dessin ne la produit plus : gardée et signalée (croquis.garde) */
+   completerP complète ici, aucune anomalie n'est retirée parce que le dessin ne la produit plus : gardée et signalée (croquis.garde).
+   o.defaits (m257) : enregistrements que le pas défait par « Annuler » (ou « Rétablir ») avait fait entrer au dossier, et que personne n'y a
+   touchés depuis : retirés quand le dessin ne les produit plus, même avec une nature ou un texte choisis dans Contrôles */
 function reconcilier(doc, an, ext, o){
   o = o || {}; var completes = completerP(doc).concat(o.completes || []);
   if (!an || an.mode !== 'edl') an = analyser(doc, 'edl');
-  var forcer = {}; (o.forcer || []).forEach(function(id){ forcer[id] = true; });
+  var forcer = {}, defaits = {}; (o.forcer || []).forEach(function(id){ forcer[id] = true; }); (o.defaits || []).forEach(function(id){ defaits[id] = true; });
   if (!doc.sauvegardes || typeof doc.sauvegardes !== 'object' || Array.isArray(doc.sauvegardes)) doc.sauvegardes = {};
-  var R = integEdl(doc, an, ext, forcer, false, completes.length > 0), ops = {creer: [], maj: [], retirer: [], doc: false, autres: {}}, lignes = null, autresG = null, parId = {};
+  var R = integEdl(doc, an, ext, forcer, false, completes.length > 0, defaits), ops = {creer: [], maj: [], retirer: [], doc: false, autres: {}}, lignes = null, autresG = null, parId = {};
   ext.forEach(function(r){ parId[r.id] = r; });
   /* ligne du constat de l'équipement en cause (WC, gouttières avant…) : l'anomalie rend cette ligne non conforme. Une anomalie posée à la
      main sur un objet (bibliothèque ou saisie libre) va sur la ligne de cet objet, un lavabo sur « Évier » : le mot « lavabo » de son texte
@@ -3432,6 +3444,8 @@ function reconcilier(doc, an, ext, o){
         /* valeurs du dessin notées : celles de la copie pour ce qui avait été retouché (la retouche reste reconnue), celles d'aujourd'hui
            pour le reste (elles suivront le dessin) */
         if (sa){ var au0 = c.croquis.auto; c.croquis.auto = {obs: ret.obs ? sa.obs : au0.obs, preco: ret.preco ? sa.preco : au0.preco, reseau: ret.reseau ? sa.reseau : au0.reseau, nc: ret.nc ? sa.nc : au0.nc, installation: ret.installation ? sa.installation : au0.installation}; }
+        /* m257 : gardée reprise : de nouveau sans « auto » ; ses seuls suivis, le texte de la règle et la ligne du constat */
+        else if (a.natG){ delete c.croquis.auto; c.croquis.texte = a.r0.obs; if (typeof sv.ligne === 'string') c.croquis.ligne = ret.installation ? sv.ligne : inst; }
         if (sv.garde) c.croquis.garde = true;
         delete sauv[a.cle]; ops.doc = true;
       }
@@ -3521,7 +3535,7 @@ function reconcilier(doc, an, ext, o){
     /* anomalie gardée reprise par la règle (croquis refait) : elle en prend la clé */
     var reprise = lienCle(r) !== a.cle, crN = Object.assign({}, r.croquis, {cle: a.cle, objId: a.objId || null, codes: codes}, au ? {auto: nAu} : su ? {ligne: nAu.installation} : {});
     if (reprise){
-      delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv;   /* m221 (D8) : texteAv, d'une déliée seulement */
+      delete crN.regle; delete crN.place; delete crN.cleAvant; delete crN.texteAv; delete crN.doute;   /* m221 (D8) : texteAv, d'une déliée seulement ; m257 : doute aussi */
       /* m237 (point 31 ; Q42 a) : ce que l'opérateur a choisi (nature fixée) ou saisi (texte, préconisation autres que ceux de la règle) dans
          Contrôles avant de la retenir prime sur l'anomalie gardée, à la reprise seulement : ensuite, le dossier fait foi (cleAvant : elle
          tenait déjà à cette règle avant d'être placée ailleurs à la main) */
@@ -5877,7 +5891,14 @@ function suivreListeRapide(doc, ancien, recs){
     if (o1.natBareme) m.natBareme = true; else delete m.natBareme;
   });
 }
-VC.BAREME = BAREME; VC.natureManu = natureManu;
+/* m257 (E1) : le texte de l'anomalie a de la liste (état des lieux) est de l'opérateur : autre que celui du dessin (r0), ou que celui de sa
+   ligne de la liste rapide (saisie libre : toujours). Hors du dossier, « Supprimer ce croquis » en annonce la perte (index.html) */
+function texteSaisi(doc, a){
+  if (!a.manu) return a.obs !== a.r0.obs || (a.preco || '') !== a.r0.preco;
+  var e = indexDoc(doc)[a.objId], nom = !e ? '' : e.k === 'ln' ? 'Tronçon' : libObj(e);
+  return !e || !(BIBLIO_MANU[famDe(e)] || []).some(function(b){ return a.obs === nom + ' : ' + b[0] && a.preco === b[1]; });
+}
+VC.BAREME = BAREME; VC.natureManu = natureManu; VC.texteSaisi = texteSaisi;
 
 /* m171 : un glissé au doigt levé en mouvement lance dans Chromium (vu en test ; [p] sur la tablette, même moteur) une glissade
    (défilement par inertie). Sur une surface en touch-action: none, rien ne défile et on ne la voit pas ; mais le toucher suivant, tant
@@ -5999,15 +6020,35 @@ function editeur(racine, opts){
     var sv = S.doc.sauvegardes = S.doc.sauvegardes || {}, sv0 = Object.assign({}, sv), notes = [];
     var relie = function(cle){ return recs.filter(function(r){ return lienCle(r) === cle; })[0]; };
     var rendre = function(c){ if (c[1]) sv[c[0]] = c[1]; else delete sv[c[0]]; };
-    av = av.filter(function(c){ return ![relie(c[0]), c[1], sv[c[0]]].some(function(x){ return !!x && (S.dosDe[x.id] || 0) > c[2]; }); });
+    var prise = function(c){ var r = relie(c[0]); return !!(c[3] && c[3].champs.croquis && r && r.id === c[3].id); };
+    av = av.filter(function(c){ return prise(c) || ![relie(c[0]), c[1], sv[c[0]]].some(function(x){ return !!x && (S.dosDe[x.id] || 0) > c[2]; }); });
+    /* m257 : ce qu'une anomalie gardée est au moment de quitter l'état (note : champs ks), et ce que l'état rendu lui rend (rendus) : ce que le
+       dossier a changé depuis (v.ap) reste, la nature d'un seul tenant */
+    var val = function(r, k){ return r[k] == null ? null : r[k]; };
+    var note = function(r, ks){ var v = {id: r.id, champs: {}}; ks.concat(['arbitrer', 'natType', 'installation'].filter(function(k){ return r[k] != null; })).forEach(function(k){ v.champs[k] = val(r, k); }); return v; };
+    var rendus = function(r, v){
+      var o = v.champs.croquis ? {croquis: v.champs.croquis} : {};
+      [['nc', 'arbitrer', 'natType', 'natChoix', 'natFixe'], ['observation'], ['preconisation'], ['installation']].forEach(function(g){
+        g = g.filter(function(k){ return k in v.champs; });
+        if (g.every(function(k){ return JSON.stringify(val(r, k)) === JSON.stringify(v.ap[k]); })) g.forEach(function(k){ o[k] = v.champs[k]; });
+      });
+      return o;
+    };
     /* anomalie gardée sans lien (croquis refait) qu'une règle a reprise à ce pas : déliée de nouveau, telle qu'elle était au dossier, où
-       revient aussi l'anomalie intacte qu'elle a remplacée ; à l'écart de la réconciliation, où une autre règle de même texte la prendrait */
-    var delies = av.filter(function(c){ var r = relie(c[0]); return !!(c[3] && r && r.id === c[3].id); }).map(function(c){ return c[3]; });
+       revient aussi l'anomalie intacte qu'elle a remplacée ; à l'écart de la réconciliation, où une autre règle de même texte la prendrait.
+       Notée d'abord pour l'état quitté, sans son lien : « Rétablir » la fait reprendre par la règle */
+    var delies = av.filter(prise).map(function(c){
+      var r = relie(c[0]), v = note(r, Object.keys(c[3].champs)); delete v.champs.croquis;
+      notes.push([c[0], sv0[c[0]] || null, S.nDos, v]); return {id: r.id, champs: rendus(r, c[3]), remplacee: c[3].remplacee};
+    });
     if (delies.length && majDossier({maj: delies, creer: delies.map(function(v){ return v.remplacee; }).filter(Boolean)})) recs = ext() || recs;
     var hors = av.filter(function(c){ return !relie(c[0]); });
     if (hors.length || delies.length){ hors.forEach(rendre); S.liste = anomaliesDoc(S.doc, S.an, recs); }
+    /* m257 : anomalies que le pas défait avait fait entrer au dossier et que personne n'y a touchées depuis (av, filtré) : elles en sortent
+       quand le dessin rendu ne les produit plus, avec la nature ou le texte choisis dans Contrôles (l'état rendu les garde) */
+    var defaits = av.filter(function(c){ return relie(c[0]); }).map(function(c){ return relie(c[0]).id; });
     var ops, fait = true;
-    try { ops = reconcilier(S.doc, S.mode === 'edl' ? S.an : null, recs.filter(function(r){ return !delies.some(function(v){ return v.id === r.id; }); }), {forcer: forcer, completes: S.completes}); } catch(e){ return; }
+    try { ops = reconcilier(S.doc, S.mode === 'edl' ? S.an : null, recs.filter(function(r){ return !delies.some(function(v){ return v.id === r.id; }); }), {forcer: forcer, completes: S.completes, defaits: defaits}); } catch(e){ return; }
     /* ce que l'état d'avant avait des anomalies qui entrent au dossier (leur copie, ou rien) ou en sortent (la copie qui vient d'en être faite) */
     ops.creer.forEach(function(c){ notes.push([c.croquis.cle, sv0[c.croquis.cle] || null, S.nDos]); });
     recs.forEach(function(r){ var k = lienCle(r); if (ops.retirer.indexOf(r.id) >= 0 && sv[k] && sv[k].id === r.id) notes.push([k, sv[k], S.nDos]); });
@@ -6015,14 +6056,16 @@ function editeur(racine, opts){
        une action au dossier (aucune pile, donc rien de noté) : comptée comme une action sur elle, sinon la copie d'une autre, que porte un
        état d'avant sous la même clé, effacerait sa saisie à « Annuler » */
     ops.maj.forEach(function(m){
-      var r = recs.filter(function(x){ return x.id === m.id; })[0], k = lienCle(m.champs), v = {id: m.id, champs: {}, remplacee: k && relie(k) || null}; if (!k || !r || lienCle(r) === k) return;
+      var r = recs.filter(function(x){ return x.id === m.id; })[0], k = lienCle(m.champs), ks = [], v; if (!k || !r || lienCle(r) === k) return;
       if (!S.pileAv) S.dosDe[m.id] = S.nDos;
-      ['arbitrer', 'natType', 'installation'].concat(Object.keys(m.champs)).forEach(function(c){ if (c in m.champs || r[c] != null) v.champs[c] = r[c] == null ? null : r[c]; });
-      notes.push([k, sv0[k] || null, S.nDos, v]);
+      /* m257 : reprise refaite par « Rétablir » : l'anomalie telle qu'elle était alors */
+      av.forEach(function(c){ if (c[3] && !c[3].champs.croquis && c[3].id === m.id && c[0] === k){ ks = Object.keys(c[3].champs); ks.forEach(function(f){ delete m.champs[f]; }); Object.assign(m.champs, rendus(r, c[3])); } });
+      v = note(r, Object.keys(m.champs).concat(ks)); v.remplacee = relie(k) || null; notes.push([k, sv0[k] || null, S.nDos, v]);
     });
-    noterCopies(notes);
     av.forEach(function(c){ var r = relie(c[0]); if (r && ops.retirer.indexOf(r.id) >= 0) rendre(c); });
     if (ops.creer.length || ops.maj.length || ops.retirer.length){ fait = majDossier(ops); S.liste = anomaliesDoc(S.doc, S.an, ext()); }
+    notes.forEach(function(c){ var r = c[3] && recDe(c[3].id); if (c[3]) c[3].ap = {}; if (r) Object.keys(c[3].champs).forEach(function(k){ if (k !== 'croquis') c[3].ap[k] = val(r, k); }); });
+    noterCopies(notes);
     /* m221 (relecture) : éléments complétés à l'ouverture ou à la restauration (S.completes) : les anomalies que le dessin complété ne
        produit plus sont marquées gardées dans le dossier ; ensuite, la marque suffit */
     if (fait) S.completes = [];
@@ -6057,7 +6100,8 @@ function editeur(racine, opts){
   /* m238 (D1 ; d'abord m227, D5, pour les seules puces de Contrôles) : de même, un état porte « copies » : pour chaque anomalie que le
      passage à l'état suivant fait entrer au dossier ou en sortir, [sa clé, la copie de son enregistrement au dossier dans cet état, sinon
      celle de son retrait (doc.sauvegardes), sinon null, nombre d'actions faites jusque-là sur le dossier (S.nDos, compté par barriere)] ;
-     reprise d'une anomalie gardée sans lien : en plus, {id, champs qu'elle change, remplacee : l'anomalie intacte dont elle prend la place}.
+     reprise d'une anomalie gardée sans lien : en plus, {id, champs qu'elle change, remplacee : l'anomalie intacte dont elle prend la place ;
+     m257 : ap, ces champs une fois le passage fait} ; de même, sans son lien, quand « Annuler » défait la reprise (pour « Rétablir », m257).
      synchroniser les note (l) une fois le passage fait, en haut de S.pileAv, et les remet quand l'état est rendu. Sans elles, « Rétablir »
      referait la copie avec un rang plus récent que celui auquel s'applique une saisie de Contrôles (surCopie), qui serait perdue ;
      « Annuler » laisserait la copie d'une anomalie que le pas avait fait entrer, avec la saisie ou la nature d'alors */
@@ -6088,6 +6132,13 @@ function editeur(racine, opts){
   /* m207 (souhait 13, 13.4 ; D9) : « Reprendre le barème des Réglages ». S.baremeApp : barème de l'appareil, donné par l'hôte (option
      bareme d'ouvrir) ; sans lui (croquis/index.html), pas de bouton. memeBareme : le croquis juge déjà comme l'appareil */
   function memeBareme(){ return !S.baremeApp || JSON.stringify(baremeComplet(S.doc)) === JSON.stringify(baremeComplet({bareme: S.baremeApp})); }
+  /* m257 : une autre fenêtre a pu changer ce barème depuis l'ouverture du croquis. Il est relu chez l'hôte (opts.lireBareme, une promesse) quand
+     le panneau qui le montre s'ouvre, au retour sur la fenêtre s'il est ouvert, et au toucher de son bouton ; lecture refusée : il reste */
+  function relireBareme(){
+    if (S.panneau !== 'reglages' || !S.baremeApp || !opts.lireBareme) return;
+    opts.lireBareme().then(function(b){ var m = memeBareme(); S.baremeApp = b || S.baremeApp; if (memeBareme() !== m) majPanneauBientot(); }, function(){});
+  }
+  window.addEventListener('focus', relireBareme); document.addEventListener('visibilitychange', relireBareme);
   /* ce que « Reprendre » change au dossier, d2 : le croquis au nouveau barème. lignes : entrées, sorties (photos, saisie complétée), natures
      qui changent, dans l'ordre du dossier. forcer : les enregistrements à photos que le nouveau barème retire, la confirmation les nommant ;
      ceux que le croquis d'aujourd'hui retirerait déjà sans leurs photos restent gardés, jusqu'à leur propre confirmation (Contrôles).
@@ -9472,7 +9523,7 @@ function editeur(racine, opts){
     if (a === 'annuler') annuler(); else if (a === 'refaire') refaire();
     else if (a === 'retour'){ if (S.brouillon && S.brouillon.pts.length >= 2) terminerTrace('discret'); else S.brouillon = null; enregistrer(); if (opts.retour) opts.retour(); }
   });
-  function ouvrirPanneau(n){ S.panneau = n; fermerPalette(); fermerAccroches(); majPanneau(); }
+  function ouvrirPanneau(n){ S.panneau = n; fermerPalette(); fermerAccroches(); majPanneau(); relireBareme(); }
   function fermerPanneau(){ S.panneau = null; if (S.sel){ S.sel = null; redessiner(); } majPanneau(); }
   pan.querySelector('[data-a="fermerPanneau"]').addEventListener('click', fermerPanneau);
   document.addEventListener('keydown', function(ev){
@@ -10323,10 +10374,13 @@ function editeur(racine, opts){
        rapide (B5) suivent ; un seul pas d'annulation ; les retraits à photos que la confirmation nomme sont forcés */
     if (a === 'baremeReprendre'){
       if (memeBareme()) return;
+      relireBareme();
       var nb = baremeComplet({bareme: S.baremeApp}), d2 = copie(S.doc); d2.bareme = copie(nb); suivreListeRapide(d2, S.doc.bareme, ext());
       var bil = bilanBareme(d2);
       demander('Reprendre le barème des Réglages ?', '', function(){
         if (memeBareme()) return;
+        /* m257 : réglé dans une autre fenêtre depuis la question : elle est posée de nouveau, avec ce qu'elle fera */
+        if (JSON.stringify(nb) !== JSON.stringify(baremeComplet({bareme: S.baremeApp}))){ var bn = pcorps.querySelector('[data-a="baremeReprendre"]'); if (bn) bn.click(); return; }
         var b0 = S.doc.bareme; instantane(); S.doc.bareme = nb; suivreListeRapide(S.doc, b0, ext()); changement({forcer: bil.forcer}); toast('Barème des Réglages repris');
       }, {confirmer: true, danger: !!bil.photos, dossier: true, ok: 'Reprendre', liste: bil.lignes,
         texte: 'Le croquis prend le barème des Réglages de cette tablette : les anomalies non décidées en suivent la nature et le statut ; les décisions de Contrôles et les natures choisies dans le dossier sont gardées.'
@@ -10379,14 +10433,18 @@ function editeur(racine, opts){
   }
   /* jugement des EP de la destination id changé (D10) : les décisions du croquis (écartée, nature) des rejets des EP (ep-exu) des sources qui
      y aboutissent, dans l'état des lieux comme dans l'avant-projet, sont retirées [p] : sinon un rejet écarté quand il était à arbitrer le
-     resterait, non conforme. Textes retouchés et bulles restent ; une nature choisie au dossier aussi (l'enregistrement fait foi) */
+     resterait, non conforme. Textes retouchés et bulles restent ; une nature choisie au dossier aussi (l'enregistrement fait foi). m257 :
+     copie d'une gardée reprise (sv.nat) : le jugement choisi après le retrait prime sur sa nature (integEdl) */
   function oublierJugement(id){
     var dec = S.doc.decisions || {};
     ['edl', 'avp'].forEach(function(m){
       var an = analyser(S.doc, m);
       Object.keys(an.resObj).forEach(function(src){
-        var cle = 'ep-exu:' + src, d = dec[cle];
-        if (!d || typeof d !== 'object' || !(an.resObj[src].term || []).some(function(t){ return t.id === id; })) return;
+        var cle = 'ep-exu:' + src, d = dec[cle], sv = (S.doc.sauvegardes || {})[cle];
+        if (!(an.resObj[src].term || []).some(function(t){ return t.id === id; })) return;
+        if (!d && sv && typeof sv.nat === 'boolean') d = dec[cle] = {};
+        if (!d || typeof d !== 'object') return;
+        if (sv && typeof sv.nat === 'boolean') noterRetouche(d, 'nat', cle);
         delete d.st; delete d.nc;
         if (d.surCopie && typeof d.surCopie === 'object'){ delete d.surCopie.nc; if (!Object.keys(d.surCopie).length) delete d.surCopie; }
         if (!Object.keys(d).length) delete dec[cle];
@@ -10522,6 +10580,7 @@ function editeur(racine, opts){
       ch[champ] = String(v); majDossier({maj: [{id: b.dataset.id, champs: ch}]}); barriere(b.dataset.id); apresDossier(true); b.defaultValue = String(v); return;
     }
     if (a === 'decTxt'){
+      if (b.dataset.k === 'obs' && !String(v).trim()){ toast('L\'observation ne peut pas être vide'); majPanneauBientot(); return; }   /* m257 : comme recTxt */
       instantane(); var cle = b.dataset.cle, m = (S.doc.anomManu || []).filter(function(x){ return x.id === cle; })[0], cibleT = m || (S.doc.decisions[cle] = S.doc.decisions[cle] || {});
       cibleT[b.dataset.k] = v; noterRetouche(cibleT, b.dataset.k, cle);
       if (m && S.doc.decisions[cle]) delete S.doc.decisions[cle][b.dataset.k];

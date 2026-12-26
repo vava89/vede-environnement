@@ -67,6 +67,9 @@
 // 30 croquis laissé ouvert pendant que l'autre complète une de ses anomalies : fiche, « Contrôles » et fenêtre « Retirer » le montrent ; 30b : écran
 //   partagé, saisie en cours dans le croquis ; 30c : « Annuler », « Rétablir » ne ramènent pas une copie plus ancienne ; 30d : supprimée là-bas
 //   pendant une saisie ici, elle ne revit pas ; 30e : photo finie croquis ouvert, comptée et annoncée.
+// 31 (m257) croquis laissé ouvert, nature d'une règle changée dans les Réglages de l'autre : au retour, « Reprendre le barème des Réglages » est
+//   actif et ne dit plus que le croquis le suit ; question restée ouverte : posée de nouveau, juste ; lecture refusée : le barème connu reste.
+//   31b : écran partagé, croquis à un barème plus ancien : « Reprendre » donne le barème réglé, pas celui lu quand le croquis s'est ouvert.
 // usage : node tests/navigateur/fenetres.js [-v] [--cas=1,3b] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -1005,6 +1008,49 @@ const lectures = w => w.evaluate(st => st.map(s => window.__lus[s] || 0).join('/
     await q.click(M + '[data-a="refaire"]'); await C.pause(q, 900); if (!await q.locator(dec('retenue')).count()) await q.click(M + '[data-p="controles"]'); await C.pause(q, 400);
     const b1 = await base(q); await q.click(dec('retenue')); const b2 = await quand(q, b => b.anomalies.length === 1); await C.pause(q, 600);
     R.ok(!b1.anomalies.length && un(b2).observation === t1, '30c : anomalie écartée, rendue, complétée dans l\'autre fenêtre, écartée de nouveau puis retenue : son complément revient ; vu : ' + JSON.stringify([b1.anomalies.length, un(b2).observation]));
+  });
+  /* m257 (E5) : regard sans cunette ; la règle est réglée dans l'application (p), le croquis reste ouvert dans l'onglet (q). « À arbitrer » : l'anomalie
+     sort du dossier */
+  const VC = '#modal-root .vc ', BAR = VC + '.vc-pcorps [data-a="baremeReprendre"]', cunette = b => { const a = b.anomalies.find(x => /sans cunette/.test(x.observation)); return !a ? 'absente' : a.nc === false ? 'réserve' : 'non-conformité'; };
+  const regler = async (p, v) => {
+    if (await p.evaluate(() => location.hash) !== '#/reglages') await va(p, '#/reglages'); await p.waitForSelector('#nat-regles', {state: 'attached'});
+    await p.evaluate(() => { document.getElementById('nat-regles').open = true; }); const s = '[data-bar="regles|cunette"] [data-act="bar-nat"][data-v="' + v + '"]'; await C.pause(p, 700); await p.click(s); await p.waitForSelector(s + '[aria-pressed="true"]');
+  };
+  const reglages = q => q.evaluate(s => { const b = document.querySelector(s); return !b ? 'absent' : (b.disabled ? 'inactif' : 'actif') + (/suit déjà/.test(b.parentNode.textContent) ? ', suit déjà' : ''); }, BAR);
+  const question = q => q.evaluate(() => Array.from(document.querySelectorAll('#modal-root .vc .vc-modal')).map(m => Array.from(m.querySelectorAll('.vc-mliste li')).map(x => x.textContent).join(' / ')).join(' // '));
+  const oui = async q => { await C.pause(q, 700); if (await question(q)) await q.click(VC + '.vc-modal [data-r="1"]'); await C.pause(q, 700); };
+  const regard = async q => {
+    const o = [C.P('W', 'wc', 0, 26), C.P('R1', 'regard', 0, 18, {cunette: 'non', tampon: 'fonte', acces: 'oui'}), C.P('B', 'boite', 0, 10, {res: 'EU'}), C.J('j', 0, 2)], I = C.index(o);
+    await C.ouvrirCroquis(q, {fond: false}); await dessiner(q, o.concat([0, 1, 2].map(i => C.L('L' + i, 'tr', [o[i].id, o[i + 1].id], I)), [C.L('K', 'col', [[-6, 2], 'j', [6, 2]], I)])); return cunette(await quand(q, b => b.anomalies.length === 1));
+  };
+  const RES = /^Change de nature : A1 Regard EU : sans cunette, non-conformité → réserve$/, SORT = /^Sort du dossier : A1 Regard EU : sans cunette$/, NON = /^Change de nature : A1 Regard EU : sans cunette, réserve → non-conformité$/;
+  await cas('31', {}, async ({p, q}) => {
+    const n0 = await regard(q); await q.click(VC + '[data-p="reglages"]'); await C.pause(q, 300); const e0 = await reglages(q);
+    await passer(q, p); await C.pause(p, 700); await passer(p, q); await C.pause(q, 900); const e1 = await reglages(q);
+    R.ok(n0 === 'non-conformité' && e0 === 'inactif, suit déjà' && e1 === e0, '31 : aucun réglage changé : le bouton reste inactif au retour (témoin) ; vu : ' + JSON.stringify([n0, e0, e1]));
+    await passer(q, p); await regler(p, 'reserve'); await passer(p, q); await C.pause(q, 900); const e2 = await reglages(q), n2 = cunette(await base(q));
+    R.ok(e2 === 'actif' && n2 === n0, '31 : règle mise en réserve dans l\'application : au retour, « Reprendre » est actif, sans la phrase ; le dossier n\'a pas changé ; vu : ' + JSON.stringify([e2, n2]));
+    if (e2 !== 'actif') return;
+    await q.click(BAR); await C.pause(q, 300); const q3 = await question(q); await passer(q, p); await regler(p, 'arbitrer'); await passer(p, q); await C.pause(q, 900); await oui(q); const q4 = await question(q), n4 = cunette(await base(q)); await oui(q);
+    const n5 = cunette(await quand(q, b => !b.anomalies.length, 3000)), e5 = await reglages(q);
+    R.ok(RES.test(q3) && SORT.test(q4) && n4 === n0 && n5 === 'absente' && e5 === e0, '31 : réglage changé pendant la question : elle est posée de nouveau, et « Reprendre » donne le barème réglé ; vu : ' + JSON.stringify([q3, q4, n4, n5, e5]));
+    /* base illisible à ce moment : le barème déjà lu reste, le bouton agit */
+    await passer(q, p); await regler(p, 'reserve'); await passer(p, q); await C.pause(q, 900); const e6 = await reglages(q);
+    await q.evaluate(() => { const D = window.__VT.DB, f = D.get; D.get = function(s, k){ return k === 'anomBareme' ? Promise.reject(new Error('refus fictif')) : f.apply(D, arguments); }; });
+    await passer(q, p); await C.pause(p, 700); await passer(p, q); await C.pause(q, 900); const e7 = await reglages(q); await q.click(BAR); await oui(q); const n7 = cunette(await quand(q, b => cunette(b) === 'réserve', 3000));
+    R.ok(e6 === 'actif' && e7 === e6 && n7 === 'réserve', '31 : lecture du réglage refusée : le barème déjà lu reste, « Reprendre » le donne ; vu : ' + JSON.stringify([e6, e7, n7]));
+  });
+  await cas('31b', {}, async ({p, q}) => {
+    /* le croquis suit le barème d'origine ; rouvert après un premier réglage, il connaît celui-ci ; les suivants se font à côté, sans retour :
+       avant l'ouverture du panneau, puis panneau ouvert (la fenêtre touchée reçoit « focus »), puis bouton touché sans même cet événement */
+    await regard(q); await C.fermerCroquis(q); await regler(p, 'arbitrer'); await C.ouvrirCroquis(q, {dejaCommence: true}); await regler(p, 'reserve'); await q.click(VC + '[data-p="reglages"]'); await C.pause(q, 700);
+    const e0 = await reglages(q); await q.click(BAR); await C.pause(q, 300); const l0 = await question(q); await oui(q); const n0 = cunette(await quand(q, b => cunette(b) === 'réserve', 3000)), e1 = await reglages(q);
+    R.ok(e0 === 'actif' && RES.test(l0) && n0 === 'réserve' && e1 === 'inactif, suit déjà', '31b : réglage changé à côté du croquis ouvert : « Reprendre » donne le barème réglé, pas celui lu à l\'ouverture ; vu : ' + JSON.stringify([e0, l0, n0, e1]));
+    await regler(p, 'arbitrer'); await q.evaluate(() => { window.dispatchEvent(new Event('focus')); }); await C.pause(q, 500); const e2 = await reglages(q);
+    R.ok(e2 === 'actif', '31b : panneau resté ouvert, fenêtre touchée : « Reprendre » devient actif ; vu : ' + e2);
+    if (e2 !== 'actif') return;
+    await regler(p, 'nc'); await q.click(BAR); await C.pause(q, 300); const l3 = await question(q); await oui(q); const l4 = await question(q); await oui(q); const n4 = cunette(await quand(q, b => cunette(b) === 'non-conformité', 3000)), e4 = await reglages(q);
+    R.ok(SORT.test(l3) && NON.test(l4) && n4 === 'non-conformité' && e4 === e1, '31b : réglage changé juste avant le toucher : la question est posée de nouveau, juste ; vu : ' + JSON.stringify([l3, l4, n4, e4]));
   });
   R.fin();
 })();

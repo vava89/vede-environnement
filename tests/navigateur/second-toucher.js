@@ -94,6 +94,8 @@ function outilsPage(){
 async function page(vue){
   const A = await C.ouvrir({viewport: VUES[vue]}), p = A.p;
   await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false}); await p.evaluate(outilsPage);
+  /* m257 : barème des Réglages dans la base aussi, où le panneau « Réglages du croquis » le relit (scène « Réglages ») */
+  await p.evaluate(() => window.__VT.DB.put('meta', {k: 'anomBareme', v: {regles: {cunette: 'reserve'}, manu: {}}}));
   const s = await p.context().newCDPSession(p);
   /* sans réponse du navigateur en 20 s (vu une fois, machine très chargée), l'essai échoue au lieu d'attendre toujours */
   const envoyer = (m, o) => { let h; return Promise.race([s.send(m, o), new Promise((ok, non) => { h = setTimeout(() => non(new Error(m + ' : aucune réponse en 20 s')), 20000); })]).finally(() => clearTimeout(h)); };

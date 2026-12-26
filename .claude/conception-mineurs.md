@@ -3673,3 +3673,130 @@ Limites :
   - Hors batterie, au hasard : 300 000 téléphones, 100 000 rangées de titres, 35 931 tableaux à deux lignes de titres, 250 suites d'absences : rien de juste n'est perdu ; une faute neuve dans 98 tableaux, dont un seul dans l'ordre habituel ; numéro sous un titre inconnu, 8 986 autres : 26 fautes neuves (428 avant la dernière correction), dont 24 « 2e visite » avant « 1re visite ».
   - Limites : classeur, CSV et croquis comptent encore la photo absente ; photo que l'appareil refuse de lire : l'export s'arrête, comme avant, jusqu'à sa croix ; titres dont une partie n'est que sur la première ligne, et étude déjà créée : ligne et colonnes à choisir à la main ; « Ville du propriétaire » non reconnue, « N° » écrit juste après « Section » pris pour le numéro de voie (antérieurs) ; un trait de moins de 12 px ne vaut pas signature.
   - Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+## m257 : croquis, une anomalie retirée puis rendue garde sa nature et son texte, et « Annuler » rend l'état d'avant le geste (restes de m216 à m238 ; suites de la relecture d'ensemble de la v1.7.9)
+
+Huit défauts mineurs, tous antérieurs : A à C trouvés par les relecteurs de m237 et m238, E1 à E5 par la relecture d'ensemble de la v1.7.9. Un seul correctif : les mêmes
+fonctions. D (deux gardées de même texte) n'est pas un défaut : règle de m221, inchangée. « Gardée » : anomalie restée au dossier, sans lien, après « Supprimer ce
+croquis ».
+
+Étape 0, mesurée sur l'état d'avant (m251 compris) (vrais gestes dans Chromium, données fictives ; bancs des relecteurs rejoués). Tout se reproduit, rien n'est écarté :
+- A. Gardée « Regard EU : sans cunette » (non conforme), reprise par un croquis refait dont le barème met la cunette en réserve. « Écartée », puis « Annuler » ou
+  « Retenue » : elle revient en réserve et la conclusion du constat passe de « non conformes » à « avec réserves », sans message. De même un type « à arbitrer » dont le
+  texte est retouché au dossier. Cause : la copie du retrait ne portait ni « auto » ni nature écrite, et integEdl la jugeait par le barème du croquis.
+- B. Observation vidée (ou faite d'espaces) dans Contrôles, anomalie hors du dossier, puis « Retenue » : elle entre au dossier sans texte, non conforme. Au dossier, c'est
+  refusé.
+- C. Gardée reprise par « Non-conformité », préconisation complétée ensuite au dossier : « Annuler » la laissait placée, avec la nature du geste défait, ou la sortait du
+  dossier où elle était avant la puce ; la conclusion « non conformes » était perdue.
+- E1. « Supprimer ce croquis » ne disait pas qu'un texte écrit dans Contrôles, sur une anomalie « À arbitrer » ou « Écartée » jamais entrée au dossier, partait avec le
+  dessin.
+- E2. « La retirer aussi » : l'anomalie retirée du même geste comptait encore ; la gardée de même texte passait pour ambiguë, et le croquis refait créait un doublon.
+- E3. Entrée au dossier par un geste de dessin, avec la nature ou le texte choisis dans Contrôles : après « Annuler », elle y restait, au constat et au plan, et la
+  conclusion proposée passait de « Conformes » à « Conformes avec réserves ».
+- E4. Croquis refait avec deux regards sans cunette : dès que l'anomalie neuve du premier était retouchée ou photographiée, la gardée passait sur le second, dont l'anomalie
+  disparaissait, sans message. Vu ensuite, même effet : anomalie neuve du premier « Écartée », mise « À arbitrer » ou supprimée au dossier (le geste de qui ôte un doublon).
+- E5. Barème des Réglages changé dans une autre fenêtre, croquis ouvert ici : « Le croquis suit déjà le barème des Réglages » à tort, ou « Barème des Réglages repris » avec
+  l'ancien.
+- Relecture de la première version (26 déc.), un défaut majeur né de D6 et deux mineurs, corrigés dans la reprise :
+  - E2, suite (majeur). Retirer d'abord levait aussi un doute fondé. Deux descentes EP au réseau EU, l'avant mise en « Réserve » ; « La retirer aussi » ; croquis refait,
+    l'arrière raccordée d'abord : elle prenait la réserve de l'avant, et les deux lignes du constat étaient échangées, sans message. De même la préconisation d'un regard
+    passait sur l'autre.
+  - A, suite (né de D2). Gardée reprise, sortie du dossier (destination « À arbitrer » ou règle « Écartée »), puis destination jugée « Réserve » : elle revenait non
+    conforme, sans suivre le jugement qui la faisait revenir.
+  - Notices. « Si deux objets redessinés peuvent la porter, elle reste sans lien » n'est vrai que s'ils existent en même temps.
+
+Décisions appliquées :
+- D1. Une seule règle pour A, C et E3 : « Annuler » rend l'état d'avant le geste, et ne touche jamais à ce que l'opérateur a écrit au dossier depuis. « Rétablir » suit la
+  même.
+- D2 (A). « Comme en place » : la copie d'une anomalie sans « auto » note la nature affichée au retrait (nat, copieRetrait). Rendue, elle n'est jugée ni par le dessin ni
+  par le barème et revient sans « auto » : une nature écrite le reste, une nature non écrite est redonnée par la règle de l'application. Une anomalie avec « auto » suit le
+  barème d'aujourd'hui, comme avant (Q18 a). Copie d'une version antérieure, sans nat : lue comme avant. Un jugement de la destination choisi après le retrait
+  (oublierJugement note alors le rang de la copie, surCopie.nat) l'emporte : elle le suit et revient avec « auto ».
+- D3 (B). Même refus et même message qu'au dossier, « L'observation ne peut pas être vide » ; le texte d'avant revient, aucun pas d'« Annuler ». Préconisation vidée :
+  admise.
+- D4 (C). « Annuler » d'une reprise la délie même si elle a été touchée depuis, champ par champ (nature d'un seul tenant, observation, préconisation, ligne du constat) : un
+  champ encore à la valeur que la reprise lui avait donnée (ap, notée après le passage) reprend celle d'avant, un champ changé au dossier reste. L'anomalie intacte
+  remplacée revient (m238).
+- D5 (E1). vcRetireesSaisies compte aussi les textes écrits dans le croquis (VC.texteSaisi : Contrôles, fiche de l'objet, saisie libre), sur l'état des lieux quelle que
+  soit la vue montrée. La phrase dit alors « une saisie » ; elle ne change pas quand seules des copies du dossier sont en cause. Demander n'écrit rien (travail sur une
+  copie du croquis).
+- D6 (E2). Le retrait est fait avant de chercher les anomalies ambiguës. Si une jumelle (même règle, même texte) retirée du même geste était sur une autre ligne du
+  constat, la gardée est « en doute » (croquis.doute) : seule la reprend une règle dont l'objet est sur sa ligne, façade choisie plus tard comprise ; la marque part à la
+  reprise. Sans ligne du formulaire (façade non indiquée, ligne « Autres »), aucune ne la reprend : doublon annoncé, comme avant. Même ligne, ou ouvrages sans ligne
+  (regards) : rien ne les distingue, le premier objet redessiné la prend ; la question de suppression et les notices le disent, « Annuler » la délie.
+- D7 (E3). synchroniser donne à reconcilier les anomalies que le pas défait avait fait entrer et que personne n'a touchées depuis (defaits) : elles sortent si le dessin
+  rendu ne les produit plus. Touchée au dossier depuis, autre fenêtre comprise, elle reste, signalée comme avant. « Rétablir » rend le même enregistrement.
+- D8 (E4). Reprise d'office seulement si une seule règle est possible. Compte toute règle au même texte dont l'anomalie, née de ce croquis (« auto »), est au dossier, même
+  retouchée, en est sortie (« Écartée », « À arbitrer », supprimée) ou va y entrer. Ne comptent pas : une gardée déjà placée à la main ou reprise (la reprise légitime du
+  second regard reste), une règle « à arbitrer » jamais retenue (m237 : la première retenue prend la gardée). Une règle « Écartée », ou rendue avec sa copie, ne prend pas la
+  gardée. Dans le doute, elle reste sans lien et se place à la main (« Placer sur le croquis »).
+- D9 (E5). Le barème est relu dans la base quand le panneau « Réglages du croquis » s'ouvre, au retour sur la fenêtre s'il est ouvert, et au toucher de « Reprendre ». S'il
+  a changé pendant la question, elle est posée de nouveau. Lecture refusée : le barème connu reste. Le croquis, lui, ne change toujours que sur « Reprendre ».
+- D10. Constat signé : ni ce qui est enregistré ni ce qui s'imprime ne change (T13). Croquis désactivé ou absent : comme avant. ES5, aucun regard arrière ; rien avant la
+  ligne 3863 d'index.html.
+
+Scénarios (chaque point avec ses témoins ; « avant » : l'état d'avant m257, m251 compris) :
+- T1 (A) : annuler.js, fonction rendue : h1, barème en réserve ; h2, même barème ; h3, type « à arbitrer », texte retouché ; h4, nature écrite. Chacun « Écartée », puis
+  « Annuler » ou « Retenue », et un geste de plus : nature, texte, conclusion et enregistrement d'avant. vm, copie.js, g (dont regard passé en unitaire, texte retouché
+  entre-temps, ligne du constat, jugement choisi après le retrait) et h (témoins : copie d'une version antérieure, copie avec « auto »). h5, reprise : destination « À
+  arbitrer », ou règle « Écartée », puis « Réserve » : réserve, qui suit ensuite « Non conforme » ; h6, témoin.
+- T2 (B) : videe : i1, liste rapide, jamais entrée au dossier ; i2, la même, complétée puis écartée ; i3, règle « à arbitrer », texte déjà retouché ; i4, témoin,
+  préconisation vidée.
+- T3 (C) : completee : j1, préconisation ; j2, gardée en réserve ; j3, nature ; j4, textes de Contrôles ; j5, dossier complété entre « Annuler » et « Rétablir » ; j6,
+  reprise par le dessin ; j7, intacte remplacée ; j8, témoin, ligne du constat. Partout « Annuler », « Rétablir », « Annuler » au moins.
+- T4 (E1) : perdue : k1, à arbitrer puis écartée ; k2, liste rapide ; k3, saisie libre ; k4, avec une saisie du dossier ; k5, témoin ; k6, vue « Après l'avant-projet », et
+  rien d'écrit par la question ; k7, trouvé en passant : sur cette vue, « La retirer aussi » était proposé pour une « à arbitrer » retenue par l'opérateur. vm, copie.js, j
+  (huit cas).
+- T5 (E2) : retireeAussi, l1 ; l2 et l3, témoins. Reprise : l4, deux descentes, l'arrière d'abord, l'avant d'abord, les deux d'un coup, façades choisies ensuite : la
+  réserve reste à l'avant, au constat aussi ; l5, deux regards, dans les mêmes ordres : limite annoncée, « Annuler » délie ; l6, témoin (la retirée est d'une autre règle).
+  vm, copie.js, k (neuf cas).
+- T6 (E3) : entree : m1, nature ; m2, texte ; m3, deux regards, l'un complété au dossier depuis : il reste ; m4, cunette
+  ôtée par erreur.
+- T7 (E4) : deuxRegards : n1, préconisation ; n2, « Réserve » ; n3, photo, croquis rouvert ; n4, « Écartée », « Annuler », « Rétablir » ; n5, supprimée de sa fiche, croquis
+  rouvert. f4 est récrit : il fixait le passage sur le mauvais regard. vm, copie.js, i (17 cas), dont les témoins : un seul regard, l'autre regard qui tient une gardée placée
+  à la main (puis « Écartée »), règle « à arbitrer » jamais entrée au dossier.
+- T8 (E5) : fenetres.js, 31 (bouton inactif à tort au retour, réglage changé pendant la question, lecture refusée) et 31b (réglage changé à côté : avant l'ouverture du
+  panneau, panneau ouvert, juste avant le toucher). second-toucher.js écrit maintenant en base le barème qu'il pose à la main : le panneau le relit.
+- T9 : 51 altérations, une par ligne ou condition corrigée, et 18 pour la reprise : toutes vues par un test.
+- T10 à T13 : première version ; ce que la reprise en a rejoué est dit à la fin de chacun.
+- T10, hors batterie, 450 suites au hasard dans Chromium (croquis refait sous un autre barème, gardées, Contrôles, dossier, « Annuler », « Rétablir »), avec l'invariant
+  neuf « retirée puis rendue : même nature, même texte » : 0 écart sur 78 604 sondes (avant : 2 212 sur 82 082). « Annuler » et « Rétablir » : 8 suites en écart (avant :
+  29, ces 8 comprises), toutes parce qu'une action faite au dossier n'est pas défaite par « Annuler » du croquis (voulu). Reprise d'une gardée malgré un doute : 0 sur 101
+  (avant : au moins 28 sur 157). Une synchronisation de plus ne crée ni ne retire jamais rien.
+  Reprise : 40 suites (2001 à 2040), 0 écart sur 6 906 sondes ; « Annuler » et « Rétablir » : 2 suites en écart, pareilles sur l'état d'avant.
+- T11, hors batterie, banc de m237 (450 suites sans navigateur), avant contre après : 367 identiques, 40 au seul champ nat des copies près, 31 écarts dus à A, 12 à E4, aucun
+  autre. Le second volet d'E4 (« Écartée », « À arbitrer », supprimée) n'en change que 4 ; vues une par une, deux objets conviennent dans les quatre.
+  Reprise : 800 suites pareilles à la première version ; 1 250 contre l'état d'avant, 81 écarts dus à A, 36 à E4, aucun autre (les deux suites où la réserve jugée après le
+  retrait se perdait, 9430 et 9548, n'en sont plus).
+- T12, hors batterie : bancs des relecteurs (p3, p4, p7, p7b, p8, p9, p19, p20, p21, nature.js, isoles.js) : tous justes ; graines 749, 768, 798, 805, 1025, 1065, 159 et
+  23 : aucun écart. Reprise : scripts des deux relecteurs (essai-a, essai3, 5, 8, 9, 10) : justes, regards compris dans la limite annoncée.
+- T13, hors batterie : constat signé, puis les gestes de A, C, E1, E2 et E3, croquis refait sous un autre barème : constat enregistré et appels de dessin du PDF identiques,
+  8 relevés sur 8. Reprise : rejoué, de même.
+
+Limites :
+- A. Marque « nature venue d'un type à arbitrer » (natType) d'une gardée reprise : perdue quand elle revient ; invisible, nature et texte intacts (antérieur).
+- B. Un croquis déjà enregistré avec une observation vide la garde jusqu'à sa prochaine saisie.
+- C. Un champ changé au dossier, puis remis exactement à la valeur donnée par la puce, compte comme non changé.
+- E1. Pas annoncés : un texte écrit sur une anomalie du seul avant-projet, une nature seule choisie dans Contrôles. Annoncé à tort, sans danger : anomalie de la liste
+  rapide dont l'objet a été renommé ensuite.
+- E2. Deux regards, ou deux objets de la même ligne du constat : le premier refait prend la gardée, dont la localisation le suit. Pareil avant m257, mesuré :
+  jumelle « Écartée » dans l'ancien croquis, et non retirée du même geste : l'arrière raccordée d'abord prend encore la réserve de l'avant, et les deux lignes du constat
+  sont échangées ; de même une gardée laissée sans lien parce que deux descentes naissent ensemble, quand le tuyau de l'une est ensuite effacé et retracé.
+- E3. Une orpheline touchée au dossier et « Retirée du plan » s'y replace après « Annuler », quand sa règle était revenue entre-temps (la variante rare de la relecture ;
+  mesurée, pareille avant ; aucune perte).
+- E4. La gardée attend aussi quand c'est l'anomalie de l'autre regard qu'on retouche ou qu'on écarte : elle se place à la main. Rare, antérieur : barème repris en « à
+  arbitrer », anomalie retenue puis supprimée au dossier : rien ne dit qu'elle y était, et la gardée peut passer sur l'autre regard.
+- E5. La page des Réglages, ouverte dans deux fenêtres, n'est pas relue (hors sujet).
+- Vu en passant, pareil avant : une anomalie touchée au dossier, dont la règle devient « à arbitrer », en sort sans question ; sa saisie reste dans la copie et revient avec
+  « Retenue ». Une gardée reprise et restée en place ne suit pas le jugement de la destination ; en réserve, « À arbitrer » puis « Non conforme » la laisse en réserve.
+  « Écartée », type changé, « Retenue », puis « Supprimer ce croquis » aussitôt : la gardée n'est pas reprise (doublon annoncé).
+
+### Carte « Fait » de m257
+- **m257 : croquis, une anomalie retirée puis rendue garde sa nature et son texte ; « Annuler » rend l'état d'avant le geste**. Fait : 25 et 26 déc., tests qui reproduisent, puis correction ; une reprise après relecture (un majeur, deux mineurs).
+  - A, C, E3 : « Annuler » et « Rétablir » rendent l'état d'avant le geste sans toucher à ce qui a été écrit au dossier depuis. B : observation vide refusée dans Contrôles. E1 : la perte d'un texte écrit dans Contrôles est annoncée. E2 : plus de doublon après « La retirer aussi », et une gardée dont la jumelle retirée était sur une autre ligne du constat ne se place que sur un objet de sa ligne. E4 : dans le doute (deux objets), la gardée reste sans lien. E5 : le barème est relu.
+  - Fichiers : croquis/croquis.js (integEdl, copieRetrait, reconcilier, synchroniser, oublierJugement, decTxt, ouvrirPanneau, baremeReprendre ; texteSaisi et relireBareme, neuves) ; index.html (barLire, vcAppliquer, vcDelier, vcIntactes, vcRetireesSaisies, vcTexteSupprimer, vcSupprimerPlan, vcEditeur, lienValide ; vcListeEdl, neuve ; rien avant la 3863) ; notices LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests qui reproduisent : annuler.js, h à n (44/90 avant, 90/90 après ; la reprise, l4, l5 et h5 : 83/90 sur la première version) ; fenetres.js, 31 et 31b (3/6 avant, 9/9 après) ; vm, copie.js, g à k (17/49 avant, 41/49 sur la première version, 49/49 après).
+  - Verts sur l'arbre, code définitif : annuler 90, reprendre 80, arbitrer 100, bareme 54, sans-p 39, reserves 18, rejets 143, fenetres 254, place 342, dossier 6 362, second-toucher 154 et les 23 suites vm.
+  - Hors batterie : 69 altérations toutes vues ; 450 suites au hasard, 0 écart sur 78 604 « retirée puis rendue » (avant : 2 212 sur 82 082), et 40 sur le code repris, de même ; banc de m237, 1 250 suites : aucun écart hors de ceux voulus ; scripts des relecteurs rejoués ; constat signé intact, 8 relevés sur 8.
+  - Limites : deux regards, ou deux objets de la même ligne du constat, ne se distinguent pas : le premier refait prend la gardée (annoncé, « Annuler » la délie) ; gardée à placer à la main quand deux objets conviennent (E4) ou sans ligne du formulaire (E2) ; jumelle « Écartée » dans l'ancien croquis non vue : deux lignes du constat encore échangées si l'autre descente est refaite d'abord (E2, antérieur) ; orpheline « Retirée du plan » replacée après « Annuler » (E3, antérieur) ; texte d'une anomalie du seul avant-projet non annoncé (E1).
+  - Réunion à blanc avec la tête 76394af (m256) : aucun conflit sur les neuf fichiers ; sur la copie réunie, verts : annuler 90, reprendre 80, fenetres 254, constat-suivi 116 et les 23 suites vm.

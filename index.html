@@ -4353,7 +4353,7 @@ function vcPret(){ return !!(S.croq && S.croq.actif && vcModule()); }
    écarts à l'origine seulement, hors sauvegarde comme croquisConfig. Libellés, origines et verrous : VCroquis.BAREME. Chaque croquis garde
    le barème de sa création (doc.bareme, copie complète posée par vcPreparer) ; sans lui, le module lit l'origine */
 function barTable(t){ var o = {}; if (t && typeof t === 'object' && !Array.isArray(t)) Object.keys(t).forEach(function(k){ if (natureValide(t[k])) o[k] = t[k]; }); return o; }
-async function barLire(){ var r = null; try { r = await DB.get('meta', 'anomBareme'); } catch(e){} var v = r && r.v && typeof r.v === 'object' ? r.v : {}; return {regles: barTable(v.regles), manu: barTable(v.manu)}; }
+async function barLire(strict){ var r = null; try { r = await DB.get('meta', 'anomBareme'); } catch(e){ if (strict) throw e; } var v = r && r.v && typeof r.v === 'object' ? r.v : {}; return {regles: barTable(v.regles), manu: barTable(v.manu)}; }
 function barEcrire(b){ return DB.put('meta', {k: 'anomBareme', v: {regles: b.regles, manu: b.manu}}).catch(function(e){ reportError(e, 'Barème du croquis'); }); }
 /* valeur d'une ligne (q : 'regles' ou 'manu') : celle réglée si elle est valide (m208, D10 ; Q16 a : la réserve aussi pour une règle de
    rejet), sinon l'origine ; une règle imposée n'a pas de valeur */
@@ -4454,8 +4454,9 @@ function vcAppliquer(v, ops){
     var a = {id: idLibre ? c.id : uid(), etudeId: v.etudeId, visiteId: v.id, reseau: c.reseau === 'EP' ? 'EP' : 'EU', observation: String(c.observation || ''), preconisation: String(c.preconisation || ''), localisation: String(c.localisation || ''), photos: [], photoNonRequise: !!c.photoNonRequise, brouillon: false,
       installation: typeof c.installation === 'string' ? c.installation : '', categorie: CATS.some(function(k){ return k[0] === c.categorie; }) ? c.categorie : 'autre', croquis: c.croquis || null, createdAt: idLibre && dLibre ? c.createdAt : tc, updatedAt: now};
     /* nature : écrite seulement si elle diffère de la règle de l'application, qui suit alors le réseau et le texte, ou si elle diffère de celle
-       du dessin (anomalie revenue avec la nature que le technicien avait choisie : elle reste la sienne quand le dessin change ensuite) */
-    if ((c.nc === true || c.nc === false) && (c.natFixe === true || c.nc !== anomNC(a) || (c.croquis && c.croquis.auto && typeof c.croquis.auto.nc === 'boolean' && c.nc !== c.croquis.auto.nc))) a.nc = c.nc;
+       du dessin (anomalie revenue avec la nature que le technicien avait choisie : elle reste la sienne quand le dessin change ensuite) ;
+       m257 : gardée revenue sans « auto » : sa nature était écrite */
+    if ((c.nc === true || c.nc === false) && (c.natFixe === true || c.nc !== anomNC(a) || (c.croquis && (!c.croquis.auto || (typeof c.croquis.auto.nc === 'boolean' && c.nc !== c.croquis.auto.nc))))) a.nc = c.nc;
     /* m203 (D3) : anomalie revenue « à arbitrer » (copie d'une anomalie mise à arbitrer dans le dossier, retenue de nouveau ou retrait annulé) */
     if (c.arbitrer === true){ a.arbitrer = true; delete a.nc; }
     if (c.natChoix === true) a.natChoix = true; if (c.natFixe === true && typeof a.nc === 'boolean') a.natFixe = true;   /* m208 (D10) : nature choisie à partir de 13.4, rendue par la copie ou Contrôles ; m220 (Q25 a) : nature fixée par l'opérateur, toujours écrite */
@@ -4506,7 +4507,7 @@ async function vcChargerFond(file, type, avis){
 }
 function vcFondModifie(f){ clearTimeout(VC.fondT); VC.fondT = setTimeout(function(){ if (!S.etude || S.etude.id !== f.etudeId) return; saveLater('fonds', f); flushSaves(); }, 800); }
 /* lien retiré (croquis supprimé, plan absent) : l'anomalie reste dans le dossier, sans place sur un plan ; ses codes de préconisation restent lus par le constat */
-function vcDelier(a, ambigus){
+function vcDelier(a, ambigus, doute){
   var cr = a.croquis || {}, codes = Array.isArray(cr.codes) ? cr.codes.filter(function(k){ return typeof k === 'string'; }) : [];
   var regle = typeof cr.cle === 'string' && cr.cle.indexOf(':') > 0 ? cr.cle.split(':')[0] : typeof cr.regle === 'string' ? cr.regle : '';
   var texte = typeof cr.texte === 'string' ? cr.texte : cr.auto && typeof cr.auto.obs === 'string' ? cr.auto.obs : '';
@@ -4523,7 +4524,9 @@ function vcDelier(a, ambigus){
   /* m252 : ligne du constat que le dessin avait donnée (vide : aucune) : un croquis refait qui reprend l'anomalie y met la sienne, tant que le
      technicien n'en a pas choisi une autre (reconcilier, vcRangerAutres) */
   var ligne = cr.auto && typeof cr.auto.installation === 'string' ? cr.auto.installation : cr.ligne;
-  if (codes.length || regle){ a.croquis = {codes: codes}; if (regle){ a.croquis.regle = regle; if (texte) a.croquis.texte = texte; if (av) a.croquis.texteAv = av; if (typeof ligne === 'string') a.croquis.ligne = ligne; } } else delete a.croquis;
+  /* m257 : en doute (vcSupprimerPlan) : reprise seulement par un objet de cette ligne (integEdl) ; déjà déliée, elle le reste */
+  if (!doute) doute = cr.doute === true && !cr.cle;
+  if (codes.length || regle){ a.croquis = {codes: codes}; if (regle){ a.croquis.regle = regle; if (texte) a.croquis.texte = texte; if (av) a.croquis.texteAv = av; if (typeof ligne === 'string') a.croquis.ligne = ligne; if (doute) a.croquis.doute = true; } } else delete a.croquis;
 }
 function vcLienPlan(a){ return !!(a.croquis && (a.croquis.cle || a.croquis.objId || a.croquis.auto)); }
 /* constat d'un croquis disparu : ce qu'il en avait repris devient ce que le technicien a écrit. Un nouveau croquis ne le videra pas, et une ligne
@@ -4560,35 +4563,42 @@ function vcAmbigus(liste){
   Object.keys(av).forEach(function(k){ if (n[k] || av[k] > 1) s.add('av:' + k); });
   return s;
 }
+/* m257 (E1) : anomalies de l'état des lieux du croquis ouvert sur v ; la liste de l'éditeur suit la vue montrée, où l'avant-projet en résout.
+   Sur une copie : anomaliesDoc écrit doc.ordre */
+function vcListeEdl(v){
+  var V = window.VCroquis, doc = VC.ed && VC.ctx && VC.ctx.v === v ? JSON.parse(JSON.stringify(VC.ctx.doc)) : null;
+  return doc ? V.anomaliesDoc(doc, V.analyser(doc, 'edl'), anomsOf(v.id)) : [];
+}
 /* anomalies que le croquis a créées et que personne n'a modifiées depuis */
 function vcIntactes(v){
-  var V = window.VCroquis, L = VC.ed && VC.ctx && VC.ctx.v === v ? (VC.ed.liste() || []) : [], hors = {};
+  var V = window.VCroquis, L = vcListeEdl(v), hors = {};
   /* ajoutées sur le croquis, ou « à arbitrer » retenues par le technicien : un nouveau croquis ne les recréerait pas */
   L.forEach(function(it){ if (it.appId && (it.manu || it.arbitrer)) hors[it.appId] = true; });
   return anomsOf(v.id).filter(function(a){ return a.croquis && !hors[a.id] && V && V.recIntact && V.recIntact(a); });
 }
-/* anomalies écartées ou à arbitrer dont la copie, gardée dans le croquis seulement, porte une saisie faite dans le dossier */
-function vcRetireesSaisies(v){
-  var doc = VC.ctx && VC.ctx.v === v ? VC.ctx.doc : null, sv = doc && doc.sauvegardes, L = VC.ed ? (VC.ed.liste() || []) : [];
-  if (!sv || typeof sv !== 'object') return 0;
-  return L.filter(function(it){
-    var x = it.st !== 'retenue' && sv[it.cle]; if (!x || typeof x !== 'object') return false;
+/* anomalies écartées ou à arbitrer dont la copie, gardée dans le croquis seulement, porte une saisie faite dans le dossier ; croquis (m257, E1) :
+   les autres dont le texte a été écrit dans le croquis (Contrôles, fiche de l'objet) */
+function vcRetireesSaisies(v, croquis){
+  var doc = VC.ctx && VC.ctx.v === v ? VC.ctx.doc : null, sv = doc && doc.sauvegardes || {};
+  var saisie = function(it){
+    var x = sv[it.cle]; if (!x || typeof x !== 'object') return false;
     var au = x.auto && typeof x.auto === 'object' ? x.auto : {};
     return (x.observation || '') !== (au.obs || '') || (x.preconisation || '') !== (au.preco || '') || !!String(x.localisation || '').trim() || (x.installation || '') !== (au.installation || '')
       || !!x.photoNonRequise || (!!au.reseau && x.reseau !== au.reseau) || (typeof x.nc === 'boolean' && (x.nc !== au.nc || x.natFixe === true)) || x.arbitrer === true;   /* m220 (Q25 a) : nature fixée par l'opérateur, une saisie (natFixee du croquis) */
-  }).length;
+  };
+  return vcListeEdl(v).filter(function(it){ return it.st !== 'retenue' && (croquis ? !saisie(it) && window.VCroquis.texteSaisi(doc, it) : saisie(it)); }).length;
 }
 function vcTexteSupprimer(){
   var v = VC.ctx && VC.ctx.v, base = 'Le dessin sera effacé de cet appareil ; le fond de plan est conservé.';
   if (!v) return base;
-  var all = anomsOf(v.id), it = vcIntactes(v), autres = all.filter(function(a){ return vcLienPlan(a) && it.indexOf(a) < 0; }).length, n0 = vcRetireesSaisies(v);
+  var all = anomsOf(v.id), it = vcIntactes(v), autres = all.filter(function(a){ return vcLienPlan(a) && it.indexOf(a) < 0; }).length, n1 = vcRetireesSaisies(v, true), n0 = vcRetireesSaisies(v) + n1;
   /* anomalies gardées (complétées, ajoutées à la main…) */
   var garde = !autres ? '' : ' ' + (autres > 1 ? 'Les ' + autres + (it.length ? ' autres' : '') + ' anomalies reliées au plan restent' : (it.length ? 'L\'autre ' : 'L\'') + 'anomalie reliée au plan reste') + ' dans la liste du dossier, sans lien avec un plan.';
   /* un nouveau croquis du même branchement reprend celles qui viennent du dessin ; les placer retire un éventuel doublon */
-  var nG = autres + it.length, reprise = !nG ? '' : nG > 1 ? ' Un nouveau croquis du même branchement reprendra les anomalies gardées qui viennent du dessin ; si l\'une apparaît en double, placez-la sur son objet (« Placer sur le croquis ») pour retirer le doublon.'
-    : ' Un nouveau croquis du même branchement reprendra l\'anomalie gardée si elle vient du dessin ; si elle apparaît en double, placez-la sur son objet (« Placer sur le croquis ») pour retirer le doublon.';
+  var nG = autres + it.length, reprise = !nG ? '' : nG > 1 ? ' Un nouveau croquis du même branchement reprendra les anomalies gardées qui viennent du dessin, chacune sur le premier objet redessiné qui peut la porter, à vérifier ; si l\'une apparaît en double, placez-la sur son objet (« Placer sur le croquis ») pour retirer le doublon.'
+    : ' Un nouveau croquis du même branchement reprendra l\'anomalie gardée, si elle vient du dessin, sur le premier objet redessiné qui peut la porter, à vérifier ; si elle apparaît en double, placez-la sur son objet (« Placer sur le croquis ») pour retirer le doublon.';
   /* saisie d'anomalies écartées ou à arbitrer, gardée dans le croquis seulement */
-  var perte = !n0 ? '' : ' ' + (n0 > 1 ? n0 + ' anomalies écartées ou à arbitrer gardent' : 'Une anomalie écartée ou à arbitrer garde') + ', dans le croquis seulement, la saisie faite dans le dossier : elle sera perdue. ' + (n0 > 1 ? 'Retenez-les' : 'Retenez-la') + ' d\'abord pour la garder.';
+  var perte = !n0 ? '' : ' ' + (n0 > 1 ? n0 + ' anomalies écartées ou à arbitrer gardent' : 'Une anomalie écartée ou à arbitrer garde') + ', dans le croquis seulement, ' + (n1 ? 'une saisie' : 'la saisie faite dans le dossier') + ' : elle sera perdue. ' + (n0 > 1 ? 'Retenez-les' : 'Retenez-la') + ' d\'abord pour la garder.';
   if (!it.length) return base + garde + reprise + perte;
   var nums = it.map(function(a){ return 'A' + (all.indexOf(a) + 1); }).join(', '), un = it.length === 1;
   var suite = garde + reprise + perte + (v.constat && v.constat.signeLe ? ' Le constat est signé : ' + (un ? 'la retirer' : 'les retirer') + ' le fera différer du dossier jusqu\'à une nouvelle signature.' : '');
@@ -4603,10 +4613,16 @@ async function vcSupprimerPlan(doc, o){
   var enAttente = pending.get('plans:' + v.id); ctx.supprime = true; pending.delete('plans:' + v.id);
   try { await DB._run('plans', 'readwrite', function(s){ return s.delete(v.id); }, [doc], [v.id]); } catch(e){ ctx.supprime = false; if (enAttente && !e.retard) saveLater('plans', enAttente[1]); reportError(e, 'Suppression du croquis'); return; }
   S.plansV.delete(v.id); VC_RESUMES.delete(v.id);
-  var ambigus = vcAmbigus(anomsOf(v.id).filter(vcLienPlan));
+  var otees = anomsOf(v.id).filter(function(a){ return retirer.indexOf(a.id) >= 0; });
   if (retirer.length) vcAppliquer(v, {retirer: retirer});
-  /* les autres anomalies restent dans le dossier, sans lien ; leurs codes de préconisation restent */
-  anomsOf(v.id).forEach(function(a){ if (vcLienPlan(a)){ vcDelier(a, ambigus); a.updatedAt = nowISO(); saveLater('anomalies', a); } });
+  var gardees = anomsOf(v.id).filter(vcLienPlan), ambigus = vcAmbigus(gardees);   /* m257 (E2) : une anomalie retirée du même geste ne compte plus */
+  /* les autres anomalies restent dans le dossier, sans lien ; leurs codes de préconisation restent. m257 : une jumelle (même règle, même texte)
+     retirée du même geste était sur une autre ligne du constat (descente avant, descente arrière) : la gardée est en doute, seul un objet de sa
+     ligne la reprendra ; sur la même ligne, ou sans ligne (regards), rien ne les distingue : le premier objet redessiné la prend */
+  gardees.forEach(function(a){
+    var l = vcLigneNotee(a) || '', doute = otees.some(function(x){ return (vcLigneNotee(x) || '') !== l && vcAmbigus([a, x]).size > 0; });
+    vcDelier(a, ambigus, doute); a.updatedAt = nowISO(); saveLater('anomalies', a);
+  });
   /* constat non signé : les valeurs reprises de ce croquis deviennent celles du technicien ; signé, il ne change pas : « Modifier » (c-unlock) le fera */
   var c = v.constat; if (c && !c.signeLe && vcDetacherConstat(c)) constatTouch(v);
   touchEtude(); toast(retirer.length ? 'Croquis supprimé, avec ' + (retirer.length > 1 ? 'les ' + retirer.length + ' anomalies qu\'il avait créées.' : 'l\'anomalie qu\'il avait créée.') : 'Croquis supprimé ; les anomalies restent dans le dossier.', 3500);
@@ -4618,6 +4634,7 @@ function vcEditeur(){
   VC.ed = window.VCroquis.editeur(VC.hote, {
     anomalies: function(){ if (!vcCtxOk()) throw new Error('dossier fermé'); return anomsOf(VC.ctx.v.id); },
     anomaliesMaj: function(ops){ if (!vcCtxOk() || VC.ctx.erreur) throw new Error('dossier fermé'); vcAppliquer(VC.ctx.v, ops); },
+    lireBareme: function(){ return barLire(true).then(barCroquis); },   /* m257 : réglé dans une autre fenêtre, croquis ouvert */
     conclusionConstat: function(){ return vcCtxOk() ? vcConclConstat(VC.ctx.v) : ''; },
     lignesConstat: function(){ return vcCtxOk() ? vcLignesNeuves(VC.ctx.v, VC.ctx.doc) : null; },
     ouvrirAnomalie: function(id){ var c = VC.ctx; if (!c || !c.close) return; c.apres = '#/e/' + c.v.etudeId + '/v/' + c.v.id + '/a/' + id; c.close('nav'); },
@@ -7307,11 +7324,12 @@ function lienValide(c){
   if (typeof c.cleAvant === 'string' && c.cleAvant.length < 200) o.cleAvant = c.cleAvant;
   if (typeof c.regle === 'string' && /^[a-z][a-z0-9-]{0,30}$/.test(c.regle)) o.regle = c.regle;
   if ((o.regle || o.cle) && !o.auto && typeof c.ligne === 'string' && c.ligne.length < 200) o.ligne = c.ligne;
+  if (o.regle && c.doute === true) o.doute = true;   /* m257 : gardée en doute (vcDelier) */
   if ((o.regle || o.cle) && typeof c.texte === 'string' && c.texte.length < 500) o.texte = c.texte; if (o.gardeP && (c.texteGel === null || (typeof c.texteGel === 'string' && c.texteGel.length < 500))) o.texteGel = c.texteGel;
   if (o.cle || o.objId) return o;
   if (!o.codes.length && !o.regle) return null;
   /* m221 (cinquième reprise, D8) : le texte d'avant d'une anomalie figée déliée (texteAv) est gardé comme son texte */
-  var l = {codes: o.codes}; if (o.regle){ l.regle = o.regle; if (o.texte) l.texte = o.texte; if (typeof c.texteAv === 'string' && c.texteAv && c.texteAv.length < 500) l.texteAv = c.texteAv; if (o.cleAvant) l.cleAvant = o.cleAvant; if (o.ligne != null) l.ligne = o.ligne; } return l;
+  var l = {codes: o.codes}; if (o.regle){ l.regle = o.regle; if (o.texte) l.texte = o.texte; if (typeof c.texteAv === 'string' && c.texteAv && c.texteAv.length < 500) l.texteAv = c.texteAv; if (o.cleAvant) l.cleAvant = o.cleAvant; if (o.ligne != null) l.ligne = o.ligne; if (o.doute) l.doute = true; } return l;
 }
 /* croquis d'une sauvegarde : tout est lu et vérifié avant que l'étude de l'appareil soit remplacée */
 async function lireCroquisSauvegarde(trouve, data){
