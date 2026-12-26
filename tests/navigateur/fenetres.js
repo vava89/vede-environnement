@@ -157,6 +157,7 @@ async function cadre(w, qui){
   for (let k = 0; k < 4 && !(await w.locator('#modal-root canvas.sigpad').count()); k++){
     await w.waitForSelector('#modal-root .modal-back'); const b = w.locator('#modal-root button:has-text("Faire signer")'); if (await b.count()) await b.click(); await C.pause(w, 300);
   }
+  await C.pause(w, 500);   /* m256 : le cadre n'écrit rien dans les 450 ms de son ouverture */
 }
 async function signer(w, ids){
   await va(w, adresse(ids, '/constat'));

@@ -216,7 +216,7 @@ textarea{min-height:92px;resize:vertical;line-height:1.4}
 .net button.ep[aria-pressed="true"]{background:var(--ep);border-color:var(--ep);color:var(--on-ep)}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:0 0 10px}
 .ph{position:relative;display:block;aspect-ratio:1/1;padding:0;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface-2);cursor:pointer}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}.facade-ph{width:220px;max-width:100%;aspect-ratio:4/3;margin:0 0 10px}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}.facade-ph{width:220px;max-width:100%;aspect-ratio:4/3;margin:0 0 10px}.ph-abs{display:flex;align-items:center;justify-content:center;padding:8px;font-size:14px;text-align:center;color:var(--muted);cursor:default}.ph-abs button{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;color:inherit;cursor:pointer}
 .saved-note{font-size:14px;color:var(--muted);margin:8px 0 4px}
 .sticky-actions{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 16px;margin:12px -16px 0;background:var(--surface);border-top:1px solid var(--line)}
 .sticky-actions .sp{flex:1}
@@ -541,7 +541,7 @@ function byCreated(a, b){ return a.createdAt < b.createdAt ? -1 : a.createdAt > 
 async function loadEtude(eid, seq){
   var n = PHOTO_N, e = await DB.get('etudes', eid), ef = new Set(Array.from(VIS_SUPPR).filter(function(k){ return AFF.efface['visites:' + k]; }));   /* effacements d'ici déjà écrits : ces dossiers, s'ils sont lus plus bas, ont été rendus par un autre affichage */
   if (!e) return false;
-  var vs = await DB.byIndex('visites', 'etudeId', eid), an = await DB.byIndex('anomalies', 'etudeId', eid), pv = await DB.keysByIndex('plans', 'etudeId', eid), ph = FILE.sans.size ? await DB.keysByIndex('photos', 'etudeId', eid) : null;
+  var vs = await DB.byIndex('visites', 'etudeId', eid), an = await DB.byIndex('anomalies', 'etudeId', eid), pv = await DB.keysByIndex('plans', 'etudeId', eid), ph = await photosLues(eid, vs, an);
   if (seq && seq !== renderSeq) return true; if (n !== PHOTO_N) return loadEtude(eid, seq);   /* m242 : affichage dépassé par un plus récent : il ne pose plus son étude ; photo de l'étude enregistrée pendant cette lecture (dbChanger) : tout relire */
   vs.sort(visCmp); an.sort(byCreated);
   vs.forEach(function(v){ if (ef.has(v.id)){ VIS_SUPPR.delete(v.id); delete AFF.efface['visites:' + v.id]; } }); S.etude = e; S.visites = vs; S.anoms = an; S.plansV = new Set(pv); VC_RESUMES.clear(); if (ph) fileSans(ph);
@@ -566,7 +566,7 @@ function issuesOf(v, list){
     if (a.reseau !== 'EU' && a.reseau !== 'EP') out.push({aid: a.id, msg: n + ' : réseau EU ou EP non précisé.'});
     if (!lignesSansPuce(a.observation).length) out.push({aid: a.id, msg: n + ' : anomalie observée non décrite.'});
     if (!precoLines(a.preconisation).length) out.push({aid: a.id, msg: n + ' : préconisation manquante.'});
-    if (!(a.photos || []).length && !a.photoNonRequise) out.push({aid: a.id, msg: n + ' : aucune photo.'});
+    if (!photosDe(a).length && !a.photoNonRequise) out.push({aid: a.id, msg: n + ' : aucune photo.'});
     if (vcPret() && vcOrpheline(a)) out.push({aid: a.id, msg: n + ' : le croquis ne la produit plus (dessin corrigé) ; vérifiez-la ou supprimez-la.'});
   });
   if (vcPret()) vcDoublons(list).forEach(function(l){ out.push({aid: l[l.length - 1].id, msg: vcDoublonsMsg(l, list)}); });
@@ -798,7 +798,7 @@ async function viewHome(){
   var cards = '';
   for (var i = 0; i < etudes.length; i++){
     var e = etudes[i];
-    var vs = await DB.byIndex('visites', 'etudeId', e.id), as = await DB.byIndex('anomalies', 'etudeId', e.id);
+    var vs = await DB.byIndex('visites', 'etudeId', e.id), as = await DB.byIndex('anomalies', 'etudeId', e.id); await photosLues(e.id, vs, as);
     var st = etudeStats(vs, as), dirty = !e.lastExportAt || (e.updatedAt && e.updatedAt > e.lastExportAt), pct = st.total ? Math.round(100 * st.visited / st.total) : 0;
     cards += '<li><a class="ecard" href="#/e/' + esc(e.id) + '">'
       + '<span class="ec-top"><span class="ec-name">' + esc(e.nom) + '</span><span class="ec-go" aria-hidden="true">' + svg(I.next, 26) + '</span></span>'
@@ -852,7 +852,7 @@ function makeHeaders(row, ncols){
   return out;
 }
 function guessMap(H){
-  var X = exportApp(H); if (X) return carteExport(H, guessMap(X)); var N = H.map(function(h){ return norm(h).replace(/\s+/g, ' ').trim(); }), used = new Set();
+  var X = exportApp(H); if (X) return carteExport(H, guessMap(X)); var N = H.map(function(h){ return norm(h).replace(/\s+/g, ' ').trim().replace(/^(adresse (de )?(courrier )?(electronique|internet|messagerie|mel)|mel)\b|^adresse\b(?=.*\b(mel|electroni\w*|internet|messagerie|elec(tr?)?)\b)/, 'courriel'); }), used = new Set();
   function take(tests, excl){
     for (var t = 0; t < tests.length; t++) for (var j = 0; j < N.length; j++){
       if (used.has(j)) continue;
@@ -863,20 +863,20 @@ function guessMap(H){
   var m = {};
   m.numero = take([/dossier/, /repere/, /^(n°|no|num|numero)\.?\s+(de\s+)?(la\s+)?(fiche|visite|controle|ordre)/, /^(ref|reference)\b/, /^(n°|no|num|numero|n)\.?$/, /^id$/], /(voie|rue|tel|phone|parcelle|cadastr|siret)/);
   var numVoie = take([/^(n°|no|num|numero)\.?\s*(de\s*)?(la\s*)?(voie|rue)/, /^(n°|no|num|numero)\.?$/]);
-  var voie = take([/^(adresse|voie|rue)$/, /^(voie|rue)\b/, /^adresse\b/, /libelle\s*(de\s*)?(la\s*)?voie/, /nom\s*(de\s*)?(la\s*)?(voie|rue)/, /(voie|rue|lieu-dit|lieu dit)/], /(mail|courriel|dom)/);
+  var V = [/^(adresse|voie|rue)$/, /^(voie|rue)\b/, /^adresse\b/, /libelle\s*(de\s*)?(la\s*)?voie/, /nom\s*(de\s*)?(la\s*)?(voie|rue)/, /(voie|rue|lieu-dit|lieu dit)/], voie = take(V.slice(0, 5).concat(/^(n|no|num|numero)\W+et\b.*(voie|rue)|^lieu[- ]dit\b/), /(mail|courriel|dom|proprietaire)/); if (voie < 0) voie = take(V, /(mail|courriel|dom)/);   /* m256 (D8) : celle du propriétaire, à défaut d'une autre (le dernier motif prend aussi « Regard côté rue ») */
   if (numVoie >= 0 && voie >= 0){ m.adr1 = numVoie; m.adr2 = voie; }
   else if (voie >= 0){ m.adr1 = voie; if (numVoie >= 0) used.delete(numVoie); m.adr2 = take([/complement/], /dom/); }
   else { m.adr1 = numVoie; m.adr2 = -1; }
   m.commune = take([/^commune\b/, /^ville$/, /^ville\b/, /localite/], /dom/);
-  m.nom = take([/riverains? pour envoi/, /proprietaire/, /riverain/, /^nom\b/, /occupant/, /contact/, /demandeur/, /client/], /(voie|rue|commune)/);
-  m.tel = take([/^tel/, /telephone/, /phone/, /portable/, /mobile/, /gsm/]);
-  m.mail = take([/mail/, /courriel/]);
-  m.dom1 = take([/^adresse\s*(du\s*)?dom(icile)?\.?$/, /adresse\s*(du\s*)?dom(icile)?(?!.*2)/]);
+  m.nom = take([/riverains? pour envoi/, /proprietaire/, /riverain/, /^nom\b/, /occupant/, /contact/, /demandeur/, /client/], /(^(?!.*\bnoms?\b)((n°|no|num|numero)\.? ?(de )?)?(adresse|domicile|tel|gsm|(e-?)?mail|courriel|portable|mobile|ville|code postal|cp\b)|voie|rue|commune)/);
+  m.tel = take([/^tel/, /telephone/, /phone/, /portable/, /mobile/, /gsm/, /^(n°|no|num|numero)\.? ?(de )?tel\b/]);
+  m.mail = take([/mail/, /courriel/, /\bmel\b/]);
+  m.dom1 = take([/^adresse\s*(du\s*)?dom(icile)?\.?$/, /adresse\s*(du\s*)?dom(icile)?(?!.*2)/, /^(adresse|domicile)\b(?!.*\bnoms?\b).*proprietaire/], /(mail|courriel)/);
   m.dom2 = take([/adresse\s*(du\s*)?dom(icile)?\s*2/, /complement.*dom/]);
   m.domVille = take([/ville\s*(du\s*)?dom/, /commune\s*(du\s*)?dom/]);
   m.rdv = take([/date\s*(de\s*)?(la\s*)?visite/, /rdv/, /rendez/, /creneau/, /^date(?!.*demande)/]);
   /* références cadastrales : une colonne complète, sinon la section et le numéro de parcelle, réunis à l'import (« AB 259 ») */
-  m.refCad = take([/ref.*cadastr/, /cadastr/]); m.refSec = -1;
+  m.refCad = take([/ref.*cadastr/, /cadastr/]); m.refSec = -1; cadPaire(N, used, m);
   if (m.refCad < 0){
     m.refSec = take([/^section\b/]); m.refCad = take([/^parcelles?\b/, /^(n°|no|num|numero)\.?\s*(de\s*)?(la\s*)?parcelle/]);
     if (m.refCad < 0 && m.refSec >= 0){ used.delete(m.refSec); m.refSec = -1; }
@@ -944,7 +944,7 @@ function loadSheet(imp, sheet, prev){
   var wbp = imp.wb.Workbook && imp.wb.Workbook.WBProps, sr = sheetRows(imp.wb.Sheets[sheet], !imp.texte && !!(wbp && wbp.date1904), imp.texte);
   imp.rows = sr.rows; imp.err = sr.err; imp.rowOffset = sr.rowOffset; imp.colOffset = sr.colOffset;
   imp.ncols = imp.rows.reduce(function(m, r){ return Math.max(m, r.length); }, 0);
-  imp.headerRow = (prev && prev.sheet === sheet && typeof prev.headerRow === 'number') ? ligneEntetes(imp.rows, prev) : detectHeaderRow(imp.rows);
+  imp.headerRow = (prev && prev.sheet === sheet && typeof prev.headerRow === 'number') ? ligneEntetes(imp.rows, prev) : sousFusion(imp, detectHeaderRow(imp.rows));
   var H = makeHeaders(imp.rows[imp.headerRow] || [], imp.ncols); if (!imp.texte && exportApp(H)){ sr = sheetRows(imp.wb.Sheets[sheet], !!(wbp && wbp.date1904), true); imp.rows = sr.rows; imp.err = sr.err; }   /* ses textes d'erreur viennent du tableau d'origine */
   imp.map = prev ? mapFromPrev(H, prev, imp.rows.slice(imp.headerRow + 1)) : guessMap(H); imp.propose = Object.assign({}, imp.map);
 }
@@ -985,7 +985,7 @@ function computeImport(imp){
     if (!seen.has(nk)) seen.set(nk, numero); else if (dups.indexOf(seen.get(nk)) < 0) dups.push(seen.get(nk));
     if (fus[i]){ r = r.slice(); er = Object.assign({}, er); fus[i].forEach(function(f){ r[f[0]] = f[1]; if (f[2]) er[f[0]] = f[2]; }); } recs.push({numero: numero, err: er, adresse: [cell(r, m.adr1), cell(r, m.adr2)].filter(Boolean).join(' '), commune: cell(r, m.commune), nom: cell(r, m.nom),
       tel: fixTel(cell(r, m.tel)), mail: cell(r, m.mail), domicile: [cell(r, m.dom1), cell(r, m.dom2)].filter(Boolean).join(' '), domVille: cell(r, m.domVille), rdv: cell(r, m.rdv),
-      refCad: [cell(r, m.refSec), cell(r, m.refCad)].filter(Boolean).join(' '), demande: sansHeure(cell(r, m.demande)), typeProp: cell(r, m.typeProp), nbLog: cell(r, m.nbLog),
+      refCad: refReunie(cell(r, m.refSec), cell(r, m.refCad)), demande: sansHeure(cell(r, m.demande)), typeProp: cell(r, m.typeProp), nbLog: cell(r, m.nbLog),
       excel: (X || H).map(function(h, j){ return [h, cell(r, j)]; }).filter(function(p){ return p[0]; }), app: X && {noms: X, H: H, cases: H.map(function(h, j){ return cell(r, j); }), propose: imp.propose}});
   }
   return {headers: H, recs: recs, ignored: ignored, dups: dups, app: X};
@@ -1197,7 +1197,7 @@ async function modifierDossier(){
 }
 async function supprimerDossier(){
   var v = curVisit(), e = S.etude; if (!v || !v.manuel || !e) return;
-  var l = anomsOf(v.id), np = l.reduce(function(n, a){ return n + (a.photos || []).length; }, v.facade ? 1 : 0), ob = (await outboxAll()).filter(function(x){ return x.vid === v.id; });
+  var l = anomsOf(v.id), np = l.reduce(function(n, a){ return n + photosDe(a).length; }, v.facade && !PHOTO_ABS.has(v.facade.pid) ? 1 : 0), ob = (await outboxAll()).filter(function(x){ return x.vid === v.id; });
   var quoi = [l.length ? (l.length > 1 ? 'ses ' + l.length + ' anomalies' : 'son anomalie') : '', np ? (np > 1 ? 'ses ' + np + ' photos' : 'sa photo') : '', v.constat ? 'son constat' : '', planDe(v.id) ? 'son croquis de terrain' : ''].filter(Boolean);
   var obEnv = ob.filter(function(x){ return x.etat === 'envoi'; }).length, obAtt = ob.length - obEnv;
   var txt = 'Le dossier ' + v.numero + (v.adresse ? ' (' + v.adresse + ')' : '') + (quoi.length === 1 ? ' et ' + quoi[0] : quoi.length ? ', ' + quoi.join(', ').replace(/, ([^,]*)$/, ' et $1') : '') + ' ' + (quoi.length ? 'seront effacés' : 'sera effacé') + ' de cet appareil.'
@@ -1329,7 +1329,7 @@ function issuesHtml(v, list){
   }).join('') + '</ul></div>';
 }
 function anomItemHtml(v, a, k){
-  var cls = a.reseau === 'EP' ? 'ep' : 'eu', miss = [], np = (a.photos || []).length;
+  var cls = a.reseau === 'EP' ? 'ep' : 'eu', miss = [], np = photosDe(a).length;
   if (a.brouillon) miss.push('non validée');
   if (!precoLines(a.preconisation).length) miss.push('préconisation manquante');
   if (!np && !a.photoNonRequise) miss.push('sans photo');
@@ -1414,9 +1414,9 @@ function telsDe(s){
   /* plusieurs numéros : coupure sur les séparateurs placés entre deux numéros complets */
   var parts = t.split(/\s*(?:[\/;,|\n]|\bet\b|\bou\b)\s*/).filter(function(x){ return x && num(x); });
   if (parts.length > 1) return parts;
-  /* sinon, numéros français bornés (jamais un morceau d'un numéro plus long) */
-  var out = [], re = /(^|[^\d+])((?:\+33[\s.\-]?|0)[1-9](?:[\s.\-]?\d{2}){4})(?!\d)/g, m;
-  while ((m = re.exec(t))) out.push(m[2]);
+  /* sinon, numéros français, ou étrangers (« + » ou « 00 », puis 8 à 15 chiffres, le premier de 1 à 9, jamais 33 suivi d'un 0 : m256), bornés (jamais un morceau d'un numéro plus long, ni le « 2 » de « 2e étage ») */
+  var out = [], re = /(^|\D)((?:\+33[\s.\-]?|0)[1-9](?:[\s.\-]?\d{2}){4}(?!\d)|\+[\s.\-]?(?!(?:33|262|508|59[046])[\s.\-]*0)[1-9](?:[\s.\-]?\d){7,14}(?![\s.\-]?\d|[A-Za-zÀ-ÿ]))|(?:^|[^\d\s.\-])[\s.\-]*(00[\s.\-]?(?!(?:33|262|508|59[046])[\s.\-]*0)[1-9](?:[\s.\-]?\d){7,14}(?![\s.\-]?\d|[A-Za-zÀ-ÿ]))/g, m;
+  while ((m = re.exec(t))) out.push(m[2] || m[3]);
   return out;
 }
 function ctLink(kind, val){
@@ -1506,7 +1506,7 @@ function visitHtml(){
     + '<nav class="pn" aria-label="Dossiers voisins">' + (prev ? '<a class="btn sm" href="' + base + esc(prev.id) + '" aria-label="Dossier précédent, ' + esc(prev.numero) + '">' + svg(I.back, 18) + esc(prev.numero) + '</a>' : '')
     + (next ? '<a class="btn sm" href="' + base + esc(next.id) + '" aria-label="Dossier suivant, ' + esc(next.numero) + '">' + esc(next.numero) + svg(I.next, 18) + '</a>' : '') + '</nav></div>';
   var dom = ficheDomicile(v), c = [], ch = '';
-  ['tel', 'tel2'].forEach(function(k){ var val = ctc(v, k), ts = telsDe(val); if (ts.length) ts.forEach(function(t){ c.push('<a href="tel:' + esc(telHref(t)) + '">' + esc(fmtTel(ts.length > 1 ? t : fixTel(val))) + '</a>'); }); else if (val.trim()) c.push(esc(val)); });
+  ['tel', 'tel2'].forEach(function(k){ var val = ctc(v, k); if (val.trim()) c.push(telHtml(val)); });
   var ms = mailsDe(ctc(v, 'mail')); if (ms.length) ms.forEach(function(m){ c.push('<a href="mailto:' + esc(m) + '">' + esc(m) + '</a>'); }); else if (ctc(v, 'mail').trim()) c.push(esc(ctc(v, 'mail')));
   if (c.length) ch += '<div>' + c.join(', ') + '</div>';
   if (dom) ch += '<div class="muted">Domicile : ' + esc(dom) + '</div>';
@@ -1549,7 +1549,7 @@ function onVisitField(t){
   if (f === 'dateVisite'){ var df = $('#date-fr'); if (df){ df.textContent = v.dateVisite ? fmtDateLong(v.dateVisite) : 'Choisir la date'; df.className = v.dateVisite ? '' : 'date-empty'; } }
   if (t.type === 'checkbox' || t.type === 'date') refreshIssuesUI(); else refreshIssuesSoon();
 }
-function refreshIssuesUI(){ var v = curVisit(); if (!v) return; var box = $('#issues-box'); if (box) box.innerHTML = issuesHtml(v, anomsOf(v.id)); refreshListPane(); }
+function refreshIssuesUI(){ var v = curVisit(); if (!v || !S.etude) return; var box = $('#issues-box'); if (box) box.innerHTML = issuesHtml(v, anomsOf(v.id)); refreshListPane(); }
 var refreshIssuesSoon = debounce(refreshIssuesUI, 300);
 
 /* ---------- Anomalie ---------- */
@@ -1571,7 +1571,7 @@ function anomHtml(){
     + (a.croquis && a.croquis.cle ? '<span class="muted small">Déduite du croquis : le texte modifié ici n\'est plus remplacé par le dessin.</span>' : '') + '</div>';
   h += '<span class="lbl">Photos</span><div class="photos" id="ph-grid" data-aid="' + esc(a.id) + '"></div>';
   h += '<div class="btnrow"><button type="button" class="btn" data-act="photo-cam">' + svg(I.camera) + 'Prendre une photo</button><button type="button" class="btn" data-act="photo-gal">' + svg(I.image) + 'Depuis la galerie</button></div>';
-  h += '<label class="check" id="nophoto-wrap"' + ((a.photos || []).length ? ' hidden' : '') + '><input type="checkbox" data-af="photoNonRequise"' + (a.photoNonRequise ? ' checked' : '') + '><span>Pas de photo pour cette anomalie</span></label>';
+  h += '<label class="check" id="nophoto-wrap"' + (photosDe(a).length ? ' hidden' : '') + '><input type="checkbox" data-af="photoNonRequise"' + (a.photoNonRequise ? ' checked' : '') + '><span>Pas de photo pour cette anomalie</span></label>';
   h += '<label class="check"><input type="checkbox" id="save-type"' + (S.saveType === a.id ? ' checked' : '') + '><span>Ajouter à mes anomalies types</span></label>';
   h += '<p class="saved-note" id="saved-note">' + noteTexte(a) + '</p>';
   h += '<div class="sticky-actions"><button type="button" class="btn ghost danger" data-act="del-anom">' + svg(I.trash) + 'Supprimer</button><span class="sp"></span><button type="button" class="btn primary big" data-act="validate-anom">' + svg(I.check) + 'Valider l\'anomalie</button></div>';
@@ -1603,12 +1603,12 @@ async function renderThumbs(a){
   var grid = $('#ph-grid'); if (!grid || !a || grid.dataset.aid !== a.id) return;   /* m242 (D4) : jamais dans la grille d'une autre anomalie */
   var items = [], ids = a.photos || [], n = grid.passage = (grid.passage || 0) + 1;
   for (var i = 0; i < ids.length; i++){
-    var p = await DB.get('photos', ids[i]); if (!p) continue;
+    var p = await photoLire(ids[i]); if (!p){ items.push(photoAbsHtml(ids[i])); continue; }
     var url = URL.createObjectURL(photoBlob(p)); S.urls.push(url);
     items.push('<button type="button" class="ph" data-act="view-photo" data-pid="' + esc(p.id) + '" aria-label="Agrandir la photo ' + (items.length + 1) + '"><img src="' + url + '" alt=""></button>');
   }
   if (grid.passage !== n || $('#ph-grid') !== grid) return;   /* photos lues trop tard : page changée, ou ajout plus récent déjà en route vers la grille */
-  grid.innerHTML = items.join('') || '<p class="muted small">Aucune photo pour l\'instant.</p>'; var w = $('#nophoto-wrap'); if (w) w.hidden = (a.photos || []).length > 0;
+  grid.innerHTML = items.join('') || '<p class="muted small">Aucune photo pour l\'instant.</p>'; var w = $('#nophoto-wrap'); if (w){ w.hidden = photosDe(a).length > 0; w.querySelector('input').checked = !!a.photoNonRequise; }
 }
 async function compressImage(file){
   var MAX = 1600, Q = 0.82;
@@ -1638,8 +1638,8 @@ function jpegOuPng(ab){ var u = bytes(ab || new ArrayBuffer(0)); return (u[0] ==
 /* cible : {facade: id du dossier} pour la photo de la façade (une seule, qui remplace la précédente), {anom: id} pour une anomalie ; sans cible, l'anomalie
    affichée. m242 : le technicien continue pendant l'ajout ; l'objet qui porte les photos est donc repris par son identifiant avant chaque écriture (D2) */
 async function addPhotos(files, cible){
-  var fa = !!(cible && cible.facade), st = fa ? 'visites' : 'anomalies', id = fa ? cible.facade : (cible && cible.anom) || (S.route && S.route.aid);
-  var o = id ? photoVivant(st, id) || await DB.get(st, id) : null;
+  var fa = !!(cible && cible.facade), st = fa ? 'visites' : 'anomalies', id = fa ? cible.facade : (cible && cible.anom) || (S.route && S.route.aid), dit = nowISO();
+  var o = id ? photoVivant(st, id) || await DB.get(st, id) : null, avant = fa && o && o.facade ? o.facade.pid : '';
   if (!o){ if (cible) toast(await photosMessage(null, 0, fa ? 1 : files.length, (fa ? 'dossier supprimé' : 'anomalie supprimée') + ' entre-temps'), 4500); return 0; }   /* effacé avant le retour du sélecteur (brouillon vide quitté) */
   var vid = fa ? id : o.visiteId, eid = o.etudeId, added = 0, ko = 0, raison = '';
   if (fa) files = files.slice(0, 1);
@@ -1652,9 +1652,9 @@ async function addPhotos(files, cible){
       /* façade : une image que le navigateur n'a pas su lire (HEIC sur PC, par exemple) ne remplace pas la photo en place */
       if (fa && !c.w && !jpegOuPng(c.data)){ toast('Image illisible : la photo de la façade n\'a pas changé', 4500); continue; }
       if (await photoPorteur(st, id, vid, eid)){
-        p = {id: uid(), anomalieId: fa ? null : id, visiteId: vid, etudeId: eid, data: c.data, type: c.type, w: c.w, h: c.h, createdAt: nowISO()};
+        p = {id: uid(), anomalieId: fa ? null : id, visiteId: vid, etudeId: eid, data: c.data, type: c.type, w: c.w, h: c.h, createdAt: fa ? dit : nowISO()};
         if (fa) p.role = 'facade';
-        await DB.put('photos', p); if (fa){ if (FACADE_POSEE[id] > rang){ await DB.del('photos', p.id); break; } FACADE_POSEE[id] = rang; } ok = await photoPoser(st, id, eid, p);   /* une façade choisie après celle-ci est déjà au dossier : elle reste */
+        await DB.put('photos', p); if (fa){ if (FACADE_POSEE[id] > rang){ await DB.del('photos', p.id); break; } FACADE_POSEE[id] = rang; } ok = await photoPoser(st, id, eid, p, avant);   /* une façade choisie après celle-ci est déjà au dossier : elle reste */
       }
       if (ok) added++; else { ko++; raison = raison || 'anomalie supprimée entre-temps'; }
     } catch(e){ if (window.console) console.error(e); ko++; raison = raison || (e && e.message ? e.message : String(e)); }
@@ -1678,14 +1678,14 @@ function facadeHtml(v, url){
   return '<span class="lbl" id="lbl-fa">Façade</span>' + (v.facade
     ? '<button type="button" class="ph facade-ph" data-act="facade-voir" aria-label="Agrandir la photo de la façade">' + (url ? '<img src="' + url + '" alt="">' : '') + '</button>'
       + '<div class="btnrow">' + b('facade-rempl', I.camera, 'Remplacer') + b('facade-del', I.trash, 'Supprimer', 'ghost danger') + '</div>'
-    : '<div class="btnrow">' + b('facade-cam', I.camera, 'Prendre la photo de la façade') + b('facade-gal', I.image, 'Depuis la galerie') + '</div>');
+    : url + '<div class="btnrow">' + b('facade-cam', I.camera, 'Prendre la photo de la façade') + b('facade-gal', I.image, 'Depuis la galerie') + '</div>');
 }
 async function renderFacade(v){
   if (!v) return;
-  var p = v.facade ? await DB.get('photos', v.facade.pid) : null, box = $('#facade-box');
+  var pid = v.facade && v.facade.pid, p = pid ? await photoLire(pid) : null, box = $('#facade-box');
   if (!box || box.dataset.vid !== v.id || curVisit() !== v) return;
   var url = p ? URL.createObjectURL(photoBlob(p)) : ''; if (url) S.urls.push(url);
-  box.innerHTML = facadeHtml(p ? v : {}, url);
+  box.innerHTML = facadeHtml(p ? v : {}, url || (pid ? photoAbsHtml(pid, ' facade-ph') : ''));
 }
 /* dans le geste du technicien (exigé par certains navigateurs pour ouvrir l'appareil photo) */
 function facadeSource(v, src){ PHOTO_CIBLE = {facade: v.id}; flushSaves(); $(src === 'gal' ? '#in-gallery' : '#in-camera').click(); }
@@ -2488,10 +2488,10 @@ function onConstatField(t, commit){
 function sansGlissade(el){ el.addEventListener('touchmove', function(ev){ if (ev.cancelable) ev.preventDefault(); }, {passive: false}); }
 /* Croquis de position et signatures : tracé au doigt ou au stylet sur un canevas */
 function padStrokes(cv, opts){
-  var ctx = cv.getContext('2d'), K = padContacts(cv, ctx, opts);   /* m249 (D4) : un trait par contact */
+  var ctx = cv.getContext('2d'), K = padContacts(cv, ctx, opts), t0 = performance.now();   /* m249 (D4) : un trait par contact ; m256 (D7) : rien dans les 450 ms de l'ouverture (second toucher du bouton) */
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   function pt(ev){ var b = cv.getBoundingClientRect(); return {x: (ev.clientX - b.left) * cv.width / b.width, y: (ev.clientY - b.top) * cv.height / b.height}; }
-  cv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch(e){} K.pose(ev, pt(ev)); });
+  cv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); if (heureToucher(ev) - t0 < 450) return; try { cv.setPointerCapture(ev.pointerId); } catch(e){} K.pose(ev, pt(ev)); });
   cv.addEventListener('pointermove', function(ev){ if (!K.suit(ev)) return; ev.preventDefault(); K.bouge(ev, pt(ev)); });
   function end(ev){ K.leve(ev); }
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
@@ -6549,7 +6549,7 @@ function padContacts(cv, ctx, opts){
   function ote(c){ ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(c.av, 0, 0); encre = c.encre; c.n = 0; c.trace = false; }
   function trace(c){
     chaque(function(o){ if (o !== c) o.av = null; });   /* un autre trait est posé : la copie d'avant ne vaut plus */
-    ctx.strokeStyle = opts.color(); ctx.lineWidth = opts.width(); encre = true;
+    ctx.strokeStyle = opts.color(); ctx.lineWidth = opts.width(); encre = encre || c.loin;   /* m256 : un point seul ne vaut pas signature */
     for (; c.n < c.pts.length; c.n++){
       var p = c.pts[c.n], q = c.pts[c.n - 1]; ctx.beginPath();
       if (q){ ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke(); } else { ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, 2 * Math.PI); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); }
@@ -6585,9 +6585,9 @@ var CONSTAT_ACTIONS = {
   'c-toggle': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; setPath(c, el.dataset.k, !getPath(c, el.dataset.k)); constatTouch(v); render(); },
   'c-set': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; setPath(c, el.dataset.k, getPath(c, el.dataset.k) === el.dataset.v ? '' : el.dataset.v); constatTouch(v); render(); },
   'c-concl': function(el){ var v = curVisit(), c = constatOf(v); if (c.signeLe) return; var E = constatEval(v, anomsOf(v.id)); c.conclusion = (el.dataset.v === E.auto || c.conclusion === el.dataset.v) ? '' : el.dataset.v; constatTouch(v); render(); },
-  'c-motif': async function(el){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; var m = el.dataset.v; if (v.statut === m){ v.statut = v.statutAvantMotif || (v.dateVisite ? 'visitee' : 'a_visiter'); delete v.statutAvantMotif; } else { if (!constatNonEffectue(v)) v.statutAvantMotif = v.statut; v.statut = m; } constatTouch(v); await flushSaves(); render(); },
-  'c-absence': function(el, ev){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; return sortieGardee('absence:' + v.id, async function(){ var j = todayStr(); v.absences = (v.absences || []).concat([j]); if (v.statut === 'a_visiter' || v.statut === 'a_revoir'){ v.statutAvantMotif = v.statut; v.statut = 'absent'; } constatTouch(v); await flushSaves(); toast('Absence notée le ' + fmtDate(j)); render(); }, ev); },
-  'c-absence-undo': function(el, ev){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; return sortieGardee('absence:' + v.id, async function(){ v.absences = (v.absences || []).slice(0, -1); if (!v.absences.length && v.statut === 'absent' && v.statutAvantMotif){ v.statut = v.statutAvantMotif; delete v.statutAvantMotif; } constatTouch(v); await flushSaves(); render(); }, ev); },
+  'c-motif': async function(el){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; var m = el.dataset.v; if (v.statut === m){ v.statut = v.statutAvantMotif || (v.dateVisite ? 'visitee' : 'a_visiter'); delete v.statutAvantMotif; } else { if (!constatNonEffectue(v)) v.statutAvantMotif = v.statut; v.statut = m; if (m === 'absent') v.absentPar = 0; } constatTouch(v); await flushSaves(); render(); },
+  'c-absence': function(el, ev){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; return sortieGardee('absence:' + v.id, async function(){ var j = todayStr(); v.absences = (v.absences || []).concat([j]); if (v.statut === 'a_visiter' || v.statut === 'a_revoir'){ v.statutAvantMotif = v.statut; v.statut = 'absent'; v.absentPar = v.absences.length; } constatTouch(v); await flushSaves(); toast('Absence notée le ' + fmtDate(j)); render(); }, ev); },
+  'c-absence-undo': function(el, ev){ var v = curVisit(); if (v.constat && v.constat.signeLe) return; return sortieGardee('absence:' + v.id, async function(){ v.absences = (v.absences || []).slice(0, -1); if (v.absences.length < (v.absentPar == null ? 1 : v.absentPar) && v.statut === 'absent' && v.statutAvantMotif){ v.statut = v.statutAvantMotif; delete v.statutAvantMotif; delete v.absentPar; } constatTouch(v); await flushSaves(); render(); }, ev); },
   'c-addrow': async function(el){
     var v = curVisit(); if (v.constat && v.constat.signeLe) return; var g = el.dataset.g === 'EP' ? 'EP' : 'EU';
     var label = await openModal({title: 'Autre installation ' + g, noAutofocus: true,
@@ -6878,12 +6878,49 @@ function ligneEntetes(rows, prev){
   var vieux = (prev.headers || []).map(cleH), m = prev.map || {}, cles = ['numero', 'adr1', 'adr2'].map(function(k){ return m[k] >= 0 ? vieux[m[k]] : ''; }).filter(Boolean),
     a = Math.min(prev.headerRow, Math.max(0, rows.length - 1)), d = detectHeaderRow(rows), choix = -1, max = 0;
   if (exportApp(makeHeaders(rows[d] || [], 0))) return d;   /* export de l'application : jamais un dossier, dont une case peut porter le nom d'une colonne (coordonnées corrigées : « Adresse ») */
-  function reconnues(i){ var g = guessMap(makeHeaders(rows[i] || [], 0)); return g.numero < 0 ? 0 : MAP_KEYS.filter(function(k){ return g[k] >= 0; }).length; }
   [a, d].concat(rows.slice(0, 20).map(function(r, i){ return i; })).forEach(function(i){
     var c = (rows[i] || []).map(cleH), n = c.some(function(x){ return x && cles.indexOf(x) >= 0; }) ? c.filter(function(x){ return x && vieux.indexOf(x) >= 0; }).length : 0;
     if (n > max){ max = n; choix = i; }
   });
-  return choix >= 0 ? choix : reconnues(a) > reconnues(d) ? a : d;
+  return choix >= 0 ? choix : reconnues(rows, a) > reconnues(rows, d) ? a : d;
+}
+/* colonnes que la ligne i ferait reconnaître, si le numéro en est */
+function reconnues(rows, i){ var g = guessMap(makeHeaders(rows[i] || [], 0)); return g.numero < 0 ? 0 : MAP_KEYS.filter(function(k){ return g[k] >= 0; }).length; }
+/* m256 (D4) : en-têtes sur deux lignes, la première faite de cases réunies en largeur (« Propriétaire » au-dessus de « Nom » et « Téléphone ») : celle du
+   dessous, si elle suffit (autant de colonnes reconnues ou plus, et plus qu'à la suivante ; aucun titre reconnu au-dessus sans rien sous lui ; aucun
+   nombre, ce seraient des dossiers) et si chaque colonne y est prise au bon groupe : ni l'adresse du propriétaire ou le « N° » du cadastre pour la visite,
+   ni le nom d'un autre pour le sien (à défaut, celui du demandeur), ni la date du dossier pour celle de la visite. Sinon la première, comme avant : la ligne se choisit à la main */
+function sousFusion(imp, i){
+  var R = imp.rows, n = reconnues(R, i + 1), F = ((imp.wb.Sheets[imp.sheet] || {})['!merges'] || []).filter(function(f){ return f.s.r - imp.rowOffset === i && f.e.c > f.s.c; }),
+    haut = (R[i] || []).map(cleH), bas = (R[i + 1] || []).map(cleH), autre = /proprietaire|riverain|occupant|locataire|contact|demandeur|client|domicile|cadastr|parcelle/, a, b, lieu, nom, jour;
+  if (!(F.length && n > 0 && n >= reconnues(R, i) && R.length > i + 2 && n > reconnues(R, i + 2))) return i;
+  function groupe(j){ while (j > 0 && !haut[j] && !F.some(function(f){ return f.e.c + 1 === j + imp.colOffset; })) j--; return haut[j] || ''; }
+  function sous(ok){ return guessMap(makeHeaders(bas.map(function(x, j){ return ok(groupe(j)) ? x : ''; }), 0)); }
+  a = guessMap(makeHeaders(haut, 0)); b = sous(function(){ return true; }); lieu = sous(function(t){ return !autre.test(t); });
+  nom = sous(function(t){ return (/proprietaire|riverain/.test(haut.join()) ? /proprietaire|riverain/ : /demandeur|client/).test(t); }); jour = sous(function(t){ return t !== groupe(b.numero); });
+  return /^(n°|no|num|numero|n)\.?$/.test(bas[b.numero]) && !(a.numero >= 0 && groupe(b.numero) === haut[a.numero]) && bas.some(function(t, j){ return /^(rue|voie|section)\b/.test(t) && groupe(j) === groupe(b.numero); })
+    || /\d/.test(bas[b.numero]) || bas.some(function(x){ return /^\d+([^\da-z]|$)/.test(x); }) || MAP_KEYS.some(function(k){
+    var L = /^(numero|adr1|adr2|commune)$/.test(k), x = (L ? lieu : /^(nom|tel|mail)$/.test(k) ? nom : k === 'rdv' ? jour : {})[k];
+    return a[k] >= 0 && !bas[a[k]] || x !== b[k] && (x >= 0 || L && lieu.adr1 >= 0) || L && bas.some(function(t, j){ return t && j !== b[k] && t === bas[b[k]] && !autre.test(groupe(j)); });
+  }) ? i : i + 1;
+}
+/* m256 (D8) : la colonne prise pour la référence cadastrale n'est que la section (« Section cadastrale »), ou que le numéro (« Parcelle cadastrale ») :
+   l'autre moitié, si le tableau l'a */
+function cadPaire(N, used, m){
+  var S1 = /^sections?( cadastrales?| \(?cadastre\)?)?$/, P1 = /^((n°|no|num|numero)\.? ?(de )?(la )?)?parcelles?(\(s\))?( cadastrales?)?( n°)?$|^(n°|no|num|numero)\.? cadastral$/, t = N[m.refCad] || '';
+  function autre(re){ for (var i = 0; i < N.length; i++) if (!used.has(i) && re.test(N[i])) return i; return -1; }
+  var s = S1.test(t) ? m.refCad : P1.test(t) ? autre(S1) : -1, p = s === m.refCad ? autre(P1) : m.refCad;
+  if (s >= 0 && p >= 0){ used.add(s).add(p); m.refSec = s; m.refCad = p; }
+}
+/* « AB » et « 123 » : « AB 123 » ; la section déjà écrite avec le numéro (« AB » et « AB 123 ») n'est pas répétée, ni le numéro déjà écrit avec la section (« AB 123 » et « 123 ») */
+function refReunie(s, n){
+  function mots(x){ return adrMots(norm(x).replace(/\bn ?[°º]|\b(num(ero)?|parcelles?|sections?)\b\.?/g, ' ')); }
+  var a = mots(s), b = mots(n);
+  if (/[a-z]/.test(a)){
+    if (a === b || new RegExp(/[a-z]{2}/.test(a) ? '^(\\d+ )?' + a + '( \\d|$)' : '^(\\d{3,} )?' + a + ' \\d').test(b)) return n;   /* section d'une lettre : « 12a » est la parcelle 12a, pas la section A */
+    if (/\d\d/.test(b) && (' ' + a + ' ').indexOf(' ' + b + ' ') >= 0) return s;
+  }
+  return [s, n].filter(Boolean).join(' ');
 }
 /* « a, b et c » ; au-delà de trois : « a, b, c et n autres » */
 function listeTrois(l){ return l.length > 3 ? l.slice(0, 3).join(', ') + ' et ' + plural(l.length - 3, 'autre', 'autres') : l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''); }
@@ -6926,7 +6963,7 @@ function memeSens(k, h){ return k === 'nom' ? /proprietaire|riverain|^noms?\W*(?
 /* Les mots d'une adresse ou d'une référence, pour les comparer : la section et « bis » séparés du numéro, sans zéros devant (« 000AB0259 » : « ab 259 », « 12bis » : « 12 bis », « 2e » reste) */
 function adrMots(s){ return adrCle(s).replace(/([a-z])(?=\d)|(\d)(?=[a-z]{1,2}\d|(?:bis|ter|quater|[a-df-z])\b)/g, '$1$2 ').replace(/\b0+ ?(?=\w)/g, ''); }
 /* Un n° de voie (ou une section) à côté des adresses (ou des parcelles) : pris si, réunis, ils redonnent des dossiers, laissé si l'adresse, qui en a déjà un en tête, les redonne seule, ou si la
-   parcelle porte déjà la section, où que ce soit : ni « 12 12 rue Fictive », ni « AB 259 AB », ni « rue Fictive ». Rien ne le dit : la colonne d'avant reste ; une nouvelle n'est prise que si son nom
+   section, réunie au numéro, y serait deux fois (refReunie) : ni « 12 12 rue Fictive », ni « A 259 A », ni « rue Fictive ». Rien ne le dit : la colonne d'avant reste ; une nouvelle n'est prise que si son nom
    le dit (« N° voie ») et si, à la plupart des lignes, l'autre n'en a pas (« RUE FICTIVE 12 » en a un) ; une section nouvelle, seulement à la place d'une colonne qui n'est plus là.
    Refusé (refusees), il n'est repris que si un dossier, dont la valeur ne vient pas de lui, le dit */
 function deuxColonnes(rows, g, N, out, neuve, avant, refus){
@@ -6938,7 +6975,7 @@ function deuxColonnes(rows, g, N, out, neuve, avant, refus){
       if (!X.some(function(p){ return p[2] === k && !p[3]; }) && !C.some(function(x){ return C.some(function(y){ return x + ' ' + y === w; }); })) adrMots(a).split(' ').forEach(function(x, n, l){ D.add(l.slice(0, n + 1).join(' ')); });
     });
     rows.forEach(function(r){
-      var a = adrMots(r[g[q]]), b = adrMots(r[j]), tete = !i && /^\d/.test(a), deja = tete || (' ' + a + ' ').indexOf(' ' + b.replace(/^n(?:o|um(?:ero)?)? (?=\d)/, '') + ' ') >= 0; if (!a || !b) return;
+      var a = adrMots(r[g[q]]), b = adrMots(r[j]), tete = !i && /^\d/.test(a), deja = tete || (' ' + a + ' ').indexOf(' ' + b.replace(/^n(?:o|um(?:ero)?)? (?=\d)/, '') + ' ') >= 0 && !(i && refReunie(r[j], r[g[q]]) === r[g[q]]); if (!a || !b) return;
       sait += D.has(b + ' ' + a) && (pris || !deja) ? 1 : (i ? deja : tete && D.has(a)) ? -1 : 0; dit += deja ? -1 : 1;
     });
     if (avec && (sait > 0 || !(sait < 0) && (connue || dit > 0 && (i ? pris : neuve(j) && /voie|rue/.test(N[j]))))){ out[k] = j; out[q] = g[q]; }
@@ -7771,12 +7808,46 @@ async function seedBiblio(){
 /* L'ajout dure plusieurs secondes et le technicien continue : l'anomalie (ou le dossier, pour la façade) peut avoir été quittée, supprimée, relue avec
    son étude. photoVivant : l'objet de l'étude chargée ; photoPorteur : le même, ou celui de la base quand une autre étude est chargée ; null s'il
    n'existe plus */
+/* m256 (D3) : téléphone de l'en-tête du dossier, un lien par numéro ; l'annotation (« fils », « poste 12 ») reste du texte, tel que saisi */
+function telHtml(val){
+  var s = fixTel(val), ts = telsDe(val), i = 0;
+  function lien(t, x){ return '<a href="tel:' + esc(telHref(t)) + '">' + esc(x) + '</a>'; }
+  if (!/[^\s.,;|\/()+\-\p{Cf}]/u.test(ts.reduce(function(r, t){ return r.replace(t, ' '); }, s).replace(/\b(?:et|ou)\b/g, ''))) return ts.map(function(t){ return lien(t, fmtTel(ts.length > 1 ? t : s)); }).join(', ') || esc(val);
+  return ts.map(function(t){ var j = s.indexOf(t, i), h = esc(s.slice(i, j)) + lien(t, t); i = j + t.length; return h; }).join('') + esc(s.slice(i));
+}
 /* photos en cours d'ajout (m242) : attend leur fin, 2 min au plus */
 function photosEnCours(){ return Object.keys(PHOTOS_COURS).some(function(k){ return PHOTOS_COURS[k]; }); }
 async function photosFinies(){ for (var w = 0; w < 600 && photosEnCours(); w++) await new Promise(function(ok){ setTimeout(ok, 200); }); }
 function photoVivant(st, id){ return (S.etude && (st === 'visites' ? S.visites : S.anoms).filter(function(x){ return x.id === id; })[0]) || null; }
 async function photoPorteur(st, id, vid, eid){ return await dossierSupprime(vid) ? null : S.etude && S.etude.id === eid ? photoVivant(st, id) : (await DB.get(st, id)) || null; }
 function photoAnomalie(pid){ return S.anoms.filter(function(a){ return a.visiteId === S.route.vid && (a.photos || []).indexOf(pid) >= 0; })[0] || null; }
+/* m256 (D1) : photos citées que la base n'a plus, ou que l'appareil ne sait plus lire ; pas encore cherchée, une photo passe pour présente. Elles ne comptent
+   plus comme photos (photosDe) ; leur identifiant reste écrit tant que l'opérateur ne l'ôte pas */
+var PHOTO_ABS = new Set();
+async function photoLire(pid){   /* null : introuvable ; base fermée : l'erreur, comme avant */
+  var p = null, n = PHOTO_ABS.size;
+  try { p = await DB.get('photos', pid) || null; } catch(e){ if (FILE.ferme || (e && e.ferme)) throw e; if (window.console) console.warn(e); }
+  if (p) PHOTO_ABS.delete(pid); else PHOTO_ABS.add(pid);
+  if (PHOTO_ABS.size !== n && S.wide) refreshListSoon();
+  return p;
+}
+function photosDe(a){ return (a.photos || []).filter(function(id){ return !PHOTO_ABS.has(id); }); }
+/* cherche les photos que citent ces dossiers et ces anomalies ; rend les photos de l'étude en base, ou null, sans lecture, si aucune n'est citée */
+async function photosLues(eid, vs, as){
+  var ids = [].concat.apply(vs.map(function(v){ return v.facade && v.facade.pid; }), as.map(function(a){ return a.photos || []; })).filter(Boolean), la, s;
+  if (!ids.length && !FILE.sans.size) return null;
+  la = await DB.keysByIndex('photos', 'etudeId', eid); s = new Set(la);
+  for (var i = 0; i < ids.length; i++) if (!s.has(ids[i]) || PHOTO_ABS.has(ids[i])) await photoLire(ids[i]);
+  return la;
+}
+/* étude relue (affLireBase) : une sauvegarde restaurée dans l'autre affichage a pu rendre une photo sans changer l'anomalie qui la cite */
+async function photosRendues(e){ var n = PHOTO_ABS.size; await photosLues(e.id, S.visites, S.anoms).catch(function(){}); if (PHOTO_ABS.size !== n && S.route) AFF.chg[S.route.vid] = AFF.chg.l = true; }
+function photoAbsHtml(pid, cls){ return '<span class="ph ph-abs' + (cls || '') + '">Photo introuvable<button type="button" data-act="photo-ote" data-pid="' + esc(pid) + '" aria-label="Ôter la photo introuvable">' + svg('M7 7l10 10M17 7L7 17', 20) + '</button></span>'; }
+async function photoOter(pid){   /* sa croix ; lisible de nouveau, la photo reste, et se montre */
+  var a = photoAnomalie(pid), v = curVisit();
+  if (!await photoLire(pid)){ if (a) await photoRetirer('anomalies', a, pid); else if (v && v.facade && v.facade.pid === pid) await photoRetirer('visites', v, pid); toast('Photo introuvable ôtée'); }
+  await (a ? renderThumbs(a) : renderFacade(v));
+}
 function photoAffichee(aid){ return !!S.route && S.route.name === 'anom' && S.route.aid === aid; }
 /* change un enregistrement en base, lecture et écriture dans la même transaction ; rend null s'il n'existe pas */
 async function dbChanger(st, id, fn){
@@ -7784,12 +7855,14 @@ async function dbChanger(st, id, fn){
   /* m245 : une saisie de cet objet attend dans la file : elle s'écrit d'abord ; refusée encore, le changement l'est aussi */
   if (pending.has(k)){ await flushSaves(); if (fileKo(k)) throw new Error((pending.get(k) || {}).ko || DB_FERMEE); }
   PHOTO_N++;
-  return DB._run(st, 'readwrite', function(s){ var r = s.get(id); r.onsuccess = function(){ o = r.result || null; if (o){ fn(o); s.put(o); } }; return null; }).then(function(){ return o; });
+  return DB._run(st, 'readwrite', function(s){ var r = s.get(id); r.onsuccess = function(){ o = r.result || null; if (o && fn(o) !== false) s.put(o); }; return null; }).then(function(){ return o; });
 }
 /* photo déjà écrite : posée sur l'objet vivant, enregistré aussitôt ; faux s'il n'existe plus */
-async function photoPoser(st, id, eid, p){
-  var old = null, o = null, nr;
+async function photoPoser(st, id, eid, p, avant){
+  var old = null, o = null, nr, tard = false;
   function poser(x){   /* m245 : rejouée après une réponse perdue (dbReprise), elle ne pose rien de plus */
+    /* m256 (D9) : façade choisie après celle-ci dans l'autre affichage (avant : celle que l'opérateur a voulu remplacer) : elle reste */
+    if (st === 'visites' && x.facade && x.facade.pid !== p.id && x.facade.pid !== avant && x.facade.createdAt > p.createdAt) return !(tard = true);
     if (st === 'visites'){ if (!x.facade || x.facade.pid !== p.id){ old = x.facade || null; x.facade = {pid: p.id, createdAt: p.createdAt}; } }
     else if ((x.photos || []).indexOf(p.id) < 0){ x.photos = (x.photos || []).concat(p.id); nr = x.photoNonRequise; x.photoNonRequise = false; }
     x.updatedAt = nowISO();
@@ -7798,14 +7871,14 @@ async function photoPoser(st, id, eid, p){
   if (await dossierSupprime(p.visiteId)) return false;
   if (!S.etude || S.etude.id !== eid) o = await dbChanger(st, id, poser);
   else if ((o = photoVivant(st, id))){
-    poser(o);
-    try { await DB.put(st, o); }
+    if (poser(o) !== false) try { await DB.put(st, o); }
     catch(e){   /* refusé par la base : la photo n'y reste pas (addPhotos l'efface), l'objet ne la garde pas non plus */
       if (st !== 'visites'){ o.photos = o.photos.filter(function(x){ return x !== p.id; }); o.photoNonRequise = nr; }
       else if (o.facade && o.facade.pid === p.id){ if (old) o.facade = old; else delete o.facade; }
       throw e;
     }
   }
+  if (tard) throw Object.assign(new Error(AFF_PERDU), {retard: true});
   /* façade : la nouvelle photo est enregistrée d'abord, l'ancienne retirée ensuite */
   if (old && old.pid !== p.id) await DB.del('photos', old.pid).catch(function(){});
   if (o && st !== 'visites' && VC.ctx && !VC.ctx.supprime && VC.ctx.v.id === o.visiteId && VC.ed && VC.ed.doc() === VC.ctx.doc) VC.ed.dossierRelu([id]); return !!o;   /* croquis ouvert entre-temps : la photo s'y voit, un retrait l'annonce */
@@ -7861,6 +7934,7 @@ var ACTIONS = {
   filter: function(el){ S.filter = el.dataset.v; refreshListPane(); },
   statut: async function(el){
     var v = curVisit(); if (!v) return;
+    if (el.dataset.v === 'absent' && v.statut !== 'absent') v.absentPar = 0;   /* m256 (D6) : nombre d'absences quand l'une d'elles a posé « Absent » ; 0 : choisi à la main, il reste quand on les retire */
     v.statut = el.dataset.v; if (v.statut === 'visitee' && !v.dateVisite) v.dateVisite = todayStr();
     v.updatedAt = nowISO(); saveLater('visites', v); touchEtude(); await flushSaves(); render();
   },
@@ -7910,6 +7984,7 @@ var ACTIONS = {
   'photo-cam': function(){ PHOTO_CIBLE = {anom: $('#ph-grid').dataset.aid}; flushSaves(); $('#in-camera').click(); },
   'photo-gal': function(){ PHOTO_CIBLE = {anom: $('#ph-grid').dataset.aid}; flushSaves(); $('#in-gallery').click(); },
   'view-photo': function(el){ return viewPhoto(el.dataset.pid); },
+  'photo-ote': function(el){ return photoOter(el.dataset.pid); },
   'facade-cam': function(){ var v = curVisit(); if (v) facadeSource(v, 'cam'); },
   'facade-gal': function(){ var v = curVisit(); if (v) facadeSource(v, 'gal'); },
   'facade-voir': function(){ var v = curVisit(); if (v && v.facade) return viewPhoto(v.facade.pid, true); },
@@ -7929,7 +8004,7 @@ var ACTIONS = {
   },
   'del-anom': async function(){
     var a = curAnom(), v = curVisit(); if (!a || !v) return;
-    var n = anomsOf(v.id).indexOf(a) + 1, np = (a.photos || []).length;
+    var n = anomsOf(v.id).indexOf(a) + 1, np = photosDe(a).length;
     if (!(await confirmModal('Supprimer l\'anomalie A' + n + ' ?', np ? 'L\'anomalie et ' + (np > 1 ? 'ses ' + np + ' photos' : 'sa photo') + ' seront effacées.' : 'L\'anomalie sera effacée.', 'Supprimer', true))) return;
     /* m242 : d'abord hors de l'état, comme effacerDossier : une photo en cours ne la réécrit pas ; remise si l'effacement échoue */
     pending.delete('anomalies:' + a.id); S.anoms = S.anoms.filter(function(x){ return x.id !== a.id; });
@@ -8166,7 +8241,7 @@ async function affLireBase(){
     AFF.refus = false;
     try { d = await (e ? affBase(e.id, vid) : DB.get('meta', 'seeded')); } catch(x){ AFF.refus = AFF.refus || r; if (x.ferme) return; throw x; }   /* m245 : base fermée, relue quand elle revient (dbRevenue) */
     if (S.etude !== e) return; if (!e){ AFF.lus = n; return; }
-    if (AFF.ec === k){ affReunir(e, d, vid); if (AFF.sien === n) AFF.chg = {d: true}; AFF.sien = -1; AFF.lus = n; return; }   /* sinon, une écriture d'ici a commencé pendant la lecture : relire */
+    if (AFF.ec === k){ affReunir(e, d, vid); if (AFF.sien === n) AFF.chg = {d: true}; AFF.sien = -1; AFF.lus = n; if (PHOTO_ABS.size) await photosRendues(e); return; }   /* sinon, une écriture d'ici a commencé pendant la lecture : relire */
   }
   AFF.refus = true;
 }

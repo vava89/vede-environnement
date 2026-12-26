@@ -91,7 +91,8 @@ async function proprietaire(p){
   await p.click('[data-act="c-sign"][data-who="prop"]'); await p.waitForSelector('#modal-root .modal-back'); await C.pause(p, 250);
   const b = p.locator('#modal-root button:has-text("Faire signer")'), q = await b.count() ? (await p.locator('#modal-root .modal-back').innerText()).replace(/\s+/g, ' ') : '';
   if (q) await b.click();
-  await p.waitForSelector('#modal-root canvas.sigpad'); await C.pause(p, 250); const r = await p.locator('#modal-root canvas.sigpad').boundingBox();
+  await p.waitForSelector('#modal-root canvas.sigpad'); await C.pause(p, 500);   /* m256 : le cadre n'écrit rien dans les 450 ms de son ouverture */
+  const r = await p.locator('#modal-root canvas.sigpad').boundingBox();
   await p.mouse.move(r.x + r.width * .2, r.y + r.height * .6); await p.mouse.down(); await p.mouse.move(r.x + r.width * .5, r.y + r.height * .3, {steps: 5}); await p.mouse.move(r.x + r.width * .8, r.y + r.height * .7, {steps: 5}); await p.mouse.up();
   await p.click('#modal-root button:has-text("Valider")'); await p.waitForFunction(() => !document.querySelector('#modal-root .modal-back')); await C.pause(p, 250);
   return q;

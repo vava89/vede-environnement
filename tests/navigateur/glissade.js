@@ -199,7 +199,7 @@ async function signature(){
     for (let n = 1; n <= CYCLES; n++){
       await C.pause(p, ENTRE);
       await p.click('[data-act="c-sign"][data-who="tech"]');
-      await p.waitForSelector('#modal-root canvas.sigpad', {timeout: 3000}); await C.pause(p, 400);
+      await p.waitForSelector('#modal-root canvas.sigpad', {timeout: 3000}); await C.pause(p, 600);   /* m256 : le cadre n'écrit rien dans les 450 ms de son ouverture */
       const c = await boite(p, '#modal-root canvas.sigpad'), sens = n % 2 ? 1 : -1;
       const a = {x: c.l + c.w * (sens > 0 ? 0.2 : 0.8), y: c.t + c.h * (sens > 0 ? 0.35 : 0.65)}, b = {x: c.l + c.w * (sens > 0 ? 0.8 : 0.2), y: c.t + c.h * (sens > 0 ? 0.65 : 0.35)};
       const q = await centreDe(p, '#modal-root .m-foot .btn[data-mi="1"]'), avant = await p.evaluate(() => window.__gl.encre());
@@ -318,7 +318,7 @@ async function paume(){
     const cas = async (nom, attendu, geste, apres) => {
       try {
         await p.evaluate(outilsPave);
-        await p.click('[data-act="c-sign"][data-who="tech"]'); await p.waitForSelector('#modal-root canvas.sigpad', {timeout: 3000}); await C.pause(p, 300);
+        await p.click('[data-act="c-sign"][data-who="tech"]'); await p.waitForSelector('#modal-root canvas.sigpad', {timeout: 3000}); await C.pause(p, 600);
         b = await boite(p, '#modal-root canvas.sigpad'); posés = {};
         await geste(); if (Object.keys(posés).length){ posés = {}; await env('touchEnd', []); } await image();
         const e = await p.evaluate(l => window.__pav.ecart(l), attendu);

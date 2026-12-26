@@ -3577,3 +3577,99 @@ Aucune ligne ajoutée avant la 3863.
     regles 61, bareme 85, rejets 217, sans-p 92. Hors batterie, au hasard : 40 000 dossiers fictifs, dix règles tenues ; 160 000 à textes longs ou variés, aucun rappel
     manquant hors D7 et limites ; constats d'avant m258 : mêmes PDF, même état.
   - Limites : plus haut ; surtout, rien pour un champ rempli avant m258 et resté tel quel, et toute retouche efface le rappel.
+
+## m256 : dossier et tableau, petits restes (photo introuvable, « Pas de photo », numéro étranger, titres sur deux lignes, dernière absence, point d'encre, section et parcelle, deux façades ; recherche du 23 déc. 2026)
+
+Étape 0, mesurée sur d109567 (vrais gestes au navigateur, données fictives ; tests/navigateur/restes.js : 117 contrôles justes sur 246) :
+- A. Photo citée que la base n'a plus : accueil « Rien à compléter », carte « 1 photo », fiche à la grille vide, « Pas de photo » cachée, aucune croix ; façade : rien n'est dit. Photo que
+  l'appareil refuse de lire : de même, et une erreur de console. La fiche PDF et le ZIP sautent déjà la photo (vérifié) ; le classeur et le CSV la comptent.
+- B. « Pas de photo » cochée, photo ajoutée puis supprimée : la case revient cochée, la base dit « non ».
+- D. Numéro étranger annoté (« +32 2 555 01 01 (fils) », « 0032… ») : aucun lien. Numéro français annoté : le lien couvrait l'annotation.
+- E. Première ligne de titres faite de cases fusionnées : elle est toujours prise pour en-têtes ; trois dossiers de trop ou de travers (un « N° » parmi eux), ou aucun. Cinq modèles sur cinq.
+- H. refreshListPane a déjà sa garde (posée depuis, prouvée par arbitrer.js, A 8). Même défaut dans refreshIssuesUI, 300 ms après une saisie : « Cannot read properties of null (reading 'id') » si
+  l'étude est refermée entre-temps ; en pratique, pas atteint par l'écran.
+- J. Juste à une et à deux absences. Faux : « À revoir » ou « À visiter » choisi après une absence, une autre notée puis retirée : reste « Absent » ; « Absent » choisi à la main, une absence
+  notée puis retirée : « À visiter ». Au hasard, 250 suites de gestes : 18 écarts à la règle de D6.
+- K. m236 ne l'avait pas réglé : un second toucher à l'ouverture laisse un point, et « Valider » l'accepte ; un ou deux points voulus aussi.
+- L. a) « Section cadastrale » et « Parcelle » : le numéro est perdu dans les six modèles essayés ; b) « Adresse du propriétaire » prise pour son nom : cinq modèles.
+- M. La photo choisie la première, traitée la dernière, remplaçait la plus récente, étude ouverte ou quittée ; aucune orpheline.
+- Écartés, preuve faite sur d109567 : F (« 5, 5, 5 » : un seul numéro annoncé, réglé par m246) ; G (en-tête daté d'une colonne libre, colonne refusée puis revenue : tableau.js, T4 29/29 et T12
+  verts, réglé par m246).
+
+Reprise du 26 déc. : neuf défauts des deux relecteurs, dont trois majeurs, tous nés de la première version et tous corrigés ; 76 contrôles de plus, écrits d'abord (cas D, E et L : 89 justes sur
+146 avec la première version, 146 après) :
+- Majeurs. E : la seconde ligne était prise à tort (numéro ou commune réunis en hauteur, « N° » de la rue ou de la parcelle lu pour celui du dossier, adresse du propriétaire pour celle de la
+  visite). L : l'« Adresse électronique », « mél » ou « internet » du propriétaire allait à son domicile. D : « 06 … + 01 … », « +33 06 … (fils) » et « 0033 06 … » donnaient un numéro étranger,
+  faux.
+- Mineurs. E : une seule ligne de titres et des numéros « REF-001 », le premier dossier devenait la ligne des en-têtes. L : « Adresse et nom du propriétaire » (ou « Tél. », « Ville et nom »)
+  n'était plus pris pour son nom ; section perdue (« N » et « n° 123 »), section ou numéro répétés (« AB » et « 99000 AB 259 », « AB 259 » et « 259 ») ; section écartée à la mise à jour quand la
+  plupart des numéros la portent déjà.
+- Trouvés en rejouant les bancs des relecteurs, corrigés aussi : « N° tél. », « Gsm » et « Domicile du propriétaire » ; « N° et rue » et « Lieu-dit » après l'adresse du propriétaire ; « Sections
+  cadastrales », « Section (cadastre) », « Parcelle(s) », « Parcelle n° » ; un groupe « Demandeur » avec « Portable », avant une agence avec « Téléphone ».
+- Dernier contrôle, trois restes nés du correctif, corrigés le 26 déc. (douze contrôles de plus, dix faux avant). E, majeur : sous un titre du numéro que l'application ne connaît pas (« N° d'ordre »),
+  le « N° » de la rue ou de la parcelle devenait le numéro du dossier : la première ligne est gardée, comme avant. L : « Adresse du propriétaire (mél) », « Adresse propriétaire internet »,
+  « Adresse élec. du propriétaire » vont au mail, plus au domicile. D : « +262 06 … (fils) » : le numéro écrit après l'indicatif, comme pour « +33 06 … ».
+
+Décisions, prises sans l'utilisateur, d'après la spécification :
+- D1 (A). Vignette grise « Photo introuvable » et sa croix (44 px), à l'anomalie et à la façade ; une photo que l'appareil ne sait pas lire est traitée de même. L'anomalie compte comme sans photo
+  tant qu'il n'en reste aucune de lisible : rappel, accueil, liste, nombre de la carte, « Pas de photo » visible, texte de « Supprimer ». L'identifiant reste écrit (sauvegardes comprises) ; la
+  croix relit d'abord : si la photo est revenue, elle la montre au lieu de l'ôter. Une sauvegarde qui rend la photo la remontre aussitôt, ici ou dans l'autre affichage. PDF et ZIP inchangés.
+- D2 (B). La case montre ce qui est enregistré ; l'ajout d'une photo la décoche, et elle le reste.
+- D3 (D). Un lien par numéro, français ou étranger (« + » ou « 00 », puis 8 à 15 chiffres, le premier de 1 à 9 ; espaces, points et tirets admis) ; l'annotation reste du texte, telle que saisie.
+  « + » peut aussi séparer deux numéros ; « +33 06 … », « 0033 06 … » ou « +262 06 … » (outre-mer), annoté : le numéro français. « Appeler », sur la fiche contact, en profite. « 2e étage » collé après un numéro étranger :
+  pas de lien, plutôt qu'un numéro faux.
+- D4 (E). La ligne du dessous est prise pour en-têtes si la première a une case fusionnée en largeur et si celle du dessous suffit : elle a le numéro, autant de colonnes reconnues ou plus que la
+  première, et plus que la ligne suivante ; aucun titre reconnu en haut n'est sans rien sous lui ; aucun nombre à la place d'un titre (ce seraient des dossiers) ; et chaque colonne est prise au
+  bon groupe : ni l'adresse du propriétaire ou le « N° » du cadastre pour la visite, ni le nom ou le téléphone d'un autre pour les siens (sans propriétaire ni riverain : ceux du demandeur ou du
+  client), ni la date du dossier pour celle de la visite. Sinon la première, comme avant : la ligne et les colonnes se choisissent dans l'aperçu, et le LISEZMOI le dit.
+- D5 (H). refreshIssuesUI ne fait rien quand l'étude est fermée. Une ligne, modifiée en place.
+- D6 (J). Le dossier note quelle absence a posé « Absent » (absentPar) : la retirer rend le statut d'avant ; retirer une autre n'y touche pas. « Absent » choisi à la main, par le statut ou par le
+  motif, n'est jamais défait. Dossier d'une version d'avant : sans cette note, comme avant.
+- D7 (K). Le contact qui a ouvert le cadre et ceux des 450 premières millisecondes n'écrivent rien. « Valider » demande un tracé qui s'éloigne d'au moins 12 px (seuil de m249) ; sinon, la même
+  réponse que pour un cadre vide. Un seul trait court suffit.
+- D8 (L). La section et le numéro de parcelle, sur deux colonnes, donnent « AB 123 » ; la section déjà écrite avec le numéro (« AB 123 », « AB 12, AC 13 ») n'est pas répétée, ni l'inverse ;
+  section d'une lettre et « 12a » : « A 12a ». L'adresse du propriétaire va au champ « Adresse du domicile », et sert d'adresse visitée s'il n'y en a pas d'autre ; son adresse électronique va au
+  mail. Ses adresse, téléphone, mail, ville et code postal ne sont plus pris pour son nom, sauf si le titre dit aussi « nom » ; les trois premiers vont à leur champ.
+- D9 (M). La façade choisie la dernière reste : l'heure comparée est celle du choix, pas celle de la fin du traitement ; la photo que l'opérateur a voulu remplacer ne compte pas. L'autre
+  affichage le dit par la phrase de m244, et la photo écartée n'est pas gardée en base.
+- Constat signé : rien ne change (ni écran, ni PDF, ni enregistrement). Croquis activé, désactivé ou absent : même comportement ; une phrase pour CLAUDE.md, m256/doc/appliquer.py (582 signes,
+  essai seul fait).
+
+Scénarios : tests/navigateur/restes.js, dans la batterie après « ecrans » (`--cas=…`, `--app=…`) :
+- A1 à A5 : anomalie, façade, exports (fiche PDF, ZIP, sauvegarde puis restauration d'une étude à photo absente), second affichage ouvert (m244), place pleine pendant l'ajout (m245) ; croix
+  touchée deux fois, photo relue de nouveau. B : au doigt. D : 39 numéros, et « Appeler ». E : 21 tableaux entiers, lus en 1re ou en 2de ligne. F. L : 57 rangées de titres, dont 25 témoins qui ne
+  changent pas, 24 couples de section et de numéro, une étude créée, une autre mise à jour. H. J : 20 suites de gestes, dont une au doigt. K : au doigt, second toucher, points, trait court. M :
+  deux affichages, deux ordres de fin, étude ouverte ou quittée.
+- Tests adaptés, le code n'étant pas en cause : dossier.js (TEL247 attend le lien du numéro étranger annoté ; 500 ms avant de signer), fenetres.js (500 ms), glissade.js (deux attentes à 600 ms), constat-suivi.js (m258, 500 ms, vu à la réunion) :
+  ils signaient dans les 450 premières millisecondes (D7).
+- Hors batterie, au hasard, contre d109567 : 200 000 téléphones français ou étrangers (liens français identiques, aucun numéro perdu) ; 100 000 autres, avec « + » et « 00 » : liens tous justes,
+  de 54 113 à 91 759, liens faux 5 972, comme avant ; 100 000 rangées de 4 à 12 titres : une colonne mal prise, de 64 352 à 23 266, aucune colonne juste perdue ; 35 931 tableaux à deux lignes de
+  titres : lus sans faute, de 607 à 6 982, aucun de perdu ; une faute neuve dans 98 (12 265 avec la première version), dont un seul quand les groupes sont dans l'ordre habituel ; 250 suites
+  d'absences : aucun écart à D6 ; 1 000 photos : 1,7 ms de lecture en plus à l'ouverture de l'étude.
+
+Limites :
+- A. Classeur, CSV et croquis comptent encore la photo absente ; la colonne « Points à compléter » suit l'écran. Une photo que l'appareil refuse de lire n'est connue qu'à l'ouverture de sa fiche,
+  et l'export de l'étude s'arrête sur elle, comme avant, tant que sa croix ne l'a pas ôtée. Une photo HEIC que le navigateur ne sait pas montrer reste une photo.
+- D. Un nombre écrit juste après un numéro étranger (« 12 h ») est pris pour sa suite. « +33 06 … » sans annotation : lien tel que saisi, comme avant. « 06 … + 6 39 98 00 02 » : le second, écrit sans son 0, n'a
+  pas de lien.
+- E. Première ligne gardée, comme avant, ligne et colonnes à choisir dans l'aperçu : un titre qui n'est que sur la première (« N° dossier » fusionné sur les deux), le propriétaire ou l'occupant
+  avant la visite avec le même titre, un titre qui commence par un nombre, CSV et cases non fusionnées. Première ligne gardée aussi
+  quand « N° », « Rue » et « Commune » sont sous un même groupe (« Branchement »), même si ce « N° » est celui du dossier. Prise au mauvais groupe, visible dans l'aperçu : « 2e visite » avant
+  « 1re visite » ; sans téléphone du propriétaire, celui d'un autre, comme sur une seule ligne. Antérieur : sur une seule ligne, « N° » écrit juste après « Section » devient le numéro de voie.
+- E et L. Une étude déjà créée garde ses colonnes et sa ligne d'en-têtes à la mise à jour : à changer à la main. Deux colonnes « Nom » : la première.
+- L, antérieurs : « Ville » ou « Commune du propriétaire » n'est pas reconnue comme ville du domicile, et passe pour la commune du dossier quand elle est seule, ou avant une « Commune du branchement » ; « Section » et « N° »
+  sur une seule ligne de titres : « 123 12 rue Fictive » ; « Cadastre section » et « Cadastre parcelle » : la section seule ; « Propriétaire : adresse » et « Fixe du propriétaire » pris pour son
+  nom ; « Localisation » non reconnue ; « Regard côté rue » pris pour l'adresse s'il n'y en a aucune autre.
+- K. Un trait de moins de 12 px est refusé ; un trait commencé dans les 450 premières millisecondes est à refaire.
+- M. Façade supprimée dans l'autre affichage pendant le traitement : la photo se pose, comme avant.
+- Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+### Carte « Fait » de m256
+- **m256 : dossier et tableau, petits restes (points A, B, D, E, H, J, K, L, M)**. Fait : 25 déc., test qui reproduit, puis correction ; repris le 26 après les deux relecteurs (neuf défauts, dont trois majeurs), puis après le dernier contrôle (trois, dont un majeur), tous corrigés. F et G déjà réglés par m246, preuve faite.
+  - A, B : « Photo introuvable » et sa croix, comptée comme sans photo ; « Pas de photo » montre ce qui est enregistré. D : lien d'appel des numéros étrangers, annotés ou séparés par « + ». E, L : titres sous des cases fusionnées, si la seconde ligne suffit ; « AB 123 » en deux colonnes ; adresse du propriétaire au domicile, son adresse électronique au mail. H : aucune erreur, étude refermée. J : « Retirer la dernière » ne défait que le statut que cette absence a posé. K : ni encre à l'ouverture, ni point pour signature. M : la façade choisie la dernière reste.
+  - Fichiers : index.html (neuves : reconnues, sousFusion, cadPaire, refReunie, telHtml, photoLire, photosDe, photosLues, photosRendues, photoAbsHtml, photoOter ; 31 lignes modifiées avant la 3863, aucune ajoutée ni retirée, lignes fixes intactes) ; LISEZMOI.txt ; tests/navigateur/restes.js (neuf), dossier.js, fenetres.js, glissade.js, constat-suivi.js ; tests/tout.sh, tests/LISEZMOI.md. CLAUDE.md : m256/doc/appliquer.py.
+  - Test qui reproduit : restes.js, cas A1 à M : 123/258 sur d109567, 258/258 après.
+  - Verts sur le code final : dossier 6 362, constat-deleste 726, tableau 691, ecrans 343, restes 258, fenetres 245, fiche-facade 58, glissade 53, facade 43, fumee 10 ; vm : rejets 217, boite 205, apercu 201, sans-p 92, bareme 85, constat 23. Sur la première version : place 342, second-toucher 154, photos 110, arbitrer 100, reprendre 80, bareme 54, sorties 48, annuler 28, reserves 18. Batterie complète sur l'état réuni : voir le commit.
+  - Hors batterie, au hasard : 300 000 téléphones, 100 000 rangées de titres, 35 931 tableaux à deux lignes de titres, 250 suites d'absences : rien de juste n'est perdu ; une faute neuve dans 98 tableaux, dont un seul dans l'ordre habituel ; numéro sous un titre inconnu, 8 986 autres : 26 fautes neuves (428 avant la dernière correction), dont 24 « 2e visite » avant « 1re visite ».
+  - Limites : classeur, CSV et croquis comptent encore la photo absente ; photo que l'appareil refuse de lire : l'export s'arrête, comme avant, jusqu'à sa croix ; titres dont une partie n'est que sur la première ligne, et étude déjà créée : ligne et colonnes à choisir à la main ; « Ville du propriétaire » non reconnue, « N° » écrit juste après « Section » pris pour le numéro de voie (antérieurs) ; un trait de moins de 12 px ne vaut pas signature.
+  - Chromium seul ; tablette, stylet réels et Safari non essayés [p].

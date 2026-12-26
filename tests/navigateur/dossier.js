@@ -470,7 +470,7 @@ async function lavabo(){
 const MOB = '06 39 98 00 01', MOB2 = '06 39 98 00 02', FIXE = '01 99 00 00 01', ETR = '+32 2 555 01 01', ETR10 = '32 25 55 01 01', FILS = MOB + ' (fils)', LMOB = 'tel:0639980001';
 const TEL247 = [[ETR, ETR, ETR10, 'tel:+3225550101'], ['32 2 555 01 01', '32 2 555 01 01', ETR10, 'tel:3225550101'], [FILS, FILS, MOB, LMOB], ['Mme : 0639980001', 'Mme : 0639980001', MOB, LMOB],
   ['Gardien (le matin, à la loge), sinon ' + MOB, 'Gardien (le matin, à la loge), sinon ' + MOB, MOB, LMOB, MOB],
-  ['Gardien (le matin, à la loge) : + 32 2 555 01 01', 'Gardien (le matin, à la loge) : + 32 2 555 01 01', ETR10, '', '+ 32 2 555 01 01'],
+  ['Gardien (le matin, à la loge) : + 32 2 555 01 01', 'Gardien (le matin, à la loge) : + 32 2 555 01 01', ETR10, 'tel:+3225550101', '+ 32 2 555 01 01'],
   ['+33 6 39 98 00 01', '+33 6 39 98 00 01', '+33 6 39 98 00 01', 'tel:+33639980001'], ['0033 6 39 98 00 01', '0033 6 39 98 00 01', '0033 6 39 98 00 01', 'tel:0033639980001'],
   [FIXE + ' poste 12', FIXE + ' poste 12', FIXE + ' poste 12', 'tel:0199000001'], [MOB + ' / ' + FIXE, MOB + ' / ' + FIXE, MOB + ' / ' + FIXE, LMOB + ' tel:0199000001'], ['voir gardien', 'voir gardien', 'voir gardien', ''],
   ...['639980001', '0639980001', '06.39.98.00.01', '06-39-98-00-01', '06/39/98/00/01', '(06) 39 98 00 01', '  06 39 98 00 01 ', '\u202a0639980001\u202c'].map(s => [s, MOB, MOB, LMOB])];
@@ -4389,6 +4389,7 @@ async function fenetresTouchees(){
     await essai('« Supprimer la ligne ? »', bouton('[data-act="c-delrow"][data-row="rm249"]'));
     const cdp = await p.context().newCDPSession(p); let n0 = -1;
     await essai('signature', bouton('[data-act="c-sign"][data-who="tech"]'), [{dit: 'tracée au doigt', lire: async () => (await encre()) === n0 && n0 > 0 ? 'gardée' : 'changée', att: 'gardée', fn: async () => {
+      await C.pause(p, 500);   /* m256 : le cadre n'écrit rien dans les 450 ms de son ouverture */
       const b = await (await p.$('#modal-root canvas.sigpad')).boundingBox(), pt = (x, y) => [{x: b.x + b.width * x, y: b.y + b.height * y, id: 1}], ev = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
       await ev('touchStart', pt(0.3, 0.6)); for (const [x, y] of [[0.35, 0.4], [0.45, 0.6], [0.5, 0.35], [0.6, 0.5]]){ await ev('touchMove', pt(x, y)); await C.pause(p, 20); } await ev('touchEnd', []); await C.pause(p, 80); n0 = await encre(); }}]);
     /* croquis de position, plein écran : ses fenêtres par-dessus */

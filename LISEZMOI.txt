@@ -39,10 +39,11 @@ INSTALLATION SUR LA TABLETTE
   propriétaire et la personne rencontrée se saisissent ensuite dans la
   fiche contact de chaque dossier.
 - La fiche contact garde un téléphone annoté ou étranger tel que saisi
-  (« 06 39 98 00 01 (fils) », « +32 2 555 01 01 »). « Autre téléphone »
-  s'imprime, au constat et sur la fiche Préco, seulement quand le
-  premier est vide. La fiche Préco imprime en entier le nom, les
-  adresses, le téléphone et le mail : un texte long continue à la ligne.
+  (« 06 39 98 00 01 (fils) », « +32 2 555 01 01 ») ; en haut du dossier,
+  un toucher sur le numéro l'appelle. « Autre téléphone » s'imprime, au
+  constat et sur la fiche Préco, seulement quand le premier est vide.
+  La fiche Préco imprime en entier le nom, les adresses, le téléphone et
+  le mail : un texte long continue à la ligne.
 - Au constat et sur la fiche PDF, un signe que la police n'a pas est
   écrit autrement (« ≤ » : « <= », « ≠ » : « différent de », « Ÿ » :
   « Y ») et un emoji est retiré ; un constat déjà signé ne change pas.
@@ -66,6 +67,15 @@ INSTALLATION SUR LA TABLETTE
   Les exports comportent une dernière colonne « Dossier créé à la main ».
 - Pour ouvrir une étude dans un tableur, préférez l'export Excel au CSV :
   un tableur change les « 001 », les « 12/3 » et les téléphones du CSV.
+- Le tableau peut avoir ses titres sur deux lignes, la première faite de
+  cellules fusionnées : ils doivent alors être tous sur la seconde (un
+  « N° dossier » fusionné sur les deux lignes n'y est pas), le dossier
+  et l'adresse visitée avant le propriétaire. Sinon, choisissez dans
+  l'aperçu la « Ligne des en-têtes » et les colonnes.
+- La référence cadastrale peut être en deux colonnes (« Section
+  cadastrale » et « Parcelle » : « AB 123 »). « Adresse du propriétaire »
+  donne l'adresse de son domicile. L'aperçu montre les colonnes prises :
+  vérifiez-les.
 - À la mise à jour, ce que le nouveau tableau ne donne pas (colonne
   absente, case en erreur) reste au dossier tant que son adresse ne
   change pas, et l'aperçu le dit ; une case vide efface, sauf l'adresse
@@ -722,8 +732,12 @@ CROQUIS DE TERRAIN (facultatif)
   par le nombre dessiné ; « Reprendre les anomalies pour les modifier »
   et « Sans objet » demandent avant de remplacer une autre saisie ; une
   paume posée sur le cadre de signature n'écrit pas avec le doigt ou le
-  stylet. Une fenêtre où vous avez saisi, choisi ou signé quelque chose
-  ne se ferme plus en touchant à côté : touchez l'un de ses boutons.
+  stylet. Le cadre n'écrit qu'une demi-seconde après son ouverture, et
+  un simple point ne vaut pas signature. « Retirer la dernière »
+  absence rend au dossier le statut que cette absence avait remplacé ;
+  un statut choisi à la main reste. Une fenêtre où vous avez saisi,
+  choisi ou signé quelque chose ne se ferme plus en touchant à côté :
+  touchez l'un de ses boutons.
 - Aides au dessin (Réglages, ou bouton aimant et palette d'accrochage
   dans le croquis) : traits parallèles au côté de bâti le plus proche,
   angles droits, accroche aux coins et façades, fin automatique d'un
@@ -896,6 +910,12 @@ PHOTOS PENDANT LEUR ENREGISTREMENT
   ou de lancer une sortie (elles n'y seraient pas).
 - Une photo que l'appareil n'a pas pu enregistrer est annoncée, avec la
   raison (« 2 photos ajoutées, 1 non enregistrée : … ») : reprenez-la.
+- « Photo introuvable » : l'anomalie, ou la façade, a une photo que
+  l'appareil n'a plus ou ne sait plus lire. Elle ne compte pas comme
+  photo. Une sauvegarde qui la contient peut la rendre ; sinon, sa croix
+  l'ôte.
+- Deux photos de la façade choisies dans deux fenêtres de l'application :
+  la dernière choisie reste.
 
 ANOMALIES TYPES ET NATURE DES ANOMALIES
 - Chaque anomalie a une nature : « Non-conformité », « Réserve » ou

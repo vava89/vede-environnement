@@ -1,0 +1,480 @@
+// Dossier et tableau, petits restes (m256 ; défauts et décisions D1 à D9 de sa section, .claude/conception-mineurs.md), dans Chromium, sur des
+// données fictives (« Étude fictive », « 12 rue Fictive », « Nom Fictif », 99000 Ville-Exemple, 06 39 98 xx xx). Cas, lançables seuls par --cas=A1,J… :
+//   A1 photo citée que la base n'a plus : accueil, liste, rappel, carte, fiche de l'anomalie, croix, lecture refusée ; A2 la même, façade ; A3 export ZIP,
+//     fiche PDF, sauvegarde et restauration ; A4 second affichage ouvert ; A5 place pleine pendant l'ajout d'une photo, ou la croix.
+//   B « Pas de photo pour cette anomalie » après une photo ajoutée puis supprimée. D liens d'appel de l'en-tête du dossier. E en-têtes du tableau sur
+//   deux lignes. F numéro écrit trois fois (témoin, m246). H rappels du dossier, étude quittée. J « Retirer la dernière » absence, suites de gestes.
+//   K cadre de signature. L colonnes du cadastre et du propriétaire. M façades choisies dans deux affichages.
+// usage : node tests/navigateur/restes.js [-v] [--cas=A1,B…] [--app=<dossier>]
+'use strict';
+const fs = require('fs'), path = require('path'), C = require('./commun.js');
+const R = C.rapport('restes');
+const CHOIX = (process.argv.find(a => /^--cas=/.test(a)) || '').slice(6).toUpperCase().split(',').filter(Boolean);
+const E = '#/e/e1', V = n => E + '/v/v' + n, F = (n, a) => V(n) + '/a/a' + a, ATT = 8000, T0 = '2026-12-10T08:00:00.000Z';
+const VIS = {statut: 'visitee', dateVisite: '2026-12-10'}, PERDU = 'Modifié dans une autre fenêtre : relu. Refaites votre dernière saisie.';
+
+const egal = (nom, vu, att) => R.ok(JSON.stringify(vu) === JSON.stringify(att), nom + (JSON.stringify(vu) === JSON.stringify(att) ? '' : ' : ' + JSON.stringify(vu) + ' au lieu de ' + JSON.stringify(att)));
+async function cas(nom, fn){ try { await fn(); } catch (e){ R.ok(false, nom + ' : exception du test : ' + String(e && e.message || e).split('\n')[0]); } }
+
+/* ---- Étude fictive écrite dans la base (comme ecrans.js) : o.nb dossiers v0, v1… et leurs champs o.v ; o.a : anomalies [dossier, champs] a0, a1… ;
+   o.ph : photos [dossier, anomalie ou null (façade)] p0, p1…, ajoutées après celles que l'anomalie cite déjà ; o.id : étude (« e1 ») */
+const semer = (p, o) => p.evaluate(async ([o, t]) => {
+  const T = window.__VT, id = o.id || 'e1', vs = [], as = [], ph = [];
+  const img = i => { const c = document.createElement('canvas'); c.width = 60; c.height = 40; const g = c.getContext('2d'); g.fillStyle = 'hsl(' + i * 67 + ',60%,50%)'; g.fillRect(0, 0, 60, 40);
+    const b = atob(c.toDataURL('image/jpeg').split(',')[1]), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return u.buffer; };
+  for (let i = 0; i < o.nb; i++) vs.push(Object.assign({id: 'v' + i, etudeId: id, ordre: i, numero: String(i + 1), adresse: (12 + 2 * i) + ' rue Fictive', commune: '99000 Ville-Exemple', nom: 'Nom Fictif', tel: '', mail: '',
+    domicile: '', domVille: '', rdv: '', refCad: '', demande: '', typeProp: '', nbLog: '', excel: [], statut: 'a_visiter', dateVisite: '', aucuneAnomalie: false, obsEP: '', obsEU: '', observations: '', createdAt: t, updatedAt: t}, (o.v || {})[i]));
+  (o.a || []).forEach(([vi, x], i) => as.push(Object.assign({id: 'a' + i, etudeId: id, visiteId: 'v' + vi, reseau: 'EU', observation: 'Observation fictive ' + i, preconisation: 'Travaux fictifs ' + i, localisation: 'façade arrière', photos: [],
+    photoNonRequise: false, brouillon: false, createdAt: '2026-12-10T08:' + String(i).padStart(2, '0') + ':00.000Z', updatedAt: t}, x)));
+  (o.ph || []).forEach(([vi, ai], i) => { const k = 'p' + i; ph.push(Object.assign({id: k, anomalieId: ai, visiteId: 'v' + vi, etudeId: id, data: img(i), type: 'image/jpeg', w: 60, h: 40, createdAt: t}, ai ? {} : {role: 'facade'}));
+    if (ai) as.find(a => a.id === ai).photos.push(k); else vs[vi].facade = {pid: k, createdAt: t}; });
+  await T.DB.put('etudes', {id, nom: 'Étude fictive', createdAt: t, updatedAt: t, lastExportAt: null, fiche: {}, source: null});
+  await T.DB.putMany('visites', vs); await T.DB.putMany('anomalies', as); await T.DB.putMany('photos', ph); T.S.etude = null;   /* relue au prochain affichage */
+}, [o, T0]);
+const vider = p => p.evaluate(async () => { await window.__VT.deleteEtudeData('e1'); window.__VT.S.etude = null; });
+async function refaire(p, o){ await vider(p); await semer(p, o); }
+/* écran h affiché par l'application (lien touché au clavier : jamais filtré), fenêtres d'avant fermées */
+const aller = (p, h) => p.evaluate(async h => {
+  const T = window.__VT, att = ms => new Promise(f => setTimeout(f, ms));
+  for (let k = 0; k < 20 && document.querySelector('#modal-root .modal-back'); k++){ document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); await att(60); }
+  T.S.shownHash = ''; const a = document.createElement('a'); a.href = h; document.body.appendChild(a); a.click(); a.remove();
+  for (let k = 0; k < 200 && T.S.shownHash !== h; k++) await att(25);
+  if (T.S.shownHash !== h) throw new Error('écran ' + h + ' non affiché (' + T.S.shownHash + ')');
+  await att(250);
+}, h);
+const capter = p => p.evaluate(() => { window.__msg = []; const t = document.getElementById('toast'); new MutationObserver(() => { if (t.textContent) window.__msg.push(t.textContent); }).observe(t, {childList: true, characterData: true, subtree: true}); });
+const oublier = p => p.evaluate(() => { window.__msg.length = 0; }), messages = p => p.evaluate(() => window.__msg.slice());
+const attend = (p, f, a, ms) => p.waitForFunction(f, a, {timeout: ms || ATT}).then(() => true, () => false);
+/* clic sur un élément, s'il est là et se voit ; faux sinon (le code d'avant n'a pas la croix) */
+async function toucher(p, sel){ const l = p.locator(sel).first(); if (!await l.count() || !await l.isVisible()) return false; await l.tap(); await C.pause(p, 500); return true; }
+
+/* ---- Ce que montrent la base et l'écran ---- */
+const enBase = (p, st, id) => p.evaluate(async ([st, id]) => { await window.__VT.flushSaves(); return window.__VT.DB.get(st, id); }, [st, id]);
+const photosEnBase = async (p, id) => { const a = await enBase(p, 'anomalies', id); return a.photos.concat(a.photoNonRequise ? 'sans photo' : []); };
+/* fiche de l'anomalie affichée : vignettes (identifiant de la photo, ou « introuvable »), texte de la grille vide, case « Pas de photo » */
+const fiche = p => p.evaluate(() => { const g = document.querySelector('#ph-grid'), w = document.querySelector('#nophoto-wrap');
+  return {vues: [...g.querySelectorAll('.ph')].map(b => b.querySelector('img') ? b.dataset.pid : /^Photo introuvable$/.test(b.textContent) ? 'introuvable' : '?'), vide: /Aucune photo/.test(g.textContent), casePhoto: w.hidden ? 'cachée' : w.querySelector('input').checked ? 'cochée' : 'vide'}; });
+const FICHE = (vues, casePhoto) => ({vues, vide: !vues.length, casePhoto});
+const carte = (p, aid) => p.evaluate(aid => { const c = [...document.querySelectorAll('.alist a.anom')].find(x => x.getAttribute('href').endsWith('/a/' + aid)), t = s => { const e = c && c.querySelector(s); return e ? e.textContent.trim() : ''; }; return [t('.aph'), t('.amiss')]; }, aid);
+const rappels = p => p.evaluate(() => [...document.querySelectorAll('#issues-box li')].map(x => x.textContent));
+const signales = p => p.evaluate(() => [...document.querySelectorAll('#vlist .vrow')].filter(r => r.querySelector('.flag')).map(r => r.dataset.vid));
+const facade = p => p.evaluate(() => { const b = document.querySelector('#facade-box'), h = b.querySelector('.ph'); return [h ? h.querySelector('img') ? 'photo' : /^Photo introuvable$/.test(h.textContent) ? 'introuvable' : '?' : 'rien'].concat([...b.querySelectorAll('.btnrow button')].map(x => x.textContent)); });
+const POSER = ['Prendre la photo de la façade', 'Depuis la galerie'], CHANGER = ['Remplacer', 'Supprimer'];
+/* photos que ni anomalie ni façade ne citent, puis identifiants cités sans photo */
+const orphelines = p => p.evaluate(async () => { const D = window.__VT.DB; await window.__VT.flushSaves(); const c = new Set(), ph = new Set((await D.all('photos')).map(x => x.id)); (await D.all('anomalies')).forEach(a => a.photos.forEach(x => c.add(x))); (await D.all('visites')).forEach(v => v.facade && c.add(v.facade.pid));
+  return [[...ph].filter(x => !c.has(x)).length, [...c].filter(x => !ph.has(x)).length]; });
+
+/* ---- Images, fichiers, second affichage ---- */
+/* image produite par un canevas de la page : jamais une photo réelle */
+const image = async (p, coul) => ({name: 'image-fictive.png', mimeType: 'image/png', buffer: Buffer.from(await p.evaluate(coul => { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'); g.fillStyle = coul; g.fillRect(0, 0, 320, 240); g.fillStyle = '#fff'; g.fillRect(80, 60, 160, 120); return c.toDataURL('image/png').split(',')[1]; }, coul), 'base64')});
+async function choisir(p, sel, coul){   /* un écran pas encore relu refuse le geste (m244) : refait */
+  const f = await image(p, coul || '#468');
+  for (let k = 0; k < 5; k++){ const [fc] = await Promise.all([p.waitForEvent('filechooser', {timeout: 2000}).catch(() => null), p.click(sel)]); if (fc) return fc.setFiles([f]); }
+  throw new Error('sélecteur de fichiers non ouvert : ' + sel);
+}
+const GALERIE = '[data-act="photo-gal"]', FACADE = '[data-act="facade-gal"]', CROIX = '[data-act="photo-ote"]';
+const dit = (p, re) => attend(p, s => window.__msg.some(m => new RegExp(s).test(m)), re.source);
+const octets = `const versB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(u.subarray(i, i + 0x8000))); return btoa(s); }, deB64 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };`;
+/* export de l'étude affichée, en base 64 ; ce qu'il contient : fichiers (images et PDF), photos de la sauvegarde, colonnes « Photos » et « Fichiers photos » */
+const exporter = p => p.evaluate(`(async () => { ${octets} const T = window.__VT, S0 = window.__VT_SAVE; let blob = null; window.__VT_SAVE = async b => { blob = b; return true; }; try { await T.exportEtude(); } finally { window.__VT_SAVE = S0; } return blob && versB64(new Uint8Array(await blob.arrayBuffer())); })()`);
+const lireZip = (p, b64) => p.evaluate(`(async b => { ${octets} const z = await JSZip.loadAsync(deB64(b)), noms = Object.keys(z.files).filter(n => !z.files[n].dir).sort(), js = JSON.parse(await z.file(noms.find(n => /sauvegarde\\.json$/.test(n))).async('string'));
+  const wb = XLSX.read(await z.file(noms.find(n => /\\/Recapitulatif - [^/]*\\.xlsx$/.test(n))).async('uint8array'), {type: 'array'}), l = XLSX.utils.sheet_to_json(wb.Sheets.Anomalies, {header: 1}), images = {};
+  for (const n of noms.filter(n => /\\.pdf$/.test(n))) images[n.replace(/^.*\\//, '')] = ((await z.file(n).async('binarystring')).match(/\\/Subtype \\/Image/g) || []).length;
+  return {photos: noms.filter(n => /\\.jpg$/.test(n)).map(n => n.replace(/^.*\\//, '')), images, sauvegarde: js.photos.map(x => x.id).sort(), recap: l.slice(1).map(x => x[8] + ' ' + x[9])}; })(${JSON.stringify(b64)})`);
+/* fiche PDF du premier dossier avec la page de ses photos : nombre d'images, « Photo illisible » imprimé */
+const annexe = p => p.evaluate(async () => { const T = window.__VT, s = new TextDecoder('latin1').decode(await (await T.fichePdfBlob(T.S.visites[0], {photos: true})).arrayBuffer()); return [(s.match(/\/Subtype \/Image/g) || []).length, /Photo illisible/.test(s)]; });
+/* « Restaurer une sauvegarde », « Remplacer » confirmé si l'étude est là */
+async function restaurer(p, b64){
+  await aller(p, '#/'); await oublier(p); await p.setInputFiles('#in-zip', {name: 'sauvegarde-fictive.zip', mimeType: 'application/zip', buffer: Buffer.from(b64, 'base64')});
+  await p.waitForSelector('#modal-root .danger-solid', {timeout: ATT}); await C.pause(p, 600); await p.click('#modal-root .danger-solid');
+  if (!await dit(p, /^Étude restaurée/)) throw new Error('restauration : ' + (await messages(p)).join(' | ')); await attend(p, () => !!document.querySelector('.vrow')); await C.pause(p, 300);
+}
+const voir = (p, h) => p.evaluate(h => { Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => h ? 'hidden' : 'visible'}); document.dispatchEvent(new Event('visibilitychange')); }, h);
+/* second affichage sur la même base, en arrière-plan ; de l'un à l'autre */
+async function second(A, h, sel){ const q = await A.ctx.newPage(); q.setDefaultTimeout(ATT); q.on('pageerror', e => A.erreurs.push('exception : ' + e.message)); q.on('console', m => { if (m.type() === 'error') A.erreurs.push('console : ' + m.text()); });
+  await q.goto(A.url + 'index.html' + h); await q.waitForSelector(sel); await capter(q); await voir(q, true); await A.p.bringToFront(); return q; }
+async function passer(de, a){ await voir(de, true); await a.bringToFront(); await oublier(a); await voir(a, false); await C.pause(a, 700); }
+/* place pleine : les écritures des réserves nommées sont refusées, leur transaction annulée (comme place.js) ; [] : la place revient */
+const plein = (p, l) => p.evaluate(l => { window.__plein = l; if (window.__plein0) return; const O = IDBObjectStore.prototype, put = window.__plein0 = O.put;
+  O.put = function(){ const tx = this.transaction, r = put.apply(this, arguments); if (window.__plein.indexOf(this.name) < 0) return r; const e = new DOMException('Encountered full disk while committing the transaction.', 'QuotaExceededError');
+    r.addEventListener('success', () => { Object.defineProperty(tx, 'error', {configurable: true, get: () => e}); try { tx.abort(); } catch (x){} }); return r; }; }, l);
+
+/* ---------- A1 : photo d'anomalie citée, absente de la base ---------- */
+async function a1({p}){
+  await semer(p, {nb: 4, v: [VIS, VIS, VIS, VIS], a: [[0, {photos: ['fant-0']}], [1, {photos: ['fant-1']}], [2, {photos: ['fant-2', 'fant-3'], photoNonRequise: true}], [3, {}]], ph: [[1, 'a1'], [3, 'a3']]});
+  await aller(p, '#/');
+  egal('A1 accueil : le dossier sans photo lisible est à compléter', await p.textContent('.ec-meta .ec-warn, .ec-meta .ec-ok'), '1 à compléter');
+  await aller(p, E); egal('A1 liste : ce dossier seul est signalé', await signales(p), ['v0']);
+  await aller(p, V(0)); egal('A1 dossier : rappel et carte', [await rappels(p), await carte(p, 'a0')], [['A1 : aucune photo.'], ['', 'sans photo']]);
+  await aller(p, V(1)); egal('A1 dossier dont une autre photo est là : nombre de la carte, rien à compléter', [await rappels(p), await carte(p, 'a1')], [[], ['1', '']]);
+  await aller(p, F(0, 0)); egal('A1 fiche : vignette « Photo introuvable », case « Pas de photo » visible', await fiche(p), FICHE(['introuvable'], 'vide'));
+  const x = await p.evaluate(s => { const c = document.querySelector(s), v = document.querySelector('#ph-grid .ph'); if (!c) return 'pas de croix'; c.scrollIntoView({block: 'center'}); const b = c.getBoundingClientRect(), r = v.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return [b.width >= 40 && b.height >= 40 ? 'croix d\'au moins 40 px' : 'croix ' + b.width + ' × ' + b.height, c.contains(t) ? 'touchable' : 'couverte', c.getAttribute('aria-label'), r.width > 60 && r.height > 60 ? 'vignette entière' : 'vignette ' + r.width + ' × ' + r.height]; }, CROIX);
+  egal('A1 croix de la vignette', x, ['croix d\'au moins 40 px', 'touchable', 'Ôter la photo introuvable', 'vignette entière']);
+  if (await p.locator('.ph-abs').count()){ await p.locator('.ph-abs').first().tap({position: {x: 30, y: 80}}); await C.pause(p, 500); }
+  egal('A1 toucher la vignette n\'ouvre rien ; l\'identifiant reste écrit', [await p.locator('#modal-root .modal').count(), await photosEnBase(p, 'a0')], [0, ['fant-0']]);
+  await toucher(p, '#nophoto-wrap'); egal('A1 « Pas de photo » cochée : écrite, l\'identifiant aussi', await photosEnBase(p, 'a0'), ['fant-0', 'sans photo']);
+  await aller(p, V(0)); egal('A1 … et le dossier n\'a plus rien à compléter', [await rappels(p), await carte(p, 'a0')], [[], ['', '']]);
+  await aller(p, F(0, 0)); await toucher(p, CROIX); egal('A1 la croix ôte l\'identifiant ; « Pas de photo » reste cochée', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE([], 'cochée'), ['sans photo']]);
+  /* la photo absente à côté d'une vraie, qui garde son rang */
+  await aller(p, F(1, 1)); egal('A1 à côté d\'une vraie photo : les deux vignettes, case cachée', await fiche(p), FICHE(['introuvable', 'p0'], 'cachée'));
+  egal('A1 … nommée par son rang, comme en grand et dans la fiche PDF', await p.getAttribute('.ph[data-act="view-photo"]', 'aria-label'), 'Agrandir la photo 2');
+  await toucher(p, '.ph[data-pid="p0"][data-act="view-photo"]'); await toucher(p, '#modal-root button:has-text("Supprimer la photo")'); await toucher(p, '#modal-root .danger-solid');
+  egal('A1 vraie photo supprimée : sans photo, l\'identifiant de l\'absente reste', [await fiche(p), await photosEnBase(p, 'a1')], [FICHE(['introuvable'], 'vide'), ['fant-1']]);
+  await aller(p, V(1)); egal('A1 … rappel et carte', [await rappels(p), await carte(p, 'a1')], [['A1 : aucune photo.'], ['', 'sans photo']]);
+  /* deux absentes : la croix touchée deux fois au même endroit n'en ôte qu'une */
+  await aller(p, F(2, 2)); egal('A1 deux photos absentes', await fiche(p), FICHE(['introuvable', 'introuvable'], 'cochée'));
+  await p.evaluate(s => { const c = document.querySelector(s); if (c) c.scrollIntoView({block: 'center'}); }, CROIX); const b = await p.locator(CROIX).first().boundingBox({timeout: 500}).catch(() => null);
+  if (b){ await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await C.pause(p, 150); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await C.pause(p, 600); }
+  egal('A1 croix touchée deux fois à 150 ms : une seule ôtée', await photosEnBase(p, 'a2'), ['fant-3', 'sans photo']);
+  /* anomalie supprimée : le nombre de photos dit est celui des photos qui sont là */
+  await aller(p, F(1, 1)); await toucher(p, '[data-act="del-anom"]'); egal('A1 « Supprimer » : aucune photo annoncée', await p.textContent('#modal-root .m-body').catch(() => ''), 'L\'anomalie sera effacée.');
+  /* lecture refusée par l'appareil (fichier de la base perdu) : introuvable aussi, puis montrée quand elle revient */
+  await p.evaluate(() => { const D = window.__VT.DB, g = D.get; window.__rendre = () => { D.get = g; }; D.get = function(st, k){ return st === 'photos' && k === 'p1' ? Promise.reject(new DOMException('Data lost due to missing file. Affected record should be considered irrecoverable', 'NotReadableError')) : g.apply(this, arguments); }; });
+  await aller(p, F(3, 3)); egal('A1 lecture refusée : introuvable', await fiche(p), FICHE(['introuvable'], 'vide'));
+  await aller(p, V(3)); egal('A1 … rappel et carte', [await rappels(p), await carte(p, 'a3')], [['A1 : aucune photo.'], ['', 'sans photo']]);
+  await p.evaluate(() => window.__rendre()); await aller(p, F(3, 3)); egal('A1 … lue de nouveau : montrée', [await fiche(p), await photosEnBase(p, 'a3')], [FICHE(['p1'], 'cachée'), ['p1']]);
+  await aller(p, V(3)); egal('A1 … comptée', [await rappels(p), await carte(p, 'a3')], [[], ['1', '']]);
+}
+
+/* ---------- A2 : photo de la façade citée, absente de la base ---------- */
+async function a2({p}){
+  const O = {nb: 2, v: [{facade: {pid: 'fant-f', createdAt: T0}}, {}], ph: [[1, null]]};
+  await semer(p, O); await aller(p, V(0)); egal('A2 façade : vignette « Photo introuvable », et de quoi en prendre une', await facade(p), ['introuvable'].concat(POSER));
+  egal('A2 l\'identifiant reste écrit', (await enBase(p, 'visites', 'v0')).facade.pid, 'fant-f');
+  await toucher(p, '#facade-box ' + CROIX); egal('A2 la croix l\'ôte', [await facade(p), (await enBase(p, 'visites', 'v0')).facade || null], [['rien'].concat(POSER), null]);
+  await refaire(p, O); await aller(p, V(0)); await choisir(p, FACADE); await dit(p, /^Photo de la façade enregistrée/); await C.pause(p, 300);
+  egal('A2 photo prise : elle remplace l\'absente', [await facade(p), await orphelines(p)], [['photo'].concat(CHANGER), [0, 0]]);
+  await aller(p, V(1)); egal('A2 témoin, façade d\'un autre dossier', await facade(p), ['photo'].concat(CHANGER));
+}
+
+/* ---------- A3 : export, fiche PDF, sauvegarde et restauration d'une étude à photos absentes ---------- */
+async function a3({p}){
+  await semer(p, {nb: 2, v: [VIS, VIS], a: [[0, {}], [1, {photoNonRequise: true}]], ph: [[0, 'a0'], [0, 'a0'], [1, null]]});
+  await aller(p, E); const entier = await exporter(p), z0 = await lireZip(p, entier), i0 = await annexe(p);
+  await p.evaluate(async () => { const T = window.__VT; await T.DB.delMany('photos', ['p0', 'p2']); T.S.etude = null; }); await aller(p, E); await oublier(p);
+  const troue = await exporter(p), z1 = await lireZip(p, troue), noms = Object.keys(z0.images).sort();
+  egal('A3 export d\'une étude à photos absentes : fait, les absentes sautées', [z1.photos, z1.sauvegarde, (await messages(p)).filter(m => /impossible|introuvable/i.test(m))], [z0.photos.filter(n => /_2\.jpg$/.test(n)), ['p1'], []]);
+  egal('A3 fiches PDF de l\'export : la façade absente en moins, rien d\'autre', noms.map(n => z0.images[n] - z1.images[n]), [0, 1]);
+  egal('A3 fiche PDF, page des photos : l\'absente en moins, sans « Photo illisible »', [i0, await annexe(p)], [[i0[0], false], [i0[0] - 1, false]]);
+  egal('A3 tableau récapitulatif : comme avant', z1.recap, z0.recap);
+  await aller(p, F(0, 0)); egal('A3 écran avant la restauration', await fiche(p), FICHE(['introuvable', 'p1'], 'cachée'));
+  await restaurer(p, entier); await aller(p, F(0, 0)); egal('A3 sauvegarde plus ancienne restaurée : la photo est rendue, et montrée', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE(['p0', 'p1'], 'cachée'), ['p0', 'p1']]);
+  await aller(p, V(0)); egal('A3 … comptée', await carte(p, 'a0'), ['2', '']);
+  await aller(p, V(1)); egal('A3 … façade comprise', await facade(p), ['photo'].concat(CHANGER));
+  await p.evaluate(() => window.__VT.DB.delMany('photos', ['p0', 'p2']));   /* une photo encore là serait gardée, avec sa citation (m245 D8) */
+  await restaurer(p, troue); await aller(p, F(0, 0)); egal('A3 sauvegarde de l\'étude à photos absentes : plus d\'identifiant sans photo', [await fiche(p), await photosEnBase(p, 'a0'), await orphelines(p)], [FICHE(['p1'], 'cachée'), ['p1'], [0, 0]]);
+}
+
+/* ---------- A4 : second affichage ouvert ---------- */
+async function a4(A){
+  const p = A.p; await semer(p, {nb: 1, v: [VIS], a: [[0, {photos: ['fant-0']}]], ph: [[0, null]]}); await aller(p, F(0, 0));
+  const q = await second(A, F(0, 0), '#ph-grid .ph, #ph-grid p'); await toucher(p, CROIX);
+  egal('A4 croix touchée ici', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE([], 'vide'), []]);
+  await passer(p, q); egal('A4 … et là-bas, relue', [await fiche(q), await messages(q)], [FICHE([], 'vide'), ['Relu : modifié dans une autre fenêtre.']]);
+  /* photo effacée de la base et sauvegarde restaurée là-bas, écran d'ici resté ouvert */
+  await passer(q, p); await choisir(p, GALERIE); await dit(p, /^Photo ajoutée/); await aller(p, E); const zip = await exporter(p), id = (await enBase(p, 'anomalies', 'a0')).photos[0];
+  await p.evaluate(async id => { const T = window.__VT; await T.DB.del('photos', id); T.S.etude = null; }, id); await aller(p, F(0, 0)); egal('A4 photo effacée de la base : introuvable', await fiche(p), FICHE(['introuvable'], 'vide'));
+  await passer(p, q); await restaurer(q, zip); await passer(q, p);
+  await attend(p, () => !!document.querySelector('#ph-grid .ph img'), null, 3000); egal('A4 sauvegarde restaurée dans l\'autre affichage : la photo revient ici', await fiche(p), FICHE([id], 'cachée'));
+  await aller(p, V(0)); egal('A4 … et compte', [await rappels(p), await carte(p, 'a0')], [[], ['1', '']]);
+}
+
+/* ---------- A5 : place pleine ---------- */
+async function a5(A){
+  const p = A.p; await semer(p, {nb: 1, v: [VIS], a: [[0, {photos: ['fant-0'], photoNonRequise: true}]]}); await aller(p, F(0, 0));
+  for (const st of ['photos', 'anomalies']){
+    await plein(p, [st]); await oublier(p); await choisir(p, GALERIE); const m = await dit(p, /^Photo non enregistrée/); await C.pause(p, 300); await plein(p, []);
+    egal('A5 photo ajoutée, écriture refusée (' + st + ') : dit, rien ne change', [m, await fiche(p), await photosEnBase(p, 'a0'), await orphelines(p)], [true, FICHE(['introuvable'], 'cochée'), ['fant-0', 'sans photo'], [0, 1]]);
+  }
+  A.erreurs.length = 0;   /* l'application note le refus dans la console */
+  await plein(p, ['anomalies']); await toucher(p, CROIX); egal('A5 croix, écriture refusée : la vignette s\'en va, et la base suit quand la place revient', await fiche(p), FICHE([], 'cochée'));
+  await plein(p, []); await p.evaluate(() => window.__VT.flushSaves()); await attend(p, async () => !(await window.__VT.DB.get('anomalies', 'a0')).photos.length, null, 12000); egal('A5 … base', await photosEnBase(p, 'a0'), ['sans photo']);
+  A.erreurs.length = 0;
+  await choisir(p, GALERIE); await dit(p, /^Photo ajoutée/); await C.pause(p, 300); const f = await fiche(p); egal('A5 place revenue : la photo s\'ajoute', [f.vues.length, f.casePhoto, await orphelines(p)], [1, 'cachée', [0, 0]]);
+}
+
+/* ---------- B : « Pas de photo pour cette anomalie » ---------- */
+async function b({p}){
+  await semer(p, {nb: 1, v: [VIS], a: [[0, {}]]}); await aller(p, F(0, 0)); await toucher(p, '#nophoto-wrap'); egal('B case cochée', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE([], 'cochée'), ['sans photo']]);
+  await choisir(p, GALERIE); await dit(p, /^Photo ajoutée/); await C.pause(p, 300); const id = (await enBase(p, 'anomalies', 'a0')).photos[0]; egal('B photo ajoutée : case cachée, décochée dans la base', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE([id], 'cachée'), [id]]);
+  await toucher(p, '#ph-grid .ph'); await toucher(p, '#modal-root button:has-text("Supprimer la photo")'); await toucher(p, '#modal-root .danger-solid');
+  egal('B photo supprimée : la case revient telle qu\'enregistrée, vide', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE([], 'vide'), []]);
+  await aller(p, V(0)); egal('B … et le dossier le rappelle', [await rappels(p), await carte(p, 'a0')], [['A1 : aucune photo.'], ['', 'sans photo']]);
+  await aller(p, F(0, 0)); await toucher(p, '#nophoto-wrap'); egal('B un seul toucher la recoche', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE([], 'cochée'), ['sans photo']]);
+}
+
+/* ---------- D : liens d'appel de l'en-tête ---------- */
+const ETR = '+32 2 555 01 01', LETR = 'tel:+3225550101', MOB = '06 39 98 00 01', LMOB = 'tel:0639980001', FIXE = '01 99 00 00 01', LFIXE = 'tel:0199000001';
+/* [saisi, affiché, liens « texte → adresse »] */
+const TELS = [
+  [ETR + ' (fils)', ETR + ' (fils)', [ETR + ' → ' + LETR]], ['Gardien : ' + ETR, 'Gardien : ' + ETR, [ETR + ' → ' + LETR]], [ETR + ' poste 12', ETR + ' poste 12', [ETR + ' → ' + LETR]],
+  ['0032 2 555 01 01 (le soir)', '0032 2 555 01 01 (le soir)', ['0032 2 555 01 01 → tel:003225550101']], ['Mme : +44.20.7946.0000', 'Mme : +44.20.7946.0000', ['+44.20.7946.0000 → tel:+442079460000']], ['fils +1 555-010-0100', 'fils +1 555-010-0100', ['+1 555-010-0100 → tel:+15550100100']],
+  ['00 32 2 555 01 01 (le soir), sinon ' + FIXE, '00 32 2 555 01 01 (le soir), sinon ' + FIXE, ['00 32 2 555 01 01 → tel:003225550101', FIXE + ' → ' + LFIXE]],
+  [MOB + ' (fils)', MOB + ' (fils)', [MOB + ' → ' + LMOB]], ['Mme : 0639980001', 'Mme : 0639980001', ['0639980001 → ' + LMOB]],
+  /* « + » entre deux numéros, ou « +33 » (« 0033 ») devant un numéro qui garde son 0 : le numéro français */
+  [MOB + ' + ' + FIXE, MOB + ', ' + FIXE, [MOB + ' → ' + LMOB, FIXE + ' → ' + LFIXE]], ['0639980001 + 0199000001', MOB + ', ' + FIXE, [MOB + ' → ' + LMOB, FIXE + ' → ' + LFIXE]], ['0639980001+0199000001', MOB + ', ' + FIXE, [MOB + ' → ' + LMOB, FIXE + ' → ' + LFIXE]],
+  [MOB + ' (+ ' + FIXE + ')', MOB + ', ' + FIXE, [MOB + ' → ' + LMOB, FIXE + ' → ' + LFIXE]], [MOB + ' (Mme) + ' + FIXE + ' (M.)', MOB + ' (Mme) + ' + FIXE + ' (M.)', [MOB + ' → ' + LMOB, FIXE + ' → ' + LFIXE]], ['fils + ' + MOB, 'fils + ' + MOB, [MOB + ' → ' + LMOB]],
+  ['+33 ' + MOB + ' (fils)', '+33 ' + MOB + ' (fils)', [MOB + ' → ' + LMOB]], ['0033 ' + MOB + ' (fils)', '0033 ' + MOB + ' (fils)', [MOB + ' → ' + LMOB]], ['+330639980001 (fils)', '+330639980001 (fils)', []],
+  [MOB + ' (Mme) + ' + ETR + ' (M.)', MOB + ' (Mme) + ' + ETR + ' (M.)', [MOB + ' → ' + LMOB, ETR + ' → ' + LETR]], [MOB + ' + 0032 2 555 01 01 (fils)', MOB + ' + 0032 2 555 01 01 (fils)', [MOB + ' → ' + LMOB, '0032 2 555 01 01 → tel:003225550101']],
+  ['+262 ' + MOB + ' (fils)', '+262 ' + MOB + ' (fils)', [MOB + ' → ' + LMOB]], ['00262 ' + MOB + ' (fils)', '00262 ' + MOB + ' (fils)', [MOB + ' → ' + LMOB]],
+  ['+33 6 39 98 00 01 (fils)', '+33 6 39 98 00 01 (fils)', ['+33 6 39 98 00 01 → tel:+33639980001']], ['0033 6 39 98 00 01 (fils)', '0033 6 39 98 00 01 (fils)', ['0033 6 39 98 00 01 → tel:0033639980001']],
+  /* témoins : comme avant */
+  [ETR, ETR, [ETR + ' → ' + LETR]], ['0033 6 39 98 00 01', '0033 6 39 98 00 01', ['0033 6 39 98 00 01 → tel:0033639980001']], ['639980001', MOB, [MOB + ' → ' + LMOB]], ['06/39/98/00/01', MOB, [MOB + ' → ' + LMOB]], ['\u202a0639980001\u202c', MOB, [MOB + ' → ' + LMOB]],
+  [MOB + ' / ' + FIXE, MOB + ', ' + FIXE, [MOB + ' → ' + LMOB, FIXE + ' → ' + LFIXE]], ['0639980001;' + ETR, MOB + ', ' + ETR, [MOB + ' → ' + LMOB, ETR + ' → ' + LETR]], [ETR + ' ou ' + MOB, ETR + ', ' + MOB, [ETR + ' → ' + LETR, MOB + ' → ' + LMOB]],
+  /* pas un numéro : texte seul */
+  ['voir gardien', 'voir gardien', []], [ETR + ' 2e étage', ETR + ' 2e étage', []], ['étage +2, code 0045', 'étage +2, code 0045', []], ['dossier 2600123456789', 'dossier 2600123456789', []], ['réf. +12345678901234567', 'réf. +12345678901234567', []], ['réf. 7 00 12 34 56 78 90', 'réf. 7 00 12 34 56 78 90', []],
+  ['<b>' + ETR + '</b>', '<b>' + ETR + '</b>', [ETR + ' → ' + LETR]],
+];
+async function d({p}){
+  await semer(p, {nb: 1}); await aller(p, V(0));
+  const vu = await p.evaluate(async L => { const T = window.__VT, v = T.S.visites[0], out = []; for (const [s] of L){ v.tel = s; await T.render(); const c = document.querySelector('.contact-l > div:not(.btnrow)');
+    out.push([c ? c.textContent.replace(/[\u202a\u202c]/g, '') : '', c ? [...c.querySelectorAll('a')].map(a => a.textContent.replace(/[\u202a\u202c]/g, '') + ' → ' + a.getAttribute('href')) : []]); } v.tel = ''; return out; }, TELS);
+  TELS.forEach(([s, t, l], i) => egal('D « ' + s + ' »', vu[i], [t, l]));
+  /* fiche contact : « Appeler » suit ; second numéro, après une virgule */
+  await p.evaluate(async v => { Object.assign(window.__VT.S.visites[0], v); await window.__VT.render(); }, {tel: MOB, contact: {tel2: 'Gardien : ' + ETR}});
+  egal('D second numéro annoté', await p.evaluate(() => { const c = document.querySelector('.contact-l > div:not(.btnrow)'); return [c.textContent, c.querySelectorAll('a').length]; }), [MOB + ', Gardien : ' + ETR, 2]);
+  await aller(p, V(0) + '/contact'); egal('D fiche contact : « Appeler »', await p.evaluate(() => [...document.querySelectorAll('[data-ctwrap="tel2"] a.ct-go')].map(a => a.getAttribute('href') + ' ' + a.textContent)), [LETR + ' Appeler']);
+  const lien = async s => { await p.evaluate(async s => { window.__VT.S.visites[0].contact = {tel2: s}; await window.__VT.render(); }, s); return p.evaluate(() => [...document.querySelectorAll('[data-ctwrap="tel2"] a.ct-go')].map(a => a.getAttribute('href') + ' ' + a.textContent)); };
+  egal('D « Appeler » : numéro précédé de « + » ou de « +33 »', [await lien('fils + ' + MOB), await lien('+33 ' + MOB + ' (fils)')], [[LMOB + ' Appeler'], [LMOB + ' Appeler']]);
+}
+
+/* ---------- E, F, L : tableau ---------- */
+const XF = {couverte: true};
+/* classeur : chaque case une valeur, ou {v, c : colonnes réunies, l : lignes réunies} ; XF : case couverte par une fusion ; dec : lignes vides au-dessus */
+function classeur(rows, dec){ dec = dec || 0;
+  const XLSX = require(path.join(C.dossierApp(), 'lib/xlsx.full.min.js')), ws = {}, fus = []; let nc = 1;
+  rows.forEach((l, r) => l.forEach((c, j) => { nc = Math.max(nc, j + 1); if (c == null || c === '' || c === XF) return; const o = typeof c === 'object' ? c : {v: c};
+    ws[XLSX.utils.encode_cell({r: r + dec, c: j})] = {t: 's', v: String(o.v)}; if (o.l || o.c) fus.push({s: {r: r + dec, c: j}, e: {r: r + dec + (o.l || 1) - 1, c: j + (o.c || 1) - 1}}); }));
+  ws['!ref'] = XLSX.utils.encode_range({s: {r: dec, c: 0}, e: {r: dec + rows.length - 1, c: nc - 1}}); if (fus.length) ws['!merges'] = fus;
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Feuille1'); return Buffer.from(XLSX.write(wb, {type: 'array', bookType: 'xlsx'}));
+}
+/* ce que l'application y lit, sans rien créer : ligne des en-têtes, colonnes reconnues, dossiers, lignes ignorées, numéros en double */
+const lu = (p, buf) => p.evaluate(b => { const T = window.__VT, i = T.startImport('tableau-fictif.xlsx', new Uint8Array(b).buffer, 'new'), H = T.computeImport(i); T.S.imp = null;
+  return {ligne: i.headerRow + 1, colonnes: Object.keys(i.map).filter(c => i.map[c] >= 0).map(c => c + '=' + H.headers[i.map[c]]).join(' ; '), numeros: H.recs.map(r => r.numero), ignorees: H.ignored, doubles: H.dups, refs: H.recs.map(r => r.refCad), dossiers: H.recs.filter(r => r.numero !== 'N°').map(r => [r.numero, r.adresse, r.commune, r.nom].join(' | '))}; }, [...buf]);
+/* le même, choisi sur l'écran puis « Créer l'étude » : dossiers enregistrés */
+async function creer(p, buf){
+  await p.evaluate(() => { window.__VT.S.imp = null; location.hash = '#/import'; }); await p.waitForSelector('[data-act="pick-excel"].big'); await p.setInputFiles('#in-excel', {name: 'tableau-fictif.xlsx', mimeType: 'application/octet-stream', buffer: buf});
+  await p.waitForSelector('[data-act="create-etude"]:not([disabled])', {timeout: ATT}); const resume = await p.evaluate(() => document.querySelector('.summary').textContent.replace(/\s+/g, ' ').trim()); await C.pause(p, 600); await p.click('[data-act="create-etude"]'); await p.waitForSelector('.vrow', {timeout: ATT});
+  return {resume, L: await p.evaluate(async () => (await window.__VT.DB.byIndex('visites', 'etudeId', window.__VT.S.etude.id)).sort((a, b) => a.ordre - b.ordre))};
+}
+const LIGNES = [['1', '12 rue Fictive', 'Ville-Exemple', 'Nom Fictif', '06 39 98 00 01', 'nom.un@exemple.org', '2026-12-10', ''], ['2', '14 rue Fictive', 'Ville-Exemple', 'Nom Second', '06 39 98 00 02', 'nom.deux@exemple.org', '', 'portail']];
+/* [nom, lignes au-dessus des dossiers, ligne des en-têtes attendue, dossiers, colonnes] */
+const DEUX = [
+  ['tous les titres sur la seconde ligne', [[{v: 'Dossier', c: 3}, XF, XF, {v: 'Propriétaire', c: 2}, XF], ['N°', 'Adresse', 'Commune', 'Nom', 'Téléphone']], 2, 2, 'numero=N° ; adr1=Adresse ; commune=Commune ; nom=Nom ; tel=Téléphone'],
+  ['groupes et tableau complet', [[{v: 'Branchement', c: 3}, XF, XF, {v: 'Propriétaire', c: 3}, XF, XF, {v: 'Visite', c: 2}, XF], ['N° dossier', 'Adresse', 'Commune', 'Nom', 'Téléphone', 'Mail', 'Date de visite', 'Observations']], 2, 2, 'numero=N° dossier ; adr1=Adresse ; commune=Commune ; nom=Nom ; tel=Téléphone ; mail=Mail ; rdv=Date de visite'],
+  ['titre du tableau en cases réunies, puis en-têtes', [[{v: 'Contrôles de branchement', c: 3}, XF, XF, {v: 'Ville-Exemple', c: 2}, XF], ['N° dossier', 'Adresse', 'Commune', 'Propriétaire', 'Téléphone']], 2, 2, 'numero=N° dossier ; adr1=Adresse ; commune=Commune ; nom=Propriétaire ; tel=Téléphone'],
+  /* laissés : la seconde ligne n'a pas le numéro ; une seule ligne d'en-têtes, une case réunie sur deux colonnes */
+  ['témoin, numéro et adresse réunis sur les deux lignes', [[{v: 'N° dossier', l: 2}, {v: 'Adresse', l: 2}, {v: 'Commune', l: 2}, {v: 'Propriétaire', c: 2}, XF], [XF, XF, XF, 'Nom', 'Téléphone']], 1, 2, 'numero=N° dossier ; adr1=Adresse ; commune=Commune ; nom=Propriétaire'],
+  ['témoin, une seule ligne dont une case est réunie sur deux colonnes', [['N° dossier', {v: 'Adresse', c: 2}, XF, 'Commune', 'Propriétaire']], 1, 2, 'numero=N° dossier ; adr1=Adresse ; commune=Commune ; nom=Propriétaire'],
+  ['témoin, une seule ligne sans case réunie', [['N° dossier', 'Adresse', 'Commune', 'Propriétaire', 'Téléphone']], 1, 2, 'numero=N° dossier ; adr1=Adresse ; commune=Commune ; nom=Propriétaire ; tel=Téléphone'],
+];
+/* tableaux entiers : [nom, lignes, ligne des en-têtes attendue, dossiers « numéro | adresse | commune | propriétaire » (sans la ligne des sous-titres, lue comme un dossier « N° » quand
+   la première ligne reste : comme avant)] */
+const G = (v, c) => ({v, c: c || 2}), HT = v => ({v, l: 2}), W = 'Ville-Exemple', RF = 'rue Fictive', NF = 'Nom Fictif', NS = 'Nom Second', PF = '1 place Fictive', AU = 'Autre-Exemple', JR = '12/12/2026';
+const TROIS = [['101', '12', RF, W, NF, MOB], ['102', '14', RF, W, NS, MOB], ['103', '12', 'allée Fictive', W, NF, MOB]], LUS3 = ['101 | 12 | ' + W + ' | ' + NF, '102 | 14 | ' + W + ' | ' + NS, '103 | 12 | ' + W + ' | ' + NF], B2 = ['101 | 12 rue Fictive | ' + W + ' | ' + NF, '102 | 14 rue Fictive | ' + W + ' | ' + NS];
+const ENTIERS = [
+  /* un titre du haut n'a rien sous lui, « N° » de la rue ou de la parcelle dessous */
+  ['« N° dossier » et « Commune » en hauteur, « N° » de la rue', [[HT('N° dossier'), G('Adresse'), XF, HT('Commune'), G('Propriétaire'), XF], [XF, 'N°', 'Rue', XF, 'Nom', 'Téléphone']].concat(TROIS), 1, LUS3],
+  ['les mêmes, seulement écrits en haut', [['N° dossier', G('Adresse'), XF, 'Commune', G('Propriétaire'), XF], ['', 'N°', 'Rue', '', 'Nom', 'Téléphone']].concat(TROIS), 1, LUS3],
+  ['« N° » de la parcelle, sous « Références cadastrales »', [[HT('N° dossier'), HT('Adresse'), G('Références cadastrales'), XF, G('Propriétaire', 3), XF, XF], [XF, XF, 'Section', 'N°', 'Nom', 'Téléphone', 'Mail'], ['101', '12 rue Fictive', 'AB', '123', NF, MOB, 'nom@exemple.org'], ['102', '14 rue Fictive', 'AB', '124', NS, MOB, '']], 1, ['101 | 12 rue Fictive |  | ' + NF, '102 | 14 rue Fictive |  | ' + NS]],
+  ['« Adresse » et « Commune » en hauteur, autant de colonnes dessous', [[G('Dossier'), XF, HT('Adresse'), HT('Commune'), G('Propriétaire'), XF], ['N°', 'Date', XF, XF, 'Nom', 'Téléphone'], ['101', JR, '12 rue Fictive', W, NF, MOB], ['102', JR, '14 rue Fictive', W, NS, MOB]], 1, B2],
+  /* titre du numéro inconnu de l'application : le « N° » de la rue n'est pas celui du dossier ; à choisir, comme avant */
+  ['« N° d\'ordre » en hauteur, « N° » de la rue', [[HT('N° d\'ordre'), G('Adresse', 3), XF, XF, G('Propriétaire'), XF], [XF, 'N°', 'Rue', 'Commune', 'Nom', 'Téléphone'], ['101', '12', RF, W, NF, MOB], ['102', '14', RF, W, NS, MOB]], 1, []],
+  ['« N° d\'ordre » sur la seconde ligne, rien au-dessus', [['', G('Adresse', 3), XF, XF, G('Propriétaire'), XF], ['N° d\'ordre', 'N°', 'Rue', 'Commune', 'Nom', 'Téléphone'], ['101', '12', RF, W, NF, MOB], ['102', '14', RF, W, NS, MOB]], 1, []],
+  ['« Dossier » au-dessus de « N° d\'ordre »', [[G('Dossier'), XF, G('Adresse', 3), XF, XF, G('Propriétaire'), XF], ['N° d\'ordre', 'Date', 'N°', 'Rue', 'Commune', 'Nom', 'Téléphone'], ['101', JR, '12', RF, W, NF, MOB], ['102', JR, '14', RF, W, NS, MOB]], 1, ['N° d\'ordre | N° |  | Nom', '101 | 12 |  | ' + NF, '102 | 14 |  | ' + NS]],
+  ['« Adresse » (« N° », « Rue ») avant « Dossier » (« Numéro »)', [[G('Adresse', 3), XF, XF, G('Dossier'), XF, G('Propriétaire'), XF], ['N°', 'Rue', 'Commune', 'Numéro', 'Ordre', 'Nom', 'Téléphone'], ['12', RF, W, '101', '1', NF, MOB], ['14', RF, W, '102', '2', NS, MOB]], 1, ['Numéro | N° |  | Nom', '101 | 12 |  | ' + NF, '102 | 14 |  | ' + NS]],
+  /* une seule ligne de titres, dont une case réunie : dessous, des dossiers */
+  ['une seule ligne, numéros « REF-001 »', [['Référence', G('Adresse'), XF, 'Observations'], ['REF-001', '12', RF, ''], ['REF-002', '3', 'allée Fictive', ''], ['REF-003', '5', RF, '']], 1, ['REF-001 | 12 |  | ', 'REF-002 | 3 |  | ', 'REF-003 | 5 |  | ']],
+  ['une seule ligne, numéros « Dossier 1 », commune « Ville-Exemple »', [['N° dossier', G('Adresse'), XF, 'Commune'], ['Dossier 1', '12', RF, W], ['Dossier 2', '3', 'allée Fictive', W], ['Dossier 3', '5', RF, W]], 1, ['Dossier 1 | 12 | ' + W + ' | ', 'Dossier 2 | 3 | ' + W + ' | ', 'Dossier 3 | 5 | ' + W + ' | ']],
+  ['une seule ligne, repères sans chiffre', [['Repère', G('Adresse'), XF, 'Observations'], ['Repère A', '12', RF, ''], ['Repère B', '3', 'allée Fictive', ''], ['Repère C', '5', RF, '']], 1, ['Repère A | 12 |  | ', 'Repère B | 3 |  | ', 'Repère C | 5 |  | ']],
+  /* le même titre dessous pour deux groupes : l'adresse du propriétaire, le nom de l'occupant ou le n° de la parcelle n'est pas pris pour l'autre */
+  ['« Adresse » du propriétaire avant celle du branchement', [[G('Dossier'), XF, G('Propriétaire', 3), XF, XF, G('Branchement'), XF], ['N° dossier', 'Date', 'Nom', 'Adresse', 'Téléphone', 'Adresse', 'Commune'], ['101', JR, NF, PF, MOB, '12 rue Fictive', W], ['102', JR, NS, PF, MOB, '14 rue Fictive', W]], 1, ['N° dossier |  |  | Nom', '101 |  |  | ' + NF, '102 |  |  | ' + NS]],
+  ['« Adresse » du propriétaire avant « Rue » du branchement', [[G('Dossier'), XF, G('Propriétaire', 3), XF, XF, G('Branchement'), XF], ['N°', 'Date', 'Nom', 'Adresse', 'Téléphone', 'Rue', 'Commune'], ['101', JR, NF, PF, MOB, '12 rue Fictive', W], ['102', JR, NS, PF, MOB, '14 rue Fictive', W]], 1, ['101 |  |  | ' + NF, '102 |  |  | ' + NS]],
+  ['occupant avant propriétaire', [[G('Dossier'), XF, G('Occupant'), XF, G('Propriétaire'), XF, G('Visite'), XF], ['N°', 'Date', 'Nom', 'Téléphone', 'Nom', 'Téléphone', 'Adresse', 'Commune'], ['101', JR, 'Nom Occupant', FIXE, NF, MOB, '12 rue Fictive', W], ['102', JR, 'Nom Occupant', FIXE, NS, MOB, '14 rue Fictive', W]], 1, ['101 |  |  | ' + NF, '102 |  |  | ' + NS]],
+  ['demandeur, seul propriétaire nommé, avant une agence', [[G('Dossier'), XF, G('Demandeur'), XF, G('Agence'), XF], ['N°', 'Adresse', 'Nom', 'Portable', 'Nom', 'Téléphone'], ['101', '12 rue Fictive', NF, MOB, 'Agence Fictive', FIXE], ['102', '14 rue Fictive', NS, MOB, 'Agence Fictive', FIXE]], 1, ['101 |  |  | ' + NF, '102 |  |  | ' + NS]],
+  ['« N° » de la parcelle, une fois « N° dossier » dessous', [[G('Dossier'), XF, G('Visite'), XF, G('Cadastre'), XF, G('Propriétaire'), XF], ['N° dossier', 'Date', 'Adresse', 'Commune', 'Section', 'N°', 'Nom', 'Téléphone'], ['101', JR, '12 rue Fictive', W, 'AB', '123', NF, MOB], ['102', JR, '14 rue Fictive', W, 'AB', '124', NS, MOB]], 1, ['N° dossier |  |  | Nom', '101 |  |  | ' + NF, '102 |  |  | ' + NS]],
+  ['« N° » du dossier et « N° » de la rue', [[G('Dossier'), XF, G('Adresse', 3), XF, XF, G('Propriétaire'), XF], ['N°', 'Date', 'N°', 'Rue', 'Commune', 'Nom', 'Téléphone'], ['101', JR, '12', RF, W, NF, MOB], ['102', JR, '14', RF, W, NS, MOB]], 1, ['101 | 12 |  | ' + NF, '102 | 14 |  | ' + NS]],
+  /* prises à la seconde ligne : l'adresse visitée vient avant celle du propriétaire, ou il n'y en a qu'une */
+  ['« Adresse » du branchement avant celle du propriétaire', [['', G('Branchement'), XF, G('Propriétaire', 3), XF, XF], ['N° dossier', 'Adresse', 'Commune', 'Nom', 'Adresse', 'Téléphone'], ['101', '12 rue Fictive', W, NF, PF, MOB], ['102', '14 rue Fictive', W, NS, PF, MOB]], 2, B2],
+  ['« N° » de la rue avant celui de la parcelle', [['', G('Adresse de la visite', 3), XF, XF, G('Cadastre'), XF, G('Propriétaire'), XF], ['N° dossier', 'N°', 'Rue', 'Commune', 'Section', 'N°', 'Nom', 'Téléphone'], ['101', '12', RF, W, 'AB', '123', NF, MOB], ['102', '14', RF, W, 'AB', '124', NS, MOB]], 2, B2],
+  ['demandeur, mêmes titres que l\'agence qui suit', [[G('Dossier'), XF, G('Demandeur', 3), XF, XF, G('Agence'), XF], ['N°', 'Adresse', 'Nom', 'Téléphone', 'Mail', 'Nom', 'Téléphone'], ['101', '12 rue Fictive', NF, MOB, '', 'Agence Fictive', FIXE], ['102', '14 rue Fictive', NS, MOB, '', 'Agence Fictive', FIXE]], 2, ['101 | 12 rue Fictive |  | ' + NF, '102 | 14 rue Fictive |  | ' + NS]],
+  ['une seule adresse, celle du riverain ; « 2e visite » dessous', [[G('Dossier'), XF, G('Riverain', 4), XF, XF, XF, G('Visites'), XF], ['N°', 'Secteur', 'Nom', 'Adresse', 'Commune', 'Téléphone', '1re visite', '2e visite'], ['101', 'A', NF, '12 rue Fictive', W, MOB, '', ''], ['102', 'A', NS, '14 rue Fictive', W, MOB, '', '']], 2, B2],
+];
+async function e({p}){
+  for (const [nom, haut, ligne, n, colonnes] of DEUX){ const r = await lu(p, classeur(haut.concat(LIGNES))); egal('E ' + nom, [r.ligne, r.numeros, r.colonnes], [ligne, ['1', '2'].slice(0, n), colonnes]); }
+  for (const [nom, rows, ligne, dossiers] of ENTIERS){ const r = await lu(p, classeur(rows)); egal('E ' + nom, [r.ligne, r.dossiers], [ligne, dossiers]); }
+  const b = await lu(p, classeur(DEUX[1][1].concat(LIGNES), 3)); egal('E le même, commencé à la ligne 4', [b.ligne, b.numeros, b.colonnes], [2, ['1', '2'], DEUX[1][4]]);
+  const r = await creer(p, classeur(DEUX[1][1].concat(LIGNES))); egal('E étude créée depuis l\'écran', r.L.map(v => [v.numero, v.adresse, v.commune, v.nom, v.tel, v.mail].join(' | ')), LIGNES.map(l => l.slice(0, 6).join(' | ')));
+}
+async function f({p}){
+  const n = async l => (await lu(p, classeur([['N° dossier', 'Adresse', 'Commune']].concat(l.map((x, i) => [x, (12 + i) + ' rue Fictive', 'Ville-Exemple']))))).doubles;
+  egal('F témoin : numéros en double, chacun une fois', [await n(['5', '5', '5']), await n(['5', '05', '5.0']), await n(['5', '5', '5', '7', '7']), await n(['5', '6', '7'])], [['5'], ['5'], ['5', '7'], []]);
+}
+const B3 = ['N° dossier', 'Adresse', 'Commune'], C3 = 'numero=N° dossier ; adr1=Adresse ; commune=Commune';
+/* [en-têtes, colonnes attendues] ; t : comme avant */
+const MODELES = [
+  [B3.concat('Section cadastrale', 'Parcelle'), C3 + ' ; refCad=Parcelle ; refSec=Section cadastrale'], [B3.concat('Section cadastrale', 'N° parcelle'), C3 + ' ; refCad=N° parcelle ; refSec=Section cadastrale'], [B3.concat('Parcelle', 'Section cadastrale'), C3 + ' ; refCad=Parcelle ; refSec=Section cadastrale'],
+  [B3.concat('Section', 'Parcelle cadastrale'), C3 + ' ; refCad=Parcelle cadastrale ; refSec=Section'], [B3.concat('Section cadastrale', 'N° de parcelle cadastrale'), C3 + ' ; refCad=N° de parcelle cadastrale ; refSec=Section cadastrale'], [B3.concat('Section cadastrale', 'Numéro cadastral'), C3 + ' ; refCad=Numéro cadastral ; refSec=Section cadastrale'],
+  [B3.concat('Adresse du propriétaire', 'Nom du propriétaire'), C3 + ' ; nom=Nom du propriétaire ; dom1=Adresse du propriétaire'], [B3.concat('Adresse du propriétaire', 'Nom'), C3 + ' ; nom=Nom ; dom1=Adresse du propriétaire'], [B3.concat('Propriétaire', 'Adresse du propriétaire'), C3 + ' ; nom=Propriétaire ; dom1=Adresse du propriétaire'],
+  [['N° dossier', 'Adresse du propriétaire', 'Propriétaire', 'Adresse du branchement', 'Commune'], 'numero=N° dossier ; adr1=Adresse du branchement ; commune=Commune ; nom=Propriétaire ; dom1=Adresse du propriétaire'], [B3.concat('Nom propriétaire', 'Adresse postale du propriétaire'), C3 + ' ; nom=Nom propriétaire ; dom1=Adresse postale du propriétaire'],
+  /* les autres colonnes du propriétaire non plus ne sont pas son nom */
+  [B3.concat('Adresse du propriétaire', 'Téléphone du propriétaire', 'Mail du propriétaire', 'Ville du propriétaire', 'Nom'), C3 + ' ; nom=Nom ; tel=Téléphone du propriétaire ; mail=Mail du propriétaire ; dom1=Adresse du propriétaire'],
+  [B3.concat('Téléphone du propriétaire', 'Nom'), C3 + ' ; nom=Nom ; tel=Téléphone du propriétaire'], [B3.concat('Adresse mail du propriétaire', 'Téléphone du propriétaire'), C3 + ' ; tel=Téléphone du propriétaire ; mail=Adresse mail du propriétaire'],
+  /* son adresse électronique, sous tous ses noms, est son mail */
+  [B3.concat('Nom du propriétaire', 'Téléphone du propriétaire', 'Adresse électronique du propriétaire'), C3 + ' ; nom=Nom du propriétaire ; tel=Téléphone du propriétaire ; mail=Adresse électronique du propriétaire'],
+  [B3.concat('Propriétaire', 'Adresse électronique du propriétaire', 'Adresse postale du propriétaire'), C3 + ' ; nom=Propriétaire ; mail=Adresse électronique du propriétaire ; dom1=Adresse postale du propriétaire'],
+  [B3.concat('Propriétaire', 'Adresse mél du propriétaire'), C3 + ' ; nom=Propriétaire ; mail=Adresse mél du propriétaire'], [B3.concat('Propriétaire', 'Adresse internet du propriétaire'), C3 + ' ; nom=Propriétaire ; mail=Adresse internet du propriétaire'], [B3.concat('Mél du propriétaire', 'Nom'), C3 + ' ; nom=Nom ; mail=Mél du propriétaire'],
+  [['N° dossier', 'Adresse électronique', 'Adresse du branchement', 'Commune', 'Nom'], 'numero=N° dossier ; adr1=Adresse du branchement ; commune=Commune ; nom=Nom ; mail=Adresse électronique'], [B3.concat('N° de téléphone du propriétaire', 'Nom'), C3 + ' ; nom=Nom ; tel=N° de téléphone du propriétaire'],
+  [B3.concat('N° tél. propriétaire', 'Nom'), C3 + ' ; nom=Nom ; tel=N° tél. propriétaire'], [B3.concat('Gsm du propriétaire', 'Nom'), C3 + ' ; nom=Nom ; tel=Gsm du propriétaire'], [B3.concat('Domicile du propriétaire', 'Nom'), C3 + ' ; nom=Nom ; dom1=Domicile du propriétaire'],
+  [B3.concat('Nom', 'Adresse du propriétaire (mél)'), C3 + ' ; nom=Nom ; mail=Adresse du propriétaire (mél)'], [B3.concat('Nom', 'Adresse propriétaire internet'), C3 + ' ; nom=Nom ; mail=Adresse propriétaire internet'], [B3.concat('Nom', 'Adresse élec. du propriétaire'), C3 + ' ; nom=Nom ; mail=Adresse élec. du propriétaire'],
+  [B3.concat('Nom', 'Propriétaire : mél'), C3 + ' ; nom=Propriétaire : mél', 't'], [B3.concat('Nom du propriétaire', 'Propriétaire : mél'), C3 + ' ; nom=Nom du propriétaire ; mail=Propriétaire : mél'], [B3.concat('Nom', 'Adresse du compteur électrique'), C3 + ' ; nom=Nom', 't'],
+  /* l'adresse visitée sous un autre nom passe avant celle du propriétaire ; autres écritures de la section et de la parcelle */
+  [['N° dossier', 'N° et rue', 'Commune', 'Propriétaire', 'Adresse du propriétaire'], 'numero=N° dossier ; adr1=N° et rue ; commune=Commune ; nom=Propriétaire ; dom1=Adresse du propriétaire'],
+  [['N° dossier', 'Adresse du propriétaire', 'Regard côté rue', 'Lieu-dit', 'Commune', 'Propriétaire'], 'numero=N° dossier ; adr1=Lieu-dit ; commune=Commune ; nom=Propriétaire ; dom1=Adresse du propriétaire'],
+  [B3.concat('Sections cadastrales', 'Parcelle(s)'), C3 + ' ; refCad=Parcelle(s) ; refSec=Sections cadastrales'], [B3.concat('Section (cadastre)', 'Parcelle n°'), C3 + ' ; refCad=Parcelle n° ; refSec=Section (cadastre)'],
+  /* colonnes qui portent aussi son nom : son nom, comme avant */
+  [B3.concat('Adresse et nom du propriétaire'), C3 + ' ; nom=Adresse et nom du propriétaire', 't'], [B3.concat('Tél. et nom du propriétaire'), C3 + ' ; nom=Tél. et nom du propriétaire', 't'], [B3.concat('Ville et nom du propriétaire'), C3 + ' ; nom=Ville et nom du propriétaire', 't'], [B3.concat('Propriétaire et adresse'), C3 + ' ; nom=Propriétaire et adresse', 't'],
+  [B3.concat('Nom du propriétaire', 'Adresse et nom du propriétaire'), C3 + ' ; nom=Nom du propriétaire', 't'],
+  /* dix tableaux ordinaires et cas voisins : comme avant */
+  [['N° dossier', 'Adresse du propriétaire', 'Commune', 'Regard côté rue'], 'numero=N° dossier ; adr1=Adresse du propriétaire ; commune=Commune', 't'],
+  [B3.concat('Section', 'Parcelle'), C3 + ' ; refCad=Parcelle ; refSec=Section', 't'], [B3.concat('Section cadastrale'), C3 + ' ; refCad=Section cadastrale', 't'], [B3.concat('Section'), C3, 't'], [B3.concat('Références cadastrales'), C3 + ' ; refCad=Références cadastrales', 't'], [B3.concat('Référence cadastrale', 'Section', 'Parcelle'), C3 + ' ; refCad=Référence cadastrale', 't'],
+  [B3.concat('Section et n° cadastral'), C3 + ' ; refCad=Section et n° cadastral', 't'], [B3.concat('Parcelle cadastrale'), C3 + ' ; refCad=Parcelle cadastrale', 't'],
+  [B3.concat('Propriétaire', 'Adresse du propriétaire', 'Adresse du domicile', 'Ville du domicile'), C3 + ' ; nom=Propriétaire ; dom1=Adresse du domicile ; domVille=Ville du domicile', 't'], [['N° dossier', 'Propriétaire', 'Adresse du propriétaire', 'Commune'], 'numero=N° dossier ; adr1=Adresse du propriétaire ; commune=Commune ; nom=Propriétaire', 't'],
+  [B3.concat('Nom et adresse du propriétaire'), C3 + ' ; nom=Nom et adresse du propriétaire', 't'], [B3.concat('Propriétaire', 'Téléphone', 'Mail'), C3 + ' ; nom=Propriétaire ; tel=Téléphone ; mail=Mail', 't'], [B3.concat('Propriétaire', 'Adresse mail du propriétaire'), C3 + ' ; nom=Propriétaire ; mail=Adresse mail du propriétaire', 't'],
+  [['N°', 'N° voie', 'Voie', 'Commune', 'Nom', 'Tél.', 'Courriel', 'Date de visite'], 'numero=N° ; adr1=N° voie ; adr2=Voie ; commune=Commune ; nom=Nom ; tel=Tél. ; mail=Courriel ; rdv=Date de visite', 't'],
+  [['Repère', 'Adresse', 'Ville', 'Riverains pour envoi', 'Adresse dom', 'Adresse dom 2', 'Ville dom', 'RDV', 'Date demande'], 'numero=Repère ; adr1=Adresse ; commune=Ville ; nom=Riverains pour envoi ; dom1=Adresse dom ; dom2=Adresse dom 2 ; domVille=Ville dom ; rdv=RDV ; demande=Date demande', 't'],
+  [['N° de fiche', 'Rue', 'Commune', 'Nom du propriétaire', 'Téléphone propriétaire', 'Mail propriétaire', 'Type de bien', 'Nombre de logements'], 'numero=N° de fiche ; adr1=Rue ; commune=Commune ; nom=Nom du propriétaire ; tel=Téléphone propriétaire ; mail=Mail propriétaire ; typeProp=Type de bien ; nbLog=Nombre de logements', 't'],
+  [['Référence', 'Libellé de la voie', 'Complément', 'Localité', 'Occupant', 'Portable', 'Type d\'habitation'], 'numero=Référence ; adr1=Libellé de la voie ; adr2=Complément ; commune=Localité ; nom=Occupant ; tel=Portable ; typeProp=Type d\'habitation', 't'],
+  [['Dossier', 'Adresse du bien', 'Commune du bien', 'Nom et prénom', 'Adresse du domicile', 'Commune du domicile', 'Créneau'], 'numero=Dossier ; adr1=Adresse du bien ; commune=Commune du bien ; nom=Nom et prénom ; dom1=Adresse du domicile ; domVille=Commune du domicile ; rdv=Créneau', 't'],
+];
+/* [section, numéro, référence attendue] */
+const REFS = [
+  ['AB 259', '259', 'AB 259'], ['AB259', '0259', 'AB259'], ['AB', '99000 AB 259', '99000 AB 259'], ['99000 AB 259', 'AB 259', '99000 AB 259'], ['AB', 'section AB, parcelle 259', 'section AB, parcelle 259'], ['Section AB', 'AB 259', 'AB 259'],
+  ['N', 'n° 123', 'N n° 123'], ['P', 'parcelle 124', 'P parcelle 124'], ['L', 'lot 12', 'L lot 12'], ['A', 'AB 12', 'A AB 12'], ['A', '12a', 'A 12a'], ['A1', '1', 'A1 1'], ['AB', '12, AC 13, AB 14', 'AB 12, AC 13, AB 14'],
+  /* témoins */
+  ['AB', '125', 'AB 125'], ['AB', 'AB 126', 'AB 126'], ['ab', 'AB0126', 'AB0126'], ['0A', '0A 126', '0A 126'], ['N', 'N 123', 'N 123'], ['NO', 'NO 123', 'NO 123'], ['AB', 'AB 12, AC 13', 'AB 12, AC 13'], ['AB', '', 'AB'], ['', 'AB 12', 'AB 12'], ['12', '12', '12 12'], ['AB', 'AC 12', 'AB AC 12'],
+];
+/* le tableau choisi sur l'écran de mise à jour de l'étude ouverte, puis appliqué */
+async function mettreAJour(p, buf){
+  await p.evaluate(() => { const S = window.__VT.S; S.imp = null; location.hash = '#/e/' + S.etude.id + '/maj'; }); await p.waitForSelector('[data-act="pick-excel"].big'); await p.setInputFiles('#in-excel', {name: 'tableau-fictif-2.xlsx', mimeType: 'application/octet-stream', buffer: buf});
+  await p.waitForSelector('[data-act="apply-update"]:not([disabled])', {timeout: ATT}); await C.pause(p, 600); await p.click('[data-act="apply-update"]'); await p.waitForFunction(() => !window.__VT.S.imp && document.querySelector('.vrow'), null, {timeout: ATT});
+  return p.evaluate(async () => (await window.__VT.DB.byIndex('visites', 'etudeId', window.__VT.S.etude.id)).sort((a, b) => a.ordre - b.ordre));
+}
+async function l({p}){
+  const vu = await p.evaluate(M => M.map(([H]) => { const m = window.__VT.guessMap(H); return Object.keys(m).filter(c => m[c] >= 0).map(c => [c, H[m[c]]]); }), MODELES), trie = s => s.split(' ; ').sort();
+  MODELES.forEach(([H, att, t], i) => egal('L ' + (t ? 'témoin ' : '') + H.join(', '), vu[i].map(x => x.join('=')).sort(), trie(att)));
+  const refs = (await lu(p, classeur([B3.concat('Section cadastrale', 'Parcelle cadastrale')].concat(REFS.map((x, i) => [i + 1, '12 rue Fictive', 'Ville-Exemple', x[0], x[1]]))))).refs;
+  REFS.forEach(([s, n, att], i) => egal('L référence, « ' + s + ' » et « ' + n + ' »', refs[i], att));
+  const r = await creer(p, classeur([['N° dossier', 'Adresse', 'Commune', 'Section cadastrale', 'Parcelle', 'Adresse électronique du propriétaire', 'Adresse du propriétaire', 'Nom du propriétaire'], ['1', '12 rue Fictive', 'Ville-Exemple', 'AB', '123', 'nom@exemple.org', '3 allée Fictive', 'Nom Fictif'], ['2', '14 rue Fictive', 'Ville-Exemple', 'AC', 'AC 45', '', '', 'Nom Second']]));
+  egal('L étude créée : référence entière, sans section répétée, nom, adresse postale et mail à leur place', r.L.map(v => [v.refCad, v.nom, v.domicile, v.mail].join(' | ')), ['AB 123 | Nom Fictif | 3 allée Fictive | nom@exemple.org', 'AC 45 | Nom Second |  | ']);
+  /* mise à jour : la section reste prise, même quand la plupart des numéros la portent déjà */
+  const T = [['N° dossier', 'Adresse', 'Section', 'Parcelle'], ['1', '1 rue Fictive', 'AB', 'AB 121'], ['2', '2 rue Fictive', 'AB', 'AB 122'], ['3', '3 rue Fictive', 'AB', 'AB 123'], ['4', '4 rue Fictive', 'AB', '124']], R4 = ['AB 121', 'AB 122', 'AB 123', 'AB 124'], ref = L => L.map(v => v.refCad);
+  egal('L section et numéro qui la porte souvent : étude créée', ref((await creer(p, classeur(T))).L), R4);
+  const M = await mettreAJour(p, classeur(T.concat([['5', '5 rue Fictive', 'AB', '125'], ['6', '6 rue Fictive', 'AC', '126']]))); egal('L … puis mise à jour avec deux dossiers de plus', ref(M), R4.concat('AB 125', 'AC 126'));
+}
+
+/* ---------- H : étude quittée juste après une saisie ---------- */
+async function h(A){
+  const p = A.p; await semer(p, {nb: 1, v: [VIS], a: [[0, {brouillon: true}]]}); await aller(p, V(0));
+  /* étude fermée comme par une restauration : la route reste, l'étude n'est plus en mémoire */
+  await p.evaluate(() => { const c = document.querySelector('[data-vf="observations"]'); c.value = 'Note fictive'; c.dispatchEvent(new Event('input', {bubbles: true})); window.__VT.S.etude = null; }); await C.pause(p, 1000);
+  egal('H note tapée, étude fermée aussitôt : aucune erreur', A.erreurs.slice(), []); A.erreurs.length = 0;
+  await aller(p, V(0)); egal('H la note est gardée, les rappels reviennent', [(await enBase(p, 'visites', 'v0')).observations, await rappels(p)], ['Note fictive', ['A1 : anomalie non validée.', 'A1 : aucune photo.']]);
+}
+
+/* ---------- J : absences ---------- */
+/* suite de gestes sur le dossier : « + » noter, « - » retirer la dernière, « motif x », ou un statut choisi à la main ; plus d'une seconde entre deux pour
+   l'application (performance.now() avancé) ; rend « absences statut » après le dernier, ou après chacun */
+const SUITES = [
+  ['une absence, retirée', ['+', '-'], '0 a_visiter'], ['deux absences, la dernière retirée', ['+', '+', '-'], '1 absent'], ['deux absences, retirées', ['+', '+', '-', '-'], '0 a_visiter'], ['dossier à revoir, une absence retirée', ['a_revoir', '+', '-'], '0 a_revoir'],
+  ['statut « Refus » choisi après une absence, une autre notée puis retirée', ['+', 'refus', '+', '-'], '1 refus'], ['… puis la première', ['+', 'refus', '+', '-', '-'], '0 refus'], ['« Refus » choisi après deux absences, retirées', ['+', '+', 'refus', '-', '-'], '0 refus'],
+  ['« À revoir » choisi après une absence, une autre notée puis retirée', ['+', 'a_revoir', '+', '-'], '1 a_revoir'], ['… puis la première', ['+', 'a_revoir', '+', '-', '-'], '0 a_revoir'], ['« À visiter » choisi après une absence, une autre notée puis retirée', ['+', 'a_visiter', '+', '-'], '1 a_visiter'],
+  ['« À revoir » choisi après deux absences, une troisième notée puis retirée', ['+', '+', 'a_revoir', '+', '-'], '2 a_revoir'], ['… deux notées puis une retirée', ['+', 'a_revoir', '+', '+', '-'], '2 absent'],
+  ['« Absent » choisi à la main, une absence notée puis retirée', ['absent', '+', '-'], '0 absent'], ['motif « Absent » choisi, une absence notée puis retirée', ['motif absent', '+', '-'], '0 absent'], ['« Absent » choisi de nouveau après une visite, absence retirée', ['+', 'visitee', 'absent', '-'], '0 absent'],
+  ['« Visitée » choisie après une absence, retirée', ['+', 'visitee', '-'], '0 visitee'], ['absence, « Visitée », une autre absence retirée', ['+', 'visitee', '+', '-'], '1 visitee'],
+];
+const jouer = (p, l, depart) => p.evaluate(async ([l, depart]) => { const T = window.__VT, v = T.S.visites[0]; if (window.__dt == null){ window.__dt = 0; const n = performance.now.bind(performance); performance.now = () => n() + window.__dt; }
+  ['statutAvantMotif', 'absentPar'].forEach(k => { delete v[k]; }); Object.assign(v, {statut: 'a_visiter', dateVisite: '', absences: []}, depart); await T.flushSaves(); await T.render();
+  for (const g of l){ window.__dt += 1200; const m = /^motif (.*)/.exec(g); await T.ACTIONS[g === '+' ? 'c-absence' : g === '-' ? 'c-absence-undo' : m ? 'c-motif' : 'statut']({dataset: {v: m ? m[1] : g}}); }
+  await T.flushSaves(); const x = await T.DB.get('visites', v.id); return x.absences.length + ' ' + x.statut; }, [l, depart || {}]);
+async function j({p}){
+  await semer(p, {nb: 1}); await aller(p, V(0) + '/constat');
+  /* par l'écran, avant d'avancer l'heure */
+  const bouton = async s => { await p.locator(s).scrollIntoViewIfNeeded(); await p.locator(s).tap(); await C.pause(p, 1300); };
+  await bouton('[data-act="c-absence"]'); await aller(p, V(0)); await bouton('[data-act="statut"][data-v="a_revoir"]'); await aller(p, V(0) + '/constat'); await bouton('[data-act="c-absence"]'); await bouton('[data-act="c-absence-undo"]');
+  egal('J par l\'écran : absence, « À revoir », absence, retirée', await p.evaluate(async () => { const x = await window.__VT.DB.get('visites', 'v0'); return x.absences.length + ' ' + x.statut; }), '1 a_revoir');
+  for (const [nom, l, att] of SUITES) egal('J ' + nom, await jouer(p, l), att);
+  egal('J témoin, dossier d\'une version d\'avant : une absence retirée', await jouer(p, ['-'], {statut: 'absent', statutAvantMotif: 'a_revoir', absences: ['2026-12-09']}), '0 a_revoir');
+  egal('J témoin, dossier d\'une version d\'avant : la dernière de deux retirée', await jouer(p, ['-'], {statut: 'absent', statutAvantMotif: 'a_revoir', absences: ['2026-12-08', '2026-12-09']}), '1 absent');
+}
+
+/* ---------- K : cadre de signature ---------- */
+const CADRE = '#modal-root canvas.sigpad';
+/* cadre ouvert par son bouton (l'avis « Faire signer » passé), aussitôt là ; signature gardée : dessinée */
+async function cadre(p, qui){
+  await p.locator('[data-act="c-sign"][data-who="' + (qui || 'tech') + '"]').scrollIntoViewIfNeeded(); await p.click('[data-act="c-sign"][data-who="' + (qui || 'tech') + '"]');
+  for (let k = 0; k < 4 && !await p.locator(CADRE).count(); k++){ await p.waitForSelector('#modal-root .modal-back'); const b = p.locator('#modal-root button:has-text("Faire signer")'); if (await b.count()) await b.click(); await C.pause(p, 300); }
+  await p.waitForSelector(CADRE);
+}
+/* contact fait dans la page, du point (x, y) au dernier de la suite, en fractions du cadre, puis levé */
+const contact = (p, pts, type) => p.evaluate(([pts, type, s]) => { const cv = document.querySelector(s), r = cv.getBoundingClientRect(), ev = (n, q) => cv.dispatchEvent(new PointerEvent(n, {pointerId: 7, pointerType: type, isPrimary: true, bubbles: true, cancelable: true, clientX: r.left + r.width * q[0], clientY: r.top + r.height * q[1]}));
+  ev('pointerdown', pts[0]); pts.slice(1).forEach(q => ev('pointermove', q)); ev('pointerup', pts[pts.length - 1]); }, [pts, type || 'touch', CADRE]);
+const encre = p => p.evaluate(s => { const cv = document.querySelector(s); return !!cv && cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.some((x, i) => i % 4 === 3 && x > 0); }, CADRE);
+/* « Valider » : « accepté », ou le message et le cadre resté ouvert */
+async function valider(p){ await oublier(p); await C.pause(p, 300); await p.click('#modal-root button:has-text("Valider")'); await C.pause(p, 700); return await p.locator(CADRE).count() ? 'refusé : ' + (await messages(p)).join(' | ') : 'accepté'; }
+const signature = p => p.evaluate(async () => { await window.__VT.flushSaves(); return ((await window.__VT.DB.get('visites', 'v0')).constat || {}).sigTech || ''; });
+/* cadre ouvert et vide, plus de 450 ms après son ouverture */
+const neuf = async p => { if (!await p.locator(CADRE).count()) await cadre(p); await C.pause(p, 700); await p.click('#modal-root button:has-text("Effacer")'); };
+const VIDE = 'refusé : Signez dans le cadre.', fermer = async p => { await p.click('#modal-root button:has-text("Annuler")'); await C.pause(p, 600); };
+async function k({p}){
+  await semer(p, {nb: 1, v: [VIS]}); await aller(p, V(0) + '/constat');
+  await p.evaluate(async () => { const T = window.__VT; await T.ACTIONS['c-set'](document.querySelector('[data-act="c-set"][data-k="reseau"][data-v="departemental"]')); await T.flushSaves(); }); await C.pause(p, 400);
+  /* second toucher du bouton, à la même place, juste après l'ouverture : contact réel, le cadre venu sous le doigt */
+  const B = '[data-act="c-sign"][data-who="tech"]'; await p.evaluate(s => document.querySelector(s).scrollIntoView({block: 'center'}), B); await C.pause(p, 300); let r = await p.locator(B).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+  await p.touchscreen.tap(x, y); await p.waitForSelector(CADRE); const sous = await p.evaluate(([x, y, s]) => document.elementFromPoint(x, y) === document.querySelector(s), [x, y, CADRE]); if (!sous){ const c = await p.locator(CADRE).boundingBox(); x = c.x + c.width / 2; y = c.y + c.height / 2; } await p.touchscreen.tap(x, y);
+  R.info('K second toucher ' + (sous ? 'à la même place' : 'au milieu du cadre')); egal('K second toucher juste après l\'ouverture : aucune encre', await encre(p), false); egal('K … « Valider » ne prend pas un cadre vide', await valider(p), VIDE); if (await p.locator(CADRE).count()) await fermer(p);
+  await cadre(p); await contact(p, [[.3, .5], [.5, .4], [.7, .6]]); egal('K trait commencé dès l\'ouverture : rien n\'est écrit', await encre(p), false); await C.pause(p, 700);
+  await contact(p, [[.5, .5]]); egal('K un simple point : « Valider » répond comme pour un cadre vide', await valider(p), VIDE); await neuf(p);
+  await contact(p, [[.4, .5]]); await contact(p, [[.6, .5]]); egal('K deux points : de même', await valider(p), VIDE); await neuf(p);
+  await contact(p, [[.45, .5], [.48, .5]]); egal('K signature courte, un trait : acceptée', [await valider(p), (await signature(p)).slice(0, 14)], ['accepté', 'data:image/png']);
+  /* signature gardée rouverte : « Valider » la garde ; un point de plus aussi ; « Effacer » puis un point : refusé */
+  const avant = await signature(p); await cadre(p); await C.pause(p, 700); egal('K signature gardée rouverte, « Valider » : acceptée, la même', [await valider(p), await signature(p) === avant], ['accepté', true]);
+  await cadre(p); await C.pause(p, 700); await contact(p, [[.8, .8]]); egal('K … un point ajouté : acceptée', await valider(p), 'accepté');
+  await neuf(p); await contact(p, [[.5, .5]]); egal('K … effacée, puis un point : refusée', await valider(p), VIDE); if (!await p.locator(CADRE).count()) await neuf(p); await contact(p, [[.2, .5], [.8, .4]], 'pen'); egal('K … puis un trait au stylet : acceptée', await valider(p), 'accepté');
+  await neuf(p); const c = await p.locator(CADRE).boundingBox();
+  await p.mouse.move(c.x + c.width * .3, c.y + c.height * .5); await p.mouse.down(); await p.mouse.move(c.x + c.width * .5, c.y + c.height * .4, {steps: 4}); await p.mouse.up(); egal('K vrai trait à la souris : accepté', await valider(p), 'accepté');
+}
+
+/* ---------- M : photos de façade choisies dans deux affichages ---------- */
+/* le traitement de la photo suivante attend window.__lacher */
+const tenirPhoto = p => p.evaluate(() => { const P = HTMLCanvasElement.prototype, t = P.toBlob; let ok; const s = new Promise(r => { ok = r; }); window.__lacher = ok; P.toBlob = function(){ P.toBlob = t; const a = arguments; s.then(() => t.apply(this, a)); }; });
+const couleur = async (p, v) => p.evaluate(async v => { await window.__VT.flushSaves(); const f = (await window.__VT.DB.get('visites', v)).facade, x = f && await window.__VT.DB.get('photos', f.pid); if (!x) return f ? 'sans photo' : 'aucune'; const i = await createImageBitmap(new Blob([x.data], {type: x.type})), c = document.createElement('canvas'); c.width = c.height = 9; const g = c.getContext('2d'); g.drawImage(i, 0, 0, i.width, i.height, 0, 0, 9, 9); const d = g.getImageData(0, 0, 1, 1).data; return d[0] > d[2] ? 'rouge' : 'bleue'; }, v || 'v0');
+const dits = async p => (await messages(p)).filter(x => !/^Relu : /.test(x));   /* au retour, l'écran relu le dit d'abord */
+async function m(A){
+  const p = A.p, q = await (async () => { await semer(p, {nb: 2}); await semer(p, {nb: 0, id: 'e2'}); await aller(p, V(0)); return second(A, V(0), '#facade-box .btnrow'); })();
+  const ici = async apres => {   /* rouge choisie ici, retenue ; bleue choisie là-bas ensuite, posée ; puis la rouge finit */
+    await tenirPhoto(p); await choisir(p, FACADE, '#c22'); await C.pause(p, 300); if (apres) await apres();
+    await passer(p, q); await choisir(q, FACADE, '#22c'); const b = await dit(q, /^Photo de la façade enregistrée/); await passer(q, p); await p.evaluate(() => window.__lacher()); await attend(p, () => window.__msg.length > 0); await C.pause(p, 700); return b; };
+  egal('M la bleue, choisie en dernier dans l\'autre affichage, est posée', await ici(), true);
+  egal('M la rouge, plus ancienne, finie après : la bleue reste, l\'écran le dit, aucune photo orpheline', [await couleur(p), await dits(p), await orphelines(p), await facade(p)], ['bleue', ['Photo non enregistrée : ' + PERDU], [0, 0], ['photo'].concat(CHANGER)]);
+  A.erreurs.length = 0;   /* l'échec est noté dans la console, comme avant */
+  /* la même, l'étude quittée ici entre-temps */
+  await toucher(p, '[data-act="facade-del"]'); await toucher(p, '#modal-root .danger-solid'); await passer(p, q); await attend(q, () => !document.querySelector('#facade-box .ph'), null, 3000); await passer(q, p);
+  await ici(() => aller(p, '#/e/e2')); egal('M … de même, étude quittée ici', [await couleur(p), await dits(p), await orphelines(p)], ['bleue', ['Photo non enregistrée : ' + PERDU], [0, 0]]); A.erreurs.length = 0;
+  /* l'ordre inverse : la dernière choisie finit la dernière, et remplace */
+  await aller(p, V(1)); await passer(p, q); await aller(q, V(1)); await choisir(q, FACADE, '#22c'); await dit(q, /^Photo de la façade enregistrée/); await passer(q, p); await attend(p, () => !!document.querySelector('#facade-box .ph img'), null, 3000);
+  const remplacer = async coul => { await oublier(p); await p.click('[data-act="facade-rempl"]'); await p.waitForSelector('#modal-root [data-v="gal"]'); await C.pause(p, 600); await choisir(p, '#modal-root [data-v="gal"]', coul); await dit(p, /^Photo de la façade enregistrée/); await C.pause(p, 400); };
+  await remplacer('#c22');
+  egal('M témoin, la dernière choisie finit la dernière : elle remplace', [await couleur(p, 'v1'), await dits(p), await orphelines(p)], ['rouge', ['Photo de la façade enregistrée'], [0, 0]]);
+  await p.evaluate(async () => { const T = window.__VT, v = T.S.visites.find(x => x.id === 'v1'); v.facade.createdAt = '2099-01-01T00:00:00.000Z'; v.updatedAt = new Date().toISOString(); await T.DB.put('visites', v); }); await remplacer('#22c');
+  egal('M témoin, façade en place datée de plus tard (horloge de l\'appareil reculée) : remplacée', [await couleur(p, 'v1'), await dits(p), await orphelines(p)], ['bleue', ['Photo de la façade enregistrée'], [0, 0]]);
+}
+
+/* ---------- Trois cas à la fois, chacun dans son navigateur ---------- */
+(async () => {
+  const file = [['A1', a1], ['J', j], ['M', m], ['K', k], ['A4', a4], ['A3', a3], ['A5', a5], ['L', l], ['B', b], ['A2', a2], ['D', d], ['E', e], ['F', f], ['H', h]].filter(x => !CHOIX.length || CHOIX.includes(x[0]));
+  await Promise.all([0, 1, 2].map(async () => { while (file.length){ const [cle, fn] = file.shift(), A = await C.ouvrir({fuseau: 'Europe/Paris'}); A.p.setDefaultTimeout(ATT);
+    try { await capter(A.p); await cas(cle, () => fn(A)); egal(cle + ', aucune erreur de la page', A.erreurs, []); } finally { await A.fermer(); } } }));
+  R.fin();
+})();

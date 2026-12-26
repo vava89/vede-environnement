@@ -82,7 +82,12 @@
   de texte se lisent comme une connexion au réseau EP (limite de m234 et défauts trouvés le 23 déc. 2026) ;
   m258 aussi : des observations ou des réserves écrites ou reprises, que le dossier dépasse ensuite, donnent un point à vérifier (anomalie
   ajoutée, changée ou retirée) qui ne bloque rien, et un constat signé dont les observations sont remplies dit lui aussi que le dossier a
-  changé (défaut trouvé à la relecture d'ensemble de la v1.7.9).
+  changé (défaut trouvé à la relecture d'ensemble de la v1.7.9) ;
+  m256 aussi : une photo que l'appareil n'a plus est dite « Photo introuvable », avec sa croix, et ne compte plus comme photo ; « Pas de
+  photo » montre ce qui est enregistré ; un téléphone étranger ou annoté s'appelle depuis l'en-tête du dossier ; le tableau est lu sous
+  des en-têtes fusionnés, avec « Section cadastrale » et l'adresse du propriétaire ; « Retirer la dernière » absence rend le statut
+  qu'elle avait remplacé ; un point seul ne vaut pas signature ; de deux façades choisies dans deux affichages, la dernière choisie reste
+  (défauts trouvés le 23 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
