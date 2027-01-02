@@ -5084,3 +5084,75 @@ Mesurée sur la v1.7.10 (407b301), croquis fictifs, aucun collecteur dessiné.
   apercu 153, drain 59. Vertes sur la première version, pas relancées : boite, reserves, bareme, coupe, accroches, annuler, cotes, sorties, dessin, facade, fiche-facade.
 - Limites : les questions du 2 janv. 2027 gardent l'état d'aujourd'hui ; sans sens indiqué, un tuyau par où l'eau peut aussi arriver à la boîte ne compte pas (« Conformes », comme
   avant) ; deux extrémités libres, ou tuyau tracé vers la boîte : flèche d'avant. Un croquis déjà fait change à sa prochaine ouverture ; un constat signé, jamais.
+
+## m280 : tablette en mode sombre, les mots, les boutons et les contours trop pâles se lisent (2 janv. 2027)
+
+Étape 0, mesurée sur la v1.7.10 (407b301 ; deux cent six écrans, puis trente de la position du branchement, en sombre et en clair, données fictives ; encre et fond composés, opacités comprises). Il faut 4,5 de
+contraste pour un mot, 3 pour une icône ou un contour. En sombre :
+- mots : « Touchez pour dessiner » et « Pas de croquis. » 1,59 ; bouton enfoncé de l'éditeur et coche des aides 1,65 ; « Oui » 2,06 ; étiquette « Croquis » d'une anomalie 2,15 ; « Non », « Supprimer », « Les
+  retirer aussi » 2,29 ; « Non signé » 2,57 ; texte gris des champs 3,26 (recherche) et 3,59 ; anomalie écartée du croquis 3,20 et 4,37 ; numéro « A1 » 4,46 ;
+- icônes et contours : fiche « Texte libre » 1,20 ; position du branchement, lettres et traits des réseaux, bande des étiquettes et, sur un téléphone à l'horizontale, filet des réseaux 1,14 (Bâti), 2,45
+  (Projet) et 2,98 (Unitaire) ; barre d'attente 1,74 ; icône « Aides au dessin », dossier ouvert dans la liste, choix de la palette et des aides, côté proposé d'une boîte 2,15 ; carte d'étude survolée et bande
+  « Croquis de terrain » du constat 2,38 ; contour du clavier 1,65 à 2,83.
+- En clair, tout cela se lit, sauf six cas notés aux limites. Trois causes : la couleur de la marque, faite pour un fond, servait aussi d'encre ; du blanc ou une encre devenue claire restait posé sur un fond
+  clair ; le texte gris était celui du navigateur.
+
+Décisions appliquées ([p] : choix faits sans l'utilisateur) :
+- D1. Encres --on-ok et --on-danger : en clair #FFFFFF, comme avant ; en sombre #06210F sur le vert (8,3) et #2A0703 sur le rouge (8,1). « Oui », « Non », « Supprimer », et la question rouge de l'éditeur.
+- D2. Sur un fond qui reste blanc en sombre, encre fixe, celle du clair : « Touchez pour dessiner » (10,2), « Non signé » (5,4), l'icône « Texte libre » et, sur le plan, le contour du clavier des boutons de
+  zoom et de « + point » [p].
+- D3. --brand-ink, la marque employée comme encre ou contour : en clair #0F5C63, inchangé ; en sombre #7CC7CD (6,6 à 8,6). --brand reste la couleur des fonds. La barre d'attente et la bande « Croquis de
+  terrain » la prennent aussi [p].
+- D4. Texte gris des champs, en sombre seulement : --muted (6,4 ; recherche 5,9), par une règle dans chacun des deux blocs sombres ; une variable aurait changé le clair dans Safari. Il reste plus pâle que ce
+  qui est saisi (--ink).
+- D5. Le clair ne change pas : ce qui ne devait changer qu'en sombre est une variable des seuls blocs sombres, avec la valeur d'avant en secours. Ainsi [p] : contour du clavier de la barre du haut en blanc
+  (7,7), « A1 » en #E0701A (5,1), anomalie écartée à 0,8 au lieu de 0,6 (4,6 au moins ; « Écartée » le dit toujours), et la position du branchement : traits des réseaux sur fond blanc ; bande des étiquettes et
+  filet des réseaux en #E05AC4 (Unitaire, 5,1), #6E9AFF (Projet, 6,1) et #E4ECF1 (Bâti, 13,8), sauf au réseau choisi, dont le fond est clair en sombre : couleurs d'avant (4,6 à 15,8). EU et EP se voyaient déjà
+  (3,3 et 4,8). Le dessin et son image au constat gardent leurs couleurs.
+- D7. Relevé étendu aux écrans que le premier n'avait pas vus (deux cent six, toutes les fenêtres et les fiches des objets), puis, à la reprise, à la position du branchement réseau par réseau, sur tablette et
+  sur téléphone (trente) : les cas ajoutés sont corrigés de la même façon.
+- Page d'essai du module (croquis/index.html), dont l'opérateur ne se sert pas : laissée telle quelle [p], ses couleurs de secours sont celles d'avant.
+
+Mesures, avant puis après :
+- Suite neuve : 34 sur 63, puis 63. Avant, chaque relevé en sombre échoue (29 sur 29) ; passent les témoins (couleurs du clair, palettes, livrables, aucune erreur de la page).
+- Les deux relevés refaits après : plus rien sous le seuil en sombre, hors des cas notés aux limites. Ils laissent de côté les traits gris qui séparent ou entourent (bords des champs, des cartes et des
+  boutons ; 1,1 à 1,6, en clair aussi).
+- D5 : couleurs, tailles, marges et places calculées de 100 352 éléments sur ces écrans, et de 22 292 à la position du branchement, avant et après : en clair, aucune couleur et aucune mesure ne change ; en
+  sombre, seules les couleurs voulues, aucune mesure.
+- D8 : constat (deux), fiche (deux), plan (deux), avant-projet, DXF, fichier du croquis, position du branchement, CSV et ZIP d'un même dossier fictif, même heure simulée : les mêmes à l'octet, tablette en
+  sombre ou en clair, avant et après (les mêmes empreintes).
+- Code altéré : chacune des cinquante-huit corrections, ôtée seule, fait échouer la suite, au contrôle attendu.
+
+Scénarios : tests/navigateur/sombre.js (une dizaine de secondes ; `--partie=…`) :
+- « application », dix-huit relevés, dont sept de la position du branchement (EU, Unitaire, Projet et Bâti sur tablette, les trois derniers aussi sur un téléphone à l'horizontale), et « editeur », onze : tout
+  ce qui se lit sur l'écran affiché est relevé (mot, champ, texte gris, coche, icône, contour de couleur, bande et filet même gris, barre d'attente, contour du clavier de chaque commande) ; exceptions nommées
+  une à une, avec leur raison ;
+- les éléments corrigés, en clair : cinquante valeurs de la v1.7.10, écrites dans l'essai ; `data-theme`, que rien ne pose aujourd'hui, donne les mêmes déclarations et les mêmes couleurs que le réglage de la
+  tablette ;
+- « livrables » (D8) : constat, fiche, plan, DXF, position du branchement et ZIP, deux profils neufs, l'un sombre, l'autre clair.
+
+Limites :
+- D6, laissés en sombre : boutons inactifs (2,5 à 3,9 ; sans règle) ; aperçu de la fiche (2,9 à 4, couleurs du papier, celles du PDF) ; pastille « 0 · 2 » (3,7, la même en clair) ; cadre des rappels (2,2 à 2,4,
+  plus pâle encore en clair ; l'encadré est teinté) ; bord des boutons pleins de la marque (2,2 ; leur texte blanc a 7,7) ; filet du réseau EP une fois choisi, position du branchement sur un téléphone à
+  l'horizontale (2,9 sur son bouton ; « EP » y est écrit) ; bande grise d'un dossier « Hors zone » dans la liste (1,3 ; 1,4 en clair ; le mot y est écrit).
+- Antérieur, laissé : en sombre, un choix enfoncé se distingue moins d'un choix libre qu'en clair, fond contre fond 2,2 au lieu de 7,7 (méthodes du constat, outils et fiches du croquis). À reprendre à part.
+- Déjà pâles en clair, et laissés puisque le clair ne change pas (D5) : contour du clavier de la barre du haut 1,1 ; position du branchement, trait et filet d'un réseau une fois choisi 1,14 (Bâti), 2,46
+  (Projet) et 2,99 (Unitaire) ; anomalie écartée 2,5 et 3 ; pastille et « A1 » 3,7 ; texte gris de la recherche 4,3 ; petit texte des choix enfoncés de l'éditeur et d'un dossier absent de la liste 4,4. À
+  reprendre à part si l'utilisateur le souhaite.
+- Mesuré dans Chromium. Safari et Firefox suivent les mêmes règles (Firefox pâlit de lui-même son texte gris : l'opacité est remise à 1, en sombre seulement), sans mesure.
+
+Dérogation proposée à CLAUDE.md, au bout de celles des autres correctifs : « m280 aussi : tablette en mode sombre, les mots, les boutons et les contours trop pâles (« Oui », « Non », « Supprimer », « Non
+signé », texte gris des champs) se lisent ; en clair, aucune couleur ne change, et les PDF sont les mêmes (défauts trouvés le 2 janv. 2027). »
+
+Phrase pour la notice de la prochaine version : « Tablette en mode sombre : « Oui », « Non », « Supprimer », « Non signé », « Touchez pour dessiner », le texte gris des champs et les boutons choisis du croquis
+se lisent maintenant. En mode clair, rien ne change ; le constat, le plan et la fiche sont les mêmes. »
+
+### Carte « Fait » de m280
+- Fichiers : index.html (styles seulement : l. 19, 23, 25, 36, 40, 42, 43, 47, 51, 53, 54, 61, 77, 113, 157, 261, 300, 307, 314, 318, 334, 337, 345 et 353, allongées, aucune ajoutée), croquis/croquis.js (dix
+  lignes de style, l. 12052 à 12155), LISEZMOI.txt (installation, point 5), tests/navigateur/sombre.js (neuf), tests/tout.sh, tests/LISEZMOI.md. CLAUDE.md (dérogation).
+- Fait : en sombre, encre sombre sur le vert et le rouge, marque éclaircie quand elle sert d'encre ou de contour, encre fixe sur les fonds blancs, texte gris plus lisible, couleurs des réseaux de la position du
+  branchement éclaircies ; le clair et les PDF ne changent pas.
+- Limites : boutons inactifs, aperçu de la fiche, pastille « 0 · 2 », cadres des rappels et, au téléphone à l'horizontale, filet « EP » choisi laissés ; ce qui est déjà pâle en clair le reste ; un choix enfoncé
+  se distingue encore peu d'un choix libre (antérieur) ; mesuré dans Chromium.
+- Tests : sombre 63/63 (v1.7.10 : 34/63) ; fumee 10/10, oui-non 34/34, mise-en-page 412/412, second-toucher 166/166, ecrans 351/351, restes-ecrans 245/245, bulle-point 39/39, boite 51/51.
+- À surveiller dans la batterie : sombre, ecrans, fenetres, oui-non, fumee, mise-en-page, second-toucher, restes-ecrans, bulle-point, boite.

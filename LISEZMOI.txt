@@ -32,6 +32,8 @@ INSTALLATION SUR LA TABLETTE
    fenêtre. » Même dossier ou même croquis changé dans les deux au même
    moment : la seconde saisie n'est pas gardée, un message demande de la
    refaire.
+5. L'application est claire ou sombre, selon le réglage de la tablette.
+   Le constat, le plan et la fiche en PDF sont les mêmes dans les deux.
 
 ÉTUDES ET DOSSIERS SANS TABLEAU
 - Accueil > « Créer une étude à la main » : donnez un nom, puis ajoutez

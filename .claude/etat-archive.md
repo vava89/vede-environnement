@@ -220,3 +220,38 @@
 
 ## Retiré de l'état le 2 janv. 2027, à la v1.7.10 (mot pour mot)
 - Contenu (v1.7.3 à v1.7.9 : archive ; détail : commits et cartes « Fait »). Seconde partie de la vague du 23 déc. (Q56 a ; chacun dans son arbre de travail), à mettre en ligne sans redemander : m236 (gestes (points 27 et 33)), m240 (lieu en tête de phrase), m241 (côté de la descente (Q60 a)), m243 (étiquettes), m248 (textes du PDF), m250 (écrans, exports (Q62 a)), m251 (règles du croquis (Q61 a)), m252 (liens), m253 (fond, DXF), m254 (plans, éditeur), m255 (Q58 a, Q59 a).
+
+## Réponses du 2 janv. 2027 au formulaire, version 24 (08:24 à 08:36 UTC), toutes « a », sans commentaire (mot pour mot)
+- Q79 (« Mettre la suite en ligne ») : a, « Par lots, sans me redemander : chaque lot dès qu'il est fini et vérifié »
+- Q80 (« Constat : quand l'application se trompe de ligne ») : a, « Voir toutes les lignes où l'anomalie compte, et en ajouter ou en retirer d'un toucher »
+- Q81 (« Croquis : un regard public, sans boîte de branchement ») : a, « Oui : le WC est jugé sur le réseau choisi pour le regard »
+- Q82 (« Croquis : un regard public « Unitaire » après une boîte « EU » ») : a, « Oui : la même règle avec ou sans collecteur dessiné »
+- Q83 (« Croquis : un tuyau « EP » laissé libre après une boîte « EU » ») : a, « Non conforme quand la flèche part de la boîte ; sans flèche, un point dans Contrôles »
+- Q84 (« Croquis : une fosse septique « Écartée » dans Contrôles ») : a, « Oui : la ligne donne le réseau qui suit la fosse »
+- Q85 (« Croquis et constat : les méthodes « Caméra » et « Déclaré » ») : a, « Ces deux méthodes aussi, quand elles ont servi : « à la caméra », « déclaré » »
+- Q86 (« Étude sans colonne « Commune » ») : a, « Oui : partout où le dossier n'a pas sa commune »
+- Q87 (« Constat : ce qui compte comme un changement après la signature du propriétaire ») : a, « Oui : tout changement imprimé est dit »
+- Q88 (« Constat : un rappel quand vos observations ne suivent plus le dossier ») : a, « Oui : le rappel reste »
+- Q89 (« Constat : plusieurs lieux dans une même anomalie ») : a, « Oui : lieu par lieu »
+- Q90 (« Constat : une localisation qui répète l'installation ») : a, « Oui : la seule ligne nommée »
+- Q91 (« Plan : une étiquette suit son texte ») : a, « Oui : elle suit son texte »
+- Q92 (« Croquis : une anomalie retirée, puis rendue ») : a, « Oui : vos choix reviennent avec elle »
+- Q93 (« Signature : un point seul ne compte pas ») : a, « Oui : il faut au moins un trait court »
+- Q94 (« Absence retirée : le statut du dossier ») : a, « Oui : le statut d'avant revient »
+- Q95 (« Toute l'application : un second toucher rapide ») : a, « Oui : partout »
+- Q96 (« Export de l'étude : la fiche des dossiers « À visiter » ») : a, « Oui : une fiche dès que quelque chose est écrit »
+- Q97 (« Croquis et plan : la boîte de branchement et le regard public ») : a, « Oui : la couleur de leur réseau »
+- Q98 (« Croquis : ce que dit la fiche d'un regard dessiné en rouge ») : a, « « Réseau EP déduit », comme aujourd'hui »
+- Q99 (« Constat : le côté d'une descente, quand le texte n'est pas compris en entier ») : a, « Oui : dans le doute, un rappel »
+- Q100 (« Constat : une installation dite à son bon réseau ») : a, « Oui : seulement celle qui a un défaut »
+- Q101 (« Croquis : une ancienne fosse contournée, quand le dessin se lit de deux façons ») : a, « Oui : dans le doute, la lecture sévère »
+
+## Message du 2 janv. 2027, vers 10:50 UTC (mot pour mot)
+- « Donne une estimation de quand seront finis les correctifs ? Nous passerons alors à la 1.8 avec mes demandes de mises à jour »
+
+## Retiré de l'état le 2 janv. 2027, à la consigne de rythme (mot pour mot)
+- 23 déc. : « Aucune économie, dès que le quota est à 100% je le réinitialise » : à 100 %, tout s'arrête puis reprend (resumeFromRunId). 24 déc. : « Go, reprendre automatiquement à chaque session » : tâche programmée toutes les heures (« Reprise automatique du travail VÉDÉ »), qui relance ce que le quota a coupé. 22 déc. : « Utilise temporairement plus d'agents pour aller plus vite, j'ai une réinitialisation offerte cette semaine. » : correctifs en parallèle, chacun dans son arbre de travail ; batterie, commit et envoi au fil principal.
+- Consigne du 24 nov. (pause au-delà de 90 % d'utilisation hebdomadaire, rate_limit_event, seven_day) : levée par le message du 23 déc., jusqu'à avis contraire ;
+- Q56 a (23 déc.) : deux mises en ligne sans redemander, faites (v1.7.9 et v1.7.10) ; accord épuisé : la prochaine fusion demande un nouvel accord. Posées le 2 janv. (formulaire, version 24) : Q79 (mise en ligne de la suite), Q80 à Q86 (lignes du constat, croquis, méthodes, commune) ; Q87 à Q101, facultatives : quinze choix déjà en place.
+- PR et fusion seulement sur l'accord de l'utilisateur.
+- la suite attend l'accord de l'utilisateur pour être mise en ligne.

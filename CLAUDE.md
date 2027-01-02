@@ -122,16 +122,20 @@
   m267 aussi : une photo que l'appareil n'a plus ou ne sait plus lire n'arrête plus l'étude complète, les fiches ni la restauration : elle
   seule y manque, classeur et CSV compris, l'avis final nomme son dossier, la sauvegarde garde son lien, et une sauvegarde qui la contient
   la rend sur le même appareil ; la fiche d'un dossier dit l'erreur quand la base est fermée, au lieu de sortir sans sa façade (défauts
-  trouvés le 2 janv. 2027).
+  trouvés le 2 janv. 2027) ;
+  m280 aussi : tablette en mode sombre, les mots, les boutons et les contours trop pâles (« Oui », « Non », « Supprimer », « Non signé »,
+  texte gris des champs) se lisent ; en clair, aucune couleur ne change, et les PDF sont les mêmes (défauts trouvés le 2 janv. 2027).
 
 ## Façon de travailler
-- Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
+- Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; mise en ligne par lots, sans redemander : chaque lot fini, relu en entier, tous
+  les essais repassés (Q79 a du 2 janv. 2027) ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
   reproduit le défaut, la batterie verte (`sh tests/tout.sh --navigateur`), un commit en français, l'envoi sur la branche de travail.
 - Pas d'identifiant de modèle dans les commits ni les PR.
 - Relectures économes : deux relecteurs, contre-vérification seulement des défauts majeurs ou bloquants.
 - Tenir à jour `.claude/etat-travaux.md` à chaque envoi, dans le commit envoyé (pas de commit à part) : il est remis dans le contexte après chaque résumé du fil (hooks de `.claude/settings.json`).
 - Questions à trancher : toutes par l'artefact-formulaire, comme le 16 nov. ; l'utilisateur n'ouvre pas les PR (7 déc. 2026).
-- Le quota hebdomadaire est la limite ; il prime sur le mode « ultracode » (7 déc.). Sans baisse de qualité : écrire le nécessaire
+- Le quota hebdomadaire est la limite ; il prime sur le mode « ultracode » (7 déc.) et se dépense à rythme égal, du vendredi au vendredi, un
+  septième par jour : la part du jour dépensée, rien n'est lancé avant le lendemain (2 janv. 2027). Sans baisse de qualité : écrire le nécessaire
   (commit de 10 à 15 lignes ; carte « Fait » : fichiers, limites, tests ; ni commit « lancé » ; PR d'un écran ; conception : décisions
   et scénarios de test) ; peu d'étapes (commandes groupées, aucune attente active : batterie en arrière-plan) ; lecture et mise en œuvre
   lourdes par des agents à petit contexte, effort réduit pour les seules tâches mécaniques ; quota relevé avant et après chaque correctif.
