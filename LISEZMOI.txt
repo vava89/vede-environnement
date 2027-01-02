@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.9)
+VÉDÉ Terrain, version installable hors connexion (v1.7.10)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -1388,3 +1388,33 @@ MISE À JOUR DE L'APPLICATION
   travers les dates d'un .ods. N'y restaurez pas une sauvegarde quand la
   place manque : elle efface l'étude avant de l'avoir remplacée. Un
   téléphone annoté ou étranger y est abîmé dès qu'on touche à sa case.
+- Une tablette restée en v1.7.9, ou plus ancienne, juge encore conforme
+  un rejet (puits, milieu naturel, collecteur de l'autre réseau) dessiné
+  après une boîte au réseau indiqué, compte autrement une fosse placée
+  après elle, et met en non-conformité le tampon béton d'un regard sans
+  réseau qui ne reçoit que des eaux pluviales. N'y ouvrez pas le croquis
+  d'un tel dossier et n'y signez pas son constat ; si c'est fait, ouvrez
+  puis refermez le croquis sur une tablette à jour.
+- Un constat signé sur une tablette à jour peut paraître changé depuis
+  la signature sur une tablette restée en v1.7.9, ou plus ancienne :
+  anomalie qui dit plusieurs lieux (« RDC : évier bouché. Étage : WC
+  descellé. ») ou dont la localisation redit l'installation (« WC de
+  l'étage descellé », localisation « WC ») quand le constat a une ligne
+  ajoutée à la main, anomalie qui dit le côté d'une descente (« Descente
+  à l'avant bouchée ») ou une installation à son bon réseau (« WC sur
+  EP. Salle de bain sur EU. »), observation qui commence par une puce ou
+  une case copiée d'un autre logiciel (« ☑ »), téléphone à neuf
+  chiffres. Il est intact : n'y touchez pas « Modifier ». Elle l'imprime
+  aussi autrement, sans le dire, quand un texte porte un signe que la
+  police n'a pas (« ≤ », « Ÿ »), ou quand « Demande du » ou un
+  « Nombre » est trop long : imprimez-le sur une tablette à jour.
+- Elle ne dit ni que les observations ne suivent plus le dossier, ni ce
+  qui a changé au constat depuis la signature du propriétaire : validez
+  sur une tablette à jour. Une anomalie « Écartée » sur une tablette à
+  jour, puis « Retenue » sur elle, reprend la nature du barème :
+  vérifiez-la.
+- Sur une tablette à jour, le plan PDF d'un constat signé avant la mise
+  à jour peut dire « À reprendre » à côté de la conclusion signée, quand
+  le croquis a un puits ou un autre rejet non conforme après une boîte
+  au réseau indiqué : la conclusion signée ne change pas ; gardez le
+  plan déjà remis, ou rouvrez le croquis.

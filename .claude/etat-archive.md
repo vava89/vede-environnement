@@ -217,3 +217,6 @@
 
 ## Retiré de l'état le 24 déc. 2026, à la v1.7.9 (mot pour mot)
 - Contenu (v1.7.3 à v1.7.8 : archive ; détail : commits et cartes « Fait »). Vague du 23 déc. (vingt numéros, chacun dans son arbre de travail) : m235 (Q51 b), m236 (gestes, points 27 et 33), m237 (point 31), m238 (point 32), m239 (légende), m240 et m241 (lieu et côté en tête de phrase), puis les défauts prouvés par la recherche large : m242 (photos), m243 (étiquettes), m244 (deux affichages), m245 (place pleine), m246 (tableau), m247 (fiche, téléphones), m248 (textes du PDF), m249 (saisie), m250 (écrans, exports), m251 (règles), m252 (liens), m253 (fond, DXF), m254 (plans, éditeur) ; m255 (Q58 a, Q59 a) après la première fusion.
+
+## Retiré de l'état le 2 janv. 2027, à la v1.7.10 (mot pour mot)
+- Contenu (v1.7.3 à v1.7.9 : archive ; détail : commits et cartes « Fait »). Seconde partie de la vague du 23 déc. (Q56 a ; chacun dans son arbre de travail), à mettre en ligne sans redemander : m236 (gestes (points 27 et 33)), m240 (lieu en tête de phrase), m241 (côté de la descente (Q60 a)), m243 (étiquettes), m248 (textes du PDF), m250 (écrans, exports (Q62 a)), m251 (règles du croquis (Q61 a)), m252 (liens), m253 (fond, DXF), m254 (plans, éditeur), m255 (Q58 a, Q59 a).
