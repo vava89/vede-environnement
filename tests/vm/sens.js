@@ -13,13 +13,31 @@
 // longueurs égales (les six paires de réseaux), tuyau « À supprimer » à l'avant-projet, témoins, croquis aléatoires. Reprise (T6) : à
 // égalité, une partie au réseau non déterminé (INC) ne l'emporte jamais, même la plus longue. Le tuyau coupé : coupe-rendu.js, cas (i) ;
 // pendant le glissé d'un sommet inséré : tests/navigateur/souris.js, section i.
+// m265 (conception-mineurs.md, D4 et D5) : sans collecteur, la flèche va d'une boîte au réseau indiqué vers l'aval, jamais vers elle : vers le
+// regard public qui la suit (quels que soient son réseau et le sens du tracé, au besoin par un regard), puis ceux qui le suivent ; vers la
+// seule extrémité laissée libre, quand le tuyau y est tracé ou orienté. À l'écran, au plan PDF et au DXF. Témoins : sens choisi par
+// l'opérateur, collecteur dessiné, deux extrémités libres, boîte qui ne reçoit rien, regard où arrive un autre appareil, drain de collecte,
+// arrivée d'origine inconnue tracée de la maison à la boîte, au besoin par un regard : comme avant. Sur 407b301 (avant m265) : 108/133.
 // usage : node tests/vm/sens.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, doc, copie, reordonne, rapport, rendus} = require('./charger.js');
 const {gen} = require('./generateur.js');
-const ch = charger(), {V} = ch, RD = rendus(ch), R = rapport('sens');
+const ch = charger({pdf: true}), {V} = ch, RD = rendus(ch), R = rapport('sens');
 const fleches = (d, mode) => { const an = V.analyser(copie(d), mode || 'edl'), o = {}; an.pieces.forEach(p => { o[p.id] = an.sensPiece[p.id] || 0; }); return o; };
 const ecrit = o => Object.keys(o).sort().map(k => k + (o[k] > 0 ? '+' : o[k] < 0 ? '-' : '0')).join(' ');
+/* m265 : source (WC, ou x.s) > boîte B1 (« EU », ou x.res) > suite, en colonne tous les 4 m ; null : extrémité libre. Tuyaux T1, T2… ; x.inv : tuyau tracé
+   à l'envers ; x.sens : sens indiqués ; x.drain : tuyau qui est un drain de collecte ; x.o, x.l : objets et tuyaux en plus */
+function colonne(suite, x){
+  x = x || {}; const o = [['W', x.s || 'wc', 0, 16], ['B1', 'boite', 0, 12, {res: x.res || 'EU'}]], l = [], N = ['W', 'B1'];
+  suite.forEach((q, i) => { const y = 8 - 4 * i; if (q){ o.push([q[0], q[1], 0, y, q[2] || {}]); N.push(q[0]); } else N.push([0, y]); });
+  N.slice(1).forEach((n, i) => { const id = 'T' + (i + 1), v = [N[i], n]; l.push([id, 'tr', '', '', x.inv === id ? v.reverse() : v, (x.sens || {})[id] || 0, x.drain === id ? {drain: 'collecte'} : {}]); });
+  return doc({o: o.concat(x.o || []), l: l.concat(x.l || [])});
+}
+/* m265, reprise : X, arrivée d'origine inconnue, tracée de la maison (extrémité libre, en haut) à la boîte B1 (réseau res), au besoin par un regard R1 ; les
+   appareils connus S, de côté */
+const arrivee = (S, res, r1) => doc({
+  o: S.map((t, i) => ['W' + i, t, i ? -6 : 6, 13]).concat([['B1', 'boite', 0, 12, {res: res || 'EU'}]], r1 ? [['R1', 'regard', 0, 16]] : []),
+  l: S.map((t, i) => ['T' + i, 'tr', '', '', ['W' + i, 'B1']]).concat([['X', 'tr', '', '', [[0, 20], r1 ? 'R1' : 'B1']]], r1 ? [['Y', 'tr', '', '', ['R1', 'B1']]] : [])});
 /* att : pièce > sens de l'eau (1 dans le sens du tracé, -1 à l'inverse) ; '1?' ou '-1?' : ce sens ou aucune flèche */
 const bon = (s, a) => typeof a === 'string' ? s === 0 || s === +a.slice(0, -1) : s === a;
 const cas = [
@@ -109,6 +127,34 @@ const cas = [
       l: [['Q', 'tr', '', '', ['P', 'R1']], ['D', 'tr', '', '', ['R1', 'R2'], 0, {drain: 'infiltration'}], ['Q3', 'tr', '', '', ['R2', 'R0']],
         ['L2', 'tr', '', '', ['s2', 'R0']], ['Q2', 'tr', '', '', ['R0', 'Rp']], ['C', 'col', 'EP', '', [[26, -10], 'Rp', [26, 10]]]]}),
     att: {'Q3:0': -1, 'L2:0': 1, 'Q2:0': 1}},
+  /* m265 : une colonne, l'eau de haut en bas (WC W, boîte B1 « EU », puis ce qui suit) ; bas : flèches verticales attendues au plan PDF et au
+     DXF, toutes vers le bas */
+  {n: 'm265 D4 : boîte, regard public : de la boîte au regard public', bas: 2, d: colonne([['V', 'regard_pub']]), att: {'T1:0': 1, 'T2:0': 1}},
+  {n: 'm265 D4 : même tuyau tracé du regard public à la boîte', bas: 2, d: colonne([['V', 'regard_pub']], {inv: 'T2'}), att: {'T1:0': 1, 'T2:0': -1}},
+  {n: 'm265 D4 : regard public « EP » (boîte en défaut)', bas: 2, d: colonne([['V', 'regard_pub', {res: 'EP'}]]), att: {'T1:0': 1, 'T2:0': 1}},
+  {n: 'm265 D4 : un regard avant le regard public', bas: 3, d: colonne([['R1', 'regard'], ['V', 'regard_pub']]), att: {'T1:0': 1, 'T2:0': 1, 'T3:0': 1}},
+  {n: 'm265 D4 : deux regards publics qui se suivent', bas: 3, d: colonne([['V', 'regard_pub'], ['V2', 'regard_pub']]), att: {'T1:0': 1, 'T2:0': 1, 'T3:0': 1}},
+  {n: 'm265 D4 : un autre WC posé sur le regard public', bas: 2, d: colonne([['V', 'regard_pub']], {o: [['W2', 'wc', 6, 8]], l: [['X', 'tr', '', '', ['W2', 'V']]]}), att: {'T1:0': 1, 'T2:0': 1, 'X:0': 1}},
+  {n: 'm265 D4 : boîte que l\'eau traverse vers un puisard (m251), et un regard public', bas: 2, d: colonne([['V', 'regard_pub', {res: 'EP'}]], {o: [['I', 'puisard', 6, 12]], l: [['X', 'tr', '', '', ['B1', 'I']]]}),
+    att: {'T1:0': 1, 'T2:0': 1, 'X:0': 1}},
+  {n: 'm265 D4 (témoin) : sens choisi par l\'opérateur, du regard public vers la boîte : le sien', d: colonne([['V', 'regard_pub']], {sens: {T2: -1}}), att: {'T1:0': 1, 'T2:0': -1}},
+  {n: 'm265 D4 (témoin) : collecteur dessiné derrière le regard public', bas: 3, d: colonne([['V', 'regard_pub'], ['j', 'jonction']], {l: [['C', 'col', 'EU', '', [[-10, 4], 'j', [10, 4]]]]}), att: {'T1:0': 1, 'T2:0': 1, 'T3:0': 1}},
+  {n: 'm265 D5 : tuyau laissé libre après la boîte : vers son extrémité', bas: 2, d: colonne([null]), att: {'T1:0': 1, 'T2:0': 1}},
+  {n: 'm265 D5 : boîte, regard, tuyau laissé libre', bas: 3, d: colonne([['R1', 'regard'], null]), att: {'T1:0': 1, 'T2:0': 1, 'T3:0': 1}},
+  {n: 'm265 D5 : boîte, regard public, tuyau laissé libre : aucune flèche ne fait face à une autre', bas: 3, d: colonne([['V', 'regard_pub'], null]), att: {'T1:0': 1, 'T2:0': 1, 'T3:0': 1}},
+  {n: 'm265 D5 (témoin) : deux extrémités libres : comme avant', d: colonne([null], {l: [['X', 'tr', '', '', ['B1', [6, 12]]]]}), att: {'T1:0': 1, 'T2:0': -1, 'X:0': -1}},
+  {n: 'm265 D5 (témoin) : boîte qui ne reçoit rien : comme avant', d: doc({o: [['B1', 'boite', 0, 12, {res: 'EU'}]], l: [['T2', 'tr', '', '', ['B1', [0, 8]]]]}), att: {'T2:0': -1}},
+  {n: 'm265 D5 (témoin) : un autre WC arrive au regard : comme avant', d: colonne([['R1', 'regard'], null], {o: [['W2', 'wc', 6, 8]], l: [['X', 'tr', '', '', ['W2', 'R1']]]}), att: {'T1:0': 1, 'T2:0': -1, 'T3:0': -1, 'X:0': 1}},
+  {n: 'm265 D5 (témoin) : un drain de collecte arrive à la boîte, rien n\'en part : sa flèche reste vers elle', d: colonne([null], {res: 'EP', s: 'descente', drain: 'T2'}), att: {'T1:0': 1, 'T2:0': -1}},
+  {n: 'm265 D5 : même drain à côté d\'un tuyau laissé libre : l\'eau va vers ce tuyau', bas: 2, d: colonne([null], {res: 'EP', s: 'descente', l: [['X', 'tr', '', '', ['B1', [6, 12]], 0, {drain: 'collecte'}]]}), att: {'T1:0': 1, 'T2:0': 1, 'X:0': -1}},
+  /* m265, reprise (relecture) : l'extrémité libre n'est une sortie que si le tracé va de la boîte vers elle */
+  {n: 'm265 D5 (reprise) : arrivée inconnue tracée de la maison à la boîte : sa flèche reste vers la boîte', bas: 1, d: arrivee(['wc']), att: {'T0:0': 1, 'X:0': 1}},
+  {n: 'm265 D5 (reprise) : même arrivée par un regard', bas: 2, d: arrivee(['wc'], '', true), att: {'T0:0': 1, 'X:0': 1, 'Y:0': 1}},
+  {n: 'm265 D5 (reprise) : même arrivée à côté de deux appareils connus', bas: 1, d: arrivee(['wc', 'lavabo']), att: {'T0:0': 1, 'T1:0': 1, 'X:0': 1}},
+  {n: 'm265 D5 (reprise) : même arrivée à une boîte « EP »', bas: 1, d: arrivee(['descente'], 'EP'), att: {'T0:0': 1, 'X:0': 1}},
+  {n: 'm265 D5 (reprise) : tuyau tracé du regard à la boîte, puis du regard à l\'extrémité libre : rien ne dit le sens, comme avant', d: colonne([['R1', 'regard'], null], {inv: 'T2'}), att: {'T1:0': 1, 'T2:0': 1, 'T3:0': -1}},
+  {n: 'm265 D5 (reprise) : le même, le dernier tuyau orienté par l\'opérateur vers l\'extrémité : l\'eau y va', bas: 3, d: colonne([['R1', 'regard'], null], {inv: 'T2', sens: {T3: 1}}), att: {'T1:0': 1, 'T2:0': -1, 'T3:0': 1}},
+  {n: 'm265 D5 (reprise) : boîte, regard public où finit une arrivée tracée vers lui : vers le regard public des deux côtés', d: colonne([['V', 'regard_pub'], null], {inv: 'T3'}), att: {'T1:0': 1, 'T2:0': 1, 'T3:0': 1}},
 ];
 cas.forEach(k => {
   const f = fleches(k.d), faux = Object.keys(k.att).filter(id => !bon(f[id] || 0, k.att[id]));
@@ -126,6 +172,14 @@ cas.filter(k => k.tp).forEach(k => {
     .map(e => ({dx: e.a.x - (e.b.x + +e.c['12']) / 2, dy: e.a.y - (e.b.y + +e.c['22']) / 2})).filter(u => Math.abs(u.dx) > Math.abs(u.dy));
   const dxf = fl.length === 1 ? Math.sign(fl[0].dx) : 0;
   R.ok(fl.length === 1 && dxf === 1 && ecran === 1, k.n + ' : plan DXF ' + (fl.length > 1 ? fl.length + ' flèches horizontales' : sensMot(dxf)) + ', écran ' + sensMot(ecran));
+});
+/* m265 : au plan PDF et au DXF, les flèches de la colonne (abscisse de la boîte B1) vont toutes vers le bas */
+cas.filter(k => k.bas).forEach(k => {
+  const rel = V.releveurPdf(ch.ctx.jspdf.jsPDF, {strict: true}); V.pdfPlan(copie(k.d), null, {mode: 'edl', cible: rel, marque: rel.marque});
+  const X = rel.marques.find(m => m.k === 'symb' && m.id === 'B1').A.x, pdf = rel.pages[0].ordres.filter(o => o.m === 'triangle' && Math.abs(o.a[0] - X) < .5).map(o => o.a[1] - (o.a[3] + o.a[5]) / 2);
+  const dxf = RD.dxf(k.d).ents.filter(e => e.type === 'SOLID' && e.cal === 'VEDE-ECOULEMENT').map(e => ({dx: e.a.x - (e.b.x + +e.c['12']) / 2, dy: (e.b.y + +e.c['22']) / 2 - e.a.y})).filter(u => Math.abs(u.dy) > Math.abs(u.dx)).map(u => u.dy);
+  const mot = t => t.map(u => u > 0 ? 'bas' : 'haut').join(' ') || 'aucune';
+  R.ok([pdf, dxf].every(t => t.length === k.bas && t.every(u => u > 0)), k.n + ' : plan PDF ' + mot(pdf) + ' ; DXF ' + mot(dxf));
 });
 /* m232 : réseau d'un tuyau de plusieurs pièces à égalité (D1), dans les deux sens du tracé */
 /* le même croquis, tuyau id tracé dans l'autre sens (le sens indiqué de l'eau suit) */

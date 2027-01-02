@@ -38,6 +38,11 @@
 // anomalies du croquis, constat repris par le bouton, page 2 et conclusion du plan. Avant m260 : page J 1/5 (la console) ; après : 5/5.
 // m264 (section m264 de .claude/conception-mineurs.md, G) : page J, deux boîtes « EU » et l'ancienne fosse entre elles. 28 : by-pass jusqu'à un regard
 // public : conforme. 29 : by-pass qui s'arrête sans réseau ni sens : la question « à arbitrer », partout. Avant m264 : page J 5/7 ; après : 7/7.
+// m265 (section m265 de .claude/conception-mineurs.md, D1 et D2) : page K. Boîte « EU » suivie d'un regard public, sans collecteur. 30 : le regard
+// public réglé sur « EP » dans sa fiche : barre, Contrôles, fiches, constat repris par le bouton et plan disent le mauvais réseau ; remis sans
+// réseau, tout redevient comme avant. 31 : croquis déjà au dossier, jugé conforme par une version d'avant : rien n'est écrit tant qu'il n'est
+// pas rouvert ; rouvert puis fermé, les deux anomalies sont au dossier et le constat dit l'écart. 32 : même croquis, constat signé avant : le
+// constat et son PDF ne changent pas. Avant m265 : page K 4/9 ; après : 9/9.
 'use strict';
 const C = require('./commun'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('arbitrer');
@@ -890,8 +895,68 @@ async function pageJ(){
   } finally { R.ok(!A.erreurs.length, 'J : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* ---------- K : boîte « EU » suivie d'un regard public au réseau « EP », sans collecteur (m265 ; 30 à 32) ---------- */
+
+async function pageK(){
+  const A = await C.ouvrir(), p = A.p, EU = 'réseau EU départemental', EP = 'réseau EP départemental';
+  const OBS = ['WC : rejet au réseau EP', 'Boîte de branchement EU : rejet au réseau EP'];
+  /* WC > boîte « EU » > regard public V, au réseau res */
+  const dessin = res => { const e = [C.P('w', 'wc', 0, 12), C.P('B1', 'boite', 0, 6, {res: 'EU'}), C.P('V', 'regard_pub', 0, 0, {res})], I = C.index(e);
+    e.push(C.L('t1', 'tr', ['w', 'B1'], I), C.L('t2', 'tr', ['B1', 'V'], I)); return C.injecter(p, {el: e}); };
+  const fiche = async id => { await p.evaluate(id => window.__vcEd.selectionner(id), id); await C.pause(p, 300);
+    return p.evaluate(() => { const e = document.querySelector('.vc .vc-ftete .vc-etat'); return e ? e.className.replace('vc-etat', '').trim() + ' ' + e.textContent : 'aucune fiche'; }); };
+  /* éditeur ouvert : compteur de la barre, conclusion et anomalies de Contrôles, tête des fiches du WC et de la boîte */
+  const editeur = async () => { await p.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(p, 400);
+    const c = await p.evaluate(() => { const b = document.querySelector('.vc .vc-badge'); return [b.hidden ? '' : b.textContent, document.querySelector('.vc .vc-concl').textContent,
+      [...document.querySelectorAll('.vc .vc-anom')].map(a => a.querySelector('[data-k="obs"]').value + [...a.querySelectorAll('.vc-chip[aria-pressed="true"]')].map(x => ', ' + x.textContent).join(''))]; });
+    return c.concat(await fiche('w'), await fiche('B1')); };
+  /* « EP » touchée dans la fiche du regard public (touchée de nouveau : aucun réseau) */
+  const toucherEP = async () => { await p.evaluate(() => window.__vcEd.selectionner('V')); await C.pause(p, 300); await p.click('.vc [data-a="prop"][data-k="res"][data-v="EP"]'); await C.pause(p, 400); };
+  /* dossier : anomalies ; constat : ligne du WC (nombre, raccordement, conformité), conclusion proposée, rappels du croquis */
+  const dossier = () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0]; return T.S.anoms.filter(a => a.visiteId === v.id).map(a => a.observation).sort(); });
+  const constat = async () => { const c = await evalC(p), l = await p.evaluate(() => { const r = window.__VT.S.visites[0].constat.rows.find(x => x.id === 'wc'); return [r.nb, r.raccord].join(' '); });
+    return [l + ' ' + c.lg.wc, c.auto, c.issues.filter(t => /croquis/i.test(t))]; };
+  /* « EP » écrit dans la base sur le regard public du croquis enregistré, puis page rechargée : le dossier tel qu'une version d'avant l'a laissé */
+  const ancien = async () => { await p.evaluate(async () => { const T = window.__VT, d = await T.DB.get('plans', T.S.visites[0].id); d.el.find(e => e.id === 'V').p.res = 'EP'; await T.DB.put('plans', d); });
+    await versDossier(p); await p.reload(); await p.waitForSelector('[data-act="vc-ouvrir"]'); await C.pause(p, 500); };
+  const fermer = async () => { await enregistrerCroquis(p); await C.pause(p, 500); await C.fermerCroquis(p); };
+  const lireConstat = async () => { await versConstat(p); await pretCroquis(p); return constat(); };
+  const texteConstat = () => p.evaluate(() => JSON.stringify(window.__VT.S.visites[0].constat));
+  const SAIN = JS(['', 'Conclusion proposée : Conformes', [], 'ok Rejet : ' + EU, 'ok Réseau EU']), NC = ', Retenue, Non-conformité',
+    FAUX = JS(['2', 'Conclusion proposée : Non conformes', OBS.map(o => o + NC), 'ko Rejet : ' + EP + ' · anomalie n° 1', 'ok Réseau EU']), DEUX = JS(OBS.slice().sort());
+  const OUI = JS(['1 EU_D oui', 'conformes', []]), NON = JS(['1 EP_D non', 'non_conformes', []]), rejets = t => JS([t.filter(x => x.indexOf('réseau E') === 0).join(' | '), conclPlan(t)]);
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
+    /* 30 : V sans réseau, puis « EP » touchée, touchée de nouveau, touchée encore ; croquis fermé, « Reprendre du croquis », plan PDF */
+    await dessin(''); const a = JS(await editeur()); await toucherEP(); const b = JS(await editeur()); await toucherEP(); const c = JS(await editeur()); await toucherEP(); await fermer();
+    await versConstat(p); await pretCroquis(p); await p.click('[data-act="c-croq-fill"]'); await C.pause(p, 1200);
+    const k = JS(await constat()), t = rejets(await textesPlan(p)), d = JS(await dossier());
+    R.ok(b === FAUX, '30 regard public réglé sur « EP » dans sa fiche : deux non-conformités à la barre et dans Contrôles, « Non conformes », fiche du WC en rouge au réseau EP (' + b + ')');
+    R.ok(a === SAIN && c === SAIN, '30 témoin : regard public sans réseau, ou « EP » touchée de nouveau : conforme (' + a + ' ; ' + c + ')');
+    R.ok(k === NON && d === DEUX && t === JS([EP + ' · anomalie n° 1', 'Conclusion proposée : Non conformes']), '30 constat repris par le bouton : WC au réseau EP, non conforme ; les deux anomalies au dossier ; '
+      + 'page 2 et conclusion du plan d\'accord (' + [k, d, t].join(' ; ') + ')');
+    /* 31 : croquis remis sans réseau, dossier et constat conformes, puis « EP » écrit dans la base : ce qu'une version d'avant a laissé */
+    await rouvrirCroquis(p); await toucherEP(); await fermer(); const k0 = JS(await lireConstat()), d0 = JS(await dossier());
+    await ancien(); const d1 = JS(await dossier()), k1 = JS(await lireConstat()), d2 = JS(await dossier());
+    await rouvrirCroquis(p); const e1 = JS(await editeur()); await fermer(); const d3 = JS(await dossier()), k2 = JS(await lireConstat());
+    R.ok(k0 === OUI && d0 === '[]', '31 témoin : regard public remis sans réseau, croquis fermé : constat conforme, aucune anomalie au dossier (' + [k0, d0].join(' ; ') + ')');
+    R.ok(d1 === '[]' && d2 === '[]' && k1 === JS(['1 EP_D non', 'non_conformes', ['Le croquis de terrain retient 2 anomalies absentes de la liste du dossier : ouvrez puis refermez le croquis pour les y reprendre.']]),
+      '31 croquis d\'avant, pas encore rouvert : rien d\'ajouté au dossier, le constat suit le croquis et invite à l\'ouvrir (' + [d1, k1, d2].join(' ; ') + ')');
+    R.ok(e1 === FAUX && d3 === DEUX && k2 === NON, '31 le même, rouvert puis fermé : les deux anomalies au dossier, constat non conforme, plus de rappel (' + [e1, d3, k2].join(' ; ') + ')');
+    /* 32 : de même, constat signé quand le croquis était conforme */
+    await rouvrirCroquis(p); await toucherEP(); await fermer(); await lireConstat();
+    await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; Object.assign(v, {statut: 'visitee', dateVisite: '2026-11-18', nom: 'Nom Fictif'}); v.constat.soussigne = 'Nom Fictif'; await T.DB.put('visites', v); await T.flushSaves(); });
+    const s = await signer(p); await versConstat(p); const c0 = await texteConstat(), p0 = await C.relevePdf(p);
+    await ancien(); await versConstat(p); await C.pause(p, 1200); const c1 = await texteConstat(), p1 = await C.relevePdf(p);
+    await rouvrirCroquis(p); const e2 = JS(await editeur()); await fermer(); const d4 = JS(await dossier()); await versConstat(p); await C.pause(p, 1200); const c2 = await texteConstat(), p2 = await C.relevePdf(p);
+    const ec = [C.premierEcart(p1, p0), C.premierEcart(p2, p0)];
+    R.ok(s.signe && c1 === c0 && c2 === c0 && !ec[0] && !ec[1], '32 constat signé avant : ni lui ni son PDF ne changent, croquis rouvert compris (' + JS([s.signe, c1 === c0, c2 === c0, p0.length + ' appels', ec]) + ')');
+    R.ok(e2 === FAUX && d4 === DEUX, '32 le croquis rouvert, lui, dit les deux anomalies, reprises au dossier (' + [e2, d4].join(' ; ') + ')');
+  } finally { R.ok(!A.erreurs.length, 'K : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
-  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF, pageG, pageH, pageI, pageJ]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
+  if (!RELEVER) for (const f of [pageA, pageB, pageC, pageE, pageF, pageG, pageH, pageI, pageJ, pageK]){ try { await f(); } catch (e){ R.ok(false, f.name + ' : exception : ' + (e && e.message || e)); } }
   try { await temoin(); } catch (e){ R.ok(false, 'témoin : exception : ' + (e && e.message || e)); }
   R.fin();
 })();

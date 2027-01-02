@@ -31,6 +31,10 @@
 // la fiche conseillent d'indiquer le réseau de la boîte (« réseau à indiquer » est alors là), ou seulement de prolonger le tracé, selon le
 // bout du tracé, même quand il finit sur un ouvrage que l'analyse ne lit pas (« Projet », « À supprimer »). Boîte « EP » sur le collecteur
 // EU : l'eau est jugée au collecteur (Q61 a ; vm/analyse.js). Ces cas échouent avant m251, sauf les témoins.
+// m265 (Q61 a ; fin du fichier), boîte au réseau indiqué suivie, sans collecteur, d'un regard public à l'autre réseau : tampon béton et cunette
+// d'un regard du branchement jugés au réseau de la boîte, comme avant ; ceux d'un regard au réseau non déterminé qui ne reçoit que des eaux
+// pluviales, comme en EP ; rejet au-delà d'un puisard ou d'un drain « (présumé) » quand seul un tuyau le dit. Sur 407b301 (avant m265) : 61/64
+// (rien n'y est dit de la boîte ni de ce rejet).
 // usage : node tests/vm/regles.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, doc, copie, rapport} = require('./charger.js');
@@ -281,5 +285,38 @@ const jug = x => dits(copie(x[1]), x[3], x[4]);
   const nomme = d => { d.el.find(e => e.t === 'boite').p.res = 'EU'; return d; }, indique = d => { d.el.find(e => e.id === 'L').p.res = 'EU'; return d; }, OK = '- ; - ; EU';
   lot('suivre le conseil règle le contrôle', [].concat(...['', 'EU'].map(q => [['boîte, réseau indiqué, « ' + q + ' »', nomme(bout(E('boite'), q)), OK], ['boîte, tracé prolongé, « ' + q + ' »', col(bout(E('boite'), q), 'E'), OK], ['regard, tracé prolongé, « ' + q + ' »', col(bout(E('regard'), q), 'E'), OK],
     ['regard public, tracé prolongé, « ' + q + ' »', col(bout(E('regard_pub'), q), 'E'), OK], ['boîte partagée, réseau indiqué, « ' + q + ' »', nomme(partage(q)), OK]]), [['extrémité libre, réseau du tronçon indiqué', indique(bout([], '')), OK]]), jug);
+})();
+
+/* ---------- m265 (Q61 a du 23 déc. 2026) : une boîte B au réseau indiqué, puis un regard public V au réseau contraire ----------
+   Les ouvrages du même branchement (O) restent jugés au réseau de la boîte : aucune de leurs non-conformités ne disparaît, aucune ne s'ajoute.
+   rejet : ce que dit la source s (ses anomalies, puis sa fiche) ; « présumé » quand seul un tuyau dit le réseau qui suit le regard public */
+(function(){
+  const B = (res, id, x) => [id || 'B', 'boite', x || 0, 0, {res}], P = res => ['V', 'regard_pub', 0, -4, res ? {res} : {}], LIBRE = res => TR('Q', ['V', [0, -8]], res, 1);
+  const suite = (app, res, pub, sens, l) => ouv('regard', [app], DEF, [B(res), P(pub)], [TR('M', ['O', 'B'], '', sens), TR('N', ['B', 'V'], '', sens)].concat(l || []));
+  const EU = eEU('Regard EU', 'EU'), EP = eEP('Regard EP', 'EP') + 'non_conformes', RES2 = {bareme: {v: 1, regles: {'boite-col': 'reserve', 'eu-ep': 'reserve'}, manu: {}}};
+  lot('regard du branchement, tampon béton et sans cunette, boîte suivie d\'un regard public à l\'autre réseau : jugé au réseau de la boîte, comme avant', [
+    ['WC, boîte « EU », regard public « EP »', suite('wc', 'EU', 'EP'), EU], ['même dessin, avant-projet', suite('wc', 'EU', 'EP'), EU, 'O', 'avp'], ['même dessin, tuyaux orientés', suite('wc', 'EU', 'EP', 1), EU],
+    ['même dessin, « boite-col » et « eu-ep » réglées en réserve', Object.assign(suite('wc', 'EU', 'EP'), RES2), EU], ['tuyau « EP » après le regard public', suite('wc', 'EU', '', 0, [LIBRE('EP')]), EU],
+    ['regard entre la boîte et le regard public', doc({o: [['s', 'wc', 0, 8], ['B', 'boite', 0, 4, {res: 'EU'}], ['O', 'regard', 0, 0, DEF], P('EP')], l: [TR('a', ['s', 'B']), TR('b', ['B', 'O']), TR('c', ['O', 'V'])]}), EU],
+    ['deux boîtes « EU », une seule au regard public « EP »', ouv('regard', ['wc'], DEF, [B('EU'), B('EU', 'B2', 4), P('EP')], [TR('M', ['O', 'B']), TR('M2', ['O', 'B2']), TR('N', ['B', 'V'])]), EU],
+    ['descente, boîte « EP », regard public « EU »', suite('descente', 'EP', 'EU'), EP], ['même dessin, tuyau « EU » après le regard public', suite('descente', 'EP', '', 0, [LIBRE('EU')]), EP],
+    ['témoin, collecteur EP après la boîte (m251)', ouv('regard', ['wc'], DEF, [B('EU'), ['J', 'jonction', 0, -4, {}]], [TR('M', ['O', 'B']), TR('N', ['B', 'J']), ['C', 'col', 'EP', '', [[-10, -4], 'J', [10, -4]]]]), EP],
+  ]);
+  /* regard O sans suite, au réseau non déterminé : la descente s seule y vient (sens indiqué), sa boîte « EP » est plus loin (m251, D2) */
+  const seul = (pub, l, par) => doc({o: [['s', 'descente', 0, 8], ['O', 'regard', 8, 4, DEF], B('EP'), P(pub)].concat(par ? [['R3', 'regard', 0, 4]] : []),
+    l: (par ? [TR('a', ['s', 'R3']), TR('b', ['R3', 'B']), TR('c', ['R3', 'O'], '', 1)] : [TR('b', ['s', 'B']), TR('c', ['s', 'O'], '', 1)]).concat([TR('d', ['B', 'V'])], l || [])}), INC = eEP('Regard') + 'non_conformes';
+  lot('regard au réseau non déterminé qui ne reçoit qu\'une descente, dont la boîte « EP » va au réseau EU : ses défauts restent jugés comme en EP', [
+    ['tuyau « EU » après le regard public', seul('', [LIBRE('EU')]), INC], ['regard public « EU »', seul('EU'), INC], ['par un premier regard, regard public « EU »', seul('EU', [], true), INC], ['par un premier regard, tuyau « EU » après le regard public', seul('', [LIBRE('EU')], true), INC],
+  ]);
+  const rejet = y => { const d = copie(y[1]), an = V.analyser(d, 'edl'), L = V.anomaliesDoc(d, an); return L.filter(a => a.objId === 's').map(a => a.obs).join(', ') + ' | ' + V.etatSource(d, an, L, 'edl', 's').txt; };
+  const tp = (pub, l, o) => doc({o: [['s', 'descente', 0, 8], ['I', 'puisard', 0, 4], B('EP'), P(pub)].concat(o || []), l: [TR('a', ['s', 'I']), TR('b', ['I', 'B']), TR('c', ['B', 'V'])].concat(l || [])});
+  const INF = {drain: 'infiltration'}, dr = doc({o: [['s', 'descente', 0, 8], ['J', 'jonction', 0, 4, {}], ['K', 'jonction', 4, 4, {}], B('EP', 'B', 4), ['V', 'regard_pub', 4, -4]],
+    l: [TR('a', ['s', 'J']), TR('T', ['J', 'K'], '', 0, INF), TR('b', ['K', 'B']), TR('c', ['B', 'V']), TR('Q', ['V', [4, -8]], 'EU', 1)]});
+  const DN = 'Descente EP : rejet au réseau EU', FI = (p, o) => 'Rejet : ' + (o || 'puisard (infiltration) et, par le trop-plein') + ', réseau EU départemental' + (p ? ' (d\'après le tronçon)' : '') + ' · anomalie n° 1';
+  lot('rejet atteint au-delà d\'un puisard ou d\'un drain d\'infiltration, après une boîte « EP » : « (présumé) » quand seul un tuyau le dit', [
+    ['trop-plein, tuyau « EU » après le regard public', tp('', [LIBRE('EU')]), DN + ' (présumé) | ' + FI(1)], ['trop-plein, regard public « EU »', tp('EU'), DN + ' | ' + FI()],
+    ['trop-plein, deux boîtes « EP » : un tuyau « EU », un regard public « EU »', tp('', [LIBRE('EU'), TR('e', ['I', 'B2']), TR('f', ['B2', 'V2'])], [B('EP', 'B2', 6), ['V2', 'regard_pub', 6, -4, {res: 'EU'}]]), DN + ' | ' + FI()],
+    ['drain d\'infiltration, tuyau « EU » après le regard public', dr, DN + ' (présumé) | ' + FI(1, 'dispersion dans le sol et, au-delà du drain')],
+  ], rejet);
 })();
 R.fin();

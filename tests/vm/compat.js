@@ -32,6 +32,9 @@
 // Depuis m259 (un dessin qui n'est pas en mètres dit son unité dans le DXF exporté), la sortie dxf-tables de complement-mm et de complement-mi
 // a en tête une ligne de commentaire (code 999, « VEDE Terrain : 1 unite = 0.001 m ») ; rien d'autre n'y change, ni aux autres sorties
 // (--detail avant et après, puis diff -r).
+// Depuis m265 (sans collecteur, la flèche d'une boîte va vers l'aval), les sorties analyse-edl, analyse-avp, dxf-entites et pdf-plan de gen-5
+// changent, d'une seule flèche : la boîte « EP » où arrive un tuyau orienté et dont la seule sortie est une extrémité libre envoie l'eau vers ce
+// bout ; rien d'autre n'y change, ni aux autres sorties (--detail avant et après, puis diff -r).
 // Croquis, tous fictifs : la démonstration (VCroquis.demoCroquis) ; un croquis fixe qui complète (traits « Complément du fond », texte libre,
 // zone, étiquette personnalisée, étiquette déplacée ou masquée, anomalie saisie à la main, échelle, origine et rotation données), puis le même
 // dans un fond en millimètres et en miles (u = 0,001 et 1609,344 : le DXF divise par u et règle ses décimales sur u) ; un croquis fixe des
@@ -39,22 +42,23 @@
 // orientés) ; 30 croquis du générateur (vm/generateur.js, graines 1 à 30, réglages d'aleatoire.js sans ses options exutoires (m118),
 // drains (m124), sources (m132) et champs (m134), étiquettes placées d'office).
 // Dans vm/compat.json, par croquis : une empreinte sha256 (16 premiers caractères) du croquis d'entrée (« entree ») et une par sortie.
-// La garde passe sur m259 (avant, sauf ces deux sorties : sur m251 ; sauf aussi les douze sorties d'analyse de m251 : sur m253 ; sauf aussi la
-// sortie dxf-entites des 32 croquis de m253 : sur m239 ; sauf aussi la sortie pdf-plan des treize de m239 : sur m231 ; sauf aussi celle des
-// seize de m231 : sur m219 ; sur m192, sauf aussi celle de gen-15 et gen-30 ; hors démonstration, de même sur m186 ; ses cinq autres premières
-// sorties, sauf ces quatorze, aussi sur 1ac2088 et 52cd3c8, ses quatre autres premières sur 1e27c7b ; sa sortie pdf-plan sur 1ac2088 pour les
-// autres croquis sans « À supprimer » ni « Projet ») et doit passer après chaque correctif.
+// La garde passe sur m265 (avant, sauf ces quatre sorties de gen-5 : sur m259 ; sauf aussi les deux sorties dxf-tables de m259 : sur m251 ;
+// sauf aussi les douze sorties d'analyse de m251 : sur m253 ; sauf aussi la sortie dxf-entites des 32 croquis de m253 : sur m239 ; sauf aussi
+// la sortie pdf-plan des treize de m239 : sur m231 ; sauf aussi celle des seize de m231 : sur m219 ; sur m192, sauf aussi celle de gen-15 et
+// gen-30 ; hors démonstration, de même sur m186 ; ses cinq autres premières sorties, sauf ces seize, aussi sur 1ac2088 et 52cd3c8, ses quatre
+// autres premières sur 1e27c7b ; sa sortie pdf-plan sur 1ac2088 pour les autres croquis sans « À supprimer » ni « Projet ») et doit passer
+// après chaque correctif.
 // usage : node tests/vm/compat.js [-v] [--app=<dossier>] [--detail=<dossier>] [--regenerer[=<origine>]]
 //   --detail=<dossier> : écrit chaque sortie en clair (<croquis>.<sortie>.txt) ; lancé sur deux versions, « diff -r » montre l'écart.
 //   --regenerer[=<origine>] : réécrit vm/compat.json avec la version lue et liste ce qui change ; l'origine est gardée dans le fichier
 //   (par défaut : le dossier lu et la date). Seulement sur décision, car une empreinte qui change veut dire qu'un croquis déjà fait sort
 //   autrement (analyse, étiquette, DXF, constat ou plan PDF). Et sur la bonne version :
-//   - le test change (générateur partagé avec aleatoire.js, croquis fixes, sorties gardées) : régénérer sur une copie du commit de m259,
-//     que donne git log --grep='^m259 ' (hors démonstration et dxf-entites, ses six premières sorties sont celles de 1ac2088 et de 52cd3c8, sauf les
-//     douze sorties d'analyse de m251 et les deux dxf-tables de m259 ; sa sortie pdf-plan, celle de 1ac2088 sauf l'avant-projet des croquis qui ont un élément « À supprimer », l'état des lieux de gen-6,
+//   - le test change (générateur partagé avec aleatoire.js, croquis fixes, sorties gardées) : régénérer sur une copie du commit de m265,
+//     que donne git log --grep='^m265 ' (hors démonstration et dxf-entites, ses six premières sorties sont celles de 1ac2088 et de 52cd3c8, sauf les
+//     douze sorties d'analyse de m251, les deux dxf-tables de m259 et les deux analyses de gen-5 (m265) ; sa sortie pdf-plan, celle de 1ac2088 sauf gen-5, l'avant-projet des croquis qui ont un élément « À supprimer », l'état des lieux de gen-6,
 //     gen-15 et gen-30 et la légende des croquis de m231 et de m239), sinon on fige aussi les écarts entrés depuis. Par exemple, depuis la racine du dépôt :
-//       c=$(git log --format=%h --grep='^m259 ' | tail -n 1) && mkdir <dossier> && git archive "$c" | tar -x -C <dossier>
-//       node tests/vm/compat.js --app=<dossier> --regenerer="1e27c7b (v1.7.0, m97) ; constat : 52cd3c8 ; pdf-plan : 1ac2088 (avant m167) ; avant-projet sans « à supprimer » : m186 ; démonstration coupée : m192 ; état des lieux sans obstacle « Projet » : m219 ; légende, ouvrage brun : m231 ; légende, couleur de tout symbole : m239 ; dxf-entites, traits de rappel, couleur et largeurs du plan : m253 ; analyse, eau après une boîte au réseau indiqué : m251 ; dxf-tables, unité dite hors du mètre : m259"
+//       c=$(git log --format=%h --grep='^m265 ' | tail -n 1) && mkdir <dossier> && git archive "$c" | tar -x -C <dossier>
+//       node tests/vm/compat.js --app=<dossier> --regenerer="1e27c7b (v1.7.0, m97) ; constat : 52cd3c8 ; pdf-plan : 1ac2088 (avant m167) ; avant-projet sans « à supprimer » : m186 ; démonstration coupée : m192 ; état des lieux sans obstacle « Projet » : m219 ; légende, ouvrage brun : m231 ; légende, couleur de tout symbole : m239 ; dxf-entites, traits de rappel, couleur et largeurs du plan : m253 ; analyse, eau après une boîte au réseau indiqué : m251 ; dxf-tables, unité dite hors du mètre : m259 ; flèche d'une boîte sans collecteur : m265"
 //   - une sortie doit changer (décision) : régénérer sur la nouvelle version, le correctif pour origine (--regenerer="m1xx : …").
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -227,7 +231,7 @@ croquis.forEach(d => {
 
 const regen = option('regenerer'), depot = path.resolve(dir) === path.resolve(__dirname, '..', '..');
 if (regen){
-  if (depot) R.info('attention : --regenerer lit le dépôt lui-même ; si c\'est le test qui a changé, régénérer sur une copie du commit de m259 (git log --grep=\'^m259 \' ; --app=<dossier>, voir l\'en-tête)');
+  if (depot) R.info('attention : --regenerer lit le dépôt lui-même ; si c\'est le test qui a changé, régénérer sur une copie du commit de m265 (git log --grep=\'^m265 \' ; --app=<dossier>, voir l\'en-tête)');
   /* écarts avec les valeurs en place, pour la trace de la décision */
   let avant = {};
   try { avant = JSON.parse(fs.readFileSync(FICHIER, 'utf8')).empreintes || {}; } catch (e){ avant = {}; }
@@ -254,7 +258,7 @@ if (regen){
       const memeEntree = fige[d.id].entree === obtenu[d.id].entree;
       if (!memeEntree) ecarts++;
       R.ok(memeEntree, 'croquis ' + d.id + ', croquis d\'entrée' + (memeEntree ? ' : identique' : ' : changé (figé ' + fige[d.id].entree + ', obtenu ' + obtenu[d.id].entree
-        + ') ; si c\'est le test qui a changé (générateur, croquis fixe), régénérer sur une copie du commit de m259 (--app=<dossier>, voir l\'en-tête)'));
+        + ') ; si c\'est le test qui a changé (générateur, croquis fixe), régénérer sur une copie du commit de m265 (--app=<dossier>, voir l\'en-tête)'));
       SORTIES.forEach(k => {
         const bon = fige[d.id][k] === obtenu[d.id][k];
         if (!bon) ecarts++;

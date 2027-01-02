@@ -1374,11 +1374,13 @@ async function repliFondCharge(){
 
 /* n28 (m209, garde des tests d'avant) : dossier sans référence ouvert par C.ouvrirCroquis sans o.repli (repli défait par sansRepli) :
    plus aucun dessin du canevas ensuite, comme sur c08d4a0 où rien ne se repère ; la minuterie du cercle du repli (3 s) redessinait le
-   plan après coup, et equipements c8 comptait deux dessins dans sa fenêtre de 300 ms */
+   plan après coup, et equipements c8 comptait deux dessins dans sa fenêtre de 300 ms. m265 : le compteur se pose après deux images de
+   suite ; sous la charge, le dernier dessin de l'ouverture, demandé avant lui, tombait après et comptait */
 async function repliDefait(){
   const A = await C.ouvrir(), p = A.p;
   try {
     await C.etudeEtDossier(p); await C.ouvrirCroquis(p);
+    await p.evaluate(() => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))));
     await p.evaluate(() => { window.__dessinsN28 = []; window.__t0N28 = performance.now(); const f = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function(){ window.__dessinsN28.push(Math.round(performance.now() - window.__t0N28)); return f.apply(this, arguments); }; });
     await C.pause(p, 4000);

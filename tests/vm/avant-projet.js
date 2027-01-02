@@ -80,6 +80,9 @@
 // m262 : quatre de nouveau (p12, trois ; p15 T3, générateur), les 480 plans comparés à ceux d'avant : onze changent (p12, graines 36, 95 et
 // 111 ; p15, 34, 36 et 56) par la seule couleur d'un té, d'un raccord, d'un regard ou d'un poste posé sur un tuyau qui va vers un drain
 // d'infiltration, celle de son étiquette et les lignes de couleur de la légende (sans resDuTuyau, les empreintes d'avant).
+// m265 : quatre de nouveau (p12, trois ; p15 T3, générateur), les 480 plans comparés à ceux d'avant : huit changent (p12, graine 34 ; p15,
+// graines 5, 34 et 47) par les seules flèches (ordre « triangle ») d'une boîte au réseau indiqué sans collecteur, qui vont vers l'aval : le
+// regard public (34), la seule extrémité libre (5, 47).
 // p13 (m191, relecture de la v1.7.5) : l'emplacement d'une bulle seule (objet retiré qui porte une préconisation, rayon 0) compte pour
 // l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. Regard « À supprimer » à 25 m, échelle automatique : sa
 // bulle entière dans le cadre, la ligne « Préconisation, voir la page 2 », comptée par l'aperçu ; l'emprise sans le puisard retiré sans
@@ -122,6 +125,9 @@
 // lieux (gel d'« Espacer ») est prise sans la bulle que ce plan n'imprime pas ; l'écran du croquis et le DXF, qui dessinent les deux, les
 // montrent l'une sur l'autre (accepté ; les deux notices le disent). Sur 17de7c6 (avant m230) : 150/161 ; T1 (5), T2 (3) et T4 (3)
 // échouent ; sur la première version de m230, 160/161 (les notices : T4 fixe son comportement, aucun code changé) ; après : 161/161.
+// p17 (m265, Q61 a) : WC > boîte « EU » > regard public « EP », et le projet mène la boîte à un regard public « EU ». Ancienne sortie « À
+// supprimer » : les deux préconisations au tableau, et rien ne reste après travaux ; gardée : « Reste après travaux : Boîte de branchement
+// EU : rejet au réseau EP ». Échouent sur 407b301 (avant m265), qui ne dit rien de la boîte : 157/163 (p17 et les quatre empreintes).
 'use strict';
 const {charger, rapport, rendus, doc: docSpec, copie} = require('./charger.js');
 const {V, ctx, dir} = charger({pdf: true}), R = rapport('avant-projet');
@@ -207,6 +213,8 @@ const L254 = ' et au tableau des préconisations près (m254)';
 const L251 = ', aux règles de m251 près';
 /* m262 : dit d'un témoin relevé de nouveau pour la couleur d'un ouvrage posé sur un tuyau vers un drain d'infiltration (voir l'en-tête) */
 const L262 = ', à la couleur de l\'ouvrage d\'un tuyau vers un drain près (m262)';
+/* m265 : dit d'un témoin relevé de nouveau pour les flèches d'une boîte sans collecteur (voir l'en-tête) */
+const L265 = ', aux flèches d\'une boîte sans collecteur près (m265)';
 const empreinte = rels => crypto.createHash('sha256').update(JSON.stringify([].concat(rels).map(r => r.pages.map(p => p.ordres.map(o => [o.m, o.a]))))).digest('hex').slice(0, 16);
 function temoin(nom, rels, attendue, ref){
   const e = empreinte(rels); if (EMPREINTES) R.info(nom + ' : ' + e);
@@ -598,15 +606,15 @@ function propre(xc){
       + nSeules + ' bulles, ' + nTouchees + ' touchées, ' + nDecal + ' à côté ; fautes ' + dit(fautes.bulle) + ')');
     /* m212 (T3) : hors des bulles seules posées d'office qu'un tuyau toucherait au centre, les ordres des plans d'avant-projet sont ceux de b62a3a0 */
     const eA = empreinteHors(relsA, (m, k) => horsA[k].has(m)); if (EMPREINTES) R.info('p12 avant-projet hors bulles touchées : ' + eA);
-    R.ok(eA === 'cf789ff469992fe9', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0, la ligne du brun de la légende en plus (m231)' + L239 + L251 + L262 + L254 + ' (témoin ; empreinte ' + eA + ')');
+    R.ok(eA === '5fd5674c02817878', 'p12 générateur, plans d\'avant-projet : hors des bulles seules qu\'un tuyau toucherait (' + nTouchees + '), mêmes ordres que sur b62a3a0, la ligne du brun de la légende en plus (m231)' + L239 + L251 + L262 + L265 + L254 + ' (témoin ; empreinte ' + eA + ')');
     R.ok(!fautes.legende.length, 'p12 générateur, avant-projet : ni « Tracé barré » ni ligne « ' + LB + ' » sans bulle qui touche le cadre (graines en faute ' + dit(fautes.legende) + ')');
     R.ok(!fautes.cadre.length, 'p12 générateur, avant-projet (m191, garde) : chaque bulle touche le cadre, sinon le plan est dit coupé (coupeAvp ; graines en faute ' + dit(fautes.cadre) + ')');
     /* m219 (D3) : sur l'état des lieux, les « Projet » ne gênent plus les étiquettes ni les bulles posées d'office (44 plans changent ;
        avant m219 : 7350558e681887e7) ; hors d'elles (statut office ou collecteur), les ordres sont ceux de 1392438 */
     const hE = empreinteHors(rels, m => (m.k === 'etiq' || m.k === 'bulle') && (m.statut === 'office' || m.statut === 'collecteur'));
     if (EMPREINTES) R.info('p12 état des lieux hors étiquettes et bulles posées d\'office : ' + hE);
-    R.ok(hE === 'a58c954e3e4f48ef', 'p12 générateur, plans de l\'état des lieux : hors des étiquettes et des bulles posées d\'office, mêmes ordres que sur 1392438, la ligne du brun de la légende en plus (m231)' + L239 + L251 + L262 + ' (témoin de m219 ; empreinte ' + hE + ')');
-    temoin('p12 générateur, plans de l\'état des lieux', rels, 'd0f8031d01cb184f', 'eebfaf3, sauf la flèche du trop-plein (m211), les étiquettes et bulles posées d\'office des croquis à « Projet » (m219) et la ligne du brun de la légende (m231)' + L239 + L251 + L262);
+    R.ok(hE === 'b641509ad4b05363', 'p12 générateur, plans de l\'état des lieux : hors des étiquettes et des bulles posées d\'office, mêmes ordres que sur 1392438, la ligne du brun de la légende en plus (m231)' + L239 + L251 + L262 + L265 + ' (témoin de m219 ; empreinte ' + hE + ')');
+    temoin('p12 générateur, plans de l\'état des lieux', rels, '9bd7e2ade2fdfdbe', 'eebfaf3, sauf la flèche du trop-plein (m211), les étiquettes et bulles posées d\'office des croquis à « Projet » (m219) et la ligne du brun de la légende (m231)' + L239 + L251 + L262 + L265);
   }
   /* p13 (m191, relecture de la v1.7.5 : défaut majeur né de m186) : l'emplacement d'une bulle seule (ancreBulle de l'objet retiré, rayon 0)
      compte pour l'emprise, l'échelle automatique et le dépassement du cadre de l'avant-projet. WC W > regard R « À supprimer » (tampon béton :
@@ -796,7 +804,7 @@ function propre(xc){
         const inv = {17: 'L11', 33: 'L8', 45: 'L6'}[g], l = d.el.find(e => e.id === inv); if (l){ l.v.reverse(); l.p.sens = -l.p.sens; }
         [d, d2].forEach(x => rels.push(releve(x, 'edl'), releve(x, 'avp')));
       }
-      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, 'f12a874485da5405', '1392438, sauf, à la légende, la ligne du brun (m231) et celle du bout gris de ces trois tuyaux (m233)' + L239 + L251 + L262 + L254);
+      temoin('p15 T3 générateur (graines 1 à 60) sans « Projet », ou avec des « À supprimer » seuls : plans des deux modes', rels, 'df812e67efe1e1e7', '1392438, sauf, à la légende, la ligne du brun (m231) et celle du bout gris de ces trois tuyaux (m233)' + L239 + L251 + L262 + L265 + L254);
     }
     /* T4 (reprise de m219, défaut 1 ; D2, voie b) : une place écrite dans e.lab depuis l'aperçu de l'état des lieux est prise sans les
        « Projet », comme la pose d'office de ce plan ; l'écran du croquis et le DXF, qui les dessinent, la lisent aussi (accepté). R en
@@ -922,6 +930,15 @@ function propre(xc){
       const muettes = ['croquis/LISEZMOI.txt', 'LISEZMOI.txt'].filter(f => !NOTICE.test(require('fs').readFileSync(require('path').join(dir, f), 'utf8').replace(/\s+/g, ' ')));
       R.ok(!muettes.length, 'p16 T4 croquis/LISEZMOI.txt et LISEZMOI.txt le disent' + (muettes.length ? ' (muettes : ' + muettes.join(', ') + ')' : ''));
     }
+  }
+  /* p17 (m265) : WC > boîte « EU » B1 > regard public V « EP » ; le projet mène B1 à un regard public V2 « EU » ; page 2 de l'avant-projet */
+  for (const garde of [false, true]){
+    const d = nouveau(), BC = 'Boîte de branchement EU : rejet au réseau EP'; pt(d, 'wc', 'wc', 0, 10); pt(d, 'B1', 'boite', 0, 6, {res: 'EU', tampon: 'fonte'}); pt(d, 'V', 'regard_pub', 0, 2, {res: 'EP'}); pt(d, 'V2', 'regard_pub', 5, 2, {res: 'EU'}, 'projet');
+    ln(d, 'L1', 'tr', '', ['wc', 'B1']); ln(d, 'L2', 'tr', '', ['B1', 'V'], garde ? null : 'supprimer'); ln(d, 'L3', 'tr', '', ['B1', 'V2'], 'projet');
+    const L = ['edl', 'avp'].map(m => V.anomaliesDoc(copie(d), V.analyser(copie(d), m)).map(a => a.cle + ' ' + a.st).sort().join(', ')), txt = await textesPdf(d, {mode: 'avp'}), c = tableC(txt);
+    const tab = [[BC, 'Reprise du branchement sur le réseau EU'], ['WC : rejet au réseau EP', 'Déconnexion du réseau EP et raccordement au branchement EU']].every(([o, p]) => { const i = txt.indexOf(o); return i > 0 && txt[i - 1] === p; });
+    R.ok(L[0] === 'boite-col:B1:V retenue, eu-ep:wc retenue' && L[1] === (garde ? 'boite-col:B1:V retenue' : '') && tab && c.length === 1 && c[0] === (garde ? RESTE(BC) : PDF_OK),
+      'p17 boîte « EU » vers un regard public « EP », reprise au projet, ancienne sortie ' + (garde ? 'gardée : la boîte reste dite après travaux' : '« À supprimer » : rien ne reste') + ' (' + L.map(x => x || 'rien').join(' | ') + ' ; page 2 : ' + c.join(' ; ') + (tab ? '' : ' ; préconisations absentes du tableau') + ')');
   }
   R.fin();
 })().catch(e => { console.log('ERREUR ' + (e && e.stack || e)); process.exitCode = 1; });

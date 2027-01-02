@@ -13,6 +13,9 @@
 // arbitrer (la sortie laissée libre peut être une arrivée : l'eau traverserait alors la fosse vers l'entrée laissée libre).
 // m260 (section m260 de .claude/conception-mineurs.md ; fin du fichier) : la même règle derrière une boîte au réseau indiqué, et la boîte posée sur
 // le by-pass (D1 à D5), sur des dessins écrits en abrégé. Avant m260 : 158/291 ; après : 291/291.
+// m265 (section m265 de .claude/conception-mineurs.md ; fin du fichier) : une boîte au réseau indiqué suivie d'un regard public à l'autre
+// réseau (D1 à D3), écrite de même : boîte dite en défaut, appareils jugés au réseau du regard public, fosses comptées comme avant.
+// Avant m265 : 437/468 ; après : 468/468.
 'use strict';
 const {charger, doc, melange, copie, rapport} = require('./charger.js');
 const base = [['R1', 'regard', 0, 8], ['F', 'fosse', -3, 5], ['R3', 'regard', 0, 2]];
@@ -483,7 +486,7 @@ const S4 = 'wc-B1 B1-F F-B2 ', O4 = 'wc-B1 B1>F F>B2 ', EP4 = 'd1=EP(B2) | - | c
   ['une boîte « EP » sur le by-pass, un autre regard va vers elle, tuyau « EU » avant la boîte 1', 'wc>B1/EU B1>F F>B2 B1-B3 B3=EP R2>B3 B3>R1', NC4],
   ['un regard public « EP », puis un regard public sans réseau', O4 + 'B1>V V=EP V>V2', NC4],
   ['un regard public « EP », d\'où repart un bout libre unitaire', O4 + 'B1>V V=EP V>_/UN', NC4],
-  ['un regard public, puis un regard public « EP » où finit aussi la boîte 2', O4 + 'B2>V2 V2=EP B1>V V>V2', NC4],
+  ['un regard public, puis un regard public « EP » où finit aussi la boîte 2 (m265 : elle y rejette)', O4 + 'B2>V2 V2=EP B1>V V>V2', 'wc=EP*F(B2) | boite-col:B2:V2, eu-ep:wc, fosse:F | non_conformes'],
   ['un regard public, puis un tuyau sans sens depuis un regard public « EP »', O4 + 'B1>V V>V2 V2=EP V3-V', NC4],
   ['un by-pass en tuyaux « EP » par trois regards jusqu\'au regard public de la boîte 2', 'wc>B1 B1>F F>B2 B2>V B1>R1/EP R1>R2/EP R2>R3/EP R3>V/EP', NC4],
   ['un WC et une cuisine, le by-pass au regard public « EP » où une descente passe aussi', 'wc>B1 cui>B1 B1>F F>B2 B2>V3 V3=EU B1>V V=EP V>V2 d1>B4 B4=EP B4>V', 'cui=EU*F(B2) d1=EP(B4) wc=EU*F(B2) | fosse:F | non_conformes'],
@@ -536,6 +539,66 @@ const S4 = 'wc-B1 B1-F F-B2 ', O4 = 'wc-B1 B1>F F>B2 ', EP4 = 'd1=EP(B2) | - | c
   ['avant-projet, la boîte après la fosse, puis une boîte au réseau non indiqué', 'wc-F!s F-B1 wc-B1!p F-B2 B2=', 'wc=sansexu | - | incomplet', 'avp'],
   ['témoin, même dessin, cette boîte au réseau EU', 'wc-B1 B1-F cui-F!s cui-B1!p F-B2', 'cui=EU*F(B2) wc=EU*F(B2) | fosse:F | non_conformes', 'avp'],
 ].forEach(cas('m264'));
+/* m265 (Q61 a du 23 déc. 2026 : ce qui est dessiné après la boîte) : une boîte « EU » suivie d'un regard public « EP », ou d'où part un tuyau « EP », est branchée sur
+   le mauvais réseau, et ses eaux usées vont à l'EP ; l'inverse aussi. Sont lus : la fiche du regard public, sinon ce qui en repart, sinon la boîte traversée avant lui ;
+   deux indications contraires ne changent rien, le voisin non plus. Une fosse comptée, un by-pass, un puits, un drain, un collecteur dessiné restent comme avant. Les témoins
+   marqués « question » attendent la réponse à une question posée au formulaire le 2 janv. 2027 : ils disent ce que l'application fait aujourd'hui */
+[
+  ['WC, boîte « EU », regard public « EP »', 'wc-B1 B1=EU B1-V V=EP', 'wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['même dessin, avant-projet', 'wc-B1 B1=EU B1-V V=EP', 'wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes', 'avp'],
+  ['regard public d\'où part un tuyau « EP » laissé libre', 'wc-B1 B1>V V>_/EP', 'wc=EP~(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['même tuyau, sans sens', 'wc-B1 B1-V V-_/EP', 'wc=EP~(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['boîte « EP » traversée avant le regard public', 'wc-B1 B1-B3 B3=EP R1>B3 B3-V', 'wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['deux regards publics, le second « EP »', 'wc-B1 B1-V V>V2 V2=EP', 'wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['un regard entre la boîte et le regard public « EP »', 'wc-B1 B1-R1 R1-V V=EP', 'wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['l\'inverse : descente, boîte « EP », regard public « EU »', 'd1-B1 B1=EP B1-V V=EU', 'd1=EU(B1) | boite-col:B1:V, ep-eu:d1 | non_conformes'],
+  ['l\'inverse : tuyau « EU » qui repart du regard public', 'd1-B1 B1=EP B1-V V>_/EU', 'd1=EU~(B1) | boite-col:B1:V, ep-eu:d1 | non_conformes'],
+  ['boîte au mauvais réseau, regard public au bon (WC)', 'wc-B1 B1=EP B1-V V=EU', 'wc=EU(B1) | boite-col:B1:V | non_conformes'],
+  ['boîte au mauvais réseau, regard public au bon (descente)', 'd1-B1 B1=EU B1-V V=EP', 'd1=EP(B1) | boite-col:B1:V | non_conformes'],
+  ['deux branchements au même regard public « EP »', 'wc-B1 B1-V d1-B2 B2=EP B2-V V=EP', 'd1=EP(B2) wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['deux branchements au même regard public « EU »', 'wc-B1 B1-V d1-B2 B2=EP B2-V V=EU', 'd1=EU(B2) wc=EU(B1) | boite-col:B2:V, ep-eu:d1 | non_conformes'],
+  ['deux branchements croisés', 'wc-B1 B1-V V=EP d1-B2 B2=EP B2-V2 V2=EU', 'd1=EU(B2) wc=EP(B1) | boite-col:B1:V, boite-col:B2:V2, ep-eu:d1, eu-ep:wc | non_conformes'],
+  ['by-pass derrière la boîte, regard public « EP » : pas de fosse comptée', 'wc-B1 B1>F F>B2 B1>B2 B2>V V=EP', 'wc=EP(B1) | boite-col:B1:V, boite-col:B2:V, eu-ep:wc | non_conformes'],
+  ['ancienne fosse en service, regard public « EP » : la fosse reste dite', 'wc-B1 B1>F F>B2 B2>V V=EP', 'wc=EP*F(B2) | boite-col:B2:V, eu-ep:wc, fosse:F | non_conformes'],
+  ['fosse et deux boîtes : jamais « multiple », la fosse reste dite', 'wc-F F-R1 R1-B1 R1-B2 B1-V V=EP', 'wc=EU*F(B1) | boite-col:B1:V, fosse:F | non_conformes'],
+  ['deux boîtes, une seule vers le regard public « EP »', 'wc-R1 R1-B1 R1-B2 B1-V V=EP', 'wc=EU(B1) | boite-col:B1:V | non_conformes'],
+  ['deux sorties de réseaux différents', 'wc-B1 B1>V V=EP B1>V2 V2=EU', 'wc=EU(B1) | boite-col:B1:V | non_conformes'],
+  ['trop-plein d\'un puisard vers une boîte « EP », regard public « EU »', 'd1-I1 I1-B1 B1=EP B1-V V=EU', 'd1=INF | boite-col:B1:V, ep-eu:d1 | non_conformes'],
+  ['boîte sans appareil, au regard public « EU » d\'un autre branchement : jugée comme seule', 'wc-B1 B1-V V=EU B2=EP B2-V', 'wc=EU(B1) | boite-col:B2:V | non_conformes'],
+  ['avant-projet, sortie neuve vers le réseau EU, l\'ancienne vers « EP » pas encore « À supprimer »', 'wc-B1 B1-V V=EP B1-V2!p V2=EU', 'wc=EU(B1) | boite-col:B1:V | non_conformes', 'avp'],
+  ['un second WC au regard public « EP »', 'wc-B1 B1-V V=EP wc2-V', 'wc=EP(B1) wc2=EP(B1) | boite-col:B1:V, eu-ep:wc, eu-ep:wc2 | non_conformes'],
+  ['témoin, regard public sans réseau', 'wc-B1 B1-V', 'wc=EU(B1) | - | conformes'],
+  ['témoin, regard public « EU »', 'wc-B1 B1-V V=EU', 'wc=EU(B1) | - | conformes'],
+  ['témoin, regard public « Unitaire » (question du 2 janv. 2027)', 'wc-B1 B1-V V=UN', 'wc=EU(B1) | - | conformes'],
+  ['témoin, regard public « EP » suivi d\'un collecteur EU : le collecteur compte', 'wc-B1 B1-V V=EP V-K', 'wc=EU(B1) | - | conformes'],
+  ['témoin, collecteur EP après la boîte (m251)', 'wc-B1 B1-V V-E', 'wc=EP(B1) | boite-col:B1:CE, eu-ep:wc | non_conformes'],
+  ['témoin, regard public « EP » d\'où part un tuyau « EU »', 'wc-B1 B1>V V=EP V>_/EU', 'wc=EU(B1) | - | conformes'],
+  ['témoin, regard public « EU » d\'où part un tuyau « EP » (question du 2 janv. 2027)', 'wc-B1 B1>V V=EU V>_/EP', 'wc=EU(B1) | - | conformes'],
+  ['témoin, tuyau « EP » entre la boîte et un regard public sans réseau (question du 2 janv. 2027)', 'wc-B1 B1>V/EP', 'wc=EU(B1) | - | conformes'],
+  ['témoin, tuyau « EP » laissé libre après la boîte (question du 2 janv. 2027)', 'wc-B1 B1>_/EP', 'wc=EU(B1) | - | conformes'],
+  ['témoin, boîte « EP » que rien ne suit, après la boîte « EU » (question du 2 janv. 2027)', 'wc-B1 B1>B3 B3=EP', 'wc=EU(B1) | - | conformes'],
+  ['témoin, sans boîte, regard public « EP » : à compléter', 'wc-V V=EP', 'wc=sansexu | - | incomplet'],
+  ['témoin, boîte sans réseau, regard public « EP » : à compléter', 'wc-B1 B1= B1-V V=EP', 'wc=sansexu | - | incomplet'],
+  ['témoin, branchement du voisin en EP au même regard public sans réseau', 'wc-B1 B1-V d1-B2 B2=EP B2-V', 'd1=EP(B2) wc=EU(B1) | - | conformes'],
+  ['témoin, un tuyau « EP » du voisin arrive au regard public', 'wc-B1 B1-V d1-V/EP', 'd1=EU(B1) wc=EU(B1) | ep-eu:d1 | non_conformes'],
+  ['témoin, drain de la boîte « EP », regard public « EU »', 'd1-B1 B1=EP B1~I1 B1-V V=EU', 'd1=DISP(B1) | - | conformes'],
+  ['témoin, puits après le regard public « EP » (Q15 a du 12 déc. 2026)', 'wc-B1 B1-V V=EP V-U1', 'wc=PUITS(B1) | eu-puits:wc | non_conformes'],
+  ['témoin, boîte unitaire, regard public « EP » (question du 2 janv. 2027)', 'wc-B1 B1=UN B1-V V=EP', 'wc=UN(B1) | - | conformes'],
+  ['témoin, tuyau tracé du regard public vers la boîte', 'wc-B1 V>B1 V=EP', 'wc=EU(B1) | - | conformes'],
+  ['témoin, ancienne sortie « À supprimer » : avant-projet', 'wc-B1 B1-V!s V=EP B1-V2!p V2=EU', 'wc=EU(B1) | - | conformes', 'avp'],
+  /* reprise (relectures) : un collecteur ou un exutoire dessiné plus loin gagne aussi pour une boîte sans appareil ; le trop-plein suit la même règle que le reste */
+  ['boîte sans appareil, regard public « EP » partagé qui mène au collecteur EU : le collecteur compte', 'wc-B1 B1-V V=EP V-K B2-V', 'wc=EU(B1) | - | conformes'],
+  ['même dessin, boîte sans appareil par un regard', 'wc-B1 B1-V V=EP V-K B2-R2 R2-V', 'wc=EU(B1) | - | conformes'],
+  ['boîte sans appareil, regard public partagé qui mène au collecteur unitaire', 'wc-B1 B1-V V-N B2=EP B2-V V=EU', 'wc=multiple(B1) | - | incomplet'],
+  ['boîte sans appareil, regard public partagé qui mène à un puisard', 'd1-B1 B1=EP B1-V V=EU V-I1 B2=EP B2-V', 'd1=multiple(B2) | - | incomplet'],
+  ['témoin, même dessin, collecteur de l\'autre réseau : la boîte y rejette', 'wc-B1 B1-V V-K B2=EP B2-V V=EU', 'wc=EU(B1) | boite-col:B2:CK | non_conformes'],
+  ['témoin, collecteur avant la seconde boîte, pas après elle', 'wc-B1 B1-K B1-B2 B2-V V=EP', 'wc=EU(B1) | boite-col:B2:V | non_conformes'],
+  ['trop-plein du puisard d\'un voisin au même regard public « EP » : il n\'est pas au-delà, la boîte y rejette', 'wc-B1 B1-V V=EP d1-I1 I1-V', 'd1=INF wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['même dessin, drain d\'infiltration du voisin', 'wc-B1 B1-V V=EP d1-R1 R1~R2 R2-V', 'd1=DISP(B1) wc=EP(B1) | boite-col:B1:V, eu-ep:wc | non_conformes'],
+  ['trop-plein d\'un puisard vers deux boîtes « EP », une seule au regard public « EU » : la boîte seule', 'd1-I1 I1-B1 I1-B2 B1=EP B2=EP B1-V V=EU', 'd1=INF | boite-col:B1:V | non_conformes'],
+  ['deux boîtes « EP » au-delà d\'un drain d\'infiltration, une seule au regard public « EU »', 'd1-R1 R1~R2 R2-B1 R2-B2 B1=EP B2=EP B1-V V=EU', 'd1=DISP(B1) | boite-col:B1:V | non_conformes'],
+  ['témoin, trop-plein vers deux boîtes « EP », chacune à un regard public « EU »', 'd1-I1 I1-B1 I1-B2 B1=EP B2=EP B1-V V=EU B2-V2 V2=EU', 'd1=INF | boite-col:B1:V, boite-col:B2:V2, ep-eu:d1 | non_conformes'],
+].forEach(cas('m265'));
 /* une boîte où aucune eau n'arrive garde ses seules sorties et reste l'exutoire de son réseau, comme avant m260 (an.dist : sens proposé pour un clapet) */
 { const di = VC.analyser(doc(reseau('B1>F B1>B2')), 'edl').dist; R.ok(di.B1 === 0 && di.F === 1, 'm260 boîte où aucune eau n\'arrive : distance ' + di.B1 + ', la fosse après elle ' + di.F); }
 R.fin();

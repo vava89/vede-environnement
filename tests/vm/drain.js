@@ -238,7 +238,9 @@
 //   T12 ; témoins : descente, puisard, puits, infiltration au sol, collecteur, boîte, réseau indiqué, boîte sans réseau, regard public ;
 //   anomalies, conclusion et constat d'un croquis fait à la main ; 900 croquis au hasard, règle écrite à part (l'ouvrage ne mène qu'à un drain
 //   d'infiltration et à des exutoires de la couleur de ses tuyaux). T14 : « Regard » garde la place d'office de « Regard EP » : « Regard EU »,
-//   écrit à l'avant-projet quand un tuyau « Projet » remplace le drain, n'y touche rien (42 croquis).
+//   écrit à l'avant-projet quand un tuyau « Projet » remplace le drain, n'y touche rien (42 croquis). T15 (m265) : de même, sans drain, quand la
+//   boîte au réseau indiqué qui suit le regard va, sans collecteur, à un regard public de l'autre réseau ; deux boîtes dont une seule y va :
+//   l'eau garde son réseau, ni brun ni ligne « Plusieurs réseaux atteints ».
 // g1 (garde) : sur 40 croquis du générateur dont chaque tronçon devient un drain de collecte (état des lieux et avant-projet), aucune
 //   exception (analyse, anomalies, conclusion, contrôles, constat déduit), et ce qui ne change pas reste tel quel (fixe() : résultat des
 //   sources ponctuelles, contrôles et anomalies posés sur un objet, sauf « pas de boîte de branchement », réseau et sens des pièces, réseau
@@ -297,6 +299,7 @@
 // Échouent sur 3cb8f41 (m261) : d26, sauf ses témoins de T9 et T14 (la place d'avant), et la légende de d21 et de d22 (T1-T2 d'un réseau EU,
 //   T1 (r)), de d23 (T1 à T3) et de d24 (témoins de T1), où l'ouvrage brun a pris la couleur de son tuyau, soit 16 contrôles sur 252 ; tout le
 //   reste y passe.
+// Échoue sur 407b301 (v1.7.10) : T15 de d26, soit 1 contrôle sur 253.
 'use strict';
 const {charger, doc, copie, reordonne, rendus, rapport} = require('./charger.js');
 const G = require('./generateur.js');
@@ -2345,6 +2348,17 @@ function ouvrageDuTuyau(){
     ['fosse, regard et raccord', FR, 'edl', 'Fosse septique |  ; Regard |  ; Raccord | ' + TD], ['descente', vers(['descente']), 'edl', 'Regard | EP ; Raccord | EP ; Tronçon | EP ; Tronçon | EP ; Drain d\'infiltration | EP'],
     ['regard « À supprimer »', vers(['wc'], SUP), 'avp', 'Regard (À supprimer) | '], ['regard « Projet »', vers(['wc'], PRJ), 'avp', 'Regard (Projet) | EP'],
     ['boîte sans réseau', vers(['wc'], {}, 'boite'), 'edl', 'Boîte de branchement | EP ; Raccord | ' + TD]]);
+  /* T15 (m265) : de même quand le regard public V qui suit une boîte B au réseau indiqué est au réseau contraire : le tuyau a la couleur de ce réseau,
+     l'ouvrage du branchement reste jugé à celui de la boîte (vm/regles.js). Deux boîtes, une seule en défaut : rien de brun, l'eau garde son réseau */
+  const VB = (s, b, v, l, o) => cr([['s', s, 0, 12], RD(), ['B', 'boite', 0, 0, {res: b}], ['V', 'regard_pub', 0, -6, {res: v}]].concat(o || []), [tu('L', ['s', 'R']), tu('M', ['R', 'B']), tu('N', ['B', 'V'])].concat(l || []));
+  const B2 = (x, v) => [['C', 'boite', 6, 0, {res: x}]].concat(v ? [['W', 'regard_pub', 6, -6, {res: v}]] : []), BB = (c, n, r) => ' ' + n + ' ' + c + ' « Boîte de branchement ' + r + ' »', VV = (c, n, r) => ' ' + n + ' ' + c + ' « Regard public ' + r + ' »';
+  lot('T15 (m265) boîte suivie, sans collecteur, d\'un regard public à l\'autre réseau : le regard du branchement a la couleur de ses tuyaux, sans réseau dans son étiquette ; deux boîtes dont une seule en défaut : « ' + PRA + ' » n\'est plus à la légende', [
+    ['WC, boîte « EU », regard public « EP »', VB('wc', 'EU', 'EP'), 'R vert « Regard »' + BB('rouge', 'B', 'EU') + VV('vert', 'V', 'EP') + ' ; ' + [CEP, EUS].join(' + ')],
+    ['descente, boîte « EP », regard public « EU »', VB('descente', 'EP', 'EU'), 'R rouge « Regard »' + BB('vert', 'B', 'EP') + VV('rouge', 'V', 'EU') + ' ; ' + [CEU, EPS].join(' + ')],
+    ['deux boîtes « EU », une seule au regard public « EP »', VB('wc', 'EU', 'EP', [tu('M2', ['R', 'C'])], B2('EU')), 'R rouge « Regard EU »' + BB('rouge', 'B', 'EU') + VV('vert', 'V', 'EP') + BB('rouge', 'C', 'EU') + ' ; ' + [CEU, CEP].join(' + ')],
+    ['deux boîtes « EP », une seule au regard public « EU »', VB('descente', 'EP', 'EU', [tu('M2', ['R', 'C'])], B2('EP')), 'R vert « Regard EP »' + BB('vert', 'B', 'EP') + VV('rouge', 'V', 'EU') + BB('vert', 'C', 'EP') + ' ; ' + [CEP, CEU].join(' + ')],
+    ['deux boîtes « EU », chacune à un regard public « EP »', VB('wc', 'EU', 'EP', [tu('M2', ['R', 'C']), tu('N2', ['C', 'W'])], B2('EU', 'EP')), 'R vert « Regard »' + BB('rouge', 'B', 'EU') + VV('vert', 'V', 'EP') + BB('rouge', 'C', 'EU') + VV('vert', 'W', 'EP') + ' ; ' + [CEP, EUS].join(' + ')],
+    ['témoin, regard public « EU »', VB('wc', 'EU', 'EU'), 'R rouge « Regard EU »' + BB('rouge', 'B', 'EU') + VV('rouge', 'V', 'EU') + ' ; ' + CEU]]);
   /* T14 (T13, un croquis déjà fait : tests/navigateur/drain.js, c4) : regard sans tampon ni dimensions, sur le tuyau d'un WC ; un drain
      « À supprimer », à l'angle a, un tuyau « Projet » vers une boîte EU, à l'angle b (huitièmes de tour) ; étiquettes posées d'office comme par
      l'éditeur (e.lab, la même place sur les deux plans). etiq : le même croquis, « Regard EP » écrit par l'opérateur (le texte d'office

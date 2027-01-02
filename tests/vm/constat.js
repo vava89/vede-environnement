@@ -2,6 +2,8 @@
 // Règle du 6 novembre 2026 : le croquis compte ce que l'opérateur a dessiné, sans regrouper ni interpréter. Une salle de bain ou une cuisine
 // se dessine d'un seul objet (son lavabo, son évier, son lave-vaisselle y sont compris) ; deux objets dessinés sont deux installations.
 // Un lavabo se confond avec l'évier : il compte sur la ligne « Évier », jamais sur une ligne « Autres ».
+// m265 (Q61 a du 23 déc. 2026) : boîte au réseau indiqué suivie d'un regard public au réseau contraire, sans collecteur : raccordement et
+// conformité de la ligne, nombre de boîtes de la fiche. Sur 407b301 (avant m265) : 24/30 (les six cas de l'autre réseau ; le témoin passe).
 // usage : node tests/vm/constat.js [-v] [--app=<dossier>]
 'use strict';
 const {charger, doc, copie, rapport} = require('./charger.js');
@@ -69,5 +71,25 @@ const DCO = {drain: 'collecte'}, INF = {drain: 'infiltration'}, DR = 'Drain';
 ].forEach(k => {
   const rows = lignes(k.d), vu = nb(rows, DR), aut = rows.filter(r => !r.std && r.nb && r.label !== DR).map(r => r.label + ' ×' + r.nb);
   R.ok(vu === k.att && !aut.length, 'Drain : ' + k.n + ' : « Drain » ×' + vu + (vu === k.att ? '' : ' (attendu ×' + k.att + ')') + (aut.length ? ', autres lignes : ' + aut.join(', ') : ''));
+});
+
+/* m265 : l'appareil est sur sa ligne, au réseau où son eau va (celui du regard public qui suit la boîte), conforme ou non d'après lui ; la boîte
+   compte toujours au réseau de sa fiche. Témoin : regard public sans réseau */
+const suivi = (t, res, pub, p) => doc({o: [['a', t, 0, 12, p || {}], ['B', 'boite', 0, 6, {res}], ['V', 'regard_pub', 0, 0, pub === '/EP' ? {} : {res: pub}]],
+  l: [['L1', 'tr', '', '', ['a', 'B']], ['L2', 'tr', '', '', ['B', 'V']]].concat(pub === '/EP' ? [['L3', 'tr', 'EP', '', ['V', [0, -4]], 1]] : [])}), AV = {cote: 'avant', visitable: 'oui'};
+[
+  {n: 'WC, boîte « EU », regard public « EP »', d: suivi('wc', 'EU', 'EP'), att: 'WC ×1 Réseau EP départemental, non ; boîtes EU 1, EP 0'},
+  {n: 'WC, boîte « EU », regard public d\'où part un tuyau « EP » laissé libre', d: suivi('wc', 'EU', '/EP'), att: 'WC ×1 Réseau EP départemental (présumé), non ; boîtes EU 1, EP 0'},
+  {n: 'descente, boîte « EP », regard public « EU »', d: suivi('descente', 'EP', 'EU', AV), att: 'Gouttière(s) avant ×1 Réseau EU départemental, non ; boîtes EU 0, EP 1'},
+  {n: 'descente, boîte « EU », regard public « EP » : la ligne est conforme, la boîte seule est en défaut', d: suivi('descente', 'EU', 'EP', AV), att: 'Gouttière(s) avant ×1 Réseau EP départemental, oui ; boîtes EU 1, EP 0'},
+  {n: 'WC, boîte « EU », regard public sans réseau (témoin)', d: suivi('wc', 'EU', ''), att: 'WC ×1 Réseau EU départemental, oui ; boîtes EU 1, EP 0'},
+  {n: 'WC, boîte au réseau à indiquer, boîte « EU », regard public « EP » : deux boîtes EU', d: doc({o: [['a', 'wc', 0, 12], ['B0', 'boite', 0, 9], ['B', 'boite', 0, 6, {res: 'EU'}], ['V', 'regard_pub', 0, 0, {res: 'EP'}]],
+    l: [['L0', 'tr', '', '', ['a', 'B0']], ['L1', 'tr', '', '', ['B0', 'B']], ['L2', 'tr', '', '', ['B', 'V']]]}), att: 'WC ×1 Réseau EP départemental, non ; boîtes EU 2, EP 0'},
+  {n: 'descente, puisard dont le trop-plein va à une boîte « EP », tuyau « EU » laissé libre après le regard public', d: doc({o: [['a', 'descente', 0, 12, AV], ['I', 'puisard', 0, 9], ['B', 'boite', 0, 6, {res: 'EP'}], ['V', 'regard_pub', 0, 0]],
+    l: [['L0', 'tr', '', '', ['a', 'I']], ['L1', 'tr', '', '', ['I', 'B']], ['L2', 'tr', '', '', ['B', 'V']], ['L3', 'tr', 'EU', '', ['V', [0, -4]], 1]]}), att: 'Gouttière(s) avant ×1 Puisard (infiltration à la parcelle) et Réseau EU départemental (présumé), non ; boîtes EU 0, EP 1'},
+].forEach(k => {
+  const an = V.analyser(copie(k.d), 'edl'), B = V.boitesConstat(copie(k.d), an);
+  const vu = V.constatDeduit(copie(k.d), an).rows.filter(r => r.nb).map(r => r.label + ' ×' + r.nb + ' ' + r.libs.join(' et ') + ', ' + r.conforme).join(' + ') + ' ; boîtes EU ' + B.EU.n + ', EP ' + B.EP.n;
+  R.ok(vu === k.att, 'm265 ' + k.n + ' : ' + vu + (vu === k.att ? '' : ' (attendu ' + k.att + ')'));
 });
 R.fin();

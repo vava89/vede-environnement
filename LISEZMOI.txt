@@ -447,6 +447,17 @@ CROQUIS DE TERRAIN (facultatif)
   « à arbitrer » ou « écartée » sur le croquis n'entre pas dans le
   dossier. Une anomalie saisie à la main dans le dossier peut être placée
   sur le plan (« Placer sur le croquis »).
+- Boîte de branchement dont la fiche indique le réseau : le collecteur
+  ou l'exutoire (puisard, puits…) dessiné après elle est jugé, et
+  l'emporte sur ce réseau. Sans collecteur, un regard public de l'autre
+  réseau compte aussi (réseau de sa fiche, sinon du regard public ou du
+  tuyau qui en repart) : les eaux vont à ce réseau, et la boîte donne
+  une non-conformité (« Boîte de branchement EU : rejet au réseau
+  EP »). Une partie seulement de ses sorties à l'autre réseau : la boîte
+  seule est en défaut. Deux indications contraires après un même regard
+  public : le réseau de la boîte compte. Un regard du branchement reste
+  jugé au réseau de la boîte (tampon béton, cunette) ; au plan, il a la
+  couleur de ses tuyaux, sans réseau dans son étiquette.
 - Fosse septique : elle ne donne une anomalie que si l'eau ne peut pas
   l'éviter ; une fosse hors fonction grâce à un by-pass n'en donne pas.
   L'anomalie est « à arbitrer », et aucune conformité n'est proposée,

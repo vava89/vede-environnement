@@ -4947,3 +4947,140 @@ Notice de la prochaine version : « Une photo que l'appareil ne sait plus lire n
 - Limites : fond de plan illisible, toujours bloquant ; tableau et CSV seuls, photo pas encore lue comptée ; export interrompu, écran à jour au prochain affichage ; croquis, photo absente comptée ; photo HEIC sans avis.
 - Verts, code final : restes 360, ecrans 351, place 342, facade 43, fiche-facade 58, photos 110, sorties 48, fenetres 254, restes-ecrans 245, fumee 10, tests/vm en entier. Première version, chemins non touchés depuis : dossier
   10 018, tableau 691, constats, cadrage, rejets, arbitrer, bareme, sans-p. Batterie complète, commit et envoi : fil principal.
+
+## m265 : croquis, un regard public à l'autre réseau derrière une boîte compte, et la flèche du plan va dans le sens de l'eau (2 janv. 2027)
+
+Règle de l'utilisateur (Q61 a du 23 déc. 2026) : « Ce qui est dessiné après la boîte, quand il y a quelque chose ; sinon le réseau indiqué ». m251 l'a appliquée aux
+collecteurs et aux exutoires ; restait le regard public, qui n'est pas un exutoire.
+
+Abrégé des dessins : « wc-B1 » relié sans sens, « B1>V » orienté, « V=EP » réseau de la fiche, « /EP » réseau du tuyau, « _ » extrémité libre ; B boîte (« EU » sauf mention),
+V regard public, R regard, K et E collecteurs EU et EP, F fosse, I puisard, d descente.
+
+### Étape 0
+Mesurée sur la v1.7.10 (407b301), croquis fictifs, aucun collecteur dessiné.
+- A (majeur, « Conformes » à tort, toutes versions). `wc-B1 B1-V V=EP` : des eaux usées finissent au réseau pluvial, et le constat dit WC « Réseau EU départemental, oui »,
+  « Conformes ». De même quand un tuyau « EP » repart du regard public, quand le regard public suivant est « EP », quand un regard les sépare ; et l'inverse
+  (`d1-B1 B1=EP B1-V V=EU`). Le croquis `wc-B1 B1>V V>_/EP`, boîte sans réseau, est « Non conformes » : indiquer « EU » effaçait la non-conformité.
+- B (livrable, toutes versions). À l'écran, au plan PDF et au DXF, la flèche du tuyau entre la boîte au réseau indiqué et le regard public va vers la boîte, à contresens de
+  l'eau (`wc-B1 B1-V`) ; de même quand le tuyau qui part de la boîte reste libre (`wc-B1 B1-_`, `wc-B1 B1-R1 R1-_`).
+- C (essai). tests/navigateur/cadrage.js, n28, échoue sous la charge : 1 fois sur 4.
+- Table de la conception écrite d'abord (fosse-contournee.js, 40 cas) : 21 échouent sur le code d'avant, les 19 témoins passent.
+- Reprise, après les deux relectures (1 défaut majeur, 10 mineurs, tous corrigés) : un essai par défaut du programme, écrit d'abord ; chacun échoue sur la version relue.
+
+### Décisions appliquées (croquis/croquis.js seulement)
+- D1 (aval, sorties, reseauPublic ; terminal, fiche). Une boîte « EU » ou « EP » que l'eau ne traverse pas (suite, m251) et dont une sortie mène à un regard public prend le réseau
+  contraire quand un des premiers regards publics atteints le porte.
+  - Réseau d'un regard public, dans l'ordre : sa fiche ; à défaut ce qui en repart, sans passer ni boîte ni appareil (regard public suivant au réseau indiqué ; tuyau au réseau
+    indiqué, orienté ou menant à un regard public ou à une extrémité libre : « présumé ») ; à défaut la boîte traversée juste avant lui. Indications contraires : rien ne change.
+  - Sorties, comme en m251 : jamais une arrivée, ni un tuyau tracé (orienté) vers la boîte.
+  - Tous les premiers regards publics sont à l'autre réseau : les appareils de la boîte y sont jugés. Une partie seulement (l'autre fût-il sans réseau), ou deux boîtes dont une
+    seule est mal branchée : la boîte seule est en défaut, l'appareil garde le réseau de la fiche, jamais « plusieurs réseaux ». De même au-delà d'un puisard ou d'un drain
+    d'infiltration, et pour la couleur des tuyaux et la légende (remise). Un rejet au-delà, dit par un tuyau seul, est « (présumé) » dans l'anomalie, au constat et à la page 2
+    du plan, « (d'après le tronçon) » sur la fiche de l'objet, comme les autres.
+  - Un collecteur ou un exutoire dessiné plus loin que le regard public l'emporte, pour une boîte sans appareil aussi (`wc-B1 B1-V V=EP V-K B2-V` : rien). Le puisard d'un
+    voisin, dont le trop-plein arrive au même regard public, n'est pas plus loin : il ne compte pas.
+  - Les fosses se jugent sur la fiche de la boîte, comme avant (m251, m260, m264). Les autres ouvrages du branchement aussi (nf) : leurs défauts (tampon béton, cunette) ne
+    changent pas. Leur symbole a la couleur de leurs tuyaux, et leur étiquette ne dit aucun réseau (« Regard »), comme devant un drain depuis m262 (Q65 a du 26 déc. 2026).
+  - Un regard au réseau non déterminé qui ne reçoit que des eaux pluviales reste jugé comme en EP (queDesEP), où qu'aille leur boîte.
+- D2 (reglesAnomalies, BAREME). `boite-col:<boîte>:<regard public>`, « Boîte de branchement EU : rejet au réseau EP » (« (présumé) » quand seul un tuyau le dit), « Reprise du
+  branchement sur le réseau EU », non-conformité, catégorie « inversion », nature réglée par « boite-col », dont le libellé devient « Boîte de branchement : rejet au collecteur
+  ou au regard public de l'autre réseau ». Rien si un collecteur du même réseau la donne déjà. La boîte reste comptée au réseau de sa fiche.
+- D3. Ne changent pas : une fosse comptée, un by-pass, un puits, un drain, un puisard, l'unitaire, un collecteur dessiné (il gagne toujours), un constat signé, les défauts d'un
+  regard. Aucune conclusion « Non conformes » n'est perdue, aucun appareil ne devient « multiple » de plus, l'ordre du dessin ne compte pas. Seule l'anomalie de l'appareil
+  (eu-ep, ep-eu) peut laisser la place à celle de sa boîte (descente, boîte « EU », regard public « EP » ; voir les limites).
+- D4 (sensAval, versAval). Sans collecteur atteint, la flèche va de la boîte au regard public, puis aux regards publics qui le suivent, derrière une boîte que l'eau traverse
+  aussi. Un sens choisi par l'opérateur n'est jamais changé. Deux boîtes en sens contraires : la flèche d'avant.
+- D5 (versBout). Une boîte qui reçoit de l'eau et n'a qu'une extrémité libre pour sortie, au besoin par un regard : la flèche va vers elle, si le tuyau y est tracé ou orienté
+  (« tuyau qui part de la boîte »). Tracé de l'extrémité libre vers la boîte, il peut être une arrivée d'origine inconnue (`wc-B1 _-B1`) : comme avant. Plusieurs extrémités
+  libres, ou aucune : comme avant.
+- Partie C : n28 attend deux images de suite avant de poser son compteur ; ce qu'il vérifie ne change pas.
+
+### Choix faits sans l'utilisateur ([p])
+- Les flèches ne passent pas par « final » (l'essai de la conception n'y traitait ni l'extrémité libre, ni un second regard public), mais par une passe à part, posée après la
+  marque « doute » : ni les distances, ni les sens venus d'un appareil, ni cette marque ne changent. Un clapet posé ensuite suit la nouvelle flèche, sur le tuyau qui touche la
+  boîte aussi (an.sensAval, lu par sensEau) ; un clapet déjà posé, non.
+- D5 est prise : elle tient dans une fonction (la neutraliser rend les flèches d'avant à ces dessins, et rien d'autre), et aucun dessin sans extrémité libre n'est touché. Elle vaut
+  aussi après un regard public (sinon deux flèches se font face) et par une autre boîte ; jamais par une pièce où arrive l'eau d'un autre appareil, jamais vers le bout d'un drain.
+- Un seul attendu d'avant change (fosse-contournee.js, m260 et m264, « où finit aussi la boîte 2 ») : B2 « EU » y finit dans un regard public « EP ». Non conforme avant et
+  après ; la boîte et le WC sont dits en plus de la fosse, ce que veut Q61 a.
+- Une boîte sans appareil est jugée comme les autres, au regard public d'un voisin aussi (`wc-B1 B1-V V=EU B2=EP B2-V` : B2 en défaut), comme avec un collecteur.
+- Ouvrages du branchement jugés au réseau de la boîte : avec un collecteur « EP » dessiné, ils le sont à l'« EP » depuis m251 ; D3 l'emporte ici (aucune non-conformité ne
+  disparaît), et le même croquis sans collecteur garde ses anomalies de la v1.7.10.
+- L'étiquette au DXF lisait une copie de l'analyse, sans ses propriétés cachées : elle lit maintenant l'analyse même (Object.create), sinon « Regard EU » y restait.
+
+### Mesures, v1.7.10 puis m265
+- 701 dessins de la conception, de ses variantes et des essais, deux modes (1 322 analyses) : 243 changent (171 conformes, 18 à compléter et 2 sans appareil deviennent non
+  conformes ; 52 l'étaient et le restent). 0 fosse changée, 0 non-conformité perdue, 0 « multiple » de plus, 0 écart selon l'ordre du dessin.
+- 1 800 dessins à deux boîtes, un regard public et un collecteur : 72 changent, tous « Non conformes » avant et après (une boîte y rejette au collecteur de l'autre réseau).
+- 3 285 dessins (285 écrits, 3 000 au hasard) : flèches d'un regard public vers une boîte au réseau indiqué, sans collecteur : 173, puis 2. D5 seule : 36 dessins, tous à extrémité
+  libre ; rien d'autre que les flèches ne change.
+- aleatoire.js contre la v1.7.10 : 4 écarts sur 2 000 analyses (graines 180, 375, 1014), « Non conformes » avant et après : une boîte y rejette dans un regard public à l'autre
+  réseau, et le dit. fosse-oracle.js, 3 000 croquis : vert aux graines 7, 2, 3 et 4 ; à la graine 1, un écart, le même sur la v1.7.10 (croquis 1974, antérieur).
+- Plans du générateur : 8 sur 480 changent (graines 5, 34, 47), par les seules flèches. compat.json : gen-5, une flèche.
+- 22 000 dessins au hasard (boîtes, regards publics, regards au tampon béton et sans cunette, fosse, puisard, collecteurs, extrémités libres), deux modes, plusieurs ordres : 0
+  « Non conformes » perdue, 0 fosse changée, 0 « multiple » de plus, 0 défaut d'un regard changé, 0 écart d'ordre. 9 000 autres, sans sens : aucune paire de flèches face à face.
+- Durée de l'analyse : un branchement 0,13 puis 0,18 ms ; trente 4,5 puis 12 ms ; trente en chaîne 18 puis 36 ms.
+- Constat signé en v1.7.10, sauvegardé, restauré, croquis rouvert : même texte et même PDF.
+
+### Scénarios (données fictives)
+- tests/vm/fosse-contournee.js, liste « m265 », qui reproduit : 53 cas (30 changent, 23 témoins), chacun dans quatre ordres du dessin. Témoins : regard public sans réseau, au même
+  réseau ou unitaire ; collecteur après le regard public, boîte sans appareil comprise ; indications contraires ; voisin ; drain ; puits ; tuyau tracé vers la boîte ; tracé
+  « À supprimer ».
+- constat.js : ligne du WC (« Réseau EP départemental, non », « (présumé) »), de la gouttière dans l'autre sens et au-delà d'un puisard, nombre de boîtes. bareme.js, e1 : boite-col
+  d'origine, en réserve, à arbitrer, regard public et collecteur à égalité. avant-projet.js, p17 : reprise au projet, ancienne sortie « À supprimer » (rien ne reste) ou gardée.
+- regles.js : tampon béton et cunette d'un regard du branchement (10 croquis), regard au réseau non déterminé (4), rejet au-delà « (présumé) » ou non (4). drain.js, d26 T15 :
+  couleurs, étiquettes et légende, à l'écran, au PDF et au DXF (12 plans). gestes.js, o : clapet posé sur le tuyau tracé du regard public vers la boîte, 45° (225° avant).
+- sens.js : dessins de D4 et D5, et leurs témoins, dont l'arrivée d'origine inconnue, directe ou par un regard (le défaut majeur) ; relus au plan PDF et au DXF.
+- navigateur/arbitrer.js, page K : 30, « EP » touchée dans la fiche du regard public (barre, Contrôles, fiches, constat repris, plan), puis ôtée ; 31, croquis déjà au dossier ;
+  32, constat signé, inchangé, PDF compris.
+
+### Limites
+- Restent comme aujourd'hui, question posée au formulaire le 2 janv. 2027 : derrière une boîte « EU », tuyau « EP » laissé libre, ou qui mène à un regard public sans réseau ; boîte
+  « EP » que rien ne suit ; regard public « EU » d'où part un tuyau « EP » ; regard public unitaire, ou boîte unitaire devant un regard public « EP ».
+- Restent aussi : appareil relié à un regard public sans boîte, ou boîte sans réseau (« À compléter », prudent) ; boîte que l'eau traverse vers un puisard, un drain ou une fosse,
+  avec en plus un regard public à l'autre réseau : non jugé ; boîte dessinée après le regard public : non lue, elle peut être celle d'un voisin.
+- Encore « Conformes », comme avant : de 1 807 petits dessins sans sens indiqué ni collecteur, où une boîte mène à un regard public de l'autre réseau, 1 413 sont « Non conformes »,
+  95 « À compléter » et 299 « Conformes », en trois familles :
+  - toute l'eau de la boîte lui vient du côté du regard public (`wc-V B1-V V=EP`, `wc-R1 R1-B1 R1-V V=EP`), lu comme un regard avant la boîte ;
+  - la boîte a une autre sortie, à son réseau, et l'eau d'un appareil ou d'un autre branchement peut lui arriver par ce tuyau, qui n'est donc pas une sortie
+    (`wc-V wc2-B1 B1-V V=EP B1-V2 V2=EU`, `wc-B1 B1-V V=EU B1-V2 V2=EP d2-B2 B2=EP B2-V2`) ; limite de m251, la même entre deux boîtes que suivent des collecteurs ;
+  - indications contraires après la boîte (regard public « EP », puis regard public « EU ») : c'est D1, sens indiqué ou non.
+  Remède pour les deux premières : indiquer le sens du tuyau, de la boîte vers le regard public ; le croquis devient « Non conformes ». À reprendre avec la limite de m251, dans un
+  correctif à part : demander ce sens dans Contrôles.
+- Deux branchements réunis par un regard, chacun avec son regard public (`wc-B1 B1-R1 R1-V V=EU d2-B2 B2=EP B2-R1 B2-V2 V2=EP`) : B1 est dite en défaut, par le regard public de
+  l'autre. « Non conformes » est juste dans les deux sens (l'une des deux boîtes rejette à l'autre réseau) ; laquelle : indiquer le sens du tuyau commun.
+- L'anomalie passe parfois de l'appareil à la boîte (`wc-B1 B1=EP B1-V V=EU`, `d1-B1 B1=EU B1-V V=EP`) : ligne « oui », conclusion non conforme par la boîte, comme avec un
+  collecteur depuis m251 ; « avec réserves » si « boite-col » est réglé en réserve.
+- Regard du branchement : jugé au réseau de la boîte devant un regard public, à celui du collecteur devant un collecteur (m251) ; dessiner ensuite le collecteur « EP » change donc
+  ses défauts, comme aujourd'hui. Une observation de la liste rapide posée ensuite sur un tuyau d'avant la boîte suit la couleur de ce tuyau ; celles déjà posées ne changent pas.
+- Collecteur dessiné ensuite : la clé de l'anomalie change, une nature choisie dans Contrôles est à choisir de nouveau.
+- Flèches laissées comme avant : deux extrémités libres ; extrémité libre à côté d'un second regard public ; boîte qui ne reçoit rien ; regard où arrive un autre appareil ; regard
+  en cul-de-sac ; boîte que l'eau traverse, dont un tuyau reste libre ; tuyau tracé de l'extrémité libre vers la boîte. Ce dernier, s'il est la sortie, garde donc sa flèche à
+  contresens ; à l'inverse, une arrivée tracée depuis la boîte vers la maison est prise pour une sortie. Remède pour les deux : indiquer le sens du tuyau. Un autre appareil relié
+  au regard public : la flèche va quand même de la boîte au regard public.
+- Antérieurs, à traiter à part : un tuyau orienté de la boîte vers un regard public sans réseau reste gris, « Réseau non déterminé » ; `wc-F F-R1 R1-B1 R1-B2 B1-E` (né de m251),
+  l'appareil « multiple », la fosse n'est plus dite, la conclusion reste non conforme ; `wc-B1 B1-V wc2-V`, un appareil branché au regard public compte sur la boîte du voisin ;
+  couleur d'un regard public posé sur deux collecteurs, qui dépend de l'ordre du dessin.
+
+### À reporter par le fil principal
+- CLAUDE.md, règle « Boîte au réseau indiqué », après « sinon le réseau indiqué compte (Q61 a du 23 déc. 2026). » : « Sans collecteur, un regard public à l'autre réseau après elle
+  (sa fiche, sinon le regard public ou le tuyau qui en repart) la met en défaut, et ses eaux vont à ce réseau (m265). »
+- Notice de la prochaine version : « Des croquis déjà enregistrés, où un regard public de l'autre réseau suit la boîte, passeront de « Conformes » à « Non conformes » à leur
+  prochaine ouverture (un constat pas encore signé le dit dès qu'on l'affiche, et invite à rouvrir le croquis). Un constat signé ne change pas ; son plan PDF peut dire
+  « À reprendre » à côté de la conclusion signée. Au plan, un regard du branchement placé avant une telle boîte prend la couleur de ses tuyaux, et s'appelle « Regard » au lieu de
+  « Regard EU ». »
+- Précaution de mise à jour (même place que celle de la v1.7.9) : « Une tablette restée en v1.7.10, ou plus ancienne, juge encore conforme une boîte au réseau indiqué que suit,
+  sans collecteur, un regard public de l'autre réseau, et dessine à l'envers la flèche du tuyau qui part d'une boîte sans collecteur. N'y ouvrez pas le croquis d'un tel dossier
+  et n'y signez pas son constat ; si c'est fait, ouvrez puis refermez le croquis sur une tablette à jour. »
+
+### Carte « Fait » de m265
+- Fichiers : croquis/croquis.js (analyser, reglesAnomalies, exutoiresPiece, sensEau, étiquette du DXF, BAREME) ; les trois notices ; tests/vm : fosse-contournee, constat, bareme,
+  sens, avant-projet, regles, drain, compat (.js, .json) ; tests/navigateur : arbitrer, cadrage, gestes. index.html inchangé.
+- Reprise : les 11 défauts des relecteurs (1 majeur, la flèche d'une arrivée d'origine inconnue ; 10 mineurs, dont une phrase de la notice) corrigés, avec un essai pour chaque
+  défaut du programme.
+- Essais, v1.7.10 puis m265 : fosse-contournee 437 et 468 sur 468 ; constat 24 et 30 sur 30 ; bareme 91 et 97 sur 97 ; sens 108 et 133 sur 133 ; regles 61 et 64 sur 64 ; drain 252 et
+  253 sur 253 ; avant-projet 157 et 163 sur 163 ; compat 276 et 280 sur 280 ; arbitrer, page K, 4 et 9 sur 9 ; gestes, section o, 11 et 12 sur 12.
+- Relancées après la reprise, vertes : les 23 suites vm du croquis ; navigateur : gestes 208, arbitrer 116, cadrage 195, constat-boite 119, equipements 206, rejets 143, reprendre 80,
+  apercu 153, drain 59. Vertes sur la première version, pas relancées : boite, reserves, bareme, coupe, accroches, annuler, cotes, sorties, dessin, facade, fiche-facade.
+- Limites : les questions du 2 janv. 2027 gardent l'état d'aujourd'hui ; sans sens indiqué, un tuyau par où l'eau peut aussi arriver à la boîte ne compte pas (« Conformes », comme
+  avant) ; deux extrémités libres, ou tuyau tracé vers la boîte : flèche d'avant. Un croquis déjà fait change à sa prochaine ouverture ; un constat signé, jamais.

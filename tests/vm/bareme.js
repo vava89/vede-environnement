@@ -19,6 +19,8 @@
 // m208 (correctif 13.4, seconde moitié ; D10, scénarios 13.4 n° 3 à 6 ; Q16 a) : ligne du constat déduit d'un rejet en réserve (row.resB).
 // d1 (qui reproduit) : WC vers le réseau EP, eu-ep réglée en réserve : ligne resB, ni « non » ni « oui » ; avant : réserve lue comme l'origine,
 // ligne « non ». d2 à d4 : autres rejets, ligne qui reste « non », réserve marquée (natChoix) ou nature au dossier ; d5 : témoins sans resB.
+// m265 (Q61 a du 23 déc. 2026). e1 : boîte « EU » suivie, sans collecteur, d'un regard public « EP » : boite-col, réglée en réserve ou à
+// arbitrer, vaut pour le regard public comme pour le collecteur de l'autre réseau. Sur 407b301 (avant m265) : 91/97 (les six cas du regard).
 // usage : node tests/vm/bareme.js [-v] [--app=<dossier>]
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -384,6 +386,21 @@ const wcEP = b => vers('wc', 'boite', {res: 'EP'}, b), RES = cles => { const o =
     if (rows.length) ec.push(i + (b ? ' (barème d\'origine)' : '') + ' : ' + rows.map(r => r.id).join(','));
   }));
   R.ok(!ec.length, 'd5 ' + scenes.length + ' croquis sans barème ou au barème d\'origine : aucune ligne ne porte resB ni resCles' + (ec.length ? ' (' + ec.join(' ; ') + ')' : ''));
+})();
+
+/* ---------- m265 (D2) : la boîte au réseau indiqué, suivie d'un regard public au réseau contraire ---------- */
+/* e1 : descente (elle est au bon réseau : la boîte seule est en défaut) puis WC ; boite-col d'origine, en réserve, à arbitrer. Le même dessin
+   vers un collecteur « EP » sert de témoin : même nature, même conclusion, au nom de l'ouvrage près */
+(function(){
+  const suite = (s, pub, b) => avec(doc({o: [['s', s, 0, 12], ['B', 'boite', 0, 6, {res: 'EU'}], ['V', pub ? 'regard_pub' : 'jonction', 0, 0, pub ? {res: 'EP'} : {}]],
+    l: [['L1', 'tr', '', '', ['s', 'B']], ['L2', 'tr', '', '', ['B', 'V']]].concat(pub ? [] : [['C', 'col', 'EP', '', [[-10, 0], 'V', [10, 0]]]])}), b);
+  [['d\'origine', undefined, 'NC:retenue | non_conformes', 'NC:retenue,eu-ep:s:NC:retenue | non_conformes'],
+   ['réglée en réserve', BAR({'boite-col': 'reserve'}), 'R:bar:retenue | reserves', 'R:bar:retenue,eu-ep:s:NC:retenue | non_conformes'],
+   ['réglée à arbitrer', BAR({'boite-col': 'arbitrer'}), 'NC:arb:bar:arbitrer | arbitrer', 'NC:arb:bar:arbitrer,eu-ep:s:NC:retenue | non_conformes']
+  ].forEach(([n, b, desc, wc]) => [['descente', desc], ['wc', wc]].forEach(([s, att]) => {
+    verifie('e1 ' + s + ', boîte « EU », regard public « EP », boite-col ' + n, sig(suite(s, true, b)), 'boite-col:B:V:' + att);
+    verifie('e1 témoin : ' + s + ', boîte « EU », collecteur « EP », boite-col ' + n, sig(suite(s, false, b)), 'boite-col:B:C:' + att);
+  }));
 })();
 
 /* c7 (scénarios 1 et 9 ; D3) : sans doc.bareme, ou avec le barème d'origine complet, vide, en tableau, en chaîne, de valeurs inconnues ou à
