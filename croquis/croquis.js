@@ -2127,7 +2127,7 @@ function fermee(S, n, p, remonte){
   var q = S && S[n], u = p.a === n ? p.b : p.a, w = S && S[u];
   return !!q && !q[p.lien ? p.l.id : p.id] || !remonte && !!w && u !== n && !p.sens && !p.lien && w[p.id] === 2;
 }
-function analyser(doc, mode){
+function analyser(doc, mode, arrivees){
   completerP(doc); mode = mode || 'edl';
   var idx = indexDoc(doc), objs = {}, lignes = {}, adj = {}, pieces = [], suite = {};
   doc.el.forEach(function(e){ if (!actif(e, mode)) return; if (e.k === 'pt' && T[e.t]) objs[e.id] = e; else if (e.k === 'ln' && (e.t === 'tr' || e.t === 'col')) lignes[e.id] = e; });
@@ -2212,7 +2212,8 @@ function analyser(doc, mode){
      (graphe des plus courts chemins de ce parcours, tel qu'il a marché : sens, garde-fou, liens du drain, exutoires non traversés) ;
      sans elle, preds est null. m211 : predsP, les mêmes avec la pièce prise ({n, p}), pour le sens de l'eau sur le chemin du trop-plein.
      o.sens(p) (m224) : sens à suivre au lieu de p.sens (1 : celui du tracé, -1 : l'inverse, 0 : les deux).
-     o.arr (m251) : {boîte : {pièce : true}}, arrivées des boîtes au réseau indiqué, par où la marche ne les quitte pas ; o.remonte : fermee */
+     o.arr (m251) : {boîte : {pièce : true}}, arrivées des boîtes au réseau indiqué, par où la marche ne les quitte pas ; o.remonte : fermee ;
+     o.garde (m264) : ce garde-fou à chaque nœud, boîtes traversées, sauf vers un regard public */
   function parcours(departs, o){
     o = o || {}; var estTerm = o.terminal || terminal;
     var vus = {}, parent = {}, dist = {}, file = [], term = [], tvus = {}, pcs = {}, trav = {}, preds = o.traverserInf ? {} : null, predsP = o.traverserInf ? {} : null;
@@ -2229,7 +2230,7 @@ function analyser(doc, mode){
         if (sg === 1 && p.b === n && p.a !== n) return;
         if (sg === -1 && p.a === n && p.b !== n) return;
         if (ferme(n, p, o.remonte) || o.arr && o.arr[n] && o.arr[n][p.id]) return;
-        if (tp && !p.sens && !p.lien && (srcs.indexOf(p.l.id) >= 0 || arriveeVers(autre, n))) return;
+        if ((tp || o.garde && !publique(autre)) && !p.sens && !p.lien && (srcs.indexOf(p.l.id) >= 0 || arriveeVers(autre, n, o.garde))) return;
         pcs[p.id] = p;
         if (preds && !(o.sauf && o.sauf[autre]) && (!vus[autre] || dist[autre] === dist[n] + 1)){ var pq = preds[autre] || (preds[autre] = []); if (pq.indexOf(n) < 0) pq.push(n); (predsP[autre] || (predsP[autre] = [])).push({n: n, p: p}); }
         if (vus[autre] || (o.sauf && o.sauf[autre])) return;
@@ -2327,10 +2328,10 @@ function analyser(doc, mode){
     return {nodes: [e], S: S, pr: pr, s: s};
   }
   /* une extrémité peut être une arrivée si son tuyau n'est pas celui de l'appareil et si, en remontant depuis elle par des pièces non
-     orientées (l'eau y va vers l'extrémité), un nœud réunit trois pièces ou plus avant la source */
+     orientées (l'eau y va vers l'extrémité), un nœud réunit trois pièces ou plus avant la source ; jamais un regard public : l'eau ne vient pas du réseau public */
   function arriveePossible(ch){
     var pr = ch.pr, s = ch.s, e = ch.nodes[0], q0 = (pr[e] || [])[0], arr = false;
-    if (!q0 || q0.p.l.v.some(function(w){ return w.a === s; })) return false;
+    if (publique(e) || !q0 || q0.p.l.v.some(function(w){ return w.a === s; })) return false;
     var vus = {}, file = [e]; vus[e] = true;
     while (file.length && !arr){ var v = file.shift(); (pr[v] || []).forEach(function(q){ if (arr || q.p.sens) return; var u = q.n; if (u === s) return; if (nbPieces(u) >= 3){ arr = true; return; } if (!vus[u]){ vus[u] = true; file.push(u); } }); }
     return arr;
@@ -2347,9 +2348,9 @@ function analyser(doc, mode){
      plus proche de l'extrémité lui donne son réseau si elle est aussi parmi les plus proches de chaque autre extrémité qu'un de ces chemins
      atteint par elle ; des réseaux différents au même rang (tuyaux parallèles, chemins de même longueur indiqués autrement) : l'extrémité
      porte le réseau des autres s'il en fait partie (les réseaux réunis y sont alors signalés), sinon le premier des siens */
-  function libresDe(r, pr, id){
+  function libresDe(r, pr, id, est){
     var versLibres = [];
-    Object.keys(r.vus).sort().forEach(function(nd){ if (boutLibre(nd)) versLibres.push(versExtremite(pr, id, nd)); });
+    Object.keys(r.vus).sort().forEach(function(nd){ if ((est || boutLibre)(nd)) versLibres.push(versExtremite(pr, id, nd)); });
     var bouts = {}, memo = {}; versLibres.forEach(function(ch){ bouts[ch.nodes[0]] = ch; });
     versLibres.forEach(function(ch){ ch.nets = [];
       ch.S.forEach(function(p){ if (ch.nets.indexOf(p.l.p.res) < 0 && boutsSous(r, pr, p, memo, bouts).every(function(c2){ return c2.S.indexOf(p) >= 0; })) ch.nets.push(p.l.p.res); });
@@ -2519,8 +2520,10 @@ function analyser(doc, mode){
      l'eau d'un appareil ou d'un drain (arrB), sauf vers un collecteur : deux boîtes reliées, un drain ou une fosse en amont de la seconde,
      rien ne suit la première. Traversée, la boîte se quitte aussi par les autres pièces par où aucune eau n'arrive (extrémité libre, boîte
      sans suite). Sans sortie (extrémité libre, autre appareil, tuyau à l'envers), elle reste l'exutoire, au réseau de sa fiche. Son compte,
-     son étiquette et ses défauts gardent ce réseau */
-  var pcsB = {}, arrB = {};
+     son étiquette et ses défauts gardent ce réseau. m264 (arrivees, avant : arrivées des boîtes à l'état des lieux, à leur place sur le tracé,
+     qui ne change pas d'un plan à l'autre) : à l'avant-projet, une ancienne fosse n'est pas une sortie (ancienne) */
+  var pcsB = {}, arrB = {}, avant = {}, ref = mode === 'avp' ? analyser(doc, 'edl', avant) : null;
+  function cleArr(b, q){ return b + ' ' + q.p.l.id + ' ' + (q.p.a === b ? q.p.i0 : -q.p.i1); }
   Object.keys(boites).forEach(function(b){
     arrB[b] = {};
     pcsB[b] = (adj[b] || []).filter(function(p){ return !p.lien && p.a !== p.b; }).map(function(p){
@@ -2544,6 +2547,13 @@ function analyser(doc, mode){
     var sauf = {}, ps = pcsB[b], so, amont; sauf[b] = true;
     function equipe(){ return srcs.some(function(id){ return !estDrainSrc(id) && parcours([id], {terminal: terminalCollecteur}).vus[b]; }); }
     function marche(q, arr){ return parcours([q.u], {sauf: sauf, terminal: terminalCollecteur, arr: arr}); }
+    /* m264 : ancienne fosse : q amenait à la boîte, à l'état des lieux, l'eau d'un appareil, sans la reprendre, et n'en amène plus (entrée de la
+       fosse « À supprimer ») ; il mène à une fosse, sans exutoire, boîte, regard public ni extrémité libre au-delà */
+    function ancienne(q){
+      if (q.amene || !avant[cleArr(b, q)]) return false;
+      var w = marche(q, arrB), L = Object.keys(w.vus);
+      return !w.term.length && !L.some(function(n){ return (objs[n] && T[objs[n].t].boite) || publique(n) || boutLibre(n); }) && L.some(function(n){ return fosses[n]; });
+    }
     /* m260 : fosse n contournée avant la boîte : l'eau d'un appareil peut atteindre la boîte sans aucune fosse, ou entrer dans celle-ci par un
        voisin et aller de là à la boîte sans repasser par lui (marches à rebours, une fois pour tous les appareils). Un appareil relié des deux
        côtés ne le dit pas seul, la fosse pouvant couler vers l'un ou vers l'autre : il faut qu'un autre nœud mène des deux côtés, que l'eau
@@ -2562,11 +2572,11 @@ function analyser(doc, mode){
     function sorties(amene){ return ps.filter(function(q){
       if (q.retour || q.amene !== amene || amene && !ps.some(function(x){ return x !== q && x.amene; })) return false;
       if (marche(q).term.some(function(t){ return t.col; })) return true;
-      var w = !q.col && marche(q, arrB);
+      var w = !q.col && !ancienne(q) && marche(q, arrB);
       return !!w && (w.term.length > 0 || Object.keys(w.vus).some(function(n){ return fosses[n] && !(amene && contournee(n)) || boutLibre(n) && !!drainsDuBout(n) && equipe(); }));
     }); }
     so = sorties(false); if (!so.length) so = sorties(true);
-    if (so.length) S[b] = issues(so.concat(ps.filter(function(q){ return !q.amene; })));
+    if (so.length) S[b] = issues(so.concat(ps.filter(function(q){ return !q.amene && !ancienne(q); })));
     return S;
   }, {});
   /* deux boîtes traversées qui se renvoient l'eau (une fosse ou un drain au bout libre entre elles) : celle d'où elle n'atteint aucun
@@ -2650,16 +2660,42 @@ function analyser(doc, mode){
      libres, quand aucun exutoire n'est atteint et que toutes celles qui ont un réseau ont celui des boîtes (null : rien ne change). Rien ne
      change non plus quand la première boîte atteinte sans fosse (prem) est au réseau contraire à cette eau, autre que res : sinon rien ne dirait
      cette connexion. Le bout d'un drain de collecte n'est pas un by-pass : il ne compte que pour les eaux pluviales, au réseau des boîtes.
-     Aucune extrémité libre au dessin (libre) : rien à lire */
+     m264 : un regard public (publique) où l'eau arrive vaut une telle extrémité : c'est déjà le réseau public. Faute de l'une et de l'autre, un
+     by-pass qui s'arrête sans dire où il va (finPassage : extrémité sans réseau, regard, boîte sans réseau…) évite la fosse si son sens est
+     indiqué ; sinon il peut être une arrivée, et la fosse est à arbitrer, à côté des boîtes où elle mène (tn). Un regard où plusieurs tuyaux
+     arrivent est une telle fin quand rien n'en repart : chacun y vient dans son sens (l'un d'eux peut être celui, sans sens, d'un appareil).
+     Ces fins et leur réseau se lisent sur le seul by-pass (bypass) : l'eau qui évite les fosses, les boîtes et les regards publics au réseau
+     contraire (evite), jamais celle qui passe par la fosse. Derrière ces boîtes et ces regards, seul un bout libre au réseau des boîtes compte
+     (sans : ce que l'eau atteint sans eux, fosses traversées). Seul juge le premier regard public atteint, pas ceux d'après : sa fiche, sinon son
+     tuyau, et rien ne doit en repartir au réseau contraire (repart : « Tronçon EP », regard public « EP » ; pas un tuyau sans sens par où l'eau
+     d'un appareil peut lui venir). Aucune de ces fins au dessin (libre) : rien à lire */
   var libre = null;
-  function fosseSansReseau(id, res, nat){
-    if (libre === null) libre = Object.keys(adj).some(boutLibre);
-    var S = suite, contraire = nat === 'EU' ? 'EP' : 'EU', z = null, prem, r, pr, L;
+  function publique(n){ return !!objs[n] && objs[n].t === 'regard_pub'; }
+  function finPassage(n){
+    var t = objs[n] && T[objs[n].t], P = adj[n] || [];
+    function vient(p){ return p.sens === 1 && p.b === n && p.a !== n || p.sens === -1 && p.a === n && p.b !== n; }
+    return boutLibre(n) || !!t && t.role === 'passage' && !t.fosse && !boites[n] && (nbPieces(n) === 1 || P.some(vient) && P.every(function(p){ var u = p.a === n ? p.b : p.a, o = objs[u]; return !p.virt && (vient(p) || !!o && T[o.t].role === 'source' && nbPieces(u) === 1); }));
+  }
+  function fosseSansReseau(id, res, nat, tn){
+    if (libre === null) libre = Object.keys(adj).some(function(n){ return publique(n) || finPassage(n); });
+    var S = suite, contraire = nat === 'EU' ? 'EP' : 'EU', z = null, prem, r, pr, L, P, C, sans, seuls = {}, evite = Object.assign({}, fosses);
+    function fins(x, px, est){ return r.term.length ? [] : libresDe(x, px, id, est).filter(function(ch){ return nat === 'EP' && ch.res === res || !drainsDuBout(ch.nodes[0]); }); }
+    function bypass(est, v){ var E = Object.assign({}, evite), x; if (v) P.forEach(function(n){ if (n !== v) E[n] = true; }); x = parcours([id], {sauf: E}); return fins(x, predsDe(x, id), est).filter(au); }
+    function au(ch){ var n = ch.nodes[0], p = publique(n), i = p && RES[objs[n].p.res], k = i ? objs[n].p.res : ch.res; return k === res && boutLibre(n) || (k === res || k !== contraire) && (!sans || sans[n]) && (!p || !!i || !repart(n)); }
+    function repart(v){
+      var E = Object.assign({}, fosses), avant, q; E[v] = true; avant = parcours([id], {sauf: E}).vus; q = parcours([v], {traverserDepart: true, sauf: avant, sens: descend, garde: 1});
+      return Object.keys(q.pieces).some(function(k){ var p = q.pieces[k]; return !avant[p.a] && !avant[p.b] && indiqueRes(p) && p.l.p.res === contraire; }) || Object.keys(q.vus).some(function(n){ return publique(n) && objs[n].p.res === contraire; });
+    }
     suite = {}; prem = libre ? parcours([id], {sauf: fosses}).term : []; suite = S;
     if (!prem.length || res !== contraire && prem.some(function(t){ return t.res === contraire; })) return z;
-    suite = tout(); r = parcours([id]); pr = predsDe(r, id);
-    L = r.term.length ? [] : libresDe(r, pr, id).filter(function(ch){ return ch.res && (nat === 'EP' && ch.res === res || !drainsDuBout(ch.nodes[0])); });
-    if (L.length && L.every(function(ch){ return ch.res === res; })) z = fosseLibre(id, r, pr, L);
+    C = res === contraire ? [] : Object.keys(objs).filter(function(b){ return (boites[b] || publique(b)) && objs[b].p.res === contraire; });
+    C.forEach(function(b){ evite[b] = seuls[b] = true; });
+    suite = tout(); r = parcours([id]); pr = predsDe(r, id); P = Object.keys(r.vus).filter(publique); if (C.length) sans = parcours([id], {sauf: seuls}).vus;
+    if (P.some(function(v){ return bypass(function(n){ return n === v; }, v).length; })) z = {fosse: null, douteuse: null};
+    else if ((L = fins(r, pr).filter(function(ch){ return ch.res; })).every(au)){
+      if (!L.length && !P.length && (L = bypass(finPassage)).length) L = L.concat(tn.filter(function(n){ return r.vus[n]; }).map(function(n){ return versExtremite(pr, id, n); }));
+      if (L.length) z = fosseLibre(id, r, pr, L);
+    }
     suite = S; return z;
   }
   /* m129 (Q6 b, décision du 13 nov. 2026) : un drain de collecte dont la sortie n'est pas dessinée disperse dans le sol l'eau des
@@ -2755,7 +2791,7 @@ function analyser(doc, mode){
       var tn = r.term.map(function(t){ return t.noeud; }), t0 = adj[s][0], cle = adj[s].length > 1 || t0.i0 || t0.i1 !== t0.l.v.length - 1 ? '' : (t0.a === s ? t0.b : t0.a) + '|' + t0.l.p.res + '|' + nat, jg = jugees[cle], sr;
       if (!jg){
         fosse = rf && tn.some(function(n){ return rf.vus[n]; }) ? null : fosseDe(s, r, pr, tn);
-        sr = fosse && nets.length === 1 && r.term.every(function(t){ return t.boite; }) ? fosseSansReseau(s, nets[0], nat) : null;
+        sr = fosse && nets.length === 1 && r.term.every(function(t){ return t.boite; }) ? fosseSansReseau(s, nets[0], nat, tn) : null;
         jg = sr && !sr.fosse ? sr : {fosse: fosse, douteuse: null}; if (cle) jugees[cle] = jg;
       }
       fosse = jg.fosse; fosseDouteuse = jg.douteuse; noterSens(pr, tn, !!ld);
@@ -2988,7 +3024,8 @@ function analyser(doc, mode){
     });
   }
   /* après l'avant-projet : l'état des lieux sert de référence (numéros d'anomalie, réseau des tracés à supprimer) */
-  if (mode === 'avp') an.ref = analyser(doc, 'edl');
+  if (mode === 'avp') an.ref = ref;
+  if (arrivees) Object.keys(pcsB).forEach(function(b){ pcsB[b].forEach(function(q){ if (q.amene && !(suite[b] && suite[b][q.p.id])) arrivees[cleArr(b, q)] = true; }); });
   an.anomalies = reglesAnomalies(doc, an);
   an.controles = controles(doc, an);
   return an;
@@ -3237,7 +3274,7 @@ function controles(doc, an){
       /* rejet des EP dans une autre destination resté à arbitrer (m125, décision D6) : comme la fosse, retenir ou écarter l'anomalie */
       var xr = null; if (r.etat === 'ok') rejetsDe(r).forEach(function(rj){ var x = ligneExu(rj.res, an); if (!xr && x && x.dest && x.ep && etatAnomalie(doc, an, x.ep.cle + ':' + id) === 'arbitrer') xr = x; });
       if (xr) c(id, 'manque', lib + ' : ' + xr.ep.obs + ' à arbitrer (retenir ou écarter l\'anomalie)', 'exuarbitrer');
-      if (r.etat === 'ok' && fosseArbitrage(doc, an, id) === 'arbitrer') c(id, 'manque', lib + ' : fosse septique évitée seulement vers une extrémité laissée libre qui peut être une arrivée (indiquer le sens du tracé de l\'arrivée ou dessiner l\'exutoire, sinon retenir ou écarter l\'anomalie de la fosse)', 'fossedouteuse');
+      if (r.etat === 'ok' && fosseArbitrage(doc, an, id) === 'arbitrer') c(id, 'manque', lib + ' : fosse septique évitée seulement vers une extrémité laissée libre ou un ouvrage sans suite, qui peut être une arrivée (indiquer le sens du tracé de l\'arrivée ou dessiner l\'exutoire, sinon retenir ou écarter l\'anomalie de la fosse)', 'fossedouteuse');
     }
   }
   var auBout = {}; Object.keys(an.resObj).forEach(function(k){ (an.resObj[k].bouts || []).forEach(function(b){ auBout[b] = true; }); });
@@ -3713,7 +3750,7 @@ function ecarterAnomalie(doc, cle){
 }
 VC.reconcilier = reconcilier; VC.ecarterAnomalie = ecarterAnomalie; VC.recIntact = recIntact;
 var CONCL = {conformes: 'Conformes', non_conformes: 'Non conformes', reserves: 'Conformes avec réserves', incomplet: 'À compléter : un équipement n\'a pas de rejet établi',
-  fosse: 'À compléter : fosse septique à arbitrer (une extrémité laissée libre peut être une arrivée)',
+  fosse: 'À compléter : fosse septique à arbitrer (une extrémité laissée libre ou un ouvrage sans suite peut être une arrivée)',
   croquis: 'À compléter : le croquis retient une anomalie absente de la liste du dossier (rouvrir le croquis)',
   exu: 'À compléter : rejet des eaux pluviales à arbitrer', boite: 'À compléter : absence de boîte de branchement à arbitrer', tampon: 'À compléter : regard sans tampon à arbitrer',
   arbitrer: 'À compléter : une anomalie reste à arbitrer', plusieurs: 'À compléter : plusieurs anomalies restent à arbitrer'};
@@ -3747,7 +3784,7 @@ function etatSourceDe(doc, an, liste, mode, id){
   if (r.etat === 'sansexu') return {cls: 'att', txt: r.conflit ? 'Exutoire non dessiné : tronçons ' + listeEt(r.conflit.map(libRes)) + ' réunis vers la même extrémité libre, indiquez le réseau du tronçon commun, ou le sens du tracé d\'une arrivée' : r.ambigu ? 'Exutoire non dessiné : extrémités libres de réseaux ' + listeEt(r.ambigu.map(libRes)) + (r.ambiguArrivee ? ', prolongez le tracé ou indiquez le sens du tracé d\'une arrivée' : ', prolongez le tracé jusqu\'à l\'exutoire') : 'Exutoire non dessiné : prolongez le tracé' + (!r.bouts ? ' ou indiquez le réseau du tronçon' : r.bouts.length ? ' ou indiquez le réseau de la boîte' : '')};
   if (r.etat === 'multiple') return {cls: 'ko', txt: 'Relié à plusieurs réseaux : indiquez le sens d\'écoulement'};
   var txt = 'Rejet : ' + libExu(r.res, an) + (/^(EU|EP|UN)$/.test(r.res) && r.gest ? ' ' + GEST_LIB[r.gest] : '') + (r.presume ? ' (d\'après le tronçon)' : '') + auDelaTxt(r, an);
-  if (fosseArbitrage(doc, an, id) === 'arbitrer' && !a.length) return {cls: 'att', txt: txt + ' · fosse septique à arbitrer : une extrémité laissée libre peut être une arrivée'};
+  if (fosseArbitrage(doc, an, id) === 'arbitrer' && !a.length) return {cls: 'att', txt: txt + ' · fosse septique à arbitrer : une extrémité laissée libre ou un ouvrage sans suite peut être une arrivée'};
   /* une anomalie de la source reste à arbitrer : en attente, jamais « ok » (m119) */
   var aa = liste.filter(function(x){ return vise(x) && x.st === 'arbitrer'; });
   if (!a.length && aa.length) return {cls: 'att', txt: txt + ' · anomalie' + (aa.length > 1 ? 's' : '') + ' à arbitrer'};
@@ -3808,7 +3845,7 @@ function raccInfo(r, groupe, arb, arbL, etEP, an, resB){
   var conf = function(ok){ return ok === false && resB ? null : ok && arbL ? null : ok; };
   if (r.fosse || arb === 'retenue') return {code: 'FOSSE', lib: RACC_LIB.FOSSE, ok: conf(false)};
   /* fosse à arbitrer (fosseArbitrage) : raccordement et conformité laissés à l'opérateur tant qu'il ne l'a ni retenue ni écartée */
-  if (arb === 'arbitrer') return {code: '', lib: 'Fosse septique à arbitrer (extrémité laissée libre à orienter)', ok: null};
+  if (arb === 'arbitrer') return {code: '', lib: 'Fosse septique à arbitrer (sens d\'un tracé à indiquer)', ok: null};
   var res = r.res, ep = groupe !== 'EU';
   /* exutoire de la table : sa place au constat, conforme en EP (sauf règle EP fixe : d'après son anomalie), non conforme en EU ; recup : la
      case des ouvrages de récupération des EP (puisard : aussi l'ancienne marque) */
@@ -5976,9 +6013,9 @@ var BAREME = (function(){
     r('ep-eu', 'EP', 'Ouvrage EP : rejet au réseau EU', 'nc', RJ, {rejet: true}),
     r('ep-puits', 'EP', 'Ouvrage EP : rejet dans un puits', 'nc', RJ, {verrou: 'nc'}),
     r('fosse', 'EU', 'Fosse septique : eaux usées traversant la fosse', 'nc', FS, {rejet: true}),
-    r('fosse-douteuse', 'EU', 'Fosse septique peut-être traversée (évitée seulement vers une extrémité laissée libre)', 'arbitrer', FS, {verrou: 'arbitrer'}),
+    r('fosse-douteuse', 'EU', 'Fosse septique peut-être traversée (évitée seulement vers une extrémité laissée libre ou un ouvrage sans suite)', 'arbitrer', FS, {verrou: 'arbitrer'}),
     r('ep-fosse', 'EP', 'Ouvrage EP : rejet dans la fosse septique', 'nc', FS, {rejet: true}),
-    r('ep-fosse-douteuse', 'EP', 'Ouvrage EP : rejet peut-être dans la fosse septique (évitée seulement vers une extrémité laissée libre)', 'arbitrer', FS, {verrou: 'arbitrer'}),
+    r('ep-fosse-douteuse', 'EP', 'Ouvrage EP : rejet peut-être dans la fosse septique (évitée seulement vers une extrémité laissée libre ou un ouvrage sans suite)', 'arbitrer', FS, {verrou: 'arbitrer'}),
     r('by-pass', 'EU', 'Fosse septique hors fonction grâce à un by-pass', '', FS, {verrou: 'aucune'}),
     r('sansboite', '', 'Branchement : pas de boîte de branchement en limite de propriété', 'arbitrer', RG),
     r('boite-col', '', 'Boîte de branchement : rejet au collecteur de l\'autre réseau', 'nc', RG),

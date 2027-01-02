@@ -100,7 +100,7 @@ douteuses.forEach(k => {
    la première garde le réseau de sa fiche.
    Dessin en abrégé : « wc-B1 » tuyau sans sens, « B1>F » orienté, « B1~F » drain d'infiltration, « B1%_ » drain de collecte (« /EP » : celui
    de l'outil), « F-K » arrivée, par un raccord à elle, à un collecteur (K et L : EU, E : EP, N : unitaire), « J@K » raccord ou regard public
-   posé sur le collecteur, « B1=EP » réseau indiqué sur une boîte (« EU » par défaut, vide : aucun), « B1:cui:B2 » un seul tuyau qui passe par
+   posé sur le collecteur, « B1=EP » réseau indiqué sur une boîte (« EU » par défaut, vide : aucun) ou un regard public (« V2=EP » ; aucun par défaut), « B1:cui:B2 » un seul tuyau qui passe par
    la cuisine, « F-_ » bout laissé libre, « B1-R/EU » « Tronçon EU », « !p » et « !s » après un tuyau ou un objet : « Projet » et « À
    supprimer ». Première lettre d'un objet : B boîte, F fosse, R regard, P poste de relevage, J raccord, V regard public, I puisard, U puits,
    M milieu naturel, d descente ; dr : point « Drain ».
@@ -111,7 +111,7 @@ const TYPES = [[/^wc/, 'wc'], [/^sdb/, 'sdb'], [/^cui/, 'cuisine'], [/^lav/, 'la
 function reseau(txt, sansRes){
   const o = [], l = [], vus = {}, sur = {}, res = {}, st = {}, ST = {p: 'projet', s: 'supprimer'}, T = txt.split(' ');
   T.forEach(x => { const m = /^(\w+)([=!])(\w*)$/.exec(x); if (m) (m[2] === '=' ? res : st)[m[1]] = m[3]; });
-  const pose = id => { if (!vus[id]){ const k = vus[id] = o.length + 1, t = TYPES.find(y => y[0].test(id))[1]; o.push([id, t, (k * 7.3) % 40, 5 + (k * 5.1) % 30, Object.assign({st: ST[st[id]] || 'existant'}, t === 'boite' && {res: sansRes ? '' : id in res ? res[id] : 'EU', limDist: '0.5', limCote: 'int', prof: '1.2'})]); } return id; };
+  const pose = id => { if (!vus[id]){ const k = vus[id] = o.length + 1, t = TYPES.find(y => y[0].test(id))[1]; o.push([id, t, (k * 7.3) % 40, 5 + (k * 5.1) % 30, Object.assign({st: ST[st[id]] || 'existant'}, t === 'boite' && {res: sansRes ? '' : id in res ? res[id] : 'EU', limDist: '0.5', limCote: 'int', prof: '1.2'}, t === 'regard_pub' && id in res && {res: res[id]})]); } return id; };
   const nd = id => { if (id === '_') return [60 + 3 * l.length, 50]; if (!COLS[id]) return pose(id); const s = sur[id] = sur[id] || []; s.push(pose(id + '_' + (s.length + 1))); return s[s.length - 1]; };
   T.forEach((x, i) => { const m = /^(\w+)([->~:%])(\w+(?::\w+)*)(?:\/(\w+))?(?:!(\w))?$/.exec(x); if (m) l.push(['t' + i, 'tr', m[4] || '', ST[m[5]] || '', [m[1]].concat(m[3].split(':')).map(nd), m[2] === '>' ? 1 : 0, m[2] === '~' ? {drain: 'infiltration'} : m[2] === '%' ? {drain: 'collecte'} : {}]); });
   T.forEach(x => { const m = /^(\w+)@(\w)$/.exec(x); if (m) (sur[m[2]] = sur[m[2]] || []).push(m[1]); });
@@ -127,7 +127,7 @@ const OK1 = 'cui=EU(B2) sdb=EU(B2) wc=EU(B2) | - | conformes', NC1 = 'cui=EU(B2)
 const OK2 = 'sdb=EU(B) wc=EU(B) | - | conformes', SANS2 = 'sdb=EU wc=EU | sansboite:CK:EU?@K_2 | boite', OK3 = 'sdb=EU(B1) wc=EU(B1) | - | conformes', NC3 = 'sdb=EU*F(B2) wc=EU*F(B2) | fosse:F | non_conformes';
 const DEUX = 'cui=EU(B2) sdb=multiple(B2) wc=multiple(B2) | - | incomplet', INF1 = 'cui=EU(B2) sdb=INF*F(B1) wc=INF*F(B1) | eu-inf:sdb, eu-inf:wc, fosse:F | non_conformes';
 const LIB1 = 'cui=EU~ sdb=EU~(B1) wc=EU~(B1) | - | conformes', NCL1 = 'cui=EU~ sdb=EU~*F(B1) wc=EU~*F(B1) | fosse:F | non_conformes';
-const OK4 = 'wc=EU(B2) | - | conformes', NC4 = 'wc=EU*F(B2) | fosse:F | non_conformes', SUR2 = 'cui=EU(B2) sdb=EU(B2) wc=EU(B2) | - | conformes', SUR3 = SUR2.replace(/B2/g, 'B3');
+const OK4 = 'wc=EU(B2) | - | conformes', NC4 = 'wc=EU*F(B2) | fosse:F | non_conformes', ARB4 = 'wc=EU?F(B2) | fosse:F? | fosse', SUR2 = 'cui=EU(B2) sdb=EU(B2) wc=EU(B2) | - | conformes', SUR3 = SUR2.replace(/B2/g, 'B3');
 const CUI2 = 'cui=EU~*F(B1) wc=EU~(B1) | fosse:F | non_conformes', INF2 = 'cui=multiple(B1) lav=INF wc=INF(B2) | eu-inf:lav, eu-inf:wc | non_conformes';
 [
   /* D1 : boîte 1, ancienne fosse jusqu'au collecteur ; by-pass sans sens où un autre appareil est branché, jusqu'au collecteur */
@@ -297,12 +297,12 @@ const CUI2 = 'cui=EU~*F(B1) wc=EU~(B1) | fosse:F | non_conformes', INF2 = 'cui=m
   ['≈ rien après, une boîte avant la fosse seulement par le tuyau de la cuisine', 'wc-R R>F F>B2 R-cui cui-B1 B1>F2 F2>B2 R>_/EU', 'cui=EU(B2) ' + OK4],
   ['témoin, rien après, une boîte seulement après la première fosse', 'wc>R R>F F>B1 B1>F2 F2>B2 R>_/EU', 'wc=EU*F2(B2) | fosse:F2 | non_conformes'],
   ['témoin, rien après, une autre fosse jusqu\'à un puisard, un lavabo dessus', 'wc-B1 B1-F F-B2 B1-_/EU B1-F2 F2-I lav-F2', 'lav=multiple*F2(B2) ' + NC4],
-  ['témoin, rien après, by-pass sans réseau indiqué', 'wc-B1 B1-F F-B2 B1-_', NC4],
-  ['rien après, le bout libre n\'a de réseau que par le tuyau de la cuisine : la fosse compte pour le seul WC', 'wc-B1 cui-B1/EU B1-F F-B2 B1-_', 'cui=EU(B2) ' + NC4],
+  ['rien après, by-pass sans réseau indiqué, laissé libre (m264 : la fosse est à arbitrer)', 'wc-B1 B1-F F-B2 B1-_', ARB4],
+  ['rien après, le bout libre n\'a de réseau que par le tuyau de la cuisine : la fosse est à arbitrer pour le seul WC', 'wc-B1 cui-B1/EU B1-F F-B2 B1-_', 'cui=EU(B2) ' + ARB4],
   ['rien après, deux bouts libres, l\'un au bout du tuyau du WC (pour lui, pas une arrivée) : à arbitrer pour la seule cuisine', 'wc:B1:_/EU cui-B1/EU B1-F F-B2 B2-_/EU', 'cui=EU?F(B2) wc=EU(B2) | fosse:F? | fosse'],
   ['témoin, rien après, by-pass d\'un autre réseau', 'wc-B1 B1-F F-B2 B1-_/EP', NC4],
   ['témoin, rien après, deux bouts libres, « EU » et « EP »', 'wc-B1 B1-F F-B2 B1-_/EU B1-_/EP', NC4],
-  ['témoin, rien après, la boîte 2 d\'un autre réseau', 'wc-B1 B1-F F-B2 B1-_/EU B2=UN', NC4.replace('EU', 'UN')],
+  ['rien après, la boîte 2 d\'un autre réseau (m264 : le by-pass vaut quand même)', 'wc-B1 B1-F F-B2 B1-_/EU B2=UN', OK4.replace('EU', 'UN')],
   ['témoin, rien après, deux boîtes de réseaux différents au bout de la fosse', 'wc-B1 B1>F F>B2 F>B3 B1-_/EU B3=UN', 'wc=multiple*F(B2) | - | incomplet'],
   ['témoin, deux fosses que l\'eau ne peut pas éviter à la fois, l\'une vers la boîte 2, l\'autre vers la rue', 'wc-B1 B1>F F>B2 B1>F2 F2>_/EU', NC4],
   ['= témoin, un collecteur dessiné après la boîte 2, un bout libre à la boîte 1', 'wc-B1 B1-F F-B2 B2-K B1-_/EU', NC4],
@@ -325,8 +325,8 @@ const CUI2 = 'cui=EU~*F(B1) wc=EU~(B1) | fosse:F | non_conformes', INF2 = 'cui=m
   ['≈ rien après, une fosse sans issue à la boîte 1, une autre jusqu\'à la boîte 3, leurs by-pass réunis dans un regard', 'sdb-B1 B1-F B1-R R-_/EU lav-B2 B2-R B2-F2 F2-B3', 'lav=EU(B3) sdb=EU(B3) | - | conformes'],
   ['≈ même chose, le by-pass de la boîte 1 à la boîte 2, laissée libre', 'sdb-B1 B1-F B1-B2 B2-_/EU lav-B2 B2-F2 F2-B3', 'lav=EU(B3) sdb=EU(B3) | - | conformes'],
   ['≈ même chose, le lavabo et la seconde fosse sur le regard', 'sdb-B1 B1-F B1-R R-_/EU lav-R R-F2 F2-B3', 'lav=EU(B3) sdb=EU(B3) | - | conformes'],
-  ['témoin, même dessin, sans réseau au bout libre', 'sdb-B1 B1-F B1-R R-_ lav-B2 B2-R B2-F2 F2-B3', 'lav=EU*F2(B3) sdb=sansexu | fosse:F2 | non_conformes'],
-  ['témoin, même dessin, la boîte 3 d\'un autre réseau', 'sdb-B1 B1-F B1-R R-_/EU lav-B2 B2-R B2-F2 F2-B3 B3=UN', 'lav=UN*F2(B3) sdb=sansexu | fosse:F2 | non_conformes'],
+  ['même dessin, sans réseau au bout libre (m264 : la seconde fosse est à arbitrer)', 'sdb-B1 B1-F B1-R R-_ lav-B2 B2-R B2-F2 F2-B3', 'lav=EU?F2(B3) sdb=sansexu | fosse:F2? | incomplet'],
+  ['même dessin, la boîte 3 d\'un autre réseau (m264 : le by-pass vaut quand même)', 'sdb-B1 B1-F B1-R R-_/EU lav-B2 B2-R B2-F2 F2-B3 B3=UN', 'lav=UN(B3) sdb=sansexu | - | incomplet'],
   ['témoin, une boîte unitaire sur le chemin de la fosse, un bout libre « EU » : la boîte 3 ne se rouvre pas', 'cui-B2 lav-B4 B4-_/EU B4-B3 F2-B3 B3-F F-R R-B1 R-B2 B2=UN', 'cui=UN(B2) lav=EU~(B4) | - | conformes'],
   ['= témoin, une fosse sans issue à la boîte 2, son by-pass jusqu\'à une boîte unitaire, un tuyau « EU » libre après elle', 'cui-B2 B2-F B2-B1 wc-B1 B1-_/EU B1=UN', 'cui=EU~(B1) wc=EU~(B1) | - | conformes'],
   ['témoin, un collecteur et un puisard au bout des deux fosses, un bout libre à la boîte 1 : rien ne change', 'd1-B1 B1-_/EU B1-B2 B2-F F-K sdb-F B2-F2 F2-I', 'd1=INF*F2(B2) sdb=multiple*F | ep-fosse:d1 | non_conformes'],
@@ -403,11 +403,139 @@ const CUI2 = 'cui=EU~*F(B1) wc=EU~(B1) | fosse:F | non_conformes', INF2 = 'cui=m
   ['= limite, même dessin, le sens du by-pass indiqué', 'wc-B1 B1-F F-B2 B1>_/EU cui-B2', CUI2],
   ['≈ limite, même dessin, le collecteur dessiné', 'wc-B1 B1-F F-B2 B1-K cui-B2', CUI2.replace(/~/g, '')],
   ['témoin, même dessin, le sens de la fosse indiqué', 'wc-B1 B1-F F>B2 B1-_/EU cui-B2', 'cui=EU(B2) ' + OK4],
-].forEach(([n, txt, att, mode]) => {
+].forEach(cas('m260'));
+function cas(m){ return ([n, txt, att, mode]) => {
   const s = reseau(txt), r = [0, 1, 2, 3].map(k => lu(s, k, mode || 'edl')), autre = r.find(x => x !== r[0]), z = /^[=≈]/.test(n) && lu(reseau(txt, true), 0, mode || 'edl'), i = n[0] === '≈' ? 1 : 0;
   const fin = x => x.split(' | ').slice(i).join(' | '); /* sans réseau indiqué : tout pareil (=), ou les seules anomalies et la conclusion (≈) */
-  R.ok(r[0] === att && !autre && (!z || fin(z) === fin(att)), 'm260 ' + n + ' : ' + r[0] + (r[0] === att ? '' : ' (attendu : ' + att + ')') + (autre ? '\n      autre ordre : ' + autre : '') + (z && fin(z) !== fin(att) ? '\n      sans réseau indiqué : ' + z : ''));
-});
+  R.ok(r[0] === att && !autre && (!z || fin(z) === fin(att)), m + ' ' + n + ' : ' + r[0] + (r[0] === att ? '' : ' (attendu : ' + att + ')') + (autre ? '\n      autre ordre : ' + autre : '') + (z && fin(z) !== fin(att) ? '\n      sans réseau indiqué : ' + z : ''));
+}; }
+/* m264 (suites de m260) : rien n'est dessiné après les boîtes, et le by-pass de l'ancienne fosse finit au domaine public, ou s'arrête sans dire où il va.
+   Regard public atteint sans passer par la fosse : elle ne compte pas, sauf tuyau ou réseau contraire. Fin sans réseau (bout libre, regard, té, poste, boîte sans réseau) :
+   le sens du tuyau le dit, la fosse ne compte pas ; sans sens, elle est à arbitrer ; une sortie sûre dessinée derrière la fosse l'emporte sur elle. Un regard où
+   plusieurs tuyaux arrivent et d'où rien ne repart est aussi une fin */
+const S4 = 'wc-B1 B1-F F-B2 ', O4 = 'wc-B1 B1>F F>B2 ', EP4 = 'd1=EP(B2) | - | conformes';
+[
+  ['by-pass jusqu\'à un regard public', S4 + 'B1-V', OK4],
+  ['by-pass jusqu\'à un regard public, tout orienté', 'wc-B1 B1>F F>B2 B1>V', OK4],
+  ['by-pass dessiné depuis le regard public', S4 + 'V-B1', OK4],
+  ['un regard public derrière chaque boîte', S4 + 'V-B1 V2-B2', OK4],
+  ['le même regard public derrière les deux boîtes', S4 + 'B2-V B1-V', 'wc=EU(B1) | - | conformes'],
+  ['by-pass jusqu\'au regard public, une cuisine branchée dessus', S4 + 'B1-V cui-V', 'cui=EU(B2) ' + OK4],
+  ['un regard entre la boîte 1 et le regard public, une cuisine dessus', S4 + 'B1-R cui-R R-V', 'cui=EU(B2) ' + OK4],
+  ['une boîte entre la boîte 1 et le regard public, une cuisine dessus', S4 + 'B1-B3 cui-B3 B3-V', 'cui=EU(B2) ' + OK4],
+  ['un bout libre sans réseau à côté du regard public', S4 + 'B1-_ B1-V', OK4],
+  ['un bout libre « EP » à côté du regard public', S4 + 'B1-_/EP B1-V', OK4],
+  ['un regard sans suite à côté du regard public', S4 + 'B1-R B1-V', OK4],
+  ['un bout libre « EU » à la boîte 1, un regard public derrière la fosse', S4 + 'B1-_/EU B2-V', OK4],
+  ['by-pass vers le regard public « À supprimer », état des lieux', S4 + 'B1-V!s', OK4],
+  ['by-pass « Tronçon unitaire » jusqu\'au regard public', S4 + 'B1-V/UN', OK4],
+  ['même chose, la boîte 1 unitaire', S4 + 'B1-V/UN B1=UN', OK4],
+  ['bout libre « Tronçon unitaire »', S4 + 'B1-_/UN', OK4],
+  ['bout libre « EU », boîtes unitaires', S4 + 'B1-_/EU B1=UN B2=UN', OK4.replace('EU', 'UN')],
+  ['by-pass orienté vers un regard sans suite', S4 + 'B1>R', OK4],
+  ['by-pass orienté vers un bout libre', S4 + 'B1>_', OK4],
+  ['by-pass orienté vers une boîte sans réseau', S4 + 'B1>B3 B3=', OK4],
+  ['by-pass et sortie de la fosse dans un même regard sans suite, sens indiqués', S4 + 'B1>R B2>R', OK4],
+  ['même chose, dans un raccord', S4 + 'B1>J B2>J', OK4],
+  ['même chose, le by-pass passe par un poste', S4 + 'B1>P P>R B2>R', OK4],
+  ['même chose, une cuisine arrive aussi au regard', S4 + 'B1>R B2>R cui>R', 'cui=sansexu wc=EU(B2) | - | incomplet'],
+  ['by-pass orienté vers un regard sans suite où une cuisine arrive', S4 + 'B1>R cui>R', 'cui=sansexu wc=EU(B2) | - | incomplet'],
+  ['même chose, la cuisine sans sens', S4 + 'B1>R cui-R', 'cui=sansexu wc=EU(B2) | - | incomplet'],
+  ['même chose, une boîte sans réseau au lieu du regard', S4 + 'B1>B3 cui>B3 B3=', 'cui=sansexu wc=EU(B2) | - | incomplet'],
+  ['by-pass sans sens jusqu\'à un regard sans suite : à arbitrer', S4 + 'B1-R', ARB4],
+  ['même chose, dessiné depuis le regard', S4 + 'R-B1', ARB4],
+  ['by-pass sans sens jusqu\'à une boîte sans réseau : à arbitrer', S4 + 'B1-B3 B3=', ARB4],
+  ['by-pass sans sens jusqu\'à un poste : à arbitrer', S4 + 'B1-P', ARB4],
+  ['by-pass sans sens, un regard et deux branches : à arbitrer', S4 + 'B1-R R-R2 R-R3', ARB4],
+  ['témoin, tuyau « EP » jusqu\'au regard public', S4 + 'B1-V/EP', NC4],
+  ['témoin, by-pass « Projet » jusqu\'au regard public, état des lieux', S4 + 'B1-V!p', NC4],
+  ['témoin, un regard dont l\'eau vient', S4 + 'R>B1', NC4],
+  ['témoin, un regard derrière la fosse', S4 + 'B2-R', NC4],
+  ['témoin, un regard public derrière la fosse seulement', S4 + 'B2-V', NC4],
+  ['témoin, un regard public derrière la fosse, un by-pass sans suite', S4 + 'B1-_ B2-V', NC4],
+  ['témoin, même chose, le by-pass orienté', S4 + 'B1>_ B2-V', NC4],
+  ['témoin, un bout « EU » derrière la fosse, un by-pass sans suite', S4 + 'B1-_ B2-_/EU', NC4],
+  ['= témoin, un collecteur derrière la fosse, un regard public à la boîte 1', S4 + 'B1-V B2-K', NC4],
+  ['témoin, une autre fosse au lieu du by-pass', S4 + 'F2-B1', NC4],
+  ['témoin, une salle de bain au bout du by-pass : son arrivée', S4 + 'B1-R sdb-R', 'sdb=EU*F(B2) ' + NC4],
+  ['témoin, même chose, la salle de bain dans son sens', S4 + 'B1-R sdb>R', 'sdb=EU*F(B2) ' + NC4],
+  ['témoin, la sortie de la fosse et une salle de bain dans un même regard', S4 + 'B2>R sdb>R', 'sdb=sansexu ' + NC4],
+  ['témoin, le by-pass traverse une boîte « EP » qui a sa propre arrivée', 'wc-B1 B1>F F>B2 B1-B3 B3=EP R1>B3 B3-V', NC4],
+  ['témoin, même chose, un bout libre arrive à la boîte « EP »', 'wc-B1 B1>F F>B2 B1-B3 B3=EP _>B3 B3>V', NC4],
+  ['même dessin, la boîte 3 sans réseau', 'wc-B1 B1>F F>B2 B1-B3 R1>B3 B3-V', 'wc=EU(B2) | - | conformes'],
+  ['témoin, un bout libre au réseau de la boîte 2 lève la fosse, même après une boîte au réseau contraire', 'd1>B1/EP B1>F/UN F>B2 B1-B3 B3>R1 B3%_/EP B1=UN B2=EP', 'd1=EP(B2) t5=EP*F(B2) | ep-fosse:t5 | non_conformes'],
+  ['témoin, by-pass « Tronçon EP » jusqu\'au regard où la fosse sort', S4 + 'B1>R/EP B2>R', NC4],
+  ['= témoin, un collecteur sous le regard public', S4 + 'B1-V V-K', 'wc=EU(B1) | - | conformes'],
+  ['témoin, un tuyau dessiné à travers le symbole d\'une descente : rien ne finit au regard', 'wc>R d1-R d1>B1 B1-F F-B2', 'd1=EU*F(B2) wc=EU*F(B2) | ep-eu:d1, ep-fosse:d1, fosse:F | non_conformes'],
+  ['témoin, un bout libre « EP » repart du regard public', S4 + 'B1>V V>_/EP', NC4],
+  ['témoin, un regard public « EP » à la suite du regard public', S4 + 'B1>V V>V2 V2=EP', NC4],
+  ['témoin, un tuyau « EP » repart du regard public vers un regard', S4 + 'B1>V V>R/EP', NC4],
+  ['même dessin, un bout libre « EU » repart du regard public', S4 + 'B1>V V>_/EU', 'wc=EU(B2) | - | conformes'],
+  ['témoin, une descente, un bout libre « EU » repart du regard public, boîtes « EP »', 'd1-B1 B1>F F>B2 B1>V V>_/EU B1=EP B2=EP', 'd1=EP*F(B2) | ep-fosse:d1 | non_conformes'],
+  ['une descente, by-pass jusqu\'à un regard public, boîtes « EP »', 'd1-B1 B1-F F-B2 B1-V B1=EP B2=EP', EP4],
+  ['une descente, by-pass orienté vers un bout libre, boîtes « EP »', 'd1-B1 B1-F F-B2 B1>_ B1=EP B2=EP', EP4],
+  ['une descente, by-pass sans réseau ni sens, boîtes « EP » : à arbitrer', 'd1-B1 B1-F F-B2 B1-_ B1=EP B2=EP', 'd1=EP?F(B2) | ep-fosse:d1? | fosse'],
+  ['témoin, une descente, tuyau « EU » jusqu\'au regard public', 'd1-B1 B1-F F-B2 B1-V/EU B1=EP B2=EP', 'd1=EP*F(B2) | ep-fosse:d1 | non_conformes'],
+  ['un WC et une descente, boîtes unitaires, by-pass jusqu\'à un regard public', 'wc-B1 d1-B1 B1-F F-B2 B1-V B1=UN B2=UN', 'd1=UN(B2) wc=UN(B2) | - | conformes'],
+  ['un WC et une descente, boîtes unitaires, by-pass sans réseau ni sens : à arbitrer', 'wc-B1 d1-B1 B1-F F-B2 B1-_ B1=UN B2=UN', 'd1=UN?F(B2) wc=UN?F(B2) | ep-fosse:d1?, fosse:F? | fosse'],
+  /* retouches relues : le réseau contraire se lit sur l'eau qui évite les fosses, au premier regard public atteint ; ce qu'un autre tuyau apporte à ce regard ne change pas le by-pass */
+  ['une boîte « EP » sur le by-pass, une arrivée orientée vers elle', O4 + 'B2>V B1-B3 B3=EP _>B3 B3>V', NC4],
+  ['une boîte « EP » sur le by-pass, un autre regard va vers elle, tuyau « EU » avant la boîte 1', 'wc>B1/EU B1>F F>B2 B1-B3 B3=EP R2>B3 B3>R1', NC4],
+  ['un regard public « EP », puis un regard public sans réseau', O4 + 'B1>V V=EP V>V2', NC4],
+  ['un regard public « EP », d\'où repart un bout libre unitaire', O4 + 'B1>V V=EP V>_/UN', NC4],
+  ['un regard public, puis un regard public « EP » où finit aussi la boîte 2', O4 + 'B2>V2 V2=EP B1>V V>V2', NC4],
+  ['un regard public, puis un tuyau sans sens depuis un regard public « EP »', O4 + 'B1>V V>V2 V2=EP V3-V', NC4],
+  ['un by-pass en tuyaux « EP » par trois regards jusqu\'au regard public de la boîte 2', 'wc>B1 B1>F F>B2 B2>V B1>R1/EP R1>R2/EP R2>R3/EP R3>V/EP', NC4],
+  ['un WC et une cuisine, le by-pass au regard public « EP » où une descente passe aussi', 'wc>B1 cui>B1 B1>F F>B2 B2>V3 V3=EU B1>V V=EP V>V2 d1>B4 B4=EP B4>V', 'cui=EU*F(B2) d1=EP(B4) wc=EU*F(B2) | fosse:F | non_conformes'],
+  ['une descente, le regard public « EU », puis un regard public sans réseau, boîtes « EP »', 'd1-B1 B1>F F>B2 B1>V V=EU V>V2 B1=EP B2=EP', 'd1=EP*F(B2) | ep-fosse:d1 | non_conformes'],
+  ['un tuyau « EP » sans sens arrive d\'un autre regard au regard public : la fosse ne compte pas', O4 + 'B1>V d1-R3 R3-V/EP', 'd1=sansexu wc=EU(B2) | - | incomplet'],
+  ['même dessin, le tuyau de la descente orienté, un bout libre à son regard', O4 + 'B1>V d1>R3 R3-V/EP R3-_', 'd1=sansexu wc=EU(B2) | - | incomplet'],
+  ['même dessin, ce regard mène aussi à un regard public « EP »', O4 + 'B1>V V-R3/EP R3-V2 V2=EP d1-R3', 'd1=sansexu wc=EU(B2) | - | incomplet'],
+  ['une descente, un tuyau « EU » arrive d\'un autre regard au regard public, boîtes « EP »', 'd1-B1 B1>F F>B2 B1>V wc-R3 R3-V/EU B1=EP B2=EP', 'd1=EP(B2) wc=sansexu | - | incomplet'],
+  ['témoin, un regard public « EP »', O4 + 'B1>V V=EP', NC4],
+  ['témoin, un regard public « EP », d\'où repart un bout libre', O4 + 'B1>V V=EP V>_', NC4],
+  ['témoin, un tuyau « EP » sans sens du regard public à un bout libre', O4 + 'B1>V V-_/EP', NC4],
+  ['témoin, un tuyau sans sens mène du regard public à un regard public « EP » où arrive une descente', O4 + 'B1>V V-V2 V2=EP d1>V2', 'd1=sansexu wc=EU*F(B2) | fosse:F | non_conformes'],
+  ['témoin, même dessin, ce tuyau « EP »', O4 + 'B1>V V-V2/EP d1>V2', 'd1=sansexu wc=EU*F(B2) | fosse:F | non_conformes'],
+  ['témoin, une descente menée au regard public par un tuyau « EP »', O4 + 'B1>V d1-V/EP', 'd1=sansexu wc=EU(B2) | - | incomplet'],
+  ['témoin, un regard public unitaire, puis un autre', O4 + 'B1>V V=UN V>V2', OK4],
+  ['témoin, un regard « EP » après le regard public', O4 + 'B1>V V>R1 R1=EP', OK4],
+  ['témoin, un regard « EP » avant le regard public', O4 + 'B1>R1 R1=EP R1>V', OK4],
+  ['témoin, la boîte 2 au même regard public par un tuyau « EP »', O4 + 'B2>V/EP B1>V', OK4],
+  ['témoin, même dessin, ce tuyau sans sens', O4 + 'B2-V/EP B1>V', 'wc=EU(B1) | - | conformes'],
+  /* avant-projet : l'ancienne fosse, à l'entrée de la boîte, ne reçoit plus rien : son tuyau n'est pas une sortie de la boîte */
+  ['avant-projet, le WC mené droit à la boîte, son ancien tuyau vers la fosse « À supprimer »', 'wc-F!s F-B1 wc-B1!p', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['avant-projet, même dessin, un regard public après la boîte', 'wc-F!s F-B1 wc-B1!p B1-V', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['avant-projet, même dessin, le collecteur après la boîte', 'wc-F!s F-B1 wc-B1!p B1-K', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['avant-projet, même dessin, la fosse va aussi à une infiltration : son tuyau peut être une sortie de la boîte', 'wc-F!s F-B1 F-I wc-B1!p', 'wc=INF*F(B1) | eu-inf:wc, fosse:F | non_conformes', 'avp'],
+  ['avant-projet, même dessin, la fosse va aussi à une autre boîte', 'wc-F!s F-B1 F-B2 wc-B1!p', 'wc=EU*F(B2) | fosse:F | non_conformes', 'avp'],
+  ['avant-projet, même dessin, un raccord sur l\'ancien tuyau, son autre bout « À supprimer »', 'wc-F!s F-J:B1 J-_!s wc-B1!p', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['avant-projet, même dessin, l\'ancien tuyau passe par un regard « À supprimer »', 'wc-F!s F-R1:B1 R1!s wc-B1!p', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['avant-projet, même dessin, l\'ancien tuyau passe par un regard gardé', 'wc-F!s F-R R-B1 wc-B1!p', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['avant-projet, même dessin, la fosse elle-même « À supprimer »', 'wc-F!s F!s F-B1 wc-B1!p', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['avant-projet, l\'ancien tuyau vers la fosse part d\'un regard', 'wc-R R-F!s F-B1 R-B1!p', 'wc=EU(B1) | - | conformes', 'avp'],
+  ['témoin, même dessin, état des lieux', 'wc-F!s F-B1 wc-B1!p', 'wc=EU*F(B1) | fosse:F | non_conformes'],
+  ['témoin, avant-projet, une cuisine reste sur la fosse', 'wc-F!s F-B1 wc-B1!p cui-F', 'cui=EU*F(B1) wc=EU(B1) | fosse:F | non_conformes', 'avp'],
+  ['témoin, avant-projet, une infiltration « Projet » après la boîte', 'wc-F!s F-B1 wc-B1!p B1-I!p', 'wc=INF(B1) | eu-inf:wc | non_conformes', 'avp'],
+  ['témoin, avant-projet, la fosse après la boîte, sa suite « À supprimer »', 'wc-B1 B1-F F-I!s', 'wc=sansexu | - | incomplet', 'avp'],
+  ['témoin, avant-projet, une autre boîte mène à la fosse', 'wc-F!s sdb-B2!p F-B1 B2-F', 'sdb=EU*F(B1) wc=nonrelie | fosse:F | non_conformes', 'avp'],
+  /* ce que l'on supprime ailleurs, ou au-delà, ne change pas le sens d'une sortie de la boîte */
+  ['témoin, avant-projet, une descente menée au puisard de la boîte, son tuyau « À supprimer »', 'wc-B1 B1-I d1-I!s', 'd1=nonrelie wc=INF(B1) | eu-inf:wc | non_conformes', 'avp'],
+  ['témoin, même dessin, la descente passe par un regard', 'wc-B1 B1-I d1-R!s R-I', 'd1=nonrelie wc=INF(B1) | eu-inf:wc | non_conformes', 'avp'],
+  ['témoin, même dessin, le tuyau du regard au puisard « À supprimer »', 'wc-B1 B1-I d1-R R-I!s', 'd1=sansexu wc=INF(B1) | eu-inf:wc | non_conformes', 'avp'],
+  ['témoin, même dessin, une autre boîte au même puisard', 'wc-B1 sdb-B2!s B1-I B2-I B2=', 'sdb=nonrelie wc=INF(B1) | eu-inf:wc | non_conformes', 'avp'],
+  ['témoin, avant-projet, la fosse après la boîte, un lave-linge de la fosse « À supprimer »', 'wc-B1 B1-F F-_/EU lav-F!s lav!s', 'wc=EU~*F(B1) | fosse:F | non_conformes', 'avp'],
+  ['témoin, même dessin, une cuisine de la fosse menée à une boîte neuve', 'wc-B1 B1-F F-_/EU cui-F!s cui-B3!p B3!p B3-_/EU!p', 'cui=EU(B3) wc=EU~*F(B1) | fosse:F | non_conformes', 'avp'],
+  ['témoin, avant-projet, la fosse après la boîte, puis un regard public', 'B1-F F-V cui-B1 wc-F!s', 'cui=sansexu wc=nonrelie | - | incomplet', 'avp'],
+  ['témoin, même dessin, le WC mené à une boîte neuve', 'B1-F F-V cui-B1 wc-F!s wc-B2!p B2!p B2-K!p', 'cui=sansexu wc=EU(B2) | - | incomplet', 'avp'],
+  ['témoin, avant-projet, un puits après la boîte, un lave-linge du regard mené à la boîte', 'wc-B1 B1-R1 R1-U1 lav-R1!s lav-B1!p', 'lav=PUITS(B1) wc=PUITS(B1) | eu-puits:lav, eu-puits:wc | non_conformes', 'avp'],
+  ['témoin, même dessin en eaux pluviales', 'd1-B1 B1=EP B1-R1 R1-U1 d2-R1!s d2-I!p', 'd1=PUITS(B1) d2=INF | ep-puits:d1 | non_conformes', 'avp'],
+  /* m264 : après la fosse, une seconde boîte de réseau non indiqué : la suite n'est pas finie, rien n'est dit conforme */
+  ['avant-projet, la fosse après la boîte, puis une boîte au réseau non indiqué', 'wc-B1 B1-F cui-F!s cui-B1!p F-B2 B2=', 'cui=sansexu wc=sansexu | - | incomplet', 'avp'],
+  ['avant-projet, même dessin, un regard entre la fosse et cette boîte', 'wc-B1 B1-F cui-F!s cui-B1!p F-R R-B2 B2=', 'cui=sansexu wc=sansexu | - | incomplet', 'avp'],
+  ['avant-projet, la boîte après la fosse, puis une boîte au réseau non indiqué', 'wc-F!s F-B1 wc-B1!p F-B2 B2=', 'wc=sansexu | - | incomplet', 'avp'],
+  ['témoin, même dessin, cette boîte au réseau EU', 'wc-B1 B1-F cui-F!s cui-B1!p F-B2', 'cui=EU*F(B2) wc=EU*F(B2) | fosse:F | non_conformes', 'avp'],
+].forEach(cas('m264'));
 /* une boîte où aucune eau n'arrive garde ses seules sorties et reste l'exutoire de son réseau, comme avant m260 (an.dist : sens proposé pour un clapet) */
 { const di = VC.analyser(doc(reseau('B1>F B1>B2')), 'edl').dist; R.ok(di.B1 === 0 && di.F === 1, 'm260 boîte où aucune eau n\'arrive : distance ' + di.B1 + ', la fosse après elle ' + di.F); }
 R.fin();

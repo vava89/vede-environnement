@@ -1188,7 +1188,7 @@ async function f1(){
   /* fosse douteuse (vm/fosse-contournee.js) : WC > R1 > F > R3 > bout libre, « Tronçon EU », et une arrivée laissée libre dans R1 */
   const dout = (o, l, plus) => Object.assign(doc({o: [wc, ['R1', 'regard', 0, 8], F, ['R3', 'regard', 0, 2]].concat(o), l: [T('L1', ['wc', 'R1'], 'EU'), T('A', ['R1', 'F'], 'EU'), T('Fs', ['F', 'R3'], 'EU'), T('S', ['R3', [0, -2]], 'EU'), T('Li', [[-6, 8], 'R1'], 'EU')].concat(l)}), plus);
   const dec = st => ({decisions: {'fosse:F': {st}}}), bar = n => ({bareme: {v: 1, regles: {fosse: n}, manu: {}}});
-  const N1 = 'ko · anomalie n° 1 |  · anomalie n° 1 | ', V0 = 'ok |  | ', ARB = 'att · anomalie à arbitrer |  | ', DOU = 'att · fosse septique à arbitrer : une extrémité laissée libre peut être une arrivée |  | ';
+  const N1 = 'ko · anomalie n° 1 |  · anomalie n° 1 | ', V0 = 'ok |  | ', ARB = 'att · anomalie à arbitrer |  | ', DOU = 'att · fosse septique à arbitrer : une extrémité laissée libre ou un ouvrage sans suite peut être une arrivée |  | ';
   const d1 = ['d', 'descente', 4, 12, {cote: 'avant'}], w2 = ['w2', 'wc', 4, 6];
   const cas = [
     ['WC, fosse, boîte, collecteur EU', col([], []), {wc: N1 + 'FOSSE non'}],

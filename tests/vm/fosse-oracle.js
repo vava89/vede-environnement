@@ -38,13 +38,17 @@ function suite(E, sv, n, ouvert){
   const out = []; E.forEach(([a, b, s], k) => { const u = a === n && s !== -1 ? b : b === n && s !== 1 ? a : null;
     if (u && !(sv[n] && sv[n].indexOf(k) < 0) && !(!ouvert && !s && sv.seules && (sv.seules[u] || []).indexOf(k) >= 0)) out.push(u); }); return out;
 }
-/* petit réseau de boîtes « EU », de fosses et de regards, un à trois bouts libres (« Tronçon EU » le plus souvent), aucun collecteur */
-function croquisLibre(){
+/* petit réseau de boîtes « EU », de fosses et de regards, un à trois bouts libres (« Tronçon EU » le plus souvent), aucun collecteur ; pub : regards
+   publics à la place de plus de la moitié des bouts, bouts le plus souvent sans réseau, et parfois un regard Q où deux tuyaux
+   arrivent, le plus souvent dans leur sens */
+function croquisLibre(pub){
   const typ = {s: 'wc'}, o = [['s', 'wc', 0, 20]], ids = ['s'], E = [], vu = {}, au = n => Math.floor(rnd() * n), sens = () => rnd() < 0.3 ? 1 : 0;
   [['B', 'boite', 1 + au(3)], ['F', 'fosse', 1 + au(2)], ['R', 'regard', au(3)]].forEach(([c, t, n]) => { for (let i = 0; i < n; i++){ typ[c + i] = t; ids.push(c + i); o.push([c + i, t, rnd() * 20, rnd() * 18, t === 'boite' ? {res: 'EU'} : {}]); } });
   const N = ids.slice(1).sort(() => rnd() - 0.5), met = (a, b) => { if (a !== b && !vu[a + '|' + b] && !vu[b + '|' + a]){ vu[a + '|' + b] = true; E.push([a, b, sens()]); } };
   met('s', N[0]); for (let i = 1; i < N.length; i++) met(N[au(i)], N[i]); for (let i = au(4); i > 0; i--) met(N[au(N.length)], N[au(N.length)]);
-  for (let i = 0, n = 1 + au(3); i < n; i++){ typ['x' + i] = 'bout'; ids.push('x' + i); E.push([N[au(N.length)], 'x' + i, sens(), rnd() < 0.85 ? 'EU' : rnd() < 0.5 ? 'EP' : '']); }
+  for (let i = 0, n = 1 + au(3); i < n; i++){ typ['x' + i] = 'bout'; ids.push('x' + i); E.push([N[au(N.length)], 'x' + i, sens(), rnd() < (pub ? 0.15 : 0.85) ? 'EU' : rnd() < (pub ? 0.25 : 0.5) ? (pub && rnd() < 0.6 ? 'UN' : 'EP') : '']);
+    if (pub && rnd() < 0.6){ typ['x' + i] = 'pub'; o.push(['x' + i, 'regard_pub', 30 + 3 * i, 10]); } }
+  if (pub && rnd() < 0.4){ typ.Q = 'regard'; ids.push('Q'); o.push(['Q', 'regard', 45, 5]); if (rnd() < 0.5) for (let k = E.length - 1; k >= 0 && /^x/.test(E[k][1]); k--) E.pop(); [0, 1].forEach(() => met(N[au(N.length)], 'Q')); E.forEach(e => { if (e[1] === 'Q' && rnd() < 0.8) e[2] = 1; }); }
   return {typ, ids, E, d: doc({o, l: E.map(([a, b, s, res], k) => ['L' + k, 'tr', res || '', '', [a, typ[b] === 'bout' ? [30 + 3 * k, 10] : b], s])})};
 }
 
@@ -111,11 +115,11 @@ function dist({typ, E}, sv, sauf){
   return d;
 }
 /* fosse vers les bouts libres bs : comptée, ou à arbitrer quand l'eau ne l'évite que vers des bouts qui peuvent être des arrivées (en remontant de
-   ceux-ci, par des tuyaux sans sens d'un plus court chemin, un nœud réunit trois tuyaux ou plus avant le WC) */
+   ceux-ci, par des tuyaux sans sens d'un plus court chemin, un nœud réunit trois tuyaux ou plus avant le WC ; jamais un regard public) */
 function versBouts(g, sv, bs){
   const d = dist(g, sv, []), deg = n => g.E.filter(([a, b]) => a === n || b === n).length, f = oracle(g, sv, bs).fosse, par = bs.map(b => oracle(g, sv, [b]).fosse);
   const arrivee = e => { const vus = {[e]: true}, q = [e]; while (q.length){ const n = q.shift(); for (const [a, b, s] of g.E){ const u = a === n ? b : b === n ? a : null; if (!u || s || u === 's' || d[u] !== d[n] - 1 || vus[u]) continue; if (deg(u) > 2) return true; vus[u] = true; q.push(u); } } return false; };
-  if (f || !par.some(Boolean) || !par.every((x, i) => x || arrivee(bs[i]))) return {fosse: f, douteuse: null};
+  if (f || !par.some(Boolean) || !par.every((x, i) => x || g.typ[bs[i]] !== 'pub' && arrivee(bs[i]))) return {fosse: f, douteuse: null};
   return {fosse: null, douteuse: oracle(g, sv, bs.filter((b, i) => par[i])).fosse || par.filter(Boolean).sort((x, y) => d[y] - d[x] || (x < y ? -1 : 1))[0]};
 }
 /* croquis à bouts libres : null quand aucun réseau n'est établi (aucun bout indiqué atteint, ou des réseaux différents) */
@@ -124,29 +128,40 @@ function oracleLibre(g){
   const bouts = S => { const d = dist(g, S, []), L = g.ids.filter(n => g.typ[n] === 'bout' && d[n] !== undefined && res[n]); return L.every(b => res[b] === res[L[0]]) ? L : []; };
   if (att.sans){ const L = bouts(sv); return L.length ? versBouts(g, sv, L) : null; }
   const S0 = {}, w = dist(g, sv, F); g.ids.forEach(n => { if (g.typ[n] === 'boite') S0[n] = g.E.map((e, k) => k); });
-  const L = att.fosse && Object.keys(sv).some(b => w[b] !== undefined) ? bouts(S0) : [], z = L.length && res[L[0]] === 'EU' ? versBouts(g, S0, L) : null;
-  return z && !z.fosse ? {fosse: null, douteuse: z.douteuse, leve: true} : {fosse: att.fosse, douteuse: null};
+  const passe = att.fosse && Object.keys(sv).some(b => w[b] !== undefined), d0 = dist(g, S0, []), ici = g.ids.filter(n => d0[n] !== undefined);
+  /* m264 : un regard public atteint sans fosse la lève, sauf au bout d'un tuyau « EP » ; ni regard public ni bout au réseau indiqué : le regard ou le
+     bout sans réseau où l'eau qui évite les fosses s'arrête, à côté des boîtes où la fosse mène ; un bout « UN » convient comme un bout « EU ». L'eau
+     s'arrête à un regard d'un seul tuyau, ou d'où rien ne repart : chaque tuyau y vient dans son sens */
+  const arret = n => { const T = g.E.filter(([a, b]) => a === n || b === n); return T.length === 1 || T.every(([a, b, s]) => b === n ? s === 1 : s === -1); };
+  const nets = ici.filter(n => g.typ[n] === 'bout' && res[n]), pubs = ici.filter(n => g.typ[n] === 'pub');
+  if (passe && pubs.some(n => res[n] !== 'EP' && !oracle(g, S0, [n]).fosse)) return {fosse: null, douteuse: null, leve: true, pub: true};
+  const sec = dist(g, S0, F), muets = ici.filter(n => sec[n] !== undefined && (g.typ[n] === 'bout' || g.typ[n] === 'regard' && arret(n))), muet = !nets.length && !pubs.length && muets.length;
+  const L = !passe || nets.some(n => res[n] === 'EP') ? [] : muet ? muets.concat(ici.filter(n => g.typ[n] === 'boite' && !sv[n])) : nets;
+  const z = L.length ? versBouts(g, S0, L) : null;
+  return z && !z.fosse ? {fosse: null, douteuse: z.douteuse, leve: true, muet: !!muet, commun: !!muet && muets.some(n => n === 'Q' && !oracle(g, S0, [n]).fosse)} : {fosse: att.fosse, douteuse: null, repli: att.repli};
 }
 
-let vus = 0, replis = 0, avecSuite = 0, ecarts = [], etats = [];
+let vus = 0, replis = 0, avecSuite = 0, muets = 0, ecarts = [], etats = [];
 for (let i = 0; i < N; i++){
   const g = croquis(), an = V.analyser(copie(g.d), 'edl'), r = an.resObj.s;
-  const sv = suivies(g), att = oracle(g, sv);
+  const sv = suivies(g), att = oracle(g, sv), z = att.sans ? att : oracleLibre(g);
   if (!r || (r.etat === 'ok') === !!att.sans) etats.push('croquis ' + i + ' : analyse ' + (r && r.etat) + ', oracle ' + (att.sans ? 'aucun exutoire' : 'un exutoire') + ' ; tuyaux ' + JSON.stringify(g.E));
   if (!r || r.etat !== 'ok' || att.sans) continue;
   vus++; if (att.repli) replis++; if (Object.keys(sv).length) avecSuite++;
-  if ((r.fosse || null) !== att.fosse) ecarts.push('croquis ' + i + ' : analyse ' + r.fosse + ', oracle ' + att.fosse + ' ; tuyaux ' + JSON.stringify(g.E));
+  if (z.muet) muets++;
+  if ((r.fosse || null) !== z.fosse || (r.fosseDouteuse || null) !== z.douteuse) ecarts.push('croquis ' + i + ' : analyse ' + r.fosse + ' ' + r.fosseDouteuse + ', oracle ' + z.fosse + ' ' + z.douteuse + ' ; tuyaux ' + JSON.stringify(g.E));
 }
 R.ok(!ecarts.length, 'fosse désignée identique à l\'oracle sur ' + vus + ' croquis' + (ecarts.length ? ' : ' + ecarts.length + ' écarts, dont ' + ecarts.slice(0, 3).join(' | ') : ''));
 R.ok(!etats.length && avecSuite >= 100, 'm251 : un exutoire atteint là où l\'oracle en trouve un, boîtes suivies d\'une fosse traversées (' + N + ' croquis, dont ' + avecSuite + ' avec une boîte suivie et un exutoire)'
   + (etats.length ? ' : ' + etats.length + ' écarts, dont ' + etats.slice(0, 3).join(' | ') : ''));
 R.ok(replis >= 20, 'fosses en parallèle (l\'eau ne peut les éviter toutes à la fois) : ' + replis + ' croquis');
-{ let n = 0, leves = 0, doutes = 0; const ec = [];
+[0, 1].forEach(pub => { let n = 0, leves = 0, doutes = 0, muets = 0, pubs = 0, communs = 0; const ec = [];
   for (let i = 0; i < 2 * N; i++){
-    const g = croquisLibre(), r = V.analyser(copie(g.d), 'edl').resObj.s, z = oracleLibre(g); if (z ? r.etat !== 'ok' : r.etat === 'ok') ec.push('croquis ' + i + ' : analyse ' + r.etat + ' ; tuyaux ' + JSON.stringify(g.E)); if (!z || r.etat !== 'ok') continue;
-    n++; if (z.leve) leves++; if (z.douteuse) doutes++;
+    const g = croquisLibre(pub), r = V.analyser(copie(g.d), 'edl').resObj.s, z = oracleLibre(g); if (z ? r.etat !== 'ok' : r.etat === 'ok') ec.push('croquis ' + i + ' : analyse ' + r.etat + ' ; tuyaux ' + JSON.stringify(g.E)); if (!z || r.etat !== 'ok') continue;
+    n++; if (z.leve) leves++; if (z.douteuse) doutes++; if (z.muet) muets++; if (z.leve && z.pub) pubs++; if (z.commun) communs++;
     if ((r.fosse || null) !== z.fosse || (r.fosseDouteuse || null) !== z.douteuse) ec.push('croquis ' + i + ' : analyse ' + r.fosse + ' ' + r.fosseDouteuse + ', oracle ' + z.fosse + ' ' + z.douteuse + ' ; tuyaux ' + JSON.stringify(g.E));
   }
-  R.ok(!ec.length && leves >= 50 && doutes >= 50, 'm260 : collecteur non dessiné, bouts libres : même fosse que l\'oracle sur ' + n + ' croquis, dont ' + leves + ' où l\'eau évite la fosse d\'avant une boîte sans suite, et ' + doutes + ' où la fosse est à arbitrer'
-    + (ec.length ? ' : ' + ec.length + ' écarts, dont ' + ec.slice(0, 3).join(' | ') : '')); }
+  R.ok(!ec.length && (pub ? pubs >= 50 && muets >= 10 && communs >= 10 : leves >= 50 && doutes >= 50), (pub ? 'm264 : collecteur non dessiné, regards publics et fins sans réseau' : 'm260 : collecteur non dessiné, bouts libres') + ' : même fosse que l\'oracle sur ' + n
+    + ' croquis, dont ' + leves + ' où l\'eau évite la fosse d\'avant une boîte sans suite' + (pub ? ' (regard public : ' + pubs + ' ; fin sans réseau : ' + muets + ', dont un regard d\'où rien ne repart : ' + communs + ')' : '') + ', et ' + doutes + ' où la fosse est à arbitrer'
+    + (ec.length ? ' : ' + ec.length + ' écarts, dont ' + ec.slice(0, 3).join(' | ') : '')); });
 R.fin();

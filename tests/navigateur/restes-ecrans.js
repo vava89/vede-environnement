@@ -429,6 +429,29 @@ async function frappeScenarios(p){
     egal('frappe : zone de texte agrandie à la main : elle garde sa taille', await p.evaluate(() => [document.querySelector('[data-cf="observations"]').style.height, document.querySelector('[data-cf="observations"]').value]), ['222px', 'ObXseXrvation fictive du jour']);
     egal('frappe : rien n\'est réécrit sans changer, le contenu du champ actif n\'est pas touché', await p.evaluate(() => [window.__touches[0] > 5].concat(window.__touches.slice(1))), [true, 0, 0]);
   });
+  await cas('frappe, champ marqué', async () => {
+    /* un correcteur ou un gestionnaire de mots de passe pose son attribut sur le champ où l'on entre : après une pause, c'est le même champ, et la suite de la frappe y va (m264) */
+    await constat(p); await p.evaluate(() => { window.__marque = e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.target.setAttribute('data-ms-editor', 'true'); }; document.addEventListener('focusin', window.__marque, true); });
+    const suite = async (s, mots) => { await sel(p, s); await p.evaluate(s => { document.querySelector(s).__meme = true; }, s); for (const m of mots){ await p.keyboard.type(m); await dort(400); }
+      return p.evaluate(s => { const e = document.querySelector(s); return [e.value, !!e.__meme, document.activeElement === e]; }, s); };
+    egal('frappe : champ marqué par une extension du navigateur, tapé en plusieurs fois : même champ, focus et texte gardés', [await suite('[data-cf="observations"]', ['Accès par', ' la cour,', ' chien fictif']), await suite('[data-cf="reseauRue"]', ['rue', ' Fictive']), await suite('[data-cr="nb"][data-row="evier"]', ['1', '2'])],
+      [['Accès par la cour, chien fictif', true, true], ['rue Fictive', true, true], ['12', true, true]]);
+    await p.evaluate(() => document.removeEventListener('focusin', window.__marque, true));
+  });
+  await cas('frappe, élément ajouté', async () => {
+    /* la même extension pose aussi un élément à elle, avec ou sans classe, devant le champ, ou derrière : après une pause, c'est le même champ, les champs voisins gardent leur
+       texte (m264) ; « ! » : sans data-, comme un bloc de l'écran ; « + » : avec un champ à elle ; btn : une classe de l'écran */
+    for (const [ou, noms] of [['before', ['div', 'span', 'x-ajout', 'span.ext-fictive', 'div!', 'span.ext-fictive!', 'div.btn', 'div+']], ['after', ['div', 'span', 'x-ajout', 'span.ext-fictive']]]) for (const nom of noms){
+      await constat(p, {c: {observations: 'Observation fictive', boite: {distEU: '3', distEP: '4', profEU: '5', profEP: '6'}}});
+      await p.evaluate(([ou, nom]) => { window.__pose = e => { const t = e.target; if (!/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.__pose) return; t.__pose = true; const [b, cl] = nom.replace(/[!+]/, '').split('.'), d = document.createElement(b); if (cl) d.className = cl; if (!/!/.test(nom)) d.setAttribute('data-ajout-fictif', ''); if (/[+]/.test(nom)) d.appendChild(document.createElement('input')); d.style.cssText = 'position:relative;height:0;width:0;overflow:hidden'; t[ou](d); }; document.addEventListener('focusin', window.__pose, true); }, [ou, nom]);
+      const suite = async (s, mots) => { await sel(p, s); await p.evaluate(s => { document.querySelector(s).__meme = true; }, s); for (const m of mots){ await p.keyboard.type(m); await dort(400); }
+        return p.evaluate(s => { const e = document.querySelector(s); return [document.querySelectorAll(s).length, e.value, !!e.__meme, document.activeElement === e]; }, s); };
+      egal('frappe : ' + nom + ' ajouté ' + (ou === 'before' ? 'devant' : 'derrière') + ' le champ par une extension : même champ, focus et texte gardés', [await suite('[data-cf="boite.distEP"]', ['7', '8']), await suite('[data-cf="boite.profEU"]', ['9', '1']), await suite('[data-cr="nb"][data-row="evier"]', ['1', '2']), await suite('[data-cf="observations"]', ['Accès par', ' la cour'])],
+        [[1, '78', true, true], [1, '91', true, true], [1, '12', true, true], [1, 'Accès par la cour', true, true]]);
+      egal('frappe : ' + nom + ' ajouté, champs voisins', await p.evaluate(() => ['distEU', 'distEP', 'profEU', 'profEP'].map(k => document.querySelector('[data-cf="boite.' + k + '"]').value)), ['3', '78', '91', '6']);
+      await p.evaluate(() => document.removeEventListener('focusin', window.__pose, true));
+    }
+  });
   await cas('frappe, croquis', async () => {
     /* croquis refermé : un WC sur le réseau EU repris au constat ; un autre nombre tapé : l'écart avec le croquis se dit aussitôt */
     await constat(p); await aller(p, V(0)); await C.ouvrirCroquis(p, {fond: false}); const v = await C.vue(p), l = [C.P('w', 'wc', v.cx, v.cy), C.P('BE', 'boite', v.cx + 4, v.cy + 2, {res: 'EU'}), C.P('BP', 'boite', v.cx + 4, v.cy - 2, {res: 'EP'})];

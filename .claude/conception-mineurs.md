@@ -4541,3 +4541,261 @@ de bain ; « Salle de bain, évier et lavabo sur EP » : l'évier seul.
 - Hors batterie : plus de 9 millions de phrases construites, relues contre une réponse écrite ou l'application d'avant ; constats signés aux marques d'avant : aucun écart.
 - Limites : ci-dessus ; la plus visible, un mot que l'application ne connaît pas laisse l'anomalie sur aucune ligne de gouttière. Chromium seul ; tablette et Safari réels non
   essayés.
+
+## m264 : constat et croquis, défauts nés de la seconde version que trouve sa relecture d'ensemble (2 janv. 2027)
+
+Relecture d'ensemble de la seconde version, seconde partie (26 déc. 2026, angles « textes » et « by-pass »). Tout ce qui suit est né du lot (m240, m241, m251, m260) et
+corrigé avant sa mise en ligne. « Avant » : 1d31020 ; « v1.7.9 » : la version en ligne.
+
+### Défauts
+- A (m241). Deux têtes sans ponctuation entre elles : « Avant : descente bouchée arrière : grille bouchée » mettait « Gouttière(s) arrière » en non-conformité et disait
+  « Gouttière(s) avant » conforme, l'inverse du texte.
+- B (m241). Un côté dit en règle, puis la descente de l'autre, sans ponctuation : « façade avant ok descente côté jardin bouchée », « RAS à l'arrière descente côté rue
+  percée » mettaient en cause le côté dit en règle.
+- C (m240). Ligne ajoutée à la main (« WC étage »), un lieu dit en règle, puis une phrase à part : « Étage : WC sur EP. RDC : WC conforme. Voir photo. », « … RDC : WC OK
+  (photo 2). », « … Habitation non conforme. » mettaient aussi en non-conformité le WC du RDC, dit conforme.
+- D (m241). « Descente avant gauche sur EP. Descente arrière sur EP et descente avant droite au sol. » : l'arrière en défaut, l'avant conforme.
+- E (m241, trouvé en corrigeant). « Façade avant : 2 descentes. Façade arrière : 1 descente bouchée. » : les deux lignes, alors que la première phrase ne fait que nommer.
+- F (m240). Un lieu dit en règle avec « salle de bains », « machine à laver », « ainsi que l'évier », « raccordé au réseau public d'eaux usées », ou avec une pièce ou un
+  appareil sans ligne au constat (« RDC : WC et buanderie conformes », « lave-mains et WC OK », « WC OK, buanderie bouchée ») : le WC du RDC en non-conformité.
+- G (m251, m260). Croquis, rien de dessiné après les boîtes : le by-pass de l'ancienne fosse mené jusqu'à un regard public, ou laissé libre en « Tronçon unitaire », ou vers une
+  boîte 2 d'un autre réseau : fosse comptée, « Non conformes » à tort.
+- H (m251, m260). Même croquis, le by-pass qui s'arrête sans dire où il va (regard, té, poste, boîte sans réseau, bout libre sans réseau) : « Non conformes » sans rien
+  demander. De même quand le by-pass et la sortie de la fosse arrivent, dans leur sens, dans un même regard d'où rien ne repart (« Conformes » en v1.7.9).
+- I (m240, antérieurs à lui compris, trouvés à la relecture de m264). Ligne ajoutée à la main : l'installation dite par un autre mot que son libellé (« Étage : toilettes sur EP.
+  RDC : WC OK. » avec « WC étage », « lavabo » et « Évier étage », « SDB » et « Salle de bain étage »), celle qui est énumérée avec elle, ou ce que le lieu en règle dit d'autre («
+  Étage : WC OK, évier sur EP. RDC : évier OK. ») n'avaient plus de ligne, ou laissaient compter l'installation du RDC, dite conforme.
+- J (m240, m241, trouvé à la même relecture). « Salle de bain à raccordé sur EU. WC bouché. », « Descente avant à réparé. Descente arrière percée. » (la faute courante pour
+  « à raccorder », « à réparer ») et « WC OK ? » se lisaient en règle : une non-conformité que la v1.7.9 comptait disparaissait, même sans ligne ajoutée.
+- K (m240, relecture d'ensemble). Ligne ajoutée « WC à l'étage », une installation dite à deux lieux après un autre lieu : « RDC : évier bouché. WC du RDC et de l'étage
+  bouchés. Lave-linge fuyard. » laissait « WC à l'étage » conforme, sans rappel.
+- L (m241, relecture d'ensemble). « W.C. », que la lecture par phrase écrit « WC », ôtait l'évier en défaut d'un autre lieu (« Étage : W.C. bouché, évier sur EP. RDC : évier sur
+  EU »). Et, comme en v1.7.9, « Cour : grille bouchée. Siphon de sol du garage bouché. Façade avant : descente percée. » perdait l'avant.
+- M (m261). Écran du constat : un champ auquel une extension du navigateur ajoute un attribut data- (correcteur, mots de passe), ou devant lequel elle pose un élément, passait
+  pour un autre ; il était remplacé pendant la frappe, et la suite de la saisie perdue.
+- N (m260). Avant-projet : l'entrée de l'ancienne fosse « À supprimer », le tuyau gardé qui en amenait l'eau à la boîte passait pour un départ de cette boîte (« À compléter »).
+
+### Règles
+- Descente (cotesLire, cotesLus) : une tête (« Avant : », « arrière : ») qui suit un défaut commence une phrase, même sans ponctuation, et même quand un autre ouvrage (grille,
+  regard, tampon) la suit ; un côté dit en règle avant une descente n'est pas la tête de celle-ci. À qui est le côté reste-t-il douteux : la lecture d'avant m241.
+- Le côté ne se cherche qu'attaché à « descente », « gouttière » ou « chute » : « le réseau EU de la rue », « dans le jardin », « la grille avant » disent où va l'eau, ou un autre
+  ouvrage, pas de quelle descente il s'agit.
+- Une descente qu'une phrase à elle ne fait que nommer n'est pas en défaut, si chaque phrase nomme la sienne, qu'une autre dit un défaut et que le texte n'a ni « aussi », ni
+  « les deux », ni un mot du même genre. Sinon les deux lignes, comme avant.
+- Bon réseau (sansBien) : ce que la phrase dit de l'avant ne lève pas un autre avant dont elle ne dit rien.
+- Lieu dit en règle (anomZones, regle ; anomParLieu) : chaque lieu dit, membre par membre, les installations qu'il met en règle. Une installation dite en règle par son lieu n'a pas
+  la ligne d'origine, sauf si un autre lieu, ou le reste de celui-ci, la lui donne. Sans doute possible (rien d'autre n'est dit après, hors les phrases connues qui ne disent rien
+  d'une installation : photo, plan, travaux, habitation non conforme, propriétaire prévenu), même la ligne que le texte entier donnait s'ôte ; dans le doute, elle reste. Un état
+  qui juge (« conforme », « OK », « en bon état », « sur EU ») tient malgré une phrase à part, sauf si elle dit un défaut de l'installation (« Fuite. », « Mal fixé. », « Pas de
+  ventilation. », « Pente insuffisante. », « Rejet en EP. »), le réseau où la mettre (« À basculer sur EU. »), une fosse (« Raccordé sur la fosse. »), un colorant non retrouvé
+  (« Colorant pas vu. ») ou une tâche (« À sceller. », « Encrassé. »), listes fermées ; « N'est plus raccordé sur la fosse. », « Boîte non trouvée. » n'en disent pas.
+  « À évacuer sur EU » est à faire ; « a évacué dans la boîte EU », « a débouché au réseau EP », un fait. « Testé », « neuf », « existant » ne jugent pas : une phrase après eux
+  rend la lecture d'avant. Une note de dossier
+  après un bon état (« Plan non fourni. », « Pas de photo. », « Maison mitoyenne. », « Propriétaire prévenu. ») n'est pas lue (ZONE_NOTE) ; celle qui finit le texte ne
+  s'ôte que si elle dit un manque (« Pas de photo. », « Plan non fourni. ») ; « Annexe » seul est un lieu, « Voir annexe 2. » une note. « Pas de fuite. », « EP non
+  contrôlées. », « Tous les joints sont à refaire. » ne disent rien de l'installation. « Tous deux sur EP », « la même évacuation » valent pour tous : lecture d'avant. « Pas de
+  WC », « aucun WC », « WC (C) » ne rangent rien. Ce qui est entre parenthèses fait partie de la phrase (« WC conforme (mais descellé) » : en défaut) ; une précision juste après
+  l'installation (« Descente (avant) OK », « WC (suspendu) OK », « Descente EP (façade avant) OK », « douche (à l'italienne) OK ») ne la coupe pas, un doute (« WC (à revoir) OK »)
+  l'empêche d'être en règle. Le réseau que porte le nom d'une ligne ajoutée (« EU cave ») ou d'un ouvrage d'une liste (« descente EP, grille et siphon sur EU ») ne met rien en
+  règle. Si ce que le lieu dit d'autre n'avait plus aucune ligne, comme avant.
+- Une phrase générale après des lieux (« Tout part sur EP. », « Les deux raccordés sur EP. ») vaut pour chaque lieu dont elle dément l'état, quand elle dit qu'elle parle de
+  plusieurs (pronom, quantité, mot général ou état au pluriel), pas par un simple nom : « Mauvaises odeurs. », « Fuites. » restent au dernier lieu. « Ni l'un ni l'autre », « l'un
+  comme l'autre » valent « aucun », « les deux ». Au singulier (« Raccordé sur EP. », « À reprendre. », « Non conforme. », « À mettre aux normes. »), elle vaut pour le dernier
+  lieu, et pour lui seul. « Habitation non conforme. », « Visite avec le locataire. », « Devis à faire. », « Photo jointe. », « Propriétaire prévenu ? » ne disent rien d'une
+  installation ; « À reprendre. » ou « Non conforme. » non plus quand le dernier lieu est en règle et que le défaut est dit ailleurs. « Colorant vu dans l'EP. » : le dernier lieu,
+  ceux que le texte ne fait que nommer, et ceux qu'il dit testés quand le dernier l'est aussi ; jamais un autre lieu dit « OK », « conforme » ou « sur EU ».
+- Tout est dit en règle, puis un défaut à part (« Étage : WC OK. RDC : évier OK. Regard à curer. » avec « WC étage ») : la ligne du lieu où il est dit, pas celle d'un autre.
+- « Raccordé à la boîte » (la boîte du branchement) vaut le bon réseau ; « à raccorder à la boîte », « à la boîte du voisin », « à la boîte EP » et « pas raccordé à la boîte » non.
+- « à raccordé », « à réparé », « a refait » après une installation se lisent « à raccorder », « à réparer », « à refaire » (aFaire, sur le texte tel que tapé), sauf quand une
+  personne ou l'eau fait l'action (« le plombier a réparé le WC », « la ville a raccordé la maison », « l'eau a mis »). Un point d'interrogation est un doute (zoneDoute) : « WC
+  OK ? » n'est pas en règle.
+- Un lieu se dit aussi « Abri », « Atelier », « Extension », « Local… », « Bâtiment », « Pavillon », « Immeuble », « Grange », « Hangar », « Remise », « Loge », « Gîte »,
+  « Commerce », « Boutique », « Piscine »…, en tête du texte et quand un signe le suit (« Abri : WC OK », « Abri, grille OK », « Abri - … »). Suivi de « : », seuls un lieu connu,
+  ces noms et une liste fermée (« Courette », « Salon », « Local vélos »…) en ouvrent un : « Raccordement : sur EP. », « Conclusion : non conforme. » parlent de l'installation
+  d'avant ; « Constat : RDC : WC OK. » ouvre le RDC ; « Maison : non conforme. » et, sans dépendance ni garage nommés, « Maison : raccordée sur EP. » parlent de tout le logement.
+- Ligne ajoutée à la main (anomParLieu) : à son lieu, le libellé se reconnaît aussi par un autre mot (WC et toilettes ; évier et lavabo ; lave-linge et machine à laver ; salle de
+  bain, SDB et salle d'eau, avec leur douche ou leur baignoire), si le texte n'emploie pas le sien. « Douche étage » prend la salle de bain de l'étage, jamais la baignoire ; un
+  lieu entre parenthèses dans le libellé (« Douche (étage) ») doit être dit. Sans tête, la phrase qui dit l'appareil doit dire aussi ce lieu (« Garage : non raccordé. Cour : lavabo
+  bouché. » ne parle pas de l'« Évier du garage »).
+- L'évier, le WC ou le lave-linge énuméré avec l'installation d'une ligne ajoutée, et tout ce qu'un lieu dit d'autre que son appareil en règle, gardent leur ligne.
+- Deux installations dites en défaut au lieu d'une ligne ajoutée (« Étage : WC bouché, évier bouché. », « WC qui fuit, évier bouché. » et « WC étage ») : l'autre garde sa ligne, dans une autre phrase du même
+  lieu aussi, sauf si elle ne fait que situer la première (« à côté de l'évier », « car évier bouché », « sur la vidange de l'évier »), n'est qu'un autre mot pour elle
+  (« toilettes »), ou si rien n'y est dit en défaut à soi seul (« évier non accessible », « à vérifier », « non testé », une odeur, une trace).
+  Un vrai défaut dit à la suite compte (« évier vétuste et percé », « vétuste, rejet dans la cour », « Évier vétuste. Fuite. »), pas un endroit (« vétuste, dans la cour »). Défaut à part de la v1.7.9, corrigé ici : m264 rendait déjà l'évier énuméré (« WC et évier bouchés »).
+- Un état neutre du premier (« WC séparé et évier sur EP », « WC séparé, évier non conformes ») n'ôte pas le défaut dit pour les deux, mais le défaut propre à la seconde
+  (« WC neuf et évier qui fuit ») ne compte que pour elle ; ce qui est dit au pluriel, pour « le tout », ou après le même état répété, vaut pour les deux (« WC neuf et évier neuf qui fuient », « WC séparé et
+  lavabo sont sur EP », « grille testée et siphon de sol testé, sur EU ») ; « WC de gauche OK, celui de droite bouché » est au même lieu. « N.C. », « N. conforme », « E.U. », « R.A.S. » se lisent
+  avec leurs points, et le dernier finit la phrase quand un lieu à deux points, un nombre ou une installation suit (« RDC : WC raccordé E.U. 1er étage : WC bouché. »), pas quand
+  le réseau dit l'ouvrage (« Descente E.P. façade avant »). Eaux usées : « WC testé, sort en gouttière », « WC OK. Évacuation gouttière. » : en défaut.
+- « WC testé, salle de bain OK. À reprendre. » : la fin ne dit pas de laquelle elle parle ; le lieu se lit comme avant, sur la ligne ajoutée.
+  Après un défaut dit au même lieu (« évier bouché, WC OK. À reprendre. », « WC bouché, évier neuf. Non conforme. »), elle parle de lui : l'autre n'a pas de ligne (sauf « Tout est à reprendre ») ;
+  testé seulement, et jugé « non conforme » juste après, il garde la sienne avec celle du défaut dit (« WC cassé. Évier testé. Non conforme. » : les deux). Une fin qui dit qui fera les
+  travaux, ou quand (« À reprendre par le couvreur. », « après débouchage »), est générale ; « WC testé, résultat : conforme » et « évier qui ne fuit pas » sont en règle ;
+  pas de doute, en revanche, quand l'autre est nettement en règle, en défaut ou jugée ensuite (« Descente avant sur EU. Descente arrière OK. À reprendre. »). Un avis d'ensemble
+  (« Habitation NC. », « Donc non conforme. », « À reprendre avant la vente. », mais pas « Non conforme par défaut de pente. », qui dit un défaut),
+  une fosse déconnectée, une note après une virgule ne comptent pas l'installation dite en règle quand une autre est en défaut.
+- Eaux pluviales : « sur EP » est le bon réseau : il n'ajoute jamais une ligne (« Cour : grille testée et siphon de sol sur EP. ») ; « pas sur EP », « non séparé des EU »,
+  « débranchée » sont des défauts ; « Cour : grille bouchée. Façade avant : descente OK. À reprendre. » parle de la grille, et la descente qu'un lieu dit en règle n'a pas de ligne
+  (« Côté rue : descente OK. Cour : grille bouchée. ») ; « Descente E.P. garage OK. Descente E.P. arrière bouchée. » : l'arrière, le point du sigle coupe devant un lieu ; la grille nommée juste après son caniveau, son avaloir, son
+  siphon ou son regard en défaut (« caniveau bouché, grille descellée ») est la sienne, sans ligne de plus, sauf si son raccordement est dit.
+- Descentes : une note neutre entre parenthèses ne coupe plus le côté de son défaut (« Descente avant (contrôlé) sur EU ») ; « avant (contrôlé) » était lu « avant contrôle ».
+- Une installation suivie de deux lieux (« WC du RDC et de l'étage ») les garde tous les deux, en défaut comme en règle ; ce qui suit revient au lieu de la tête. Quand le second
+  dit son propre état (« WC étage OK, sous-sol bouché »), il est lu à part : en défaut, il ajoute sa ligne, sans rien changer à ce que donne le reste, quelle que soit la
+  ponctuation (virgule, barre, tiret, point-virgule, point) ou après « mais », « par contre », « en revanche », « cependant », « toutefois » ; même dans un état que la lecture ne
+  connaît pas (« sans siphon », « à revoir »), s'il va ailleurs (« au caniveau », « dans la fosse », « EP »), à deux lieux (« sous-sol et cave bouchés »), en chaîne, ou après
+  une pièce fermée. En eaux pluviales de même, la descente garde son côté. L'atelier, la chaufferie, la courette, les locaux techniques, poubelles et vélos y sont reconnus.
+  En règle, même par son seul réseau (« RDC sur EU »), il n'ajoute rien. Jamais une autre installation, un autre objet (« chaudière cave HS »), un lieu à visiter ou à
+  vider, ni une pièce seulement « fermée », « louée », « humide » ; un lieu suivi d'un mot inconnu (« cave et extension bouchées ») : la lecture d'avant.
+- « WC RDC OK, siphon bouché » compte le WC : le siphon, la cuvette sont de l'installation d'avant ; un siphon suivi de son lieu, ou de l'installation qu'il porte (« siphon de la
+  douche bouché »), est à part. Un autre mot du libellé n'ajoute jamais une ligne du formulaire ; ni la tête d'avant (« Logement 2 : évier bouché. Étage : lavabo bouché. »), ni
+  le lieu du rejet (« Sous-sol : lavabo évacué dans la cour. ») ne donnent son lieu à l'installation dite ainsi. Un lieu du logement qui dit le mot même du libellé
+  (« Logement 2 : évier bouché. Garage : lavabo bouché. » et « Lavabo logement 2 ») : les deux lignes, comme avant.
+- « SDB : raccordée aux EU », « WC : bien raccordé » valent « SDB : EU », « WC : OK » ; « sur EU en façade avant », « sur EU par la cour » : un passage, pas un autre exutoire ;
+  « à l'italienne », « à broyeur », « cuisine d'été » : un détail, sauf quand le libellé d'une ligne ajoutée le dit (« WC à broyeur ») ; « chute » en tête de phrase : une
+  descente, en eaux pluviales.
+- Ce qui suit un nom ou un verbe de défaut (odeur, fuite, bouchon, eau stagnante, « ça sent ») n'est pas un lieu de rejet : dans « RDC : évier bouché. WC étage OK. Odeurs dans la
+  douche. », la salle de bain compte, pas le WC.
+- Le titre d'une pièce (« Cuisine : évier OK ») ou d'une installation (« WC : étage OK, sous-sol OK », « Grilles : garage OK, cour OK ») dont tout ce qui suit est en règle l'est
+  aussi. Derrière une installation, « cave : bouché » est son second lieu, comme « cave bouchée ».
+- « Celle de la terrasse raccordée sur EP », « celui de la cave aussi » continuent l'installation qui précède ; une évacuation, un collecteur ou une colonne « communs » valent pour
+  chaque lieu dit ; « raccordé à la chute » est le bon réseau, en eaux usées.
+- Une précision ne cache pas un état dit en règle : « terrasse (PVC) OK », « OK (photo 1) », « WC handicapé OK », « évier inox OK ».
+- Lue lieu par lieu, une observation est déjà sans ses phrases en règle : la règle de m241 (sansBien) n'y retire plus de ligne (« Évier étage et RDC sur EP. Garage : lavabo sur
+  EU. », « Évier étage » et « Évier garage » : la ligne « Évier » du RDC revient, comme en v1.7.9) ; en eaux pluviales, elle y reste entière.
+- « Évier : siphon OK. Étage : WC bouché. », « WC : raccordement conforme. » : l'installation en titre, dont seule une pièce ou un état est dit, en règle, l'est aussi, comme en
+  v1.7.9. « À l'arrière : descente OK. Descente façade rue bouchée. » : le côté en titre part avec ce qu'il dit, quand la phrase d'après dit le sien.
+- « RDC : évier bouché. WC étage OK. Siphon manquant au lave-linge. » : le siphon est celui du lave-linge, pas du WC. Une parenthèse parle du dernier lieu dit (« WC étage et RDC (PVC) OK ») ; la barre sépare,
+  sauf dans « s/sol ». « WC RDC conforme (neuf), étage bouché (ancien) » : le second lieu. « Celui du sous-sol OK » se lit « sous-sol OK ».
+- Un autre titre de lieu (extension, bâtiment, abri, atelier, appentis, cabanon…) clôt le lieu précédent quand on y cherche ce qui est en règle (« Étage : lavabo OK. Extension :
+  évier bouché. », « Lavabo étage » : la ligne « Évier » seule).
+- Un défaut seul, au lieu qui suit une installation en règle, est le sien : « RDC : WC OK. Étage : bouché. Évier bouché. » compte le WC et l'évier de l'étage ; de même sous un titre
+  que la lecture ne connaît pas (« Loge : bouché. »), et quand il finit le texte (avec « WC RDC » : la ligne « WC »). Il faut une seule installation en règle (deux : comme avant) et un
+  défaut qui puisse être le sien : « Étage : travaux. », « Garage : canalisation cassée. », « RDC : humide. », « RDC : idem. » n'en parlent pas. Une descente garde son côté
+  (« Descente avant OK. Garage : bouchée. » : la gouttière avant), sauf si une ligne ajoutée est celle de ce lieu.
+- « RDC : sur EU. Évier bouché. » : le lieu continue (« Évier RDC ») ; après « RDC : OK. » ou « RDC : RAS. », il est clos (la ligne « Évier »).
+- Un état entre parenthèses met en règle l'installation qu'il suit, même la seconde du lieu (« évier dans la cour, WC (OK) », « grille (testée), descente avant bouchée »).
+  « WC RDC : en bon état. », « Salle de bain RDC : raccordée à la chute. » : en règle. « Extension : WC sur EU. » ne met plus en défaut « WC extension ».
+- « Grilles EP cour et garage sur EU. » : les deux lieux du pluriel sont en défaut, après un lieu en règle.
+- L'état dit après l'installation est le sien, même après des mots qui ne la jugent pas : matière, dimension, contrôle, ancienneté, accessoire (« descente PVC diam. 100 OK »,
+  « grille 30x30 OK », « OK (passage caméra) », « WC suspendu, OK », « WC ancien. Raccordé aux EU. », « WC avec broyeur : en bon état », « WC - sans anomalie »). Un mot que la
+  lecture ne connaît pas laisse le doute, et la ligne : « WC dévissé sinon OK », « WC dévissé, sur EU », de même qu'un mot qui tempère (« presque conforme », « à rendre conforme »).
+  Ne changent rien : un adverbe (« désormais sur EU », « maintenant OK »), qui le dit (« OK selon l'occupant », « a priori OK »), comment ou quand on l'a vu (« OK, test fait »,
+  « conforme (colorant vu au regard) », « OK depuis 2020 »), un double espace, des capitales, un point-virgule. Bons états aussi : « en état », « en état de marche »,
+  « connecté » (comme « raccordé »), « à la norme », « réglementaire », « sans objet » ; « pas en état », « mal connecté », « hors des normes » : en défaut. « OK, non conforme », « sur EU : non conforme » : en défaut. Derrière une
+  virgule, « OK » seul suffit (« WC du palier, OK »).
+- Salle de bain, douche ou cuisine énumérée après un lieu avec l'installation d'une ligne ajoutée (« Étage : WC et salle de bain sur EP. », « WC étage ») : les deux lignes (règle de
+  m234 ; avecAppareils), sauf si elle ne fait que la situer (« WC entre cuisine et salle de bain », « évier de la cuisine »).
+- Un lieu (ou son reste) ne range pas, par un autre mot, sur la ligne ajoutée qu'un autre lieu dit en règle (« Étage : toilettes OK. Atelier : toilettes sur EP. ») ; ce que dit
+  un titre non reconnu (« Atelier : ») n'est pas au lieu qui le précède, même par un autre mot. Une salle de bain ou une
+  cuisine qu'un lieu dit en règle n'est pas mise en défaut par celle d'un autre lieu. Une phrase lue sans sa tête ne prend un côté que si elle en dit un.
+- « a raccordé » sans accent n'est « à raccorder » qu'au début d'une phrase, ou après une installation, son lieu ou un mot du bâti, sans la personne qui l'a fait : « bâtiment A
+  raccordé », « mon mari a réparé l'évier » sont faits. « Fuyard » et « défectueux » disent un défaut.
+- Écran du constat (redessiner, apparies) : un champ se reconnaît à sa nature, à son id, aux seuls attributs data- et aux classes que pose l'écran. Quand deux façons de
+  rapprocher les deux écrans sont possibles, celle qui garde le plus d'éléments est prise, le champ où l'on écrit d'abord (plus longue suite commune) : un élément ajouté par une
+  extension, même semblable à ceux de l'écran ou avec un champ à lui, ne prend pas la place du champ qui le suit.
+- Avant-projet (analyser) : un tuyau gardé par où l'eau d'un appareil arrivait à la boîte à l'état des lieux, sans la reprendre, et n'arrive plus, n'en est pas une sortie quand
+  il ne mène qu'à une fosse, sans exutoire, boîte (réseau indiqué ou non), regard public ni extrémité libre au-delà. Le reste se juge comme avant.
+- Une pièce ou un appareil sans ligne au constat (ZONE_HORS, liste fermée) compte comme un nom à part : il n'empêche pas de lire « WC OK », et son défaut ne passe pas au WC. Ce qui
+  peut être une partie du WC (ZONE_PART : regard, joint, tuyau, chasse d'eau…) ne vaut que dit en règle avec lui : « WC et regard conformes », pas « WC OK, tuyau percé ».
+- By-pass (fosseSansReseau) : il se lit sur l'eau qui évite les fosses, et les boîtes ou regards publics au réseau contraire (sauf jusqu'à un bout libre au réseau des boîtes,
+  comme avant). Le premier regard public qu'elle atteint juge seul : il lève la fosse, sauf s'il porte le réseau contraire, si le tuyau qui y arrive le porte ou, quand il n'a
+  pas de réseau à lui, si ce qui en repart (tuyau, bout libre, regard public suivant) le porte. Ce qu'un autre appareil y amène ne change rien. « Tronçon unitaire » convient
+  comme « Tronçon EU ». Faute de sortie sûre, un by-pass qui s'arrête sans dire où il va évite la fosse si son sens est indiqué ; sinon la fosse est à arbitrer, avec la
+  question déjà posée ailleurs (sens du tracé ou exutoire), et le libellé dit « une extrémité laissée libre ou un ouvrage sans suite ». Un regard où plusieurs tuyaux arrivent
+  dans leur sens, et d'où rien ne repart, est aussi une telle fin. La règle ne peut que retirer une anomalie de fosse ou en faire une question : jamais une fosse de plus.
+### Décisions prises sans l'utilisateur (à redire s'il le souhaite)
+- Dans le doute, comme en v1.7.9, et jamais le côté ou l'installation que le texte dit en règle.
+- E : la descente seulement nommée se tait ; les deux lignes ensemble faisaient douter du constat.
+- H, une sortie sûre (collecteur, regard public, « Tronçon EU » libre) dessinée derrière la fosse : le by-pass muet ne suffit pas, la fosse compte.
+
+### Limites
+- Descente, sans aucune ponctuation : « À l'avant descente bouchée à l'arrière grille bouchée » : « Grilles » seule ; « façade avant ok descente côté jardin bouchée »,
+  « Avant descente bouchée arrière regard ok » : aucune ligne, avec le rappel de m255. Comme en v1.7.9 ; une virgule ou un point suffit.
+- « Descente avant. Descente arrière bouchée. À raccorder au réseau EP. », ou les deux dans la même phrase : les deux lignes, comme avant.
+- Lieu dit en règle avec un état inconnu (« test positif », « bcp mieux », « ✓ ») : comme avant, la ligne d'origine compte aussi. « Machine à laver et sèche-linge OK »,
+  « Appartement 2 : non visité. » : de même.
+- « Façade avant raccordée EP descente bouchée », sans ponctuation : aucune ligne, avec le rappel de m255. « RDC : pas de WC mais évier sur EP » : la ligne WC reste, comme avant.
+- Énumérations encore comme en v1.7.9, la ligne ajoutée seule : « Étage : WC, cuisine sur EP. » (une virgule), « WC étage et cuisine sur EP. » (le lieu après l'installation) avec
+  « WC étage » ; en eaux pluviales, « Cour : grille et siphon de sol bouchés. » avec « Grille cour » ; pour une recherche à venir.
+- « WC OK après travaux », « OK depuis les travaux », « reste OK », « bel et bien sur EU » : la ligne de l'installation en règle compte aussi, comme avant (pas en v1.7.9).
+- La lecture par lieu ne joue que quand une ligne est ajoutée à la main (choix de m240), et l'autre mot du libellé que lieu par lieu : « Toilettes de l'étage sur EP. », seule, avec
+  « WC étage » : la ligne « WC », comme en v1.7.9. « Sous-sol : WC OK. Garage : WC bouché. » avec « WC sous-sol » : le garage passe pour le sous-sol. Le libellé « S.D.B. étage »
+  n'est jamais reconnu (« SDB étage » l'est). Un libellé « WC (étage) » prend aussi le WC du RDC, et « Garage : non raccordé. Cour : évier bouché. » va à « Évier du garage », comme
+  en v1.7.9.
+- Ces lieux ailleurs qu'en tête du texte : « Maison : WC bouché. Gîte : WC OK. » avec « WC gîte » compte sur « WC gîte », l'inverse du texte, comme en v1.7.9 ; « RDC : évier
+  bouché. Atelier : WC OK. » avec « WC atelier » compte aussi sur cette ligne. « Maison : toilettes sur EP. » avec « WC maison » : la ligne « WC », comme en v1.7.9.
+- Installation dite à deux lieux, une seule ligne ajoutée au libellé court (« WC étage ») : « WC du RDC et de l'étage sur EP. » compte sur elle seule, comme en v1.7.9 ; avec « WC à
+  l'étage », les deux lignes. « WC garage OK, sous-sol bouché. » avec « WC garage » : la ligne ajoutée seule, comme dans toutes les versions. L'installation dite OK compte aussi,
+  comme avant (pas en v1.7.9), quand ce qui suit n'est pas compris : « sous-sol encombré de meubles », « pompe du sous-sol HS », « mur sous-sol et cave humides », « RDC à
+  visiter », « salon OK ». Sans ligne : la cave de « RDC : WC OK, cave bouchée. Évier bouché. » (« WC RDC OK, cave bouchée. » la compte),
+  et « piscine bouchée » ;
+  « WC étage : OK, sous-sol : fosse septique. » : la ligne ajoutée seule ; « Descente côté rue OK, côté jardin non visible. » : la gouttière arrière en trop ;
+  « au siphon de garage » : la ligne « Siphon » en trop. « W.C. cave OK, garage NC » avec « WC garage » : la ligne « WC », comme en v1.7.9 (« WC cave OK, garage NC » va bien à la
+  ligne ajoutée). « Sous-sol : évier non raccordé. Évier garage, rez-de-chaussée sur EP » avec les deux lignes : le RDC sans ligne. « RDC : évier bouché. WC du RDC et WC de l'étage
+  conformes. » avec « WC étage » : la ligne « WC » en trop.
+- « Étage : WC testé. RDC : évier testé. Les réseaux sont inversés. » (« Sales. », « Fuyards. ») : le dernier lieu seul, comme avant. En eaux pluviales, « siphon » seul n'a pas de
+  ligne (il faut « siphon de sol »), comme dans toutes les versions.
+- Une phrase à part que la lecture ne connaît pas (« Chien dans le jardin. », « 2 regards dans la cour. »), ou l'action d'une personne (« le plombier a raccordé l'évier au réseau
+  EU ») laisse le doute : la ligne du lieu dit en règle compte aussi, comme avant ce correctif (pas en v1.7.9).
+- « Cour : descente percée à l'avant. Siphon de sol du garage bouché. » avec une ligne ajoutée : l'avant sans ligne, comme en v1.7.9. « RDC : SDB dans la cour, Étage : évier OK. »,
+  une virgule devant le second lieu : compte sur « Évier étage », comme en v1.7.9.
+- Sans lieu en tête, comme en v1.7.9 et sans rappel : « WC RDC bouché. Évier étage bouché. » avec « Évier étage » : la ligne ajoutée seule, le WC sans ligne ; le lieu donné par la
+  seule localisation : de même. « Étage : WC bouché ; évier aussi. », « idem » : de même. Pour une recherche à venir, en premier.
+- « Cour : grille OK. Façade avant : descente bouchée. » : la grille, pas la gouttière avant, comme en v1.7.9, même avec une note entre les deux ; « Descente avant » l'évite.
+- « Étage : évier bouché, WC OK. Tout est à reprendre. » (« À raccorder. », « Non conforme : pente insuffisante. ») avec « WC étage » : la ligne ajoutée seule, comme en v1.7.9 ;
+  « WC étage OK, évier RDC bouché. À reprendre. », sans lieu en tête : de même. « RDC : évier bouché. Étage : WC neuf. À reprendre. » : le WC aussi. Pour une recherche à venir.
+- « Étage : WC bouché, évier vétuste. » avec « WC étage » (« absent », « provisoire », une odeur) : une ligne, comme en v1.7.9 ; « évier bouché, WC ancien » : la ligne ajoutée seule, de même.
+- « RDC : évier bouché. WC OK. Boîte pleine. Étage : WC OK. » (« Doit être remplacé. », « Raccordé avec les EP. ») avec « WC étage » : l'évier seul, comme si la phrase à part n'était pas dite
+  du WC du RDC (les deux avant ce correctif, la ligne ajoutée seule en v1.7.9) ; « WC à remplacer. » le compte. « Étage : WC bouché, évier vétuste, va au
+  caniveau. » : la ligne ajoutée seule, comme en v1.7.9. « Terrasse : descente avant cassée, descente arrière cassée. » : l'avant seul, comme dans toutes les versions.
+- « WC suspendu et évier à refaire », « WC séparé, évier et douche sur EP » : deux lignes pour une, ou le WC sur la ligne ajoutée ; « Cour : caniveau bouché, grille cassée. » avec
+  « Grille cour » : les deux lignes.
+- « Étage : WC raccordé, même descente que la gouttière. », « Étage : WC OK. Fumée vue dans la gouttière. », « RDC : WC OK, conclusion : non conforme. » (une virgule) avec un autre
+  défaut : le doute profite à l'ancienne lecture, ou l'installation dite en règle compte ; « Étage : WC OK. Façade avant : bouché. » : un titre que la liste n'a pas, comme avant.
+- « RDC : évier bouché. Étage : SDB descellée. » : la salle de bain sans ligne, comme en v1.7.9. « R+1 » avec la localisation « Logement » et « Douche au R+1 » : la ligne « Salle de
+  bain » compte aussi. « Abri grille OK », sans signe après le lieu : comme avant. Un participe
+  qu'une personne précède (« le plombier a réparé le WC ») se lit comme en v1.7.9. « Descente avant OK ? Descente arrière percée. » : l'avant, comme en v1.7.9.
+- « Étage : lavabo bouché. Extension : WC bouché. » avec « Lavabo étage » : la ligne ajoutée seule, le WC sans ligne, comme en v1.7.9 (« Garage : WC bouché. » compte les
+  deux) ; pour une recherche à venir. De même « WC étage et cave non raccordés. » avec « WC étage » : une ligne pour les deux WC.
+- Croquis : limites de m260 levées, le bout du by-pass sans réseau ou au réseau unitaire, et la boîte 2 unitaire. Restent les autres, dont la fosse qui mène à un puits, un
+  puisard, une infiltration ou un drain, et le sens à indiquer. Boîte 2 « EP » : la fosse part, « EU vers EP » reste, « Non conformes » (« Conformes » en v1.7.9).
+  Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; un constat signé, jamais.
+  Avant-projet : une ancienne fosse sans entrée dont la sortie va aussi à une infiltration, une autre boîte, un regard public ou une extrémité libre : jugée comme avant ce
+  correctif ; indiquer le sens du tuyau.
+  Un autre appareil dont le tuyau, sans sens, arrive sur un by-pass sans issue dessinée : la fosse compte, comme avant ce correctif (pas en v1.7.9) ; indiquer le sens du by-pass.
+- Antérieur, pour une recherche à venir : un WC posé sur le regard entre la boîte « EU » et l'ancienne fosse, sans sens, rien de sûr après la seconde boîte : « Conformes » sans
+  question, comme en v1.7.9 ; indiquer le sens du tuyau, ou dessiner le collecteur. De même une cuisine posée sur un regard entre la fosse et la boîte 2, sans sens ni collecteur :
+  « Conformes », et non « À compléter » comme l'écrit la limite de m260 pour deux boîtes que relie la seule fosse ; même remède, le sens d'un des tuyaux de la fosse suffit.
+- « Étage : WC OK. Siphon manquant au lave-linge. » avec « WC étage » : compte sur la ligne ajoutée, comme en v1.7.9. « RDC : WC OK. Étage : bouché, évier bouché. » (une virgule) et
+  « RDC : WC et évier OK. Étage : bouché. Lave-linge bouché. » : le WC de l'étage sans ligne, comme avant.
+- « Étage : salle de bain (ou cuisine) bouchée. RDC : sur EU. Évier bouché. » : la pièce sans ligne à côté de l'évier, comme en v1.7.9, pour une
+  recherche à venir.
+- Un mot que la lecture ne connaît pas, entre l'installation et son réseau (« évier sous fenêtre, sur EU », « sur évacuation murale ») ; l'état dans sa propre phrase quand le même
+  lieu dit un autre défaut (« RDC : évier bouché. WC ancien. OK. ») : la ligne de l'installation en règle compte aussi, comme avant.
+
+### Carte « Fait » de m264
+- Fichiers : index.html (cotesLire, cotesLus, anomRows, sansBien, aFaire, zoneDoute, anomZones, anomParLieu, redessiner, apparies), croquis/croquis.js (analyser, arriveePossible,
+  finPassage, fosseSansReseau, libellés), croquis/LISEZMOI.txt, LISEZMOI.txt, tests (LISEZMOI.md, navigateur/dossier.js, arbitrer.js et restes-ecrans.js, vm/fosse-contournee.js,
+  fosse-oracle.js et equipements.js).
+- Tests, avant puis après : 251 (dossier.js) 715 et 1 350 textes sur 1 350 ; 250, 146 et 148 sur 148 ; restes-ecrans, partie « frappe », 74 et 79 sur 79 ; fosse-contournee 359 et 415 sur 415 ;
+  fosse-oracle 2 et 5 sur 5 ; arbitrer, page J, 5 et 7 sur 7.
+- Deux relecteurs, deux fois : huit défauts majeurs et cinq mineurs ; puis, sur les retouches, onze points des textes et sept du by-pass ; tous corrigés, sauf la boîte 2
+  « EP » et les limites ci-dessus. Troisième lecture, des retouches, et relecture d'ensemble du lot : dix-neuf points des textes, dont un majeur né
+  du lot, deux du by-pass et un de l'écran, tous corrigés. Quatrième, des dernières corrections : dix points majeurs, tous nés
+  d'elles et confirmés par un tiers, et onze mineurs, tous corrigés. Cinquième, de la copie entière : six majeurs confirmés par un
+  tiers et huit mineurs, corrigés, sauf un gardé en limite et les antérieurs, rangés pour une recherche à venir. Sixième, des seules dernières corrections : treize défauts, dont huit majeurs confirmés par un
+  tiers, et quatre familles voisines trouvées en rejouant leurs listes ; tous corrigés. Septième, des retouches de la sixième :
+  sept points majeurs examinés par un tiers, quatre confirmés et nés d'elles, trois venus de m240, et deux mineurs ; tous corrigés, avec deux familles voisines (le défaut seul
+  au lieu suivant, les mots qui ne jugent pas). Huitième, des retouches de la septième : neuf points majeurs examinés par un tiers,
+  six confirmés (« N.C. », « sort en gouttière », l'état neutre du premier, « celui de droite », « Raccordement : », « réglementaire »), trois réfutés (déjà au lot) ; les six
+  corrigés, avec ce qu'il a trouvé en plus (la phrase de fin, le pluriel, « (contrôlé) »). Neuvième, des retouches de la huitième : six points majeurs examinés par un tiers,
+  cinq confirmés (« sur E.U. 1er étage : », « Constat : RDC : », « par défaut de pente », la phrase de fin après un défaut dit), un réfuté (déjà au lot), et trois mineurs
+  (« non accessible », « sur EP » en eaux pluviales, la grille d'un caniveau) ; tous corrigés, avec « qui fuit » et « évier neuf. À reprendre. », trouvés en rejouant ses listes.
+  Dixième, des retouches de la neuvième : dix points majeurs examinés
+  par un tiers, huit confirmés (le verbe au pluriel, « Coloration en EP. », deux « Non conforme. », « sur E.U. non conforme : voir photo », « séparé et lavabo bouchés », et en eaux
+  pluviales « le tout », « E.P. garage », « pas sur EP »), deux réfutés (déjà au lot), et deux mineurs ; tous corrigés, avec les phrases à part trouvées en rejouant ses listes (un réseau,
+  une fosse, un colorant, une tâche), puis « a évacué dans la boîte EU » et « a débouché au réseau EP », que le banc des mots a montrés lus comme à faire.
+- Hors batterie : 56 000 phrases tirées au hasard, souvent tordues, justes 9 022 en v1.7.9, 14 782 avant, 25 509 après ;
+  9 809 phrases du banc des mots, aucune de moins bonne ; 70 250 lectures de constats signés, aucun écart ; 122 591 croquis au hasard, aucun n'y gagne une fosse ;
+  les deux oracles du by-pass aux graines 7, 11, 23 et 101.
+- Aucune marque de constat neuve : un constat signé garde ses lignes. Chromium seul ; tablette et Safari réels non essayés.

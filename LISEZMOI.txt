@@ -449,10 +449,14 @@ CROQUIS DE TERRAIN (facultatif)
   sur le plan (« Placer sur le croquis »).
 - Fosse septique : elle ne donne une anomalie que si l'eau ne peut pas
   l'éviter ; une fosse hors fonction grâce à un by-pass n'en donne pas.
-  Si l'eau ne l'évite que vers une extrémité laissée libre qui peut être
-  une arrivée (entrée de la maison), l'anomalie est « à arbitrer » et
-  aucune conformité n'est proposée : indiquez le sens du tracé de
-  l'arrivée ou dessinez l'exutoire, sinon retenez-la ou écartez-la.
+  L'anomalie est « à arbitrer », et aucune conformité n'est proposée,
+  dans deux cas : la fosse et le by-pass finissent chacun par un
+  « Tronçon EU » (ou « EP ») laissé libre, dont l'un peut être l'arrivée
+  (entrée de la maison) ; ou la fosse est entre deux boîtes au réseau
+  indiqué, sans exutoire dessiné après la seconde, et le by-pass finit
+  sans réseau ou à un ouvrage sans suite (regard, té…). Indiquez alors
+  le sens du tracé ou dessinez l'exutoire, sinon retenez-la ou
+  écartez-la.
   Sur l'état des lieux, un ouvrage « Projet » posé là où se rejoignent
   des tuyaux existants les relie comme un raccord.
 - Une anomalie « à arbitrer » n'est jamais comptée conforme (consigne du
@@ -691,17 +695,21 @@ CROQUIS DE TERRAIN (facultatif)
   « avant » ou « arrière » écrit juste après le mot (« Descente avant »)
   ou dans la localisation ; sans lui, ou avec « pignon », « côté cour »,
   « côté gauche », l'anomalie n'est rangée sur aucune ligne de
-  gouttière, et le constat le rappelle : écrivez l'avant ou l'arrière,
-  ou choisissez l'« Installation du constat » dans l'anomalie. Une ligne
-  ajoutée à la main au constat reçoit l'anomalie dont le texte, au
-  besoin avec la localisation, reprend les mots de son libellé, dans
-  l'ordre (« WC à l'étage », « WC 2 », « Lave-linge du garage »), à la
-  place de la ligne du formulaire de même nom ; « W.C. »
-  y vaut « WC », et « machine à laver », « lave-linge » ; un numéro ou
-  une lettre doit suivre le même mot (« WC 2 » n'est pas « 2 WC ») ;
-  l'endroit peut être dit en tête (« Étage : WC bouché »), sauf si le
-  texte en donne un autre à l'installation (« Étage : WC du RDC
-  bouché » n'est pas « WC à l'étage »). Un texte qui dit plusieurs
+  gouttière, et le constat le rappelle, sauf pour une anomalie type
+  laissée telle quelle (« Descente EP obstruée ») : écrivez l'avant ou
+  l'arrière, ou choisissez l'« Installation du constat » dans
+  l'anomalie. Une ligne ajoutée à la main au constat reçoit l'anomalie
+  dont le texte, au besoin avec la localisation, reprend les mots de son
+  libellé, dans l'ordre (« WC à l'étage », « WC 2 », « Lave-linge du
+  garage »), à la place de la ligne du formulaire de même nom ; « W.C. »
+  y vaut « WC », et « machine à laver », « lave-linge » ; quand le texte
+  dit l'endroit en tête de phrase (« Étage : … »), un autre mot suffit
+  aussi (toilettes et WC, lavabo et évier, SDB ou salle d'eau et salle
+  de bain ou douche) ; un numéro ou une lettre doit suivre le même mot
+  (« WC 2 » n'est pas « 2 WC ») ; l'endroit peut être dit en tête
+  (« Étage : WC bouché »), sauf si le texte en donne un autre à
+  l'installation (« Étage : WC du RDC bouché » n'est pas « WC à
+  l'étage »). Un texte qui dit plusieurs
   lieux, chacun en tête de phrase, se range lieu par lieu : « RDC :
   évier bouché. Étage : WC descellé. » compte sur « Évier » et sur
   « WC à l'étage », pas sur « WC ». Le lieu (niveau, logement,
@@ -716,14 +724,17 @@ CROQUIS DE TERRAIN (facultatif)
   bouché. WC à l'étage descellé. »). « Étage : RAS » ou « Rien à
   l'étage » n'y range rien, ni « Étage : WC conforme » (« réparé »,
   « non visité ») quand un autre lieu a un défaut ; « Étage : idem »
-  reprend l'installation dite avant. Quand le
+  reprend l'installation dite avant, et une phrase de fin (« Étage :
+  évier bouché, WC conforme. À reprendre. ») parle du défaut. Quand le
   texte parle aussi d'un autre endroit ou de plusieurs installations
   (« WC à l'étage bouché, celui du RDC aussi », « WC du RDC et de
   l'étage »), la ligne du formulaire compte également. Les autres
   installations que le texte énumère gardent la leur : « WC à l'étage et
   lave-linge : évacuation commune percée » compte aussi sur
   « Lave-linge » (un libellé comme « WC étage » est reconnu seul : il y
-  faut un défaut courant, commun aux deux, dans la même phrase). Les
+  faut un défaut courant, commun aux deux, dans la même phrase, ou,
+  après l'endroit dit en tête, un défaut pour chacune : « Étage : WC
+  bouché, évier bouché. »). Les
   mots entre parenthèses d'un libellé peuvent manquer
   au texte : « WC (étage) », seule ligne ajoutée de ce nom, prend
   l'anomalie de tout WC ; pour un second WC, écrivez plutôt « WC à

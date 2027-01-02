@@ -36,6 +36,8 @@
 // de question « Pas de boîte de branchement ». 26 : fosse contournée entre deux boîtes, collecteur non dessiné. 27 : deux appareils, chacun sa
 // boîte, une fosse pour les deux et la rue en bouts libres, rien après la boîte au bout de la fosse. Pour chacun : fiches des appareils,
 // anomalies du croquis, constat repris par le bouton, page 2 et conclusion du plan. Avant m260 : page J 1/5 (la console) ; après : 5/5.
+// m264 (section m264 de .claude/conception-mineurs.md, G) : page J, deux boîtes « EU » et l'ancienne fosse entre elles. 28 : by-pass jusqu'à un regard
+// public : conforme. 29 : by-pass qui s'arrête sans réseau ni sens : la question « à arbitrer », partout. Avant m264 : page J 5/7 ; après : 7/7.
 'use strict';
 const C = require('./commun'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = C.rapport('arbitrer');
@@ -804,7 +806,7 @@ async function pageH(){
 /* ---------- I : fiche d'un appareil dont les eaux traversent une fosse septique (m251 ; 22, 23) ---------- */
 
 async function pageI(){
-  const A = await C.ouvrir(), p = A.p, REJ = 'Rejet : réseau EU départemental', DOU = ' · fosse septique à arbitrer : une extrémité laissée libre peut être une arrivée',
+  const A = await C.ouvrir(), p = A.p, REJ = 'Rejet : réseau EU départemental', DOU = ' · fosse septique à arbitrer : une extrémité laissée libre ou un ouvrage sans suite peut être une arrivée',
     ANO = 'A1, Fosse septique, Retenue, Non-conformité, Voir F', ANO2 = v => ANO.replace('A1', '–').replace('Retenue', v);
   /* tête de la fiche du WC : couleur, puis texte */
   const fiche = async () => { await p.evaluate(() => window.__vcEd.selectionner('w')); await C.pause(p, 300);
@@ -851,16 +853,17 @@ async function pageI(){
   } finally { R.ok(!A.erreurs.length, 'I : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
-/* ---------- J : ancienne fosse contournée derrière une boîte au réseau indiqué, boîte sur le by-pass (m260 ; 24 à 27) ---------- */
+/* ---------- J : ancienne fosse contournée derrière une boîte au réseau indiqué, boîte sur le by-pass (m260 ; 24 à 27), by-pass jusqu'à un regard
+   public ou qui s'arrête sans dire où il va (m264 ; 28 et 29) ---------- */
 
 async function pageJ(){
   const A = await C.ouvrir(), p = A.p, EU = 'réseau EU départemental';
-  /* croquis en abrégé (« a-b » : tuyau sans sens, « a>b » : orienté, « _ » : bout libre « Tronçon EU » ; J1 et J2 : raccords au collecteur EU),
+  /* croquis en abrégé (« a-b » : tuyau sans sens, « a>b » : orienté, « _ » : bout libre « Tronçon EU », « ~ » : sans réseau ; J1 et J2 : raccords au collecteur EU),
      posé dans l'éditeur ouvert */
-  const POS = {w: ['wc', -3, 12], s: ['sdb', 0, 12], k: ['cuisine', 10, 8], B1: ['boite', 0, 8], R: ['regard', 0, 8], F: ['fosse', 0, 3], B2: ['boite', 6, 3], B3: ['boite', 3, -3], J1: ['', 0, -4], J2: ['', 6, -4]};
+  const POS = {w: ['wc', -3, 12], s: ['sdb', 0, 12], k: ['cuisine', 10, 8], B1: ['boite', 0, 8], R: ['regard', 0, 8], F: ['fosse', 0, 3], B2: ['boite', 6, 3], B3: ['boite', 3, -3], V: ['regard_pub', -5, 2], J1: ['', 0, -4], J2: ['', 6, -4]};
   const poser = txt => { const T = txt.split(' ').map(x => x.split(/[->]/)), e = [];
-    [...new Set([].concat(...T))].filter(id => id !== '_').forEach(id => { const q = POS[id]; e.push(q[0] ? C.P(id, q[0], q[1], q[2], q[0] === 'boite' ? {res: 'EU'} : {}) : C.J(id, q[1], q[2])); });
-    const I = C.index(e), vers = (a, b) => b === '_' ? [POS[a][1] + 4, POS[a][2] - 4] : b;
+    [...new Set([].concat(...T))].filter(id => id !== '_' && id !== '~').forEach(id => { const q = POS[id]; e.push(q[0] ? C.P(id, q[0], q[1], q[2], q[0] === 'boite' ? {res: 'EU'} : {}) : C.J(id, q[1], q[2])); });
+    const I = C.index(e), vers = (a, b) => b === '_' || b === '~' ? [POS[a][1] + 4, POS[a][2] - 4] : b;
     txt.split(' ').forEach((x, i) => { const [a, b] = T[i]; e.push(C.L('t' + i, 'tr', [a, vers(a, b)], I, {res: b === '_' ? 'EU' : '', sens: x.indexOf('>') > 0 ? 1 : 0})); });
     if (I.J1) e.push(C.L('C', 'col', [[-10, -4], 'J1', 'J2', [14, -4]], I)); return C.injecter(p, {el: e}); };
   /* tête des fiches du WC et de la salle de bain (ou de la cuisine), anomalies du croquis ; constat repris par « Reprendre du croquis » : lignes, conclusion
@@ -876,10 +879,14 @@ async function pageJ(){
     await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false});
     const a = await lire('w-B1 s-B1 B1-F F-J1 B1-B2 B2-J2 k-B2'), b = await lire('w-R s-R R-F F-J1 R-B2 B2-J2'), d = await lire('w-B1 s-B1 B1-F F-B2 B1-B2');
     const g = await lire('w>B1 k>B2 B1>F B2>F F-B3 B1>B3 B2>_ B3>_', 'k');
+    const v = await lire('w-B1 s-B1 B1-F F-B2 B1-V'), m = await lire('w-B1 s-B1 B1-F F-B2 B1-~');
     R.ok(a === att({wc: 'oui', sdb: 'oui', cuisine: 'oui'}, 3), '24 boîte « EU », ancienne fosse jusqu\'au collecteur, by-pass par une seconde boîte où arrive la cuisine : conforme sur les fiches, au constat repris et au plan (' + a + ')');
     R.ok(b === att({wc: 'oui', sdb: 'oui'}, 2), '25 by-pass parti d\'un regard, la boîte dessus : pas de question « Pas de boîte de branchement », conforme (' + b + ')');
     R.ok(d === att({wc: 'oui', sdb: 'oui'}, 2), '26 deux boîtes « EU », l\'ancienne fosse contournée entre elles, collecteur non dessiné : conforme (' + d + ')');
     R.ok(g === att({wc: 'oui', cuisine: 'oui'}, 2), '27 chacun sa boîte « EU », une ancienne fosse pour les deux, la rue en bouts libres « Tronçon EU », rien après la boîte au bout de la fosse : conforme (' + g + ')');
+    R.ok(v === att({wc: 'oui', sdb: 'oui'}, 2), '28 deux boîtes « EU », le by-pass de l\'ancienne fosse jusqu\'à un regard public : conforme (' + v + ')');
+    const FD = 'fosse septique à arbitrer', LIB = 'une extrémité laissée libre ou un ouvrage sans suite peut être une arrivée', attente = 'att Rejet : ' + EU + ' · ' + FD + ' : ' + LIB;
+    R.ok(m === JS([[attente, attente], 'fosse:F arbitrer', {wc: '', sdb: ''}, '', EU + ' | ' + EU, 'Conclusion proposée : À compléter : ' + FD + ' (' + LIB + ')']), '29 deux boîtes « EU », un by-pass qui s\'arrête sans réseau ni sens : à arbitrer partout (' + m + ')');
   } finally { R.ok(!A.erreurs.length, 'J : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 

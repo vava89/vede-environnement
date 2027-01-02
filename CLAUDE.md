@@ -105,7 +105,14 @@
   sa ligne de gouttière, « EP arrière » aussi, quand tout le texte est compris ; au moindre doute, la lecture d'avant (Q60 a du 23 déc.
   2026) ; une phrase qui dit seulement une installation à son bon réseau (« Salle de bain sur EU. ») ne la met plus en non-conformité
   quand une autre est en défaut, et une ligne ajoutée à la main n'efface plus l'évier, le WC ou le lave-linge énuméré avec elle (défauts
-  trouvés le 23 déc. 2026).
+  trouvés le 23 déc. 2026) ;
+  m264 aussi : deux côtés d'une descente dits l'un après l'autre sans ponctuation ne se confondent plus, une descente seulement nommée à
+  côté d'une autre en défaut ne compte plus, « à raccordé » et « OK ? » ne se lisent plus en règle ; quand une ligne est ajoutée à la
+  main, l'installation d'un lieu dit en règle reste conforme, la ligne est reconnue à son lieu par un autre mot (« Étage : toilettes sur
+  EP. » et « WC étage », lavabo et évier, SDB et salle de bain), et une installation dite à deux lieux (« WC du RDC et de l'étage »)
+  compte aux deux, chacun selon son état ; la salle de bain ou la cuisine énumérée avec elle (« Étage : WC et cuisine sur EP. ») garde sa
+  ligne, comme toute installation dite en défaut au même lieu (« Étage : WC bouché, évier bouché. ») ; un champ qu'une extension du
+  navigateur marque garde la saisie (défauts trouvés à la relecture d'ensemble du 26 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui
