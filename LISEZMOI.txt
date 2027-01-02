@@ -496,6 +496,12 @@ CROQUIS DE TERRAIN (facultatif)
   au dossier (réponse du 22 déc. 2026). Pour une fosse peut-être
   traversée, la nature est notée sans rien trancher : touchez
   « Retenue » ou « Écartée ».
+  Une observation ou une préconisation tapée sur la fiche d'un objet
+  (« Ajouter une anomalie »), mais pas « Ajoutée », reste sur cette
+  fiche tant que le croquis est ouvert : un message le dit quand on
+  quitte la fiche, Contrôles la montre, et « Retour » demande s'il faut
+  l'ajouter. Avant « Ajouter », elle n'est ni au dossier, ni au plan, ni
+  au constat.
   Dans tout le croquis, quand un bouton (« Retenue », « Supprimer »,
   « Détacher », la croix d'une fiche, la réponse à un dialogue…) amène
   un autre bouton sous le doigt, un second toucher au même endroit, dans

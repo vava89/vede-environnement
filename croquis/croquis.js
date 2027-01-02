@@ -6258,7 +6258,10 @@ function editeur(racine, opts){
        chaque enregistrement, par identifiant ; gardeAnom (m236) : null, ou {t, x, y, cle, liste, mods, com}, dernier clic du doigt, du stylet ou de la souris sur une
        commande de l'éditeur (garderCommande) : heure, point, commande touchée, liste des anomalies, dialogues ouverts et commandes proches
        avec leur place, le tout avant que ce clic n'agisse */
-    copiesAv: null, pileAv: null, nDos: 0, dosDe: {}, gardeAnom: null};
+    copiesAv: null, pileAv: null, nDos: 0, dosDe: {}, gardeAnom: null,
+    /* textes tapés dans « Ajouter une anomalie », pas encore « Ajoutés » (m270 ; attentes) : identifiant de l'objet → {obs, preco, la : l'objet
+       est là}. En mémoire seulement : ni dans le croquis, ni dans l'historique, ni au dossier */
+    attente: {}};
   racine.innerHTML = '<div class="vc" tabindex="-1">'
     + '<canvas class="vc-cv" aria-label="Plan du croquis"></canvas>'
     + '<header class="vc-barre">'
@@ -7579,8 +7582,9 @@ function editeur(racine, opts){
     if (avant && avant !== objId) libererRaccord(avant);
     var it = S.liste.filter(function(a){ return a.appId === id; })[0]; toast(msg || 'Anomalie ' + (it ? numLib(it) + ' ' : '') + 'placée sur le plan', msg ? 6000 : 2600);
   }
-  /* raccords qui portent une anomalie du dossier placée sur le croquis : jamais retirés d'office */
-  function gardesJ(){ var g = {}; (S.liste || []).forEach(function(a){ if (a.dossier && a.objId) g[a.objId] = true; }); return g; }
+  /* raccords qui portent une anomalie du dossier placée sur le croquis, ou un texte tapé qui attend (m270 ; sans : sauf lui, à la pose d'un
+     ouvrage, poserObjet) : jamais retirés d'office */
+  function gardesJ(sans){ var g = {}; (S.liste || []).forEach(function(a){ if (a.dossier && a.objId) g[a.objId] = true; }); if (!sans) attentes().forEach(function(x){ g[x.e.id] = true; }); return g; }
   /* raccord quitté par une anomalie (placée ailleurs, retirée du plan, supprimée) : s'il ne relie plus deux tracés et ne porte plus rien, il
      disparaît, comme après un glissé */
   function libererRaccord(id){
@@ -8244,7 +8248,7 @@ function editeur(racine, opts){
     /* … sauf sur le bout libre touché d'un tuyau : l'ouvrage le prend (le raccord voisin reste en amont, sur le même tuyau) */
     var lt0 = a.ligne ? el(a.ligne) : null, boutTouche = a.type === 'som' && !!lt0 && (a.i === 0 || a.i === lt0.v.length - 1);
     if (passage && t !== 'jonction' && t !== 'zone' && (a.type === 'seg' || (a.type === 'som' && !a.a && !boutTouche))){
-      var RSo = rayonSymbole(t), rNo = RSo * Math.max(S.vue.s * E() / 1000, 8.5 / RSo), lt = el(a.ligne), gj = gardesJ(), aj = {}, pa = S.vue.ecran(a.x, a.y), rj = null, dj = Infinity;
+      var RSo = rayonSymbole(t), rNo = RSo * Math.max(S.vue.s * E() / 1000, 8.5 / RSo), lt = el(a.ligne), gj = gardesJ(true), aj = {}, pa = S.vue.ecran(a.x, a.y), rj = null, dj = Infinity;
       (S.doc.anomManu || []).forEach(function(m){ if (m.objId) aj[m.objId] = true; });
       /* un raccord posé sur un collecteur (arrivée d'un branchement) reste : l'ouvrage ne saute pas sur le collecteur */
       S.doc.el.forEach(function(l2){ if (l2.k === 'ln' && l2.t === 'col') l2.v.forEach(function(v){ if (v.a) aj[v.a] = true; }); });
@@ -8274,6 +8278,8 @@ function editeur(racine, opts){
            la marque ins : le sommet est désormais celui de l'ouvrage, qui compte pour l'ancre de l'étiquette (S30), comme pour un tuyau entier
            passant par ce regard (question 6 a) ou un ouvrage coupé sur place (S21) */
         if (rj.coupe != null) o.coupe = copie(rj.coupe);
+        /* m270 : le texte en attente du raccord ne change pas le tracé ; il passe à l'ouvrage, recopié (« Annuler » rend le raccord avec le sien) */
+        if (S.attente[rj.id]) S.attente[o.id] = Object.assign(copie(S.attente[rj.id]), {la: false});
         S.doc.el.forEach(function(l2){ if (l2.k === 'ln') l2.v.forEach(function(v){ if (v.a === rj.id){ v.a = o.id; v.x = o.x; v.y = o.y; } }); });
         S.doc.el = S.doc.el.filter(function(e){ return e !== rj; });
         a = {type: null};
@@ -9242,7 +9248,11 @@ function editeur(racine, opts){
     function faire(){
       var av = etatCourant(), q = rejoindreTrace(S.doc, xId, {part: part, gardes: gardesJ()});
       if (!q.ok){ toast(q.msg, 4000); return; }
-      instantane(av); changement(); selectionner(q.trace.id); toast('Tuyau rejoint');
+      /* m270 : le texte en attente de la partie ôtée passe à la partie gardée, comme ses anomalies ; si elle a déjà le sien, il part et c'est dit */
+      if (S.attente[q.retire] && !S.attente[q.trace.id]){ S.attente[q.trace.id] = S.attente[q.retire]; delete S.attente[q.retire]; }
+      instantane(av); changement(); selectionner(q.trace.id);
+      var tR = S.attente[q.retire];
+      if (tR) toast('Tuyau rejoint, sans ' + (tR.obs.trim() ? 'l\'observation' : 'la préconisation') + ' non ajoutée de l\'autre partie · « Annuler » la rétablit', 3500); else toast('Tuyau rejoint');
     }
     if (st(A) !== st(B)) demander('Rejoindre le tuyau', '', function(){ faire(); }, {confirmer: true, texte: 'Les deux parties n\'ont pas le même statut : le tuyau rejoint prend celui de la partie gardée.', ok: 'Rejoindre'});
     else faire();
@@ -9698,9 +9708,10 @@ function editeur(racine, opts){
     var t = !!(S.brouillon || S.relier);
     R.querySelector('[data-a="annuler"]').disabled = !t && !S.undo.length; R.querySelector('[data-a="refaire"]').disabled = !pointOte() && (t || !S.redo.length);
   }
-  /* nToast : numéro du dernier message (m195 : finReunir n'efface que le message d'entrée du mode « Réunir », s'il est le dernier) */
-  var tToast = null, nToast = 0;
-  function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); nToast++; tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
+  /* nToast : numéro du dernier message (m195 : finReunir n'efface que le message d'entrée du mode « Réunir », s'il est le dernier) ; dToast : son
+     heure (m270, direAttente) */
+  var tToast = null, nToast = 0, dToast = 0;
+  function toast(msg, ms){ var t = R.querySelector('.vc-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tToast); nToast++; dToast = Date.now(); tToast = setTimeout(function(){ t.classList.remove('on'); }, ms || 2600); }
   /* dialogue qui s'ouvre (demander, « Nouvelle destination »). Au doigt, le clic que le navigateur produit à la fin du toucher qui l'a ouvert tombe
      dessus : sans appui sur lui, il est avalé (400 ms). m234 : de même le second toucher d'un double toucher (moins de 600 ms après l'ouverture, à moins
      de 48 px du toucher qui l'a ouvert), qui y répondait sans que la question soit lue (« Supprimer du dossier » : anomalie et photos perdues). Le
@@ -9716,14 +9727,15 @@ function editeur(racine, opts){
     ['input', 'change'].forEach(function(t){ d.addEventListener(t, function(){ d.vcTouche = true; }); });
   }
   /* dialogue de l'éditeur. m144 : o.cls, classe de plus ; o.sansAnnuler, sans bouton « Annuler » (le focus va sur o.autre) ; o.annulerFn,
-     appelée quand il se ferme sans réponse (Échap, fond, fermerNiveau par d.vcFermer) ; m207 : o.liste, lignes sous le texte ; rend le dialogue */
+     appelée quand il se ferme sans réponse (Échap, fond, fermerNiveau par d.vcFermer) ; m207 : o.liste, lignes sous le texte ; m270 : o.annuler,
+     autre libellé d'« Annuler » ; rend le dialogue */
   function demander(titre, val, fn, o){
     o = o || {};
     var d = document.createElement('div'); d.className = 'vc-modal' + (o.cls ? ' ' + o.cls : '');
     d.innerHTML = '<div class="vc-mboite" role="dialog" aria-modal="true" aria-label="' + esc(titre) + '"><h3>' + esc(titre) + '</h3>' + (o.texte ? '<p>' + esc(o.texte) + '</p>' : '')
       + (o.liste && o.liste.length ? '<ul class="vc-mliste">' + o.liste.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '')
       + (o.confirmer ? '' : (o.long ? '<textarea rows="3"></textarea>' : '<input type="text" autocomplete="off"' + (o.num ? ' inputmode="numeric"' : '') + '>'))
-      + '<div class="vc-mact">' + (o.sansAnnuler ? '' : '<button type="button" class="vc-b vc-bt" data-r="0">Annuler</button>') + (o.autre ? '<button type="button" class="vc-b vc-bt" data-r="2">' + esc(o.autre) + '</button>' : '')
+      + '<div class="vc-mact">' + (o.sansAnnuler ? '' : '<button type="button" class="vc-b vc-bt" data-r="0">' + esc(o.annuler || 'Annuler') + '</button>') + (o.autre ? '<button type="button" class="vc-b vc-bt" data-r="2">' + esc(o.autre) + '</button>' : '')
       + '<button type="button" class="vc-b vc-bt vc-prim' + (o.danger ? ' vc-danger' : '') + '" data-r="1">' + esc(o.ok || 'Valider') + '</button></div></div>';
     R.appendChild(d);
     var inp = d.querySelector('input,textarea');
@@ -9826,7 +9838,7 @@ function editeur(racine, opts){
     /* m222 : pendant un geste du plan (doigt ou bouton appuyé), « Annuler » et « Rétablir » d'un autre pointeur ne font rien */
     if ((a === 'annuler' || a === 'refaire') && S.geste) return;
     if (a === 'annuler') annuler(); else if (a === 'refaire') refaire();
-    else if (a === 'retour'){ if (S.brouillon && S.brouillon.pts.length >= 2) terminerTrace('discret'); else S.brouillon = null; enregistrer(); if (opts.retour) opts.retour(); }
+    else if (a === 'retour') sortir(function(){ if (S.brouillon && S.brouillon.pts.length >= 2) terminerTrace('discret'); else S.brouillon = null; enregistrer(); if (opts.retour) opts.retour(); });
   });
   function ouvrirPanneau(n){ S.panneau = n; fermerPalette(); fermerAccroches(); majPanneau(); relireBareme(); }
   function fermerPanneau(){ S.panneau = null; if (S.sel){ S.sel = null; redessiner(); } majPanneau(); }
@@ -9868,12 +9880,13 @@ function editeur(racine, opts){
        replacées ; membre supprimé, l'étiquette du porteur replacée (jamais à la main ni masquée) et, pour le dernier, son titre retiré */
     var P = e.k === 'pt' ? porteurEtiq(e, S.an) : null, g = e.k === 'pt' && !P ? groupeEtiquette(e, S.an) : null, mb = g && g.porteur === e.id ? g.objets.slice(1) : [];
     /* tuyau coupé (m190, reprise ; S29) : les chaînes que la suppression défait, notées avant elle */
-    var ch = chainesTouchees(e);
+    var ch = chainesTouchees(e), at = attentes(e.id)[0];
     instantane();
     supprimerElement(S.doc, e.id, gardesJ()); S.sel = null; oublierTitre(P);
     if (P || mb.length){ analyse(); mb.forEach(replacerEtiq); replacerEtiq(P); }
     rendreEtiquettes(ch);
-    changement(); toast('Supprimé · « Annuler » le rétablit');
+    changement();
+    if (at) toast('Supprimé avec ' + sonTexte(at) + ' · « Annuler » les rétablit', 3500); else toast('Supprimé · « Annuler » le rétablit');
   }
   global.addEventListener('resize', redim);
   if (global.ResizeObserver) new ResizeObserver(redim).observe(R);
@@ -10164,22 +10177,65 @@ function editeur(racine, opts){
     else if (INTEG) orig += a.appId ? ' · dans le dossier' + (a.natArb ? ' · nature à arbitrer' : '') + (a.photos ? ' · ' + a.photos + ' photo' + (a.photos > 1 ? 's' : '') : '') + (a.brouillon ? ' · à valider' : '') : (a.st === 'retenue' ? ' · ajoutée au dossier' : ' · hors du dossier') + (a.natArb ? ' · nature à arbitrer' : '');
     return h + '<small class="vc-auto">' + esc(orig) + '</small></div></div>';
   }
+  /* m270 : textes tapés dans « Ajouter une anomalie », pas « Ajoutés » (S.attente), des objets présents (id : de celui-là seul) ; nom : celui du message */
+  function attentes(id){
+    return Object.keys(S.attente).filter(function(k){ return (!id || k === id) && el(k); }).map(function(k){
+      var e = el(k), t = S.attente[k]; return {e: e, nom: e.k === 'ln' ? nomTrace(e.t, e.p) : libObj(e), obs: t.obs.trim(), preco: t.preco.trim()};
+    });
+  }
+  function sonTexte(t){ return (t.obs.trim() ? 'son observation' : 'sa préconisation') + ' non ajoutée'; }
+  /* dit une fois (D2, D5) : fiche de l'objet av quittée avec un texte en attente ; objet retiré avec le sien, qui revient avec lui, ou qui est
+     passé à l'ouvrage posé à sa place (poserObjet ; « Annuler » : l'inverse). Un message né du même geste (refus d'un champ de la fiche
+     quittée) reste lisible devant celui-ci */
+  function direAttente(av){
+    var x = av && av !== pan.dataset.id ? attentes(av)[0] : null, parti = null, venu = null, v = 'reste', q = R.querySelector('.vc-toast'), m;
+    Object.keys(S.attente).forEach(function(k){ var t = S.attente[k], la = !!el(k); if (t.la && !la) parti = t; if (!t.la && la) venu = k; t.la = la; });
+    if (parti){ v = 'passe'; x = attentes().filter(function(y){ return y.e.id === venu && y.obs === parti.obs.trim() && y.preco === parti.preco.trim(); })[0]; }
+    if (!x && !parti) return;
+    m = x ? (x.obs ? 'Observation' : 'Préconisation') + ' non ajoutée : elle ' + v + ' sur la fiche de « ' + x.nom + ' ».' : 'Objet retiré avec ' + sonTexte(parti);
+    if (q.classList.contains('on') && Date.now() - dToast < 1000 && !/ non ajoutée/.test(q.textContent)) toast(q.textContent + ' · ' + m, 6000); else toast(m, 3500);
+  }
+  /* question (D4) : « Ajouter » (en un seul pas) et « Ne pas ajouter » (textes oubliés ; garde : gardés, tant que le croquis est là) sont
+     suivis de fn ; « Rester », Échap ou un toucher à côté : rien ne change. Une préconisation seule ne s'ajoute pas : la fiche de son objet
+     s'ouvre, au champ de l'observation */
+  function demanderAttente(L, fn, garde){
+    var n = L.length > 1, oublier = function(){ L.forEach(function(x){ delete S.attente[x.e.id]; }); S.ajoutAnom = null; };
+    demander(n ? 'Observations non ajoutées' : (L[0].obs ? 'Observation' : 'Préconisation') + ' non ajoutée', '', function(){
+      var v = L.filter(function(x){ return !x.obs; })[0];
+      if (v){ centrerSur(v.e.id); toast('Écrivez l\'observation'); var o = pcorps.querySelector('#vc-aobs'); if (o) o.focus(); return; }
+      instantane(); L.forEach(function(x){ ajouterManu(x.e, x.obs, x.preco, null); }); oublier(); changement(); fn();
+    }, {confirmer: true, texte: n ? 'Les ajouter aux anomalies ?' : 'L\'ajouter aux anomalies ?', liste: L.map(function(x){ return x.nom + ' : ' + coupe(x.obs || x.preco, 80); }),
+      annuler: 'Rester', autre: 'Ne pas ajouter', autreFn: function(){ if (!garde) oublier(); fn(); }, ok: 'Ajouter'});
+  }
+  /* le croquis va se fermer (« Retour », « Ouvrir dans le dossier », suppression du croquis, Échap ou retour de l'appareil) : le champ en cours
+     de saisie est enregistré (D6), puis la question, si un texte attend (garde : suppression du croquis, qu'une autre question suit) */
+  function sortir(fn, garde){ quitterSaisie(); var L = attentes(); if (L.length) demanderAttente(L, fn, garde); else fn(); }
+  /* anomalie ajoutée à l'objet e ; i : rang dans la liste rapide, null pour une saisie libre. Son réseau ne dépend pas de la vue affichée
+     (m270) : celui du type ; sinon celui de l'état des lieux ; s'il n'y en a pas encore (ouvrage ou tuyaux « Projet »), celui de l'avant-projet ; le tuyau « Projet » lui-même : EU, comme avant */
+  function ajouterManu(e, obs, preco, i){
+    var ty = e.k === 'pt' ? T[e.t] : null, res = function(an){ return e.k === 'pt' ? an.resPt[e.id] : resLigne(e, an); }, net = ty && ty.nat || res(S.an.ref || S.an);
+    if (!net || net === 'INC') net = res(S.an.ref ? S.an : S.anAvp || (S.anAvp = analyser(S.doc, 'avp')));
+    if (net !== 'EP') net = 'EU';
+    /* m206 (D7) : nature et statut de la liste rapide d'après doc.bareme (ligne EP ou « autres réseaux ») ; saisie libre : NC */
+    (S.doc.anomManu = S.doc.anomManu || []).push(Object.assign({id: uid(), objId: e.id, reseau: net, obs: obs, preco: preco}, natureManu(S.doc, famDe(e), i, net)));
+  }
   /* comme la tête de la fiche (etatSource) : pour une source, l'anomalie de la fosse que son eau traverse aussi, avec « Voir » (m251, D4) */
   function anomsObjet(e){
     var L = S.liste.filter(viseSource(S.doc, S.an, e.id)), h = '<div class="vc-champ"><div class="vc-lab">Anomalies</div>' + (L.length ? L.map(function(a){ return anomHtml(a, a.objId !== e.id); }).join('') : '<p class="vc-muet">Aucune anomalie sur cet objet.</p>');
-    if (S.ajoutAnom === e.id){
+    var at = S.attente[e.id] || {};   /* m270 */
+    if (S.ajoutAnom === e.id || at.obs != null){
       var lib = BIBLIO_MANU[famDe(e)] || [], nom = e.k === 'ln' ? 'Tronçon' : libObj(e);
       var np = INTEG ? S.liste.filter(function(a){ return a.dossier && !a.objId; }) : [];
       h += '<div class="vc-ajout">' + (np.length ? '<div class="vc-lab">Anomalies du dossier à placer ici</div><div class="vc-chips">' + np.map(function(a){ return '<button type="button" class="vc-chip" data-a="recIci" data-id="' + esc(a.appId) + '">' + esc(numLib(a) + ' : ' + coupe(a.obs, 60)) + '</button>'; }).join('') + '</div><div class="vc-lab">Ou une nouvelle anomalie</div>' : '')
         + '<div class="vc-chips">' + lib.map(function(b, i){ return '<button type="button" class="vc-chip" data-a="anomLib" data-i="' + i + '">' + esc(nom + ' : ' + b[0]) + '</button>'; }).join('') + '</div>'
-        + '<input class="vc-in" id="vc-aobs" placeholder="Autre observation" aria-label="Autre observation"><input class="vc-in" id="vc-apreco" placeholder="Préconisation" aria-label="Préconisation">'
+        + '<input class="vc-in" id="vc-aobs" placeholder="Autre observation" aria-label="Autre observation" value="' + esc(at.obs) + '"><input class="vc-in" id="vc-apreco" placeholder="Préconisation" aria-label="Préconisation" value="' + esc(at.preco) + '">'
         + '<div class="vc-chips"><button type="button" class="vc-chip" data-a="anomLibre">Ajouter</button><button type="button" class="vc-chip" data-a="anomAjoutStop">Fermer</button></div></div>';
     } else h += '<button type="button" class="vc-b vc-bt" data-a="anomAjout">' + ico('plus', 18) + 'Ajouter une anomalie</button>';
     return h + '</div>';
   }
   function controlesHtml(){
     var c = conclusion(S.liste, S.an), ret = S.liste.filter(function(a){ return a.st === 'retenue'; }), autres = S.liste.filter(function(a){ return a.st !== 'retenue'; });
-    var manque = S.an.controles.filter(function(x){ return x.niveau === 'manque'; }), info = S.an.controles.filter(function(x){ return x.niveau === 'info'; });
+    var manque = S.an.controles.filter(function(x){ return x.niveau === 'manque'; }), info = attentes().map(function(x){ return {id: x.e.id, txt: x.nom + ' : ' + (x.obs ? 'observation' : 'préconisation') + ' tapée, pas ajoutée'}; }).concat(S.an.controles.filter(function(x){ return x.niveau === 'info'; }));
     var h = '<div class="vc-chips vc-mode">' + [['edl', 'État des lieux'], ['avp', 'Après l\'avant-projet']].map(function(m){ return '<button type="button" class="vc-chip" data-a="mode" data-v="' + m[0] + '" aria-pressed="' + (S.mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>';
     if (S.mode === 'avp') h += '<p class="vc-muet">Contrôle du projet : les tracés « à supprimer » sont retirés, les objets et tracés « projet » sont pris en compte.</p>';
     h += '<div class="vc-concl ' + (c === 'non_conformes' ? 'ko' : c === 'conformes' || c === 'reserves' ? 'ok' : '') + '">Conclusion proposée : <strong>' + esc(CONCL[c] || 'aucun appareil sur le plan') + '</strong></div>';
@@ -10437,7 +10493,7 @@ function editeur(racine, opts){
     /* saisie en cours : enregistrée avant que la fiche change ou se ferme (toucher sur le plan, « retour ») ; sans cela le champ disparaît
        sans événement « change » et la saisie est perdue */
     quitterSaisie(); panMajAttente = false;
-    var n = S.panneau;
+    var n = S.panneau, av = pan.dataset.id;
     /* mode « Réunir » (m135) : un panneau qui s'ouvre, ou son porteur disparu, le ferme sans rien écrire */
     if (S.reunir && (n || !el(S.reunir.porteur))){ finReunir(); majAide(); redessiner(); }
     /* mode « Couper » (m190) : de même */
@@ -10449,7 +10505,7 @@ function editeur(racine, opts){
     if (n === 'cotes' && !(S.cotes && S.cotes.etape === 'saisie' && (S.cotes.c || S.cotes.deux))) n = S.panneau = null;
     if (S.cotes && S.cotes.etape === 'saisie' && n !== 'cotes'){ S.cotes = null; majAide(); redessiner(); }
     R.querySelectorAll('.vc-barre [data-p]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.p === n ? 'true' : 'false'); });
-    if (!n){ pan.hidden = true; pan.dataset.id = ''; R.classList.remove('vc-avecpanneau'); placerBarres(); return; }
+    if (!n){ pan.hidden = true; pan.dataset.id = ''; R.classList.remove('vc-avecpanneau'); placerBarres(); direAttente(av); return; }
     /* panneau qui s'ouvre, autre panneau ou fiche d'un autre élément : la palette d'accrochage se ferme (m111) */
     if (S.accroches && (pan.hidden || pan.dataset.n !== n + (S.sel ? S.sel.id : ''))) fermerAccroches();
     var top = pan.dataset.n === n + (S.sel ? S.sel.id : '') ? pcorps.scrollTop : 0;
@@ -10464,7 +10520,7 @@ function editeur(racine, opts){
     Object.keys(enCours).forEach(function(id){ var i = document.getElementById(id); if (i && pcorps.contains(i) && !i.value) i.value = enCours[id]; });
     /* parcelle du dossier introuvable ou à plusieurs endroits (m182) : « Chercher sur le plan » prérempli de son numéro, avec sa liste */
     if (n === 'calques' && S.chercheInit && S.fond){ var ch = pcorps.querySelector('[data-a="chercher"]'); if (ch){ ch.value = S.chercheInit; chercherSurPlan(ch); } }
-    pan.hidden = false; pan.dataset.n = n + (S.sel ? S.sel.id : ''); pan.dataset.id = e ? e.id : ''; pcorps.scrollTop = top; R.classList.add('vc-avecpanneau'); placerBarres();
+    pan.hidden = false; pan.dataset.n = n + (S.sel ? S.sel.id : ''); pan.dataset.id = e ? e.id : ''; pcorps.scrollTop = top; R.classList.add('vc-avecpanneau'); placerBarres(); direAttente(av);
   }
   function centrerSur(id){
     var e = el(id); if (!e) return;
@@ -10640,7 +10696,7 @@ function editeur(racine, opts){
       if (typeof cA === 'string' && !crD.cle && !S.liste.some(function(x){ return x.cle === cA; }) && !(ext() || []).some(function(x){ return x !== rD && x.croquis && x.croquis.cle === cA; })){ crD.cle = cA; delete crD.regle; }
       majDossier({maj: [{id: rD.id, champs: {croquis: crD}}]}); barriere(rD.id); apresDossier(); libererRaccord(oD); return;
     }
-    if (a === 'recOuvrir' && opts.ouvrirAnomalie){ enregistrer(); opts.ouvrirAnomalie(b.dataset.id); return; }
+    if (a === 'recOuvrir' && opts.ouvrirAnomalie){ var idO = b.dataset.id; sortir(function(){ enregistrer(); opts.ouvrirAnomalie(idO); }); return; }
     if (a === 'recSuppr'){
       var cs = S.liste.filter(function(x){ return x.appId === b.dataset.id; })[0]; if (!cs) return;
       demander('Supprimer l\'anomalie ' + numLib(cs) + ' du dossier ?', '', function(){ majDossier({retirer: [cs.appId]}); barriere(cs.appId); apresDossier(); libererRaccord(cs.objId); },
@@ -10648,15 +10704,13 @@ function editeur(racine, opts){
       return;
     }
     if (a === 'anomAjout' && e){ S.ajoutAnom = e.id; majPanneau(); return; }
-    if (a === 'anomAjoutStop'){ S.ajoutAnom = null; majPanneau(); return; }
+    /* m270 : « Fermer » avec un texte tapé : la question de la sortie, pour cet objet seul */
+    if (a === 'anomAjoutStop'){ var lA = e ? attentes(e.id) : [], clore = function(){ S.ajoutAnom = null; majPanneau(); }; if (lA.length) demanderAttente(lA, clore); else clore(); return; }
     if ((a === 'anomLib' || a === 'anomLibre') && e){
       var obs, preco, nom = e.k === 'ln' ? 'Tronçon' : libObj(e);
       if (a === 'anomLib'){ var bl = (BIBLIO_MANU[famDe(e)] || [])[+b.dataset.i]; if (!bl) return; obs = nom + ' : ' + bl[0]; preco = bl[1]; }
-      else { obs = (pcorps.querySelector('#vc-aobs') || {}).value || ''; preco = (pcorps.querySelector('#vc-apreco') || {}).value || ''; if (!obs.trim()) { toast('Écrivez l\'observation'); return; } obs = obs.trim(); preco = preco.trim(); }
-      instantane();
-      var ty = e.k === 'pt' ? T[e.t] : null, net = ty && ty.nat ? ty.nat : (/^(EU|EP)$/.test(e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) ? (e.k === 'pt' ? S.an.resPt[e.id] : resLigne(e, S.an)) : 'EU');
-      /* m206 (D7) : nature et statut de la liste rapide d'après doc.bareme (ligne EP ou « autres réseaux ») ; saisie libre : NC */
-      (S.doc.anomManu = S.doc.anomManu || []).push(Object.assign({id: uid(), objId: e.id, reseau: net, obs: obs, preco: preco}, natureManu(S.doc, famDe(e), a === 'anomLib' ? +b.dataset.i : null, net)));
+      else { obs = (pcorps.querySelector('#vc-aobs') || {}).value || ''; preco = (pcorps.querySelector('#vc-apreco') || {}).value || ''; if (!obs.trim()) { toast('Écrivez l\'observation'); return; } obs = obs.trim(); preco = preco.trim(); delete S.attente[e.id]; }
+      instantane(); ajouterManu(e, obs, preco, a === 'anomLib' ? +b.dataset.i : null);
       S.ajoutAnom = null; changement(); return;
     }
     if (a === 'voir'){ centrerSur(b.dataset.id); return; }
@@ -10693,11 +10747,13 @@ function editeur(racine, opts){
       return;
     }
     if (a === 'docSuppr'){
-      /* texteSupprimer : texte, ou fonction qui rend un texte ou {texte, ok, autre} ; « ok » : opts.supprimer(doc, {anomalies: true}), « autre » : {anomalies: false} */
-      var ts = typeof opts.texteSupprimer === 'function' ? opts.texteSupprimer(S.doc) : opts.texteSupprimer;
-      if (!ts || typeof ts !== 'object') ts = {texte: ts || 'Le croquis sera effacé de cet appareil. Le fond de plan est conservé.'};
-      demander('Supprimer ce croquis ?', '', function(){ if (opts.supprimer) opts.supprimer(S.doc, {anomalies: !!ts.autre}); },
-        {confirmer: true, danger: true, dossier: true, ok: ts.ok || 'Supprimer', texte: ts.texte, autre: ts.autre || '', autreFn: function(){ if (opts.supprimer) opts.supprimer(S.doc, {anomalies: false}); }});
+      sortir(function(){
+        /* texteSupprimer : texte, ou fonction qui rend un texte ou {texte, ok, autre} ; « ok » : opts.supprimer(doc, {anomalies: true}), « autre » : {anomalies: false} */
+        var ts = typeof opts.texteSupprimer === 'function' ? opts.texteSupprimer(S.doc) : opts.texteSupprimer;
+        if (!ts || typeof ts !== 'object') ts = {texte: ts || 'Le croquis sera effacé de cet appareil. Le fond de plan est conservé.'};
+        demander('Supprimer ce croquis ?', '', function(){ if (opts.supprimer) opts.supprimer(S.doc, {anomalies: !!ts.autre}); },
+          {confirmer: true, danger: true, dossier: true, ok: ts.ok || 'Supprimer', texte: ts.texte, autre: ts.autre || '', autreFn: function(){ if (opts.supprimer) opts.supprimer(S.doc, {anomalies: false}); }});
+      }, true);
       return;
     }
     if (a === 'apercu'){ ouvrirApercu(); return; }
@@ -10894,6 +10950,11 @@ function editeur(racine, opts){
     if (a === 'docTxt'){ instantane(); S.doc[b.dataset.k] = String(v).trim(); changement({garderPanneau: true}); majBarre(); return; }
     if (a === 'calque' && S.fond){ S.fond.calques[+b.dataset.k].vis = b.checked; if (opts.fondModifie) opts.fondModifie(S.fond); redessiner(); return; }
     if ((a === 'fondFichier' || a === 'reseauFichier') && b.files && b.files[0]){ chargerFichier(b.files[0], a === 'fondFichier' ? 'cadastre' : 'reseau'); b.value = ''; return; }
+  });
+  /* m270 : texte tapé dans « Ajouter une anomalie », gardé avec l'objet de la fiche à chaque frappe (des espaces seuls ne comptent pas) */
+  pcorps.addEventListener('input', function(ev){
+    var id = pan.dataset.id, o = pcorps.querySelector('#vc-aobs'), r = pcorps.querySelector('#vc-apreco'); if (!id || !o || ev.target !== o && ev.target !== r) return;
+    S.ajoutAnom = id; if ((o.value + r.value).trim()) S.attente[id] = {obs: o.value, preco: r.value, la: true}; else delete S.attente[id];
   });
   /* pose par cotes : aperçu en direct pendant la frappe */
   pcorps.addEventListener('input', function(ev){ var b = ev.target.closest('[data-a="cotesNum"]'); if (b) saisieCotes(b, false); });
@@ -12075,6 +12136,8 @@ function editeur(racine, opts){
     if (S.sel || S.panneau){ fermerPanneau(); return true; }
     if (S.relier || S.aligner || S.placer || S.cotes || S.reunir || S.couper){ S.relier = null; S.aligner = null; S.placer = null; S.cotes = null; finReunir(); S.couper = null; majAide(); redessiner(); return true; }
     if (S.brouillon){ annulerTrace(); return true; }
+    /* m270 : plus rien à fermer que le croquis, un texte tapé attend : la question, puis l'hôte qui passe par ici (Échap, retour de l'appareil) le ferme */
+    if (opts.echapHote && opts.retour && attentes().length){ sortir(function(){ enregistrer(); opts.retour(); }); return true; }
     return false;
   }
 
@@ -12087,6 +12150,8 @@ function editeur(racine, opts){
     /* barème de l'appareil (m207, D9) : donné par l'hôte à chaque ouverture ; sans lui, pas de « Reprendre le barème des Réglages » */
     S.baremeApp = o.bareme && typeof o.bareme === 'object' && !Array.isArray(o.bareme) ? o.bareme : null;
     S.placer = null; S.cotes = null; finReunir(); S.couper = null; R.querySelectorAll('.vc-modal').forEach(function(m0){ m0.remove(); });
+    /* m270 : textes en attente d'un autre croquis oubliés ; le même, rouvert après une fermeture sans question (fermé par l'application), les garde */
+    if (!S.doc || S.doc.id !== doc.id || S.doc.visiteId !== doc.visiteId) S.attente = {};
     S.doc = doc; S.fond = fond || null; S.reseau = reseau || null; S.undo = []; S.redo = []; S.pileAv = null; S.sel = null; S.brouillon = null; S.panneau = null; S.mode = 'edl'; S.ajoutAnom = null; S.aligner = null; S.otes = [];
     /* m254 (D7) : fond, réseau et étiquettes masqués ou fond atténué dans le croquis précédent : ils ne le sont plus dans celui-ci */
     S.aff = {fond: true, reseau: true, etiquettes: true, attenuer: false};

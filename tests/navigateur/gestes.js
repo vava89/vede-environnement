@@ -73,6 +73,17 @@
 // n : « Texte sur le plan », « Étage », « Nouvelle destination » : intacts, un toucher à côté les ferme ; remplis (texte, puce), il les
 //     laisse ouverts, sans rien perdre, au doigt et à la souris ; Échap, « Annuler » et Retour ferment ; une question sans champ se ferme
 //     à côté, comme avant.
+// m270 (section m270 de .claude/conception-mineurs.md ; échoue sur 407b301, sauf les témoins) :
+// q : texte tapé dans « Ajouter une anomalie » (« Autre observation », « Préconisation »), pas encore « Ajouté ». En quittant la fiche (autre
+//     objet, vide du plan, panneau, croix, « Annuler », « Rétablir ») : un message, une fois par départ ; le texte revient dans les champs ;
+//     il n'est ni au croquis, ni à l'historique, ni au dossier. Liste rapide touchée deux fois, puce de la fiche, « Ajouter » ; deux objets
+//     dans Contrôles ; « Retour », « Ouvrir dans le dossier », retour de l'appareil, Échap, « Supprimer ce croquis » et « Fermer » : une
+//     question, trois réponses, un seul pas pour deux textes ; suppression du croquis annulée : le texte reste ; WC supprimé, pose
+//     annulée, tuyau coupé puis rejoint, raccord gardé, croquis fermé par l'application puis rouvert ; fosse posée sur un raccord : mêmes
+//     tuyaux et même constat que sans texte, qui passe à la fosse ; préconisation seule, dite comme telle ; refus d'un champ de la même
+//     fiche, lisible avec le message ; note d'un regard en cours de frappe, enregistrée avant la sortie ; avant-projet ; réseau de
+//     l'anomalie ajoutée en sortant, le même dans chaque vue ; téléphone, « Retour » touché deux fois. Témoins : type changé ; formulaire
+//     vide, espaces seuls, texte effacé : ni message, ni question ; refus sans texte en attente ; croquis supprimé pour de bon.
 // usage : node tests/navigateur/gestes.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -1412,9 +1423,174 @@ async function dialogues(){
   } finally { await A.fermer(); }
 }
 
+/* ---------- m270 : texte tapé dans « Ajouter une anomalie », pas « Ajouté » ---------- */
+const OBQ = 'Joint fictif descellé', PRQ = 'Reprise fictive du joint', TXQ = OBQ + '|' + PRQ, QP = '.vc .vc-panneau:not([hidden]) .vc-pcorps', BRQ = '.vc .vc-barre [data-a="retour"]', CTQ = '.vc .vc-barre [data-p="controles"]';
+const MSQ = nom => 'Observation non ajoutée : elle reste sur la fiche de « ' + nom + ' ».', BTQ = 'Rester, Ne pas ajouter, Ajouter', NAQ = QP + ' [data-a="anomAjout"]';
+/* Ce que ces contrôles lisent : croquis ouvert, objet choisi, les deux champs du formulaire (null : fermé), message, question du dessus (titre, lignes, boutons), anomalies
+   saisies du croquis, pas de l'historique, anomalies du dossier ; fuite : où le texte se trouve déjà (croquis, historique, dossier, plan enregistré sur la tablette) */
+const luQ = p => p.evaluate(async ([QP, OB, PR]) => {
+  const S = window.__vcEd.etat, q = s => document.querySelector(s), T = window.__VT, t = q('.vc .vc-toast'), o = q(QP + ' #vc-aobs'), r = q(QP + ' #vc-apreco'), m = [].slice.call(document.querySelectorAll('.vc .vc-modal')).pop();
+  const la = x => { const s = JSON.stringify(x); return s.indexOf(OB) >= 0 || s.indexOf(PR) >= 0; }, l = (e, s) => [].map.call(e.querySelectorAll(s), x => x.textContent);
+  await T.flushSaves(); const plans = await T.DB.all('plans');
+  return {ouvert: !!q('#modal-root .vc'), sel: S.sel && S.sel.id, form: o ? o.value + '|' + r.value : null, msg: t && t.classList.contains('on') ? t.textContent : '',
+    q: m ? [m.querySelector('h3').textContent, l(m, 'li').join(' ; '), l(m, '.vc-mact button').join(', ')].join(' / ') : '', manu: S.doc.anomManu.map(x => x.objId + ' ' + x.obs + '|' + x.preco), u: S.undo.length, r: S.redo.length,
+    dos: T.S.anoms.map(a => a.observation + '|' + a.preconisation), ids: S.doc.el.map(e => e.id).join(' '), foyer: document.activeElement && document.activeElement.id || '', route: location.hash,
+    fuite: [['croquis', S.doc], ['historique', [S.undo, S.redo]], ['dossier', T.S.anoms], ['plan enregistré', plans]].filter(x => la(x[1])).map(x => x[0]).join(', ')};
+}, [QP, OBQ, PRQ]);
+const voirQ = e => (e.ouvert ? '' : 'croquis fermé, ') + (e.form === null ? 'formulaire fermé' : 'champs « ' + e.form + ' »') + (e.msg ? ', message « ' + e.msg.slice(0, 90) + ' »' : ', aucun message') + (e.q ? ', question « ' + e.q + ' »' : '') + (e.fuite ? ', texte déjà au ' + e.fuite : '');
+/* q : il reste à son objet, le message et Contrôles le disent, une question avant de sortir du croquis (O : place du WC ; un évier à 3 m, un regard sans cunette, donc une anomalie du dossier, à 4 m) */
+async function attente(){
+  const A = await croquisNeuf(), p = A.p, O = RUE, dit = (ok, quoi, e) => R.ok(ok, 'q : ' + quoi + ' (' + [].concat(e).map(voirQ).join(' ; ') + ')');
+  const clic = async (s, ms) => { const b = await p.$(s); if (b) await b.click({timeout: 3000}).catch(() => {}); await C.pause(p, ms || 700); return !!b; };
+  const ouvert = () => p.evaluate(() => !!document.querySelector('#modal-root .vc')), eteindre = async () => { if (await ouvert()) await effacer(p); };
+  const fiche = async id => { await p.evaluate(id => { if (document.querySelector('#modal-root .vc')) window.__vcEd.selectionner(id); }, id); await C.pause(p, 650); };
+  const taper = async (id, o, r) => { await fiche(id); if (!(await p.$(QP + ' #vc-aobs'))) await clic(NAQ); for (const [s, v] of [['#vc-aobs', o], ['#vc-apreco', r]]) if (await p.$(QP + ' ' + s)) await p.fill(QP + ' ' + s, v); await C.pause(p, 60); await eteindre(); return luQ(p); };
+  /* revenir : un autre panneau d'abord (la fiche cachée garde ses champs à l'écran), puis la fiche de l'objet */
+  const repondre = r => clic('.vc .vc-modal [data-r="' + r + '"]', 900), vide = () => C.toucher(p, O.x - 4, O.y + 3, 700);
+  const revenir = async id => { if (await ouvert()){ await p.evaluate(() => window.__vcEd.ouvrirPanneau('calques')); await C.pause(p, 100); await effacer(p); await fiche(id || 'W1'); } return luQ(p); };
+  /* lignes du constat reprises du croquis tel qu'il est dessiné, sur une copie du dossier (rien n'est écrit) */
+  const constat = () => p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; window.__vcEd.enregistrer(); await T.flushSaves(); const r = await T.vcResume(v), w = JSON.parse(JSON.stringify(v)); delete w.constat; w.statut = 'visitee'; T.constatDepuisCroquis(w, r, false);
+    return T.constatEval(w, T.S.anoms.filter(a => a.visiteId === v.id)).rows.filter(x => +x.r.nb > 0).map(x => x.r.label + ' ' + x.r.raccord + ' conforme ' + x.conf).join(', '); });
+  const objets = () => [C.P('W1', 'wc', O.x, O.y), C.P('E1', 'evier', O.x, O.y - 3), C.P('R1', 'regard', O.x + 4, O.y, {cunette: 'non', visitable: 'oui', tampon: 'fonte'})];
+  /* croquis rouvert s'il a été fermé, scène neuve, aucun texte en attente */
+  const neuf = async (els, mode) => {
+    if (!(await p.$('#modal-root .vc'))){ if (/\/a\//.test(await p.evaluate(() => location.hash))){ await p.evaluate(() => history.back()); await C.pause(p, 700); } await C.ouvrirCroquis(p, {dejaCommence: true}); }
+    await p.evaluate(m => { const S = window.__vcEd.etat; document.querySelectorAll('.vc .vc-modal').forEach(x => x.remove()); S.ajoutAnom = null; if (S.attente) S.attente = {}; S.mode = m; }, mode || 'edl');
+    await scene(p, els || objets(), O, 40);
+    /* le croquis garde une copie des anomalies retirées du dossier par le changement de scène (sauvegardes) : ôtée, le texte d'un essai ne se retrouve pas au suivant */
+    await p.evaluate(() => { const ed = window.__vcEd; delete ed.etat.doc.sauvegardes; ed.enregistrer(); }); await C.pause(p, 400); await effacer(p);
+  };
+  try {
+    /* q1 : départs de la fiche */
+    for (const [quoi, partir, du] of [['un autre objet', () => C.toucher(p, O.x, O.y - 3, 700), 0], ['le vide du plan', vide, 0], ['« Contrôles »', () => clic(CTQ), 0], ['« Fond »', () => clic('.vc .vc-barre [data-p="calques"]'), 0],
+      ['la croix de la fiche', () => clic('.vc .vc-panneau [data-a="fermerPanneau"]'), 0], ['« Annuler »', () => clic(BAN), -1], ['« Rétablir »', () => clic(BRE), 1]]){
+      await neuf(); if (du){ await fiche('W1'); await clic(QP + ' [data-a="prop"][data-k="st"][data-v="projet"]'); if (du > 0) await clic(BAN); }
+      const a = await taper('W1', OBQ, PRQ); await partir(); const b = await luQ(p), c = await revenir();
+      dit(b.msg === MSQ('WC') && !b.q && b.form === null && b.u === a.u + du && !b.fuite && c.form === TXQ && !c.msg && !c.fuite, 'texte tapé sur la fiche du WC, puis ' + quoi + ' : dit, rendu en revenant, écrit nulle part', [b, c]);
+    }
+    /* une fois par départ, puis de nouveau au départ suivant */
+    await vide(); const m1 = await luQ(p); await effacer(p); await C.toucher(p, O.x, O.y - 3, 700); const m2 = await luQ(p); await vide(); const m3 = await luQ(p);
+    dit(m1.msg === MSQ('WC') && !m2.msg && !m3.msg, 'le message vient au départ de la fiche, pas aux gestes suivants', [m1, m2, m3]);
+
+    /* q2 : gestes de la même fiche : liste rapide (une fois par toucher, même touchée deux fois), puce d'un champ, « Ajouter » */
+    await neuf(); const d0 = await taper('W1', OBQ, PRQ), lib = QP + ' [data-a="anomLib"][data-i="0"]', c2 = await p.evaluate(s => { const b = document.querySelector(s); b.scrollIntoView({block: 'center'}); const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }, lib);
+    await p.touchscreen.tap(c2.x, c2.y); await C.pause(p, 180); await p.touchscreen.tap(c2.x, c2.y); await C.pause(p, 700); const d1 = await luQ(p);
+    dit(d1.form === TXQ && d1.manu.length === 1 && /^W1 WC : /.test(d1.manu[0]) && d1.u === d0.u + 1 && !d1.q && !d1.fuite, 'une ligne de la liste rapide, touchée deux fois : elle seule est ajoutée, une fois, le texte tapé reste dans les champs', d1);
+    await effacer(p); await clic(QP + ' [data-a="prop"][data-k="st"][data-v="projet"]'); const d2 = await luQ(p); await clic(QP + ' [data-a="anomLibre"]'); const d3 = await luQ(p); await vide(); const d4 = await luQ(p);
+    dit(d2.form === TXQ && !d2.msg && !d2.fuite && d3.form === null && d3.manu[1] === 'W1 ' + TXQ && d3.dos.indexOf(TXQ) >= 0 && d3.u === d0.u + 3 && !d4.msg, 'une puce de la fiche le garde ; « Ajouter » : au croquis et au dossier, en un pas, formulaire fermé, plus rien à dire', [d2, d3, d4]);
+
+    /* q3 : Contrôles, deux objets en attente */
+    const ctl = () => p.evaluate(QP => { const S = window.__vcEd.etat, l = s => [].map.call(document.querySelectorAll(QP + ' ' + s), x => x.textContent), b = document.querySelector('.vc .vc-badge'); return {info: l('.vc-ctl.info button'), nb: l('h4').filter(x => /^À vérifier/.test(x)).join(), reste: JSON.stringify([l('.vc-concl'), l('.vc-ctl:not(.info) button'), b.hidden, b.textContent, b.title, S.an.controles, S.liste])}; }, QP);
+    await neuf(); await clic(CTQ); const t0 = await ctl(); await taper('W1', OBQ, ''); await taper('E1', '', PRQ); await clic(CTQ); const t1 = await ctl(), IQ = ['WC : observation tapée, pas ajoutée', 'Évier : préconisation tapée, pas ajoutée'];
+    R.ok(t1.info.join(' / ') === IQ.concat(t0.info).join(' / ') && t1.nb === 'À vérifier (' + (t0.info.length + 2) + ')' && t1.reste === t0.reste, 'q : deux textes en attente : Contrôles les montre (' + t1.info.join(' / ') + ' ; ' + t1.nb + '), conclusion, points à compléter, badge et analyse inchangés');
+    await effacer(p); await clic(QP + ' .vc-ctl.info button'); const t2 = await luQ(p); await clic(QP + ' [data-a="anomLibre"]'); await clic(CTQ); const t3 = await ctl();
+    R.ok(t2.sel === 'W1' && t2.form === OBQ + '|' && t3.info.indexOf(IQ[0]) < 0 && t3.info.indexOf(IQ[1]) >= 0, 'q : la ligne de Contrôles mène à la fiche, texte en place (' + t2.sel + ', ' + voirQ(t2) + ') ; ajouté, sa ligne part, l\'autre reste (' + t3.info.join(' / ') + ')');
+
+    /* q4 : sorties du croquis ; r : réponse à la question (0 : Rester, 2 : Ne pas ajouter, 1 : Ajouter) ; n : touchers de « Retour » de l'appareil ou d'Échap avant la question */
+    let n = 0; const jusqua = geste => async () => { for (n = 0; n < 5; n++){ const e = await luQ(p); if (!e.ouvert || e.q) return; await geste(); await C.pause(p, 500); } }, ap = () => p.evaluate(() => history.back()), ec = () => p.keyboard.press('Escape');
+    for (const [quoi, sortir, rester, reponses] of [['« Retour »', () => clic(BRQ, 900), () => repondre('0'), ['0', '2', '1']], ['« Ouvrir dans le dossier »', () => clic(QP + ' [data-a="recOuvrir"]', 900), () => repondre('0'), ['0', '1']],
+      ['le retour de l\'appareil', jusqua(ap), ap, ['0', '1']], ['Échap', jusqua(ec), ec, ['0', '2']]]) for (const r of reponses){
+      await neuf(); n = 0; const a = await taper('R1', OBQ, PRQ); await sortir(); const b = await luQ(p), ok = b.ouvert && b.q === 'Observation non ajoutée / Regard : ' + OBQ + ' / ' + BTQ && !b.fuite && (!n || n === 2);
+      if (r === '0'){ if (b.ouvert) await rester(); await C.pause(p, 500); const c = await luQ(p), e = await revenir('R1'); dit(ok && c.ouvert && !c.q && !c.fuite && e.form === TXQ, quoi + ', texte en attente : une question ; « Rester », croquis ouvert, texte gardé', [b, c, e]); continue; }
+      await repondre(r); const c = await luQ(p), ferme = !c.ouvert && /\/a\//.test(c.route) === /Ouvrir/.test(quoi);
+      if (r === '1') dit(ok && ferme && c.manu.join() === 'R1 ' + TXQ && c.dos.indexOf(TXQ) >= 0 && c.u === a.u + 1, quoi + ' : « Ajouter », l\'anomalie est au croquis et au dossier, puis la sortie se fait', [b, c]);
+      else { const t = c.fuite; await neuf(); const e = await revenir('R1'); dit(ok && ferme && !c.manu.length && !t && e.form === null, quoi + ' : « Ne pas ajouter », rien n\'est écrit, la sortie se fait, la fiche rouverte n\'a plus de texte', [b, c, e]); }
+    }
+    /* deux textes : une seule question, un seul pas ; « Fermer » du formulaire : la même, pour cet objet seulement ; suppression du croquis : la même d'abord */
+    await neuf(); await taper('W1', OBQ, ''); const f0 = await taper('E1', 'Siphon fictif fendu', PRQ); await clic(BRQ, 900); const f1 = await luQ(p); await repondre('1'); const f2 = await luQ(p);
+    dit(f1.q === 'Observations non ajoutées / WC : ' + OBQ + ' ; Évier : Siphon fictif fendu / ' + BTQ && !f2.ouvert && f2.manu.join(' ; ') === 'W1 ' + OBQ + '| ; E1 Siphon fictif fendu|' + PRQ && f2.u === f0.u + 1, '« Retour », deux textes : une seule question les nomme ; « Ajouter » les ajoute tous les deux, en un pas', [f1, f2]);
+    await neuf(); await taper('E1', 'Siphon fictif fendu', ''); await taper('W1', OBQ, PRQ); const fe = QP + ' [data-a="anomAjoutStop"]'; await clic(fe); const g1 = await luQ(p); await repondre('0'); const g2 = await luQ(p); await clic(fe); await repondre('2'); const g3 = await luQ(p), g4 = await revenir('E1');
+    dit(g1.q === 'Observation non ajoutée / WC : ' + OBQ + ' / ' + BTQ && g2.form === TXQ && !g2.q && g3.form === null && g3.ouvert && !g3.fuite && !g3.manu.length && g4.form === 'Siphon fictif fendu|', '« Fermer » avec un texte : la question, pour cet objet seul ; « Rester », texte en place ; « Ne pas ajouter », formulaire fermé, l\'évier garde le sien', [g1, g2, g3, g4]);
+    const suppr = async () => { await p.evaluate(() => window.__vcEd.ouvrirPanneau('reglages')); await C.pause(p, 700); await effacer(p); await clic(QP + ' [data-a="docSuppr"]'); return luQ(p); };
+    await neuf(); await taper('W1', OBQ, PRQ); const h1 = await suppr(); await repondre('0'); const h2 = await luQ(p), h3 = await suppr(); await repondre(h3.q === h1.q && /^Observation/.test(h3.q) ? '2' : '0'); const h4 = await luQ(p); await repondre('0'); const h5 = await luQ(p), h6 = await revenir();
+    dit(h1.q === 'Observation non ajoutée / WC : ' + OBQ + ' / ' + BTQ && !h2.q && h3.q === h1.q && /^Supprimer ce croquis \?/.test(h4.q) && h5.ouvert && !h5.q && h6.form === TXQ, '« Supprimer ce croquis » : la question d\'abord, puis celle de la suppression ; « Ne pas ajouter », puis la suppression annulée : le texte est toujours là', [h1, h2, h4, h5, h6]);
+
+    /* q5 : l'objet part avec son texte, « Annuler » rend les deux ; changement de type, tuyau coupé puis rejoint, raccord : le texte reste */
+    await neuf(); await taper('W1', OBQ, PRQ); await clic(QP + ' [data-a="supprimer"]'); const i1 = await luQ(p); await eteindre(); await clic(BAN); const i2 = await luQ(p), i3 = await revenir(); await clic(BRE); const i4 = await luQ(p); await clic(BRQ, 900); const i5 = await luQ(p);
+    dit(!/W1/.test(i1.ids) && i1.msg === 'Supprimé avec son observation non ajoutée · « Annuler » les rétablit' && !i1.fuite && !i2.msg && i3.form === TXQ && !/W1/.test(i4.ids) && i4.msg === 'Objet retiré avec son observation non ajoutée' && !i5.ouvert && !i5.q,
+      'WC supprimé : le message dit que son texte part avec lui, « Annuler » rend les deux, « Rétablir » le redit, et « Retour » n\'a plus rien à demander', [i1, i2, i3, i4, i5]);
+    await neuf(); await taper('W1', '', PRQ); await clic(QP + ' [data-a="supprimer"]'); const y1 = await luQ(p); await clic(BAN); await eteindre(); await clic(BRE); const y2 = await luQ(p);
+    dit(y1.msg === 'Supprimé avec sa préconisation non ajoutée · « Annuler » les rétablit' && y2.msg === 'Objet retiré avec sa préconisation non ajoutée', 'une préconisation seule est dite comme telle', [y1, y2]);
+    await neuf([C.P('E1', 'evier', O.x, O.y - 3)]); await taper('E1', OBQ, PRQ); await C.outil(p, {k: 'pt', t: 'wc', pal: 'eu'}); await C.toucher(p, O.x, O.y, 700); await C.outil(p, {k: 'main'}); const id = await p.evaluate(() => (window.__vcEd.etat.doc.el.find(e => e.t === 'wc') || {}).id); await taper(id, OBQ, PRQ); await vide(); await effacer(p); await clic(BAN); const k1 = await luQ(p); await effacer(p); await clic(BRE); const k2 = await luQ(p), k3 = await revenir(id);
+    dit(k1.ids === 'E1' && k1.msg === 'Objet retiré avec son observation non ajoutée' && !k2.msg && k3.form === TXQ, 'WC posé, texte tapé, pose annulée : dit, même si l\'évier a le même texte ; « Rétablir » rend le WC et son texte', [k1, k2, k3]);
+    await neuf(); await taper('E1', OBQ, PRQ); await p.selectOption(QP + ' select[data-a="type"]', 'lavabo'); await C.pause(p, 700); const l1 = await luQ(p), ty = await p.evaluate(() => window.__vcEd.etat.doc.el.find(e => e.id === 'E1').t); dit(ty === 'lavabo' && l1.form === TXQ && !l1.fuite, 'évier changé en lavabo : texte en place', l1);
+    const T1 = [C.P('B1', 'boite', O.x - 4, O.y, {res: 'EU'}), C.P('W2', 'wc', O.x + 4, O.y)], tuyau = () => neuf(T1.concat([C.L('L1', 'tr', ['W2', 'B1'], C.index(T1))])), couper = async () => { await clic(QP + ' .vc-fact [data-a="couper"]'); await C.toucher(p, O.x, O.y, 700); await clic('.vc .vc-aide [data-a="couperSeul"]'); return p.evaluate(() => (window.__vcEd.etat.doc.el.find(e => e.coupeDe) || {}).id); };
+    await tuyau(); await taper('L1', OBQ, PRQ); const nv = await couper(), o1 = await revenir('L1'), o2 = await revenir(nv); await revenir('L1'); await clic(QP + ' [data-a="rejoindre"]'); const o3 = await luQ(p);
+    dit(!!nv && o1.form === TXQ && o2.form === null && o3.form === TXQ && !new RegExp(nv).test(o3.ids), 'tuyau coupé : le texte reste à la partie d\'origine ; rejoint : il y est encore', [o1, o2, o3]);
+    await tuyau(); await fiche('L1'); const nv2 = await couper(); await taper(nv2, OBQ, PRQ); await clic(QP + ' [data-a="rejoindre"]'); const o4 = await luQ(p); dit(!!nv2 && o4.sel && o4.sel !== nv2 && o4.form === TXQ && !new RegExp(nv2).test(o4.ids), 'texte tapé sur la partie que « Rejoindre » retire : il passe à la partie gardée, comme ses anomalies', o4);
+    for (const [o, r, mot] of [['Racines fictives', '', 'l\'observation'], ['', 'Curage fictif', 'la préconisation']]){
+      await tuyau(); await taper('L1', OBQ, PRQ); const nv3 = await couper(); await taper(nv3, o, r); await fiche('L1'); await clic(QP + ' [data-a="rejoindre"]'); const o5 = await luQ(p); await effacer(p); await clic(BAN); const o6 = await revenir('L1'), o7 = await revenir(nv3);
+      dit(!!nv3 && !new RegExp(nv3).test(o5.ids) && o5.form === TXQ && o5.msg === 'Tuyau rejoint, sans ' + mot + ' non ajoutée de l\'autre partie · « Annuler » la rétablit' && o6.form === TXQ && o7.form === o + '|' + r, 'un texte sur chaque partie, puis « Rejoindre » : celui de la partie gardée reste, ' + mot + ' de l\'autre part et c\'est dit ; « Annuler » la rend', [o5, o6, o7]);
+    }
+    const T2 = T1.concat([C.P('E1', 'evier', O.x, O.y - 3), Object.assign(C.P('J1', 'jonction', O.x, O.y), {auto: true})]), I2 = C.index(T2);
+    const piquage = () => neuf(T2.concat([C.L('L1', 'tr', ['W2', 'J1', 'B1'], I2), C.L('L2', 'tr', ['E1', 'J1'], I2)]));
+    await piquage(); await taper('J1', OBQ, PRQ); await fiche('L2'); await clic(QP + ' [data-a="supprimer"]'); const j1 = await luQ(p), j2 = await revenir('J1');
+    dit(!/L2/.test(j1.ids) && /J1/.test(j1.ids) && j2.form === TXQ, 'raccord posé d\'office : son texte le garde, comme une anomalie, quand le branchement est supprimé', [j1, j2]);
+    /* fosse posée sur le raccord d'un WC et d'un évier, côté WC : elle prend sa place, texte en attente ou non (posée à côté, l'évier l'éviterait) */
+    const fosse = async texte => {
+      await piquage(); if (texte) await taper('J1', OBQ, PRQ); await C.outil(p, {k: 'pt', t: 'fosse', pal: 'equ'}); await C.toucher(p, O.x + ((await C.rayonPx(p, 'jonction')) + 4 + (await C.rayonPx(p, 'fosse'))) / 2 / (await C.vue(p)).s, O.y, 700); const e = await luQ(p); await C.outil(p, {k: 'main'});
+      const [f, t] = await p.evaluate(() => { const l = window.__vcEd.etat.doc.el, f = (l.find(e => e.t === 'fosse') || {}).id; return [f, l.filter(e => e.k === 'ln').map(e => e.id + ' ' + e.v.map(v => v.a === f ? 'fosse' : v.a).join('-')).join(', ')]; }); return {e, f, plan: t + ' ; ' + await constat()};
+    };
+    const q1 = await fosse(false), q2 = await fosse(true); await effacer(p); await clic(BAN); const q3 = await luQ(p), q4 = await revenir('J1'); await clic(BRE); await effacer(p); const q5 = await revenir(q2.f);
+    R.ok(/^L1 W2-fosse-B1, L2 E1-fosse ; /.test(q1.plan) && (q1.plan.match(/ FOSSE /g) || []).length === 2 && q2.plan === q1.plan, 'q : fosse posée sur le raccord d\'un WC et d\'un évier : mêmes tuyaux et mêmes lignes du constat, texte en attente sur ce raccord ou non (sans : ' + q1.plan + ' ; avec : ' + q2.plan + ')');
+    dit(!q1.e.msg && q1.e.form === null && q2.e.sel === q2.f && q2.e.form === TXQ && q2.e.msg === 'Observation non ajoutée : elle passe sur la fiche de « Fosse septique ».' && !q2.e.fuite && !/^Objet retiré/.test(q3.msg) && q4.form === TXQ && !new RegExp(q2.f).test(q4.ids) && q5.form === TXQ && !/J1/.test(q5.ids),
+      'le texte du raccord passe sur la fiche de la fosse, et c\'est dit ; « Annuler » rend le raccord avec le sien, « Rétablir » la fosse avec le sien', [q1.e, q2.e, q3, q4, q5]);
+    /* croquis fermé par l'application elle-même (changé dans une autre fenêtre : m244), sans question possible, puis rouvert */
+    await neuf(); await taper('W1', OBQ, PRQ); await p.evaluate(() => window.__VT.VC.ctx.close('done')); await C.pause(p, 700); const u1 = await ouvert(); await C.ouvrirCroquis(p, {dejaCommence: true}); const u2 = await luQ(p), u3 = await revenir('W1');
+    dit(!u1 && u2.ouvert && !u2.fuite && u3.form === TXQ, 'croquis fermé par l\'application, puis rouvert : le texte est revenu sur la fiche du WC', [u2, u3]);
+
+    /* q6 : préconisation seule, espaces seuls ; q7 : rien en attente */
+    await neuf(); await taper('W1', '', PRQ); await vide(); const r1 = await luQ(p); await clic(BRQ, 900); const r2 = await luQ(p); await repondre('1'); const r3 = await luQ(p);
+    dit(r1.msg === 'Préconisation non ajoutée : elle reste sur la fiche de « WC ».' && r2.q === 'Préconisation non ajoutée / WC : ' + PRQ + ' / ' + BTQ && r3.ouvert && !r3.q && r3.sel === 'W1' && r3.form === '|' + PRQ && r3.msg === 'Écrivez l\'observation' && r3.foyer === 'vc-aobs' && !r3.manu.length,
+      'préconisation seule : dite comme telle ; « Ajouter » de la question mène au champ de l\'observation, rien n\'est ajouté', [r1, r2, r3]);
+    for (const [quoi, faire] of [['formulaire ouvert, rien de tapé', async () => { await fiche('W1'); await clic(NAQ, 300); }], ['des espaces seuls', () => taper('W1', '   ', ' ')], ['texte tapé, puis effacé', async () => { await taper('W1', OBQ, PRQ); await taper('W1', '', ''); }]]){
+      await neuf(); await faire(); await effacer(p); await vide(); const s1 = await luQ(p); await clic(CTQ); const inf = await ctl(); await clic(BRQ, 900); const s2 = await luQ(p);
+      dit(!s1.msg && !inf.info.some(x => /tapée/.test(x)) && !s2.ouvert && !s2.q && !s2.manu.length, quoi + ' : ni message, ni ligne dans Contrôles, ni question', [s1, s2]);
+    }
+
+    /* refus d'un champ de la fiche quittée, né du même geste : dit avec le message, pas recouvert */
+    const refus = async texte => { await neuf(); if (texte) await taper('R1', OBQ, PRQ); else await fiche('R1'); await p.focus(QP + ' [data-a="propTxt"][data-k="prof"]'); await p.keyboard.type('1m20'); await effacer(p); await C.toucher(p, O.x, O.y - 3, 500); return luQ(p); };
+    const v1 = await refus(false), v2 = await refus(true), NBQ = 'Nombre attendu, par exemple 0,80'; await vide(); await effacer(p); const v3 = await revenir('R1');
+    dit(v1.sel === 'E1' && v1.msg === NBQ && v2.sel === 'E1' && v2.msg === NBQ + ' · ' + MSQ('Regard') && v3.form === TXQ, '« 1m20 » en profondeur, puis un autre objet : le refus reste lisible, avec le message du texte en attente', [v1, v2, v3]);
+
+    /* q8 : champ ordinaire en cours de frappe, sans que le toucher ne le quitte (ce que font d'autres navigateurs) : enregistré avant que le croquis se ferme */
+    for (const [quoi, s] of [['« Retour »', BRQ], ['« Ouvrir dans le dossier »', QP + ' [data-a="recOuvrir"]']]){
+      await neuf(); await fiche('R1'); await p.focus(QP + ' [data-a="propTxt"][data-k="obs"]'); await p.keyboard.type('Note fictive'); await C.pause(p, 60);
+      const v = await p.evaluate(s => { const x = window.__VT.VC.ctx, c0 = x.close, lire = () => window.__vcEd.etat.doc.el.find(e => e.id === 'R1').p.obs; let v = null; x.close = function(){ if (v === null) v = lire(); return c0.apply(this, arguments); }; document.querySelector(s).click(); return [v, lire()]; }, s); await C.pause(p, 1000);
+      R.ok(v[0] === 'Note fictive', 'q : note du regard en cours de frappe, puis ' + quoi + ' : au croquis avant sa fermeture (' + JSON.stringify(v) + ')');
+    }
+
+    /* q9 : plan de l'avant-projet */
+    await neuf(null, 'avp'); await taper('W1', OBQ, PRQ); await vide(); const w1 = await luQ(p); await clic(CTQ); const w2 = await ctl(); await clic(BRQ, 900); const w3 = await luQ(p); await repondre('1'); const w4 = await luQ(p);
+    dit(w1.msg === MSQ('WC') && w2.info.indexOf(IQ[0]) >= 0 && /^Observation non ajoutée/.test(w3.q) && !w4.ouvert && w4.manu.join() === 'W1 ' + TXQ && w4.dos.indexOf(TXQ) >= 0, 'vue « Après l\'avant-projet » : message, Contrôles, question et « Ajouter » de même', [w1, w3, w4]);
+
+    /* … et le réseau de l'anomalie est celui de l'objet, dans quelque vue que l'on sorte : regard d'une descente avant, à supprimer (état des lieux), puis en projet */
+    for (const [st, mode, attendu] of [['supprimer', 'edl', /^EP au croquis, EP au dossier ; .*avant[^,]* conforme non/], ['projet', 'avp', /^EP au croquis, EP au dossier ; /]]){
+      const lus = []; for (const vue of ['edl', 'avp']){
+        const b = [C.P('D1', 'descente', O.x, O.y + 4, {cote: 'avant'}), C.P('R1', 'regard', O.x, O.y, {cunette: 'oui', visitable: 'oui', tampon: 'fonte', st}), C.P('B1', 'boite', O.x, O.y - 4, {res: 'EP', visitable: 'oui', tampon: 'fonte'})], I = C.index(b), TXD = 'Descente avant obstruée à l\'arrivée au regard';
+        await neuf(b.concat([C.L('L1', 'tr', ['D1', 'R1'], I, {res: 'EP', st}), C.L('L2', 'tr', ['R1', 'B1'], I, {res: 'EP', st})]), mode); await taper('R1', TXD, ''); await clic(CTQ); await clic(QP + ' [data-a="mode"][data-v="' + vue + '"]'); await clic(BRQ, 900); await repondre('1');
+        lus.push(await p.evaluate(t => window.__vcEd.etat.doc.anomManu.filter(x => x.obs === t).map(x => x.reseau) + ' au croquis, ' + window.__VT.S.anoms.filter(x => x.observation === t).map(x => x.reseau) + ' au dossier', TXD) + ' ; ' + await constat());
+      }
+      R.ok(attendu.test(lus[0]) && lus[1] === lus[0], 'q : texte tapé sur un regard EP (« ' + st + ' »), « Ajouter » en sortant : même réseau dans chaque vue (état des lieux : ' + lus[0] + ' ; avant-projet : ' + lus[1] + ')');
+    }
+
+    /* q10 : téléphone : message et question entiers dans l'écran, trois boutons à part ; « Retour » touché deux fois : la question reste */
+    await neuf(); await p.setViewportSize({width: 390, height: 844}); await C.pause(p, 500); await taper('W1', OBQ, PRQ); await clic('.vc .vc-panneau [data-a="fermerPanneau"]');
+    const cadre = s => p.evaluate(s => [].map.call(document.querySelectorAll(s), e => { const r = e.getBoundingClientRect(); return {x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), ok: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && e.scrollWidth <= e.clientWidth + 1}; }), s);
+    const x1 = await luQ(p), x2 = await cadre('.vc .vc-toast.on'), br = (await cadre(BRQ))[0]; await p.touchscreen.tap(br.x + br.w / 2, br.y + br.h / 2); await C.pause(p, 200); await p.touchscreen.tap(br.x + br.w / 2, br.y + br.h / 2); await C.pause(p, 900);
+    const x3 = await luQ(p), x4 = await cadre('.vc .vc-modal .vc-mboite, .vc .vc-modal .vc-mact button'), sep = x4.slice(1).every((a, i) => x4.slice(i + 2).every(b => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y));
+    dit(x1.msg === MSQ('WC') && x2.length === 1 && x2[0].ok, 'téléphone : le message tient dans l\'écran', x1);
+    dit(x3.ouvert && /^Observation non ajoutée/.test(x3.q) && x4.length === 4 && x4.every(x => x.ok) && sep, 'téléphone, « Retour » touché deux fois de suite : la question reste, entière dans l\'écran, ses trois boutons à part (' + x4.map(x => [x.x, x.y, x.w, x.h].join(',')).join(' ') + ')', x3);
+    await repondre('2'); R.ok(!(await luQ(p)).ouvert, 'q : téléphone, « Ne pas ajouter » : croquis fermé'); await p.setViewportSize({width: 1280, height: 800});
+    await neuf(); await taper('W1', OBQ, PRQ); await suppr(); await repondre('2'); await repondre('1'); const z1 = await luQ(p), z2 = await p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return (await T.DB.all('plans')).length; });
+    dit(!z1.ouvert && !z1.q && !z2 && z1.dos.indexOf(TXQ) < 0, '« Supprimer ce croquis », « Ne pas ajouter », puis la suppression confirmée : croquis supprimé (' + z2 + ' plan), sans autre question', z1);
+    R.ok(!A.erreurs.length, 'q : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
 (async () => {
   for (const f of [raccord, coude, mur, triple, tripleIgnore, projet, supprime, bout, oriente, queue, disque, accroche, poigneeLibre, sansChangement, avantLeSeuil, sansEffet, quitte, pendantTrace,
-    deuxDossiers, dialogues]){
+    deuxDossiers, dialogues, attente]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + (e && e.stack || e)); }
   }
   R.fin();

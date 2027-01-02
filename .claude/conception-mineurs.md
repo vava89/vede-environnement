@@ -5156,3 +5156,87 @@ se lisent maintenant. En mode clair, rien ne change ; le constat, le plan et la 
   se distingue encore peu d'un choix libre (antérieur) ; mesuré dans Chromium.
 - Tests : sombre 63/63 (v1.7.10 : 34/63) ; fumee 10/10, oui-non 34/34, mise-en-page 412/412, second-toucher 166/166, ecrans 351/351, restes-ecrans 245/245, bulle-point 39/39, boite 51/51.
 - À surveiller dans la batterie : sombre, ecrans, fenetres, oui-non, fumee, mise-en-page, second-toucher, restes-ecrans, bulle-point, boite.
+
+## m270 : éditeur du croquis, une observation tapée mais pas « Ajoutée » reste sur la fiche de son objet, et toute sortie demande ce qu'on en fait (tri du croquis, point 2 ; 2 janv. 2027)
+
+Principe de l'utilisateur (Q68 a du 26 déc. 2026) : « rien de saisi n'est perdu par un toucher à côté ».
+
+Étape 0, mesurée au navigateur sur 407b301 (v1.7.10 ; données fictives) :
+- Fiche d'un objet, « Ajouter une anomalie », texte tapé dans « Autre observation » et « Préconisation », sans « Ajouter ». Perdu sans un mot par : un autre objet, le vide du
+  plan, un autre panneau, la croix de la fiche, « Annuler », une ligne de la liste rapide, l'aperçu, « Après l'avant-projet », « Retour », « Ouvrir dans le dossier », Échap et le
+  retour de l'appareil (en deux fois). L'anomalie manque alors au dossier, au plan et au constat. Gardé seulement par une puce de la même fiche ou le choix d'un outil.
+- Nuance : la fiche fermée gardait ses champs à l'écran ; la même, rouverte aussitôt, les rendait. Perdu dès qu'une autre fiche ou un autre panneau s'ouvrait.
+- Champs ordinaires (D6) : sept champs (note, profondeur, étiquette, diamètre, texte libre, technicien, observation du dossier), huit gestes : rien de perdu dans Chromium, qui
+  enregistre le champ quand la fenêtre du croquis est retirée. « Retour » et « Ouvrir dans le dossier » comptaient sur cela : touchés sans que le champ soit quitté (ce que
+  font d'autres navigateurs), ils fermaient le croquis avant l'enregistrement de la note.
+
+Décisions appliquées :
+- D1. S.attente (mémoire de l'éditeur) : pour chaque objet, l'observation et la préconisation tapées, suivies à chaque frappe. La fiche rouvre le formulaire, rempli. Rien n'en
+  entre au croquis, à l'historique, au dossier ni au plan enregistré avant « Ajouter ». Le formulaire n'a ni nature ni type : rien d'autre à garder.
+- D2. majPanneau, quand la fiche est quittée : « Observation non ajoutée : elle reste sur la fiche de « WC ». » (« Préconisation… » quand elle est seule), une fois par départ.
+- D3. Contrôles, en tête des informations : « WC : observation tapée, pas ajoutée », qui mène à la fiche. Ajoutée à l'affichage seulement : conclusion, points à compléter,
+  compteur et analyse inchangés ; les règles (analyser, controles) ne sont pas touchées.
+- D4. sortir : « Retour », « Ouvrir dans le dossier », « Supprimer ce croquis », Échap et le retour de l'appareil passent par une seule question, qui nomme chaque objet et son
+  texte : « Rester », « Ne pas ajouter », « Ajouter ». Deux textes ou plus : tous ajoutés en un seul pas d'annulation. Des espaces seuls ne comptent pas. Échap et le retour de
+  l'appareil ferment d'abord la fiche, comme avant ; la question vient quand il n'y a plus que le croquis à fermer (fermerNiveau). « Supprimer ce croquis » : après « Ne pas
+  ajouter », les textes restent tant que la suppression, demandée ensuite, n'est pas confirmée.
+- D5. Objet supprimé, ou pose annulée : « Supprimé avec son observation non ajoutée · « Annuler » les rétablit », « Objet retiré avec son observation non ajoutée » (« sa
+  préconisation », quand elle est seule) ; le texte revient avec lui. Type changé, tuyau coupé : le texte reste à l'objet d'origine. L'éditeur n'a pas de « Dupliquer ».
+- D6. quitterSaisie avant chaque sortie : la note en cours de frappe est au croquis avant qu'il se ferme. La limite de m250 reste.
+- D7. Autres saisies qui attendent un bouton : les dialogues à champ (« Texte sur le plan », « Étage », « Nouvelle destination ») sont protégés depuis m254 ; la liste rapide
+  ajoute au toucher ; cartouche, étiquettes et fiche s'enregistrent quand on quitte le champ ; aucun champ ne nomme un fond. Reste le panneau « Cotes » (limites).
+
+Choix faits sans l'utilisateur [p] :
+- « Fermer », dans le formulaire, avec un texte tapé : la même question, pour cet objet seul (il l'effaçait sans un mot).
+- « Ajouter » de la question, quand une des saisies n'a que sa préconisation : rien n'est ajouté, sa fiche s'ouvre au champ de l'observation (« Écrivez l'observation », comme le
+  bouton « Ajouter » du formulaire).
+- Un raccord posé d'office qui porte un texte n'est plus retiré d'office (gardesJ), comme s'il portait une anomalie. Mais un texte non ajouté ne change ni le tracé ni le
+  constat : un ouvrage posé sur ce raccord prend sa place, comme sans texte, et le texte passe à l'ouvrage (« Observation non ajoutée : elle passe sur la fiche de « Fosse
+  septique ». ») au lieu de partir avec le raccord (D5 à la lettre), comme pour « Rejoindre » ; « Annuler » rend le raccord avec le sien.
+- Réseau (EU ou EP) de l'anomalie ajoutée sur un ouvrage ou un tuyau : celui de l'état des lieux, sinon celui de l'avant-projet, quelle que soit la vue affichée. La question de
+  sortie se pose dans la vue du moment, souvent loin de l'objet : il changeait avec elle (un regard EP « à supprimer » donnait EU, donc une descente « Oui » au constat). Sur un tuyau
+  « Projet » lui-même : toujours EU, même s'il porte EP, comme sur 407b301 (antérieur, à reprendre avec m281).
+- « Rejoindre » un tuyau coupé : le texte de la partie retirée passe à la partie gardée, comme ses anomalies, et y reste après « Annuler » ; si chacune a le sien, celui de la
+  partie gardée reste, et le message dit que l'autre part (« Annuler » le rend).
+- Croquis fermé par l'application elle-même (dossier changé dans un autre affichage, m244 : aucune question possible), puis rouvert : le texte est encore là. Un autre croquis : oublié.
+- Ces messages restent 3,5 s (2,6 s pour les autres). Un champ de la même fiche refusé par le même geste (« Nombre attendu, par exemple 0,80 ») : les deux textes ensemble, 6 s.
+
+Scénarios (tests/navigateur/gestes.js, q ; données fictives, Chromium) :
+- q1. Sept départs de la fiche : message, texte rendu, écrit nulle part ; message une seule fois. q2. Liste rapide touchée deux fois, puce de la fiche, « Ajouter ».
+- q3. Contrôles, deux objets en attente ; le reste du panneau comparé à ce qu'il était. q4. Chaque sortie, chaque réponse ; deux textes ; « Fermer » ; « Supprimer ce croquis »,
+  suppression annulée (le texte reste) ou confirmée.
+- q5. WC supprimé, pose annulée, « Rétablir », préconisation seule, type changé, tuyau coupé et rejoint (quatre cas), raccord gardé (branchement supprimé), croquis fermé par
+  l'application puis rouvert. Fosse posée sur le raccord d'un WC et d'un évier, sans texte puis avec : mêmes tuyaux, mêmes lignes du constat (deux « FOSSE »), texte à la fosse.
+- q6. Préconisation seule ; « 1m20 » en profondeur, sans texte en attente puis avec. q7, témoins : formulaire vide, espaces seuls, texte effacé : ni message, ni ligne, ni question.
+- q8. Note en cours de frappe, puis les deux boutons de sortie (D6). q9. Avant-projet ; regard EP « à supprimer », puis « Projet » : sortie dans chaque vue, même réseau au croquis
+  et au dossier, même ligne des gouttières. q10. Téléphone (390 × 844) : message et question entiers, boutons à part, « Retour » touché deux fois de suite.
+- Mesure : 8 contrôles sur 51 sur 407b301 (les huit témoins, dont type changé, formulaire vide, espaces seuls, texte effacé, console), 43 sur 51 sur la première version, 51 sur 51 après.
+- Hors batterie, une fois : noms (« Tronçon », « Descente EP », « Boîte de branchement »), signes < > " ' &, « Placer ici », tracé commencé puis « Retour », dossier relu
+  pendant la frappe, « Déplacer par cotes » abandonné, huit textes longs à 390 × 844, 844 × 390 et 360 × 560 (la liste défile, les boutons restent atteignables), clavier : bons.
+
+Reprise (défauts des deux relecteurs, tous corrigés ; chacun a son contrôle dans le scénario q) :
+- majeurs : le réseau (EU ou EP) d'une anomalie ajoutée à la sortie dépendait de la vue affichée, et une descente devenait « Oui » au constat ; un texte non ajouté sur un raccord
+  posé d'office gardait ce raccord quand un ouvrage venait à sa place, et changeait le tracé et la ligne du constat ;
+- mineurs : « Ne pas ajouter », puis suppression du croquis annulée, effaçait le texte ; « observation » écrit pour une préconisation seule ; message qui cachait le refus d'un champ de la même fiche.
+
+Limites :
+- Page rechargée ou fermée par le système : le texte, en mémoire seulement, est perdu.
+- Panneau « Cotes » : une distance tapée, mais pas posée, part sans un mot avec un autre panneau, la croix, Échap ou « Retour » (fin du mode voulue par m101 et fixée par w20 de
+  cotes.js) ; un toucher sur le plan la garde. Laissé : rien n'en manque au dossier.
+- Raccord gardé pour son texte, qui n'est finalement pas ajouté : il reste dessiné, comme un raccord que l'on garde ; « Supprimer » l'ôte.
+- Le message peut être recouvert par celui du geste suivant (un objet posé, un mode) : Contrôles et la fiche gardent le texte.
+- Laboratoire du module (croquis/index.html) : le retour de l'appareil ferme sans question ; sa flèche « Retour » la pose. L'application n'est pas concernée.
+- Chromium seul ; tablette réelle et son clavier à l'écran non essayés.
+
+CLAUDE.md : rien à ajouter (éditeur du croquis seulement ; croquis désactivé ou absent, rien ne change).
+
+Notice de la prochaine version : « Croquis : une observation tapée sur la fiche d'un objet, mais pas « Ajoutée », n'est plus perdue quand on touche ailleurs. Elle reste sur la
+fiche, Contrôles la montre, et « Retour » demande s'il faut l'ajouter. »
+
+### Carte « Fait » de m270
+- **m270 : éditeur du croquis, une observation tapée mais pas « Ajoutée » est gardée avec son objet, dite, et demandée à la sortie**. Fait : 2 janv., test qui reproduit, puis correction.
+  - Fichiers : croquis/croquis.js (attentes, direAttente, demanderAttente, sortir, ajouterManu ; anomsObjet, controlesHtml, majPanneau, demander, supprimerSel, rejoindreCoupe, gardesJ,
+    fermerNiveau, ouvrir) ; LISEZMOI.txt, croquis/LISEZMOI.txt ; tests/navigateur/gestes.js (q), tests/LISEZMOI.md. index.html : non touché.
+  - Tests, 407b301 puis après : gestes.js, q, 8/51 puis 51/51 ; suite entière 257/257, trois minutes de plus qu'avant. La batterie complète : au commit.
+  - Limites : texte en mémoire seulement (page rechargée ou fermée par le système : perdu) ; distance tapée au panneau « Cotes », non posée : perdue comme avant ; un raccord gardé pour
+    son texte reste dessiné ; laboratoire du module : le retour de l'appareil ferme sans question ; Chromium seul, tablette réelle non essayée.
