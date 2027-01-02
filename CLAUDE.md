@@ -112,7 +112,11 @@
   EP. » et « WC étage », lavabo et évier, SDB et salle de bain), et une installation dite à deux lieux (« WC du RDC et de l'étage »)
   compte aux deux, chacun selon son état ; la salle de bain ou la cuisine énumérée avec elle (« Étage : WC et cuisine sur EP. ») garde sa
   ligne, comme toute installation dite en défaut au même lieu (« Étage : WC bouché, évier bouché. ») ; un champ qu'une extension du
-  navigateur marque garde la saisie (défauts trouvés à la relecture d'ensemble du 26 déc. 2026).
+  navigateur marque garde la saisie (défauts trouvés à la relecture d'ensemble du 26 déc. 2026) ;
+  m266 aussi : la date de visite écrite par l'application devient celle du jour quand le dossier repasse en « Visitée » un autre jour
+  (motif ôté au constat compris, sauf le jour même où il a été posé) sans que rien n'y ait été noté ; la personne rencontrée est une note,
+  le reste de la fiche contact non ; sinon, ou si l'opérateur l'a choisie, elle reste, et le message le dit (défaut trouvé le 2 janv.
+  2027).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

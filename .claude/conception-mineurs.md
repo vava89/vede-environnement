@@ -4799,3 +4799,78 @@ corrigé avant sa mise en ligne. « Avant » : 1d31020 ; « v1.7.9 » : la versi
   9 809 phrases du banc des mots, aucune de moins bonne ; 70 250 lectures de constats signés, aucun écart ; 122 591 croquis au hasard, aucun n'y gagne une fosse ;
   les deux oracles du by-pass aux graines 7, 11, 23 et 101.
 - Aucune marque de constat neuve : un constat signé garde ses lignes. Chromium seul ; tablette et Safari réels non essayés.
+
+## m266 : dossier et constat, la date de visite écrite par l'application ne reste plus celle d'un statut touché par erreur (2 janv. 2027)
+
+Étape 0, mesurée sur la v1.7.10 (407b301 ; gestes de l'application, horloge réglée, données fictives) ; la v1.7.9 a le même code aux mêmes endroits :
+- « Visitée » touché par erreur le 10 décembre, dossier remis « À visiter » (ou « Absent », « À revoir »), vraie visite le 14 : le constat imprime « Visite du 10/12/2026 », la fiche et le plan aussi. L'application
+  n'écrivait la date que si elle était vide, à trois endroits (statut, anomalie validée, croquis), et ne la changeait ni ne la disait jamais ensuite.
+- De même quand un motif (absence, refus, hors zone) a remplacé ce « Visitée » et que le constat l'ôte le 14 : « Visitée » revient avec la date du 10.
+- Le même statut touché de nouveau réécrivait le dossier et l'étude sans que rien n'ait changé.
+
+Décisions appliquées ([p] : choix faits sans l'utilisateur) :
+- D1. La date écrite par l'application est marquée : v.dateAuto la répète. La marque ne vaut que si les deux sont égales [p] : une date changée dans la v1.7.10, qui ignore ce champ, est bien celle de l'opérateur.
+  Une date choisie, effacée ou posée par « Aujourd'hui » l'ôte. Sans marque (dossier d'avant, date saisie), l'application ne change jamais la date.
+- D2. Dossier qui repasse en « Visitée » un autre jour, par le statut, une anomalie validée, le croquis ou un motif ôté : date marquée et rien de noté avant ce geste, elle devient celle du jour ; sinon elle reste.
+  « Noté » (dejaNote, dont se sert aussi « dossier commencé » de la mise à jour par tableau) : anomalie, « Aucune anomalie », observation, photo de la façade, croquis, constat commencé, et la personne rencontrée lors
+  de la visite (qui, nom, qualité, téléphone, mail) [p] ; ni une absence, ni le reste de la fiche contact, qui se corrige aussi avant la visite.
+  L'anomalie que l'on valide et le croquis ouvert ne comptent pas s'ils ont été commencés le jour même ; commencés un autre jour, ils comptent [p]. « Aucune anomalie », que l'ajout d'une anomalie efface, comptait :
+  ce geste ôte la marque, la date reste et est dite [p].
+- D3. Date gardée qui n'est pas celle du jour : « Date de visite gardée : 10 décembre 2026 », seule après le statut ou le motif ôté, à la suite du message déjà affiché pour une anomalie validée ou un croquis (six
+  secondes au lieu de trois et demie [p]). Rien ne bloque. Statut inchangé : rien n'est dit, et rien n'est plus écrit.
+- D4. Date vide : le jour même, comme avant. Constat signé : la date du dossier reste, elle est dite, et le PDF est le même à l'octet. « À visiter » et « Absent » n'effacent pas la date.
+- Motif ôté au constat, ou par « Retirer la dernière » absence (complément de la consigne ; motifOte) : le statut d'avant revient comme avant (m256, m263) ; si c'est « Visitée », sa date suit D2 et D3. Le jour même
+  où le motif a été posé (champ neuf v.motifLe), rien ne bouge : une date d'un autre jour reste et est dite, une date effacée reste vide [p]. « Retirer la dernière » ne rend « Visitée » qu'à un dossier de la v1.7.9 ou
+  d'avant, dont la date n'a pas de marque : elle reste, et c'est dit.
+- La marque et le jour du motif suivent la sauvegarde, la restauration, la mise à jour par tableau et le second affichage ; ils ne sont ni dans les tableaux de l'export, ni au constat, ni dans ses données figées.
+
+Lecture de l'écran d'un dossier remis « À visiter » (D4, rien d'écrit) : la ligne « Date de visite » montre encore « jeudi 10 décembre 2026 », sans dire qu'elle vient de l'application, et le constat, la fiche et
+l'export l'impriment, comme avant. Elle peut faire croire à une visite faite ou prévue. Mot proposé, sous la date marquée d'un dossier « À visiter » ou « Absent » : « Écrite par l'application : elle suivra le jour
+de la visite. »
+
+Mesures, avant puis après :
+- Cas N : 16 contrôles sur 71, puis 71. Avant, seuls passent les témoins (date vide, même jour, statut inchangé, liste, aucune erreur de la page).
+- Première version de ce correctif, avant sa relecture : 54 sur 71. Elle ne comptait pas la personne rencontrée : une vraie date de visite était remplacée sans un mot, ce que la v1.7.10 ne faisait pas. Elle laissait
+  aussi la date du motif ôté au constat.
+- Sauvegarde faite ici, restaurée dans la v1.7.10 : même écran, mêmes dates imprimées, « Visitée » le 14 et le motif ôté le 14 y gardent le 10, comme avant. Date changée là-bas, puis retour ici : elle est gardée, et
+  dite. Motif posé ici le 10, sauvegarde passée par la v1.7.10, motif ôté ici le 16 : le 16.
+- Code altéré une ligne à la fois (marque, notes, jour de l'anomalie, du croquis ou du motif, champs de la personne rencontrée, messages, écriture sans changement) : vingt-trois altérations, chacune vue par un à
+  vingt-deux contrôles.
+- Hors batterie : 1 500 suites de gestes tirées au hasard (11 713 : statut, motif, absence, date, personne rencontrée, jour qui avance), comparées à un modèle écrit à part d'après la consigne : aucun écart (75 suites
+  sur 150 en écart sur la v1.7.10).
+
+Scénarios : tests/navigateur/restes.js, cas N (`--cas=N`) :
+- par l'écran : 10, « À visiter », 14 ; liste (statut à jour ; elle ne montre pas de date), date à l'écran, au constat, à la fiche et au plan ; statut rendu le 16 à un dossier qui a un croquis (date gardée, dite) ;
+  même statut retouché ; personne rencontrée le 10 (le propriétaire ; une autre, nommée), « Absent » ou « À revoir » par erreur le 14, puis « Visitée » (date gardée, dite, imprimée) ; motif du 10 ôté au constat le 14
+  (le 14 au constat, au dossier, sur les fiches) ;
+- cinquante-deux suites de gestes : date suivie (« Absent », « À revoir », absence et téléphone corrigé, première anomalie, premier croquis, motif posé au constat ou au dossier, changé, puis ôté), témoins, date gardée
+  et dite (date à la main, « Aujourd'hui », chaque sorte de note, anomalie ou croquis commencé le 10, dossier de la v1.7.10, motif posé et ôté le même jour, « Retirer la dernière »), statut inchangé ;
+- fiche contact, champ par champ : les cinq de la personne rencontrée gardent la date, les sept autres non ;
+- date du cartouche du croquis ouvert ; constat signé ; export, restauration ; second affichage (le statut, puis une date choisie à la main) ; tableau mis à jour entre les deux.
+
+Limites :
+- Notes prises le jour de la vraie visite avant de toucher « Visitée » (personne rencontrée, photo de la façade, croquis sans anomalie, « Aucune anomalie », observation, constat) : elles comptent, la date du 10 reste et
+  c'est dit ; « Aujourd'hui » la corrige. Proposé, non écrit : ne pas compter ce qui est daté du jour (la photo et les anomalies portent leur date ; celle du croquis est dans son fichier, à lire avant ; les autres notes
+  n'en ont pas).
+- Constat d'absence commencé le 10 : il compte comme une note, la date reste et c'est dit.
+- Dossier resté « Visitée » depuis l'erreur, « Visitée » touché de nouveau le 14 compris : il ne repasse pas en « Visitée », la date reste et rien n'est dit (D3). La changer risquerait d'effacer une vraie date : rien ne
+  distingue ce geste d'un toucher de trop sur un dossier déjà visité.
+- Motif posé et ôté le même jour : la date ne bouge pas, même si la vraie visite a lieu ce jour-là ; c'est dit, et « Aujourd'hui » la corrige.
+- Vraie visite le 10 sans rien de noté, statut ôté puis remis le 14, ou motif ôté le 14 : la date devient le 14 ; elle se lit sous le statut, ou sur la carte du constat (« Visite du »).
+
+Dérogation proposée à CLAUDE.md, au bout de celles des autres correctifs : « m266 aussi : la date de visite écrite par l'application devient celle du jour quand le dossier repasse en « Visitée » un autre jour (motif ôté
+au constat compris, sauf le jour même où il a été posé) sans que rien n'y ait été noté ; la personne rencontrée est une note, le reste de la fiche contact non ; sinon, ou si l'opérateur l'a choisie, elle reste, et le
+message le dit (défaut trouvé le 2 janv. 2027). »
+
+Phrase pour la notice de la prochaine version : « Date de visite : « Visitée » touché par erreur, puis retiré, ne fausse plus la date du constat. Si rien n'a été noté, la date devient celle du jour où le dossier
+repasse en « Visitée », au dossier ou en ôtant au constat un motif posé un autre jour. Sinon elle reste, et un message le dit ; « Aujourd'hui » la change. »
+
+### Carte « Fait » de m266
+- Fichiers : index.html (l. 1547 allongée ; après la l. 3863 : vcAppliquer, c-motif, c-absence-undo, commence, dejaNote, visiteFaite et motifOte neuves, statut, new-anom, validate-anom, date-today ; champs neufs
+  dateAuto et motifLe), tests/navigateur/restes.js (cas N), tests/LISEZMOI.md. LISEZMOI.txt n'est pas touché. CLAUDE.md (dérogation).
+- Fait : date de l'application marquée, mise au jour de la vraie visite tant que rien n'est noté (personne rencontrée comprise), sinon gardée et dite ; de même quand le motif est ôté au constat ; statut inchangé : rien
+  d'écrit.
+- Limites : notes prises le jour même avant « Visitée », motif posé et ôté le même jour (date gardée, dite) ; dossier resté « Visitée » ; visite sans aucune note.
+- Tests : cas N 16/71 avant, 71/71 après ; vingt-trois altérations vues ; dix-neuf suites du navigateur et dix sans navigateur vertes après la reprise.
+  À surveiller dans la batterie : restes, dossier, fenetres, place, restes-ecrans, tableau, constat-suivi, ecrans, arbitrer, sorties.
+- Relecture : un défaut majeur (personne rencontrée) et un mineur (motif ôté au constat), corrigés à la reprise.

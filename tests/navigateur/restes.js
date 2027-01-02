@@ -6,6 +6,7 @@
 //   deux lignes. F numéro écrit trois fois (témoin, m246). H rappels du dossier, étude quittée. J « Retirer la dernière » absence, suites de gestes ;
 //   m263 (D3) : motif choisi au dossier, puis ôté au constat (J seul, avant m263 : 24/30 ; après : 30/30).
 //   K cadre de signature. L colonnes du cadastre et du propriétaire. M façades choisies dans deux affichages.
+//   N date de visite écrite par l'application : celle du jour tant que rien n'est noté, sinon gardée et dite (m266) ; de même quand le motif est ôté au constat.
 // usage : node tests/navigateur/restes.js [-v] [--cas=A1,B…] [--app=<dossier>]
 'use strict';
 const fs = require('fs'), path = require('path'), C = require('./commun.js');
@@ -477,9 +478,133 @@ async function m(A){
   egal('M témoin, façade en place datée de plus tard (horloge de l\'appareil reculée) : remplacée', [await couleur(p, 'v1'), await dits(p), await orphelines(p)], ['bleue', ['Photo de la façade enregistrée'], [0, 0]]);
 }
 
+/* ---------- N : date de visite écrite par l'application (m266) ---------- */
+/* jour de la page, à partir de 10 h, pour Date seulement (comme sorties.js) */
+const jour = (p, j) => p.evaluate(iso => { const D = window.__D0 || (window.__D0 = window.Date), d = new D(iso).getTime() - D.now(), F = function(...a){ return a.length ? new D(...a) : new D(D.now() + d); };
+  F.prototype = D.prototype; F.now = () => D.now() + d; F.parse = D.parse; F.UTC = D.UTC; window.Date = F; }, '2026-12-' + j + 'T10:00:00');
+const action = (p, a, d) => p.evaluate(async ([a, d]) => { const e = document.createElement('i'); Object.assign(e.dataset, d); await window.__VT.ACTIONS[a](e); await window.__VT.flushSaves(); }, [a, d || {}]);
+/* croquis fictif, chaque dessin enregistré : une descente sur le réseau EU donne une anomalie, un WC aucune ; rend la date du cartouche */
+async function croquis(p, types){
+  await C.ouvrirCroquis(p, await p.evaluate(() => window.__VT.planDe(window.__VT.S.route.vid)) ? {dejaCommence: true} : {fond: false});
+  await p.evaluate(() => { const t = document.querySelector('.vc .vc-toast'); if (t.suivi) return; t.suivi = true; new MutationObserver(() => { if (/visit/i.test(t.textContent)) window.__msg.push(t.textContent); }).observe(t, {childList: true, characterData: true, subtree: true}); });
+  for (const t of types){ const I = C.index([C.P('d', t, 0, 0), C.J('j', 0, 5)]); await C.injecter(p, {el: [I.d, I.j, C.L('t', 'tr', ['d', 'j'], I), C.L('k', 'col', [[-6, 5], 'j', [6, 5]], I)]});
+    await p.evaluate(() => { const ed = window.__vcEd; ed.etat.doc.rev = (ed.etat.doc.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400); }
+  const d = (await C.docCroquis(p)).date; await C.fermerCroquis(p); return d;
+}
+/* gestes sur le dossier i, ouvert ; « 10 », « 14 » : le jour où l'on est ; rend le statut et la date enregistrés, puis les messages du dernier geste */
+async function gestes(p, i, l){
+  await aller(p, V(i));
+  for (const g of l){
+    const [q, x] = g.split(' '); if (/^\d+$/.test(q)){ await jour(p, q); continue; } await oublier(p);
+    if (q === 'date') await p.fill('[data-vf="dateVisite"]', x ? '2026-12-' + x : ''); else if (q === 'aujourd\'hui') await action(p, 'date-today');
+    else if (q === 'note') await p.fill('[data-vf="' + x + '"]', 'Note fictive'); else if (q === 'aucune') await p.check('[data-vf="aucuneAnomalie"]');
+    else if (q === 'façade'){ await choisir(p, FACADE); await dit(p, /^Photo de la façade enregistrée/); }
+    else if (q === 'absence') await action(p, 'c-absence'); else if (q === 'retirer') await action(p, 'c-absence-undo'); else if (q === 'motif') await action(p, 'c-motif', {v: x}); else if (q === 'constat') await action(p, 'c-set', {k: 'reseau', v: 'departemental'});
+    else if (q === 'rencontre') await action(p, 'ct-rencontre', {v: x}); else if (q === 'contact'){ await aller(p, V(i) + '/contact'); await p.fill('[data-ctf="' + x + '"]', CONTACT[x]); await aller(p, V(i)); }
+    else if (q === 'croquis') await croquis(p, g.split(' ').slice(1));
+    else if (q === 'anomalie' || q === 'commencer' || q === 'valider'){
+      if (q === 'valider') await p.click('a.anom'); else { await p.click('[data-act="new-anom"][data-net="EU"]'); await p.waitForSelector('#modal-root #m-list'); await p.click('#modal-root button:has-text("Saisie libre")'); await p.waitForFunction(() => !document.querySelector('#modal-root .modal-back')); await p.fill('[data-af="observation"]', 'Anomalie fictive'); }
+      if (q === 'commencer') await aller(p, V(i)); else { await p.click('[data-act="validate-anom"]'); await p.waitForSelector('[data-act="new-anom"]'); }
+    }
+    else await action(p, 'statut', {v: q});
+    await C.pause(p, 60);
+  }
+  const x = await enBase(p, 'visites', 'v' + i); return [x.statut + ' ' + (x.dateVisite || 'sans date')].concat(await messages(p));
+}
+const CONTACT = {tel: '06 39 98 00 01', rNom: 'Nom Fictif'};
+const GARDEE = 'Date de visite gardée : 10 décembre 2026', PASSE = 'ossier passé en « Visitée »', DU10 = 'visitee 2026-12-10', DU14 = 'visitee 2026-12-14', ERREUR = ['10', 'visitee', 'a_visiter', '14'];
+/* [ce qui est essayé, gestes, résultat attendu, dossier de départ] */
+const DATES = [
+  ['« Visitée » par erreur, puis « Absent »', ['10', 'visitee', 'absent', '14', 'visitee'], [DU14]], ['… puis « À revoir »', ['10', 'visitee', 'a_revoir', '14', 'visitee'], [DU14]],
+  ['… puis une absence notée et un téléphone corrigé, qui ne sont pas des notes de visite', ['10', 'visitee', 'a_visiter', 'absence', 'contact tel', '14', 'visitee'], [DU14]],
+  ['première anomalie validée le 14', ERREUR.concat('anomalie'), [DU14, 'Anomalie validée, d' + PASSE]], ['… après « Absent »', ['10', 'visitee', 'absent', '14', 'anomalie'], [DU14, 'Anomalie validée, d' + PASSE]],
+  ['premier croquis le 14', ERREUR.concat('croquis descente'), [DU14, 'D' + PASSE]], ['… déjà enregistré quand sa première anomalie vient', ERREUR.concat('croquis wc descente'), [DU14, 'D' + PASSE]],
+  ['témoins : dossier sans date, « Visitée »', ['14', 'visitee'], [DU14]], ['… anomalie validée', ['14', 'anomalie'], [DU14, 'Anomalie validée, d' + PASSE]], ['… croquis', ['14', 'croquis descente'], [DU14, 'D' + PASSE]], ['… « Absent » la première fois', ['10', 'absent', '14', 'visitee'], [DU14]],
+  ['date effacée, dossier resté « Visitée »', ['10', 'visitee', '14', 'date', 'visitee'], [DU14]], ['deux fois le même jour', ['10', 'visitee', 'a_visiter', 'visitee'], [DU10]],
+  /* la date reste, et c'est dit */
+  ['date choisie à la main', ['10', 'date 08', '14', 'visitee'], ['visitee 2026-12-08', 'Date de visite gardée : 8 décembre 2026']], ['… après une date de l\'application', ['10', 'visitee', 'date 09', 'a_visiter', '14', 'visitee'], ['visitee 2026-12-09', 'Date de visite gardée : 9 décembre 2026']],
+  ['… la même, choisie à la main', ['10', 'visitee', 'date 09', 'date 10', 'a_visiter', '14', 'visitee'], [DU10, GARDEE]], ['« Aujourd\'hui » touché le 10', ['10', 'visitee', 'aujourd\'hui', 'a_visiter', '14', 'visitee'], [DU10, GARDEE]],
+  ['vraie visite du 10, une anomalie', ['10', 'anomalie', '14', 'a_visiter', 'visitee'], [DU10, GARDEE]], ['… une autre anomalie validée le 14', ['10', 'anomalie', '14', 'absent', 'anomalie'], [DU10, 'Anomalie validée, d' + PASSE + '. ' + GARDEE]],
+  ['… anomalie commencée le 10, validée le 14', ['10', 'visitee', 'commencer', 'a_visiter', '14', 'valider'], [DU10, 'Anomalie validée, d' + PASSE + '. ' + GARDEE]],
+  ...[['« Aucune anomalie »', 'aucune'], ['notes internes', 'note observations'], ['observation EP', 'note obsEP'], ['photo de la façade', 'façade'], ['croquis sans anomalie', 'croquis wc'], ['constat commencé', 'constat'],
+    ['personne rencontrée, le propriétaire', 'rencontre proprietaire'], ['personne rencontrée, une autre, nommée', ['rencontre autre', 'contact rNom']]].map(([n, g]) => ['visite du 10 : ' + n, ['10', 'visitee'].concat(g, '14', 'a_visiter', 'visitee'), [DU10, GARDEE]]),
+  ['personne rencontrée le 10, une anomalie validée le 14', ['10', 'visitee', 'rencontre proprietaire', '14', 'absent', 'anomalie'], [DU10, 'Anomalie validée, d' + PASSE + '. ' + GARDEE]],
+  ['« Aucune anomalie » le 10, une anomalie validée le 14', ['10', 'visitee', 'aucune', '14', 'a_visiter', 'anomalie'], [DU10, 'Anomalie validée, d' + PASSE + '. ' + GARDEE]], ['… une anomalie du croquis le 14', ['10', 'visitee', 'aucune', '14', 'a_visiter', 'croquis descente'], [DU10, 'D' + PASSE + '. ' + GARDEE]],
+  ['croquis commencé le 10, première anomalie le 14', ['10', 'visitee', 'croquis wc', '14', 'absent', 'croquis descente'], [DU10, 'D' + PASSE + '. ' + GARDEE]],
+  ['dossier d\'une version d\'avant, sans marque', ['14', 'visitee'], [DU10, GARDEE], {dateVisite: '2026-12-10'}], ['… anomalie validée', ['14', 'anomalie'], [DU10, 'Anomalie validée, d' + PASSE + '. ' + GARDEE], {statut: 'absent', dateVisite: '2026-12-10'}],
+  ['date changée dans la version d\'avant, qui ne connaît pas la marque', ['14', 'visitee'], [DU10, GARDEE], {dateVisite: '2026-12-10', dateAuto: '2026-12-08'}],
+  /* motif ôté au constat : « Visitée » revient (m263), et sa date suit la même règle ; posé et ôté le même jour, rien ne bouge */
+  ['« Visitée » par erreur, motif « Absence » au constat, ôté le 14', ['10', 'visitee', 'motif absent', '14', 'motif absent'], [DU14]], ['… « Refus » choisi au dossier', ['10', 'visitee', 'refus', '14', 'motif refus'], [DU14]],
+  ['… motif changé le 14, puis ôté', ['10', 'visitee', 'motif absent', '14', 'motif refus', 'motif refus'], [DU14]], ['motif posé et ôté le 10', ['10', 'visitee', 'motif absent', 'motif absent'], [DU10]],
+  ['motif posé et ôté le 14', ['10', 'visitee', '14', 'motif absent', 'motif absent'], [DU10, GARDEE]], ['… « Hors zone » choisi au dossier le 14', ['10', 'visitee', '14', 'hors_zone', 'motif hors_zone'], [DU10, GARDEE]], ['… la marque reste aussi', ['10', 'visitee', '14', 'motif absent', 'motif absent', 'a_visiter', '16', 'visitee'], ['visitee 2026-12-16']],
+  ['… dossier « Visitée » dont la date est effacée : elle reste vide', ['10', 'visitee', 'date', '14', 'motif absent', 'motif absent'], ['visitee sans date']], ['… motif du 10, ôté le 14 : elle reçoit le jour même', ['10', 'visitee', 'date', 'motif absent', '14', 'motif absent'], [DU14]],
+  ['motif ôté le 14, une observation du 10', ['10', 'visitee', 'note observations', 'motif absent', '14', 'motif absent'], [DU10, GARDEE]], ['… date choisie à la main', ['10', 'date 09', 'visitee', 'motif absent', '14', 'motif absent'], ['visitee 2026-12-09', 'Date de visite gardée : 9 décembre 2026']],
+  ['… dossier d\'une version d\'avant, sans marque', ['14', 'motif absent'], [DU10, GARDEE], {statut: 'absent', statutAvantMotif: 'visitee', dateVisite: '2026-12-10'}], ['« Retirer la dernière » le 14, dossier d\'une version d\'avant', ['14', 'retirer'], [DU10, GARDEE], {statut: 'absent', statutAvantMotif: 'visitee', dateVisite: '2026-12-10', absences: ['2026-12-05']}],
+  ['« À revoir », motif ôté le 14 : la date reste, rien n\'est dit', ['10', 'visitee', 'a_revoir', 'motif absent', '14', 'motif absent'], ['a_revoir 2026-12-10']],
+  /* le statut ne change pas : rien n'est dit */
+  ['« Visitée » touchée de nouveau le 14', ['10', 'visitee', '14', 'visitee'], [DU10]], ['anomalie validée le 14, dossier déjà « Visitée »', ['10', 'visitee', '14', 'anomalie'], [DU10, 'Anomalie validée']], ['« À visiter », « Absent » : la date reste à l\'écran, rien n\'est dit', ['10', 'visitee', '14', 'a_visiter', 'absent'], ['absent 2026-12-10']],
+];
+/* date de visite lue sur le dossier, puis imprimée au constat, sur la fiche et sur le plan */
+const datesLues = async (p, i) => { const l = [await p.evaluate(() => document.querySelector('#date-fr').textContent)];
+  for (const o of [{}, {fiche: {constat: false, photos: false}}, {plan: true}]){ const t = (await C.relevePdf(p, Object.assign({i}, o))).filter(x => x[0] === 't').map(x => x[4]), k = t.findIndex(x => /^Visite (du|de la propriété)/.test(x)); l.push((t.slice(k, k + 2).join(' ').match(/\d\d\/\d\d\/\d{4}/) || ['aucune'])[0]); }
+  return l; };
+/* octets du PDF du constat, sans sa date de création ni son identifiant */
+const octetsPdf = p => p.evaluate(async () => new TextDecoder('latin1').decode(await (await window.__VT.constatPdfBlob(window.__VT.S.visites[0])).arrayBuffer()).replace(/\/CreationDate \([^)]*\)|\/ID \[[^\]]*\]/g, ''));
+const SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+async function n(A){
+  const p = A.p, v = {}; DATES.forEach((x, i) => { v[i + 4] = x[3] || {}; }); await semer(p, {nb: DATES.length + 4, v}); await aller(p, V(0));
+  /* par l'écran : « Visitée » touché par erreur le 10, remis « À visiter » ; vraie visite le 14, croquis et constat compris */
+  const statut = async s => { await p.locator('[data-act="statut"][data-v="' + s + '"]').tap(); await C.pause(p, 600); };
+  await jour(p, 10); await statut('visitee'); await statut('a_visiter'); await jour(p, 14); await oublier(p); await statut('visitee');
+  egal('N « Visitée » par erreur le 10, « À visiter », vraie visite le 14 : rien à dire', await messages(p), []);
+  egal('N … la liste', await p.evaluate(() => { const r = document.querySelector('#vlist .vrow[data-vid="v0"]'); return [/Visitée/.test(r.textContent), /10|décembre/.test(r.textContent)]; }), [true, false]);
+  await croquis(p, ['wc']); egal('N … date à l\'écran, au constat, à la fiche et au plan', await datesLues(p, 0), ['lundi 14 décembre 2026', '14/12/2026', '14/12/2026', '14/12/2026']);
+  await jour(p, 16); await statut('a_visiter'); await oublier(p); await statut('visitee');
+  egal('N « Visitée » rendue le 16 à un dossier qui a un croquis : la date reste, et l\'écran le dit', [await p.evaluate(() => { const t = document.querySelector('#toast.show'); return t && t.textContent; }), await datesLues(p, 0)], ['Date de visite gardée : 14 décembre 2026', ['lundi 14 décembre 2026', '14/12/2026', '14/12/2026', '14/12/2026']]);
+  /* dossier inchangé : rien n'est écrit */
+  const ecrit = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return JSON.stringify([await T.DB.get('visites', 'v0'), (await T.DB.get('etudes', 'e1')).updatedAt]); });
+  let avant = await ecrit(); await C.pause(p, 20); await statut('visitee'); egal('N même statut touché de nouveau : rien n\'est écrit', await ecrit() === avant, true);
+  /* vraie visite du 10, personne rencontrée notée ; statut voisin touché par erreur le 14, puis « Visitée » */
+  const voisin = async (i, s, noter) => { await jour(p, 10); await aller(p, V(i)); await statut('visitee'); await aller(p, V(i) + '/contact'); await noter(); await aller(p, V(i)); await jour(p, 14); await statut(s); await oublier(p); await statut('visitee'); return [await messages(p), await datesLues(p, i)]; };
+  const rencontre = async x => { await p.locator('[data-act="ct-rencontre"][data-v="' + x + '"]').tap(); await C.pause(p, 300); }, LUES10 = ['jeudi 10 décembre 2026', '10/12/2026', '10/12/2026', 'aucune'];
+  egal('N vraie visite du 10, propriétaire rencontré ; « Absent » par erreur le 14, puis « Visitée » : la date reste, et l\'écran le dit', await voisin(1, 'absent', () => rencontre('proprietaire')), [[GARDEE], LUES10]);
+  egal('N … une autre personne, nommée ; « À revoir » par erreur', await voisin(2, 'a_revoir', async () => { await rencontre('autre'); await p.fill('[data-ctf="rNom"]', 'Nom Fictif'); await p.fill('[data-ctf="rQualite"]', 'Locataire'); }), [[GARDEE], LUES10]);
+  /* « Visitée » par erreur et motif « Absence » au constat le 10 ; motif ôté au constat le 14 */
+  const motif = async () => { await aller(p, V(3) + '/constat'); await p.locator('[data-act="c-motif"][data-v="absent"]').tap(); await C.pause(p, 600); };
+  await jour(p, 10); await aller(p, V(3)); await statut('visitee'); await motif(); await jour(p, 14); await oublier(p); await motif();
+  const auConstat = await p.evaluate(() => [...document.querySelectorAll('.field')].find(x => /^Visite du/.test(x.textContent)).querySelector('.ro').textContent); await aller(p, V(3)); egal('N motif « Absence » du 10, ôté au constat le 14 : date au constat, puis au dossier et aux fiches', [auConstat, await messages(p), await datesLues(p, 3)], ['14/12/2026', [], ['lundi 14 décembre 2026', '14/12/2026', '14/12/2026', 'aucune']]);
+  /* fiche contact, champ par champ : seule la personne rencontrée dit qu'une visite a eu lieu */
+  const champs = l => Object.fromEntries(l[0].map(k => [k, 10]).concat(l[1].map(k => [k, 14]))), CHAMPS = [['rencontre', 'rNom', 'rQualite', 'rTel', 'rMail'], ['nom', 'tel', 'tel2', 'mail', 'domicile', 'domVille', 'domIdem']];
+  egal('N fiche contact, champ par champ : la personne rencontrée est une note de visite', await p.evaluate(async l => { const T = window.__VT, v = T.S.visites[3], r = {}; for (const k of l){ Object.assign(v, {statut: 'a_visiter', dateVisite: '2026-12-10', dateAuto: '2026-12-10', contact: {[k]: k === 'domIdem' || 'Mot fictif'}}); await T.ACTIONS.statut({dataset: {v: 'visitee'}}); r[k] = +v.dateVisite.slice(8); } return r; }, CHAMPS.flat()), champs(CHAMPS));
+  for (let i = 0; i < DATES.length; i++) await cas('N ' + DATES[i][0], async () => egal('N ' + DATES[i][0], await gestes(p, i + 4, DATES[i][1]), DATES[i][2]));
+  /* la date du croquis ouvert suit */
+  await refaire(p, {nb: 2, v: [{}, {dateVisite: '2026-12-10'}]}); await gestes(p, 0, ERREUR); egal('N cartouche du croquis ouvert : date du jour', await croquis(p, ['descente']), '2026-12-14');
+  await gestes(p, 1, ['14']); egal('N … date gardée', await croquis(p, ['descente']), '2026-12-10');
+  /* constat signé le 10 : ses octets ne changent pas, la date du dossier non plus */
+  await refaire(p, {nb: 1, a: [[0, {photoNonRequise: true}]]}); await gestes(p, 0, ['10', 'visitee']);
+  const signe = await p.evaluate(async s => { const T = window.__VT, v = T.S.visites[0], c = v.constat = T.constatEval(v, T.anomsOf(v.id)).c; Object.assign(c.rows.find(r => r.id === 'wc'), {nb: '1', raccord: 'EU_D', methodes: ['visuel']}); Object.assign(c, {reseau: 'departemental', soussigne: 'Nom Fictif', sigTech: s, sigProp: s}); location.hash += '/constat'; await new Promise(f => setTimeout(f, 400)); await T.ACTIONS['c-lock'](); await T.flushSaves(); return !!v.constat.signeLe; }, SIGNATURE);
+  await C.pause(p, 300); const o1 = await octetsPdf(p); const r = await gestes(p, 0, ['14', 'a_visiter', 'visitee']); egal('N constat signé le 10 : même PDF à l\'octet, date du dossier gardée', [signe, o1.length > 1e4, await octetsPdf(p) === o1].concat(r), [true, true, true, DU10, GARDEE]);
+  /* sauvegarde, restauration ; la marque ne paraît pas aux tableaux de l'export */
+  await refaire(p, {nb: 2, v: [{}, {statut: 'visitee', dateVisite: '2026-12-10'}]}); await gestes(p, 0, ERREUR.slice(0, 3)); await aller(p, E); const zip = await exporter(p);
+  const vus = await p.evaluate(`(async b => { ${octets} const z = await JSZip.loadAsync(deB64(b)), out = {json: '', tableaux: ''}; for (const n of Object.keys(z.files)) if (/\\.json$/.test(n)) out.json += await z.file(n).async('string');
+    else if (/\\.(csv|xlsx)$/.test(n)) out.tableaux += Object.values(XLSX.read(await z.file(n).async('uint8array'), {type: 'array'}).Sheets).map(s => XLSX.utils.sheet_to_csv(s)).join(); return [/"dateAuto":"2026-12-10"/.test(out.json), /dateAuto/i.test(out.tableaux), /10\\/12\\/2026/.test(out.tableaux)]; })(${JSON.stringify(zip)})`);
+  egal('N export : la marque dans la sauvegarde, pas dans les tableaux', vus, [true, false, true]);
+  await gestes(p, 0, ['14', 'visitee']); await restaurer(p, zip); egal('N sauvegarde du 10 restaurée, « Visitée » le 14', await gestes(p, 0, ['14', 'visitee']), [DU14]);
+  /* second affichage : le statut y change le 14, puis la date y est choisie à la main */
+  await refaire(p, {nb: 1}); await gestes(p, 0, ERREUR.slice(0, 3)); const q = await second(A, V(0), '#date-fr'); await passer(p, q); egal('N second affichage, « Visitée » le 14', await gestes(q, 0, ['14', 'visitee']), [DU14]);
+  const vu = w => w.evaluate(() => [document.querySelector('[data-act="statut"][aria-pressed="true"]').textContent, document.querySelector('#date-fr').textContent]);
+  await jour(p, 16); await passer(q, p); await attend(p, () => /14/.test(document.querySelector('#date-fr').textContent), null, 3000); egal('N … relu dans le premier', await vu(p), ['Visitée', 'lundi 14 décembre 2026']); await passer(p, q); await gestes(q, 0, ['date 13', 'date 14', 'a_visiter']); await passer(q, p); await attend(p, () => document.querySelector('[data-act="statut"][data-v="a_visiter"]').getAttribute('aria-pressed') === 'true', null, 3000);
+  egal('N … date choisie à la main là-bas : gardée ici le 16', await gestes(p, 0, ['visitee']), [DU14, 'Date de visite gardée : 14 décembre 2026']);
+  /* mise à jour de l'étude par le tableau entre les deux */
+  const T1 = [['N°', 'Adresse', 'Commune', 'Nom'], ['1', '12 rue Fictive', 'Ville-Exemple', 'Nom Fictif']], T2 = [T1[0], ['1', '12 rue Fictive', 'Ville-Exemple', 'Nom Second']];
+  await jour(p, 10); await creer(p, classeur(T1)); const h = await p.evaluate(() => '#/e/' + window.__VT.S.etude.id + '/v/' + window.__VT.S.visites[0].id);
+  await aller(p, h); await action(p, 'statut', {v: 'visitee'}); await action(p, 'statut', {v: 'a_visiter'}); await jour(p, 14); const m1 = await mettreAJour(p, classeur(T2)); await aller(p, h); await action(p, 'statut', {v: 'visitee'});
+  egal('N tableau mis à jour entre les deux : la date suit', [m1[0].nom, await p.evaluate(async () => { const x = await window.__VT.DB.get('visites', window.__VT.S.visites[0].id); return x.statut + ' ' + x.dateVisite; })], ['Nom Second', DU14]);
+}
+
 /* ---------- Trois cas à la fois, chacun dans son navigateur ---------- */
 (async () => {
-  const file = [['A1', a1], ['J', j], ['M', m], ['K', k], ['A4', a4], ['A3', a3], ['A5', a5], ['L', l], ['B', b], ['A2', a2], ['D', d], ['E', e], ['F', f], ['H', h]].filter(x => !CHOIX.length || CHOIX.includes(x[0]));
+  const file = [['A1', a1], ['N', n], ['J', j], ['M', m], ['K', k], ['A4', a4], ['A3', a3], ['A5', a5], ['L', l], ['B', b], ['A2', a2], ['D', d], ['E', e], ['F', f], ['H', h]].filter(x => !CHOIX.length || CHOIX.includes(x[0]));
   await Promise.all([0, 1, 2].map(async () => { while (file.length){ const [cle, fn] = file.shift(), A = await C.ouvrir({fuseau: 'Europe/Paris'}); A.p.setDefaultTimeout(ATT);
     try { await capter(A.p); await cas(cle, () => fn(A)); egal(cle + ', aucune erreur de la page', A.erreurs, []); } finally { await A.fermer(); } } }));
   R.fin();
