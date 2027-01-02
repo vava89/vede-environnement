@@ -56,6 +56,17 @@
 //   dans la console.
 //   Échoue sur fa845db (tuyau brun, « Plusieurs réseaux atteints » ; anomalie en EU, non conforme ; « plusieurs réseaux atteints » au message
 //   de fin), sauf l'absence d'erreur dans la console.
+// c4 (m262, réponse Q65 a du 26 déc. 2026 : « De la couleur de leur tuyau (rouge) » ; le dessin seulement) : un WC, un regard et une fosse
+//   sur un tuyau sans réseau qui finit au 1er sommet d'un drain d'infiltration, un regard sur ce drain ; une descente vers une boîte EP. À
+//   l'écran, les trois ouvrages sont rouges (#e00000), « Regard » et « Fosse septique » du rouge des textes (#c20000), la descente verte ;
+//   témoins : l'analyse juge les trois en EP, la fiche du regard dit « Réseau EP déduit » (symbole gris), une anomalie saisie à la main sur
+//   lui part en EP. Le même croquis, étiquettes posées d'office par la version d'avant et une placée à la main, enregistré, rouvert,
+//   refermé : identique à l'octet dans la base, chaque étiquette à sa place au plan PDF, aucun chevauchement ; le côté de la descente changé :
+//   seule son étiquette est reposée ; tampon béton aux deux regards : l'étiquette posée d'office est reposée, celle placée à la main reste,
+//   « Regard EP : tampon béton » en réserve. Mise en conformité : le tuyau d'un regard devient un drain d'infiltration, puis « À supprimer »,
+//   un tuyau « Projet » le relie à une boîte EU : « Regard » est reposé au large, et « Regard EU », à l'avant-projet, ne touche pas son symbole.
+//   Aucune erreur dans la console.
+//   Échouent sur 3cb8f41 (ouvrages verts, « Regard EP ») : l'écran, le croquis rouvert et la mise en conformité (leur texte) ; le reste y passe.
 'use strict';
 const C = require('./commun.js');
 const R = C.rapport('drain');
@@ -454,8 +465,92 @@ async function tuyauAuDela(){
   } finally { await A.fermer(); }
 }
 
+/* c4 (m262, réponse Q65 a du 26 déc. 2026 : « De la couleur de leur tuyau (rouge) », « Le dessin seulement ») : les ouvrages posés sur un
+   tuyau d'eaux usées qui finit dans un drain d'infiltration, à l'écran, dans leur fiche, et dans un croquis enregistré avant m262 */
+/* couleurs du canevas redessiné : traits de chaque symbole de ids (chemins d'au plus 60 px centrés sur l'objet, à 1,5 px près) et textes
+   écrits, {mot : couleurs} */
+async function dessin4(p, ids){
+  await p.evaluate(() => {
+    const P = CanvasRenderingContext2D.prototype; if (P.__esp4) return;
+    const o = P.__esp4 = {}; let b = null; const va = (x, y) => { b = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y]; };
+    const pose = (m, f) => { o[m] = P[m]; P[m] = function(){ if (window.__dess4) f.apply(this, arguments); return o[m].apply(this, arguments); }; };
+    pose('beginPath', () => { b = null; }); pose('moveTo', va); pose('lineTo', va); pose('arc', (x, y, r) => { va(x - r, y - r); va(x + r, y + r); });
+    pose('stroke', function(){ if (b) window.__dess4.traits.push({b, coul: String(this.strokeStyle)}); }); pose('fillText', function(s){ window.__dess4.textes.push([String(s), String(this.fillStyle)]); });
+  });
+  await p.evaluate(() => { window.__dess4 = {traits: [], textes: []}; window.__vcEd.redessiner(); }); await C.pause(p, 200);
+  return p.evaluate(ids => {
+    const D = window.__dess4, S = window.__vcEd.etat, r = {symb: {}, textes: {}}, note = (o, k, c) => { if ((o[k] = o[k] || []).indexOf(c) < 0) o[k].push(c); }; window.__dess4 = null;
+    ids.forEach(id => { const e = S.doc.el.find(x => x.id === id), c = S.vue.ecran(e.x, e.y); D.traits.forEach(t => { const b = t.b, w = b[2] - b[0], h = b[3] - b[1];
+      if (w > 4 && h > 4 && w <= 60 && h <= 60 && Math.hypot((b[0] + b[2]) / 2 - c.x, (b[1] + b[3]) / 2 - c.y) <= 1.5) note(r.symb, id, t.coul); }); });
+    D.textes.forEach(t => note(r.textes, t[0], t[1])); return r;
+  }, ids);
+}
+/* place enregistrée des étiquettes de ids ; au plan PDF mode (l'état des lieux par défaut) : texte, centre depuis l'objet (mm), chevauchements
+   du plan */
+const places4 = (p, ids, mode) => p.evaluate(([ids, mode]) => {
+  const V = window.VCroquis, d = JSON.parse(JSON.stringify(window.__vcEd.doc())), rel = V.releveurPdf(undefined, {strict: true}), an = V.analyser(d, mode), o = {};
+  V.pdfPlan(JSON.parse(JSON.stringify(d)), null, {mode, cible: rel, marque: rel.marque}); const c = V.chevauchementsPlan(rel);
+  ids.forEach(id => { const e = d.el.find(x => x.id === id), m = rel.marques.find(q => q.k === 'etiq' && q.id === id);
+    o[id] = {lab: e.lab, txt: V.texteEtiquette(e, an), mm: m ? [m.cx - m.A.x, m.A.y - m.cy].map(v => Math.round(v * 10) / 10) : null}; });
+  return {o, chev: c.paires.length + c.coupes.length};
+}, [ids, mode || 'edl']);
+async function ouvragesDuTuyau(){
+  const A = await C.ouvrir(), p = A.p;
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p);
+    /* étiquettes posées d'office par la version d'avant (relevées sur 3cb8f41, 1/100) ; celle de R2 est placée à la main */
+    const lab = (dx, dy, main) => Object.assign({dx, dy, E: 100}, main ? {main: true} : {}), avec = (e, l) => Object.assign(e, {lab: l});
+    const O = [avec(C.P('W', 'wc', 0, 9), {off: true}), avec(C.P('R', 'regard', 0, 6), lab(.8407, 0)), avec(C.P('F', 'fosse', 0, 3), lab(1.2247, 0)), C.J('J', 0, 0), avec(C.P('R2', 'regard', 5, 0), lab(.9, .8, true)),
+      avec(C.P('S', 'descente', 4, 6, {cote: 'arriere', visitable: 'oui'}), lab(1.3837, 0)), C.P('K', 'boite', 4, 3, {res: 'EP'})], I = C.index(O);
+    await C.injecter(p, {echelle: 100, el: O.concat([C.L('L', 'tr', ['W', 'R', 'F', 'J'], I), avec(C.L('T', 'tr', ['J', 'R2', [10, 0]], I, {drain: 'infiltration'}), lab(0, .2891)), C.L('M', 'tr', ['S', 'K'], I)])});
+    await C.regler(p, 5, 4, 40);
+    const e = await dessin4(p, ['R', 'F', 'R2', 'S']), un = (l, c) => !!l && l.length === 1 && l[0] === c, juges = await p.evaluate(() => { const r = window.__vcEd.etat.an.resPt; return ['R', 'F', 'R2'].map(id => r[id]).join(); });
+    R.ok(['R', 'F', 'R2'].every(id => un(e.symb[id], ROUGE)) && un(e.symb.S, VERT) && un(e.textes['Regard'], '#c20000') && un(e.textes['Fosse septique'], '#c20000') && !e.textes['Regard EP']
+      && un(e.textes['Descente EP arrière'], '#00813b') && juges === 'EP,EP,EP',
+      'c4 écran : regard et fosse du tuyau d\'un WC, regard du drain d\'infiltration où il finit : rouges (' + ROUGE + '), étiquettes « Regard » et « Fosse septique » du même rouge ; la '
+      + 'descente voisine verte ; réseau jugé EP, inchangé (jusqu\'à m261 : verts, « Regard EP » ; obtenu ' + JSON.stringify(e.symb) + ' ; ' + JSON.stringify(['Regard', 'Regard EP', 'Fosse septique'].map(t => e.textes[t] || null))
+      + ' ; ' + juges + ')');
+    /* la fiche dit le réseau jugé ; une anomalie saisie à la main le prend (témoins : seul le dessin change) */
+    await fiche(p, 'R');
+    const f = await p.evaluate(PAN => { const c = document.querySelector(PAN), q = s => c && c.querySelector(s), t = q('.vc-ftete strong'), et = q('.vc-ftete .vc-etat'); return [t ? t.textContent : '', et ? et.textContent : '',
+      [...new Set([].map.call(c ? c.querySelectorAll('.vc-ftete svg [stroke]') : [], x => x.getAttribute('stroke')))].join()]; }, PAN);
+    const b1 = await p.$(PAN + ' button[data-a="anomAjout"]'); if (b1){ await b1.click(); await C.pause(p, 650); }
+    const b2 = await p.$(PAN + ' button[data-a="anomLib"][data-i="0"]'); if (b2){ await b2.click(); await C.pause(p, 500); }
+    const m = await p.evaluate(() => (window.__vcEd.doc().anomManu || []).map(a => ({objId: a.objId, reseau: a.reseau, obs: a.obs}))), am = (await C.dossierAnomalies(p)).filter(a => m.length && a.obs === m[0].obs).map(a => a.reseau);
+    R.ok(f[0] === 'Regard' && /^Réseau EP déduit/.test(f[1]) && f[2] === 'rgb(70,76,84)' && !!b1 && !!b2 && m.length === 1 && m[0].objId === 'R' && m[0].reseau === 'EP' && am.join() === 'EP',
+      'c4 témoins, fiche du regard : « Regard », « Réseau EP déduit », symbole gris ; anomalie saisie à la main sur lui : réseau EP, au croquis et au dossier (obtenu ' + JSON.stringify([f, m, am]) + ')');
+    /* croquis enregistré par la version d'avant, puis rouvert : rien ne bouge, ni dans la base ni sur le plan */
+    await C.injecter(p, {echelle: 100, el: O.concat([C.L('L', 'tr', ['W', 'R', 'F', 'J'], I), avec(C.L('T', 'tr', ['J', 'R2', [10, 0]], I, {drain: 'infiltration'}), lab(0, .2891)), C.L('M', 'tr', ['S', 'K'], I)])});
+    await p.evaluate(() => { const ed = window.__vcEd, S = ed.etat; S.doc.rev = (S.doc.rev || 0) + 1; ed.enregistrer(); }); await C.fermerCroquis(p);
+    const enBase = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return JSON.stringify(await T.DB.get('plans', T.S.visites[0].id)); });
+    const j0 = await enBase(); await C.ouvrirCroquis(p, {dejaCommence: true}); const ids = ['R', 'F', 'R2', 'S', 'T'], p0 = await places4(p, ids); await C.fermerCroquis(p); const j1 = await enBase();
+    const mm = o => ids.map(id => (o.o[id].mm || []).join(' ; ')).join(' | ');
+    R.ok(j0 === j1 && mm(p0) === '8.4 ; 0 | 12.2 ; 0 | 9 ; 8 | 13.8 ; 0 | 0 ; 2.9' && p0.chev === 0 && p0.o.R.txt === 'Regard' && p0.o.R2.txt === 'Regard',
+      'c4 croquis enregistré avant m262, étiquettes posées d\'office et à la main : rouvert, refermé, identique à l\'octet dans la base ; au plan PDF, chaque étiquette à sa place, aucune sur une autre (obtenu '
+      + JSON.stringify([j0 === j1, mm(p0), p0.chev, p0.o.R.txt]) + ')');
+    /* un geste ailleurs ne repose pas les étiquettes dont seul m262 a changé le texte ; un geste sur le regard repose la sienne, jamais celle placée à la main */
+    await C.ouvrirCroquis(p, {dejaCommence: true}); await fiche(p, 'S'); const g1 = await puce(p, 'cote', 'avant'), p1 = await places4(p, ids);
+    await fiche(p, 'R'); const g2 = await puce(p, 'tampon', 'beton'); await C.pause(p, 650); await fiche(p, 'R2'); const g3 = await puce(p, 'tampon', 'beton'), p2 = await places4(p, ids);
+    const pl = (o, id) => JSON.stringify(o.o[id].lab), au = (await C.dossierAnomalies(p)).filter(a => /tampon/.test(a.obs || '')).map(a => [a.obs, a.reseau, a.nature].join());
+    R.ok(g1 && g2 && g3 && p1.o.S.txt === 'Descente EP avant' && pl(p1, 'S') !== pl(p0, 'S') && ['R', 'F', 'R2', 'T'].every(id => pl(p1, id) === pl(p0, id)) && pl(p2, 'R') !== pl(p0, 'R') && pl(p2, 'R2') === pl(p0, 'R2')
+      && p1.chev === 0 && p2.chev === 0 && au.length === 2 && au.every(a => a === 'Regard EP : tampon béton,EP,réserve'),
+      'c4 puis le côté de la descente changé : son étiquette seule est reposée ; tampon béton aux deux regards : celle de R, posée d\'office, est reposée, celle de R2, à la main, reste ; anomalies « Regard EP : tampon béton », '
+      + 'en réserve, inchangées (obtenu ' + JSON.stringify([g1, g2, g3, ['S', 'R', 'R2'].map(id => [p1, p2].map(o => o.o[id].txt + ' ' + pl(o, id))), p1.chev, p2.chev, au]) + ')');
+    /* le tuyau T, sans exutoire, devient un drain d'infiltration, puis « À supprimer » : un tuyau « Projet » vers une boîte EU le remplace. Le regard dit
+       « Regard » avant comme après, mais l'avant-projet écrira « Regard EU » à la même place : son étiquette d'office est reposée au large */
+    const N = [avec(C.P('W', 'wc', -6, 0), {off: true}), avec(C.P('R', 'regard', 0, 0), lab(.6643, 0)), C.P('B', 'boite', 0, -8, {res: 'EU'})], K = C.index(N);
+    await C.injecter(p, {echelle: 100, el: N.concat([C.L('L', 'tr', ['W', 'R'], K), C.L('T', 'tr', ['R', [0, 6]], K), C.L('P', 'tr', ['R', 'B'], K, {st: 'projet'})])});
+    const x = o => [o.o.R.txt, Math.round(o.o.R.lab.dx * 1e4) / 1e4, o.chev].join(' '), q0 = await places4(p, ['R']); await fiche(p, 'T'); const g4 = await puce(p, 'drain', 'infiltration'), q1 = await places4(p, ['R']);
+    const g5 = await puce(p, 'st', 'supprimer'), q2 = await places4(p, ['R'], 'avp');
+    R.ok(g4 && g5 && x(q0) === 'Regard 0.6643 0' && x(q1) === 'Regard 0.8407 0' && x(q2) === 'Regard EU 0.8407 0',
+      'c4 mise en conformité : le tuyau du regard devient un drain d\'infiltration, puis « À supprimer », un tuyau « Projet » le relie à une boîte EU : l\'étiquette d\'office, « Regard », est reposée pour que « Regard EU », à '
+      + 'l\'avant-projet, ne touche pas le symbole (première version de m262 : 1 chevauchement ; obtenu ' + JSON.stringify([g4, g5, x(q0), x(q1), x(q2)]) + ')');
+    R.ok(!A.erreurs.length, 'c4 aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [puces, methodes, outils, couleur, tuyau, tuyauAuDela]){
+  for (const f of [puces, methodes, outils, couleur, tuyau, tuyauAuDela, ouvragesDuTuyau]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception ' + (e && e.message || e)); }
   }
   R.fin();

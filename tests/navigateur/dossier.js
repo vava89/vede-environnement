@@ -247,7 +247,7 @@
 //     salle d'eau ou la salle de bain : aucune ligne (174, T5). Constat, Salle de bain comptée sans ligne « Évier », « Siphon fuyard »
 //     localisé « SDB » : ligne « Salle de bain » non conforme, avec l'anomalie liée, à l'écran et au PDF du constat, croquis activé (175,
 //     T1), désactivé dans les Réglages, absent (176, T6) ; éditeur de l'anomalie : « Automatique : Salle de bain (…) » (177, D2). Signé
-//     par cette version : marque des mots notée (c.fige.mots : 1 ; 2 depuis m215 ; 3 depuis m223 ; 4 depuis m235), gel « non », rien de « changé », même option (178, T4). Signé avant
+//     par cette version : marque des mots notée (c.fige.mots : 1 ; 2 depuis m215 ; 3 depuis m223 ; 4 depuis m235 ; 5 depuis m240), gel « non », rien de « changé », même option (178, T4). Signé avant
 //     m210 (simulé : marque des mots retirée, « Salle de bain » « oui ») : les mots d'avant, ligne conforme sans anomalie liée, rien de
 //     « changé » (constatEval, issuesOf, écran, page du dossier), « Automatique, aucune trouvée » (179, T4, D3 ; témoin). Sur fd9ecd2,
 //     172, 173 sans évier compté, 175 à 178 échouent (13/31 pour cette fonction seule) ; 174, 173 avec évier compté et 179 y passent ;
@@ -305,7 +305,7 @@
 //     ligne ; aucune pièce : l'appareil seul. Constat (constatEval, copie de la visite), six textes : non signé et marque 3 : m223 ;
 //     marque 2 : m215 ; marque 1 : m210 ; sans marque, v1.7.1 : avant m210 (195, T3). Écran et PDF du constat, « Rejet au réseau EP »
 //     localisé « Salle de bain - W.C. », WC et Salle de bain comptés : les deux non conformes, avec l'anomalie liée, croquis activé,
-//     désactivé, absent (196). Éditeur « Automatique : WC » ; signé : marque 3 (4 depuis m235), gel des deux lignes « non » ; marque 2 simulée : règle de
+//     désactivé, absent (196). Éditeur « Automatique : WC » ; signé : marque 3 (4 depuis m235, 5 depuis m240), gel des deux lignes « non » ; marque 2 simulée : règle de
 //     m215 ; marque 1 puis sans marque simulées : ligne de la pièce, « Automatique : Salle de bain (…) » ; « Modifier » puis signer :
 //     marque 3 (197). Sur 931c35e : 174/202 pour pieceAutrement, motsAppareil et pieceDouble seules (28 KO : 193, 195 non signé et
 //     marque 3, 196, 197 signé et re-signé, 178 et 186 : marque 2 notée) ; les témoins y passent ; première version de m223, 199/202 (les
@@ -322,7 +322,7 @@
 //     témoins : la pièce qui situe l'appareil (« Salle de bain : WC fuyard », « WC (salle de bain) », « S.D.B. : W.C. fuyard », « où »,
 //     « 1,50 m », « R+1 », « 1er ét. : »), évier, douche, appareil non compté, EP, installation choisie, pièce seulement localisée ; deux
 //     limites acceptées (200, T3). Constat (constatEval, copie de la visite), quatre textes : non signé et marque 3 : m234 ; marque 2 :
-//     m215 ; marque 1 : m210 ; sans marque, v1.7.1 : avant m210 ; éditeur « Automatique », signature (marque 3 ; 4 depuis m235), marques 2, 1 et aucune
+//     m215 ; marque 1 : m210 ; sans marque, v1.7.1 : avant m210 ; éditeur « Automatique », signature (marque 3 ; 4 depuis m235, 5 depuis m240), marques 2, 1 et aucune
 //     simulées, « Modifier » puis signer (201, T4). Écran et PDF du constat, croquis activé, désactivé, absent (202, T5). Double compte
 //     rappelé pour « W.C. du rez-de-chaussée » et « Lavelinge du garage » (203, T6 ; pas de 204). Visite non effectuée, « Je, soussigné »
 //     vide : ni le nom de la fiche contact en gris ni « sera imprimé », le PDF n'imprimant aucun nom, ni « Le nom imprimé reste… » ;
@@ -347,7 +347,7 @@
 //     Cuisine : évier bouché »), nommée seule après une virgule, dite conforme ; évier ou pièce non comptés, installation choisie, EP : comme
 //     avant (217, T2). Localisation (218, T3) ; pièce ajoutée à la main (219, T4). Constat (constatEval, copie de la visite) : non signé et
 //     marque 4 : m235 ; marques 3, 2, 1, sans marque, v1.7.1 : les lignes d'avant (220, T5). Écran et PDF du constat, croquis activé, désactivé,
-//     absent, « à arbitrer » (221, T6). Éditeur « Automatique », signature (marque 4), marques 3, 2, 1 et aucune simulées, « Modifier » puis
+//     absent, « à arbitrer » (221, T6). Éditeur « Automatique », signature (marque 5), marques 3, 2, 1 et aucune simulées, « Modifier » puis
 //     signer (222, T5). Chaque mot des listes et chaque garde de la règle, les défauts trouvés à la relecture de la première version, les limites
 //     (223) ; complément du 24 déc. : la pièce dite à part ne compte que si tout ce qui est dit d'elle, jusqu'à l'installation suivante, est
 //     connu (223, quinze tables : pièce en règle ou réparée, mauvais exutoire nié, défaut d'un autre ouvrage, « aussi », installation puis sa
@@ -360,6 +360,59 @@
 //     marque 4.
 //     Pour ces trois fonctions seules, sur c1f3e96 (v1.7.8) : 2626/3911 ; après : 3911/3911 ; la première version s'arrêtait sur l'exception,
 //     931/959. Suites, fichier entier : 5550/6202 sur c7dab85 ; après : 6202/6202.
+// 226 à 233 (m240 ; section m240 de `.claude/conception-mineurs.md`, D1 à D10, T1 à T5 ; ligneAjoutee, lieuxEnTete) : une anomalie qui dit
+//     plusieurs lieux en tête de phrase (« RDC : évier bouché. Étage : WC descellé. ») se range lieu par lieu, avec au moins une ligne
+//     ajoutée à la main. Les têtes et leurs écritures (abréviations, tirets, retours à la ligne, puces, capitales sans accent), lieux emboîtés
+//     (« Appartement 1 : RDC : … Étage : … »), côtés et endroits, ligne ajoutée nommée par un seul lieu (« Buanderie »), plusieurs lignes
+//     ajoutées, lieu commun après un logement (226, T1) ; autres endroits (« Extérieur », « Cour », « Dépendance »), lieu collé (« Étage WC
+//     bouché »), installation suivie de son propre lieu, « RAS » et ses exceptions, lieu en règle, réparé ou seulement vu, « idem », localisation qui répète l'installation (227, T2) ;
+//     témoins : une seule tête, lieu qui n'est pas en tête ou ne dit aucune installation, et sans ligne ajoutée, D9 ; l'évier et la pièce
+//     d'un lieu à l'autre (228, T3) ; l'essai au colorant (« exutoire EP », « liaison avec le réseau EP » ; 229).
+//     Constat (constatEval, copie de la visite) : non signé et marque 5 : m240 ; marque 4 : m235 ; marques 3, 2, 1, sans marque, v1.7.1 : les
+//     lignes d'avant (230, T4). Écran et PDF du constat, croquis activé, désactivé, absent, « à arbitrer », double compte (231, T5). Éditeur
+//     « Automatique », signature (marque 5), marques 4, 3, 2, 1 et aucune simulées, « Modifier » puis signer (232, T4). Filet : la coupe échoue
+//     exprès, le texte entier est lu (233). 223 (complément, 16 et 17) : 79 textes de la règle de m235, justes avant m240 aussi, qui voient des
+//     altérations que les autres tables ne voyaient pas.
+//     Avant m240, 178, 186, 197, 201 et 222 attendaient la marque 4 à la signature, et un texte de 223 (D4) la salle de bain du formulaire en
+//     plus de celle de l'étage ; 184, 195, 201 et 220 ont un cas de plus, la marque 5.
+//     Fichier entier : 6596/6961 sur b616998 ; après : 6961/6961.
+// 234 à 250 (m241 ; section m241 de `.claude/conception-mineurs.md`, D1 à D8, F1 à F11, R1, R2 ; Q60 a du 23 déc. 2026 ; coteDescente,
+//     bonReseau) : eaux pluviales, une descente, une gouttière, une chute EP ou « les EP » dites « à l'avant », « en façade arrière », « côté rue »
+//     ou « côté jardin », ou placées sous une tête de phrase (« Façade avant : descente obstruée »), se rangent à « Gouttière(s) avant » ou
+//     « Gouttière(s) arrière ». Côté après le mot, dans la phrase, en tête, deux têtes, les deux côtés (234, T1) ; témoins : le temps et la
+//     position (« avant travaux », « à l'arrière du regard »), le côté d'un autre ouvrage, la « descente de garage », aucun côté, les textes
+//     rangés avant, le réseau EU (235, T2) ; « EP arrière », pas les EP d'un autre ouvrage ni d'un sol, « côté rue », « côté jardin », le côté en
+//     toutes lettres prime (236, T2 bis) ; localisation, à qui cède un côté dit après une destination (« raccordée au réseau EU côté rue ») (237,
+//     T3) ; lignes ajoutées à la main (238, D8). Constat (constatEval, copie de la visite) : non signé et marque 5 : m241 ; marques 4, 3, 2, 1, sans marque,
+//     v1.7.1 : les lignes d'avant (239, T4). Écran et PDF du constat, croquis activé, désactivé, absent (240, T5). Éditeur « Automatique »,
+//     signature, marques d'avant simulées, « Modifier » puis signer (241, T4). Filet : la lecture échoue exprès, la règle d'avant vaut (242).
+//     Le côté n'est lu autrement qu'avant m241 que dans un texte compris en entier (248). T1 : dans le doute (un mot inconnu, « EP » dans une phrase
+//     non fermée, rampe, eau d'un sol, parcours, descentes comptées, abréviations), comme avant, dont trois textes à l'écran et au PDF ; T2 : compris,
+//     un défaut, en règle, l'autre côté, un repère, « EP » seul, la descente dite par la localisation ; T3 : le rappel « aucune ligne » (m255), qui
+//     n'empêche pas de signer ; T4 : 3 000 phrases au hasard, seules, avec un mot étranger, suivies d'une phrase à part. 249 : les défauts trouvés
+//     par les relecteurs de la règle précédente (T1, T2), les décisions F1 à F9 (T3), trois textes à l'écran et au PDF (T4). 250 : les défauts trouvés
+//     par ceux de cette règle, un groupe chacun, et des témoins : la descente dite en règle dont le regard ou le tuyau est en défaut, le côté du réseau
+//     où raccorder, un conseil à la fin, « l'autre descente » ; deux textes à l'écran et au PDF.
+//     R1 : une phrase qui dit seulement une installation à son bon réseau ne compte pas (« WC sur EP. Salle de bain sur EU. »), dans le doute comme
+//     avant (243) ; R2 : la ligne ajoutée reconnue seule n'efface plus l'appareil énuméré avec elle (« Évier et salle de bain étage sur EP ») (244) ;
+//     R1 et R2 sous chaque marque (245), à l'écran et au PDF (246), filet (247).
+//     Avant m241, neuf textes de 210 (T13) attendaient la ligne ajoutée seule, sans l'évier, le lave-linge ou le WC énuméré avec elle (R2), et un
+//     texte de 223 (suites, 6 : « WC sur EU ; évier et salle de bain : non ») le WC en plus (R1) ; 225 cherche pieceLue quels que soient ses paramètres.
+// 251 (m264 ; section m264 de `.claude/conception-mineurs.md`, A à F ; lectures nées de m240 et de m241, trouvées par la relecture d'ensemble de la
+//     seconde version) : 1 à 4, la descente : deux têtes sans ponctuation et un autre ouvrage sous la seconde, un côté dit en règle avant la descente
+//     de l'autre, une descente seulement nommée, l'avant à son bon réseau à côté d'un autre avant en défaut ; 5 à 8, un lieu dit en règle quand une ligne
+//     est ajoutée : une phrase à part après lui, « salle de bains », « machine à laver », « ainsi que », une pièce ou un appareil sans ligne au constat,
+//     et, dans le doute, la lecture d'avant (le défaut dit après « en règle », même entre parenthèses, compte toujours) ; 9 à 11, la salle de bain
+//     d'un lieu dont le WC est en règle, et le réseau que porte le nom d'une ligne ou d'un ouvrage ; 12 à 16 (relecture de m264) : où va l'eau (« le
+//     réseau EU de la rue », « dans le jardin ») ou la grille du même côté ne disent pas le côté de la descente, un autre ouvrage après deux-points,
+//     un défaut au pluriel, « testé » ou « neuf » puis le défaut, « Tous deux sur EP » ; 17 : « pas de WC », « WC (C) », et « WC sur EU » suivi d'un
+//     conseil ; 18 à 21 : une phrase générale (« Tout part sur EP »), une installation énumérée avec celle d'une ligne ajoutée, l'autre mot pour la
+//     même installation (« toilettes », « lavabo », « SDB »), et ce qu'un lieu dit d'autre que son appareil en règle ; 22 à 33 (relecture des
+//     retouches) : l'état après deux-points ou un tiret (« WC : OK », « => NC »), une phrase à part pour le dernier lieu ou pour tous, un mot neutre, le
+//     lieu dit après l'installation, « Atelier : », « Abri, », les deux descentes en règle ensemble, un verdict ou une phrase neutre à la fin (« À
+//     reprendre. », « Photo jointe. »), « raccordé à la boîte », « à raccordé » pour « à raccorder », « OK ? », et tout dit en règle puis un défaut à
+//     part. Trois textes de plus à l'écran et au PDF (250).
+//     Pour ces deux fonctions seules, sur ef71b8d : 745/1281 ; après : 1281/1281.
 // m163 (DL3 ; réponse du 24 nov. 2026 à Q1 : a) : le constat imprimé est délesté par défaut. Les cas qui lisent le PDF du constat ou
 //     la marque notée à la signature, écrits pour le formulaire complet, le rangent dans leur étude dès sa création (C.formeConstat ;
 //     o.complet de constatVu) : 74 à 82, 94, 95 à 102 sauf 99 (signé sans gel : la présentation de la v1.7.1), 109 à 117, 124 à 131,
@@ -376,6 +429,18 @@
 //     fonctions seules, sur c1f3e96 (avant m249) : 56/127 ; après : 127/127. Complément, T8 : le 1 posé par « Oui », « Non » ou une méthode
 //     sur une ligne sans nombre cède au nombre du croquis (reprise et suivi) ; tapé, ou changé par + ou −, il reste. Sur fc3f280 : 10/15 ;
 //     après : 15/15.
+// m252 (liens entre le croquis et le constat) : A, croquis supprimé (« La retirer aussi », puis « Garder l'anomalie ») après la signature, puis
+//     « Modifier » : même constat que s'il l'avait été avant, « Puits » non conforme, conclusion « non conformes » ; de même croquis refait (écart
+//     dit), sauvegarde restaurée avec ou sans son plan, constat signé ou non ; signé et pas rouvert : constat, écran et PDF inchangés, aussi
+//     quand il a été signé par une version d'avant (trois marques de signature) ; témoins : croquis gardé, désactivé puis réactivé, ligne
+//     retouchée, eaux usées. C, ligne « Bidet » du croquis supprimée au constat, puis ajoutée de nouveau à la main : rien de rempli d'office,
+//     écart dit (nombre, raccordement), « Reprendre du croquis » la relie ; de même sous un nom voisin (« Chaudière ») ; une ligne dont l'appareil
+//     est effacé du dessin n'est ni vidée ni retirée quand il y reste un appareil au nom voisin dont la ligne a été supprimée (« Bidet », « Bidet
+//     PMR »). D, phrases de l'écran du constat vérifiées sur les appels de dessin des PDF : autres travaux, absences, visite non effectuée, « Rien
+//     à reprendre ». B, panneau « Constat » du croquis contre « Reprendre du croquis » sur un constat neuf, colonne par colonne : quarante et un
+//     croquis, un croquis neuf pas encore enregistré, les deux vues, le vrai geste, puis le croquis ouvert sans l'application. Ces quatre
+//     fonctions seules, sur b616998 (avant m252) : 72/143 ; après : 143/143. m263 (D2) : la phrase de la visite non effectuée dit aussi la date
+//     de la demande et le réseau desservant ; les mêmes champs vides, rien ne s'imprime (phrasesConstat, avant m263 : 17/20 ; après : 20/20).
 // usage : node tests/navigateur/dossier.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -434,13 +499,16 @@ async function lavabo(){
 
 /* ===== m247 : le téléphone du propriétaire tel que saisi, le second numéro quand le premier est vide, « Je, soussigné » sans « autre »
    (section m247 de .claude/conception-mineurs.md, T4 à T7 ; la fiche aux textes longs, T1 à T3, et sa date, T6 : fiche-facade.js) =====
+   m248 y ajoute T8 (défaut H et D8 de sa section) : neuf chiffres commençant par 0 (« 063998001 ») restent tels quels, partout où un téléphone est écrit et
+   quand le tableau les donne ; les autres reçoivent toujours leur zéro ; un constat signé avant m248 garde l'ancien (« 00 63 99 80 01 ») ; étude ou
+   constat d'avant m248 (« 0063998001 » rangé), même tableau ou export d'alors redonné : ce zéro en moins n'est pas un changement
    TEL247 : [saisi, affiché et imprimé, ce qu'affichait et imprimait la v1.7.8 (gardé par un constat déjà signé), liens de l'en-tête du dossier,
    imprimé au constat quand le numéro n'y tiendrait pas en entier derrière son annotation] ; le dernier : collé d'un carnet d'adresses, entre deux
    signes invisibles */
 const MOB = '06 39 98 00 01', MOB2 = '06 39 98 00 02', FIXE = '01 99 00 00 01', ETR = '+32 2 555 01 01', ETR10 = '32 25 55 01 01', FILS = MOB + ' (fils)', LMOB = 'tel:0639980001';
 const TEL247 = [[ETR, ETR, ETR10, 'tel:+3225550101'], ['32 2 555 01 01', '32 2 555 01 01', ETR10, 'tel:3225550101'], [FILS, FILS, MOB, LMOB], ['Mme : 0639980001', 'Mme : 0639980001', MOB, LMOB],
   ['Gardien (le matin, à la loge), sinon ' + MOB, 'Gardien (le matin, à la loge), sinon ' + MOB, MOB, LMOB, MOB],
-  ['Gardien (le matin, à la loge) : + 32 2 555 01 01', 'Gardien (le matin, à la loge) : + 32 2 555 01 01', ETR10, '', '+ 32 2 555 01 01'],
+  ['Gardien (le matin, à la loge) : + 32 2 555 01 01', 'Gardien (le matin, à la loge) : + 32 2 555 01 01', ETR10, 'tel:+3225550101', '+ 32 2 555 01 01'],
   ['+33 6 39 98 00 01', '+33 6 39 98 00 01', '+33 6 39 98 00 01', 'tel:+33639980001'], ['0033 6 39 98 00 01', '0033 6 39 98 00 01', '0033 6 39 98 00 01', 'tel:0033639980001'],
   [FIXE + ' poste 12', FIXE + ' poste 12', FIXE + ' poste 12', 'tel:0199000001'], [MOB + ' / ' + FIXE, MOB + ' / ' + FIXE, MOB + ' / ' + FIXE, LMOB + ' tel:0199000001'], ['voir gardien', 'voir gardien', 'voir gardien', ''],
   ...['639980001', '0639980001', '06.39.98.00.01', '06-39-98-00-01', '06/39/98/00/01', '(06) 39 98 00 01', '  06 39 98 00 01 ', '\u202a0639980001\u202c'].map(s => [s, MOB, MOB, LMOB])];
@@ -477,7 +545,7 @@ const ecarts247 = (lu, att) => Object.keys(att).filter(k => lu[k] !== att[k]).ma
 const memeTel = (t, o) => Object.assign({constat: t, deleste: t, complet: t, apercu: t, fiche: t}, o);
 async function telephones(){
   const A = await C.ouvrir({fuseau: 'Europe/Paris'}), p = A.p;
-  const voir = async (nom, etats) => { const L = await vuCtc(p, etats.map(e => e[1])); L.forEach((lu, i) => { const x = ecarts247(lu, etats[i][2]); R.ok(!x, 'm247 ' + nom + ' ' + etats[i][0] + (x ? ' : ' + x : '')); }); };
+  const voir = async (nom, etats) => { const L = await vuCtc(p, etats.map(e => e[1])); L.forEach((lu, i) => { const x = ecarts247(lu, etats[i][2]); R.ok(!x, (nom === 'T8' ? 'm248 ' : 'm247 ') + nom + ' ' + etats[i][0] + (x ? ' : ' + x : '')); }); };
   try {
     await C.etudeEtDossier(p); await outils247(p);
     const nu = await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; v.constat = T.constatEval(v, []).c; Object.assign(v.constat.rows.find(r => r.id === 'wc'), {nb: '1', raccord: 'EU_D', methodes: ['visuel']}); await T.flushSaves(); return JSON.parse(JSON.stringify(v.constat)); });
@@ -485,6 +553,13 @@ async function telephones(){
     /* T5 (D) : numéros étrangers, annotés, préfixés, et les écritures d'un numéro français */
     await voir('T5', TEL247.map(([s, t, , l, c]) => ['« ' + s + ' » : « ' + t + ' »' + (c ? ' ; au constat PDF « ' + c + ' »' : ''), {v: {tel: s}},
       memeTel(t, Object.assign({tete: s.indexOf(' / ') > 0 ? MOB + ', ' + FIXE : t, liens: l, csv: t + ' |  | ', xlsx: t + ' |  | '}, c ? {deleste: c, complet: c} : {}))]));
+
+    /* m248 T8 (H ; D8 de la section m248) : le zéro perdu par le tableur n'est remis que devant neuf chiffres qui ne commencent pas par 0 ; écrans, constat, fiche
+       et exports. [saisi, affiché et imprimé, liens] ; puis le second téléphone et celui de la personne rencontrée */
+    const ZERO = '063998001', ZERO2 = '063998002', ZERO_AV = '00 63 99 80 01';
+    await voir('T8', [[ZERO, ZERO, 'tel:' + ZERO], ['639980001', MOB, LMOB], ['0639980001', MOB, LMOB], [ZERO + ' (fils)', ZERO + ' (fils)', ''], [ZERO + ' / ' + FIXE, ZERO + ' / ' + FIXE, 'tel:' + ZERO + ' tel:0199000001']].map(([s, t, l]) => ['« ' + s + ' » : « ' + t + ' »', {v: {tel: s}},
+      memeTel(t, {tete: s.indexOf(' / ') > 0 ? t.replace(' / ', ', ') : t, liens: l, csv: t + ' |  | ', xlsx: t + ' |  | '})]).concat([['second téléphone « ' + ZERO2 + ' », le premier vide', {contact: {tel2: ZERO2}}, memeTel(ZERO2, {csv: ' | ' + ZERO2 + ' | ', xlsx: ' | ' + ZERO2 + ' | '})],
+      ['personne rencontrée, « ' + ZERO + ' »', {contact: {rencontre: 'autre', rNom: 'Nom Second', rQualite: 'Voisin', rTel: ZERO}}, {rencontre: 'Nom Second, Voisin, ' + ZERO}]]));
 
     /* T6 (F) : « Je, soussigné » d'une autre personne ; sa ligne au constat et la colonne « Qualité » ne changent pas */
     const autre = (rNom, rQualite) => ({contact: {rencontre: 'autre', rNom, rQualite}}), GEN = 'nom du propriétaire ou de son représentant', sig = (n, r, q) => ({soussigne: n || GEN, 'nom deleste': n, 'nom complet': n, rencontre: r, csv: ' |  | ' + q, xlsx: ' |  | ' + q});
@@ -500,10 +575,11 @@ async function telephones(){
       deux('premier effacé à la main, pas de second : aucun', MOB, {tel: ''}, '', ' | '), deux('second annoté', '', {tel2: MOB2 + ' (fille)'}, MOB2 + ' (fille)', ' | ' + MOB2 + ' (fille)'), deux('second étranger', '', {tel2: ETR}, ETR, ' | ' + ETR),
       deux('second de neuf chiffres', '', {tel2: '639980002'}, MOB2, ' | ' + MOB2)]);
 
-    /* T4 (C) : corrections tapées dans la fiche contact, face au tableau et à ses mises à jour */
-    const maj = async tel => { await p.evaluate(async tel => { const T = window.__VT, X = window.XLSX, wb = X.utils.book_new();
-      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['N° dossier', 'Adresse de la visite', 'Commune', 'Propriétaire', 'Téléphone', 'Mail'], ['1', '12 rue Fictive', '99000 Ville-Exemple', 'Nom Fictif', tel, 'nom.fictif@exemple.org']]), 'Feuil1');
-      T.startImport('tableau-fictif.xlsx', X.write(wb, {bookType: 'xlsx', type: 'array'}), 'update'); await T.applyUpdate(); }, tel); await p.waitForSelector('#vlist .vrow'); await C.pause(p, 300); };
+    /* T4 (C) : corrections tapées dans la fiche contact, face au tableau et à ses mises à jour (redonné depuis la page du dossier : l'application remonte alors d'un
+       seul pas dans l'historique, qui ne s'épuise pas) */
+    const maj = async (tel, mail) => { await p.evaluate(async ([tel, mail]) => { await window.__m247.aller(''); const T = window.__VT, X = window.XLSX, wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['N° dossier', 'Adresse de la visite', 'Commune', 'Propriétaire', 'Téléphone', 'Mail'], ['1', '12 rue Fictive', '99000 Ville-Exemple', 'Nom Fictif', tel, mail]]), 'Feuil1');
+      T.startImport('tableau-fictif.xlsx', X.write(wb, {bookType: 'xlsx', type: 'array'}), 'update'); await T.applyUpdate(); }, [tel, mail === undefined ? 'nom.fictif@exemple.org' : mail]); await p.waitForSelector('#vlist .vrow'); await C.pause(p, 300); };
     const page = () => p.evaluate(() => window.__m247.aller('/contact')), taper = async (k, t) => { await p.fill('[data-ctf="' + k + '"]', t); await p.evaluate(() => window.__VT.flushSaves()); };
     const lu = async () => { await page(); return p.evaluate(() => { const v = window.__VT.S.visites[0], w = document.querySelector('[data-ctwrap="tel"]'), g = s => { const x = w.querySelector(s); return x ? x.textContent.trim() : ''; }, a = w.querySelector('.ct-go');
       return {tableau: v.tel, garde: v.contact && v.contact.tel !== undefined ? v.contact.tel : null, champ: w.querySelector('input').value, rappel: g('.ct-imp'), lien: a ? a.getAttribute('href') + ' ' + a.textContent.trim() : ''}; }); };
@@ -521,12 +597,33 @@ async function telephones(){
     const [v6] = await vuCtc(p, [{garder: true}]); R.ok(!ecarts247(v6, memeTel(MOB2, {})), 'm247 T6 bis premier effacé dans la page Contact, second tapé : le second au constat et sur la fiche ' + ecarts247(v6, memeTel(MOB2, {})));
     await maj(''); await page(); await taper('tel', 'voir gardien'); dit('« voir gardien » tapé, case vide au tableau : gardé', await lu(), {tableau: '', garde: 'voir gardien', champ: 'voir gardien'});
 
+    /* m248 T8 : la même case lue dans le tableau, en texte ou en nombre (un tableur ôte le zéro d'un numéro écrit en nombre) */
+    const lues = []; for (const t of [ZERO, '639980001', 639980001, '0639980001']){ await maj(t); lues.push(await p.evaluate(() => window.__VT.S.visites[0].tel)); }
+    R.ok(lues.join(' | ') === [ZERO, '0639980001', '0639980001', '0639980001'].join(' | '), 'm248 T8 tableau : « ' + ZERO + ' » gardé, neuf chiffres commençant par 6 complétés (' + lues.join(' | ') + ')');
+    /* étude importée avant ce correctif : « 063998001 » y est rangé « 0063998001 » (ANC), et ses exports portent « 00 63 99 80 01 ». Le même tableau, puis un export
+       de ce temps-là, redonnés : l'ancien zéro n'est un changement ni du tableau ni du bureau. e : champs du dossier ; rend le dossier, le rappel et le message */
+    const ANC = '0' + ZERO, ranger8 = () => p.evaluate(async () => { const T = window.__VT; await T.DB.put('visites', T.S.visites[0]); await T.flushSaves(); });
+    const avant8 = async e => { await p.evaluate(e => { const v = window.__VT.S.visites[0]; Object.assign(v, {contact: null, contactBase: {}}, e); if (!e.manuel) delete v.manuel; }, e); await ranger8(); };
+    const vu8 = async () => { const m = await p.evaluate(() => document.querySelector('#toast').textContent), l = await lu(); return {tableau: l.tableau, garde: l.garde, rappel: l.rappel, dit: /garde une correction/.test(m) ? 'changé' : /1 mis à jour/.test(m) ? '' : m}; };
+    const export8 = async cel => { await p.evaluate(async cel => { await window.__m247.aller(''); const T = window.__VT, X = window.XLSX, wb = X.read(T.recapXlsx(T.S.etude, T.S.visites, T.S.anoms), {type: 'array'}), L = X.utils.sheet_to_json(wb.Sheets.Visites, {header: 1, raw: false, defval: ''});
+      L[1][L[0].indexOf('Téléphone')] = cel; wb.Sheets.Visites = X.utils.aoa_to_sheet(L); T.startImport('export-fictif.xlsx', X.write(wb, {bookType: 'xlsx', type: 'array'}), 'update'); await T.applyUpdate(); }, cel); await p.waitForSelector('#vlist .vrow'); await C.pause(p, 300); };
+    const COR = {tel: MOB2}, NEUF = '06 39 98 00 09', RESTE = {tel: '0639980001', contact: {tel: ZERO}, contactBase: {tel: '0639980001'}};
+    for (const [nom, e, f, att] of [
+      ['tableau « ' + ZERO + ' » redonné, téléphone corrigé sur le terrain : pas de changement annoncé', {tel: ANC, contact: COR, contactBase: {tel: ANC}}, () => maj(ZERO), {tableau: ZERO, garde: MOB2, rappel: 'Tableau : ' + ZERO + ' Reprendre', dit: ''}],
+      ['tableau changé (« ' + NEUF + ' ») : annoncé', {tel: ANC, contact: COR, contactBase: {tel: ANC}}, () => maj(NEUF), {tableau: NEUF, garde: MOB2, rappel: 'Le tableau a changé depuis votre correction : ' + NEUF + ' Reprendre Garder ma correction', dit: 'changé'}],
+      ['« ' + ZERO + ' » tapé en correction de « ' + ANC + ' » : gardé', {tel: ANC}, async () => { await maj(ANC); await page(); await taper('tel', ZERO); }, {tableau: ANC, garde: ZERO}],
+      ['export d\'avant (« ' + ZERO_AV + ' ») redonné, « ' + ZERO + ' » tapé sur le terrain : le téléphone du tableau reste', RESTE, () => export8(ZERO_AV), {tableau: '0639980001', garde: ZERO, rappel: 'Tableau : 0639980001 Reprendre', dit: ''}],
+      ['le même, dossier créé à la main : aucun téléphone de tableau', {tel: '', manuel: true, contact: {tel: ZERO}}, () => export8(ZERO_AV), {tableau: '', garde: ZERO, dit: ''}],
+      ['le même, case changée au bureau (« ' + NEUF + ' ») : prise, et annoncée', RESTE, () => export8(NEUF), {tableau: NEUF, garde: ZERO, dit: 'changé'}]]){
+      await p.evaluate(() => window.__m247.aller('')); await avant8(e); await f(); const l = await vu8(), x = ecarts247(l, att); R.ok(!x, 'm248 T8 étude d\'avant ce correctif, ' + nom + (x ? ' : ' + x : ''));
+    }
+
     /* T7 (D7) : constats signés avant m247 (marques et texte figé de chaque version), puis par cette version. [cas, tableau, contact, avant, maintenant] */
     const AUT = {rencontre: 'autre', rNom: 'Nom Second', rQualite: 'Autre', rMail: 'nom.second@exemple.org'}, SOU = 'Nom Second, autre';
     const T7 = [['numéro étranger', ETR, {}, ETR10, ETR], ['numéro annoté du tableau', FILS, {}, MOB, FILS], ['correction annotée', MOB, {tel: FILS}, MOB, FILS], ['premier vide, second rempli', '', {tel2: MOB2}, '', MOB2], ['numéro ordinaire', '0639980001', {tel2: MOB2}, MOB, MOB]];
     /* le constat de l'état e, signé par « Valider le constat signé » */
     const signer247 = e => p.evaluate(async ([e, png]) => { const T = window.__VT, v = window.__m247.poser(e); await window.__m247.aller('/constat'); v.constat.sigTech = png; await T.ACTIONS['c-lock'](); await T.flushSaves(); return JSON.parse(JSON.stringify(v.constat)); }, [Object.assign({constat: nu}, e), SIG]);
-    const sans = c => { delete c.fige.telTxt; c.fige.soussigne = SOU; return c; }, marques = (mep, mots) => c => { sans(c); delete c.fige.mep; delete c.fige.mots; if (mep) c.fige.mep = mep; if (mots) c.fige.mots = mots; return c; };
+    const sans = c => { ['telTxt', 'textes', 'suite'].forEach(k => { delete c.fige[k]; }); c.fige.soussigne = SOU; return c; }, marques = (mep, mots) => c => { sans(c); delete c.fige.mep; delete c.fige.mots; if (mep) c.fige.mep = mep; if (mots) c.fige.mots = mots; return c; };
     const GENS = [['v1.3.0, sans texte figé', c => { delete c.fige; c.soussigne = SOU; return c; }], ['figé après coup (constatGeler)', c => { marques()(c); c.fige.base = Object.assign({}, c.fige.visite); return c; }], ['v1.7.1, sans marque', marques()],
       ['v1.7.2, formulaire complet', marques(2)], ['v1.7.6, délesté', marques(3)], ['v1.7.7', marques(3, 1)], ['v1.7.8', marques(3, 3)], ['cette version', c => c]];
     for (const [nom, tel, ct, avant, apres] of T7){
@@ -546,6 +643,18 @@ async function telephones(){
     TEL247.forEach(([s, , avant]) => T5.push([s, avant, signeA(s)], [s, avant, signeA(s, true)]));
     const L5 = await vuCtc(p, T5.map(x => ({v: {tel: x[0]}, constat: x[2]})), true), x5 = L5.map((l, i) => ecarts247(l, {constat: T5[i][1], deleste: T5[i][1], complet: T5[i][1], change: ''})).filter(Boolean);
     R.ok(!!s5.signeLe && !x5.length, 'm247 T7 chacun des ' + TEL247.length + ' textes de T5, constat signé en v1.3.0 ou en v1.7.8 : affiché et imprimé comme avant, rien n\'est dit changé' + (x5.length ? ' : ' + x5.length + ' écart(s), ' + x5[0] : ''));
+    /* m248 T8 : signé avec « 063998001 » avant ce correctif (huit générations, la dernière ayant figé le numéro au zéro de trop) : gardé, rien n'est dit changé ;
+       signé par cette version : tel que saisi ; et la fiche contact qui change est toujours annoncée */
+    const s8 = await signer247({v: {tel: ZERO}}), G8 = GENS.slice(0, -1).concat([['m247', c => { sans(c).fige.telTxt = ZERO_AV; return c; }], ['cette version', c => c]]);
+    const L8 = await vuCtc(p, G8.map(g => ({v: {tel: ZERO}, constat: g[1](JSON.parse(JSON.stringify(s8)))})), true), x8 = L8.map((l, i) => { const t = i < G8.length - 1 ? ZERO_AV : ZERO, d = ecarts247(l, {constat: t, deleste: t, complet: t, change: ''}); return d && G8[i][0] + ' : ' + d; }).filter(Boolean);
+    R.ok(!!s8.signeLe && !x8.length, 'm248 T8 constat signé avec « ' + ZERO + ' » : « ' + ZERO_AV + ' » gardé s\'il l\'a été avant ce correctif (huit générations), « ' + ZERO + ' » sinon, rien n\'est dit changé' + (x8.length ? ' : ' + x8.join(' | ') : ''));
+    /* les mêmes, l'étude importée avant ce correctif (« 0063998001 » au dossier et au gel), puis le tableau redonné (« 063998001 ») : rien n'a changé ; le dernier, par une vraie mise à jour */
+    const ancre = c => { if (c.fige){ c.fige.visite.tel = ANC; if (c.fige.base) c.fige.base.tel = ANC; } return c; }, A8 = G8.slice(0, -1).map(g => [g[0], ancre(g[1](JSON.parse(JSON.stringify(s8))))]), att8 = {constat: ZERO_AV, deleste: ZERO_AV, complet: ZERO_AV, change: ''};
+    const LA = await vuCtc(p, A8.map(a => ({v: {tel: ZERO}, constat: a[1]})), true); await p.evaluate(e => { window.__m247.poser(e); }, {v: {tel: ANC}, constat: A8[A8.length - 2][1]}); await ranger8(); await maj(ZERO, ''); LA.push((await vuCtc(p, [{garder: true}], true))[0]);
+    const xA = LA.map((l, i) => { const d = ecarts247(l, att8); return d && (A8[i] || ['vraie mise à jour, ' + A8[A8.length - 2][0]])[0] + ' : ' + d; }).filter(Boolean);
+    R.ok(A8.length === 8 && !xA.length, 'm248 T8 constat signé avant ce correctif, puis le même tableau redonné (« ' + ANC + ' » devient « ' + ZERO + ' ») : numéro gardé, rien n\'est dit changé (huit générations, et une vraie mise à jour)' + (xA.length ? ' : ' + xA.join(' | ') : ''));
+    const L9 = await vuCtc(p, G8.map(g => ({v: {tel: MOB}, constat: g[1](JSON.parse(JSON.stringify(s8)))})), true), x9 = L9.map((l, i) => /^Coordonnées du propriétaire modifiées depuis la signature/.test(l.change) === i > 0 ? '' : G8[i][0]).filter(Boolean);
+    R.ok(!x9.length, 'm248 T8 le même, le téléphone du dossier changé ensuite : annoncé, sauf en v1.3.0, sans texte figé, comme avant' + (x9.length ? ' (non : ' + x9.join(', ') + ')' : ''));
     /* signé par la personne rencontrée en v1.7.8 (« Nom Second, autre » écrit d'office), pas encore validé : la fiche contact n'a pas changé, rien n'est annoncé ;
        autre nom ou autre qualité : annoncé */
     const annonce = []; for (const ct of [{}, {rNom: 'Nom Troisième'}, {rQualite: 'Locataire'}]) annonce.push(await p.evaluate(async e => { window.__m247.poser(e); await window.__m247.aller('/constat');
@@ -1063,7 +1172,7 @@ async function lavaboConstat(){
    ligne (174, T5). Constat (Salle de bain comptée sans ligne « Évier ») et l'anomalie « Siphon fuyard » localisée « SDB » : la ligne
    « Salle de bain » est non conforme, avec l'anomalie liée, à l'écran comme au PDF du constat, croquis activé (175, T1), désactivé dans
    les Réglages, puis absent (176, T6 ; D4) ; l'éditeur de l'anomalie propose « Automatique : Salle de bain (…) » (177, D2). Constat signé
-   par cette version (geste « c-lock ») : marque des mots notée (c.fige.mots : 1 ; 2 depuis m215 ; 3 depuis m223 ; 4 depuis m235), gel de la ligne « Salle de bain » « non », rien de
+   par cette version (geste « c-lock ») : marque des mots notée (c.fige.mots : 1 ; 2 depuis m215 ; 3 depuis m223 ; 4 depuis m235 ; 5 depuis m240), gel de la ligne « Salle de bain » « non », rien de
    « changé », même option dans l'éditeur (178, T4). Constat signé avant m210 (gel d'alors simulé sur celui de 178 : marque des mots
    retirée, présentation de la v1.7.2 gardée, « Salle de bain » « oui » comme le code d'avant la gelait) : les mots d'avant, ligne conforme
    sans anomalie liée, croix sous « Oui », rien de « changé » (constatEval, issuesOf, écran du constat, page du dossier), « Automatique,
@@ -1174,8 +1283,8 @@ async function pieceAutrement(){
     /* 178 (T4) : constat signé par cette version : la marque des mots notée, le gel range l'anomalie comme le constat non signé */
     await signerAffiche(p);
     const e178 = await lire(), o178 = await optionAuto();
-    R.ok(e178.mep === 2 && e178.mots === 4 && signeVu(e178, {sdb: 'non'}, {sdb: LIEE}) && o178 === SB, '178 (T4) constat signé par cette version, « ' + SF + ' » '
-      + 'localisée « SDB » : marque des mots notée (c.fige.mots 4 depuis m235 ; 3 de m223 à v1.7.8 ; 2 de m215 à m222 ; 1 de m210 à v1.7.7), gel de la ligne « Salle de bain » « non », avec l\'anomalie liée, rien n\'est dit changé '
+    R.ok(e178.mep === 2 && e178.mots === 5 && signeVu(e178, {sdb: 'non'}, {sdb: LIEE}) && o178 === SB, '178 (T4) constat signé par cette version, « ' + SF + ' » '
+      + 'localisée « SDB » : marque des mots notée (c.fige.mots 5 depuis m240 ; 4 en v1.7.9 ; 3 de m223 à v1.7.8 ; 2 de m215 à m222 ; 1 de m210 à v1.7.7), gel de la ligne « Salle de bain » « non », avec l\'anomalie liée, rien n\'est dit changé '
       + 'depuis la signature ; éditeur de l\'anomalie : ' + JSON.stringify(o178) + ' (' + vuEvier(e178) + ')');
     await auConstat();
     /* 179 (T4, D3) : constat signé avant m210 : gel d'alors simulé sur celui de 178, marque des mots retirée (présentation de la v1.7.2
@@ -1202,7 +1311,7 @@ async function pieceAutrement(){
    marque 2, règle de m215 ; signé avec la marque 1 (m210 à v1.7.7), règle de m210 ; sans marque, ou en v1.7.1 : rangement d'avant m210
    (184, T4, D3). Constat de l'écran et PDF, « W.C. de la salle de bain », WC et Salle de bain comptés : WC non conforme avec l'anomalie
    liée, Salle de bain conforme, croquis activé, désactivé dans les Réglages, absent (185, T5, D4). Éditeur de l'anomalie : « Automatique :
-   WC » ; signé par cette version : marque 2 (c.fige.mots ; 3 depuis m223), gel WC « non », Salle de bain « oui », rien de « changé » ; signé avec la marque 1
+   WC » ; signé par cette version : marque 2 (c.fige.mots ; 3 depuis m223, 4 depuis m235, 5 depuis m240), gel WC « non », Salle de bain « oui », rien de « changé » ; signé avec la marque 1
    (simulé : gel d'alors, Salle de bain « non »), puis sans marque : rangement d'avant, rien de « changé », « Automatique : Salle de bain
    (…) » ; « Modifier » puis signer : marque 2 (3 depuis m223) (186, T4, D3). Dossier fictif (12 rue Fictive, Ville-Exemple) ; formulaire complet rangé (m163) */
 async function motsAppareil(){
@@ -1265,7 +1374,7 @@ async function motsAppareil(){
       const E = T.constatEval(v, [{id: 'a-t4', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: obs, localisation: loc, installation: '', categorie: 'autre'}]);
       return E.rows.filter(x => x.anoms.length).map(x => x.r.id).join('+') || 'aucune'; }, [obs, loc, fige || null]);
     /* [nom, gel, règle : 0, m215 ; 1, m210 ; 2, d'avant m210] ; [observation, localisation, attendu par règle] */
-    const GELS = [['non signé', null, 0], ['signé avec la marque 4', {mep: 2, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 2, mots: 3, conf: {}}, 0], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 0], ['signé avec la marque 1 (m210 à v1.7.7)', {mep: 2, mots: 1, conf: {}}, 1],
+    const GELS = [['non signé', null, 0], ['signé avec la marque 5', {mep: 2, mots: 5, conf: {}}, 0], ['signé avec la marque 4 (v1.7.9)', {mep: 2, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 2, mots: 3, conf: {}}, 0], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 0], ['signé avec la marque 1 (m210 à v1.7.7)', {mep: 2, mots: 1, conf: {}}, 1],
       ['signé sans la marque des mots (avant m210)', {mep: 2, conf: {}}, 2], ['signé en v1.7.1', {conf: {}}, 2]];
     for (const [obs, loc, att] of [[WCR, 'Salle de bain', ['wc', 'wc+sdb', 'wc+sdb']], [WCS, '', ['wc', 'sdb', 'sdb']], [MAL, '', ['lavelinge', 'aucune', 'aucune']],
       [LLC, '', ['lavelinge', 'lavelinge+cuisine', 'lavelinge+cuisine']], [LLR, 'SDB', ['lavelinge', 'lavelinge', 'lavelinge']], ['Fuite', 'SDB', ['sdb', 'sdb', 'aucune']],
@@ -1293,8 +1402,8 @@ async function motsAppareil(){
     await auConstat();
     await signerAffiche(p);
     const e186 = await lire(), o186s = await optionAuto();
-    R.ok(e186.mep === 2 && e186.mots === 4 && signeVu(e186, {wc: 'non', sdb: 'oui'}, {wc: LIEE, sdb: 'oui'}) && o186s === AWC, '186 (T4) constat signé par cette version : '
-      + 'marque des mots 4 depuis m235 (c.fige.mots), gel « WC » « non » avec l\'anomalie liée, « Salle de bain » « oui », rien n\'est dit changé ; éditeur de l\'anomalie : '
+    R.ok(e186.mep === 2 && e186.mots === 5 && signeVu(e186, {wc: 'non', sdb: 'oui'}, {wc: LIEE, sdb: 'oui'}) && o186s === AWC, '186 (T4) constat signé par cette version : '
+      + 'marque des mots 5 depuis m240 (c.fige.mots), gel « WC » « non » avec l\'anomalie liée, « Salle de bain » « oui », rien n\'est dit changé ; éditeur de l\'anomalie : '
       + JSON.stringify(o186s) + ' (' + vuEvier(e186) + ')');
     await auConstat();
     /* signé avec la marque 1 (m210 à v1.7.7), simulé : le gel d'alors range « W.C. de la salle de bain » sur la ligne de la pièce */
@@ -1313,7 +1422,7 @@ async function motsAppareil(){
     await modifierSigne(p);
     await signerAffiche(p);
     const e186r = await lire();
-    R.ok(e186r.mots === 4 && signeVu(e186r, {wc: 'non', sdb: 'oui'}, {wc: LIEE, sdb: 'oui'}), '186 (T4) « Modifier » puis signer de nouveau : marque des mots 4 depuis m235, '
+    R.ok(e186r.mots === 5 && signeVu(e186r, {wc: 'non', sdb: 'oui'}, {wc: LIEE, sdb: 'oui'}), '186 (T4) « Modifier » puis signer de nouveau : marque des mots 5 depuis m240, '
       + 'règle de m215 (D1 de m223 : l\'appareil est dans le texte) (' + vuEvier(e186r) + ')');
   } catch (err){ R.ok(false, '181 à 186 exception du test : ' + (err && err.stack || err)); }
   finally { R.ok(!A.erreurs.length, '181 à 186 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
@@ -1328,14 +1437,14 @@ async function motsAppareil(){
    l'observation, seul ou aussi dans la localisation : l'appareil seul (m215) ; évier nommé dans la localisation : la ligne « Évier » en
    décide ; douche : sa ligne ; appareil non compté : ligne de la pièce ; réseau EP : aucune ligne ; machine à laver la vaisselle, aussi
    coupée entre l'observation et la localisation (reprise : « Rejet de la machine à laver » localisé « la vaisselle, cuisine ») : la
-   cuisine garde sa ligne (D1 n'ôte aucune ligne) ; aucune pièce nommée : l'appareil seul. Au constat (constatEval, copie de la visite) : non signé ou signé avec la marque 4 ou 3, D1 ; marque 2 (m215
+   cuisine garde sa ligne (D1 n'ôte aucune ligne) ; aucune pièce nommée : l'appareil seul. Au constat (constatEval, copie de la visite) : non signé ou signé avec la marque 5, 4 ou 3, D1 ; marque 2 (m215
    à m222), règle de m215 ; marque 1, règle de m210 ; sans marque ou en v1.7.1, rangement d'avant m210 (195, T3, D3). Constat de l'écran
    et PDF du constat, « Rejet au réseau EP » localisé « Salle de bain - W.C. », WC et Salle de bain comptés : les deux lignes non
    conformes, avec l'anomalie liée, croquis activé, désactivé dans les Réglages, absent (196, T3, D4). Éditeur de l'anomalie :
-   « Automatique : WC » ; signé par cette version : marque 4 depuis m235 (c.fige.mots), gel des deux lignes « non », rien de « changé » ; signé avec
+   « Automatique : WC » ; signé par cette version : marque 5 depuis m240 (c.fige.mots), gel des deux lignes « non », rien de « changé » ; signé avec
    la marque 2 (simulé : gel d'alors, Salle de bain « oui ») : règle de m215, rien de « changé », « Automatique : WC » ; marque 1, puis
    sans marque (simulées : gel d'alors, WC « oui ») : « W.C. » non reconnu, ligne de la pièce, rien de « changé », « Automatique : Salle
-   de bain (…) » ; « Modifier » puis signer : marque 4 (197, T3, D3). Dossier fictif (12 rue Fictive, Ville-Exemple) ; formulaire complet
+   de bain (…) » ; « Modifier » puis signer : marque 5 (197, T3, D3). Dossier fictif (12 rue Fictive, Ville-Exemple) ; formulaire complet
    rangé (m163) */
 async function pieceDouble(){
   const A = await C.ouvrir(), p = A.p, RE = 'Rejet au réseau EP', SBW = 'Salle de bain - W.C.', LIEE = lieeA(RE), lire = sm => lireEvier(p, sm, [['wc', 'WC'], ['sdb', 'Salle de bain']]);
@@ -1396,7 +1505,7 @@ async function pieceDouble(){
       const E = T.constatEval(v, [{id: 'a-t3', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: obs, localisation: loc, installation: '', categorie: 'autre'}]);
       return E.rows.filter(x => x.anoms.length).map(x => x.r.id).join('+') || 'aucune'; }, [obs, loc, fige || null]);
     /* [nom, gel, règle : 0, m223 (D1) ; 1, m215 ; 2, m210 ; 3, d'avant m210] ; [observation, localisation, attendu par règle] */
-    const GELS = [['non signé', null, 0], ['signé avec la marque 4', {mep: 2, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 2, mots: 3, conf: {}}, 0], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 1],
+    const GELS = [['non signé', null, 0], ['signé avec la marque 5', {mep: 2, mots: 5, conf: {}}, 0], ['signé avec la marque 4 (v1.7.9)', {mep: 2, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 2, mots: 3, conf: {}}, 0], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 1],
       ['signé avec la marque 1 (m210 à v1.7.7)', {mep: 2, mots: 1, conf: {}}, 2], ['signé sans la marque des mots (avant m210)', {mep: 2, conf: {}}, 3], ['signé en v1.7.1', {conf: {}}, 3]];
     for (const [obs, loc, att] of [[RE, SBW, ['wc+sdb', 'wc', 'sdb', 'sdb']], [RE, 'Salle de bain / WC', ['wc+sdb', 'wc', 'wc+sdb', 'wc+sdb']],
       [RE, 'SDB - WC', ['wc+sdb', 'wc', 'wc', 'wc']], [RE, 'Cuisine (lave-linge)', ['lavelinge+cuisine', 'lavelinge', 'lavelinge+cuisine', 'lavelinge+cuisine']],
@@ -1424,8 +1533,8 @@ async function pieceDouble(){
     await auConstat();
     await signerAffiche(p);
     const e197 = await lire(), o197s = await optionAuto();
-    R.ok(e197.mep === 2 && e197.mots === 4 && signeVu(e197, {wc: 'non', sdb: 'non'}, {wc: LIEE, sdb: LIEE}) && o197s === AWC, '197 (T3) constat signé par cette version : '
-      + 'marque des mots 4 depuis m235 (c.fige.mots), gel « WC » et « Salle de bain » « non » avec l\'anomalie liée, rien n\'est dit changé ; éditeur de l\'anomalie : '
+    R.ok(e197.mep === 2 && e197.mots === 5 && signeVu(e197, {wc: 'non', sdb: 'non'}, {wc: LIEE, sdb: LIEE}) && o197s === AWC, '197 (T3) constat signé par cette version : '
+      + 'marque des mots 5 depuis m240 (c.fige.mots), gel « WC » et « Salle de bain » « non » avec l\'anomalie liée, rien n\'est dit changé ; éditeur de l\'anomalie : '
       + JSON.stringify(o197s) + ' (' + vuEvier(e197) + ')');
     await auConstat();
     /* signé avec la marque 2 (m215 à m222), simulé : le gel d'alors range l'anomalie sur la ligne « WC » seule */
@@ -1448,7 +1557,7 @@ async function pieceDouble(){
     await modifierSigne(p);
     await signerAffiche(p);
     const e197r = await lire();
-    R.ok(e197r.mots === 4 && signeVu(e197r, {wc: 'non', sdb: 'non'}, {wc: LIEE, sdb: LIEE}), '197 (T3) « Modifier » puis signer de nouveau : marque des mots 4 depuis m235, '
+    R.ok(e197r.mots === 5 && signeVu(e197r, {wc: 'non', sdb: 'non'}, {wc: LIEE, sdb: LIEE}), '197 (T3) « Modifier » puis signer de nouveau : marque des mots 5 depuis m240, '
       + 'règle de m223 (' + vuEvier(e197r) + ')');
   } catch (err){ R.ok(false, '193 à 197 exception du test : ' + (err && err.stack || err)); }
   finally { R.ok(!A.erreurs.length, '193 à 197 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
@@ -1548,19 +1657,19 @@ async function ligneAjoutee(){
       ['Machine à laver 2 de la salle de bain' + S, '', '[Machine à laver 2]', {aj: ['Machine à laver 2'], nc: ['lavelinge']}]]);
     await table('209 (T12, témoin)', [[WL + EP, '', '[' + WL + ']', ajE(WL)], ['Local technique : ' + WL + ' sans siphon', '', '[' + WL + ']', ajE(WL)], ['WC cassé au RDC, lavabo et douche à l\'étage', '', 'wc+evier+sdb', ajE(WE)], ['WC (2) bouché', '', '[WC (2)]', aj('WC (2)')],
       ['Chaudière : condensats rejetés dans le lavabo, sans siphon', '', '[Chaudière]', ajE('Chaudière')], ['Douche du RDC et WC de la salle de bain 2 bouchés', '', 'wc+sdb', aj('Salle de bain 2')], ['Évier de la cuisine d\'été' + S, '', '[Cuisine d\'été]', ajE('Cuisine d\'été')], ['Attente machine à laver sans siphon', '', '[Attente machine]', aj('Attente machine')]]);
-    /* 210 (T13, D8) : la ligne ajoutée que la règle d'avant (v1.7.7) reconnaît seule reste seule liée ; les lignes du formulaire qu'elle trouvait restent liées
+    /* 210 (T13, D8) : la ligne ajoutée que la règle d'avant (v1.7.7) reconnaît seule reste seule liée (m241, R2 : avec l'appareil que le texte énumère avec elle, à un même défaut : « +evier ») ; les lignes du formulaire qu'elle trouvait restent liées
        quand le lieu ou le mot du libellé est dit d'une autre installation. Mêmes attendus en v1.7.7, sauf [libellé précis] : « WC du RDC » et « WC de l'étage » */
-    const RE = ' raccordé au réseau EP', SE = 'Salle de bain étage', SO = 'Salle d\'eau', CE = 'Cuisine d\'été', LG0 = 'Lavabo (garage)', TER = 'Grille (terrasse arrière)', seule = (l, ...cas) => cas.map(([obs, loc, o]) => [obs, loc || '', '[' + l + ']', Object.assign({aj: [l], nc: []}, o || {})]);
+    const RE = ' raccordé au réseau EP', SE = 'Salle de bain étage', SO = 'Salle d\'eau', CE = 'Cuisine d\'été', LG0 = 'Lavabo (garage)', TER = 'Grille (terrasse arrière)', seule = (l, ...cas) => cas.map(([obs, loc, o, avec]) => [obs, loc || '', '[' + l + ']' + (avec || ''), Object.assign({aj: [l], nc: []}, o || {})]);
     await table('210 (T13)', [].concat(seule('WC (RDC)', ['WC du rez-de-chaussée' + RE]), seule('WC (1er étage)', ['WC' + RE, 'Étage']), seule('Salle de bain (1er étage)', ['Salle de bain de l\'étage' + S]), seule('Cuisine (RDC)', ['Cuisine du rez-de-chaussée' + S]),
-      seule('WC (étage)', [RC], ['WC bouché'], ['WC et évier' + EP, '', {nc: ['wc']}], ['WC et lave-linge' + EP, '', {nc: ['wc']}], ['WC de la salle de bain' + RE, '', {nc: ['wc']}]), seule('Lave-linge (garage)', [LC], ['Évier et lave-linge' + EP, '', {nc: ['lavelinge']}]),
+      seule('WC (étage)', [RC], ['WC bouché'], ['WC et évier' + EP, '', {nc: ['wc']}, '+evier'], ['WC et lave-linge' + EP, '', {nc: ['wc']}, '+lavelinge'], ['WC de la salle de bain' + RE, '', {nc: ['wc']}]), seule('Lave-linge (garage)', [LC], ['Évier et lave-linge' + EP, '', {nc: ['lavelinge']}, '+evier']),
       seule('Évier (garage)', ['Évier de la cuisine' + S]), seule('Salle de bain (étage)', ['Salle de bain du rez-de-chaussée' + S]), seule(TER, ['Grille de la terrasse bouchée', '', {res: 'EP'}]),
       seule('Lavabo (étage)', ['Lavabo' + RE]), seule('Lavabo (WC)', ['Lavabo' + RE]), seule(LG0, ['Lavabo' + RE], ['Rejet du lavabo, de la buanderie et du siphon (sous escalier) vers le réseau EP']),
       seule('Regard EU', ['Regard EU (WC et cuisine) bouché'], ['Regard EU recevant le WC et la douche non étanche'], ['Regard EU obstrué, refoulement dans la douche']), seule('Attente', ['Attentes lave-linge et lave-vaisselle non bouchées']),
       seule(CH, ['Chaudière : purge et condensat rejetés dans l\'évier']), seule('Studio', ['Studio : WC, douche et évier' + EP]), seule('Buanderie', ['Buanderie : lave-linge et évier' + EP]), seule(CE, [CE + ' : évier et lave-vaisselle' + EP]),
       seule('Regard EP', ...['Regard EP recevant la grille et la descente avant non visitable', 'Regard EP bouché, au pied de la descente avant', 'Gouttières avant et arrière et regard EP bouchés'].map(t => [t, '', {res: 'EP'}]), ['Gouttière et regard EP bouchés', 'Façade avant', {res: 'EP'}]),
-      seule(SE, [SE + ' : douche et lavabo' + EP], ['Lavabo : siphon fuyard', SE]), seule(SO, [SO + ' : WC, douche et lavabo' + EP]), seule(WL, ['WC, douche et lavabo du garage' + EP]), seule('Étage WC', [WE + EP]), seule('Douche extérieure', ['Douche extérieure et WC' + COM]),
-      seule('WC étage', ['Raccordement du WC et du lavabo de l\'étage sur le réseau EP'], ['Rejet du WC et du lavabo de l\'étage vers le réseau EP'], ['WC étage et lave-linge' + EP], ['WC du rez-de-chaussée et lavabo de l\'étage' + EP]),
-      seule('Lave-linge du garage', ['Lave-linge et lave-vaisselle du garage' + EP]), seule('Lave-vaisselle du garage', ['WC et lave-vaisselle du garage' + EP]), seule('WC appartement D', ['WC appartement B' + S], ['WC appartement L' + S]),
+      seule(SE, [SE + ' : douche et lavabo' + EP], ['Lavabo : siphon fuyard', SE]), seule(SO, [SO + ' : WC, douche et lavabo' + EP]), seule(WL, ['WC, douche et lavabo du garage' + EP]), seule('Étage WC', [WE + EP]), seule('Douche extérieure', ['Douche extérieure et WC' + COM, '', null, '+wc']),
+      seule('WC étage', ['Raccordement du WC et du lavabo de l\'étage sur le réseau EP', '', null, '+evier'], ['Rejet du WC et du lavabo de l\'étage vers le réseau EP', '', null, '+evier'], ['WC étage et lave-linge' + EP, '', null, '+lavelinge'], ['WC du rez-de-chaussée et lavabo de l\'étage' + EP, '', null, '+evier']),
+      seule('Lave-linge du garage', ['Lave-linge et lave-vaisselle du garage' + EP]), seule('Lave-vaisselle du garage', ['WC et lave-vaisselle du garage' + EP, '', null, '+wc']), seule('WC appartement D', ['WC appartement B' + S], ['WC appartement L' + S]),
       [['WC bouché. Lavabo à l\'étage non raccordé', '', 'wc+evier', ajE(ET)], ['Lavabo à l\'étage non raccordé, WC bouché', '', 'wc+evier', ajE(ET)], ['WC bouché et douche à l\'étage non raccordée', '', WS, aj(ET)],
       ['WC du RDC bouché, bidet de l\'étage non raccordé', '', 'wc', aj(ET)], ['Rejet évier, lave-linge (sous-sol) et lavabo (étage) sur le réseau EP', '', 'lavelinge+evier', ajE('Évier à l\'étage')],
       ['WC 2 bouché et mal raccordé à l\'étage', '', 'wc', aj('WC 2 étage')], ['WC 2 et lavabo au RDC' + S, '', 'wc+evier', ajE('RDC WC 2')], ['Machine à laver' + RE, '', 'lavelinge', aj('Machine A')],
@@ -1752,7 +1861,7 @@ async function ligneAjoutee(){
         'Canalisation entre évier et salle de bain bouchée', 'Cuisine 1 et 2 : évier bouché', 'Cuisine, salle de bain, évier bouché', 'Cuisine et odeurs évier', 'Évier bouché, odeurs et cuisine', 'Évier, cuisine : siphon fuyard', 'Et salle de bain, évier', 'Salle de bain : meuble avec lavabo fendu']),
         tous('wc+evier', ['Cuisine et WC, évier bouché', 'WC bouché et salle de bain, lavabo sur EP', 'WC, lavabo, salle de bain', 'WC, salle de bain et cuisine. Évier bouché.', 'RDC, salle de bain, évier et WC bouchés', 'Éviers cuisine, salle de bain, WC bouchés', 'Évier bouché. Salle de bain : WC fuyard']),
         tous('lavelinge+evier', ['Cuisine, évier et lave-linge sur EP']), [['Salle de bain sur EP', 'Évier', 'evier', EV]]));
-    await table('223 (D4)', [['Étage :\n- salle de bain : siphon absent\nRDC :\n- évier bouché', '', '[' + SBE + ']+evier+sdb', ajE(SBE)], ['Évier et salle de bain du RDC sur EP, ' + SBE.toLowerCase() + ' conforme', '', 'evier+sdb', ajE(SBE)],
+    await table('223 (D4)', [/* m240 : sans la salle de bain du formulaire, qui y était liée aussi */ ['Étage :\n- salle de bain : siphon absent\nRDC :\n- évier bouché', '', '[' + SBE + ']+evier', ajE(SBE)], ['Évier et salle de bain du RDC sur EP, ' + SBE.toLowerCase() + ' conforme', '', 'evier+sdb', ajE(SBE)],
       ['Évier de la ' + SBE.toLowerCase() + ' et salle de bain du RDC sur EP', '', 'evier+sdb', ajE(SBE)], ['Rejet EP :\n- ' + SBE.toLowerCase() + ' et évier\n- WC', '', '[' + SBE + ']+wc+evier', ajE(SBE)], ['Étage : évier et salle de bain sur EP', '', '[' + SBE + ']+evier', ajE(SBE)]]);
     /* dans le doute, « Évier » seule, comme avant : un mot hors des listes, un « mais », « non » qui nie autre chose */
     await table('223 (D1, dans le doute)', tous('evier', ['hors service', 'vers le milieu naturel', 'dans le fossé', 'dans la rue', 'vers un regard', 'sent mauvais', 'sans ventilation', 'se vide difficilement', 'à rétablir', 'va dans la fosse', 'hors réseau',
@@ -1943,6 +2052,21 @@ async function ligneAjoutee(){
       tous('lavelinge+evier', ['Evier et SDB sur EU sauf lave-linge sur EP'])));
     /* 223 (suites, 24 déc. 2026) : relecture d'ensemble de la v1.7.9 ; l'évier et la pièce énumérés, le défaut dit d'un autre, nié ou réparé : « Évier » seule. Après chaque liste, les témoins : la même tournure, le défaut dit des deux */
     const ES = 'Évier et salle de bain ', EP2 = ES + 'sur EP. ';
+    /* m240 : textes d'essai de m235 qui changeaient quand on ôtait un mot d'une liste ou une garde, sans qu'aucune vérification ne le voie */
+    await table('223 (complément, 16 : mots des listes et gardes que rien ne voyait)', [].concat(
+      tous('evier+sdb', ['Évier sur EP. Deuxième salle de bain sur EP.', 'Mauvais raccordement de l\'évier et de la salle de bain au collecteur EU', 'Evier bouché. Salle de bain sur EP. Voir photo.', 'Évier (x2) et SDB (x2) sur EP', 'Évier et salle de bain bouchés. Salle de bain raccordée aux EU.', 'Evier bouché. Salle de bain sur EP. Voir plan.', 'Évier et salle de bain sur EP (salle de bain bouchée).', 'Evier bouché. Salle de bain sur EP. Raccordement possible au regard EU.', 'Évier sur EP. À reprendre. Salle de bain aussi.']),
+      tous('evier+sdb', ['Salle de bain sur EP, confirmé par l\'occupant', 'Salle de bain sur EP, déjà constaté', 'Salle de bain : absence d\'évacuation côté cour', 'Salle de bain bouchée, travaux à prévoir courant fin mars', 'Salle de bain bouchée, à réparer dans le mois', 'SDB sur EP. Buanderie sur EU', 'SDB sur EP. Le reste est raccordé aux EU', 'Salle de bain non raccordée au sous-sol', 'Salle de bain sur EP, photo 3', 'Salle de bain sur EP, contrôle avec l\'occupant', 'Salle de bain bouchée, travaux à prévoir début mars', 'Salle de bain bouchée, réparation nécessaire'], 'Évier bouché. ', '.'),
+      tous('evier+sdb', ['Travaux à prévoir, plan remis', 'Entreprise prévenue', 'Contrôle caméra à prévoir', 'Travaux à prévoir au plus tôt possible', 'Boîte de branchement non vue', 'Travaux à prévoir, croquis joint', 'Regard pas accessible'], 'Évier bouché. Salle de bain bouchée. ', '.'),
+      tous('evier+sdb', ['Voir annexe', 'Locataire présent', 'N\'a pas été réparée', 'Doit être traité', 'Grille du garage raccordée aux EU', 'Tampon EU en béton', 'Gouttière arrière sur EU', 'Regard EU plein de racines', 'Boîte en bon état', 'Regard en limite de propriété', 'Regard à remonter', 'Le reste de l\'installation est conforme', 'Le reste n\'a pas été vu', 'Visite faite avec le locataire', 'Grille de garage sur EU', 'Tampon béton', 'Le reste non contrôlé', 'Le reste est OK', 'Ballon d\'eau chaude sur EP', 'Présence de l\'occupant', 'Travaux rapidement', 'Fosse septique en service', 'Regard sous dalle', 'Reste RAS', 'Toiture en mauvais état'], 'Évier bouché. Salle de bain sur EP. ', '.'),
+      tous('evier+sdb', ['Garage conforme', 'Salle de bain à raccorder aux EU', 'La salle de bain peut être raccordée aux EU', 'Prévoir le raccordement de la salle de bain aux EU', 'La salle de bain aurait dû être raccordée aux EU', 'La salle de bain est proche du regard EU', 'Regard refait', 'Salle de bain : reprise à prévoir'], 'Évier et salle de bain sur EP. ', '.'),
+      tous('evier+sdb', ['Remise en conformité sous 6 mois', 'Remise en conformité avant la vente', 'Remise en conformité sous un an', 'Raccordement EU possible', 'Contre-visite après travaux réalisés', 'Délai de remise en conformité : 1 an'], 'Évier sur EP. Salle de bain sur EP. ', '.'),
+      tous('evier', ['Évier bouché, salle de bain et garage sur EU, descente cassée', 'Cuisine, évier : siphon fuyard']),
+      tous('evier', ['Salle de bain a eu une fuite', 'Salle de bain ne refoule plus quand il pleut', 'Salle de bain : a eu des refoulements'], 'Évier bouché. ', '.'),
+      tous('evier', ['Remis en conformité', 'Remis en état'], 'Évier et salle de bain sur EP. ', '.')));
+    await table('223 (complément, 17 : de même ; limites, « Évier » seule comme en v1.7.8, alors qu\'un lecteur compterait la pièce)', [].concat(
+      tous('evier', ['Évier bouché, salle de bain dans puisard, puisard conforme', 'Évier bouché, salle de bain dans regard EP, regard conforme']),
+      tous('evier', ['Salle de bain, buanderie raccordée aux EP', 'Salle de bain non raccordée aux EU et aux EP'], 'Évier bouché. ', '.'),
+      tous('evier', ['Regard : test refait'], 'Évier bouché. Salle de bain bouchée. ', '.')));
     await table('223 (suites, 1 : « à l\'égout », « à l\'assainissement », « réseau eaux usées » : sur les EU)', [].concat(
       tous('evier', ['raccordés à l\'égout. Buanderie sur EP.', 'raccordés à l\'égout. Garage sur EP.', ': réseau eaux usées. Garage : eaux pluviales.', 'raccordés à l\'assainissement, garage sur EP', 'raccordés à l\'assainissement collectif. Descente cassée.', 'au réseau d\'eaux usées, buanderie sur EP', 'vont à l\'égout, cave sur EP',
         'à l\'égout ; regard cassé', 'sur le réseau eaux usées, gouttière sur EU'], ES),
@@ -1990,8 +2114,9 @@ async function ligneAjoutee(){
       tous('wc+evier', ['Évier et salle de bain : C. WC : NC.', 'WC sur EP, évier et salle de bain non', 'Évier et salle de bain : pas de fuite. WC bouché.', 'Évier et salle de bain non bouchés, WC bouché']),
       tous('evier', ['Évier C, salle de bain C, garage NC', 'Évier et salle de bain : oui. Garage : non raccordé.']),
       tous('evier+sdb', ['non raccordés', 'non siphonnés', 'non étanches', ': NC. Garage : C.', 'doivent être séparés des EP', 'NC, garage C', ': pas de siphon', 'pas raccordés. Garage raccordé.', 'pas étanches', 'ne s\'écoulent pas', 'ne s\'écoulent plus', 'non conformes, pas de fuite', 'sans évacuation', ': fuite'], ES),
-      tous('evier+sdb', ['Garage conforme, évier et salle de bain non', 'Garage sur EP, évier et salle de bain aussi', 'Garage sur EP. Idem évier et salle de bain.', 'Pas de siphon sur l\'évier et la salle de bain', 'Le défaut concerne l\'évier et la salle de bain : bouchés']),
-      tous('wc+evier+sdb', ['WC sur EU ; évier et salle de bain : non', 'WC bouché, évier et salle de bain aussi'])));
+      /* m241 (R1) : « WC sur EU ; … », le WC à son bon réseau ne compte plus */
+      tous('evier+sdb', ['WC sur EU ; évier et salle de bain : non', 'Garage conforme, évier et salle de bain non', 'Garage sur EP, évier et salle de bain aussi', 'Garage sur EP. Idem évier et salle de bain.', 'Pas de siphon sur l\'évier et la salle de bain', 'Le défaut concerne l\'évier et la salle de bain : bouchés']),
+      tous('wc+evier+sdb', ['WC bouché, évier et salle de bain aussi'])));
     await table('223 (suites, 7 : « tout sauf », en d\'autres mots, dans l\'annonce ou entre parenthèses)', [].concat(
       tous('evier', ['Tout est sur EP ', 'Tout est sur EP, ', 'Rejet EP : tout ', 'Tout est bouché '].reduce((t, av) => t.concat(['sauf l\'évier et la salle de bain', 'à l\'exception de l\'évier et de la salle de bain', 'hormis l\'évier et la salle de bain', 'mis à part l\'évier et la salle de bain', 'à part l\'évier et la salle de bain',
         'en dehors de l\'évier et de la salle de bain', 'hors évier et salle de bain', 'excepté l\'évier et la salle de bain'].map(x => av + x)), [])),
@@ -2229,6 +2354,177 @@ async function ligneAjoutee(){
         'Le regard EU reçoit l\'évier et la salle de bain : siphons absents.', 'Évier et salle de bain sur EU, siphons absents.', 'Évier et salle de bain sur EU, sans siphon.',
         'Évier et salle de bain sur EU par une canalisation cassée.', 'Évier et salle de bain raccordés au regard EU, siphons absents.', 'Évier et salle de bain raccordés au regard EU, sans siphon.',
         'Évier et salle de bain raccordés au regard EU par une canalisation cassée.'])));
+    /* m240 (section m240 de `.claude/conception-mineurs.md`) : une anomalie qui dit plusieurs lieux en tête de phrase (« RDC : évier bouché. Étage : WC descellé. ») se range
+       lieu par lieu, chaque lieu comme s'il était saisi seul. zl : mêmes lignes ajoutées pour tous ses cas, [observation, attendu, localisation] ; toutes les lignes du
+       formulaire comptées. 226 : les têtes et leurs écritures ; 227 : autres endroits, lieu collé, « RAS », « idem », localisation ; 228 : ce qui ne se coupe pas, l'évier
+       et la pièce */
+    const zl = (aj, ...cas) => cas.map(([obs, att, loc]) => [obs, loc || '', att, {aj: [].concat(aj), nc: []}]), meme = (att, ...l) => l.map(t => [t, att]), RD = '[WC du RDC]', ER = [ET, 'WC du RDC'], EV1 = E + '+evier', LSS = 'Lave-linge du sous-sol', LGA = 'Lave-linge du garage',
+      A1 = 'WC appartement 1', EA1 = '[' + A1 + ']+evier', WXP = 'W.C. extérieur', WX = 'WC extérieur', WDE = 'WC dépendance';
+    await table('226 (T1, D1)', [].concat(
+      zl(ET, ['RDC : évier bouché. Étage : WC descellé.', EV1], ['RDC : WC bouché. Étage : WC descellé.', E + '+wc'], ['Au RDC, évier bouché. À l\'étage, WC descellé.', EV1], ['Au RDC, WC bouché. À l\'étage, WC descellé.', E + '+wc'],
+        ['WC du RDC bouché ; à l\'étage, WC descellé', E + '+wc'], ['RDC : évier bouché\nÉtage : WC descellé', EV1], ['RDC : évier bouché\nÉtage : douche et WC descellés', EV1 + '+sdb'], ['Évier bouché au RDC ; à l\'étage, WC descellé', EV1],
+        ['RDC : évier bouché. Étage : conforme. Sous-sol : WC sur EP.', 'wc+evier'], ['Étage : WC descellé. RDC : évier bouché. Sous-sol : lave-linge sur EP.', E + '+lavelinge+evier'], ['RDC : évier bouché ; WC descellé. Étage : douche bouchée.', 'wc+evier+sdb'],
+        ['RDC : évier bouché, WC descellé. Étage : WC descellé.', E + '+wc+evier']),
+      zl('WC étage', ['RDC : WC bouché. Étage : WC descellé.', '[WC étage]+wc'], ['RDC : WC bouché. Étage : douche bouchée.', 'wc+sdb'], ['RDC : évier bouché. Étage : WC descellé.', '[WC étage]+evier']),
+      zl('Lavabo à l\'étage', ['RDC : WC bouché. Étage : lavabo descellé.', '[Lavabo à l\'étage]+wc']), zl(SBE, ['RDC : WC bouché. Étage : salle de bain bouchée.', '[' + SBE + ']+wc'], ['RDC : évier bouché. Étage : salle de bain sur EP.', '[' + SBE + ']+evier']),
+      zl(ER, ['RDC : WC bouché. Étage : WC descellé.', E + '+' + RD], ['RDC : évier bouché. Étage : WC descellé.', EV1], ['RDC : WC bouché. Étage : WC et douche descellés.', E + '+' + RD + '+sdb'], ['Au RDC, WC bouché. À l\'étage, douche bouchée.', RD + '+sdb'],
+        ['À l\'étage, WC bouché. Au RDC, évier bouché.', EV1]),
+      zl(LSS, ['Sous-sol : lave-linge sur EP. RDC : évier bouché.', '[' + LSS + ']+evier'])));
+    /* un lieu plus large dit avant vaut pour les têtes suivantes : un logement pour ses niveaux, un niveau pour ses endroits ; pas pour un autre logement, ni pour le dehors */
+    await table('226 (T1, D1, lieux emboîtés)', [].concat(
+      zl(A1, ...meme(EA1, 'Appartement 1 : RDC : évier bouché. Étage : WC descellé.', 'Appartement 1 - RDC : évier bouché. Étage : WC descellé.', 'Appartement 1\nRDC : évier bouché\nÉtage : WC descellé', 'Appartement 1 :\n- RDC : évier bouché\n- Étage : WC descellé',
+        'Appartement 1 : évier bouché. À l\'étage : WC descellé.'), ['Appartement 1 : évier bouché. Cour : WC bouché.', 'wc+evier'], ['Appartement 1 : évier bouché. Appartement 2 : WC bouché.', 'wc+evier'], ['Appartement 1 : RDC : RAS. Étage : WC bouché.', '[' + A1 + ']'],
+        ['Appartement 1 : étage : RAS. WC bouché.', '[' + A1 + ']'], ['Appartement 1 : RAS. Étage : WC bouché.', 'wc'], ['Appartement 1 : RDC : WC bouché. Étage : idem.', '[' + A1 + ']'], ['Appartement 1 : évier bouché. Étage : RAS. WC bouché.', EA1]),
+      zl([A1, 'WC appartement 2'], ['Appartement 1 : WC bouché. Appartement 2 : évier bouché.', EA1], ['Appartement 1 : RDC : évier bouché. Étage : WC descellé. Appartement 2 : douche bouchée.', EA1 + '+sdb'],
+        ['Appartement 1 : RAS. Appartement 2 : RDC : RAS. Étage : WC bouché.', '[WC appartement 2]']),
+      zl(['WC logement A', 'WC logement B'], ['Logement A : évier bouché. Logement B : WC sur EP.', '[WC logement B]+evier'], ['Logement A - RDC : évier bouché. Logement B - étage : WC descellé.', '[WC logement B]+evier']),
+      zl(['WC appartement 2', WX], ['Appartement 2 : WC bouché. Extérieur : WC bouché.', '[WC appartement 2]+[' + WX + ']']), zl('WC de la dépendance', ['Dépendance : RDC : évier bouché. Étage : WC bouché.', '[WC de la dépendance]+evier']),
+      zl('WC de l\'étage', ['Étage : évier bouché. Chambre 2 : WC bouché.', '[WC de l\'étage]+evier'], ['Étage : chambre 1 : évier bouché. Chambre 2 : WC bouché.', '[WC de l\'étage]+evier'], ['Étage : chambre 1 : RAS. Chambre 2 : WC bouché.', '[WC de l\'étage]']),
+      zl('WC du RDC', ['RDC : évier bouché. Entrée : WC bouché.', RD + '+evier'], ['RDC : évier bouché. Garage : WC bouché.', 'wc+evier']), zl('Évier du sous-sol', ['Sous-sol : WC bouché. Garage : évier bouché.', '[Évier du sous-sol]+wc'])));
+    /* un côté garde le niveau et le logement dits avant lui ; une chambre, un couloir ne gardent pas un lieu du dehors */
+    await table('226 (T1, D3, côtés et endroits)', [].concat(
+      zl(ET, ...meme(EV1, 'Étage : évier bouché. Côté jardin : WC bouché.', 'Étage, côté rue : évier bouché. Côté cour : WC bouché.', 'RDC, côté rue : évier bouché. Étage, côté cour : WC bouché.', 'RDC côté gauche : évier bouché. Étage, côté droit : WC bouché.',
+        'RDC, côté droit : évier bouché\nÉtage, côté droit : WC bouché', 'Étage : évier bouché. Bureau : WC bouché.'), ['RDC : évier bouché. Côté jardin : WC bouché.', 'wc+evier'], ['RDC : évier bouché. Côté jardin : WC bouché. Étage : WC descellé.', E + '+wc+evier'],
+        ...meme(E, 'Étage, côté droit : WC bouché.', 'RAS côté droit. Étage : WC bouché.')),
+      zl('WC du RDC', ['RDC : évier bouché. Côté jardin : WC bouché. Étage : WC descellé.', RD + '+wc+evier']), zl(A1, ['Appartement 1 : évier bouché. Côté jardin : WC bouché.', EA1]),
+      zl(['WC côté jardin', 'WC côté cour'], ['Côté jardin : WC bouché. Côté cour : WC descellé.', '[WC côté jardin]+[WC côté cour]']), zl('WC de gauche', ['Côté droit : RAS. Côté gauche : WC bouché.', '[WC de gauche]']),
+      zl('WC côté rue', ['Côté cour : évier bouché. Côté rue : WC bouché.', '[WC côté rue]+evier'], ['Côté cour : WC bouché. Côté rue : évier bouché.', 'wc+evier'], ['Côté rue : WC bouché. Côté cour : WC descellé.', '[WC côté rue]+wc']),
+      zl('WC côté droit', ['Étage, côté droit : WC bouché. Côté gauche : évier bouché.', '[WC côté droit]+evier'], ['Côté gauche : WC bouché. Côté droit : évier bouché.', 'wc+evier']),
+      zl(WX, ...meme('wc+evier', 'Extérieur : évier bouché. Couloir : WC bouché.', 'Extérieur : évier bouché. Chambre 2 : WC bouché.'), ['Extérieur : évier bouché. Côté gauche : WC bouché.', '[' + WX + ']+evier']),
+      ['Grille côté rue', 'Grille côté jardin'].map(g => ['Côté rue : grille bouchée. Côté jardin : grille cassée.', '', '[' + g + ']+grilles', ajP(g)])));
+    /* D8 : une ligne ajoutée dont le nom n'est qu'un lieu (« Buanderie », « Garage ») est une installation ; la phrase qui la nomme n'est ni un titre, ni la suite d'une autre zone */
+    await table('226 (T1, D8, lignes nommées par un lieu)', [].concat(
+      zl('Buanderie', ...meme('[Buanderie]+wc', 'Buanderie bouchée. Étage : WC bouché.', 'Étage : WC bouché. Buanderie : rejet EP.', 'Étage : WC bouché. RDC : RAS. Buanderie bouchée.', 'RDC : buanderie sur EP. Étage : WC bouché.', 'Étage, WC bouché. RDC, buanderie bouchée.', 'Au RDC, buanderie bouchée, à l\'étage, WC bouché.'),
+        ['Évacuation bouchée. Étage : WC bouché.', '[Buanderie]+wc', 'Buanderie'], ['RAS en buanderie. Étage : WC bouché.', 'wc'], ['Étage : WC bouché. Buanderie : RAS.', 'wc'], ['RDC, RAS en buanderie. Étage, WC bouché.', 'wc'], ['Buanderie bouchée. Étage : idem.', '[Buanderie]']),
+      zl('Garage', ...meme('[Garage]+wc', 'Garage : tuyau percé. Étage : WC bouché.', 'Étage : WC bouché. Garage : tache au plafond.')), zl('Local technique', ['Local technique bouché. Étage : WC bouché.', '[Local technique]+wc'], ['À l\'étage, WC bouché ; au sous-sol, local technique sur EP.', '[Local technique]+wc']),
+      zl('EU cave', ['Cave : rejet EP. Étage : WC bouché.', '[EU cave]+wc']), ['Cour arrière bouchée. Garage : grille cassée.', 'Garage, grille cassée. RDC, cour arrière non raccordée.', 'Garage : grille cassée. Cour arrière : absence d\'évacuation.'].map(t => [t, '', '[Cour arrière]+grilles', ajP('Cour arrière')])));
+    await table('226 (T1, D2)', [].concat(
+      zl(ET, ...meme(EV1, 'Rez-de-chaussée : évier bouché. 1er étage : WC descellé.', 'RDC - évier bouché ; étage - WC descellé', 'RDC – évier bouché ; étage – WC descellé', 'RDC — évier bouché ; étage — WC descellé', 'RDC: évier bouché, étage: WC descellé', 'RDC:évier bouché;étage:WC descellé',
+        'RDC : évier bouché,étage : WC descellé.', 'RDC: évier bouché.Étage: WC descellé.', 'RDC : évier bouché / Étage : WC descellé', '- RDC : évier bouché\n- Étage : WC descellé', '• RDC : évier bouché\n• Étage : WC descellé', '1) RDC : évier bouché\n2) Étage : WC descellé',
+        '1. RDC : évier bouché\n2. Étage : WC descellé', '1/ RDC : évier bouché\n2/ Étage : WC descellé', '1 - RDC : évier bouché\n2 - Étage : WC descellé', 'a) RDC : évier bouché\nb) Étage : WC descellé', 'RDC :\n- évier bouché\nÉtage :\n- WC descellé',
+        'RDC\n- évier bouché\nÉtage\n- WC descellé', 'RDC\nÉvier bouché\n\nÉtage\nWC descellé', 'RDC : évier bouché et étage : WC descellé', 'Au RDC, évier bouché, à l\'étage, WC descellé', 'RDC, évier bouché. Étage, WC descellé.', 'AU RDC : ÉVIER BOUCHÉ. A L\'ETAGE : WC DESCELLÉ.',
+        'RDC : EVIER BOUCHE. ETAGE : WC DESCELLE.', 'REZ DE CHAUSSEE : EVIER BOUCHE. ETAGE : WC DESCELLE.', 'Rdc: evier bouche, etage: wc descelle', 'Au RDC, évier bouché. À l\'étage, fuite du WC.', 'RDC : fuite sous évier. Étage : odeurs dans WC.', 'RDC : évier bouché ! Étage : WC descellé !',
+        'Visite du 12/03. RDC : évier bouché. Étage : WC descellé.', 'Constat : RDC : évier bouché. Étage : WC descellé.', 'RDC : évier bouché. 1er ét. : WC descellé.', 'RDC : évier bouché. 1er ét : WC descellé.', '1er ét. - WC descellé ; RDC - évier bouché', '1ER ET. : WC DESCELLE. RDC : EVIER BOUCHE.',
+        'R.D.C. : évier bouché. Étage : WC descellé.', 'R.D.C.\nÉvier bouché\nÉtage\nWC descellé', 'Rez-de-ch. : évier bouché. Étage : WC descellé.', 'RDC : évier bouché. Étage : W.C. descellé.', 'RDC (cuisine d\'été) : évier bouché. Étage (palier) : WC descellé.', 'RDC : évier bouché. Étage : wc descellé, lavabo fissuré.'),
+        ['AU RDC : WC BOUCHÉ. A L\'ETAGE : WC DESCELLÉ.', E + '+wc'], ['RDC : fuite W.C. Étage : évier bouché.', 'wc+evier'], ['RDC :\n- évier bouché\n- WC descellé\nÉtage :\n- WC descellé', E + '+wc+evier']),
+      zl(LSS, ['S/sol : lave-linge sur EP. RDC : évier bouché.', '[' + LSS + ']+evier'], ['RDC : EVIER BOUCHE. S/SOL : LAVE-LINGE SUR EP.', '[' + LSS + ']+evier'], ['S/sol : évier bouché. RDC : lave-linge sur EP.', 'lavelinge+evier']),
+      zl('WC R+1', ['RDC : WC bouché. R+1 : WC descellé.', '[WC R+1]+wc'], ['R + 1 : WC descellé. RDC : évier bouché.', '[WC R+1]+evier'], ['RDC : évier bouché. R+1 : WC descellé. R+2 : RAS.', '[WC R+1]+evier']), zl('WC 1er étage', ['RDC : WC bouché. 1er étage : WC descellé.', '[WC 1er étage]+wc']),
+      zl(['WC 1er étage', 'WC 2e étage'], ['1er étage : WC bouché. 2ème étage : WC descellé.', '[WC 1er étage]+[WC 2e étage]'], ['1er étage : évier bouché. 2ème étage : WC descellé.', '[WC 2e étage]+evier']), zl('WC étage 1', ['Etage 1 : évier bouché. Etage 2 : WC bouché.', 'wc+evier']),
+      zl('WC en haut', ['En bas : évier bouché. En haut : WC descellé.', '[WC en haut]+evier']), zl('WC appt 1', ['Appt 1 : WC bouché. Appt 2 : évier bouché.', '[WC appt 1]+evier'], ['Appt 1 : évier bouché. Appt 2 : WC bouché.', 'wc+evier']),
+      zl(LGA, ['Garage : lave-linge sur EP. RDC : lave-linge fuyard.', '[' + LGA + ']+lavelinge'], ['Garage : évier bouché. RDC : lave-linge fuyard.', 'lavelinge+evier'])));
+    await table('227 (T2, D3 et D4)', [].concat(
+      zl(WXP, ['Extérieur : WC bouché', '[' + WXP + ']'], ['À l\'extérieur, WC bouché', '[' + WXP + ']'], ['Extérieur : évier bouché. RDC : WC descellé.', 'wc+evier'], ['Extérieur WC bouché', '[' + WXP + ']'],
+        ['Extérieur : WC bouché. Intérieur : WC descellé.', '[' + WXP + ']+wc'], ['Ext. : WC bouché. RDC : évier bouché.', '[' + WXP + ']+evier']),
+      zl(WX, ['Étage : WC bouché. Extérieur : WC descellé.', '[' + WX + ']+wc'], ['Extérieur : évier bouché. RDC : WC descellé.', 'wc+evier']), zl([WX, ET], ['Extérieur : WC bouché. Étage : évier bouché.', '[' + WX + ']+evier']),
+      zl('WC de la cour', ['Cour : WC bouché. RDC : WC descellé.', '[WC de la cour]+wc']), zl('Lave-linge buanderie', ['Buanderie : lave-linge sur EP. RDC : évier bouché.', '[Lave-linge buanderie]+evier']),
+      zl(WDE, ['Maison : évier bouché. Dépendance : WC sur EP.', '[' + WDE + ']+evier'], ['Maison : WC bouché. Dépendance : WC sur EP.', '[' + WDE + ']+wc'], ...meme('wc+evier', 'Dépendance : évier bouché. Maison : WC bouché.', 'Dépendance : évier bouché. RDC : WC bouché.')),
+      zl('Douche à l\'étage', ['Étage : WC bouché. Chambre parentale : douche bouchée. RDC : évier bouché.', '[Douche à l\'étage]+wc+evier']),
+      zl(ET, ['Étage WC bouché', E], ['1er étage WC bouché', E], ['RDC WC bouché. Étage WC descellé.', E + '+wc'], ...meme(EV1, 'RDC évier bouché. Étage WC descellé.', 'RDC évier bouché, étage WC descellé', 'RDC ÉVIER BOUCHÉ / ÉTAGE WC DESCELLÉ', 'RDC évier bouché - étage WC descellé',
+        'RDC évier bouché\nEtage wc descellé', 'Au RDC l\'évier est bouché. À l\'étage le WC est descellé.', 'Au rdc évier bouché, à l\'étage WC descellé', 'RDC fuite évier. Étage fuite WC.')),
+      ['Garage : grille bouchée. Cour : grille cassée.', 'Cour : grille cassée. Garage : grille bouchée.'].map(t => [t, '', '[Grille de la cour]+grilles', ajP('Grille de la cour')])));
+    await table('227 (T2, D5)', zl(ET, ...meme('wc', 'Étage : RAS. WC bouché.', 'RDC : WC bouché. Étage : RAS.', 'RDC : WC bouché. Étage : conforme.', 'RDC : WC bouché. Étage : OK', 'Étage : rien à signaler. RDC : WC bouché.', 'Étage RAS. RDC : WC bouché.', 'WC bouché. RAS à l\'étage.',
+        'WC bouché. Étage RAS.', 'WC bouché, RAS à l\'étage', 'WC du RDC bouché, rien à l\'étage', 'WC du RDC bouché, étage conforme', 'RDC : WC bouché. Étage : néant.', 'RDC : WC bouché. Étage : en bon état.', 'RDC : WC bouché. Étage : sans anomalie.',
+        'RDC : WC bouché. Étage : pas d\'anomalie.', 'RDC : WC bouché. Aucun défaut à l\'étage.', 'RDC : WC bouché. Pas de problème à l\'étage.', 'R.A.S. à l\'étage. WC bouché.', 'RAS au RDC et à l\'étage. WC bouché.', 'Étage : RAS, rien à signaler. WC bouché.', 'À l\'étage R.A.S. / RDC WC bouché'),
+      ...meme(E, 'WC bouché à l\'étage. RDC : RAS.', 'RDC RAS. Étage : WC bouché.', 'RDC : RAS. Étage : WC bouché.', 'Rien au RDC. Étage : WC bouché.', 'WC de l\'étage bouché, RAS au RDC', 'RDC et sous-sol : RAS. Étage : WC bouché.', 'RAS au RDC et au sous-sol. Étage : WC bouché.',
+        'Tout est conforme au RDC. Étage : WC bouché.', 'Étage : RAS, sauf WC bouché. RDC : RAS.')));
+    await table('227 (T2, D6)', zl(ET, ...meme(E + '+wc', 'RDC : WC bouché. Étage : idem.', 'Au RDC : WC bouché. Idem à l\'étage.', 'WC du RDC bouché, idem à l\'étage', 'WC du RDC bouché, pareil à l\'étage', 'WC du RDC bouché. Même chose à l\'étage.', 'WC à l\'étage bouché. Au RDC, même chose.',
+        'WC à l\'étage bouché. RDC : idem.', 'WC bouché au RDC. À l\'étage aussi.', 'WC bouché au RDC et aussi à l\'étage', 'WC du RDC bouché. Même problème à l\'étage.', 'WC du RDC bouché, même défaut à l\'étage', 'WC bouché au RDC, également à l\'étage',
+        'RDC : WC bouché. Étage idem.', 'RDC : WC bouché. Étage : idem RDC.', 'RDC : WC bouché. Idem à l\'étage et au sous-sol.'), ['RDC : évier bouché. Étage : idem.', 'evier'], ['RDC : évier bouché. WC descellé, idem à l\'étage.', E + '+wc+evier'],
+        ...meme('wc', 'RDC : RAS. Étage : idem. Sous-sol : WC bouché.', 'RAS au RDC, idem à l\'étage. WC bouché.', 'RDC : WC bouché. RAS au sous-sol, idem à l\'étage.', 'RDC : WC bouché. Sous-sol : RAS. Étage : idem.'))
+      .concat(zl(ER, ['WC du RDC bouché, idem à l\'étage', E + '+' + RD]), zl([A1, 'WC appartement 2'], ['WC appartement 1 bouché, idem appartement 2', '[' + A1 + ']+[WC appartement 2]']), zl('WC du sous-sol', ['WC du RDC bouché, idem à l\'étage et au sous-sol.', '[WC du sous-sol]+wc']),
+        zl([ET, 'Évier à l\'étage'], ['RDC : évier bouché ; WC descellé. Étage : idem.', E + '+[Évier à l\'étage]+wc+evier']), zl('Évier du RDC', ['RDC : WC bouché, idem à l\'étage. Évier fuyard.', '[Évier du RDC]+wc'])));
+    await table('227 (T2, D7)', [].concat(zl('WC appartement 2', ['RDC : WC bouché. Étage : évier bouché.', '[WC appartement 2]+evier', 'Appartement 2']), zl(ER, ['RDC : WC bouché. Étage : douche bouchée.', RD + '+sdb', 'RDC et étage']),
+      zl(ET, ...['RDC', 'RDC et étage', 'Maison', 'Intérieur', 'RDC, étage', 'Côté jardin'].map(l => ['RDC : évier bouché. Étage : WC descellé.', EV1, l]), ['Évier bouché. Étage : WC descellé.', EV1, 'RDC'])));
+    /* 228 : témoins. Une seule tête, un lieu qui n'est pas en tête, un lieu sans installation, un membre vide de lieu : comme avant */
+    await table('228 (T3, témoin)', [].concat(
+      zl(ET, ['Étage : WC bouché', E], ['Étage : WC du RDC bouché', 'wc'], ['WC à l\'étage bouché, celui du RDC aussi', E + '+wc'], ['Évier bouché au RDC. WC descellé à l\'étage.', EV1], ['Maison à étage : WC bouché', 'wc'], ['RDC : WC bouché', 'wc'],
+        ['Étage : WC bouché. Lavabo fissuré.', EV1], ['Étage : WC bouché, évier bouché', EV1], ['WC bouché, à l\'étage, derrière la porte', 'wc'], ['WC bouché. À l\'étage.', 'wc'], ['WC de l\'étage raccordé sur EP. Au RDC, chute EP percée.', E + '+wc'],
+        ['WC à l\'étage : fuite. Au RDC : tache au plafond.', E + '+wc'], ['Étage : WC bouché, écoulement au RDC', E + '+wc'], ['Étage : WC et lavabo bouchés ; RDC : tuyau percé sous le plafond', E + '+wc+evier'], ['RDC et étage : WC bouchés', E + '+wc'],
+        ['RDC/étage : WC bouchés', E + '+wc'], ['WC de l\'étage non conforme', E], ['Étage : WC non conforme', E], ['Maison à étage : évier bouché, WC descellé', 'wc+evier'], ['WC bouché (étage : odeurs, RDC : rien)', E + '+wc'], ['WC à l\'étage : fuite', E],
+        ['Étage : RAS', 'aucune'], ['RDC : RAS. Étage : RAS.', 'aucune'], ['Rien n\'est conforme à l\'étage : WC bouché', 'wc'], ['Étage : WC bouché, non conforme au RDC', E + '+wc'], ['Étage : idem', 'aucune'],
+        ['Évier bouché. Au RDC, on constate une fuite sur le WC.', 'wc+evier'], ['À l\'étage, le WC est descellé et l\'évier du RDC est bouché', EV1], ['Étage : évier bouché. WC du RDC descellé.', 'wc+evier'], ['RDC : évier bouché. Salle de bain de l\'étage, WC bouché.', 'wc+evier']),
+      zl('Évier à l\'étage', ['WC bouché\nÀ l\'étage\nÉvier fuyard', 'wc+evier']), zl('Douche à l\'étage', ['RDC : évier bouché. WC bouchés au sous-sol et à l\'étage, douche fuyarde.', 'wc+evier+sdb']),
+      zl(ER, ['WC du RDC et de l\'étage : bouchés', RD + '+' + E]), zl(['WC à gauche', 'WC à droite'], ['WC A GAUCHE BOUCHÉ', '[WC à gauche]']),
+      zl(['WC appartement A', 'WC appartement B'], ['WC APPARTEMENT A BOUCHÉ', '[WC appartement A]']), [['Garage : siphon bouché', '', '[Siphon du garage]', aj('Siphon du garage')]]));
+    /* D9 : sans ligne ajoutée, ou avec une ligne étrangère au texte (déjà rangé ainsi depuis m235) */
+    await table('228 (T3, D9)', [[], ['WC bis']].reduce((L, a) => L.concat(zl(a, ['RDC : évier bouché. Étage : salle de bain bouchée.', 'evier+sdb'], ['RDC : cuisine sur EP. Étage : lavabo bouché.', 'evier+cuisine'], ['RDC : WC bouché. Étage : salle de bain bouchée.', 'wc+sdb'])), []));
+    /* plusieurs lignes ajoutées reconnues dans le texte : aucune n'est « la seule » dans sa zone, les autres installations de la zone gardent leur ligne */
+    await table('226 (T1, deux lignes ajoutées)', [].concat(
+      zl(['WC RDC', 'WC étage'], ['RDC : WC et évier sur EP. Étage : WC et douche sur EP.', '[WC RDC]+[WC étage]+evier+sdb'], ['RDC : WC descellé, évier bouché. Étage : WC bouché.', '[WC RDC]+[WC étage]+evier'], ['RDC : WC sur EP. Étage : WC sur EP. Garage : lave-linge sur EP.', '[WC RDC]+[WC étage]+lavelinge']),
+      zl(['Évier du RDC', 'Évier de l\'étage'], ['RDC : évier bouché, WC descellé. Étage : évier bouché.', '[Évier du RDC]+[Évier de l\'étage]+wc']), zl(['Cuisine étage', 'Cuisine RDC'], ['RDC : cuisine et WC sur EP. Étage : cuisine sur EP.', '[Cuisine étage]+[Cuisine RDC]+wc']),
+      zl(['WC appartement 1', 'WC appartement 2'], ['Appartement 1 : WC et évier sur EP. Appartement 2 : WC et évier sur EP.', '[WC appartement 1]+[WC appartement 2]+evier']),
+      /* un lieu plus large lu avec la zone (la localisation, le logement, le niveau) ne fait pas compter l'installation en plus de la ligne ajoutée ; « les autres », si */
+      zl(['Évier du RDC', 'WC étage'], ['RDC : évier bouché. Étage : WC bouché.', '[Évier du RDC]+[WC étage]', 'Appartement 1'], ['Appartement 1 : douche bouchée. RDC : évier bouché. Étage : WC bouché.', '[Évier du RDC]+[WC étage]+sdb']),
+      zl(['Évier du RDC', 'WC côté cour'], ...meme('[Évier du RDC]+[WC côté cour]', 'RDC : évier bouché. Côté cour : WC sur EP.', 'RDC : évier bouché. Étage, côté cour : WC bouché.')), zl(['WC du RDC', 'Lave-linge de la buanderie'], ['RDC : WC bouché. Buanderie : lave-linge sur EP.', RD + '+[Lave-linge de la buanderie]']),
+      zl(['WC RDC', 'WC étage'], ['RDC : WC bouché, second WC fendu. Étage : WC descellé.', '[WC RDC]+[WC étage]'], ['RDC : WC bouché. Étage : WC bouché. Les autres WC sont sur EP.', '[WC RDC]+[WC étage]+wc'], ['WC sur EP à l\'étage. RDC : rien à signaler.', '[WC étage]'], ['Évier de l\'étage bouché, WC de la cave bouché. RDC : douche bouchée.', 'wc+evier+sdb']),
+      zl(['WC du RDC', 'Évier de l\'étage'], ['Étage : évier bouché. À l\'étage, WC raccordé sur le regard du RDC.', '[Évier de l\'étage]+wc']),
+      /* la ligne du formulaire reste, quand un autre appareil de la même ligne, ou un second WC, est dit */
+      zl(['Douche RDC', 'WC étage'], ['RDC : douche bouchée, baignoire fuyarde. Étage : WC bouché.', '[Douche RDC]+[WC étage]+sdb']), zl(['Lavabo RDC', 'WC étage'], ['RDC : lavabo et évier bouchés. Étage : WC bouché.', '[Lavabo RDC]+[WC étage]+evier']),
+      zl(['WC étage', 'Évier RDC'], ['WC sur EP à l\'étage. RDC : évier bouché.', '[WC étage]+[Évier RDC]'], ['RDC : évier bouché. Étage et sous-sol : WC bouchés.', '[WC étage]+[Évier RDC]+wc'], ['WC sur EP à l\'étage ; WC du sous-sol bouché. RDC : évier bouché.', '[WC étage]+[Évier RDC]+wc']),
+      [['Cour : grille cassée. Garage : grille bouchée, siphon de sol bouché.', '', '[Grille cour]+[Grille garage]+siphon_sol', ajP('Grille cour', 'Grille garage')]]));
+    /* un lieu commun dit après le second logement n'est pas dans ce logement ; « Appartement 2 : RDC : … Étage : … » : les deux y sont */
+    await table('226 (T1, D1, lieu commun après un logement)', zl('WC appartement 2', ['Appartement 1 : évier bouché. Appartement 2 : lave-linge sur EP. Cave : WC bouché.', 'wc+lavelinge+evier'],
+      ['RDC : évier bouché. Appartement 2 : lave-linge sur EP. Sous-sol : WC bouché.', 'wc+lavelinge+evier'], ['Appartement 1 : évier bouché. Appartement 2 : RDC : lave-linge sur EP. Étage : WC bouché.', '[WC appartement 2]+lavelinge+evier'],
+      ['Appartement 1 : évier bouché. Appartement 2 : lave-linge sur EP. Chambre 1 : WC bouché.', '[WC appartement 2]+lavelinge+evier'], ['Appartement 1, couloir : évier bouché. Appartement 2, couloir : lave-linge sur EP. Cave : WC bouché.', 'wc+lavelinge+evier'],
+      ['Appartement 1 : évier bouché. Appartement 2 : RAS au RDC. Étage : WC bouché.', '[WC appartement 2]+evier']));
+    /* une installation suivie de son propre lieu est lue sans la tête, qui vaut encore pour la suite ; ni un rejet (« dans la cour »), ni le lieu d'autre chose (« les racines du jardin ») */
+    await table('227 (T2, D4, son propre lieu)', [].concat(
+      zl(['WC RDC', ET], ['RDC WC bouché. WC à l\'étage descellé.', '[WC RDC]+' + E], ['RDC WC bouché. WC bouché à l\'étage.', '[WC RDC]+' + E], ['RDC WC bouché. WC qui fuit à l\'étage.', '[WC RDC]+' + E]), zl(['WC du RDC', 'WC de l\'étage'], ['RDC WC bouché. WC de l\'étage descellé.', RD + '+[WC de l\'étage]']),
+      ...[['WC extérieur', 'Extérieur'], ['WC de la cour', 'Cour'], ['WC du jardin', 'Jardin'], ['WC dépendance', 'Dépendance'], ['WC buanderie', 'Buanderie']].map(([l, t]) => zl([l, ET], [t + ' : WC bouché. WC à l\'étage bouché.', '[' + l + ']+' + E])),
+      zl(ET, ...meme(EV1, 'RDC évier bouché. WC à l\'étage bouché.', 'RDC évier bouché. WC bouché à l\'étage.', 'Extérieur : évier bouché. WC à l\'étage bouché.', 'RDC évier bouché. WC (étage) bouché.', 'RDC : évier bouché, WC à l\'étage descellé.', 'RDC : évier bouché. WC non raccordé à l\'étage.', 'RDC : évier bouché. WC à reprendre à l\'étage.',
+        'Étage évier bouché. WC rejeté dans la cour.', 'Étage évier bouché. WC sur EP à l\'extérieur.', 'Étage évier bouché. WC bouché par les racines du jardin.', 'Étage évier bouché. WC non raccordé au regard du jardin.'),
+        ['Étage WC bouché. WC du RDC bouché.', E + '+wc'], ['RDC : évier bouché. Étage : baignoire bouchée. WC à reprendre à l\'extérieur.', 'wc+evier+sdb'], ['Étage WC bouché. Évier du RDC bouché. Douche fuyarde.', E + '+evier+sdb'],
+        /* le lieu de la tête, répété */ ...meme(EV1, 'Étage : évier bouché. WC sur EP à l\'étage.', '1er étage : évier bouché. WC HS au 1er étage.', 'RDC : évier bouché. WC du 2e étage bouché. Étage : WC descellé.')),
+      zl(WX, ['Extérieur : WC bouché. Lavabo bouché à l\'extérieur.', '[' + WX + ']+evier']), zl('WC de l\'appartement 2', ['Appartement 2 : évier bouché. WC de l\'appartement 2 descellé.', '[WC de l\'appartement 2]+evier']),
+      zl(A1, ...meme(EA1, 'Appartement 2 évier bouché. WC de l\'appartement 1 HS.', 'Appartement 2 : évier bouché. WC de l\'appartement 1 HS.', 'Appartement 2 : évier bouché. WC bouché dans l\'appartement 1.')), zl('WC appartement 2', ['Appartement 2 évier bouché. WC HS dans l\'appartement 1.', 'wc+evier']),
+      zl('WC et lavabo du garage', ['RDC évier bouché. WC et lavabo du garage bouchés.', '[WC et lavabo du garage]+evier']), zl('WC du RDC', ['RDC : WC bouché. Idem au garage.', RD + '+wc'], ['RDC : évier bouché. WC sur EP au RDC.', RD + '+evier']), zl('WC RDC', ['RDC WC bouché. WC sur EP à l\'étage.', '[WC RDC]+wc'])));
+    /* « conforme, à l'exception du WC … », « Conforme. Cependant, … » : le lieu n'est pas vide ; « WC conforme », « WC non visité » : il l'est, si un autre a un défaut */
+    await table('227 (T2, D5, exceptions et lieu en règle)', [].concat(
+      zl(ET, ...meme(E, ...['à l\'exception du WC raccordé sur EP', 'exceptés les WC sur EP', 'exceptées les évacuations du WC sur EP', 'en dehors du WC sur EP', 'mis à part le WC sur EP', 'toutefois WC descellé', 'cependant WC descellé'].map(s => 'Étage : conforme, ' + s + '.'),
+        'Étage : conforme. Cependant, WC descellé.', 'Étage : conforme. Seul le WC est descellé.', 'Étage : WC conforme.'),
+        ...meme('wc', ...['conforme', 'RAS', 'OK', 'en bon état', 'sans anomalie', 'sur EU', 'non visité', '(conforme)', ': conforme', 'et évier conformes'].map(s => 'RDC : WC bouché. Étage : WC ' + s + '.')),
+        ['RDC : WC bouché. Étage : WC conforme (mais descellé).', E + '+wc'], ['RDC : évier bouché. Étage : RAS (sauf WC bouché).', EV1], ['Étage : rien de conforme. WC sur EP, évier sur EP.', EV1]),
+      zl(LGA, ['Garage : RAS, à l\'exception du lave-linge sur EP.', '[' + LGA + ']']), zl([ET, 'WC RDC'], ['RDC : conforme, à l\'exception du WC sur EP. Étage : RAS.', '[WC RDC]'])));
+    /* un lieu en règle, réparé ou seulement vu ne range rien quand un autre a un défaut ; un mot qui n'en dit rien (« à revoir », « non accessible » : une non-conformité) le laisse compter */
+    const ep = l => l.map(c => [c[0], c[1], c[2], Object.assign({}, c[3], {res: 'EP'})]), DC = 'Descente de la cour', GC = 'Grille de la cour', ici = s => ['RDC : évier bouché. Étage : WC ' + s + '.', 'Étage : WC ' + s + '. RDC : évier bouché.'];
+    await table('227 (T2, D5, en règle, réparé ou vu)', [].concat(
+      zl(ET, ...meme('evier', ...[].concat(...['bien raccordé', 'correctement raccordé', 'raccordé', 'raccordé à la boîte EU', 'raccordé au regard EU', 'raccordé à l\'égout', 'raccordé au tout-à-l\'égout', 'raccordé sur la chute EU', 'raccordé, conforme', 'évacué aux EU', 's\'évacue bien', 'EU', 'visité', 'testé OK',
+        'testé : conforme', 'contrôlé, RAS', 'visité, RAS', 'testé au colorant, conforme', ': colorant vu dans la boîte EU', ': raccordement conforme', ': évacuation correcte', 'aux normes', 'conforme aux normes', 'en règle', 'en ordre', 'en service', 'correct', 'fonctionne bien', 'fonctionne correctement', 'étanche', 'neuf',
+        'a été réparé', 'réparé', 'refait', 'remplacé', 'débouché', 'ne fuit plus', 'non bouché', 'plus sur EP', 'n\'a pas été visité', 'non contrôlé', 'conforme ce jour', 'mis aux normes'].map(ici)))),
+      zl(ET, ...meme(EV1, ...[].concat(...['à revoir', 'à contrôler', 'non raccordé', 'mal raccordé', 'pas étanche', 'neuf mais bouché', 'neuf, bouché', 'conforme mais fuyard', 'testé, raccordé sur EP', 'testé : rejet dans la cour', 'raccordé à la descente', 'raccordé dans la gouttière', 'raccordé au regard EP',
+        'raccordé au puisard', 'raccordé sur EU et EP', 'réparé, fuit encore', 'bien raccordé, descellé', 'raccordé aux EU, bouché', 'fonctionne mal', 'ne fonctionne plus', ': colorant vu dans la boîte EP', ': évacuation lente', 'sans siphon', 'pas aux normes', 'inaccessible'].map(ici)))),
+      ep(zl(DC, ...meme('grilles', ...['conforme', 'bien raccordée', 'raccordée au réseau EP', 'raccordée au regard EP', 'testée OK', 'réparée', 'non visitée', 'plus sur EU'].map(s => 'Garage : grille bouchée. Cour : descente ' + s + '.')),
+        ...meme('[' + DC + ']+grilles', ...['inaccessible', 'non accessible', 'pas accessible', 'non accessible, non visitable', 'non visitable', 'raccordée aux EU', 'raccordée au regard EU', 'raccordée au puisard'].map(s => 'Garage : grille bouchée. Cour : descente ' + s + '.')),
+        ['Cour : descente inaccessible. Garage : grille bouchée.', '[' + DC + ']+grilles']))));
+    /* ce qui suit un « RAS » : « reste… », « un seul défaut : … », « si ce n'est… », « sous réserve… », « sinon… » */
+    await table('227 (T2, D5, ce qui reste)', zl(ET, ...meme(E, ...['si ce n\'est le WC sur EP', 'reste le WC sur EP', 'il reste le WC sur EP', 'un seul défaut : WC sur EP', 'une seule anomalie : WC sur EP', 'sous réserve du WC sur EP', 'sinon WC sur EP'].reduce((L, s) => L.concat('Étage : RAS, ' + s + '.', 'Étage : conforme, ' + s + '.',
+      'Étage : RAS. ' + s.charAt(0).toUpperCase() + s.slice(1) + '.'), []))));
+    /* une installation que la localisation répète ne compte pas aussi sur la ligne du formulaire ; dite ailleurs (« WC RDC »), si */
+    await table('227 (T2, D7, installation répétée)', [].concat(
+      zl(ET, ...['WC', 'Toilettes', 'Cuisine et WC', 'Étage, WC', 'WC à l\'étage', 'WC étage', 'Évier RDC, WC étage', 'WC de l\'étage et évier du RDC', 'Appartement 2, WC'].map(l => ['RDC : évier bouché. Étage : WC descellé.', EV1, l]), ['Étage : WC descellé.', E, 'WC'], ['RDC : évier bouché. Étage : WC descellé.', E + '+lavelinge+evier', 'Lave-linge'],
+        ['RDC : WC bouché. Étage : WC descellé.', E + '+wc', 'WC'], ...['WC du RDC', 'WC RDC, WC étage'].map(l => ['RDC : évier bouché. Étage : WC descellé.', E + '+wc+evier', l]), ['Étage : WC descellé.', E + '+wc', 'WC RDC et WC étage']),
+      zl(LGA, ['RDC : évier bouché. Garage : lave-linge sur EP.', '[' + LGA + ']+evier', 'Lave-linge']), zl('Douche à l\'étage', ...['Salle de bain', 'Douche'].map(l => ['RDC : évier bouché. Étage : douche bouchée.', '[Douche à l\'étage]+evier', l])),
+      ep(zl(GC, ['Garage : siphon de sol bouché. Cour : grille cassée.', '[' + GC + ']+siphon_sol', 'Grille'], ['Garage : siphon de sol bouché. Cour : grille cassée.', '[' + GC + ']+grilles+siphon_sol', 'Grille du jardin']))));
+    /* l'évier et la pièce (m235, Q51 b) : d'une zone à l'autre, et sous une seule tête, comme si toutes les lignes étaient du formulaire, sauf la pièce que nomme une ligne ajoutée */
+    await table('228 (T3, évier et pièce)', [].concat(
+      zl('Regard EU', ...meme('evier', ...['salle de bain conforme', 'salle de bain RAS', 'salle de bain OK', 'salle de bain sur EU', 'salle de bain non visitée', 'cuisine conforme'].map(s => 'RDC : évier bouché. Étage : ' + s + '.')),
+        ...meme('evier+sdb', 'RDC : évier bouché. Étage : salle de bain bouchée.', 'Étage : évier et salle de bain bouchés. Idem au RDC.', ...['Appt. 2 : ', ...['Appt 2', 'Appt n° 2', 'Appt B', 'Logement B', '1° étage', 'Rez-de-jardin'].map(t => t + '\n')].map(t => t + 'salle de bain sur EP, évier bouché.')),
+        ...meme('evier+sdb+cuisine', ...['Appartement 2', 'Logement 2', 'Étage 1'].map(t => t + '\ncuisine et salle de bain bouchées, lavabo sur EP.')),
+        ['RDC : évier bouché. Étage : salle de bain, WC descellé.', 'wc+evier'], ['RDC : WC bouché. Étage : salle de bain conforme.', 'wc'], ['Étage : douche bouchée. RDC : fuite.', 'sdb+cuisine', 'Cuisine du RDC'],
+        ...['Cuisine, salle de bain', 'Cuisine'].map(l => ['RDC : évier bouché. Étage : douche bouchée.', 'evier+sdb', l]), ...['Évier, salle de bain', 'Évier'].map(l => ['RDC : évier bouché. Étage : salle de bain bouchée.', 'evier+sdb', l])),
+      zl(ET, ['RDC : évier bouché. Étage : salle de bain, WC descellé.', EV1], ['RDC : évier bouché. Étage : salle de bain conforme.', 'evier']), zl('Douche à l\'étage', ['RDC : évier bouché. Étage : douche bouchée.', '[Douche à l\'étage]+evier']),
+      zl('Lave-vaisselle à l\'étage', ['RDC : évier bouché. Étage : lave-vaisselle bouché.', '[Lave-vaisselle à l\'étage]+evier']), zl('Douche de l\'appartement 1', ['Appartement 2 : WC non raccordé. Appartement 1 : douche à reprendre.', '[Douche de l\'appartement 1]+wc'])));
+    /* l'essai au colorant : l'observation qui finit par « exutoire EP », « pollution du réseau EP », « liaison (lien) avec le réseau EP » ou « mélange avec les EP » est lue comme « connexion EP » (pieceFin) ; niée, douteuse,
+       suivie d'autre chose, ou avec un mot des EU : comme avant */
+    await table('229 (colorant)', [].concat(
+      ...['Évier et salle de bain testés', 'Évier et salle de bain testés au colorant', 'Test au colorant de l\'évier et de la salle de bain', 'Colorant dans l\'évier et la salle de bain', 'Fluorescéine dans l\'évier et la salle de bain', 'Évier et salle de bain'].map(d =>
+        [' : ', ', ', '. ', ' - '].reduce((L, s) => L.concat(tous('evier+sdb', ['exutoire : regard EP', 'exutoire EP', 'pollution du réseau EP', 'liaison avec le réseau EP', 'lien avec le réseau EP', 'mélange avec les EP'], d + s, '.')), [])),
+      tous('evier+sdb', [' : EXUTOIRE EP', ', l\'exutoire : EP.', ' (exutoire : sur EP).', ', exutoire au réseau d\'eaux pluviales.', '. Exutoire : vers les EP.', '\nExutoire : EP', '\nPollution du réseau EP\n'], 'Évier et salle de bain testés'),
+      tous('evier+cuisine', ['Évier et cuisine testés : exutoire EP.', 'Cuisine et lavabo testés. Liaison avec le réseau EP.']), tous('wc+evier+sdb', ['Lavabo, WC et salle de bain vérifiés (exutoire : au réseau EP).']),
+      tous('evier', ['pas de liaison avec le réseau EP.', 'plus de liaison avec le réseau EP.', 'sans mélange avec les EP.', 'possible pollution du réseau EP.', 'suspicion de liaison avec le réseau EP.', 'vérifier la liaison avec le réseau EP.', 'pollution du réseau EP non constatée.',
+        'pollution du réseau EP : non.', 'exutoire EP ?', 'exutoire EP et EU.', 'exutoire EP / EU.', 'exutoire EP. Exutoire EU.', 'exutoire EU. Exutoire EP.', 'exutoire EP, sauf la salle de bain.', 'exutoire EP, évier seulement.', 'exutoire EP - évier.', 'exutoire EP. Salle de bain conforme.',
+        'évier exutoire EP, salle de bain RAS.'], 'Évier et salle de bain testés : '),
+      tous('evier', ['Évier et salle de bain testés sur EU, exutoire EP.', 'Évier et salle de bain testés RAS, exutoire EP.', 'Évier bouché. Salle de bain RAS. Exutoire EP.', 'Évier : rien. Salle de bain : exutoire EP.', 'Évier de la salle de bain : exutoire EP.', 'Évier de la cuisine : pollution du réseau EP.'])));
     await C.etudeEtDossier(p);
     await C.formeConstat(p, 'complet'); /* m163 : formulaire complet rangé, le défaut étant le délesté */
     /* 201 (T4, D3) au constat (constatEval), sur une copie de la visite : WC, Lave-linge, Salle de bain, Cuisine et la ligne ajoutée comptés */
@@ -2240,7 +2536,7 @@ async function ligneAjoutee(){
       return T.constatEval(v, [{id: 'a-t4', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: obs, localisation: '', installation: '', categorie: 'autre'}])
         .rows.filter(x => x.anoms.length).map(x => x.r.id).join('+') || 'aucune'; }, [obs, aj, fige || null]);
     /* [nom, gel, règle : 0, m234 ; 1, m215 ; 2, m210 ; 3, d'avant m210] */
-    const GELS = [['non signé', null, 0], ['signé avec la marque 4', {mep: 2, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 2, mots: 3, conf: {}}, 0], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 1],
+    const GELS = [['non signé', null, 0], ['signé avec la marque 5', {mep: 2, mots: 5, conf: {}}, 0], ['signé avec la marque 4 (v1.7.9)', {mep: 2, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 2, mots: 3, conf: {}}, 0], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 1],
       ['signé avec la marque 1 (m210 à v1.7.7)', {mep: 2, mots: 1, conf: {}}, 2], ['signé sans la marque des mots (avant m210)', {mep: 2, conf: {}}, 3], ['signé en v1.7.1', {conf: {}}, 3]];
     for (const [obs, aj, att] of [[WCX, 'W.C. extérieur', ['x1', 'wc', 'aucune', 'aucune']], [ETA, 'WC à l\'étage', ['x1', 'wc', 'wc', 'wc']], [DEUX, '', [WS, 'wc', WS, WS]], ['WC et SDB' + COM, '', [WS, 'wc', 'wc', 'wc']]]){
       for (const [nom, fige, k] of GELS){ const e = await liees(obs, aj, fige);
@@ -2275,11 +2571,11 @@ async function ligneAjoutee(){
       R.ok(e.mots === mots && signeVu(e, conf, ecran) && o === auto, '201 (T4, D3) constat ' + nom + ' : rien n\'est dit changé ; éditeur de l\'anomalie : ' + JSON.stringify(o) + (o === auto ? '' : ' (attendu « ' + auto + ' »)') + ' (' + vuEvier(e) + ')'); };
     await poser({observation: TR}); const o0 = await optionAuto();
     R.ok(o0 === 'Automatique : ' + AJ, '201 (T4) éditeur de l\'anomalie « ' + TR + ' », constat non signé : ' + JSON.stringify(o0));
-    await auConstat(); await signerAffiche(p); await suite('signé par cette version, marque des mots 4 depuis m235, « ' + AJ + ' » « non »', 4, NEUF, 'Automatique : ' + AJ);
+    await auConstat(); await signerAffiche(p); await suite('signé par cette version, marque des mots 5 depuis m240, « ' + AJ + ' » « non »', 5, NEUF, 'Automatique : ' + AJ);
     await auConstat(); await gelSimule(2, AVANT[0]); await suite('signé avec la marque 2 (simulé), « WC » « non »', 2, AVANT, 'Automatique : WC');
     await auConstat(); await gelSimule(1, SANS[0]); await suite('signé avec la marque 1 (simulé), aucune ligne liée', 1, SANS, 'Automatique, aucune trouvée');
     await auConstat(); await gelSimule(null, {}); await suite('signé sans la marque des mots (simulé), aucune ligne liée', 'absente', SANS, 'Automatique, aucune trouvée');
-    await auConstat(); await modifierSigne(p); await signerAffiche(p); await suite('« Modifier » puis signé de nouveau, marque des mots 4', 4, NEUF, 'Automatique : ' + AJ);
+    await auConstat(); await modifierSigne(p); await signerAffiche(p); await suite('« Modifier » puis signé de nouveau, marque des mots 5', 5, NEUF, 'Automatique : ' + AJ);
   } catch (err){ R.ok(false, '198 à 202 exception du test : ' + (err && err.stack || err)); }
   finally { R.ok(!A.erreurs.length, '198 à 202 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
@@ -2330,8 +2626,8 @@ async function nomGris(){
 
 /* m235 (section m235 de `.claude/conception-mineurs.md` ; réponse Q51 b du 23 déc. 2026, D5 et D6, T5 et T6) : une pièce énumérée à côté de
    l'évier ou du lavabo (« Évier et salle de bain ») garde sa ligne ; le rangement seul est vu dans ligneAjoutee (216 à 219). Constat
-   (constatEval, copie de la visite) : non signé ou signé avec la marque 4, la règle neuve ; marques 3, 2 et 1, sans marque, v1.7.1 : les
-   lignes d'avant (220). Constat de l'écran et PDF, croquis activé, désactivé, absent (221). Éditeur « Automatique », signature (marque 4),
+   (constatEval, copie de la visite) : non signé ou signé avec la marque 5 ou 4, la règle neuve ; marques 3, 2 et 1, sans marque, v1.7.1 : les
+   lignes d'avant (220). Constat de l'écran et PDF, croquis activé, désactivé, absent (221). Éditeur « Automatique », signature (marque 5),
    marques 3, 2, 1 et aucune simulées, « Modifier » puis signer (222). Dossier fictif ; formulaire complet rangé (m163) */
 async function evierEtPiece(){
   const A = await C.ouvrir(), p = A.p, AJ = 'Salle de bain à l\'étage', COM = 'Évier et salle de bain : évacuation commune percée', AJO = 'Évier et salle de bain à l\'étage sur EP', SIT = 'Évier de la salle de bain à l\'étage bouché';
@@ -2361,7 +2657,7 @@ async function evierEtPiece(){
       if (fige){ v.constat.signeLe = '2026-12-01T08:00:00.000Z'; v.constat.fige = fige; }
       return T.constatEval(v, [{id: 'a-t5', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: obs, localisation: '', installation: '', categorie: 'autre'}])
         .rows.filter(x => x.anoms.length).map(x => x.r.id).join('+') || 'aucune'; }, [obs, aj, fige || null]);
-    const GELS = [['non signé', null, 0], ['signé avec la marque 4', {mep: 3, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 3, mots: 3, conf: {}}, 1], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 1],
+    const GELS = [['non signé', null, 0], ['signé avec la marque 5', {mep: 3, mots: 5, conf: {}}, 0], ['signé avec la marque 4 (v1.7.9)', {mep: 3, mots: 4, conf: {}}, 0], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 3, mots: 3, conf: {}}, 1], ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 1],
       ['signé avec la marque 1 (m210 à v1.7.7)', {mep: 2, mots: 1, conf: {}}, 1], ['signé sans la marque des mots (avant m210)', {mep: 2, conf: {}}, 1], ['signé en v1.7.1', {conf: {}}, 2]];
     for (const [obs, aj, att] of [[COM, '', ['evier+sdb', 'evier', 'evier+sdb']], ['Salle de bain et lavabo sur EP', '', ['evier+sdb', 'evier', 'evier']], ['Évier, salle de bain et WC raccordés aux EP', '', ['wc+evier+sdb', 'wc+evier', 'wc+evier+sdb']],
       [AJO, AJ, ['evier+x1', 'evier', 'evier+sdb']], ['Évier de la salle de bain bouché', '', ['evier', 'evier', 'evier+sdb']]]){
@@ -2381,10 +2677,10 @@ async function evierEtPiece(){
     const suite = async (nom, mots, conf, auto) => { await auConstat(); const e = await lire(), o = await optionAuto();
       R.ok(e.mots === mots && signeVu(e, conf, ecran(conf)) && o === auto, '222 (T5, D5) constat ' + nom + ' : rien n\'est dit changé ; éditeur de l\'anomalie : ' + JSON.stringify(o) + (o === auto ? '' : ' (attendu « ' + auto + ' »)') + ' (' + vuEvier(e) + ')'); };
     const o0 = await optionAuto(); R.ok(o0 === 'Automatique : ' + AJ, '222 (T5) éditeur de l\'anomalie « ' + AJO + ' », constat non signé : ' + JSON.stringify(o0));
-    await auConstat(); await signerAffiche(p); await suite('signé par cette version, marque des mots 4, « ' + AJ + ' » « non »', 4, NEUF, 'Automatique : ' + AJ);
+    await auConstat(); await signerAffiche(p); await suite('signé par cette version, marque des mots 5, « ' + AJ + ' » « non »', 5, NEUF, 'Automatique : ' + AJ);
     for (const mots of [3, 2, 1, null]){ await auConstat(); await gelSimule(mots, AVANT);
       await suite((mots ? 'signé avec la marque ' + mots : 'signé sans la marque des mots') + ' (simulé), « Évier » seul « non »', mots || 'absente', AVANT, 'Automatique : Évier'); }
-    await auConstat(); await modifierSigne(p); await signerAffiche(p); await suite('« Modifier » puis signé de nouveau, marque des mots 4', 4, NEUF, 'Automatique : ' + AJ);
+    await auConstat(); await modifierSigne(p); await signerAffiche(p); await suite('« Modifier » puis signé de nouveau, marque des mots 5', 5, NEUF, 'Automatique : ' + AJ);
   } catch (err){ R.ok(false, '220 à 222 exception du test : ' + (err && err.stack || err)); }
   finally { R.ok(!A.erreurs.length, '220 à 222 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
@@ -2420,13 +2716,1166 @@ async function evierEtPieceErreur(){
       T.S.anoms.push(a); await T.DB.put('visites', v); await T.DB.put('anomalies', a); await T.flushSaves(); });
     for (const obs of ['Évier bouché. Cuisine et purge (chaudière) sur EP', 'Salle de bain, WC et travaux (devis). Évier bouché', 'Cuisine et ballon (chaudière), évier bouché', 'Évier bouché. Salle de bain + condensat (chaudière) sur EP', 'Évier bouché. Cuisine et garage (voir photo)']) await partout('224', obs);
     /* 225 : la page servie avec une règle qui échoue */
-    await A.ctx.route('**/index.html', async r => { const x = await r.fetch(); await r.fulfill({response: x, body: (await x.text()).replace('function pieceLue(M, P, situe, F){', '$& throw new Error(\'essai du filet\');')}); });
+    await A.ctx.route('**/index.html', async r => { const x = await r.fetch(); await r.fulfill({response: x, body: (await x.text()).replace(/function pieceLue\([^)]*\)\{/, '$& throw new Error(\'essai du filet\');')}); });
     const n = A.erreurs.length; await aller('/v/$V', () => 0); await p.reload(); await p.waitForFunction(() => window.__VT && window.__VT.S.visites.length === 1 && window.__VT.S.anoms.length === 1, null, {timeout: 15000}); await C.pause(p, 600);
     await partout('225 (filet)', 'Évier et salle de bain sur EP');
     const dites = A.erreurs.filter((t, i) => i >= n && /^console : m235 Error: essai du filet/.test(t)); dites.forEach(t => A.erreurs.splice(A.erreurs.indexOf(t), 1));
     R.ok(dites.length > 0, '225 (filet) l\'erreur de la règle est dite à la console (' + dites.length + ' fois)');
   } catch (err){ R.ok(false, '224, 225 exception du test : ' + (err && err.stack || err)); }
   finally { R.ok(!A.erreurs.length, '224, 225 : aucune autre erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m240 (section m240 de `.claude/conception-mineurs.md`, D10, T4 et T5) : une anomalie qui dit plusieurs lieux en tête de phrase (« RDC : évier bouché.
+   Étage : WC descellé. ») se range lieu par lieu ; le rangement seul est vu dans ligneAjoutee (226 à 229). Constat (constatEval, copie de la visite) :
+   non signé ou signé avec la marque 5, la règle neuve ; marques 4, 3, 2 et 1, sans marque, v1.7.1 : les lignes d'avant (230). Constat de l'écran et PDF,
+   croquis activé, désactivé, absent ; rappel de double compte (vcAutresDouble) inchangé (231). Éditeur « Automatique », signature (marque 5), marques 4,
+   3, 2, 1 et aucune simulées, « Modifier » puis signer (232). Filet : la coupe échoue exprès (anomZones, dans la page servie), l'observation est lue en
+   entier, comme avant, et l'erreur est dite à la console (233). Dossier fictif ; formulaire complet rangé (m163) */
+async function lieuxEnTete(){
+  const A = await C.ouvrir(), p = A.p, AJ = 'W.C. à l\'étage', DEUX = 'RDC : évier bouché. Étage : WC descellé.', MEME = 'RDC : WC bouché. Étage : WC descellé.', RAS = 'Étage : RAS. WC bouché.';
+  const lire = sm => lireEvier(p, sm, [['wc', 'WC'], ['evier', 'Evier'], ['x1', 'W.C. a l\'etage']]);
+  const aller = (suite, sel) => p.evaluate(suite => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + suite; window.__VT.render(); }, suite)
+    .then(() => p.waitForSelector(sel, {timeout: 10000})).then(() => C.pause(p, 600));
+  const auConstat = () => aller('/constat', '[data-act="c-conf"][data-row="x1"]');
+  const optionAuto = () => aller('/a/a-m240', 'select[data-af="installation"]').then(() => p.evaluate(() => { const o = document.querySelector('select[data-af="installation"] option'); return o ? o.textContent : 'aucune option'; }));
+  /* WC, Évier et la ligne ajoutée comptés et raccordés en EU direct, une anomalie a-m240 */
+  const poser = q => p.evaluate(async ([q, AJ]) => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee';
+    if (!v.constat){ v.constat = T.constatEval(v, []).c; v.constat.rows.forEach(x => { if (x.id === 'wc' || x.id === 'evier'){ x.nb = '1'; x.raccord = 'EU_D'; } });
+      v.constat.rows.push({id: 'x1', groupe: 'EU', label: AJ, std: false, nb: '1', raccord: 'EU_D', conforme: '', methodes: []}); }
+    let a = T.S.anoms.find(x => x.id === 'a-m240'); if (!a) T.S.anoms.push(a = {id: 'a-m240', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', installation: '', categorie: 'autre', photos: [], photoNonRequise: true,
+      localisation: '', preconisation: 'Reprendre l\'évacuation', createdAt: '2026-12-25T08:00:00.000Z', updatedAt: '2026-12-25T08:00:00.000Z'});
+    delete a.arbitrer; Object.assign(a, q); await T.flushSaves(); await T.DB.put('visites', v); await T.DB.put('anomalies', a); }, [q, AJ]).then(auConstat);
+  /* gel d'une signature d'avant simulé sur celui de cette version : marque des mots (null : retirée) et réponses des lignes */
+  const gelSimule = (mots, conf) => p.evaluate(async ([mots, conf]) => { const T = window.__VT, c = T.S.visites[0].constat;
+    if (mots === null) delete c.fige.mots; else c.fige.mots = mots; Object.assign(c.fige.conf, conf); await T.flushSaves(); T.render(); }, [mots, conf]).then(() => C.pause(p, 600));
+  try {
+    await C.etudeEtDossier(p);
+    await C.formeConstat(p, 'complet');
+    /* 230 (T4, D10) : [nom, gel, règle : 0, m240 ; 1, m235 ; 2, m234 ; 3, d'avant ; 4, v1.7.1] ; [observation, ligne ajoutée, attendu par règle] ; WC, Évier, Salle de bain et Cuisine comptés */
+    const liees = (obs, aj, fige) => p.evaluate(([obs, aj, fige]) => { const T = window.__VT, v = Object.assign({}, T.S.visites[0], {constat: null});
+      v.constat = T.constatEval(v, []).c;
+      v.constat.rows.forEach(x => { if (['wc', 'evier', 'sdb', 'cuisine'].indexOf(x.id) >= 0){ x.nb = '1'; x.raccord = 'EU_D'; } });
+      if (aj) v.constat.rows.push({id: 'x1', groupe: 'EU', label: aj, std: false, nb: '1', raccord: 'EU_D', conforme: '', methodes: []});
+      if (fige){ v.constat.signeLe = '2026-12-01T08:00:00.000Z'; v.constat.fige = fige; }
+      return T.constatEval(v, [{id: 'a-t4', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: obs, localisation: '', installation: '', categorie: 'autre'}])
+        .rows.filter(x => x.anoms.length).map(x => x.r.id).join('+') || 'aucune'; }, [obs, aj, fige || null]);
+    const GELS = [['non signé', null, 0], ['signé avec la marque 5', {mep: 3, mots: 5, conf: {}}, 0], ['signé avec la marque 4 (m235, v1.7.9)', {mep: 3, mots: 4, conf: {}}, 1], ['signé avec la marque 3 (m223 à v1.7.8)', {mep: 3, mots: 3, conf: {}}, 2],
+      ['signé avec la marque 2 (m215 à m222)', {mep: 2, mots: 2, conf: {}}, 3], ['signé avec la marque 1 (m210 à v1.7.7)', {mep: 2, mots: 1, conf: {}}, 3], ['signé sans la marque des mots (avant m210)', {mep: 2, conf: {}}, 3], ['signé en v1.7.1', {conf: {}}, 4]];
+    for (const [obs, aj, att] of [[DEUX, 'WC à l\'étage', ['evier+x1', 'wc+evier', 'wc+evier', 'wc+evier', 'wc+evier']], [MEME, 'WC à l\'étage', ['wc+x1', 'wc', 'wc', 'wc', 'wc']], [RAS, 'WC à l\'étage', ['wc', 'x1', 'x1', 'wc', 'wc']],
+      ['Extérieur : WC bouché', 'W.C. extérieur', ['x1', 'wc', 'wc', 'wc', 'wc']], ['RDC : évier bouché. Étage : salle de bain bouchée.', '', ['evier+sdb', 'evier+sdb', 'evier', 'evier', 'evier+sdb']],
+      ['Évier et salle de bain testés : exutoire EP.', '', ['evier+sdb', 'evier', 'evier', 'evier', 'evier+sdb']]]){
+      for (const [nom, fige, k] of GELS){ const e = await liees(obs, aj, fige);
+        R.ok(e === att[k], '230 (T4, D10) constat ' + nom + ', « ' + obs + ' »' + (aj ? ', ligne ajoutée « ' + aj + ' »' : '') + ' : anomalie liée à ' + e + (e === att[k] ? '' : ' (attendu ' + att[k] + ')')); }
+    }
+    /* 231 (T5) : constat de l'écran et PDF du constat */
+    for (const [nom, q, conf] of [['« ' + DEUX + ' » : « Évier » et la ligne ajoutée « Non », « WC » « Oui »', {observation: DEUX}, {wc: 'oui', evier: 'non', x1: 'non'}],
+      ['la même « à arbitrer » : « Évier » et la ligne ajoutée ni « Oui » ni « Non »', {observation: DEUX, arbitrer: true}, {wc: 'oui', evier: '', x1: ''}],
+      ['« ' + MEME + ' » : « WC » et la ligne ajoutée « Non »', {observation: MEME}, {wc: 'non', evier: 'oui', x1: 'non'}],
+      ['« ' + RAS + ' » : « WC » seul « Non »', {observation: RAS}, {wc: 'non', evier: 'oui', x1: 'oui'}]]){ await poser(q);
+      const e = await lire(); R.ok(e.pret && bon(e, q.observation, conf), '231 (T5) croquis activé, ' + nom + ' (' + vuEvier(e) + ')');
+      await reglageCroquis(p, false); const f = await lire(); R.ok(!f.pret && bon(f, q.observation, conf), '231 (T5) croquis désactivé, ' + nom + ' (' + vuEvier(f) + ')');
+      await reglageCroquis(p, true); const g = await lire(true); R.ok(!g.pret && bon(g, q.observation, conf), '231 (T5) croquis absent (module retiré le temps de la lecture), ' + nom + ' (' + vuEvier(g) + ')'); }
+    /* 232 (T4, D10) : éditeur de l'anomalie, signature, gels d'avant simulés, « Modifier » puis signer */
+    const LIEE = lieeA(DEUX), NEUF = {wc: 'oui', evier: 'non', x1: 'non'}, AVANT = {wc: 'non', evier: 'non', x1: 'oui'}, ecran = c => Object.fromEntries(Object.keys(c).map(k => [k, c[k] === 'non' ? LIEE : 'oui']));
+    const suite = async (nom, mots, conf, auto) => { await auConstat(); const e = await lire(), o = await optionAuto();
+      R.ok(e.mots === mots && signeVu(e, conf, ecran(conf)) && o === auto, '232 (T4, D10) constat ' + nom + ' : rien n\'est dit changé ; éditeur de l\'anomalie : ' + JSON.stringify(o) + (o === auto ? '' : ' (attendu « ' + auto + ' »)') + ' (' + vuEvier(e) + ')'); };
+    await poser({observation: DEUX}); const o0 = await optionAuto(); R.ok(o0 === 'Automatique : ' + AJ, '232 (T4) éditeur de l\'anomalie « ' + DEUX + ' », constat non signé : ' + JSON.stringify(o0));
+    await auConstat(); await signerAffiche(p); await suite('signé par cette version, marque des mots 5, « Évier » et « ' + AJ + ' » « non »', 5, NEUF, 'Automatique : ' + AJ);
+    for (const mots of [4, 3, 2, 1, null]){ await auConstat(); await gelSimule(mots, AVANT);
+      await suite((mots ? 'signé avec la marque ' + mots : 'signé sans la marque des mots') + ' (simulé), « WC » et « Évier » « non »', mots || 'absente', AVANT, 'Automatique : WC'); }
+    await auConstat(); await modifierSigne(p); await signerAffiche(p); await suite('« Modifier » puis signé de nouveau, marque des mots 5', 5, NEUF, 'Automatique : ' + AJ);
+    /* 233 : la page servie avec une coupe qui échoue ; constat non signé */
+    await auConstat(); await modifierSigne(p); await poser({observation: DEUX});
+    await A.ctx.route('**/index.html', async r => { const x = await r.fetch(); await r.fulfill({response: x, body: (await x.text()).replace(/function anomZones\([^)]*\)\{/, '$& throw new Error(\'essai du filet\');')}); });
+    const n = A.erreurs.length; await aller('', 'body'); await p.reload(); await p.waitForFunction(() => window.__VT && window.__VT.S.visites.length === 1 && window.__VT.S.anoms.length === 1, null, {timeout: 15000}); await C.pause(p, 600);
+    await auConstat(); const e3 = await lire(), o3 = await optionAuto();
+    R.ok(bon(e3, DEUX, AVANT) && o3 === 'Automatique : WC', '233 (filet) « ' + DEUX + ' », constat ouvert et imprimé, « WC » et « Évier » « Non » comme avant ; éditeur de l\'anomalie : ' + JSON.stringify(o3) + ' (' + vuEvier(e3) + ')');
+    const dites = A.erreurs.filter((t, i) => i >= n && /^console : m240 Error: essai du filet/.test(t)); dites.forEach(t => A.erreurs.splice(A.erreurs.indexOf(t), 1));
+    R.ok(dites.length > 0, '233 (filet) l\'erreur de la règle est dite à la console (' + dites.length + ' fois)');
+  } catch (err){ R.ok(false, '230 à 233 exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, '230 à 233 : aucune autre erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+  /* 231 (T5) : un WC dessiné, « WC du RDC » saisi à la main : le rappel de double compte est le même avec l'anomalie, liée aux deux lignes */
+  const D = []; for (const obs of ['', MEME]) D.push((await constatVu('231', [['w', 'wc', -3, 0], ['B', 'boite', 0, -4, {res: 'EU'}]], [['Tw', 'w', 'B']], "c.rows.push({id: 'au1', groupe: 'EU', label: 'WC du RDC', std: false, nb: '1', raccord: '', conforme: '', methodes: []}); "
+    + (obs ? "T.S.anoms.push({id: 'a-dbl', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: " + JSON.stringify(obs) + ", localisation: '', installation: '', categorie: 'autre', photos: [], photoNonRequise: true}); " : '')))
+    .ecarts.filter(t => /figure aussi au constat, sur sa propre ligne/.test(t)));
+  R.ok(D[0].length === 1 && String(D[0]) === String(D[1]), '231 (T5) WC dessiné, ligne « WC du RDC » saisie à la main, sans anomalie puis avec « ' + MEME + ' » : même rappel de double compte (' + D.map(d => d.join(' | ') || 'aucun').join(' ; ') + ')');
+}
+
+/* m241 : lignes où anomRows range l'anomalie d'un constat non signé : [observation, attendu, localisation, lignes ajoutées] ; toutes les lignes comptées ; res : réseau, celui des lignes ajoutées aussi */
+const rangees = async (p, num, cas, res) => {
+  const vu = await p.evaluate(([cas, res]) => { const T = window.__VT, L = (id, groupe, label, std) => ({id, groupe, label, std, nb: '1', raccord: '', conforme: '', methodes: []});
+    const F = [['wc', 'EU', 'WC'], ['lavelinge', 'EU', 'Lave-linge'], ['evier', 'EU', 'Évier'], ['sdb', 'EU', 'Salle de bain (douche ou baignoire et lavabo)'], ['cuisine', 'EU', 'Cuisine (évier, lave-vaisselle)'],
+      ['siphon', 'EU', 'Siphon de garage'], ['gout_av', 'EP', 'Gouttière(s) avant'], ['gout_ar', 'EP', 'Gouttière(s) arrière'], ['grilles', 'EP', 'Grilles'], ['siphon_sol', 'EP', 'Siphon de sol']].map(([id, g, l]) => L(id, g, l, true));
+    return cas.map(([obs, att, loc, aj]) => T.anomRows({rows: F.concat((aj || []).map((l, i) => L('x' + (i + 1), res, l, false)))}, {reseau: res, observation: obs, localisation: loc || '', installation: ''})
+      .map(r => r.std ? r.id : '[' + r.label + ']').join('+') || 'aucune'); }, [cas, res]);
+  cas.forEach(([obs, att, loc, aj], i) => R.ok(vu[i] === att, num + ' « ' + obs.replace(/\n/g, '⏎') + ' »' + (loc ? ', localisation « ' + loc + ' »' : '') + (aj ? ', ligne ajoutée « ' + aj.join(' », « ') + ' »' : '') + ', ' + res
+    + ' : ' + vu[i] + (vu[i] === att ? '' : ' (attendu ' + att + ')')));
+};
+/* 248 (T4) : n phrases comprises en entier, au hasard (graine g) : {obs, loc, att} ; un mot étranger glissé dans la phrase de la descente, ou dans la localisation quand elle seule dit le côté : {obs2, loc2, mot} ; une phrase à part : {obs3} */
+const phrasesComprises = (n, g) => {
+  const D = ['Descente', 'Descente EP', 'Gouttière', 'La descente', 'Descente d\'eaux pluviales', 'Chute EP', 'Descente EP n°2', 'Descente PVC', 'Descente fonte'], AV = 'gout_av', AR = 'gout_ar',
+    C = [['à l\'avant', AV], ['à l\'arrière', AR], ['en façade avant', AV], ['façade arrière', AR], ['côté rue', AV], ['côté jardin', AR], ['sur l\'arrière', AR], ['partie avant', AV], ['à l\'avant et à l\'arrière', AV + '+' + AR], ['avant', AV], ['arrière', AR]],
+    E = ['bouchée', 'percée', 'cassée', 'obstruée', 'déboîtée', 'fissurée', 'encombrée', 'hors service', 'non visitable', 'non raccordée', 'raccordée au réseau EU', 'raccordée sur EU', 'mal fixée', 'pleine de feuilles', 'qui déborde'], O = ['grille bouchée', 'regard plein', 'siphon cassé', 'tampon cassé'],
+    MOTS = ('lucarne cour trottoir allée garage cave sous-sol parking muret clôture portail escalier perron marquise pelouse potager piscine bassin mare talus haie arbre lierre feuilles mousse boue gravier sable dalle carrelage enrobé pavé béton parpaing brique enduit crépi '
+      + 'peinture bardage tuile ardoise faîtage chéneau noue solin gouttereau linteau seuil fenêtre porte volet store vitre chaudière cheminée conduit hotte ventilation radiateur coffret câble prise interrupteur antenne parabole chauffe-eau vanne flexible manchon colorant fumée flaque humidité trace odeur bruit refoulement '
+      + 'infiltration prévoir créer déplacer supprimer possible voisin locataire propriétaire commune étage palier grenier comble').split(' '), A_PART = ['Voir photo.', 'Regard cassé.', 'Lucarne fissurée.', 'Accès difficile.'];
+  const h = m => { g = (g + 0x6D2B79F5) | 0; let x = Math.imul(g ^ (g >>> 15), 1 | g); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return Math.floor(((x ^ (x >>> 14)) >>> 0) / 4294967296 * m); }, un = T => T[h(T.length)];
+  return Array.from({length: n}, () => { const d = un(D), [c, att] = un(C), e = un(E), o = un(O), k = h(8), gl = t => { const m = t.split(' '); m.splice(h(m.length + 1), 0, mot); return m.join(' '); }, mot = un(MOTS), g1 = c.charAt(0).toUpperCase() + c.slice(1);
+    const debut = k === 6 ? o + '. ' : '', ph = [d + ' ' + c + ' ' + e, d + ' ' + c + ' : ' + e, d + ' ' + e + ' ' + c, g1 + ', ' + d + ' ' + e, g1 + ' : ' + d + ' ' + e, d + ' ' + e, g1 + ', ' + d + ' ' + e, d + ' ' + c + ' ' + e + ', ' + o][k], loc = k === 5 ? g1 + un(['', '.']) : '', dansLoc = k === 5 && h(2);
+    return {obs: debut + ph, loc, att, mot, obs2: debut + (dansLoc ? ph : gl(ph)), loc2: dansLoc ? gl(loc) : loc, obs3: debut + ph + '. ' + un(A_PART)}; });
+};
+/* m241 (section m241 de `.claude/conception-mineurs.md`, D1 à D8, F1 à F9 ; Q60 a du 23 déc. 2026) : eaux pluviales, le côté de la descente. Une
+   descente, une gouttière, une chute EP ou « les EP » dites « à l'avant », « en façade arrière », « côté rue », « côté jardin », ou placées sous une
+   tête de phrase (« Façade avant : descente obstruée »), se rangent à « Gouttière(s) avant » ou « Gouttière(s) arrière » (234) ; ni le temps (« avant
+   travaux »), ni le côté d'un autre ouvrage (235) ; « EP arrière », « côté rue », « côté jardin » (236) ; la localisation (237) ; lignes ajoutées à la
+   main (238). Le côté d'une destination (« raccordée au réseau EU côté rue ») cède à la localisation (237). Constat (constatEval, copie de la visite) :
+   non signé ou signé avec la marque 5, la règle neuve ; marques 4, 3, 2 et 1, sans marque, v1.7.1 : les lignes d'avant (239). Constat de l'écran et
+   PDF, croquis activé, désactivé, absent (240, 248, 249, 250). Éditeur « Automatique », signature, marques d'avant simulées, « Modifier » puis signer (241).
+   Filet : la lecture échoue exprès (cotesLus, dans la page servie), la règle d'avant vaut, l'erreur est dite à la console (242). Dans le doute, la
+   lecture d'avant m241 (248) ; défauts des relecteurs et décisions, une par une (249, 250). Dossier fictif ; formulaire complet rangé (m163) */
+async function coteDescente(){
+  const A = await C.ouvrir(), p = A.p, AV = 'gout_av', AR = 'gout_ar', LES2 = 'gout_av+gout_ar', RIEN = 'aucune', AVD = 'Descente à l\'avant bouchée', DEST = 'Descente EP raccordée au réseau EU côté rue';
+  const table = (num, cas, res) => rangees(p, num, cas, res || 'EP');
+  /* § : « avant », puis « arrière » ; plus : ligne attendue en plus de la gouttière */
+  const paire = (T, plus) => [].concat(...T.map(t => [].concat(t)).map(([t, l]) => [['avant', AV], ['arrière', AR]].map(([c, id]) => [t, l].map(x => (x || '').replace(/^(\W*)§/, (x, a) => a + c.charAt(0).toUpperCase() + c.slice(1)).replace(/§/g, c)).concat(id + (plus || ''))).map(([o, l, id]) => [o, id, l])));
+  const meme = (att, ...T) => T.map(t => [].concat(t)).map(([o, l, aj]) => [o, att, l, aj]);
+  try {
+    /* 234 (T1, D1) : a) après le mot ; b) partout dans la phrase ; c) en tête ; d) les deux côtés */
+    await table('234 (T1, D1 a, après le mot)', paire(['Descente d\'eaux pluviales § obstruée', 'Descente des eaux pluviales § obstruée', 'Descente EP (§) obstruée', 'Descente EP n° 1 § obstruée', 'Descente 2 § bouchée', 'Descente fonte § obstruée', 'Descente EP PVC § cassée',
+      'Descente verticale § fissurée', 'Descente bouchée §', 'Descente EP obstruée (§)', 'Descente EP obstruée (§ droite)', 'Chute EP § obstruée', 'Chute d\'eaux pluviales § obstruée', 'Gouttière zinc § percée', 'DESCENTE FONTE § BOUCHÉE', 'Descentes §s bouchées', 'Descente fissurée en pied (§)']));
+    await table('234 (T1, D1 b, dans la phrase)', paire(['Descente à l\'§ bouchée', 'Descente à l’§ bouchée', 'Descente EP à l\'§ obstruée', 'Gouttière à l\'§ percée', 'Descente EP de la façade § obstruée', 'Descente des eaux pluviales de la façade § obstruée', 'Descente sur façade § obstruée',
+      'Descente sur l\'§ obstruée', 'Descente de l\'§ obstruée', 'Descente côté § obstruée', 'Descente partie § obstruée', 'Descente obstruée en façade §', 'Descente obstruée à l\'§', 'Descente bouchée, façade §', 'Descente bouchée - façade §', 'Descente EP n°2 en façade § non raccordée',
+      'Descente EP de l\'§ du pavillon obstruée', 'Descente à l\'§ de la maison bouchée', 'Descente PVC à l\'§ déboîtée', 'Pied de descente à l\'§ cassé', 'Chute EP en façade § obstruée', 'Rejet de la descente EP de la façade § sur le réseau EU',
+      'Descente EP raccordée au réseau EU à l\'§', 'Descente à l\'angle § gauche bouchée', 'Descente de la toiture § bouchée', 'Descente obstruée. Façade §.', 'Descente bouchée. Elle est située à l\'§.',
+      'Les deux descentes à l\'§ sont raccordées au réseau EU', 'Descente à l\'§ à raccorder sur EP', 'Façade § : descente à relier au réseau EP', 'Descente à l\'§ n\'est plus raccordée au réseau EP', 'Descente à l\'§ à déboucher avant la vente',
+      'Gouttière de l\'extension § bouchée',
+      'Descente droite § bouchée', 'Descente DN 100 § bouchée', 'Descente d\'eau pluviale § bouchée', 'Descente du bâtiment § sur EU', 'Descente EP sur EU § droite']).concat(paire(['Descente et grille § bouchées'], '+grilles')));
+    await table('234 (T1, D1 c, en tête)', paire(['Façade § : descente obstruée', 'Façade §, descente obstruée', 'Façade § - descente obstruée', 'Façade § – descente obstruée', 'Façade §\nDescente obstruée', 'Façade §. Descente obstruée.', 'Façade § descente obstruée', '§ : descente obstruée', '§, descente obstruée', '§ droite : descente obstruée',
+      'À l\'§, descente obstruée', 'À l\'§ : descente obstruée', 'À l\'§ de la maison, la descente est bouchée', 'En façade §, gouttière percée', 'Côté § : chute EP percée', '1. Façade § : descente obstruée', '- Façade § : descente obstruée',
+      'Façade § la descente est bouchée', 'À l\'§ la descente est bouchée']));
+    await table('234 (T1, D1 c, deux têtes)', [['Façade avant : descente obstruée. Façade arrière : RAS.', AV], ['Façade avant : RAS. Façade arrière : descente obstruée.', AR], ['Façade avant : grille bouchée. Façade arrière : descente percée.', AR + '+grilles'],
+      ['Avant : descente obstruée. Arrière : grille bouchée.', AV + '+grilles'], ['Façade avant : descente obstruée, façade arrière : grille bouchée', AV + '+grilles'], ['Avant : grille bouchée. Arrière : descente non visitable.', AR + '+grilles'],
+      ['Façade avant : descente obstruée. Façade arrière : gouttière percée.', LES2], ['Façade avant, descente obstruée, façade arrière, descente percée', LES2], ['Façade avant : descente obstruée. Garage : descente percée.', RIEN], ['Façade avant : descente obstruée. Façade arrière : idem.', LES2],
+      ['Façade avant : descente obstruée\nFaçade arrière : descente conforme', AV],
+      ['Façade avant : descente bouchée. Idem à l\'arrière.', LES2], ['Façade avant : descente bouchée. À l\'arrière aussi.', LES2], ['Grille bouchée, façade arrière : descente percée', AR + '+grilles'], ['Descente avant bouchée, à l\'arrière, grille percée', AV + '+grilles'],
+      ['Façade avant : descentes sur EP. Façade arrière : descentes sur EU.', AR], ['Façade avant RAS, façade arrière descente bouchée', AR], ['À l\'avant la descente est bouchée, à l\'arrière tout est conforme', AV],
+      ['À l\'avant grille bouchée, à l\'arrière descente bouchée', AR + '+grilles'], ['Grille avant bouchée, à l\'arrière descente percée', AR + '+grilles'], ['Descente bouchée, à l\'avant grille cassée', 'grilles'], ['Descente bouchée à l\'avant et à l\'arrière, grille cassée', LES2 + '+grilles'],
+      ['Descente avant bouchée. À l\'arrière, elle est percée.', LES2], ['Descente avant bouchée. Façade arrière : sur EU.', LES2], ['Façade avant : descente bouchée ; façade arrière même défaut', LES2], ['Descente avant bouchée. À l\'arrière, tout est correct.', AV], ['Descente avant bouchée, à l\'arrière allée pavée affaissée', AV]]);
+    await table('234 (T1, D1 d, les deux)', meme(LES2, 'Descentes avant et arrière obstruées', 'Descentes arrière et avant obstruées', 'Les deux descentes (avant et arrière) obstruées', 'Descentes EP des façades avant et arrière obstruées', 'Descentes à l\'avant et à l\'arrière obstruées', 'Façades avant et arrière : descentes obstruées',
+      'Avant et arrière : descentes bouchées', 'Descente avant obstruée, descente arrière percée', 'Descente avant obstruée. Descente arrière percée.', 'Descente avant obstruée, arrière percée', 'Descente avant obstruée. Arrière percée.', 'Descente à l\'avant obstruée et à l\'arrière percée', 'Descentes avant/arrière bouchées',
+      'Descentes avant droite et arrière gauche obstruées', 'Descente avant obstruée et celle de l\'arrière percée', 'Descente avant obstruée. Idem à l\'arrière.', 'Gouttières avant & arrière percées', 'Descente percée à l\'avant, bouchée à l\'arrière', 'Descentes obstruées à l\'avant comme à l\'arrière', 'Descente bouchée à l\'avant puis à l\'arrière',
+      'Descente avant et côté jardin bouchées', 'Rejet sur EU des descentes avant et côté jardin', 'Descente avant bouchée. Pareil côté jardin.', 'Descentes EP : avant bouchée, arrière percée', 'Descente à l\'avant bouchée, non raccordée à l\'arrière',
+      'Descentes EP n°1 (façade avant) et n°2 (façade arrière) raccordées sur EU', 'Descentes bouchées aussi bien à l\'avant qu\'à l\'arrière', 'Descentes non raccordées, ni à l\'avant ni à l\'arrière', '3 descentes sur EU (2 avant et 1 arrière)', 'À l\'avant et à l\'arrière les descentes sont bouchées',
+      'La descente de l\'avant ainsi que celle de l\'arrière sont bouchées', 'La descente à l\'avant est bouchée, celle de l\'arrière déborde', 'Descente à l\'avant bouchée, par contre celle de l\'arrière est percée', 'Descente avant bouchée, à l\'arrière même problème'));
+    /* 235 (T2) : le temps et la position (D2), le côté d'un autre ouvrage (D3), aucun côté (D5), les textes d'aujourd'hui (D6) */
+    await table('235 (T2, D2)', [].concat(meme(RIEN, 'Descente bouchée avant nettoyage', 'Descente raccordée avant le regard', 'Descente percée avant le coude', 'Descente percée avant coude', 'Descente obstruée, à déboucher avant travaux', 'Descente cassée juste avant le sol', 'Descente EP, avant de signer : à revoir',
+      'Descente bouchée avant que l\'eau n\'arrive', 'Descente EP en retrait, en arrière du mur', 'Descente percée à l\'arrière du regard', 'Descente à l\'avant du compteur percée', 'Descente EP : marche arrière impossible', 'Descente d\'avant-toit percée', 'Descente de l\'avant-corps percée', 'À l\'arrière du regard, descente percée',
+      'Descente bouchée avant et après curage', 'Descente non contrôlée (avant travaux)', 'Descente en arrière-plan non visible', 'Descente bouchée comme avant', 'Descente à curer avant raccordement', 'Descente à curer avant', 'La descente était déjà bouchée avant', 'Descente à vérifier avant toute intervention', 'Descente à déboucher avant tous travaux'),
+      meme(AV, 'Descente avant obstruée avant nettoyage', 'Descente avant percée en arrière du regard', 'Descente à l\'avant obstruée, à déboucher avant travaux', 'Descente à l\'avant percée en arrière du regard', 'Descente à l\'avant de l\'immeuble bouchée', 'Descente à l\'avant de la propriété bouchée', 'Descente avant du garage bouchée',
+        'Descente avant toute rouillée', 'Gouttière avant toute percée', 'Gouttière avant tout le long bouchée', 'Descente EP avant la plus à gauche bouchée'),
+      /* comme avant m241, faute de mieux (limite) */
+      meme(AV, 'Descente avant nettoyage'), meme(AR, 'Descente arrière bouchée avant nettoyage', 'Descente à l\'arrière bouchée avant le regard', 'Descente à l\'arrière de l\'habitation bouchée', 'Descente arrière du garage bouchée', 'Descente arrière bouchée comme avant')));
+    await table('235 (T2, D3)', [['Grille avant bouchée', 'grilles'], ['Grille à l\'arrière bouchée', 'grilles'], ['Descente EP obstruée, grille arrière bouchée', 'grilles'], ['Descente EP obstruée, grille à l\'arrière bouchée', 'grilles'], ['Grille à l\'avant bouchée, descente à l\'arrière percée', AR + '+grilles'],
+      ['Descente à l\'avant obstruée ; grille à l\'arrière bouchée', AV + '+grilles'], ['Descente EP obstruée, regard à l\'avant plein', RIEN], ['Descente raccordée au regard arrière', RIEN], ['Regard à l\'avant plein. Descente percée.', RIEN], ['Descente EP obstruée, mur arrière humide', RIEN], ['Façade avant : grille bouchée', 'grilles'],
+      ['Descente avant raccordée au regard à l\'arrière', AV], ['Descente avant rejetée à l\'arrière', AV], ['Descente à l\'avant bouchée, eau stagnante à l\'arrière', RIEN], ['Descente à l\'avant obstruée, rien à l\'arrière', AV], ['Descente à l\'avant obstruée, arrière conforme', AV], ['Descente à l\'avant sur EU. Descente à l\'arrière sur EP.', AV],
+      ['Descente avant bouchée, celles de l\'arrière sont conformes', AV], ['Descente avant sur EU, celle côté jardin OK', AV], ['Descente EP : OK à l\'avant, bouchée à l\'arrière', AR], ['Descente conforme en façade avant, non conforme en façade arrière', AR], ['Descente côté rue sur EP, côté jardin sur EU', AR], ['Descente à l\'avant : RAS. Regard plein.', RIEN], ['Rien à signaler sur la descente à l\'avant', RIEN], ['Descente obstruée, rien à l\'avant', RIEN],
+      ['Descente bouchée, façade avant : grille cassée', 'grilles'], ['Descente bouchée, avant regard', RIEN], ['Descente à l\'arrière et grille avant bouchées', AR + '+grilles'],
+      ['Descentes bouchées, sauf à l\'avant', RIEN], ['Descentes bouchées à l\'avant, pas à l\'arrière', AV], ['Descentes sur EP, sauf à l\'arrière', AR], ['Les descentes sont conformes sauf celle de l\'avant', AV], ['La descente à l\'avant est conforme mais celle de l\'arrière est bouchée', AR],
+      ['Descente avant bouchée, façade arrière fissurée', AV], ['Descente à l\'avant bouchée. L\'arrière est inaccessible.', RIEN], ['Descente avant bouchée, à l\'arrière cour affaissée', AV], ['Descente bouchée, terrasse arrière affaissée', RIEN], ['Descente en façade arrière fissurée', AR],
+      ['La descente à l\'avant est raccordée au regard EP, celle à l\'arrière est raccordée au regard EU', AR], ['Descente à l\'avant : EP. Descente à l\'arrière : EU.', AR], ['Descentes EP. Façade avant : EP. Façade arrière : EU.', AR],
+      ['Descente EP obstruée, terrasse à l\'arrière affaissée', RIEN], ['Descente EP obstruée, terrasse en façade arrière affaissée', RIEN], ['Descente EP obstruée, allée à l\'arrière affaissée', RIEN], ['Descente EP obstruée, dallage à l\'arrière fissuré', RIEN], ['Dallage à l\'avant affaissé, descente obstruée', RIEN],
+      ['Descente à l\'arrière RAS, enrobé cassé', RIEN]]);
+    /* la rampe et l'escalier : « descente de garage », pas « descente du garage » ; ce que rowSides rangeait le reste (D6) */
+    await table('235 (T2, D3, rampe)', [].concat(meme('grilles', ['Grille de la descente de garage raccordée sur EU', 'Côté rue'], 'Caniveau en bas de la descente de garage à l\'avant raccordé sur EU', 'Grille de la descente de cave à l\'arrière bouchée', 'Grille en bas de la descente d\'escalier à l\'arrière bouchée',
+      'Caniveau de la descente de parking côté rue obstrué', 'Grille de la descente au sous-sol à l\'arrière bouchée', 'Façade avant : grille de la descente de garage bouchée'), meme(RIEN, 'Descente de garage à l\'avant raccordée au réseau EU'), [['Grille de la descente de garage bouchée', AV + '+grilles', 'Façade avant']]));
+    await table('235 (T2, D5)', meme(RIEN, 'Descente EP obstruée', 'Descente non visitable', 'Descente pignon obstruée', 'Descente côté cour obstruée', 'Descente côté gauche obstruée', 'Descente EP (abri) apporte de l\'humidité', 'Façade avant fissurée', 'À l\'avant : regard EP plein'));
+    await table('235 (T2, D6)', [['Descente EP avant non visitable', AV], ['Descente EP arrière non visitable', AR], ['Rejet de la descente EP avant sur le réseau EU', AV], ['Grille arrière bouchée (peinture)', 'grilles'], ['Descente avant obstruée. Arrière RAS.', AV], ['Descente avant obstruée, rien à l\'arrière', AV], ['Descente en façade avant bouchée', AV],
+      ['Gouttière façade arrière percée', AR], ['Réseau secondaire (grille arrière) encombré', 'grilles'], ['Réseau EP cassé sur regard arrière', RIEN], ['Rejet du drainage arrière sur le regard EU (sous escalier)', RIEN], ['Descente EP avant|bouchée', AV], ['Descente EP arrière|Raccordée sur EU', AR]]);
+    await table('235 (T2, réseau EU)', meme(RIEN, 'Descente à l\'avant bouchée', 'Façade arrière : descente obstruée', 'Raccordement des EP arrière sur le réseau EU', ['Descente obstruée', 'Côté jardin']), 'EU');
+    /* 236 (T2 bis, D5 bis, Q60 a) : « EP arrière », sans descente ni gouttière ; pas quand « EP » qualifie un autre ouvrage */
+    await table('236 (T2 bis, EP)', [].concat(paire(['Raccordement des EP § sur le réseau EU', 'EP § sur EU', 'EP § non raccordées', 'EP de l\'§ sur le réseau EU', 'EP à l\'§ raccordées sur EU', 'Eaux pluviales § non raccordées', 'Rejet des eaux pluviales § sur EU',
+      'Rejet EP § sur le réseau EU', 'Raccordement EP § sur EU', 'Les EP § sont raccordées aux EU', 'Façade § : EP sur EU', 'À l\'§, EP non raccordées', 'EP non raccordées (§)', 'EP § : raccordées sur le réseau EU']), meme(LES2, 'Les EP avant et arrière sur EU', 'Raccordement des EP avant et arrière sur le réseau EU', 'EP des façades avant et arrière sur EU'),
+      [['EP avant sur EU et EP arrière dans un puisard', RIEN]]));
+    await table('236 (T2 bis, EP d\'un autre ouvrage)', [].concat(...['avant', 'arrière'].map(c => [['Grille EP § bouchée', 'grilles'], ['Siphon de sol EP § bouché', 'siphon_sol'], ...['Regard EP § plein', 'Regard des EP § plein', 'Boîte EP §', 'Siphon EP § bouché', 'Tampon EP § descellé', 'Réseau EP § cassé', 'Réseau d\'eaux pluviales § cassé', 'Collecteur EP § obstrué',
+      'Canalisation EP § fissurée', 'Réseau EP à l\'§ cassé', 'Passage du réseau EP § dans le regard EU', 'Branchement EU & EP § cassé', 'Drain § raccordé sur les EP', 'Regard § raccordé aux EP', 'EP § : regard plein', 'EP § raccordées au réseau EP'].map(t => [t, RIEN])].map(([t, a]) => [t.replace('§', c), a]))));
+    await table('236 (T2 bis, EP d\'un ouvrage ou d\'un sol dit après, effet du défaut d\'un autre ouvrage)', [].concat(meme('grilles', ['Grille raccordée sur EU. EP à raccorder au réseau EP.', 'Façade arrière'], ['Grille obstruée, évacuation des eaux pluviales impossible', 'Façade arrière'], 'EP de la grille avant sur EU'),
+      [['Siphon de sol raccordé sur EU, EP à déconnecter', 'siphon_sol', 'Façade arrière']], meme(RIEN, ['Regard bouché, évacuation des EP impossible', 'Façade arrière'], 'EP de la cour arrière raccordées au réseau EU', 'Eaux pluviales de la terrasse arrière rejetées dans le regard EU',
+      'EP de l\'allée côté rue raccordées sur EU', 'Stagnation d\'eaux pluviales dans la cour arrière', 'Absence d\'évacuation des eaux pluviales dans la cour arrière', 'Infiltration d\'eaux pluviales par la façade avant', 'Infiltrations d\'EP en sous-sol côté rue'),
+      meme(AR, 'EP raccordées sur EU à l\'arrière')));
+    await table('236 (T2 bis, rue et jardin)', [].concat(...[['rue', AV], ['jardin', AR]].map(([c, id]) => [].concat(meme(id, ...['Descente côté § bouchée', 'Descente EP bouchée côté §', 'Gouttière côté § percée', 'Descente bouchée (côté §)', 'Côté § : gouttière percée', 'Côté § : descente obstruée', 'Côté §, descente obstruée', 'Descente façade § bouchée',
+      'Descente en façade sur § bouchée', 'Façade § : descente obstruée', 'Façade sur § : descente obstruée', 'Façade côté §, descente obstruée', 'EP côté § non raccordées', 'EP côté § sur EU', 'Côté § : EP sur EU', 'Chute EP côté § percée'].map(t => t.replace('§', c))),
+      meme(RIEN, ...['Mur côté § fissuré', 'Regard EP côté § plein', 'Côté § : regard EP plein', 'Réseau EP côté § cassé', 'Descente EP rejetée sur la §', 'Descente sur § bouchée'].map(t => t.replace('§', c))), meme('grilles', ...['Grille côté § bouchée', 'Descente obstruée, grille côté § bouchée', 'Côté § : grille bouchée'].map(t => t.replace('§', c)))))));
+    await table('236 (T2 bis, le côté en toutes lettres prime)', [['Descente avant, côté jardin', AV], ['Descente avant bouchée, côté jardin', AV], ['Descente arrière côté rue bouchée', AR], ['À l\'arrière, côté rue : descente bouchée', AR], ['Côté jardin : descente avant bouchée', AV], ['Façade avant : descente côté jardin bouchée', AV],
+      ['Descentes côté rue et côté jardin bouchées', LES2], ['Façade rue : descente obstruée. Façade jardin : grille bouchée.', AV + '+grilles'], ['Côté rue : grille bouchée. Côté jardin : gouttière percée.', AR + '+grilles']]);
+    /* 237 (T3, D4, F2) : la localisation, lue seulement si l'observation ne dit aucun côté, ou dit « rue » ou « jardin » que « avant » ou « arrière » contredit */
+    const FA = 'Façade arrière', O = 'Descente EP obstruée';
+    await table('237 (T3)', [].concat(meme(AV, [O, 'Façade avant'], [O, 'Avant'], [O, 'Côté rue'], [O, 'Façade sur rue'], [O, 'À l\'avant, côté jardin'], ['Descente à l\'avant obstruée', 'Façade arrière'], ['Descente avant obstruée', 'Façade arrière du voisin'], ['Façade avant : descente obstruée', 'Côté jardin'], ['EP sur EU', 'Façade avant'],
+      ['Descente côté rue obstruée', 'Façade avant']), meme(AR, ['Descente côté rue obstruée', FA], [O, 'arrière'], [O, 'À l\'arrière, côté jardin'], [O, 'À l\'arrière, côté rue'], [O, 'Côté jardin'], [O, 'Façade jardin'], ['EP non raccordées', 'Côté jardin'], ['EP raccordées sur le réseau EU', 'Côté jardin']),
+      meme(LES2, [O, 'Avant et arrière'], [O, 'Côté rue et côté jardin']), meme(RIEN, [O, 'Avant le regard'], [O, 'En arrière du mur'], [O, 'Marche arrière'], ['EP raccordées au réseau EP', 'Côté jardin'], [O, 'Pignon'], [O, 'Côté cour'], ['EP non raccordées', ''], ['Regard EP plein', 'Côté jardin'], ['Branchement EU & EP cassé', 'Façade avant'], ['Réseau EP cassé', 'Façade arrière'], ['Mur fissuré', 'Côté rue'], ['Descente à l\'avant du compteur percée', '']),
+      [['Descente EP obstruée, grille arrière bouchée', AV + '+grilles', 'Façade avant'], ['Grille bouchée', 'grilles', 'Côté jardin']]));
+    /* un côté dit après une destination, une préconisation ou un autre fait cède au lieu de la localisation ; seul côté du texte, il compte */
+    await table('237 (T3, D3, la destination)', [].concat(meme(AR, [DEST, 'Façade arrière'], ['Descente EP raccordée au réseau EU, prévoir raccordement au réseau EP côté rue', 'Façade arrière'], ['EP raccordées sur EU à l\'avant', 'Façade arrière'], ['Descente EP bouchée à l\'arrière', 'Côté rue'],
+        ['Descente EP raccordée EU, façade arrière', 'Garage'], ['Descente EP non visible à l\'arrière', 'Pignon droit'], ['Descente EP sans exutoire, façade arrière', 'Façade avant']),
+      meme(AV, DEST, [DEST, 'Extérieur'], ['Descente EP raccordée EU, à infiltrer côté jardin', 'Façade avant'], ['Descente EP bouchée, débordement côté jardin', 'Façade avant']), meme(LES2, ['Descentes EP raccordées au réseau EU côté rue', 'Façades avant et arrière']), meme(RIEN, 'Descente côté jardin raccordée au réseau EU à l\'avant', [DEST, 'Pignon droit'], [DEST, 'Garage'], ['Descente EP raccordée sur EU à l\'avant', 'Pignon droit'], ['Descente EP raccordée EU, colorant vu à l\'avant', 'Cour'])));
+    const NV = 'Descente non visitable';
+    await table('237 (T3, D2, la localisation)', [].concat(meme(AR, ...['Arrière du garage', 'À l\'arrière du garage', 'Arrière du RDC', 'À l\'arrière de l\'extension', 'À l\'arrière de la véranda', 'Arrière de la cour', 'Arrière du jardin'].map(l => [NV, l]), ['Rejet de la descente EP sur le réseau EU', 'Arrière du garage']),
+      meme(AV, ['Descente EP non visitable', 'Avant du porche'], [NV, 'Avant le garage']), meme(RIEN, [NV, 'Avant travaux'], [NV, 'Arrière du regard'])));
+    /* 238 (D8) : ligne ajoutée à la main ; avec des lieux en tête, m240 lit chaque zone, par la même règle */
+    await table('238 (D8)', [[AVD, AV, '', ['Gouttière abri']], [AVD, AV, '', ['Descente du garage']], ['Descente avant droite bouchée', '[Descente avant droite]', '', ['Descente avant droite']], ['Descente côté jardin bouchée', '[Descente côté jardin]', '', ['Descente côté jardin']],
+      ['Raccordement des EP arrière sur le réseau EU', '[EP arrière]', '', ['EP arrière']], ['Cour : descente avant bouchée. Garage : regard EP plein.', '[Regard du garage]+gout_av', '', ['Regard du garage']],
+      ['Cour : descente à l\'avant bouchée. Garage : regard EP plein.', '[Regard du garage]', '', ['Regard du garage']]]);
+    /* 248 (F1 à F9) : le côté n'est lu autrement qu'avant m241 que dans un texte compris en entier. T1 : un mot inconnu (flaque, prévoir, cave), une rampe, l'eau d'un sol, un parcours, des descentes comptées, un repère, ou « EP » dans une
+       phrase non fermée ; ce qui était rangé et se dit en règle (D6) ; les abréviations, « rue » ou « jardin » seuls en localisation */
+    const AVEC = (loc, debut, ...T) => T.map(t => [debut + t, loc]);
+    await table('248 (T1, F1, dans le doute, comme avant)', [].concat(
+      meme(AR, ...AVEC(FA, 'Descente EP raccordée EU, ', 'prévoir raccordement EP côté rue', 'raccordement EP possible à l\'avant', 'raccordement EP côté rue', 'regard EP à créer côté rue', 'tranchée à faire à l\'avant'), 'Descente EP arrière raccordée EU, prévoir raccordement EP à l\'avant', ['Descente à l\'avant bouchée, flaque au sol', FA],
+        ['Descente EP bouchée, flaque au sol', 'Arrière du garage']),
+      meme(AV, ...AVEC('Façade avant', 'Descente EP ', 'bouchée, l\'eau ressort côté jardin', 'bouchée, flaque côté jardin', 'bouchée, eau au sol à l\'arrière', 'bouchée, mousse côté jardin', 'percée, humidité côté jardin', 'percée, racines à l\'arrière', 'cassée, traces d\'humidité à l\'arrière', 'bouchée, test au colorant à l\'arrière')),
+      meme('grilles', ...AVEC(FA, 'EP ', 'collectées par la grille raccordées sur EU', 'provenant de la grille raccordées sur EU', '(grille) raccordées sur EU', 'grille raccordée sur EU', ': grille bouchée'), ['EP captées par le caniveau raccordées sur EU', 'Façade avant'],
+        ...['d\'accès au sous-sol à l\'avant', 'en sous-sol à l\'avant', 'sous-sol à l\'avant', 'parking à l\'arrière', 'des garages à l\'arrière'].map(t => 'Grille de la descente ' + t + ' bouchée'), 'Grille en pied de descente à l\'arrière bouchée', 'Siphon, grille et EP arrière raccordés sur le regard EU', 'Grille bouchée. Façade arrière : EP sur EU.'),
+      meme('siphon_sol', ['EP issues du siphon de sol raccordées sur EU', 'Côté jardin'], 'Façade arrière : regard EP plein. Façade avant : siphon de sol bouché, descente percée.'),
+      meme(RIEN, 'Descente d\'accès au garage à l\'avant affaissée', 'Façade avant : descente parking affaissée', ['Descente véhicules affaissée', 'Côté rue'], 'Cour arrière : EP non évacuées', 'Terrasse arrière : EP raccordées sur EU', ['Cour : EP non évacuées', FA], 'EP terrasse arrière raccordées sur EU',
+        ['EP jardin raccordées sur EU', FA], ['EP provenant de la cour raccordées sur EU', FA], 'Les eaux pluviales s\'accumulent à l\'arrière', 'Eaux pluviales en surface à l\'arrière', 'Descente bouchée d\'avant en arrière', 'Descente à l\'avant et descente à l\'arrière conformes',
+        'Descente EP : avant, elle était raccordée au réseau EP', '2 descentes bouchées, une à l\'avant', 'Descentes n° 1 et n° 2 bouchées, n° 2 à l\'arrière', 'Regard près de la descente à l\'avant plein', ['Regard plein au pied de la descente', 'Côté jardin']),
+      meme(RIEN, 'Descente obstruée en façade avant, flaque au sol', 'Descente fonte côté rue bouchée, prévoir curage', 'Descente à l\'avant bouchée, flaque à l\'arrière', 'Gouttière à l\'avant : trace d\'humidité sur le mur', 'Chute EP à l\'avant déboîtée, eau sur le trottoir', 'Descente à l\'avant bouchée. Lucarne fissurée. À l\'arrière, percée.',
+        'Descente EP1 à l\'avant, flaque au sol', 'Descente écrasée à l\'avant, flaque', 'Descente en grès à l\'avant bouchée, flaque', 'Descente à l\'avant bouchée. Trottoir refait.', 'Descente raccordée sur EU, à l\'avant, flaque', 'Descente à l\'avant ne fonctionne plus', 'Descentes EP n° 1 et 2 (façade avant), flaque au sol',
+        'Gouttière zinc à l\'arrière percée, eau dans la cave', 'Descente EP n° 2 (arrière) bouchée, colorant vu dans la cour', 'Lors de la visite la descente à l\'arrière était bouchée', 'Descente (EP) à l\'arrière bouchée, prévoir curage', 'Descente EP, à l\'arrière, bouchée, eau stagnante dans la cour', 'Descente à l\'arrière : prévoir un regard',
+        'Descente à l\'arrière bouchée, terrasse inondée à l\'avant', 'Descente à l\'arrière bouchée, trottoir défoncé côté rue', 'Descente d\'eaux pluviales sur l\'arrière percée, mur humide', 'Descente de la façade arrière percée, eau dans la cave', 'Descente à l\'arrière du bâtiment percée, eau dans la cave', 'Descente DN100 à l\'arrière bouchée, flaque au sol',
+        'Descente à l\'arrière : colorant vu dans le regard EU', 'Descente E.P. à l\'arrière bouchée, flaque au sol', 'Descente à l\'arrière réparée, fuit encore', 'Descente à l\'arrière, débordement constaté lors de la visite', 'Descente à l\'arrière, doit être raccordée au réseau EP', 'Descente à l\'arrière, pas de raccordement EP',
+        'Descente à l\'arrière, mauvais raccordement EP', 'Descentes à l\'avant et à l\'arrière, regard plein', 'Descente à l\'avant bouchée, flaque au sol. Descente à l\'arrière percée.', 'Descentes à l\'avant et à l\'arrière bouchées, terrasse inondée', 'Descente DN 100 avant et arrière, flaque au sol', 'Une descente à l\'avant et une à l\'arrière, lucarne',
+        'Descente à l\'avant du compteur percée, flaque au sol', 'Descente à l\'arrière bouchée, celle à l\'avant non', 'Descente à l\'avant bouchée, façade arrière percée'),
+      meme(RIEN, 'Façade avant : descente bouchée, flaque au sol', 'Façade avant\nDescente bouchée, flaque au sol', 'Façade avant : descente raccordée au réseau EU, prévoir déconnexion', 'À l\'avant, descente EP : colorant vu au réseau EU', ['Descente percée, humidité dans la cave', 'Côté rue'], 'Façade avant : descente directement raccordée au réseau EU',
+        'Façade avant : descente percée au niveau de la dalle', 'EP façade avant : descente bouchée, lucarne', 'À l\'avant, la descente reste raccordée sur E.U.', 'À l\'arrière, la descente déborde dans la cour', 'Façade arrière, à droite : descente bouchée, lucarne', 'À l\'arrière, la descente fait une flaque', 'Côté jardin : gouttière percée, humidité dans la cave',
+        ['Descente EP bouchée, flaque dans le garage', 'Côté jardin'], 'Façade arrière (EP) : descente bouchée, lucarne', 'Mur humide, en façade arrière. Descente percée, flaque', ['Descente conforme, terrasse inondée', 'Côté jardin'], ['Descente à gauche du garage bouchée', 'Portail'], ['Descente EP raccordée sur EU à l\'arrière', 'Cour'],
+        ['EP raccordées au regard EU', 'Côté jardin'], 'EP arrière dans un puisard', 'EP cour arrière sur EU', 'Regard bouché. EP de la toiture arrière sur EU', ['Rejet des EP sur le trottoir', FA], ['Fuite au sol', 'Descente façade arrière'], ['Flaque dans la cour', 'Descente façade arrière'], [DEST, 'Côté jardin'], [DEST, 'Descente EP'], 'Descente EP se déversant sur la pelouse arrière',
+        ...['Descente av. bouchée', 'Descente arr. bouchée', 'Descente AR bouchée', 'Descente à l\'avant inaccessible', 'Descente à déboucher à l\'arrière', 'Descente à l\'arrière sur EU de la rue', 'Descente à l\'arrière sur EU, essai au colorant', 'Chéneau arrière percé'], ['Descente bouchée', 'Rue'], ['Descente bouchée', 'Jardin']),
+      ...['avant', 'arrière'].map(c => meme(RIEN, ...['Fuite en façade § sur la descente EP', 'Descente du garage à l\'§ bouchée', 'Descente EP du garage à l\'§ bouchée', 'Descente percée à côté du garage, à l\'§', 'Déconnecter la descente à l\'§ du réseau EU', 'Façade § : fuite, descente percée', 'Cour § : descente bouchée'].map(t => t.replace('§', c)))),
+      meme(AV, 'Descente avant bouchée ; arrière non accessible', 'Descente avant conforme', 'Descente avant : rien à signaler', 'Descentes EP avant raccordées EU et arrière au sol'), meme(AR, ['Descente arrière RAS', 'Façade avant'], ['Descente conforme', FA])));
+    /* T2 : les textes compris en entier : le côté dit ; compris ou non, ce qui est en règle, une rampe, un repère n'ajoute aucune ligne */
+    await table('248 (T2, F9, un défaut)', [].concat(paire(['Descente d\'eaux pluviales de la véranda à l\'§ bouchée', 'Descente de l\'appentis § bouchée', 'Constat : façade §, descente obstruée', 'Anomalies : façade §. Descente bouchée.', 'Façade § : regard EP plein. Descente obstruée.', 'Façade §, RDC : descente obstruée']),
+      meme(AV, 'Descente à l\'avant bouchée par un nid', 'Descente à l\'avant : absence de regard de visite', 'Descente côté rue rejetée sur le trottoir', 'Descente à l\'avant pas aux normes', 'Façade avant : descente côté gauche bouchée', 'Façade avant : descente NC', ['Descente de toiture bouchée', 'Côté rue'],
+        'En façade avant, présence d\'une descente EP raccordée au réseau EU, à déconnecter'),
+      meme(AR, 'Descente EP à l\'arrière non raccordée, rejet dans la cour', 'Descente à l\'arrière raccordée au réseau EU, à déconnecter', 'Descente en partie arrière bouchée, à curer', 'Descente, façade arrière raccordée au réseau EU, à déconnecter', 'Descente à l\'arrière sur EU, mise en conformité à prévoir',
+        'Mauvais raccordement de la descente à l\'arrière, à reprendre', 'Descente à l\'arrière, mise en conformité non réalisée', 'À l\'arrière, la descente se déverse sur la terrasse', ['Descente pluviale hors d\'usage', 'Côté jardin']),
+      meme(LES2, 'Descentes à l\'avant et à l\'arrière raccordées au réseau EU, à déconnecter', 'Façade avant : descente bouchée, à l\'arrière elle fuit', 'a) Façade avant : descente bouchée ; b) façade arrière : descente percée', 'Descente avant bouchée, arrière à déboucher', 'Descente avant bouchée ; descentes avant et arrière débordent')));
+    await table('248 (T2, F6, en règle)', meme(RIEN, 'Descente à l\'avant conforme, flaque au sol', 'Descente à l\'arrière RAS, flaque à l\'avant', 'Descente à l\'arrière raccordée au réseau EP, terrasse inondée', 'Descente à l\'arrière en bon état, prévoir nettoyage', 'Descente à l\'arrière non bouchée, voir photo',
+        'Descente à l\'arrière ne fuit plus', 'Descente à l\'arrière n\'est plus bouchée', 'Descente à l\'arrière R.A.S.', 'Descentes à l\'avant, à l\'arrière, conformes', 'Descente à l\'avant conforme. À l\'arrière, réseau EU bouché', 'Descente à l\'arrière conforme. Réseau EU conforme',
+        'Descente à l\'arrière cassée puis réparée', 'Descente à l\'avant bouchée, débouchée depuis',
+        'Descente à l\'arrière n\'est plus raccordée sur EU', 'Descente à l\'arrière. RAS à ce jour', 'Descente à l\'arrière, aucun débordement', 'Descente à l\'arrière, mise en conformité non nécessaire', 'Descente à l\'arrière : raccordement EP'));
+    await table('248 (T2, F9, rampe et escalier)', meme(RIEN, 'Escalier de descente à l\'arrière glissant', 'Risque de chute à l\'arrière, garde-corps absent', 'Descente à l\'arrière, accès garage, inondée', 'Descente à l\'avant menant au garage inondée', 'Façade arrière : descente de cave inondée', ['Descente du garage inondée', 'Côté rue'], ['Descente cave inondée', 'Côté jardin'],
+      'Façade avant : descente bétonnée fissurée', 'Façade avant : descente trop raide', ['Descente pavée affaissée', 'Côté rue'], 'Façade arrière : descente qui mène au sous-sol inondée', 'Façade arrière : descente avec marches cassées'));
+    await table('248 (T2, F6, l\'autre côté)', [].concat(meme(RIEN, 'Descente à l\'arrière conforme, celle à l\'avant aussi', 'Descente à l\'avant conforme. Idem pour celle à l\'arrière.'), meme(AR, 'Descente à l\'arrière bouchée, sauf à l\'avant',
+        'Descentes à l\'avant et à l\'arrière : celle de l\'avant est conforme, celle de l\'arrière est bouchée'),
+      meme(AV, 'Descente avant : conforme. Descente arrière : idem.', 'Descente n° 1 à l\'avant bouchée', 'Descentes façade avant et façade arrière : façade avant raccordée EU, façade arrière RAS', 'Descentes à l\'avant et à l\'arrière, celle de l\'avant bouchée', 'Descente avant OK, avec le regard à l\'arrière bouché'), meme(LES2, 'Descente à l\'avant bouchée. Idem pour celle à l\'arrière.', 'Descente à l\'avant bouchée, celle de l\'arrière également', 'Deux descentes bouchées : une à l\'avant, une à l\'arrière')));
+    await table('248 (T2, F5, repère ou destination)', [].concat(meme(RIEN, 'Lucarne au-dessus de la descente à l\'avant fissurée', 'Lucarne d\'une descente à l\'avant fissurée', 'Mur derrière la descente à l\'arrière humide', 'Regard de pied de descente à l\'arrière absent', 'Cour mouillée par la descente à l\'arrière', 'Flaque d\'eau en bas de la descente à l\'arrière',
+      'Récupérateur d\'eau raccordé à la descente à l\'arrière sans trop-plein', ['Regard plein sous la descente, terrasse inondée', 'Côté jardin'],
+      'Piscine rejetée dans la descente à l\'arrière', 'Rejet de la piscine dans la descente à l\'arrière', 'Climatisation rejetée dans la gouttière à l\'avant', 'Eaux usées de la cuisine dans la descente à l\'arrière', 'Descente bouchée. EU bouchées à l\'arrière'), meme('grilles', 'Descente cassée et à l\'arrière, la grille non raccordée', 'Descente bouchée, par contre à l\'avant, la grille est cassée', 'Grille recevant la descente à l\'arrière bouchée', 'Grille où se jette la descente à l\'arrière bouchée')));
+    await table('248 (T2, F7, EP seul)', [].concat(paire(['Eaux pluviales de la façade § rejetées sur le trottoir', 'EP § : descente percée']), meme(AR, 'Absence de raccordement des EP arrière sur le réseau EP', 'Les EP arrière vont dans le réseau EU', 'EP raccordées sur EU, façade arrière', 'EP - façade arrière : raccordées sur EU', 'EP de la toiture arrière raccordées sur EU'),
+      meme(LES2, 'Descente avant obstruée. EP arrière sur EU.'), meme(RIEN, 'EP, EU à l\'arrière', 'EP arrière raccordées au réseau EP')));
+    await table('248 (T2, F8, la descente dite par la localisation)', [].concat(meme(AR, ['Raccordée au réseau EU', 'descente en façade arrière'], ['Rejet sur EU', 'Gouttière côté jardin']), meme(AV, ['Bouchée', 'Descente avant']), meme(RIEN, ['Regard plein', 'Descente en façade arrière'], ['Conforme', 'Descente en façade arrière'], ['Regard bouché', 'Descente façade arrière'], ['RAS', 'Descente façade arrière'])));
+    /* T4 : 3 000 phrases comprises, au hasard : le côté dit ; un mot étranger glissé dans celle de la descente (ou dans la localisation) : la lecture d'avant m241 (dernier argument d'anomRows) ; une phrase à part ajoutée : rien ne change ; relues : le même côté (F11) */
+    const P4 = phrasesComprises(3000, 248), V4 = await p.evaluate(cas => { const F = ['gout_av', 'gout_ar'].map(id => ({id, groupe: 'EP', label: id, std: true, nb: '1', raccord: '', conforme: '', methodes: []})), lire = (o, l, avant) => window.__VT.anomRows({rows: F}, {reseau: 'EP', observation: o, localisation: l, installation: ''}, false, false, false, false, false, avant).map(r => r.id).join('+');
+      const V = cas.map(x => [lire(x.obs, x.loc), lire(x.obs2, x.loc2), lire(x.obs2, x.loc2, true), lire(x.obs3, x.loc)]); cas.forEach((x, i) => V[i].push(lire(x.obs, x.loc))); return V; }, P4);
+    for (const [nom, ko, o, l] of [['comprises en entier : le côté dit', i => V4[i][0] !== P4[i].att, 'obs', 'loc'], ['un mot étranger dans la phrase de la descente ou dans la localisation : la lecture d\'avant', i => V4[i][1] !== V4[i][2], 'obs2', 'loc2'], ['une phrase à part ajoutée : le même côté', i => V4[i][3] !== P4[i].att, 'obs3', 'loc'], ['relues après toutes les autres (mémoire des textes lus, F11) : le même côté', i => V4[i][4] !== V4[i][0], 'obs', 'loc']]){
+      const E = P4.filter((x, i) => ko(i)); R.ok(!E.length, '248 (T4) 3 000 phrases au hasard, ' + nom + ' (' + E.length + ' écarts' + E.slice(0, 3).map(x => ' ; « ' + x[o] + ' »' + (x[l] ? ', localisation « ' + x[l] + ' »' : '')).join('') + ')'); }
+    /* 249 : T1 et T2, les défauts trouvés par les deux relecteurs de la règle précédente ; T3, les décisions F1 à F9, deux textes et plus chacune */
+    await table('249 (T1)', [].concat(
+      meme(LES2, ['Descente EP bouchée et descente à l\'avant percée', 'Façade arrière']),
+      meme(AR, ['Idem descente à l\'avant', 'Façade arrière'], ['Même défaut que la descente à l\'avant', 'Façade arrière'], ['Descente EP bouchée, contrairement à celle de l\'avant', 'Façade arrière'], ['Descente EP raccordée au réseau EU via la descente à l\'avant', 'Façade arrière'],
+        ['Descente EP non raccordée ; descente à l\'avant non accessible', 'Façade arrière'], ['Descente EP bouchée, celle de l\'avant aussi', 'Façade arrière'], ['Descente EP raccordée au réseau EU, idem à l\'avant', 'Façade arrière'], ['Descente côté rue obstruée', 'Façade arrière'], ['Descente EP coupée sur rue', 'Façade arrière'],
+        ['Descente EP bouchée, descente à l\'avant raccordée au réseau pluvial', 'Façade arrière']),
+      meme(RIEN, ['Absence de cunette', 'descente en façade arrière'], ['Rejet du drainage sur le regard EU', 'descente en façade avant'], ['Raccordement du drain sur le réseau EU', 'descente en façade avant'], ['Absence de couvercle', 'descente en façade avant'], 'Descente à l\'avant raccordée EU. Descente à l\'arrière en unitaire.',
+        'Regard non visitable, descente à l\'avant', 'Absence de regard EP, descente à l\'arrière', 'Réseau EP cassé - descente à l\'arrière', 'Regard non visitable, reçoit la descente à l\'avant', 'Fissure au-dessus de la descente à l\'avant', 'Obstruction en aval de la descente à l\'avant'),
+      meme(AV, ['Descente EP côté jardin bouchée', 'Façade avant'], ['Descente EP non raccordée sur jardin', 'Façade avant'], 'Descente avant raccordée EU, pas d\'autre descente à l\'arrière', ['Descente EP raccordée EU, pas d\'autre descente à l\'arrière', 'Façade avant']),
+      meme('grilles', 'Descente à l\'arrière raccordée au réseau pluvial, grille raccordée sur EU', 'Descente à l\'arrière raccordée au tabouret EP, grille raccordée sur EU', 'Descente à l\'arrière raccordée à la canalisation EP, grille raccordée sur EU', 'Descente à l\'arrière rejetée au milieu naturel, grille raccordée sur EU',
+        'Grille cassée / descente à l\'avant')));
+    await table('249 (T2)', [].concat(
+      meme(AV, ['Rejet de la descente EP sur le jardin', 'Façade avant'], 'Descente EP avant 1 non visitable', 'Descentes avant 1 et 2 non visitables', 'Descentes avant 2 sur 3 non visitables', 'Descente avant 1ère bouchée', 'Descente avant 100 mm percée', ['Descente bouchée', 'Avant 1'], 'Descente EP avant rejet sur EU',
+        'Descente avant raccordement au réseau EU', 'Gouttière avant rejet EU', 'Descente EP avant (rejet EU)'),
+      meme(AR, ['Rejet de la descente EP sur la rue', 'Façade arrière'], ['Écoulement de la descente EP sur la rue', 'Façade arrière'], ['Raccordement de la descente EP sur la rue', 'Façade arrière'], 'Descente EP arrière rejet sur EU', ['Bouchée', 'Descente en façade arrière'], ['Raccordée EU', 'Descente en façade arrière'],
+        ['Obstrué', 'Descente en façade arrière'], ['Fissures', 'Descente en façade arrière']),
+      meme(RIEN, 'Rejet des EP sur la rue', 'Rejet EP sur rue', 'Rejet des eaux pluviales sur la rue', 'Rejet des EP sur le jardin', ['Rejet du drainage sur le regard EU', 'Descente en façade arrière'], ['Absence de cunette', 'Descente en façade arrière'], ['Bouchon dans le regard', 'Descente en façade arrière'], ['Fuite sur le regard',
+        'Descente en façade arrière'], ['Racines dans la canalisation EP', 'Descente en façade arrière'], ['Rejet de la piscine sur le réseau EU', 'Descente en façade arrière']),
+      meme('[Descente avant 1]', ['Descente avant 1 bouchée', 'Façade avant', ['Descente avant 1', 'Descente avant 2']]),
+      meme('grilles', ['Débris dans la grille', 'Descente en façade arrière']),
+      meme(AV + '+grilles', 'Descente avant gauche sur EP. Descente droite avant mal fixée. Grille bouchée', 'Descente avant gauche sur EP. Descente d\'eaux pluviales avant droite inaccessible. Grille bouchée', 'Descente EP avant gauche raccordée au réseau EP. Descente n°2 avant à raccorder. Grille obstruée'),
+      meme(LES2, 'Descente avant sur EP. Descente PVC avant à remplacer. Descente arrière sur EU')));
+    for (const [f, ...cas] of [
+      ['F1, un mot inconnu', meme(RIEN, 'Descente à l\'avant bouchée, lucarne fissurée', 'Descente à l\'arrière cassée. Réparée.', 'Façade avant : descente obstruée. Cave : descente percée.'), meme(AV, 'Descente avant bouchée, lucarne à l\'arrière', 'Descente à l\'avant bouchée. Voir photo.',
+        'Descente avant, pas de regard à l\'arrière'), meme(AR, 'Descentes avant et arrière : celle de l\'arrière est percée')],
+      ['F2, la localisation', meme(AR, ['EP côté rue sur EU', 'Façade arrière'], ['Descente bouchée', 'Côté jardin.'], ['EP sur EU', 'Façade arrière.'], ['Descente côté rue bouchée', 'Jardin, façade arrière'], ['Descente à l\'avant bouchée. Descente percée.', 'Jardin, façade arrière']), meme(AV, ['Descente bouchée, côté jardin',
+        'Avant'], ['Descente avant 1 bouchée', 'Façade arrière'], ['Descente à l\'avant bouchée', 'Cour'], ['Descente côté rue bouchée', 'Cour'], ['Descente à l\'avant bouchée', 'Jardin, façade arrière']), meme(RIEN, ['Descente bouchée', 'Avant travaux'], ['Descente bouchée', 'Arrière du regard'], ['Descente bouchée', 'Avant travaux.'],
+        ['EP côté rue sur EU', 'Jardin, façade arrière'])],
+      ['F3, sur la rue, sur le jardin', meme(AR, ['Descente raccordée sur la rue', 'Façade arrière'], 'Descente percée, façade sur jardin'), meme(RIEN, 'Descente rejetée sur le jardin'), meme(AV, ['Descente rejetée sur le jardin', 'Côté rue'])],
+      ['F4, un renvoi', meme(AV, ['Descente bouchée, idem à l\'arrière', 'Façade avant']), meme(AR, ['Descente percée, même défaut à l\'avant', 'Façade arrière']), meme(RIEN, ['Descente bouchée, celle de l\'arrière aussi', 'Côté rue'])],
+      ['F5, repère ou raccordée ailleurs', meme(RIEN, 'Descente à l\'avant raccordée au puisard, descente à l\'arrière sur EU', 'Regard plein au pied de la descente à l\'arrière, descente à l\'avant bouchée'), meme(AV, 'Descente avant raccordée au puisard. Descente arrière bouchée.')],
+      ['F6, l\'autre en règle', meme(AR, 'Descente avant conforme, descente arrière percée', 'Descente avant RAS, arrière bouchée', 'Descente à l\'avant : RAS. Descente à l\'arrière : bouchée.'), meme(LES2, 'Descente avant sur EP. Descente arrière percée. Descente bouchée.')],
+      ['F7, EP seul', meme(LES2, 'EP avant sur EU. Descente à l\'arrière bouchée.', 'EP avant et arrière à revoir'), meme(AR, 'EP toiture arrière sur EU', 'EP arrière non raccordées au réseau EP'), meme(RIEN, 'Regard EP arrière bouché')],
+      ['F8, la descente en localisation', meme(AR, ['Obstruée', 'Gouttière côté jardin']), meme(AV, ['À déconnecter du réseau EU', 'Descente à l\'avant']), meme(RIEN, ['Mur humide', 'Descente à l\'avant'])],
+      ['F9, le vocabulaire', meme(AV, 'Descente à l\'avant à déboucher', 'Descente à l\'avant déborde', 'Descente à l\'avant : dauphin cassé', 'Descente à l\'avant désolidarisée', 'Constat : descente à l\'avant dessoudée', 'Descente à l\'avant se rejette au sol',
+        'Descente à l\'avant remplie de terre'), meme(AR, 'Descente à l\'arrière pleine de feuilles', 'Descente côté jardin mal fixée', 'Fuite au coude de la descente à l\'arrière', 'Descente en façade arrière sans regard en pied de chute', 'Descente à l\'arrière : absence de regard en pied de chute',
+        'Descente de la véranda à l\'arrière percée', 'Façade avant : RAS. Descente à l\'arrière bouchée.', 'Descente à l\'arrière endommagée, à remplacer'), meme('grilles', 'Descente de garage à l\'avant : grille cassée')]
+    ]) await table('249 (T3, ' + f + ')', [].concat(...cas));
+    /* 250 : les défauts trouvés à la relecture de cette règle, un groupe chacun (chaque groupe échoue sur la règle relue), puis ce qui devait rester lu */
+    for (const [d, ...cas] of [
+      ['1, deux côtés, puis un autre ouvrage sans virgule', meme(LES2, 'Descentes avant et arrière bouchées (regard plein).', 'Descentes avant et arrière sur EU (regard cassé).', 'Descentes avant et arrière bouchées au niveau du regard.',
+        'Descentes avant et arrière non raccordées au réseau EP (regard existant).', 'Descente avant et arrière bouchées regard plein', 'Gouttières avant et arrière bouchées (tampon non visible).')],
+      ['2, en règle, mais son regard ou son tuyau en défaut', meme(LES2, 'Descente avant sur EP, regard bouché. Descente arrière sur EU.', 'Descente avant sur EP, absence de regard en pied de chute. Descente arrière sur EU.',
+        'Descente avant raccordée au réseau EP, tuyau cassé. Descente arrière bouchée.', 'Descente avant en bon état, raccordée au regard EU et descente arrière bouchée.')],
+      ['3, le regard au pied d\'une descente', meme(AV, 'Absence de regard en pied de descente avant. Descente arrière sur EU.', 'Absence de regard au pied de descente avant. Descente arrière sur EU.')],
+      ['4, le côté du réseau où raccorder', meme(AR, 'Descente arrière raccordée au réseau EU. Raccorder la descente au réseau EP côté rue.', 'Descente arrière bouchée, non raccordée au réseau EP côté rue'),
+        meme(AV, 'Descente avant bouchée, non raccordée au réseau EP à l\'arrière', 'Descente avant sur EU, à raccorder sur EP comme l\'arrière', 'Descente avant sur EU, à raccorder sur EP, comme l\'arrière', 'Descente avant sur EU. Raccorder la descente sur EP comme celle de l\'arrière.',
+          'Descente avant sur EU. Raccorder la descente sur EP, à l\'arrière.', 'Descente avant sur EU, à raccorder sur le regard EP de la descente arrière', 'Raccorder la descente avant sur la descente arrière', ['Descente sur EU, à raccorder sur EP, à l\'arrière', 'Façade avant'],
+          ['Descente sur EU, non raccordée sur EP, à l\'arrière', 'Façade avant'], 'Descente avant sur EU. La descente est à raccorder sur EP, à l\'arrière.',
+          'Descente avant bouchée. La descente est raccordée au réseau EU à l\'arrière.', 'Descente avant bouchée. La descente n\'est pas raccordée au réseau EP à l\'arrière.'),
+        meme(RIEN, 'Façade avant : descente sur EU, non raccordée au réseau EP à l\'arrière.')],
+      ['5, « à raccorder », puis le côté du réseau', meme(AR, 'Descente arrière raccordée sur EU. À raccorder au réseau EP existant côté rue.', ['Descente bouchée, à raccorder au réseau EP existant à l\'avant', FA]), meme(AV, 'Descente avant sur EU, à raccorder au réseau EP situé à l\'arrière')],
+      ['6, « l\'autre descente »', meme(AR, 'La descente avant est sur EP, l\'autre descente à l\'arrière est sur EU'), meme(AV, 'Descente avant sur EU. L\'autre descente arrière : conforme')],
+      ['7, en règle, puis son défaut dans une phrase à part', meme(LES2, ...['Coude cassé', 'Elle n\'est pas conforme', 'Tuyau percé', 'Absence de regard en pied', 'Curage nécessaire'].map(x => 'Descente avant sur EP. ' + x + '. Descente arrière sur EU.'))],
+      ['8, « côté rue », « côté jardin » contre une tête déjà servie', meme(AR, 'Façade avant : descente conforme. Descente côté jardin bouchée.'), meme(AV, 'Arrière : descente conforme. Descente côté rue bouchée.', 'À l\'arrière, la descente est conforme ; celle côté rue est bouchée')],
+      ['9, « et à l\'arrière, sur EP »', meme(AV, 'Descente avant sur EU et à l\'arrière, sur EP'), meme(AR, 'Descente avant sur EP et à l\'arrière, sur EU')],
+      ['10, « sur EP ? »', meme(AV, 'Descente avant sur EP ? Descente arrière sur EU.', 'Descente avant : EP ? Descente arrière sur EU.')],
+      ['11, « avant rejet EU »', meme(LES2, 'Descentes arrière et avant rejet EU', 'Descente avant rejet EU, arrière cassée')],
+      ['12, sur les deux réseaux', meme(LES2, 'Descente avant sur EP et aussi sur EU. Arrière bouchée.', 'Descente avant sur EP mais aussi sur EU, arrière sur EU', 'Descente avant sur EP et en plus sur EU. Descente arrière bouchée.', 'Descente avant sur EP et EU et descente arrière sur EU')],
+      ['13, ce qu\'il faut faire, dit après la descente en règle', meme(AV, 'Descente avant sur EU. Descente arrière conforme. À raccorder sur EP.', 'Descente avant sur EU. Descente arrière conforme. À mettre en conformité.', 'Descente avant bouchée. Descente arrière conforme. À déboucher.',
+        'Descente avant sur EU, à raccorder sur EP (descente arrière conforme)')],
+      ['14, la seconde en règle ou sans état, mal séparée', meme(AV, 'Descente avant : sur EU (descente arrière conforme)', 'Descente avant : sur EU descente arrière : sur EP', 'Descente avant bouchée descente arrière : conforme', 'Descente avant en fonte cassée, descente arrière en PVC',
+        'La descente avant n\'est pas raccordée aux EP, celle de l\'arrière l\'est', ['Descente sur EU, à l\'arrière, conforme', 'Façade avant'], ['Descente bouchée, pour l\'arrière, RAS', 'Façade avant'])],
+      ['15, ce que dit le verbe ou le nom vaut pour toute l\'énumération', meme(LES2, 'Raccorder les descentes avant et arrière au réseau EP', 'Raccorder la descente à l\'avant et la descente à l\'arrière au réseau EP',
+          'Mauvais raccordement des descentes avant et arrière au réseau EP', 'Raccordement des descentes avant et arrière au réseau EP : non conforme', 'Déconnecter les descentes avant et arrière du réseau EU',
+          'Remplacer les descentes avant et arrière (regard cassé)', 'Refaire les gouttières avant et arrière (mise en conformité)'),
+        meme(AV, 'Absence de regard en pied de descente EP avant. Descente arrière sur EU.'), meme(RIEN, 'Descente bouchée à l\'avant et à l\'arrière du regard', 'Déconnecter les descentes à l\'avant et à l\'arrière du réseau EU')],
+      ['16, en règle, puis le tampon du regard, le regard et la grille, ou un bouchon devant le regard', meme(LES2, 'Descente avant sur EP, tampon du regard cassé. Descente arrière sur EU.', 'Descente arrière sur EP, regard et tampon cassés. Descente avant sur EU.',
+          'Descente avant sur EP, bouchée avant le regard. Descente arrière sur EU.', 'Descente avant sur EP, bouchée au ras du regard. Descente arrière sur EU.', 'Descente avant en bon état, rejet dans le regard EU existant. Descente arrière bouchée.',
+          'Descente avant en bon état, va au regard EU existant. Descente arrière bouchée.'), meme(LES2 + '+grilles', 'Descente avant sur EP, regard et grille bouchés. Descente arrière sur EU.', 'Descente avant sur EP, regard, grille bouchés. Descente arrière sur EU.'), meme(AR + '+grilles', 'Descente avant sur EP, grille bouchée. Descente arrière sur EU.')],
+      ['17, le même défaut dans une phrase à part, ou le côté loin du mot', meme(LES2, 'Descente avant sur EP. Tampon du regard cassé. Descente arrière sur EU.', 'Descente avant sur EP. Elle est cassée avant le regard. Descente arrière sur EU.',
+          'Descente à l\'avant sur EP, regard bouché. Descente à l\'arrière sur EU.', 'Descente à l\'avant sur EP. Coude cassé. Descente à l\'arrière sur EU.', 'Façade avant : descente sur EP, regard bouché. Façade arrière : descente sur EU.',
+          'Descente côté rue sur EP, regard cassé. Descente côté jardin sur EU.'), meme(AR, 'Descente avant sur EP ; regard avant bouché ; descente arrière sur EU'), meme(RIEN, 'Descente à l\'avant : RAS. Regard plein.')],
+      ['19, ne font douter que le défaut d\'une pièce sans ligne ou un défaut dit sans son objet', meme(LES2, 'Descente à l\'avant sur EP, regard sans tampon. Descente à l\'arrière sur EU.', 'Descente à l\'avant : RAS. Coude percé, descente à l\'arrière bouchée.',
+          'Descente à l\'avant sur EP. Fixation manquante. Descente à l\'arrière sur EU.', 'Descente à l\'avant : RAS. Percée. Descente à l\'arrière bouchée.'), meme(AR, ...['Colorant vu dans le réseau EU', 'Tampon à remplacer', 'Propriétaire absent'].map(x =>
+          'Descente à l\'avant : RAS. ' + x + '. Descente à l\'arrière bouchée.')), meme(AR + '+grilles', 'Descente à l\'avant : RAS. Grille du garage bouchée. Descente à l\'arrière bouchée.')],
+      ['20, un verdict ou un conseil qui conclut, une phrase sur le bâtiment', meme(AV, 'Descente avant sur EU, descente arrière sur EP, non conforme.',
+          'Descente à l\'avant sur EU, descente à l\'arrière OK => NC', 'Descente avant sur EU (non conforme), descente arrière sur EP (conforme).',
+          'Descente à l\'avant bouchée. Descente à l\'arrière OK. Habitation non conforme.', 'Descente à l\'avant bouchée, maison non conforme, descente à l\'arrière OK',
+          'Descente avant sur EU, descente arrière sur EP au regard, à reprendre', 'Descente à l\'avant bouchée. Descente à l\'arrière OK mais non conforme.'),
+          meme(AR, 'Descente avant sur EP -> C, descente arrière sur EU -> NC', 'Descente avant sur EP, regard OK, descente arrière sur EU, NC',
+          'Descente à l\'avant sur EP. Le regard est OK. Descente à l\'arrière bouchée. NC'), meme(LES2, 'Descente avant bouchée et descente arrière percée, non conforme',
+          'Descentes à l\'avant et à l\'arrière sur EU => NC')],
+      ['21, un ouvrage qui n\'est pas à la descente, un défaut réparé, le regard de l\'autre côté', meme(AR, 'Descente à l\'avant sur EP. Fosse septique pleine. Descente à l\'arrière sur EU.',
+          'Descente à l\'avant : RAS. Avaloir bouché. Descente à l\'arrière bouchée.', 'Descente à l\'avant sur EP, regard EU plein, descente à l\'arrière sur EU',
+          'Descente à l\'avant : RAS. Coude cassé, remplacé. Descente à l\'arrière bouchée.', 'Descente à l\'avant conforme et EU OK, descente à l\'arrière bouchée'),
+          meme(RIEN, 'Descente à l\'avant sur EP. Regard arrière cassé, tampon HS.')],
+      ['22, deux façades en tête sans ponctuation entre elles', meme(AR, 'Façade avant : descente OK façade arrière : descente HS', 'Avant : descente OK. EU OK arrière : descente percée'),
+          meme(LES2, 'Avant : descente bouchée arrière : descente percée')],
+      ['18, « la descente » redite avec le côté du réseau', meme(AR, 'Descente arrière sur EU.\nLa descente n\'est pas raccordée au réseau EP à l\'avant.', ...['qui se trouve', 'visible', 'déjà en place'].map(x => 'Descente arrière sur EU. La descente n\'est pas raccordée au réseau EP ' + x + ' à l\'avant.'),
+          ...['va', 'part', 'se rejette'].map(x => 'Descente arrière bouchée. La descente ' + x + ' au réseau EU à l\'avant.')), meme(AV, 'Descente avant sur EU. Celle-ci n\'est pas raccordée au réseau EP à l\'arrière.', 'Descente avant bouchée. Celle-ci est sur EU à l\'arrière.')],
+      ['23, une note entre parenthèses après le côté', meme(AV, 'Façade arrière : descente OK (contrôlé). Descente avant (contrôlé) sur EU.', 'Descente arrière OK. Descente avant (testé) bouchée.',
+          'Descente arrière OK, descente avant (contrôlée) sur EU.'), meme(AR, 'Descente avant (visité) OK, arrière bouchée.', 'Descente arrière bouchée avant contrôle.')],
+      ['témoins', meme(AR, 'Descente avant sur EP. Descente arrière bouchée. Regard bouché.', 'Descente avant conforme, descente arrière bouchée (regard plein)', 'Descente arrière bouchée, à raccorder sur EP', ['Descente non raccordée au réseau EP, à l\'arrière', 'Côté jardin'],
+          'Descente sans regard en pied de chute à l\'arrière', 'Descente avant visitable ; descente arrière visible, à reprendre'),
+        meme(LES2, 'Descente avant bouchée, descente côté jardin sur EU', 'Descente avant bouchée, comme à l\'arrière', 'Descente avant non raccordée au réseau EP et à l\'arrière', 'Descente cassée à l\'avant. Descente à remplacer, à l\'arrière.',
+          'Descente avant bouchée. Descente non raccordée au réseau EP à l\'arrière.', 'Descente avant bouchée. Descente non raccordée au réseau EP, à l\'arrière.'), meme(AV, 'EP avant à mettre en conformité', 'Fuite de la descente à l\'avant et descente à l\'arrière conforme'),
+        meme(AR + '+grilles', 'Descente arrière bouchée avant rejet au caniveau'), meme(AV + '+grilles', 'Raccorder la descente avant et la grille arrière au réseau EP'), meme(RIEN, 'Descente bouchée, à déboucher à l\'arrière')]
+    ]) await table('250 (' + d + ')', [].concat(...cas));
+    /* 251 (m264) : défauts nés de m240 et de m241, trouvés à la relecture d'ensemble, un groupe chacun, puis ce qui devait rester lu. EU : lignes ajoutées à la main */
+    const WE = 'WC à l\'étage', W2 = 'WC étage', LE = 'Lave-linge étage', E1 = '[' + WE + ']', eu = (att, ...T) => T.map(o => [o, att, '', [WE]]),
+      un = (l, ...T) => T.map(x => [x[0], x[1].replace(/^\+(?=(.)?)/, (t, c) => '[' + l + ']' + (c ? '+' : '')), x[2] || '', [l]]);
+    for (const [d, res, ...cas] of [
+      ['1, deux têtes sans ponctuation, un autre ouvrage sous la seconde', 'EP', meme(AV + '+grilles', 'Avant : descente bouchée arrière : grille bouchée', 'À l\'avant descente bouchée, à l\'arrière grille bouchée', 'Avant : descente bouchée. Arrière : grille bouchée'),
+        meme(AV, 'Avant : descente bouchée arrière : regard sans défaut', 'Avant : descente sur EU arrière : regard OK'), meme(AR, 'Avant : regard ok arrière : descente bouchée'),
+        meme('grilles', 'À l\'avant descente bouchée à l\'arrière grille bouchée', 'Façade avant descente bouchée façade arrière grille bouchée')],
+      ['2, un côté en règle, puis la descente de l\'autre', 'EP', meme(AR, 'façade avant ok, descente cote jardin bouchee', 'façade avant ok descente arrière bouchee', 'Avant RAS descente arrière bouchée', 'Descente côté rue ok descente côté jardin bouchée'),
+        meme(AV, 'RAS à l\'arrière, descente côté rue percée', 'RAS à l\'arrière descente avant percée'),
+        meme(RIEN, 'façade avant ok descente cote jardin bouchee', 'avant ok descente cote jardin bouchee', 'Avant : OK descente côté jardin bouchée', 'RAS à l\'arrière descente côté rue percée')],
+      ['3, une descente seulement nommée par une phrase à elle', 'EP', meme(AR, 'Façade avant : 2 descentes. Façade arrière : 1 descente bouchée.', 'Avant : 1 descente. Arrière : 1 descente cassée.', 'Façade avant : descente existante. Façade arrière : descente bouchée.', 'Descente avant. Descente arrière bouchée. Voir photo.',
+        'Descentes avant et arrière. Descente arrière bouchée.'), meme(LES2, 'Descente avant. Descente arrière. Bouchées.', 'Façade avant : 1 descente. Façade arrière : 1 descente. Toutes sur EU.', 'Descente avant et descente arrière bouchées')],
+      ['4, l\'avant dit à son bon réseau, un autre avant en défaut', 'EP', meme(AV, 'Descente avant gauche sur EP. Descente arrière sur EP et descente avant droite au sol.', 'Descente avant gauche sur EP. Descente arrière sur EP, descente avant droite sur trottoir.'),
+        meme(AR, 'Descente avant sur EP. Descente arrière sur le trottoir.')],
+      ['5, un lieu en règle, puis une phrase à part', 'EU', eu(E1, 'Étage : WC sur EP. RDC : WC conforme. Voir photo.', 'Étage : WC sur EP. RDC : WC OK (photo 2).', 'Étage : WC sur EP. RDC : WC raccordé sur EU. Travaux à prévoir.', 'Étage : WC sur EP. RDC : WC OK. Habitation non conforme.',
+        'Étage : WC sur EP. RDC : WC conforme => NC', 'Étage : WC bouché. RDC : WC conforme. RAS pour le reste.', 'Étage : WC sur EP. RDC : WC OK. Propriétaire prévenu.'), eu('evier', 'RDC : évier bouché. Étage : WC OK. Voir photo.', 'RDC : évier bouché. Étage : WC conforme. Test au colorant.')],
+      ['6, « salle de bains », « machine à laver », « ainsi que » dans un lieu en règle', 'EU', eu(E1, 'RDC : salle de bains et WC OK. Étage : WC bouché.', 'RDC : machine à laver et WC OK. Étage : WC bouché.', 'Étage : WC sur EP. RDC : WC ok ainsi que l\'évier.', 'Étage : WC sur EP. RDC : WC raccordé au réseau public d\'eaux usées.'),
+        [['Étage : lave-linge sur EP. RDC : lave-linge et WC OK. Garage : lave-linge sur EP.', '[' + LE + ']+lavelinge', '', [LE]]]],
+      ['7, une pièce ou un appareil sans ligne au constat, dit avec le WC', 'EU', eu(E1, 'Étage : WC sur EP. RDC : WC et buanderie conformes.', 'Étage : WC sur EP. RDC : lave-mains et WC OK.', 'Étage : WC sur EP. RDC : WC et regard conformes.', 'Étage : WC sur EP. RDC : WC OK, buanderie bouchée.', 'RDC : WC, garage et cave OK. Étage : WC bouché.'),
+        eu('evier', 'RDC : évier bouché. Étage : WC, lave-mains et chaudière OK.'), eu(E1 + '+wc', 'Étage : WC sur EP. RDC : WC et buanderie sur EP.', 'Étage : WC sur EP. RDC : WC bouché et garage OK.', 'Étage : WC sur EP. RDC : WC OK, tuyau percé.', 'Étage : WC sur EP. RDC : WC et garage OK, mais fuite.')],
+      ['8, dans le doute, comme avant : le défaut dit après « en règle »', 'EU', eu(E1 + '+wc', 'Étage : WC sur EP. RDC : WC bouché. Voir photo.', 'Étage : WC sur EP. RDC : WC OK, mais fuit.', 'Étage : WC sur EP. RDC : WC neuf, bouché.', 'Étage : WC bouché. RDC : WC conforme. Bouché.', 'Étage : WC sur EP. RDC : WC conforme. Rejet dans la cour.',
+        'Étage : WC sur EP. RDC : WC conforme. Cave : WC bouché.', 'Étage : WC sur EP. RDC : WC OK (fuite).', 'RDC : WC bouché. Étage : WC conforme (descellé).'), eu(E1 + '+evier', 'RDC : évier bouché. Étage : WC neuf, bouché.', 'RDC : évier bouché. Étage : WC neuf. Fuite.', 'Étage : WC sur EP. RDC : WC OK, évier sur EP.'),
+        eu(E1 + '+sdb', 'Étage : WC sur EP. RDC : WC OK, douche sur EP.')],
+      ['9, la salle de bain d\'un lieu dont le WC est en règle, l\'évier d\'un autre lieu bouché', 'EU', eu('evier+sdb', 'RDC : évier bouché. Étage : WC OK, salle de bain sur EP.', 'RDC : évier bouché. Étage : salle de bain bouchée, WC conforme.', 'RDC : évier bouché. Étage : WC existant. La salle de bain est sur EP.',
+        'RDC : évier bouché. Étage : WC testés : salle de bain sur EP.')],
+      ['10, le réseau que porte le nom d\'une ligne ajoutée, eaux usées', 'EU', [['Garage : WC bouché. EU cave : siphon bouché.', '[EU cave]+wc', '', ['EU cave']], ['RDC : évier bouché. Étage : WC sur regard EU.', 'evier', '', ['Regard EU']]]],
+      ['11, le réseau que porte le nom d\'une ligne ajoutée ou d\'un ouvrage, eaux pluviales', 'EP', [['Garage, caniveau bouché. EP terrasse : grille bouchée.', '[EP terrasse]+grilles', '', ['EP terrasse']], ['Garage : grille bouchée. Cour : descente EP.', 'grilles', '', ['Descente de la cour']],
+        ['Garage : descente EP, grille et siphon raccordés sur EU', '[Descente EP garage]+[Grille garage]+[Siphon garage]', '', ['Descente EP garage', 'Grille garage', 'Siphon garage']]]],
+      ['12, où va l\'eau, ou un autre ouvrage, ne dit pas le côté de la descente', 'EP', meme(AR, 'Descente avant sur EP. Descente arrière raccordée au réseau EU de la rue.', 'Descente avant sur EP. Descente arrière rejoint la descente avant puis EU.', 'Descente avant sur EP. Descente arrière non visible depuis la rue.'),
+        meme(AV, 'Descente arrière sur EP. Descente avant s\'évacue dans le jardin via un tuyau souple.', 'Descente arrière sur EP. Descente avant : puisard dans le jardin.'), meme('grilles', 'Descente avant sur EP. Grille avant bouchée.', 'Descentes avant et arrière raccordées sur EP. Grille arrière bouchée.')],
+      ['13, un autre ouvrage après deux-points, le même côté redit', 'EP', meme(AR, 'Descente bouchée à l\'arrière : regard cassé', 'Descente bouchée côté jardin : siphon à nettoyer', 'Façade arrière : descente sur EU côté jardin regard cassé'),
+        meme(AV, 'Descente cassée côté rue : dauphin à remplacer', 'Façade avant : descente percée côté rue regard absent')],
+      ['14, un défaut dit au pluriel, ou des descentes ensemble', 'EP', meme(LES2, 'Descente avant. Descente arrière raccordées sur EU.', 'Descente avant ; descente arrière raccordées EU', 'Raccorder les descentes sur EP. Descente avant. Descente arrière.')],
+      ['15, un état qui ne juge pas (« testé », « neuf »), ou « conforme », puis le défaut', 'EU', [['RDC : WC testé. Raccordé sur EP. Étage : WC conforme.', 'wc', '', [W2]], ['Étage : WC OK. RDC : WC testé au colorant. Colorant vu dans le regard EP.', 'wc', '', [W2]], ['Étage : WC conforme. RDC : WC neuf. Fuite.', 'wc', '', [W2]],
+        ['Étage : WC OK. RDC : WC et évier testés au colorant. Colorant vu dans le regard EP.', 'wc+evier', '', [W2]], ['Étage : WC sur EP. RDC : WC conforme. Rejet dans la cour.', '[' + W2 + ']+wc', '', [W2]]]],
+      ['16, ce qui vaut pour deux appareils ou deux lieux', 'EU', eu('wc+evier', 'RDC : évier sur EP, WC sur la même évacuation. Étage : WC OK.'), eu(E1 + '+wc', 'Étage : WC existant. RDC : WC existant. Tous deux sur EP.', 'RDC : WC testé. Étage : WC testé. Les deux sur EP.')],
+      ['17, « pas de WC », « (C) », et le bon réseau suivi d\'un conseil', 'EU', [['Étage : WC sur EP. RDC : pas de WC.', '[' + W2 + ']', '', [W2]], ['Étage : WC (NC). RDC : WC (C).', '[' + W2 + ']', '', [W2]], ['Étage : WC sur EP. RDC : WC sur EU. À reprendre.', '[' + W2 + ']', '', [W2]],
+        ['Étage : WC sur EP. RDC : pas de WC, évier sur EP.', '[' + W2 + ']+evier', '', [W2]], ['Étage : WC sur EP. RDC : absence de siphon sur l\'évier.', '[' + W2 + ']+evier', '', [W2]]]],
+      ['18, une phrase générale après les lieux les met tous en cause', 'EU', eu(E1 + '+wc', 'RDC : WC. Étage : WC. Les deux raccordés sur EP.', 'RDC : WC testés. Étage : WC testés. Tout part sur EP.', 'Étage : WC testé. RDC : WC testé. Colorant retrouvé au réseau EP pour les deux.'),
+        eu(E1 + '+wc+evier', 'Étage : WC présent. RDC : WC et évier présents. Tout est raccordé sur EP.'), eu(E1 + '+evier', 'Étage : WC testé. RDC : évier testé. Colorant retrouvé au réseau EP.')],
+      ['19, une installation énumérée avec celle de la ligne ajoutée', 'EU', [['Étage : WC et cuisine sur EP. RDC : cuisine OK. Voir photo.', '[' + W2 + ']+cuisine', '', [W2]], ['Étage : WC sur EP, évier sur EP. RDC : évier OK, lave-linge sur EP.', '[' + W2 + ']+lavelinge+evier', '', [W2]]]],
+      ['20, l\'autre mot pour l\'installation d\'une ligne ajoutée', 'EU', [['RDC : WC OK. Étage : toilettes bouchées.', W2], ['RDC : évier OK. Étage : lavabo bouché.', 'Évier étage'], ['Étage : lavabo sur EP. RDC : évier sur EU.', 'Évier étage'], ['Étage : machine à laver sur EP. RDC : lave-linge OK.', LE],
+        ['Étage : douche sur EP. RDC : salle de bain OK.', 'Salle de bain étage'], ['RDC : salle de bain OK. Étage : SDB bouchée.', 'Douche étage']].map(x => [x[0], '[' + x[1] + ']', '', [x[1]]])
+        .concat([['Étage : baignoire bouchée. RDC : WC OK.', 'sdb', '', ['Douche étage']], ['RDC : conforme. Étage : WC bouché. Dépendance : salle de bain descellée.', 'wc+sdb', '', ['Douche (étage)']],
+          ['Garage : non raccordé. Cour : lavabo et WC bouchés. Rien à signaler au sous-sol.', 'wc+evier', '', ['Évier du garage']]], ['Toilettes extérieures bouchées. Étage : WC OK.|WC extérieur', 'Lavabo du R+1 bouché. RDC : évier OK.|Évier R+1',
+            'Lavabo du garage bouché, côté rue. RDC : évier OK.|Évier garage'].map(x => x.split('|')).map(x => [x[0], '[' + x[1] + ']', '', [x[1]]]))],
+      ['21, ce qu\'un lieu dit d\'autre que son appareil en règle', 'EU', [['Étage : WC OK, évier sur EP. RDC : évier OK.', 'evier'], ['Étage : WC neuf, lave-linge sur EP. RDC : lave-linge sur EU.', 'lavelinge'], ['RDC : WC et salle de bain OK. Étage : WC OK, salle de bain sur EP.', 'sdb'],
+        ['RDC : cuisine OK. Étage : WC OK. Cuisine sur EP.', 'cuisine']].map(x => [x[0], x[1], '', [W2]])],
+      ['22, l\'état dit après deux-points ou un tiret, « => NC »', 'EU', un('Salle de bain étage', ['RDC : évier sur EP. Étage : SDB : sur EU, WC : sur EP.', 'wc+evier'], ['RDC :\nÉvier - NC\nÉtage :\nSalle de bain - conforme\nWC - NC', 'wc+evier']),
+        un(W2, ['Étage : évier OK, WC => NC. RDC : lave-linge fuyard.', '+lavelinge'], ['RDC : WC testé -> NC. Étage : WC testé -> OK.', 'wc'])],
+      ['23, une phrase à part, pour le seul dernier lieu ou pour tous', 'EU', un(W2, ['RDC : WC OK. Étage : 2 WC, les deux partent dans le réseau EP.', '+'], ['RDC : WC raccordé. Étage : WC testé. Il sort dans la cour.', '+'], ['RDC : WC testé. Étage : WC existant. Rejet dans la cour.', '+'],
+        ['RDC : WC testé. Étage : WC testé. Colorant vu dans la cour.', '+wc'], ['RDC : WC OK. Étage : WC bouché. Tout déborde.', '+'], ['RDC : WC OK. Étage : WC sur EP. Colorant vu dans les deux regards.', '+'])],
+      ['24, un défaut que dit un mot neutre, un autre lieu en règle', 'EU', un(W2, ['Garage : lave-linge directement dans la cour. Étage : WC sur EP.', '+lavelinge'], ['RDC : fumée au WC. Étage : WC sur EP.', '+wc'], ['Étage : WC bouché. RDC : évier OK. Voir photo.', '+', 'WC'])],
+      ['25, l\'autre mot pour l\'installation, lieu dit après', 'EU', un('Toilettes RDC', ['WC du RDC OK. À l\'étage : WC bouché.', 'wc']), un('SDB studio', ['La salle de bain du studio conforme. La SDB de la cave : sur EP.', 'sdb'])],
+      ['26, un lieu que seul le deux-points fait reconnaître', 'EU', un('WC RDC', ['Atelier : évier OK. RDC : WC sur EP.', '+']), un(W2, ['Étage : WC sur EP. RDC : évier conforme. Regard EU dans la cour.', '+'])],
+      ['27, les deux descentes, une grille ou un siphon de sol en règle ailleurs', 'EP', un('Descente garage', ['Garage : descente bouchée. Maison : descentes avant et arrière OK.', '+']), un('Descente véranda', ['Abri : grille (OK). Véranda : descente cassée.', '+'], ['Abri, grille OK. Véranda : descente cassée.', '+']),
+        un('Caniveau véranda', ['Véranda : caniveau bouché. Terrasse : siphon de sol (OK).', '+'], ['Véranda : caniveau bouché. Terrasse : siphon de sol bouché.', '+siphon_sol'])],
+      ['28, un conseil ou un verdict à la fin, après un lieu en règle', 'EU', un('Évier étage', ['Garage : évier sur EP. Étage : évier conforme. À reprendre.', 'evier'], ['Garage : évier hors service. Étage : évier sur EU. À mettre en conformité.', 'evier'], ['Étage : évier conforme. À reprendre.', '+']),
+        un(W2, ['Garage : WC sur EP. Étage : WC conforme. Non conforme.', 'wc'], ['RDC : évier bouché. Étage : WC testé. NC.', '+evier'])],
+      ['29, « raccordé à la boîte »', 'EU', un(W2, ['RDC : évier bouché. Étage : WC raccordé à la boîte.', 'evier'], ['RDC : évier bouché. Étage : WC raccordé à la boîte du voisin.', '+evier'], ['RDC : évier bouché. Étage : WC non raccordé à la boîte.', '+evier'], ['RDC : évier bouché. Étage : WC raccordé à la boîte EP.', '+evier'])],
+      ['30, une fin qui ne dit rien d\'une installation', 'EU', un(W2, ...['Visite avec le locataire.', 'Photo jointe.', 'Maison habitée.', 'Devis demandé.', 'Contre-visite à prévoir.', 'Mise aux normes à prévoir.'].map(f => ['RDC : évier bouché. Étage : WC OK. ' + f, 'evier']),
+        ['RDC : évier bouché. Étage : WC OK. Odeurs.', '+evier'])],
+      ['31, « à réparé », « à raccordé » pour « à réparer », « à raccorder »', 'EU', un(W2, ['RDC : évier bouché. Étage : WC à réparé.', '+evier'], ['RDC : évier bouché. Étage : WC à raccordé sur EU.', '+evier'], ['RDC : ÉVIER BOUCHÉ. ÉTAGE : WC A RACCORDE SUR EU.', '+evier'],
+        ['RDC : évier bouché. Étage : WC, raccorder à la boîte.', '+evier'], ['RDC : évier bouché. Étage : WC raccordé sur EU, a été réparé.', 'evier'], ['RDC : WC à raccordé sur EU. Étage : WC OK.', 'wc']),
+        meme('wc+sdb', 'Salle de bain à raccordé sur EU. WC bouché.', 'WC à raccordé sur EU. Salle de bain bouchée.'), meme('wc', 'Salle de bain raccordée sur EU. WC bouché.')],
+      ['31, la descente « à raccordé »', 'EP', meme(LES2, 'Descente avant à raccordé sur EP. Descente arrière percée.', 'Descente avant à réparé. Descente arrière percée.'), meme(AR, 'Descente avant raccordée sur EP. Descente arrière percée.')],
+      ['32, « OK ? » est un doute', 'EU', un(W2, ['RDC : évier bouché. Étage : WC OK ?', '+evier'], ['RDC : évier bouché. Étage : WC raccordé sur EU ?', '+evier'], ['RDC : évier bouché. Étage : WC sur EU (?).', '+evier'], ['RDC : évier bouché ? Étage : WC OK.', 'evier'], ['RDC : WC OK ? Étage : WC bouché.', '+wc'])],
+      ['33, tout est dit en règle, puis un défaut à part', 'EU', un(W2, ['Étage : WC OK. RDC : évier OK. Regard à curer.', 'evier'], ['Étage : WC OK. RDC : évier OK. Non conforme.', 'evier'], ['Étage : WC OK. RDC : WC OK. Pas de ventilation.', 'wc'], ['RDC : WC OK. Étage : WC OK. Regard à curer.', '+'])],
+      ['34, la lettre d\'un bâtiment ou d\'un logement n\'est pas « à »', 'EU', meme('wc', 'Salle de bain bâtiment A raccordée sur EU. WC bâtiment B sur EP.', 'Évier logement A raccordé sur EU. WC logement B raccordé sur EP.', 'Cuisine bâtiment A raccordée sur EU. WC bouché.'),
+        un(W2, ['Étage : WC A réparé. RDC : évier bouché.', 'evier'], ['Étage : WC studio A raccordé sur EU. RDC : évier bouché.', 'evier'], ['RDC : évier bouché. Étage : WC a raccordé sur EU.', '+evier'], ['RDC : évier bouché. Étage : WC a réparé.', '+evier'])],
+      ['34, la descente du bâtiment A', 'EP', meme(AR, 'Descente avant bâtiment A raccordée sur EP. Descente arrière bâtiment B percée.', 'Descente avant logement A raccordée sur EP. Descente arrière logement B raccordée sur EU.')],
+      ['35, « 2ème », « 3ème » dans la ligne ajoutée', 'EU', un('WC 2ème', ['RDC : WC OK. 2ème : WC sur EP.', '+']), un('Évier 3ème', ['RDC : évier OK. 3ème : évier sur EP.', '+']), un('Douche 2ème', ['RDC : WC OK. 2ème : douche bouchée.', '+'])],
+      ['36, « testé photo 1 », « testé à la fumée », « raccordé au réseau public »', 'EU', un(W2, ['RDC : WC testé photo 1. Étage : WC testé photo 2. Raccordés sur EP.', '+wc'], ['Étage : WC testé à la fumée. RDC : WC testé à la fumée. Raccordés sur EP.', '+wc'],
+        ['Étage : WC raccordé au réseau public. RDC : WC OK. Non conforme.', 'wc'], ['RDC : WC OK. Étage : WC raccordé au réseau public. À reprendre.', '+'], ['Étage : WC testé à la fumée. RDC : WC OK. À reprendre.', 'wc'])],
+      ['37, une phrase au pluriel vaut pour tous les lieux, une phrase au singulier pour le dernier', 'EU', un(W2, ...['Les deux non conformes.', 'Les deux à reprendre.', 'Tout est à raccorder.', 'Aucun raccordé.', 'Tous non raccordés.', 'L\'ensemble est non conforme.'].map(f => ['Étage : WC testé. RDC : WC testé. ' + f, '+wc']),
+        ...['Non conforme.', 'À reprendre.', 'À raccorder au réseau EU.', 'Raccordé sur EP.'].map(f => ['Étage : WC testé. RDC : WC testé. ' + f, 'wc'])), un('Lave-linge cave', ...['Non raccordés.', 'Non conformes.', 'Ils sont à raccorder au réseau EU.', 'Aucun raccordé au réseau EU.', 'Les deux à nettoyer.'].map(f => ['Cave : lave-linge existant. RDC : évier existant. ' + f, '+evier']),
+        ['Cave : lave-linge existant. RDC : évier existant. À raccorder au réseau EU.', 'evier'])],
+      ['37, les grilles de deux lieux', 'EP', un('Grille garage', ['Garage : grille existante. Cour : grille existante. Les deux sur EU.', '+grilles'], ['Garage : grille testée. Cour : grille testée. À déconnecter des EU.', 'grilles'])],
+      ['38, « tous les joints », « les regards » ne sont pas les installations', 'EU', un(W2, ...['Tous les joints sont à refaire.', 'Tous les tuyaux sont à remplacer.', 'Tous les regards sont à curer.', 'Les joints sont à refaire.'].map(f => ['Étage : WC sur EP. RDC : WC OK. ' + f, '+']))],
+      ['39, une question qui ne porte pas sur l\'installation', 'EU', un(W2, ['RDC : évier sur EP. Étage : WC OK. Propriétaire prévenu ?', 'evier'], ['RDC : évier sur EP. Étage : WC OK. Raccordé ?', '+evier'])],
+      ['40, un lieu dit en règle n\'a pas le défaut d\'un autre lieu, l\'appareil dit par un autre mot', 'EU', un(W2, ['Étage : toilettes OK. Atelier : toilettes sur EP.', 'wc'], ['Étage : toilettes OK. Chambre : toilettes sur EP.', 'wc'], ['Étage : toilettes sur EP. Atelier : toilettes OK.', '+']),
+        un('WC maison', ['Maison : toilettes OK. Garage : toilettes sur EP.', 'wc'], ['Maison : toilettes OK. Studio : toilettes sur EP.', 'wc']), un('Évier appartement 2', ['Appartement 2 : lavabo OK. Cave : lavabo sur EP.', 'evier'], ['Appartement 2 : lavabo bouché. Cave : lavabo OK.', '+'])],
+      ['41, l\'installation dite en règle par un autre mot que la ligne du formulaire', 'EU', [['Étage : toilettes OK, lavabo bouché.', '[Évier étage]', '', [W2, 'Évier étage']], ['Étage : toilettes OK. Lavabo bouché.', '[Évier étage]', '', [W2, 'Évier étage']], ['Étage : toilettes bouchées, lavabo OK.', '[WC étage]', '', [W2, 'Évier étage']]]],
+      ['42, mené à un ouvrage EP, puis une installation en règle', 'EU', un(W2, ['RDC : WC au caniveau, évier OK. Étage : WC OK.', 'wc'], ['RDC : lave-linge dans le siphon de sol, évier OK. Étage : WC OK.', 'lavelinge'], ['RDC : évier dans la descente, lave-linge OK. Étage : WC OK.', 'evier'], ['Étage : WC à la gouttière, douche OK. RDC : WC OK.', '+'])],
+      ['43, ce qu\'un lieu dit d\'autre garde son titre', 'EU', un('Évier atelier', ['Atelier, lave-linge OK, évier bouché. Étage, évier OK.', '+'], ['Atelier : WC OK, évier bouché. Étage : WC OK, évier OK.', '+']), un('Évier local commercial', ['Local commercial : WC OK, lavabo bouché. Étage : WC OK, évier OK.', '+']),
+        un('WC extension', ['Extension : toilettes bouchées, évier OK. Étage : WC OK.', '+'])],
+      ['44, deux lignes ajoutées, chacune dite par un autre mot, ou l\'une par le sien', 'EU', [['Étage : toilettes et lavabo sur EP.', '[WC étage]+[Évier étage]', '', [W2, 'Évier étage']], ['Étage : toilettes et évier sur EP.', '[WC étage]+[Évier étage]', '', [W2, 'Évier étage']], ['Étage : SDB et toilettes sur EP.', '[WC étage]+[Salle de bain étage]', '', [W2, 'Salle de bain étage']],
+        ['RDC : lavabo bouché. Étage : toilettes sur EP.', '[Évier RDC]+[WC étage]', '', ['Évier RDC', W2]], ['Étage : WC bouché, lavabo OK.', '[WC étage]', '', [W2, 'Évier étage']]]],
+      ['45, dans le doute, la salle de bain compte comme le WC à côté de l\'évier d\'un autre lieu', 'EU', [['RDC : évier OK. Étage : WC, SDB OK. Regard à curer.', '[WC étage]+[SDB étage]', '', [W2, 'SDB étage']], ['RDC : évier bouché. Étage : SDB OK. Regard à curer.', '[SDB étage]+evier', '', ['SDB étage']], ['RDC : évier bouché. Étage : SDB OK.', 'evier', '', ['SDB étage']]]],
+      ['46, une installation dite à deux lieux : ce qui suit n\'est pas perdu', 'EU', un('WC à l\'étage', ['RDC : évier sur EP. WC du RDC et de l\'étage raccordés au réseau EP. Lave-linge sur EP.', '+wc+lavelinge+evier'], ['RDC : évier bouché. WC du RDC, de l\'étage et du sous-sol bouchés. Lave-linge cassé.', '+wc+lavelinge+evier'],
+        ['RDC : évier bouché. WC du RDC et de l\'étage bouchés. Lave-linge fuyard.', '+wc+lavelinge+evier']), un(W2, ['RDC : évier bouché. WC du RDC et de l\'étage conformes.', 'evier']), un('WC RDC', ['RDC : évier bouché. WC du RDC et de l\'étage conformes.', 'evier']),
+        [['RDC : évier bouché. WC du RDC et de l\'étage bouchés. Lave-linge fuyard.', '[WC RDC]+[WC à l\'étage]+lavelinge+evier', '', ['WC RDC', 'WC à l\'étage']], ['RDC : évier sur EP. WC au sous-sol et à l\'étage raccordés au réseau EP. Lave-linge sur EP.', '[WC sous-sol]+[WC étage]+lavelinge+evier', '', ['WC sous-sol', W2]],
+        ['RDC : évier bouché. WC du RDC, de l\'étage et du sous-sol conformes.', 'evier', '', [W2, 'WC sous-sol']]]],
+      ['46, les siphons de deux lieux', 'EP', [['Cour : grille bouchée. Siphons de la cour et du garage bouchés. Descente avant percée.', '[Siphon cour]+[Siphon garage]+gout_av+grilles', '', ['Siphon cour', 'Siphon garage']]]],
+      ['47, les lavabos de deux lieux en règle, puis la salle de bain ou la cuisine', 'EU', un(W2, ['Lavabos du RDC et de l\'étage OK. Salle de bain bouchée.', 'sdb'], ['RDC : évier et salle de bain sur EP. Étage : salle de bain, étage RAS.', 'evier+sdb'], ['RDC : évier et cuisine sur EP. Étage : cuisine, étage RAS.', 'evier+cuisine'], ['Éviers du RDC et de l\'étage OK. Cuisine sur EP.', 'cuisine'], ['Éviers du RDC et de l\'étage RAS. Cuisine sur EP.', 'cuisine'], ['Dépendance - évier descellé, salle de bain sur EP ; RAS au RDC', 'evier+sdb'], ['RDC : lavabo obstrué. Extérieur : cuisine : évacuation cassée. Rien à l\'étage.', 'evier+cuisine'], ['Étage : évier bouché, cuisine sur EP. RAS à l\'extérieur.', 'evier+cuisine']), un('Évier étage', ['Lavabos du RDC et de l\'étage OK. Salle de bain bouchée.', 'sdb'])],
+      ['48, « W.C. » et un autre appareil en défaut au même lieu', 'EU', un(W2, ...['Étage : W.C. bouché, évier sur EP. RDC : évier sur EU', 'Étage : W. C. bouché, évier sur EP. RDC : évier sur EU', 'Étage : W.C. bouché ; évier sur EP. RDC : évier sur EU', 'W.C. étage sur EP, évier sur EP. RDC : évier sur EU'].map(x => [x, '+evier']), ['W.C. étage sur EU. Évier bouché.', 'evier'], ['W.C. étage sur EU. W.C. RDC bouché.', 'wc'], ['W.C. étage sur EP. Lavabo du RDC sur EU.', '+'])],
+      ['49, le côté de la descente, dans la phrase qui suit un autre lieu', 'EP', un('Grille terrasse', ['Cour : grille bouchée. Siphon de sol du garage bouché. Façade avant : descente percée.', 'gout_av+grilles+siphon_sol'], ['Cour : grille bouchée. Siphon de sol du garage bouché. Façade arrière : descente percée.', 'gout_ar+grilles+siphon_sol'],
+        ['Cour : grille bouchée. Siphon de sol du garage bouché. Descente percée à l\'avant.', 'gout_av+grilles+siphon_sol'], ['Cour : grille bouchée. Siphon de sol du garage bouché. Descentes percées à l\'avant et à l\'arrière.', 'gout_av+gout_ar+grilles+siphon_sol'], ['Cour : grille bouchée. Siphon de sol du garage bouché. Descente côté rue percée.', 'gout_av+grilles+siphon_sol'])],
+      ['50, « Colorant vu » vaut pour les lieux testés, ou pour tous quand aucun n\'est dit testé', 'EU', un(W2, ['Étage : WC existant. RDC : WC existant. Colorant vu dans l\'EP.', '+wc'], ['Étage : WC testé. RDC : WC testé. Colorant vu dans la cour.', '+wc'], ['Étage : WC existant. RDC : WC testé. Colorant vu dans la cour.', 'wc'])],
+      ['51, « à réparé », « à raccordé » : une action à faire, pas un état', 'EP', [['Descente avant OK. La descente arrière est à réparé.', 'gout_ar'], ['Descente avant sur EP et descente arrière à raccordé sur EP.', 'gout_ar'],
+        ['Chute avant sur EP. Chute arrière à réparé.', 'gout_ar'], ['Avant : descente OK. Arrière : chute à raccordé. Cour : grille OK.', 'gout_ar', '', ['Grille cour']],
+        ['Gouttière avant sur EP. Gouttière arrière est à raccordé.', 'gout_ar']]],
+      ['51, en eaux usées', 'EU', [['Salle de bain à raccordé sur EU. Évier sur EU.', 'sdb'], ['WC et salle de bain à raccordés sur EU. Évier sur EU.', 'wc+sdb'],
+        ['Évier bouché. Salle de bain à raccordé sur EU. Lave-linge sur EU.', 'evier+sdb'], ['Évier sur EU. Salle de bain à raccordé.', 'sdb'],
+        ['Cuisine à raccordé sur EU. WC sur EU.', 'cuisine']]],
+      ['52, « a raccordé » sans accent, après l\'installation et son lieu', 'EU', [['WC a raccordé sur EU. Évier extérieur a raccordé sur EU.', 'wc+evier'], ['WC a raccordé sur EU. Évier du studio a raccordé sur EU.', 'wc+evier'],
+        ['WC extérieur a raccordé sur EU. Salle de bain du RDC a raccordé sur EU.', 'wc+sdb']]],
+      ['53, le second lieu dit en règle, le premier en défaut', 'EU', [['RDC : évier bouché. WC à l\'étage sur EP, sous-sol OK.', 'wc+evier', '', ['WC sous-sol']], ['RDC : évier bouché. WC étage non conforme, cave conforme.', '[WC étage]+evier', '', ['WC étage', 'WC cave']],
+        ['Cave : évier bouché. WC du RDC bouché, de l\'étage OK.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché. WC RDC bouché, étage OK.', 'wc+evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC à l\'étage bouché, sous-sol OK.', 'wc+evier', '', ['WC sous-sol']]]],
+      ['53, en eaux pluviales', 'EP', [['Cour : siphon de sol bouché. Grille de la terrasse bouchée, garage OK.', 'grilles+siphon_sol', '', ['Grille garage']], ['Cour : siphon de sol bouché. Grille de la terrasse OK, garage bouchée.', 'grilles+siphon_sol', '', ['Grille terrasse']],
+        ['Cour : siphon de sol bouché. Grille de la terrasse OK, garage bouchée.', '[Grille garage]+siphon_sol', '', ['Grille garage']]]],
+      ['54, le second lieu en défaut, le premier en règle', 'EU', [['RDC : évier bouché. WC étage OK, sous-sol bouché.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK et sous-sol bouché.', '[WC sous-sol]+evier', '', ['WC sous-sol']],
+        ['RDC : évier bouché. WC étage sur EU, sous-sol sur EP.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK, sous-sol engorgé.', 'wc+evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC étage OK, sous-sol en mauvais état.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK, garage OK, sous-sol bouché.', 'wc+evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC étage et garage OK, sous-sol bouché.', 'wc+evier', '', ['WC étage']], ['RDC : évier OK. WC étage OK, sous-sol bouché.', 'wc', '', ['WC étage']],
+        ['RDC : évier OK. Lave-linge étage OK, sous-sol sur EP.', 'lavelinge', '', ['Évier RDC']], ['Étage : évier bouché. Douche RDC OK, sous-sol non conforme.', '[Évier étage]+sdb', '', ['Évier étage']],
+        ['Cave - salle de bain OK. Douche RDC testé OK, sous-sol fuyard.', 'sdb', '', ['Salle de bain de la cave', 'Salle de bain au RDC']], ['Cave : WC OK. WC RDC OK, garage bouché.', '[WC garage]', '', ['WC garage']],
+        ['RDC : évier bouché. WC étage OK, garage OK, sous-sol OK.', 'evier', '', ['WC étage']], ['SDB de la cave NC. WC cave testé OK et garage non conforme. RDC : douche fuyarde.', '[WC garage]+[Salle de bain RDC]+sdb', '', ['WC garage', 'Salle de bain RDC']],
+        ['WC RDC conforme et cave bouchée. SDB à l\'étage non conforme, à la cave en bon état. Lavabo du sous-sol bien raccordé.', '[WC cave]+sdb', '', ['WC cave']], ['RDC : SDB NC. WC cave OK, sous-sol fuyard.', 'wc+sdb', '', ['WC cave']],
+        ['RDC : SDB NC. WC cave OK, sous-sol fuyard.', '[WC au sous-sol]+sdb', '', ['WC au sous-sol']], ['RDC : évier bouché. WC étage OK, garage inondé.', 'evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC étage OK, sous-sol non visité.', 'evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK, sous-sol à visiter.', 'evier', '', ['WC étage']]]],
+      ['55, une installation en règle à deux lieux, sa ligne ajoutée d\'un autre nom', 'EU', [['Étage : évier bouché. SDB étage et sous-sol OK.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. SDB cave et garage RAS.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. Cuisine étage et garage conformes.', '[Évier étage]', '', ['Évier étage']], ['Sous-sol : machine à laver sur EP. Machine à laver garage et cave conformes.', '[Lave-linge sous-sol]', '', ['Lave-linge sous-sol']],
+        ['RDC : évier bouché. Cuisine RDC et sous-sol OK.', '[Évier RDC]', '', ['Évier RDC']], ['Étage : évier bouché. Salle d\'eau étage et cave OK.', '[Évier étage]', '', ['Évier étage']]]],
+      ['56, une phrase qui ne nomme aucune installation vaut pour le dernier lieu', 'EU', [['Étage : WC raccordé. RDC : évier raccordé. Aucun regard.', 'evier', '', ['WC étage']], ['Étage : WC raccordé. RDC : évier raccordé. Aucune ventilation.', 'evier', '', ['WC étage']],
+        ['Étage : WC raccordé. RDC : évier raccordé. Des graisses dans le tuyau.', 'evier', '', ['WC étage']], ['Étage : WC raccordé. RDC : évier testé et bouché. Des graisses dans le tuyau.', 'evier', '', ['WC étage']]]],
+      ['56, en eaux pluviales', 'EP', [['Terrasse : grille vérifiée. Cour : siphon de sol vérifié. Des racines dans le tuyau.', 'siphon_sol', '', ['Grille terrasse']]]],
+      ['57, le côté dit en tête ne vaut pas pour la phrase qui suit un autre lieu', 'EP', [['Côté rue : grille bouchée. Grille du garage bouchée. Descente bouchée.', 'gout_av+grilles', '', ['Grille cour']], ['Côté rue : grille bouchée. Grille du garage bouchée. Descente percée.', 'gout_av+grilles', '', ['Grille cour']],
+        ['Côté jardin : grille bouchée. Grille du garage bouchée. Descente percée.', 'gout_ar+grilles', '', ['Grille cour']]]],
+      ['58, une précision entre parenthèses après l\'installation dite en règle', 'EP', [['Descente (avant) OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']], ['Descente (arrière) OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']],
+        ['Descente (façade avant) OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']], ['Gouttières (avant et arrière) OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']]]],
+      ['58, en eaux usées', 'EU', [['WC (client) OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['WC (au fond) OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['WC (accès difficile) OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['WC (fuite) OK. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['WC (bouché) OK. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']]]],
+      ['59, un lieu non reconnu en tête : l\'installation dite d\'un autre mot', 'EU', [['Étage : évier bouché. Atelier : toilettes sur EP.', 'wc+evier', '', ['WC étage']], ['Étage : évier bouché. Commerce : toilettes sur EP.', 'wc+evier', '', ['WC étage']],
+        ['Étage : évier bouché. Local technique : toilettes sur EP.', 'wc+evier', '', ['WC étage']], ['Étage : WC bouché. Gîte : lavabo sur EP.', 'wc+evier', '', ['Évier étage']],
+        ['Étage : WC OK. Atelier : toilettes et lavabo sur EP.', 'wc+evier', '', ['Évier étage']]]],
+      ['60, une phrase sans lieu en tête qui nomme la ligne ajoutée d\'un autre mot', 'EU', [['Sous-sol : évier OK. Lavabo au sous-sol bouché.', '[Évier sous-sol]', '', ['Évier sous-sol']], ['Garage : évier OK. Lavabo au sous-sol bouché.', '[Évier sous-sol]', '', ['Évier sous-sol']],
+        ['Étage : WC OK. Toilettes à l\'étage bouchées.', '[WC étage]', '', ['WC étage']]]],
+      ['61, « W.C. » en règle ou en défaut, d\'un autre mot, ou à deux lieux', 'EU', [['Étage : SDB sur EU. Toilettes étage OK. W.C. du RDC sur EP.', '[WC RDC]', '', ['WC RDC']], ['RDC : évier OK. Toilettes du RDC OK. W.C. de l\'étage bouché.', '[WC étage]', '', ['WC étage']],
+        ['Le W.C. du RDC est raccordé sur EU ; le lavabo du RDC est OK ; la salle de bain de l\'étage : raccordée sur EP.', 'sdb', '', ['WC RDC']], ['RDC : évier bouché. W.C. étage OK, sous-sol bouché.', 'wc+evier', '', ['WC étage']],
+        ['Garage - WC cassé ; SDB fuyarde. Annexe - évier bouché ; W.C. qui fuit', '[WC annexe]+wc+evier+sdb', '', ['WC annexe']]]],
+      ['62, la pièce en défaut dans un lieu, en règle dans l\'autre', 'EU', [['R+1 : évier fissuré, machine à laver est sur EP\nRDC : salle d\'eau descellée\nSous-sol : douche et lave-linge sur EU\nÀ mettre en conformité.', 'lavelinge+evier+sdb', '', ['Machine à laver au sous-sol']], ['R+1 : évier fissuré. RDC : salle d\'eau bouchée. Sous-sol : douche et lave-linge sur EU.', '[Lavabo au R+1]+sdb', '', ['Lavabo au R+1']]]],
+      ['63, une dernière phrase qui ne parle pas des installations', 'EU', [['Étage : WC testé. RDC : évier testé. Racines dans le regard.', 'evier', '', ['WC étage']], ['Étage : WC testé. RDC : évier testé. Boue dans le regard de branchement.', 'evier', '', ['WC étage']],
+        ['Étage : WC testé. RDC : évier testé. Les deux regards sont pleins.', 'evier', '', ['WC étage']], ['Étage : WC testé. RDC : évier testé. Tous les regards sont pleins.', 'evier', '', ['WC étage']],
+        ['Étage : WC testé. RDC : évier testé. Les deux joints fuient.', 'evier', '', ['WC étage']], ['Étage : WC testé. RDC : évier testé. Ils ont refait la toiture.', 'evier', '', ['WC étage']],
+        ['Étage : WC testé. RDC : évier testé. Rejets du voisin dans le regard.', 'evier', '', ['WC étage']]]],
+      ['64, une dernière phrase qui vaut pour les deux lieux', 'EU', [['Étage : WC présent. RDC : évier présent. Aucun des deux n\'est raccordé aux EU.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC présent. RDC : évier présent. Ni l\'un ni l\'autre n\'est raccordé aux EU.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC présent. RDC : évier présent. Engorgés.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC présent. RDC : évier présent. Non étanches.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC testé. RDC : évier testé. L\'un comme l\'autre sont bouchés.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC testé. RDC : évier testé. Aucun raccordement sur le réseau EU.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC testé. RDC : évier testé. Tout part dans le jardin du voisin.', '[WC étage]+evier', '', ['WC étage']]]],
+      ['65, entre parenthèses, un défaut devant « OK »', 'EU', [['Étage : WC (écoulement lent) OK. RDC : évier sur EP.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC (pente insuffisante) OK. RDC : évier sur EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC (bouchon) OK. RDC : évier sur EP.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC (KO) OK. RDC : évier sur EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC (suspendu) OK. RDC : évier sur EP.', 'evier', '', ['WC étage']], ['Étage : WC (accès difficile) OK. RDC : évier sur EP.', 'evier', '', ['WC étage']],
+        ['Étage : WC (par pompe) OK. RDC : évier sur EP.', 'evier', '', ['WC étage']]]],
+      ['66, le second lieu, dans un état que la lecture ne connaît pas', 'EU', [['Étage : évier bouché. WC RDC OK, sous-sol raccordé à la gouttière.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, sous-sol au caniveau.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, sous-sol sans siphon.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, sous-sol à revoir.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, sous-sol plein de racines.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, sous-sol raccordé à la gouttière.', '[WC sous-sol]+evier', '', ['WC sous-sol']],
+        ['Étage : évier bouché. WC RDC OK, sous-sol inondé.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, sous-sol à visiter.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, sous-sol en travaux.', '[Évier étage]', '', ['Évier étage']]]],
+      ['67, le second lieu en défaut, entre deux lieux dits en tête', 'EU', [['Étage : évier OK. WC RDC OK, sous-sol bouché. Lave-linge sur EP.', '[WC sous-sol]+lavelinge', '', ['WC sous-sol']], ['RDC : évier bouché. WC à l\'étage OK, cave inondée. Lave-linge fuyard.', 'lavelinge+evier', '', ['WC cave']],
+        ['Étage : évier bouché. Siphon garage OK, sous-sol bouché.', '[Évier étage]+siphon', '', ['Évier étage']]]],
+      ['67, en eaux pluviales', 'EP', [['Côté rue : descente OK. Grille terrasse OK, cour bouchée. Façade arrière : gouttière percée.', '[Grille cour]+gout_ar', '', ['Grille cour']], ['Cour : grille bouchée. Siphon de sol cave OK, garage bouché.', '[Grille cour]+siphon_sol', '', ['Grille cour']],
+        ['Cour : grille OK. Siphon de sol cave OK, garage bouché.', 'siphon_sol', '', ['Grille cour']]]],
+      ['68, le second lieu après une barre, un tiret, un point-virgule ou un point', 'EU', [['Étage : évier bouché. WC RDC OK / sous-sol bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK - sous-sol bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK ; sous-sol bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK. Sous-sol bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK/sous-sol sur EP.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK / sous-sol bouché.', '[WC sous-sol]+evier', '', ['WC sous-sol']],
+        ['Étage : évier bouché. WC RDC OK / sous-sol bouché.', 'wc+evier', '', ['Buanderie']], ['Étage : évier bouché. WC RDC OK / sous-sol bouché. Lave-linge sur EP.', '[Évier étage]+wc+lavelinge', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC bouché / sous-sol OK.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK / sous-sol OK.', '[Évier étage]', '', ['Évier étage']]]],
+      ['69, le second lieu qui va ailleurs, et ce qui n\'est pas une installation', 'EU', [['Étage : évier bouché. WC cave OK, RDC EP. Lave-linge sur EP.', 'wc+lavelinge+evier', '', ['Buanderie']], ['Étage : évier bouché. WC RDC OK, annexe dans la fosse.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, garage raccordé au siphon de sol.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, chaudière cave HS.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, cour avec regard bouché.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, garage à vider.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, sous-sol humide.', '[Évier étage]', '', ['Évier étage']]]],
+      ['70, en eaux pluviales', 'EP', [['Étage : grille bouchée. Descente avant RDC OK, cour raccordée au WC.', 'gout_av+grilles', '', ['Buanderie']], ['Étage : grille bouchée. Descente avant RDC OK / cour sur EU.', 'gout_av+grilles', '', ['Buanderie']],
+        ['Étage : grille bouchée. Descente avant RDC OK. Cour sur EP.', 'grilles', '', ['Buanderie']], ['Étage : grille bouchée. Descente avant RDC OK, garage au réseau EP.', 'grilles', '', ['Buanderie']],
+        ['Cour : grille bouchée. Siphon de sol cave OK / garage bouché.', '[Grille cour]+siphon_sol', '', ['Grille cour']], ['Cour : grille bouchée. Descente arrière RDC OK. Garage percé.', '[Grille cour]+gout_ar', '', ['Grille cour']]]],
+      ['71, une pièce fermée, louée ou humide ne dit rien de l\'installation', 'EU', [['Étage : évier bouché. WC RDC OK, annexe fermée.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, annexe louée.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. WC étage OK, chambre humide.', '[Évier étage]', '', ['Évier étage']], ['RDC : évier bouché. WC étage OK, étage non accessible.', 'evier', '', ['Buanderie']],
+        ['Étage : évier bouché. WC RDC OK, annexe fermée, bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, annexe fermée. Fuite.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, annexe sans siphon.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : WC bouché. Évier garage OK, sous-sol humide, cave bouchée.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC bouché. Évier garage OK, sous-sol fermé, cave bouchée.', '[WC étage]+evier', '', ['WC étage']]]],
+      ['72, la ligne ajoutée du lieu dit en règle, quand le second est en défaut', 'EU', [['Étage : évier bouché. Toilettes du garage OK, du sous-sol non raccordées.', 'wc+evier', '', ['WC garage']], ['Étage : évier bouché. WC garage OK ; celui du sous-sol bouché.', 'wc+evier', '', ['WC garage']],
+        ['Étage : WC bouché. Lavabo RDC OK / logement 2 fuyard.', 'wc+evier', '', ['Évier RDC']], ['Étage : WC bouché. Salle d\'eau RDC OK / sous-sol à raccorder.', 'wc+sdb', '', ['SDB RDC']],
+        ['Cave : évier bouché. WC de l\'étage OK, celui du RDC bouché.', 'wc+evier', '', ['WC étage']], ['Cave : évier bouché. WC de l\'étage OK et au RDC bouché.', 'wc+evier', '', ['WC étage']],
+        ['Cave : évier bouché. WC étage OK, RDC inondé.', 'evier', '', ['WC étage']], ['Cave : évier bouché. WC étage OK, fuite au RDC.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : évier bouché. Lave-linge garage OK, du sous-sol non raccordé.', 'lavelinge+evier', '', ['Machine à laver garage']], ['Sous-sol : douche percée. W.C. cour OK, étage non raccordé.', '[WC étage]+sdb', '', ['WC étage']]]],
+      ['73, l\'installation dite par un autre mot que la ligne ajoutée', 'EU', [['Sous-sol : WC bouché. Toilettes du garage sur EP.', '[WC sous-sol]+wc', '', ['WC sous-sol']], ['Sous-sol : WC bouché. Toilettes sur EP.', '[WC sous-sol]', '', ['WC sous-sol']],
+        ['Sous-sol : évier bouché. Lavabo du garage sur EP.', '[Évier sous-sol]+evier', '', ['Évier sous-sol']], ['Sous-sol : évier bouché. Le lavabo est sur EP.', '[Évier sous-sol]', '', ['Évier sous-sol']]]],
+      ['74, deux lieux en défaut après le lieu dit en règle', 'EU', [['Étage : WC bouché. Évier garage OK, sous-sol et cave bouchés.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché. Évier garage OK, sous-sol et cave bouchés.', 'wc+evier', '', ['Buanderie']],
+        ['Étage : WC bouché. Évier garage OK, sous-sol et cave bouchés.', '[Évier cave]+wc+evier', '', ['Évier cave']], ['Étage : WC bouché. Évier garage OK, sous-sol et cave bouchés.', '[Évier sous-sol]+[Évier cave]+wc', '', ['Évier sous-sol', 'Évier cave']],
+        ['Étage : WC bouché. Évier garage OK, sous-sol, cave et jardin bouchés.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché. Évier garage OK / sous-sol et cave bouchés.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC bouché. Évier garage OK. Sous-sol et cave sur EP.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché. Évier garage OK, sous-sol bouché, cave percée.', '[WC étage]+evier', '', ['WC étage']],
+        ['Cave : évier bouché. WC RDC et étage OK, sous-sol et garage dans la fosse.', 'wc+evier', '', ['WC étage']], ['Cave : évier bouché. WC du RDC et de l\'étage OK, du sous-sol et de la cave bouchés.', 'wc+evier', '', ['WC étage']],
+        ['Cave : évier bouché. WC du RDC et de l\'étage OK, ceux du sous-sol et de la cave bouchés.', 'wc+evier', '', ['WC étage']], ['Cave : évier bouché. WC du RDC et de l\'étage OK. Du sous-sol et de la cave bouchés.', 'wc+evier', '', ['WC étage']],
+        ['Étage : évier bouché. WC RDC OK, cave et douche bouchées.', '[Évier étage]+wc+sdb', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, cave et cuisine OK.', '[Évier étage]', '', ['Évier étage']]]],
+      ['75, atelier, chaufferie, courette, locaux, et le lieu que la lecture ne connaît pas', 'EU', [['Étage : évier bouché. WC RDC OK, atelier bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, atelier et cave bouchés.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, cave et chaufferie bouchées.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, courette sur EP.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, local technique bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, cave et extension bouchées.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, cave et chaudière bouchées.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, atelier fermé.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. WC atelier OK, cave bouchée.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : WC bouché. Évier garage OK, atelier sur EP.', '[Évier atelier]+[WC étage]', '', ['Évier atelier', 'WC étage']]]],
+      ['76, les mêmes, en eaux pluviales', 'EP', [['Cour : grille bouchée. Siphon de sol cave OK, sous-sol bouché.', 'grilles+siphon_sol', '', ['Siphon cave']], ['Cour : grille bouchée. Siphon de sol cave OK, atelier bouché.', '[Grille cour]+siphon_sol', '', ['Grille cour']],
+        ['Cour : grille bouchée. Grille garage OK, sous-sol et jardin sur EU.', '[Grille cour]+grilles', '', ['Grille cour']], ['Cour : grille bouchée. Descente RDC OK, garage fermé.', '[Grille cour]', '', ['Grille cour']],
+        ['Étage : grille bouchée. Descente avant garage OK, cour et terrasse bouchées.', '[Grille étage]+gout_av', '', ['Grille étage']], ['Siphon garage OK et sous-sol sur EU. Terrasse : grille sur EU.', '[Siphon sous-sol]+grilles', '', ['Siphon sous-sol', 'Siphon garage']]]],
+      ['77, la tête d\'avant ne donne pas son lieu à l\'installation dite par un autre mot', 'EU', [['Logement 2 : évier bouché. Étage : lavabo bouché.', '[Évier logement 2]+evier', '', ['Évier logement 2']], ['Logement 2 : WC bouché. Étage : toilettes bouchées.', '[WC logement 2]+wc', '', ['WC logement 2']],
+        ['Logement 2 : évier bouché. Garage : lavabo bouché.', '[Évier logement 2]+evier', '', ['Évier logement 2']], ['Logement 2 :\n- cuisine : OK\n- évier non raccordé\nÉtage : lavabo défectueux.', '[Évier logement 2]+evier', '', ['Évier logement 2']],
+        ['Logement 2 : étage : toilettes bouchées.', '[WC logement 2]', '', ['WC logement 2']], ['Étage : évier bouché. Salle de bain EU (RDC) OK.', '[Évier étage]', '', ['Évier étage']]]],
+      ['78, une parenthèse après le nom, son réseau ou son côté', 'EP', [['Descente EP (façade avant) OK. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Descente d\'eaux pluviales (à l\'avant) OK. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']],
+        ['Descente avant (PVC) OK. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Façade jardin : descente EP (PVC) OK. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']],
+        ['Côté rue : descente EP (x2) conforme. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Gouttière arrière (zinc) raccordée aux EP. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']],
+        ['Grille EP (terrasse) OK. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Descente EP (façade avant) bouchée. Garage : grille bouchée.', '[Grille garage]+gout_av', '', ['Grille garage']],
+        ['Façade jardin : descente EP (PVC) bouchée. Garage : grille bouchée.', '[Grille garage]+gout_ar', '', ['Grille garage']], ['Descente avant (percée) OK. Garage : grille bouchée.', '[Grille garage]+gout_av', '', ['Grille garage']],
+        ['Descente avant (non visitable) OK. Garage : grille bouchée.', '[Grille garage]+gout_av', '', ['Grille garage']], ['Descente avant (OK) et arrière (percée). Garage : grille bouchée.', '[Grille garage]+gout_ar', '', ['Grille garage']]]],
+      ['79, « à raccordé » suivi d\'une autre phrase', 'EP', [['Garage : siphon bouché. Grille terrasse OK et cour à raccordé. Arrière : descente OK.', '[Siphon garage]+grilles', '', ['Siphon garage']], ['Garage : siphon bouché. Grille terrasse OK et cour à raccorder. Arrière : descente OK.', '[Siphon garage]+grilles', '', ['Siphon garage']]]],
+      ['80, le siphon, la cuvette sont de l\'installation d\'avant ; un siphon suivi de son lieu est à part', 'EU', [['Étage : évier bouché. WC RDC OK, siphon OK.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK avec siphon.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK, siphon du WC bouché.', '[WC RDC]+evier', '', ['WC RDC']], ['Étage : WC OK, siphon bouché. Lavabo RDC OK.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC OK. Siphon bouché. Lavabo RDC OK.', '[WC étage]', '', ['WC étage']], ['Étage : évier bouché. WC RDC OK, siphon de la douche bouché.', 'evier+sdb', '', ['WC RDC']],
+        ['Étage : WC bouché. Lavabo RDC OK, siphon de garage bouché.', '[WC étage]+siphon', '', ['WC étage']], ['Étage : évier bouché. WC RDC OK. Siphon garage bouché.', '[Évier étage]+siphon', '', ['Évier étage']]]],
+      ['81, le siphon de sol d\'un autre lieu, la grille et la descente d\'à côté', 'EP', [['Cour : grille bouchée. Siphon de sol cave OK. Siphon buanderie percé.', '[Grille cour]', '', ['Grille cour']], ['Grille terrasse OK, cour bouchée. Siphon sous-sol percé, garage OK.', '[Grille cour]+[Siphon sous-sol]', '', ['Grille cour', 'Siphon sous-sol']],
+        ['Cour : grille : raccordée aux EP, siphon de sol : percé. Garage : grille bouchée.', 'grilles+siphon_sol', '', ['Grille cour']], ['Grille buanderie bouchée. Chute (façade arrière) RAS. Garage : siphon de sol bouché.', '[Grille buanderie]+siphon_sol', '', ['Grille buanderie']],
+        ['Côté jardin : descente conforme. Façade rue : descente descellée. Grille garage bouchée.', '[Grille garage]+gout_av', '', ['Grille garage']], ['Cour : grille raccordée sur EP en façade arrière, siphon de sol bouché. Garage : siphon de sol OK.', 'siphon_sol', '', ['Grille cour']]]],
+      ['82, le second lieu dit en règle par son réseau', 'EU', [['WC étage sur EP, RDC sur EU.', 'wc', '', ['WC RDC']], ['WC étage sur EP, RDC sur EU.', '[WC étage]', '', ['WC étage']],
+        ['WC du RDC sur EP, celui de l\'étage sur EU.', 'wc', '', ['WC étage']], ['WC RDC non raccordé, étage raccordé aux EU.', 'wc', '', ['WC étage']],
+        ['RDC : WC sur EP. Étage sur EU.', 'wc', '', ['WC étage']], ['WC étage bouché, RDC aux eaux usées.', 'wc', '', ['WC RDC']],
+        ['WC étage bouché, RDC aux EU et EP.', '[WC RDC]', '', ['WC RDC']], ['WC du RDC et de l\'étage conformes. Évier bouché.', 'evier', '', ['WC étage']],
+        ['WC RDC et étage sur EU. Évier cave bouché.', '[Évier cave]', '', ['WC étage', 'Évier cave']], ['Étage : WC testé. RDC : évier testé. Eaux usées dans le jardin.', '[WC étage]+evier', '', ['WC étage']]]],
+      ['83, « SDB : raccordée aux EU », « : bien raccordé », et le chemin du branchement', 'EU', [['Étage : SDB : raccordée sur EP, lave-linge percé. Cave : évier bouché.', '[Salle de bain étage]+lavelinge+evier', '', ['Salle de bain étage']], ['Étage : SDB : raccordée sur EU, bouchée. Cave : évier bouché.', '[SDB étage]+evier', '', ['SDB étage']],
+        ['Étage\n- machine à laver sur EP\n- cuisine : raccordée sur EU', 'lavelinge', '', ['WC cave']], ['S/sol\n- WC : bien raccordé\n- cuisine : sur EP\nExtension : WC bouché', 'wc+cuisine', '', ['Toilettes sous-sol']],
+        ['Étage : WC : raccordé sur EU en façade avant, lave-linge percé. Cave : évier bouché.', 'lavelinge+evier', '', ['WC étage']], ['Étage : SDB raccordée sur EU par la cour, puis rejet au caniveau. Cave : évier bouché.', '[SDB étage]+evier', '', ['SDB étage']],
+        ['RDC : évier bouché. Étage : toilettes rejetées dans la cour.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. Cour : toilettes rejetées dans la cour.', '[WC cour]+evier', '', ['WC cour']],
+        ['Évier cour bouché. Sous-sol : lavabo évacué dans la cour.', '[Évier cour]+evier', '', ['Évier cour']]]],
+      ['84, « mais » suivi d\'un lieu, et la barre, comme la virgule', 'EU', [['Garage : douche OK. Évier garage OK mais rez-de-chaussée sur EP.', 'evier', '', ['Évier garage']], ['SDB sous-sol fissurée mais cour raccordée sur EU.', 'sdb', '', ['SDB cour']],
+        ['WC garage bouché mais sous-sol OK.', 'wc', '', ['WC sous-sol']], ['WC garage bouché, par contre R+1 OK.', 'wc', '', ['WC R+1']],
+        ['WC garage OK mais bouché.', '[WC garage]', '', ['WC garage']], ['WC garage OK mais siphon bouché.', '[WC garage]', '', ['WC garage']],
+        ['Étage : WC OK mais cour inondée. Cave : WC bouché.', 'wc', '', ['WC étage']], ['Sous-sol : évier bouché. SDB dépendance raccordée au réseau EU mais RDC OK.', 'evier', '', ['SDB dépendance']],
+        ['WC RDC OK. WC cour percé / étage conforme.', 'wc', '', ['WC étage']], ['WC RDC en bon état. Lavabo cour percé / étage conforme.', 'evier', '', ['Lavabo étage']],
+        ['Évier RDC en bon état. Lavabo cour percé / étage conforme.', 'evier', '', ['Lavabo étage']]]],
+      ['85, « à l\'italienne », « à broyeur » : un détail, pas un « à faire »', 'EU', [['Cuisine étage bouchée. Cave : douche (à l\'italienne) OK.', '[Cuisine étage]', '', ['Cuisine étage']], ['Cuisine étage bouchée. Cave : douche à l\'italienne OK.', '[Cuisine étage]', '', ['Cuisine étage']],
+        ['Cuisine étage bouchée. Cave : WC (à broyeur) OK.', '[Cuisine étage]', '', ['Cuisine étage']], ['Cuisine étage bouchée. Cave : évier (à deux bacs) OK.', '[Cuisine étage]', '', ['Cuisine étage']],
+        ['Cuisine étage bouchée. Cave : lave-linge (à hublot) OK.', '[Cuisine étage]', '', ['Cuisine étage']], ['Cuisine étage bouchée. Cave : douche à l\'italienne bouchée.', '[Cuisine étage]+sdb', '', ['Cuisine étage']],
+        ['Cuisine étage bouchée. Cave : douche (à carreler) OK.', '[Cuisine étage]+sdb', '', ['Cuisine étage']]]],
+      ['86, la cuisine d\'été, le libellé qui dit le détail, la fin de la phrase d\'avant, « machine à laver » à deux lieux', 'EU', [['Évier cave NC. Appartement 2 : lavabo (cuisine d\'été) OK.', '[Lavabo cave]', '', ['Lavabo cave']], ['Jardin : cuisine d\'été bouchée. Étage : WC bouché.', '[Cuisine d\'été]+wc', '', ['Cuisine d\'été']],
+        ['WC à broyeur bouché. Étage : WC OK.', '[WC à broyeur]', '', ['WC à broyeur']], ['Jardin : douche à l\'italienne bouchée. Étage : WC bouché.', '[Douche à l\'italienne]+wc', '', ['Douche à l\'italienne']],
+        ['Cour : SDB OK. Lavabo étage NC, RDC conforme. Magasin : évier OK.', '[Évier étage]', '', ['Évier étage']], ['Cour : SDB OK. WC étage NC, RDC OK. Magasin : évier OK.', '[WC étage]', '', ['WC étage']],
+        ['Garage : cuisine sur EP. Machine à laver cour et RDC OK.', '[Cuisine garage]', '', ['Cuisine garage']], ['Garage : cuisine sur EP. Machine à laver de la cour et du RDC raccordée aux EU.', '[Cuisine garage]', '', ['Cuisine garage']]]],
+      ['87, deux mots dans un même bâtiment : le lieu suivant qui dit le mot du libellé', 'EU', [['Logement 2 : évier bouché. Garage : lavabo bouché.', '[Lavabo logement 2]+evier', '', ['Lavabo logement 2']], ['Logement 2 : évier bouché. Étage : WC bouché. Garage : lavabo bouché.', '[Lavabo logement 2]+wc+evier', '', ['Lavabo logement 2']],
+        ['Logement 2 : toilettes bouchées. Étage : WC bouché.', '[WC logement 2]+wc', '', ['WC logement 2']], ['Maison : SDB bouchée. Étage : salle de bain bouchée.', '[Salle de bain maison]+sdb', '', ['Salle de bain maison']],
+        ['Logement 2 : évier bouché. Garage : lavabo OK.', '[Lavabo logement 2]', '', ['Lavabo logement 2']], ['Logement 2 : toilettes bouchées. Étage : WC OK.', '[WC logement 2]', '', ['WC logement 2']]]],
+      ['88, ce qui suit un nom ou un verbe de défaut n\'est pas un exutoire', 'EU', [['Étage : évier bouché. WC du RDC OK. Refoulement dans la douche.', '[Évier étage]+sdb', '', ['Évier étage']], ['RDC : évier bouché. WC de l\'étage OK. Refoulement dans la douche.', 'evier+sdb', '', ['WC étage']],
+        ['RDC : évier bouché. WC de l\'étage OK. Fuite au lave-linge.', 'lavelinge+evier', '', ['WC étage']], ['RDC : WC étage OK, eau stagnante dans la douche.', 'sdb', '', ['WC étage']],
+        ['Étage : évier bouché. RDC : WC OK, refoulement dans la douche.', '[Évier étage]+sdb', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC OK, odeurs dans la salle de bain.', '[Évier étage]+sdb', '', ['Évier étage']],
+        ['RDC : évier bouché. Étage : WC OK. Refoulement dans la douche.', 'evier+sdb', '', ['WC étage']], ['RDC : évier bouché\nWC étage OK\nRefoulement dans la douche', 'evier+sdb', '', ['WC étage']],
+        ['RDC : évier bouché\nWC étage OK\nFuite sur la douche', 'evier+sdb', '', ['WC étage']], ['RDC : évier bouché\nWC étage OK\nEau stagnante dans la douche', 'evier+sdb', '', ['WC étage']],
+        ['RDC : évier bouché\nWC étage OK\nBouchon dans le lave linge', 'lavelinge+evier', '', ['WC étage']], ['RDC : WC bouché\nÉvier étage OK\nRefoulement dans la douche', 'wc+sdb', '', ['Évier étage']],
+        ['RDC : WC bouché\nÉvier garage OK\nFuite au lavabo', 'wc+evier', '', ['Évier garage']], ['RDC : WC OK\nWC étage OK\nFuite à l\'évier', 'evier', '', ['WC étage']],
+        ['RDC : lave-linge OK, WC étage OK. Refoulement dans la douche.', 'sdb', '', ['WC étage']], ['RDC : évier bouché\nWC étage sur EP\nFuite au lave linge', '[WC étage]+lavelinge+evier', '', ['WC étage']],
+        ['RDC : évier bouché\nWC étage OK\nFuite à la douche', '[Douche RDC]+evier', '', ['WC étage', 'Douche RDC']], ['Étage : évier bouché\nWC RDC OK\nFuite au lave-linge', '[Lave-linge étage]+evier', '', ['Lave-linge étage']],
+        ['Étage : évier bouché. WC RDC sur EP. Refoulement dans la douche.', '[Douche étage]+wc+evier', '', ['Douche étage']], ['RDC : évier bouché\nWC étage OK\nFuite au WC', 'wc+evier', '', ['WC étage']],
+        ['RDC : WC OK, évier OK. WC étage OK. Fuite au lave-linge.', 'lavelinge', '', ['WC étage']], ['RDC : WC OK\nÉtage : WC OK\nFuite au lave-linge', 'lavelinge', '', ['WC étage']],
+        ['RDC : WC OK\nLavabo étage bouché\nFuite au lave-linge', '[Lavabo étage]+lavelinge', '', ['Lavabo étage']], ['Sous-sol : lave-linge OK\nWC étage OK\nCa refoule à l\'évier', 'evier', '', ['WC étage']],
+        ['Sous-sol : lave-linge OK\nWC étage OK\nDéfaut sur évier', 'evier', '', ['WC étage']], ['Sous-sol : lave-linge OK\nWC étage OK\nTravaux à prévoir sur évier', 'evier', '', ['WC étage']]]],
+      ['89, la pièce en titre dont tout est en règle', 'EU', [['Garage : lavabo bouché. Cuisine : évier OK.', '[Évier garage]', '', ['Évier garage']], ['Étage : lavabo bouché. Cuisine : évier OK.', '[Évier étage]', '', ['Évier étage']],
+        ['Cuisine : évier OK. Étage : lavabo bouché.', '[Évier étage]', '', ['Évier étage']], ['Garage : évier bouché. SDB : lavabo OK.', '[Lavabo garage]', '', ['Lavabo garage']],
+        ['Garage : lavabo bouché. Salle de bain : lavabo OK.', '[Évier garage]', '', ['Évier garage']], ['Garage : toilettes sur EP. Cuisine : évier OK.', '[WC garage]', '', ['WC garage']],
+        ['Garage : machine à laver sur EP. SDB : douche OK.', '[Lave-linge garage]', '', ['Lave-linge garage']], ['Studio : lavabo bouché. Cuisine : évier OK', '[Évier studio]', '', ['Évier studio']],
+        ['Annexe : lavabo bouché. L\'évier de la cuisine est OK', '[Évier annexe]', '', ['Évier annexe']], ['Salle de bain : WC OK. Garage : WC bouché.', '[WC garage]', '', ['WC garage']],
+        ['Cuisine : évier OK\nÉtage : lavabo bouché', '[Évier étage]', '', ['Évier étage']], ['Cuisine : évier OK\nBuanderie : lave-linge sur EP\nWC étage OK', '[Lave-linge buanderie]', '', ['WC étage', 'Lave-linge buanderie']],
+        ['Cuisine : évier OK\nÉtage : WC bouché', '[WC étage]', '', ['WC étage']], ['Cuisine : évier conforme. Étage : WC sur EP.', '[WC étage]', '', ['WC étage']],
+        ['Cuisine : lave-linge OK. Étage : WC sur EP.', '[WC étage]', '', ['WC étage']], ['Cuisine - évier OK. Étage - WC sur EP.', '[WC étage]', '', ['WC étage']],
+        ['Salle de bain : douche OK. Étage : WC sur EP.', '[WC étage]', '', ['WC étage']], ['Salle de bain : WC OK. Étage : WC sur EP.', '[WC étage]', '', ['WC étage']],
+        ['SDB : lave-linge OK. Garage : évier sur EP.', '[Évier garage]', '', ['Évier garage']], ['WC : lave-mains OK. Étage : WC sur EP.', '[WC étage]', '', ['WC étage']],
+        ['Cuisine : évier OK\nWC : OK\nSDB : douche OK, lavabo OK\nÉtage : WC sur EP', '[WC étage]', '', ['WC étage']], ['Cuisine : évier sur EU\nSalle de bain : douche sur EP\nGarage : évier sur EU', 'sdb', '', ['Évier garage']],
+        ['Cuisine : évier conforme. Garage : évier non conforme (rejet dans la cour).', '[Évier garage]', '', ['Évier garage']], ['Cuisine : évier OK. SDB étage : lavabo bouché.', '[Lavabo étage]', '', ['Lavabo étage']],
+        ['Cuisine : évier OK. SDB étage : douche bouchée.', '[SDB étage]', '', ['SDB étage']], ['RDC : évier inox OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['90, ce qui est dit commun vaut pour chaque lieu', 'EU', [['Étage : WC présent. RDC : évier présent. Évacuation commune bouchée.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC présent. RDC : évier présent. Collecteur commun bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC OK. RDC : évier OK. Collecteur commun bouché.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC présent. RDC : évier présent. Rejet commun dans la cour.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC existant. RDC : évier existant. Collecteur commun bouché.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC testé. RDC : évier testé. Collecteur commun sur EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC testé. RDC : évier testé. Évacuation commune sur EP.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC neuf. RDC : évier neuf. Évacuation commune sur EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier présent. Étage : WC présent. Évacuation commune bouchée.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier présent. Étage : WC présent. Collecteur commun sur EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : WC testé. Étage : WC testé. Colonne commune sur EP.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC et évier testés. Étage : WC testé. Colonne commune sur EP.', '[WC étage]+wc+evier', '', ['WC étage']]]],
+      ['91, la précision d\'un appareil dit en règle', 'EU', [['RDC : WC handicapé OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['RDC : WC homme OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['RDC : WC messieurs OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['RDC : WC clients OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['RDC : WC chimique OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['RDC : WC turc OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['RDC : WC sous escalier OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['RDC : WC de la loge OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['RDC : évier 2 bacs OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : évier bar OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : évier en grès OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : lavabo double OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : lavabo vasque OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : lavabo sur pied OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : douche d\'angle OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : lave-linge locataire OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : salle de bain attenante OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : cuisine ouverte OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['92, la chute commune de l\'immeuble', 'EU', [['RDC : évier raccordé à la chute commune. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : évier bouché. Étage : WC raccordé à la colonne commune.', 'evier', '', ['WC étage']],
+        ['RDC : WC raccordé à la chute. Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['93, une façade en règle dans une liste à barres', 'EP', [['Cour : grille OK / Garage : grille bouchée / Façade avant : descente OK', '[Grille garage]', '', ['Grille cour', 'Grille garage']], ['Cour : grille bouchée / Garage : grille OK / Façade avant : descente OK', '[Grille cour]', '', ['Grille cour', 'Grille garage']],
+        ['Cour : grille bouchée / Terrasse : grille OK / Façade arrière : descente OK', '[Grille cour]', '', ['Grille cour', 'Grille terrasse']], ['Cour : grille bouchée / Garage : descente OK / Façade avant : descente OK', '[Grille cour]', '', ['Grille cour', 'Descente garage']],
+        ['Cave : siphon de sol bouché / Garage : siphon de sol OK / Façade avant : descente OK', '[Siphon de sol cave]', '', ['Siphon de sol cave', 'Siphon de sol garage']], ['Cave : siphon de sol bouché / Façade avant : descente OK / Garage : siphon de sol OK', '[Siphon de sol cave]', '', ['Siphon de sol cave', 'Siphon de sol garage']]]],
+      ['94, le côté rue en règle, le côté jardin en défaut', 'EP', [['Garage : grille OK. Descente côté rue OK mais côté jardin sur EU.', 'gout_ar', '', ['Grille garage']], ['Garage : grille OK. Descente côté rue OK, côté jardin sur EU.', 'gout_ar', '', ['Grille garage']],
+        ['Garage : grille OK. Descente côté rue conforme, côté jardin raccordée aux EU.', 'gout_ar', '', ['Grille garage']], ['Garage : grille bouchée. Descente côté rue OK, côté jardin sur EU.', '[Grille garage]+gout_ar', '', ['Grille garage']],
+        ['Garage : grille bouchée. Descente côté rue OK. Côté jardin bouchée.', '[Grille garage]+gout_ar', '', ['Grille garage']], ['Cour : grille bouchée. Descente côté rue raccordée au réseau EP, côté jardin raccordée au réseau EU.', '[Grille cour]+gout_ar', '', ['Grille cour']],
+        ['Cour : grille bouchée. Descente côté rue sur EP, côté jardin sur EU.', '[Grille cour]+gout_ar', '', ['Grille cour']], ['Cour : grille bouchée. Descente côté rue sur EP et côté jardin sur EU.', '[Grille cour]+gout_ar', '', ['Grille cour']],
+        ['Descente côté rue OK, côté jardin raccordée au réseau EU. Cour : grille OK.', 'gout_ar', '', ['Grille cour']], ['Descente côté rue OK, côté jardin sur EU. Cour : grille bouchée.', '[Grille cour]+gout_ar', '', ['Grille cour']],
+        ['Descente côté rue OK mais côté jardin sur EU. Cour : grille bouchée.', '[Grille cour]+gout_ar', '', ['Grille cour']], ['Cour : grille OK. Descente côté rue OK, côté jardin sur EU.', 'gout_ar', '', ['Grille cour']]]],
+      ['95, la précision ou la photo dite derrière le second lieu', 'EU', [['WC étage (photo 1) bouché, RDC (photo 2) OK.', 'wc', '', ['WC RDC']], ['RDC : évier bouché. WC étage OK (photo 1), sous-sol bouché (photo 2).', '[Évier RDC]+wc', '', ['Évier RDC']],
+        ['RDC : évier bouché. WC étage OK (photo 1), sous-sol bouché.', '[Évier RDC]+wc', '', ['Évier RDC']], ['RDC : évier bouché. WC étage sur EU (test au colorant), sous-sol sur EP.', '[Évier RDC]+wc', '', ['Évier RDC']],
+        ['RDC : évier bouché. WC étage (photo 1) OK, sous-sol (photo 2) bouché.', '[Évier RDC]+wc', '', ['Évier RDC']], ['WC étage bouché, RDC (photo 2) OK.', 'wc', '', ['WC RDC']],
+        ['WC étage bouché, RDC (broyeur) OK.', 'wc', '', ['WC RDC']], ['WC étage bouché (photo 1), RDC (suspendu) OK.', 'wc', '', ['WC RDC']]]],
+      ['95, la précision ou la photo dite derrière le second lieu, en eaux pluviales', 'EP', [['Descente avant (fonte) bouchée, garage (PVC) OK.', 'gout_av', '', ['Descente garage']], ['Descente avant (photo 1) bouchée, garage (photo 2) OK.', 'gout_av', '', ['Descente garage']],
+        ['Grille terrasse (photo 1) bouchée, cour (photo 2) OK.', 'grilles', '', ['Grille cour']], ['Siphon de sol de la buanderie bouché, garage (PVC) RAS.', 'siphon_sol', '', ['Siphon de sol garage']],
+        ['Garage : descente bouchée. Grille terrasse OK, cour (photo 2) bouchée.', '[Descente garage]+grilles', '', ['Descente garage']], ['Garage : descente bouchée. Grille terrasse OK (photo 1), cour bouchée (photo 2).', '[Descente garage]+grilles', '', ['Descente garage']],
+        ['Garage : descente bouchée. Grille terrasse OK (photo 1), cour bouchée.', '[Descente garage]+grilles', '', ['Descente garage']], ['Garage : descente bouchée. Grille terrasse OK (photo 1), cour sur EU.', '[Descente garage]+grilles', '', ['Descente garage']],
+        ['Garage : descente bouchée. Grille terrasse OK (photo 1). Cour bouchée.', '[Descente garage]+grilles', '', ['Descente garage']], ['Garage : descente bouchée. Grille terrasse OK (photo 1) mais cour bouchée.', '[Descente garage]+grilles', '', ['Descente garage']],
+        ['Garage : descente bouchée. Grille terrasse OK, photo 1, cour bouchée, photo 2.', '[Descente garage]+grilles', '', ['Descente garage']], ['Descente avant bouchée, garage (PVC) OK.', 'gout_av', '', ['Descente garage']],
+        ['Grille terrasse bouchée, cour (fonte) OK.', 'grilles', '', ['Grille cour']], ['Grille terrasse bouchée, cour (photo 2) OK.', 'grilles', '', ['Grille cour']]]],
+      ['96, « lieu : état, lieu : état » derrière une installation', 'EU', [['RDC : évier bouché. WC étage : OK, sous-sol : bouché.', '[Évier RDC]+wc', '', ['Évier RDC']], ['WC étage : OK, sous-sol : à revoir. RDC : évier bouché.', '[Évier RDC]+wc', '', ['Évier RDC']],
+        ['WC étage : sur EU, sous-sol : sur EP. RDC : évier bouché.', '[Évier RDC]+wc', '', ['Évier RDC']], ['WC étage : OK - sous-sol : bouché. RDC : évier bouché.', '[Évier RDC]+wc', '', ['Évier RDC']],
+        ['Étage : WC OK, fuite sur le lavabo. RDC : évier OK.', 'evier', '', ['Évier RDC']], ['Étage : WC OK. Ça refoule dans la douche. RDC : évier OK.', 'sdb', '', ['Évier RDC']]]],
+      ['96, « lieu : état, lieu : état » derrière une installation, en eaux pluviales', 'EP', [['Grille du jardin : OK, cour : bouchée. Garage : siphon de sol bouché.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']], ['Grille terrasse : OK, cour : sur EU. Garage : siphon de sol bouché.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']],
+        ['Grille terrasse : sur EP / cour : sur EU. Garage : siphon de sol bouché.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']], ['Garage : siphon de sol bouché. Grille terrasse : OK, cour : bouchée.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']]]],
+      ['97, « celle de la terrasse raccordée sur EP », « celui de la cave aussi »', 'EP', [['Garage : grille bouchée. Siphon de sol du sous-sol OK, celui de la cave aussi.', '[Grille garage]', '', ['Grille garage']], ['Grille du garage sur EU. Siphon de sol du sous-sol OK, celui de la cave raccordé sur EP.', '[Grille garage]', '', ['Grille garage']],
+        ['Grille du garage bouchée. Siphon de sol du sous-sol OK, celui de la cave raccordé sur EP.', '[Grille garage]', '', ['Grille garage']], ['Grille du garage bouchée. Siphon de sol du sous-sol OK, celui de la cave sur EP.', '[Grille garage]', '', ['Grille garage']],
+        ['Descente garage sur EU. Grille cour OK, celle de la terrasse est raccordée sur EP.', '[Descente garage]', '', ['Descente garage']], ['Descente garage bouchée. Grille cour OK, celle de la terrasse raccordée sur EP.', '[Descente garage]', '', ['Descente garage']],
+        ['Descente garage bouchée. Grille de la cour raccordée sur EP, celle de la terrasse raccordée sur EP.', '[Descente garage]', '', ['Descente garage']], ['Grille cour raccordée sur EP, celle de la terrasse raccordée sur EP. Descente garage sur EU.', '[Descente garage]', '', ['Descente garage']],
+        ['Siphon de sol cave OK, celui du sous-sol raccordé au réseau EP. Descente garage sur EU.', '[Descente garage]', '', ['Descente garage']], ['Siphon de sol cave OK, celui du sous-sol raccordé sur EP. Descente garage sur EU.', '[Descente garage]', '', ['Descente garage']]]],
+      ['98, « EP » dans le nom de deux ouvrages en règle', 'EP', [['Descente EP à l\'avant et à l\'arrière OK. Cour : grille pleine de feuilles. Voir plan.', '[Grille cour]', '', ['Grille cour']], ['Descente EP à l\'avant et à l\'arrière OK. Cour : grille pleine de feuilles.', '[Grille cour]', '', ['Grille cour']],
+        ['Descente EP à l\'avant et à l\'arrière OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']], ['Descentes EP à l\'avant et à l\'arrière OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']],
+        ['Descentes EP avant et arrière OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']], ['Grille EP et siphon de sol OK. Garage : descente bouchée.', '[Descente garage]', '', ['Descente garage']],
+        ['Descentes EP avant et arrière conformes. Garage : siphon de sol bouché.', '[Siphon de sol garage]', '', ['Siphon de sol garage']], ['Descentes EP façade avant et arrière OK. Garage : siphon de sol bouché.', '[Siphon de sol garage]', '', ['Siphon de sol garage']],
+        ['Les descentes EP à l\'avant et à l\'arrière sont raccordées au réseau EP. Garage : siphon de sol bouché.', '[Siphon de sol garage]', '', ['Siphon de sol garage']], ['Descentes EP à l\'avant et à l\'arrière raccordées au réseau EP. Garage : siphon de sol bouché.', '[Siphon de sol garage]', '', ['Siphon de sol garage']]]],
+      ['99, une installation en titre et ses lieux', 'EU', [['WC : étage OK, sous-sol OK. RDC : évier bouché.', '[Évier RDC]', '', ['Évier RDC']], ['Éviers : cuisine OK, buanderie OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['99, une installation en titre et ses lieux, en eaux pluviales', 'EP', [['Grilles : garage OK, cour OK. Sous-sol : siphon de sol bouché.', '[Siphon de sol sous-sol]', '', ['Siphon de sol sous-sol']], ['Grille EP : garage RAS / cour sur EU. Sous-sol : siphon de sol bouché.', '[Siphon de sol sous-sol]+grilles', '', ['Siphon de sol sous-sol']],
+        ['Grille EP : garage OK, cour sur EU. Sous-sol : siphon de sol bouché.', '[Siphon de sol sous-sol]+grilles', '', ['Siphon de sol sous-sol']], ['Grille EP - garage bouchée, cour OK. Siphon de sol cave : OK.', 'grilles', '', ['Siphon de sol cave']]]],
+      ['100, le second lieu en défaut, devant une phrase à son bon réseau', 'EU', [['WC étage et RDC sur EP. Garage : toilettes sur EU.', '[WC étage]+wc', '', ['WC étage', 'WC garage']], ['Évier étage et évier RDC sur EP. Garage : lavabo sur EU.', '[Évier étage]+evier', '', ['Évier étage', 'Évier garage']],
+        ['Évier étage et RDC sur EP. Garage : lavabo sur EU.', '[Évier étage]+evier', '', ['Évier étage', 'Évier garage']], ['Évier étage et RDC bouchés. Garage : lavabo raccordé au réseau EU.', '[Évier étage]+evier', '', ['Évier étage', 'Évier garage']],
+        ['L\'évier de la dépendance raccordé sur EP\nLa salle de bain au rez-de-chaussée raccordée sur EU\nLa salle de bain dans la dépendance : NC.', '[Évier (dépendance)]+sdb', '', ['Évier (dépendance)']]]],
+      ['101, ce que ces règles ne doivent pas prendre', 'EU', [['WC : étage OK, sous-sol sur EP. RDC : évier bouché.', '[Évier RDC]+wc', '', ['Évier RDC']], ['WC : RDC OK et étage OK. Lave-linge cave sur EP.', '[Lave-linge cave]', '', ['Lave-linge cave']],
+        ['Éviers : cuisine OK, buanderie sur EP. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['WC étage : OK, sous-sol : non visité. RDC : évier bouché.', '[Évier RDC]', '', ['Évier RDC']],
+        ['Cuisine : évier OK, lave-vaisselle sur EP. Étage : WC bouché.', '[WC étage]+cuisine', '', ['WC étage']], ['SDB : douche OK, lavabo bouché. Étage : WC sur EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['Cuisine : OK. Évier bouché. Étage : WC OK.', 'evier', '', ['WC étage']], ['Cuisine : évier raccordé. Raccordement sur EP. Étage : WC OK.', 'evier', '', ['WC étage']],
+        ['Cuisine : sur EP. Étage : WC OK.', 'cuisine', '', ['WC étage']], ['SDB : lavabo OK. Bac de douche percé. Étage : WC OK.', 'sdb', '', ['WC étage']],
+        ['WC : OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['RDC : WC (photo 1) bouché. Étage : WC OK.', 'wc', '', ['WC étage']],
+        ['RDC : WC OK (colorant dans la cour). Étage : WC OK.', 'wc', '', ['WC étage']], ['Étage : problème d\'évacuation du lave-linge. RDC : WC OK.', 'lavelinge', '', ['WC RDC']],
+        ['RDC : évier bar OK, évier plonge bouché. Étage : WC OK.', 'evier', '', ['WC étage']], ['RDC : évier sec. Étage : WC OK.', 'evier', '', ['WC étage']],
+        ['RDC : évier non raccordé à la chute. Étage : WC OK.', 'evier', '', ['WC étage']], ['Évier étage et RDC sur EP. Garage : lavabo sur EU.', 'evier', '', ['Évier garage']],
+        ['Lavabo étage et RDC sur EP. Garage : évier sur EU.', '[Évier étage]+evier', '', ['Évier étage', 'Évier garage']], ['Évier étage sur EP. Évier RDC sur EP. Garage : lavabo sur EU.', '[Évier étage]+evier', '', ['Évier étage', 'Évier garage']]]],
+      ['101, ce que ces règles ne doivent pas prendre, en eaux pluviales', 'EP', [['Grille EP : garage OK, cour OK. Sous-sol : siphon de sol bouché.', '[Siphon de sol sous-sol]', '', ['Siphon de sol sous-sol']], ['Grilles : garage bouchée, cour OK. Sous-sol : siphon de sol bouché.', '[Siphon de sol sous-sol]+grilles', '', ['Siphon de sol sous-sol']],
+        ['Descentes : avant OK, arrière sur EU. Sous-sol : siphon de sol bouché.', '[Siphon de sol sous-sol]+gout_ar', '', ['Siphon de sol sous-sol']], ['Grille terrasse : bouchée, cour : OK. Garage : siphon de sol OK.', 'grilles', '', ['Siphon de sol garage']],
+        ['Descente avant : percée, arrière : OK. Cour : grille OK.', 'gout_av', '', ['Grille cour']], ['Descente avant et descente arrière OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']],
+        ['Descente avant (test au colorant) sur EU. Cour : grille OK.', 'gout_av', '', ['Grille cour']], ['Descente avant (photo 1 : percée). Cour : grille OK.', 'gout_av', '', ['Grille cour']],
+        ['Siphon de sol cave (essai négatif). Cour : grille OK.', 'siphon_sol', '', ['Grille cour']], ['Façade avant : descente OK. Façade arrière : descente percée. Cour : grille OK.', 'gout_ar', '', ['Grille cour']],
+        ['Façade avant : descente percée / Façade arrière : descente OK / Cour : grille bouchée', '[Grille cour]+gout_av', '', ['Grille cour']], ['Façade arrière : descente OK, pied de chute cassé. Cour : grille OK.', 'gout_ar', '', ['Grille cour']],
+        ['Grille garage OK, celle de la véranda raccordée sur EU. Cour : siphon de sol bouché.', '[Siphon de sol cour]+grilles', '', ['Siphon de sol cour']], ['Grille garage OK, celle de la véranda raccordée sur EP mais bouchée. Cour : siphon de sol bouché.', '[Siphon de sol cour]+grilles', '', ['Siphon de sol cour']],
+        ['Grille garage OK, véranda pareil. Cour : siphon de sol bouché.', '[Siphon de sol cour]', '', ['Siphon de sol cour']], ['Grilles : OK. Cave : siphon de sol bouché.', '[Siphon de sol cave]', '', ['Siphon de sol cave']],
+        ['Grille EP de la cour : OK. Siphon de sol cave : bouché.', '[Siphon de sol cave]', '', ['Siphon de sol cave']], ['Gouttières : avant OK, arrière OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']],
+        ['Descentes EP : OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']], ['Descentes avant OK. Descentes arrière sur EU (test au colorant). Cour : grille bouchée.', '[Grille cour]+gout_ar', '', ['Grille cour']]]],
+      ['102, le siphon d\'une autre installation, derrière celle qui est en règle', 'EU', [['RDC : évier bouché. WC étage OK. Pas de siphon au lave-linge.', 'lavelinge+evier', '', ['WC étage']], ['RDC : évier bouché. WC étage bouché. Pas de siphon au lave-linge.', '[WC étage]+lavelinge+evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC étage OK. Pas de siphon sous l\'évier.', 'evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK. Pas de siphon à la douche.', 'evier+sdb', '', ['WC étage']],
+        ['RDC : évier bouché. WC étage OK. Siphon manquant au lave-linge.', 'lavelinge+evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK. Siphon de la douche bouché.', 'evier+sdb', '', ['WC étage']],
+        ['RDC : évier bouché. WC étage OK. Pas de siphon sur le lave-linge.', 'lavelinge+evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK. Sans siphon au lavabo.', 'evier', '', ['WC étage']]]],
+      ['103, l\'appareil de la salle de bain en règle ne dit rien de la ligne ajoutée', 'EU', [['RDC : évier non raccordé. Lavabo de la salle de bain OK.', '[Lavabo RDC]', '', ['Lavabo RDC']], ['RDC : WC non raccordé. Toilettes de la salle de bain OK.', '[Toilettes RDC]', '', ['Toilettes RDC']],
+        ['RDC : toilettes non raccordées. WC salle de bain OK.', '[WC RDC]', '', ['WC RDC']], ['Annexe : lavabo bouché. L\'évier de la cuisine est OK.', '[Évier annexe]', '', ['Évier annexe']],
+        ['Étage : lavabo bouché. Évier cuisine OK.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. Le lavabo de la salle de bain est conforme.', '[Lavabo étage]', '', ['Lavabo étage']]]],
+      ['104, la parenthèse parle du dernier lieu dit', 'EU', [['Douche étage bouchée et sous-sol (PVC) conforme.', 'sdb', '', ['Douche sous-sol']], ['Douche étage bouchée, sous-sol (PVC) OK.', 'sdb', '', ['Douche sous-sol']],
+        ['WC étage bouché et sous-sol (PVC) conforme.', 'wc', '', ['WC sous-sol']], ['Salle de bain étage bouchée, sous-sol (au fond) OK.', 'sdb', '', ['Salle de bain sous-sol']],
+        ['Douche étage bouchée / sous-sol (PVC) conforme.', 'sdb', '', ['Douche sous-sol']], ['WC étage bouché / sous-sol (au fond) OK.', 'wc', '', ['WC sous-sol']]]],
+      ['105, un état ou un contrôle entre l\'installation et le second lieu', 'EU', [['Garage : évier sur EP. WC RDC conforme (contrôlé à l\'eau), étage bouché (contrôlé à l\'eau).', '[Évier garage]+wc', '', ['Évier garage']], ['Garage : évier sur EP. WC RDC conforme, étage bouché (propre).', '[Évier garage]+wc', '', ['Évier garage']],
+        ['Garage : évier sur EP. WC RDC conforme, étage bouché (récent).', '[Évier garage]+wc', '', ['Évier garage']], ['Garage : évier sur EP. WC RDC conforme, étage cassé (neuf).', '[Évier garage]+wc', '', ['Évier garage']],
+        ['Garage : évier sur EP. WC RDC conforme, étage bouché (existant).', '[Évier garage]+wc', '', ['Évier garage']], ['Garage : évier sur EP. WC RDC conforme, étage bouché (ventilé).', '[Évier garage]+wc', '', ['Évier garage']],
+        ['Garage : évier sur EP. WC RDC conforme (neuf), étage bouché (ancien).', '[Évier garage]+wc', '', ['Évier garage']], ['Garage : évier sur EP. WC RDC conforme (neuf), étage bouché (neuf).', '[Évier garage]+wc', '', ['Évier garage']],
+        ['Garage : évier sur EP. WC RDC conforme (existant), étage bouché (existant).', '[Évier garage]+wc', '', ['Évier garage']]]],
+      ['106, l\'installation en titre, dont la pièce est en règle', 'EU', [['WC : siphon OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['WC : siphon OK, joint fuyard. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['WC : siphon OK, bonde OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['Évier : siphon OK, joint fuyard. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['Évier : siphon OK, bonde OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['Lave-linge : siphon OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['Lave-linge : siphon OK, joint fuyard. Étage : évier bouché.', '[Évier étage]+lavelinge', '', ['Évier étage']], ['Lave-linge : siphon et bonde OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['Lave-linge : siphon OK, bonde OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['Douche : siphon OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['Douche : bonde OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['Douche : siphon OK, joint fuyard. Étage : WC bouché.', '[WC étage]+sdb', '', ['WC étage']],
+        ['Douche : siphon OK, bonde OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['Lavabo : siphon OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['Lavabo : siphon OK, joint fuyard. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['Évier : raccordement OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['Lave-linge : raccordement OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['WC : pente OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['WC : écoulement OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['Évier : étanchéité OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['Lave-linge : étanchéité OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['Lave-linge : raccord conforme. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['WC : chasse d\'eau OK. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['Évier : passage caméra OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['107, « celui du sous-sol OK », « celle du jardin OK »', 'EU', [['WC du RDC OK, celui du sous-sol OK. Étage : évier sur EP.', '[Évier étage]', '', ['Évier étage']], ['WC du RDC OK, celui du sous-sol bouché. Étage : évier sur EP.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['WC du RDC bouché, celui du sous-sol OK. Étage : évier sur EP.', '[Évier étage]+wc', '', ['Évier étage']], ['WC du RDC bouché, celui du sous-sol OK. Étage : évier sur EP.', '[Évier étage]+wc', '', ['Évier étage', 'WC sous-sol']],
+        ['WC du RDC bouché, celui du sous-sol OK.', 'wc', '', ['WC sous-sol']], ['WC du RDC bouché, celui du sous-sol OK.', '[WC RDC]', '', ['WC RDC']],
+        ['WC du RDC et celui du sous-sol OK. Étage : évier sur EP.', '[Évier étage]', '', ['Évier étage']], ['WC du RDC et celui du sous-sol bouchés. Étage : évier sur EP.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['WC du RDC OK, ceux du sous-sol et de l\'étage bouchés. Garage : évier sur EP.', '[Évier garage]+wc', '', ['Évier garage']]]],
+      ['107, « celui du sous-sol OK », « celle du jardin OK », en eaux pluviales', 'EP', [['Grille cour OK, celle du jardin OK. Garage : descente bouchée.', '[Descente garage]', '', ['Descente garage']], ['Grille cour OK, celle du jardin bouchée. Garage : descente bouchée.', '[Descente garage]+grilles', '', ['Descente garage']],
+        ['Grille cour bouchée, celle du jardin OK. Garage : descente bouchée.', '[Descente garage]+grilles', '', ['Descente garage']], ['Grille cour bouchée, celle du jardin OK.', 'grilles', '', ['Grille jardin']],
+        ['Grille cour bouchée, celle du jardin OK.', '[Grille cour]', '', ['Grille cour']], ['Grille cour OK, celle du jardin bouchée.', '[Grille jardin]', '', ['Grille jardin']],
+        ['Descente avant OK, celle de l\'arrière OK. Cour : grille bouchée.', '[Grille cour]', '', ['Grille cour']], ['Descente avant OK, celle de l\'arrière bouchée. Cour : grille bouchée.', '[Grille cour]+gout_ar', '', ['Grille cour']],
+        ['Descente avant bouchée, celle de l\'arrière OK. Cour : grille bouchée.', '[Grille cour]+gout_av', '', ['Grille cour']]]],
+      ['108, un autre titre de lieu clôt le précédent', 'EU', [['Dépendance : WC bouché, évier OK. Maison : lavabo OK. Abri : WC OK.', 'wc', '', ['Lavabo maison']], ['Dépendance : évier bouché, lavabo OK. Maison : évier OK. Abri : évier OK.', 'evier', '', ['Évier maison']],
+        ['RDC : WC bouché. Étage : lavabo OK. Abri : WC OK.', 'wc', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Extension : WC OK.', 'wc', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Extension : évier bouché.', 'wc+evier', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Bâtiment B : évier bouché.', 'wc+evier', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Hangar : WC OK.', 'wc', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Remise : WC OK.', 'wc', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Remise : évier bouché.', 'wc+evier', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Gîte : évier bouché.', 'wc+evier', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Commerce : WC OK.', 'wc', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Magasin : WC OK.', 'wc', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Magasin : évier bouché.', 'wc+evier', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Pool house : évier bouché.', 'wc+evier', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Appentis : WC OK.', 'wc', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Abri de jardin : WC OK.', 'wc', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Abri de jardin : évier bouché.', 'wc+evier', '', ['Lavabo étage']], ['RDC : WC bouché. Étage : lavabo OK. Cabanon : évier bouché.', 'wc+evier', '', ['Lavabo étage']],
+        ['RDC : WC bouché. Étage : lavabo OK. Chalet : WC OK.', 'wc', '', ['Lavabo étage']]]],
+      ['108, un autre titre de lieu clôt le précédent, en eaux pluviales', 'EP', [['Dépendance : descente arrière raccordée sur EU, gouttière sur EP. Maison : descente raccordée au réseau EP. Abri : descente arrière raccordée sur EP', 'gout_ar', '', ['Descente maison']], ['Dépendance : descente arrière bouchée. Garage : descente OK. Abri : descente arrière OK.', 'gout_ar', '', ['Descente garage']],
+        ['Dépendance : descente arrière bouchée, gouttière OK. Garage : descente OK. Abri : descente arrière OK.', 'gout_ar', '', ['Descente garage']], ['Dépendance : descente arrière bouchée, gouttière OK. Garage : descente OK. Abri : grille OK.', 'gout_ar', '', ['Descente garage']]]],
+      ['109, ce que ces règles ne doivent pas prendre', 'EU', [['WC : siphon bouché. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['WC : bonde cassée. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Évier : siphon bouché. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['Évier : pas de siphon. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['Lave-linge : siphon bouché. Étage : WC bouché.', '[WC étage]+lavelinge', '', ['WC étage']], ['Lave-linge : bonde cassée. Étage : évier bouché.', '[Évier étage]+lavelinge', '', ['Évier étage']],
+        ['Lave-linge : pas de siphon. Étage : évier bouché.', '[Évier étage]+lavelinge', '', ['Évier étage']], ['Douche : siphon bouché. Étage : évier bouché.', '[Évier étage]+sdb', '', ['Évier étage']],
+        ['Douche : bonde cassée. Étage : évier bouché.', '[Évier étage]+sdb', '', ['Évier étage']], ['Douche : bonde cassée. Étage : WC bouché.', '[WC étage]+sdb', '', ['WC étage']],
+        ['Douche : pas de siphon. Étage : WC bouché.', '[WC étage]+sdb', '', ['WC étage']], ['Lavabo : bonde cassée. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['Évier : odeur. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['Lave-linge : odeur. Étage : évier bouché.', '[Évier étage]+lavelinge', '', ['Évier étage']],
+        ['WC : fuite. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['WC : sans siphon. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Évier : non raccordé. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['Lave-linge : non raccordé. Étage : évier bouché.', '[Évier étage]+lavelinge', '', ['Évier étage']],
+        ['Lave-linge : à revoir. Étage : évier bouché.', '[Évier étage]+lavelinge', '', ['Évier étage']], ['WC : raccordement à revoir. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Évier : raccordement sur EP. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. WC étage OK, siphon bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC étage OK. Pas de siphon.', '[WC étage]+evier', '', ['WC étage']], ['RDC : lavabo OK, tuyau percé. Extension : WC OK.', '[Lavabo RDC]', '', ['Lavabo RDC']]]],
+      ['110, la barre de « s/sol » ne sépare rien', 'EU', [['WC s/sol (ancien) OK. Combles : lave-linge bouché.', '[Lave-linge combles]', '', ['Lave-linge combles']], ['Évier s/sol (1 bac) OK. Logement 2 : WC en bon état ; évier sur EP.', '[Lavabo logement 2]', '', ['Lavabo logement 2']],
+        ['Lavabo s/sol (sous la fenêtre) conforme. Étage : salle de bain percée, cuisine raccordée sur EP.', '[Salle de bain étage]+[Cuisine étage]', '', ['Salle de bain étage', 'Cuisine étage']], ['Cave : SDB (neuve) fissurée. Toilettes s/sol (x2) raccordées sur EU.', '[Douche cave]', '', ['Douche cave']],
+        ['Étage : douche bouchée / WC s/sol (ancien) OK.', '[Douche étage]', '', ['Douche étage']]]],
+      ['111, le côté en titre dont tout est en règle, l\'autre dit après', 'EP', [['À l\'arrière : descente EP OK. Descente façade rue bouchée. Cave : siphon de sol OK.', 'gout_av', '', ['Siphon cave']], ['Avant : descente raccordée au réseau EP. Descente côté jardin à raccorder. Terrasse : grille conforme.', 'gout_ar', '', ['Grille terrasse']],
+        ['Côté rue : descente OK. La descente côté jardin est sur EU. Garage : grille OK.', 'gout_ar', '', ['Grille garage']], ['Avant - descente OK\nDescente arrière cassée\nGarage - grille OK', 'gout_ar', '', ['Grille garage']],
+        ['Avant : descente OK. Descente arrière bouchée. Grille bouchée. Cave : siphon de sol OK.', 'gout_ar+grilles', '', ['Siphon cave']], ['Arrière : descente OK, regard bouché. Descente avant percée. Cour : grille OK.', 'gout_av+gout_ar', '', ['Grille cour']],
+        ['Avant : descente OK, dauphin cassé. Descente arrière bouchée. Cave : siphon de sol OK.', 'gout_av+gout_ar', '', ['Siphon cave']]]],
+      ['112, l\'installation ajoutée que son lieu dit en règle laisse le défaut à celle de l\'autre lieu', 'EU', [['RDC : WC bouché. Extension : WC sur EU.', 'wc', '', ['WC extension']], ['RDC : WC bouché. Étage : évier dans la cour, WC (OK).', '[Évier étage]+wc', '', ['Évier étage']],
+        ['RDC : évier dans la cour, WC (OK). Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC (testé), évier bouché. Étage : WC (testé), douche bouchée.', '[Douche étage]+evier', '', ['Douche étage']],
+        ['Étage : douche (testée), WC bouché.', '[WC étage]', '', ['WC étage']], ['Étage : douche : siphon OK, WC bouché.', 'wc', '', ['Salle de bain étage']],
+        ['Étage : évier : en bon état, WC bouché.', 'wc', '', ['Lavabo étage']], ['WC RDC : en bon état. Salle de bain étage : bouchée.', '[Salle de bain étage]', '', ['Salle de bain étage']],
+        ['RDC : évier inox (OK). Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['RDC : WC (PVC OK). Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['112, l\'installation ajoutée que son lieu dit en règle laisse le défaut à celle de l\'autre lieu, en eaux pluviales', 'EP', [['Cour : grille (testée), descente avant bouchée. Garage : grille bouchée.', '[Grille garage]+gout_av', '', ['Grille garage']], ['Descente avant en PVC (OK). Garage : descente bouchée.', '[Descente garage]', '', ['Descente garage']],
+        ['Garage : grille bouchée. Cour : grille OK (passage caméra).', '[Grille garage]', '', ['Grille garage']]]],
+      ['113, « grilles EP », deux lieux d\'un pluriel', 'EP', [['Terrasse : grille OK. Grilles EP cour et garage sur EU.', '[Grille cour]', '', ['Grille cour']], ['Grilles EP cour et cave non raccordées. Garage : grille bouchée.', '[Grille cour]+grilles', '', ['Grille cour']],
+        ['Cour : grille OK. Les grilles EP du garage et de la terrasse sont obstruées.', '[Grille garage]', '', ['Grille garage']]]],
+      ['114, un défaut seul, au lieu qui suit une installation en règle, est le sien', 'EU', [['RDC : WC OK. Étage : bouché. Évier bouché.', 'wc+evier', '', ['Lave-linge garage']], ['RDC : WC OK. Étage : bouché. Évier bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : WC OK. Étage : sur EP. Évier bouché.', '[Évier étage]+wc', '', ['Évier étage']], ['RDC : WC OK. Étage : bouché. Évier OK.', 'wc', '', ['Évier étage']],
+        ['WC étage OK. RDC : fuite. Évier bouché.', 'wc+evier', '', ['WC étage']], ['WC : RDC : OK. Étage : bouché. Évier bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier OK. Étage : sur EP. WC sur EP.', '[Évier étage]+wc', '', ['Évier étage']], ['RDC : WC raccordé aux EU. Étage : raccordé aux EP. Évier raccordé aux EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : WC OK\nÉtage : bouché\nÉvier bouché', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC OK, étage : bouché. Évier bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : WC OK. Étage : bouché (photo 2). Évier bouché.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC PMR OK. Étage : bouché. Évier bouché.', 'wc+evier', '', ['Lave-linge cave']],
+        ['RDC : salle de bain OK. Étage : bouchée. WC bouché.', '[Salle de bain étage]+wc', '', ['Salle de bain étage']], ['RDC : machine à laver OK. Cave : non raccordée. WC bouché.', '[Machine à laver cave]+wc', '', ['Machine à laver cave']],
+        ['RDC : WC OK. Étage : bouché. Évier OK. Cave : bouché. Lave-linge bouché.', '[WC étage]+lavelinge+evier', '', ['WC étage']]]],
+      ['114, un défaut seul, au lieu qui suit une installation en règle, est le sien, en eaux pluviales', 'EP', [['Garage : grille OK. Cour : bouchée. Descente avant bouchée.', '[Grille cour]+gout_av', '', ['Grille cour']], ['Grille cour OK. Garage : sur EU. Descente avant bouchée.', 'gout_av+grilles', '', ['Grille cour']],
+        ['Cour : siphon de sol OK. Garage : bouché. Grille bouchée.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']], ['Cour : descente avant OK. Garage : bouchée. Grille bouchée.', 'gout_av+grilles', '', ['Siphon de sol cave']],
+        ['Descente avant OK. Véranda : sur EU. Grille cour sur EU.', '[Descente véranda]+grilles', '', ['Descente véranda']]]],
+      ['115, de même quand rien ne suit', 'EU', [['RDC : WC OK. Étage : bouché.', 'wc', '', ['WC RDC']], ['RDC : WC OK. Étage : bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : WC OK. Étage : bouché.', '[WC étage]', '', ['WC RDC', 'WC étage']], ['WC RDC OK. Étage : non raccordé.', '[WC étage]', '', ['WC étage']]]],
+      ['115, de même quand rien ne suit, en eaux pluviales', 'EP', [['Cour : grille OK. Garage : bouchée.', 'grilles', '', ['Grille cour']], ['Cour : siphon de sol OK. Garage : bouché.', '[Siphon de sol garage]', '', ['Siphon de sol garage']]]],
+      ['116, de même sous un titre qui n\'est pas un lieu connu', 'EU', [['RDC : WC OK. Loge : bouché. Évier bouché.', 'wc+evier', '', ['Lave-linge cave']], ['RDC : WC OK. Loge : bouché. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Boutique : WC OK. Étage : bouché. Évier bouché.', 'wc+evier', '', ['Lave-linge cave']], ['Cave à vin : évier OK. Étage : bouché. WC bouché.', '[Évier étage]+wc', '', ['Évier étage']]]],
+      ['116, de même sous un titre qui n\'est pas un lieu connu, en eaux pluviales', 'EP', [['Gouttière avant OK. Loge : bouchée. Grille bouchée.', '[Gouttière loge]+grilles', '', ['Gouttière loge']]]],
+      ['117, un objet, un constat ou des travaux dits au lieu qui suit ne sont pas l\'installation en règle', 'EU', [['WC étage OK. RDC : travaux. Évier bouché.', 'evier', '', ['WC étage']], ['WC étage OK. Garage : canalisation cassée. Évier bouché.', 'evier', '', ['WC étage']],
+        ['WC étage OK. Extérieur : tampon béton. Évier bouché.', 'evier', '', ['WC étage']], ['Étage : WC OK. RDC : idem. Évier bouché.', 'evier', '', ['WC étage']]]],
+      ['117, un objet, un constat ou des travaux dits au lieu qui suit ne sont pas l\'installation en règle, en eaux pluviales', 'EP', [['Descente avant OK. Cour : regard bouché. Grille bouchée.', '[Grille cour]', '', ['Grille cour']], ['Descente avant OK. Arrière : bouchée. Grille bouchée.', 'gout_ar+grilles', '', ['Siphon de sol cave']]]],
+      ['118, « RDC : sur EU. » ne clôt pas le lieu, « RDC : OK. » si', 'EU', [['RDC : sur EU. Évier bouché.', '[Évier RDC]', '', ['Évier RDC']], ['RDC : OK. Évier bouché.', 'evier', '', ['Évier RDC']],
+        ['Étage : WC bouché. RDC : raccordé EU. Évier bouché.', '[Évier RDC]+wc', '', ['Évier RDC']], ['Étage : WC bouché. RDC : RAS. Évier bouché.', 'wc+evier', '', ['Évier RDC']],
+        ['Étage : WC bouché. RDC : sur EU. Évier bouché.', 'wc+evier', '', ['WC RDC']], ['Étage : WC bouché. RDC : sur EU.', 'wc', '', ['WC RDC']],
+        ['RDC : WC OK. Étage : sur EU. Évier bouché.', '[Évier étage]', '', ['Évier étage']]]],
+      ['118, « RDC : sur EU. » ne clôt pas le lieu, « RDC : OK. » si, en eaux pluviales', 'EP', [['Cour : grille bouchée. Garage : sur EP. Siphon de sol bouché.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']]]],
+      ['119, l\'état dit après l\'installation et des mots qui ne la jugent pas est le sien ; au doute, le défaut reste', 'EU', [['RDC : WC suspendu, OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : WC suspendu : en bon état. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : WC ancien, sur EU. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : WC ancien. Raccordé aux EU. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : WC avec broyeur - sans anomalie. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : WC du palier, OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : évier inox bouché, WC suspendu, OK. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC dévissé sinon OK. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']],
+        ['RDC : WC dévissé, sur EU. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC suspendu, OK, joint fuyard. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']],
+        ['RDC : WC ancien, sur EP. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC vu à la caméra, casse. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']]]],
+      ['119, l\'état dit après l\'installation et des mots qui ne la jugent pas est le sien ; au doute, le défaut reste, en eaux pluviales', 'EP', [['Descente avant PVC diam. 100 OK. Garage : descente bouchée.', '[Descente garage]', '', ['Descente garage']], ['Cour : grille vue à la caméra : OK. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']],
+        ['Cour : grille fonte 30x30, sur EP. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Garage : grille tordue, sur EP. Cour : grille bouchée.', '[Grille cour]+grilles', '', ['Grille cour']],
+        ['Cour : grille avec décantation pleine. Garage : grille bouchée.', '[Grille garage]+grilles', '', ['Grille garage']]]],
+      ['120, ce qui ne change pas le sens ne change pas la ligne : parenthèses, double espace, capitales, « ; », mots neutres, lieu peu courant', 'EU', [['WC extension (OK). Étage : bouché. Évier bouché.', 'wc+evier', '', ['Évier RDC']], ['Lave-linge extension (OK). Étage : bouché. Salle de bain fuite.', '[Salle de bain étage]+lavelinge', '', ['Salle de bain étage']],
+        ['WC du magasin (conforme). Étage : non conforme. Évier bouché.', 'wc+evier', '', ['Évier RDC']], ['WC ancien, OK. Étage : bouché. Évier bouché.', 'wc+evier', '', ['Évier RDC']],
+        ['Étage : WC avec broyeur testé. RDC : évier testé. Tout est à raccorder.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC bouché. Étage : évier dans la cour, WC ancien (OK).', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage :  évier bouché.  RDC :  WC OK.', '[Évier étage]', '', ['Évier étage']], ['Cour : SDB OK ; WC étage NC, RDC OK ; Magasin : évier OK.', '[WC étage]', '', ['WC étage']],
+        ['ÉTAGE : ÉVIER BOUCHÉ. WC RDC OK, CAVE ET DOUCHE BOUCHÉES.', '[Évier étage]+wc+sdb', '', ['Évier étage']], ['Étage : évier bouché. WC étage et commerce OK.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. Salle d\'eau étage et local vélos OK.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. WC RDC maintenant OK.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. Nouveau WC RDC OK.', '[Évier étage]', '', ['Évier étage']], ['RDC : WC désormais raccordé au réseau EU. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : WC OK selon l\'occupant. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : WC presque conforme. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']],
+        ['RDC : WC à rendre conforme. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC maintenant sur EP. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']]]],
+      ['120, ce qui ne change pas le sens ne change pas la ligne : parenthèses, double espace, capitales, « ; », mots neutres, lieu peu courant, en eaux pluviales', 'EP', [['Grille du patio (OK). Garage : bouchée. Descente bouchée.', '[Descente garage]+grilles', '', ['Descente garage']], ['Cour : grille désormais raccordée au réseau EP. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']],
+        ['Cour : grille toujours sur EU. Garage : grille bouchée.', '[Grille garage]+grilles', '', ['Grille garage']]]],
+      ['121, un défaut dit dans la phrase d\'après se compte, une note (photo, plan, mitoyenneté) n\'y change rien ; la pièce énumérée garde sa ligne', 'EU', [['RDC : WC raccordé aux EU, non conforme. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC sur EU : non conforme. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']],
+        ['Étage : évier bouché. WC RDC OK, test fait.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK, test fait (colorant vu au regard).', '[Évier étage]', '', ['Évier étage']],
+        ['RDC : WC OK, test fait, fuite au joint. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC OK. Mal fixé. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']],
+        ['RDC : WC sur EU. Pas de ventilation. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC conforme. Rejet en EP. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']],
+        ['Étage : évier bouché. WC RDC raccordé aux EU. Pente insuffisante.', '[Évier étage]+wc', '', ['Évier étage']], ['RDC : évier bouché. WC étage OK. Mal fixé. Fuite au lave-linge.', '[WC étage]+lavelinge+evier', '', ['WC étage']],
+        ['Étage : évier bouché. WC RDC OK. Plan non fourni.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. WC RDC OK. Pas de fuite.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier bouché. WC RDC OK. EP non contrôlées.', '[Évier étage]', '', ['Évier étage']], ['Étage : WC OK. Pas de photo. RDC : évier sur EP.', 'evier', '', ['WC étage']],
+        ['Cuisine : évier OK. Maison mitoyenne. Étage : WC sur EP.', '[WC étage]', '', ['WC étage']], ['Étage : WC et salle de bain sur EP.', '[WC étage]+sdb', '', ['WC étage']],
+        ['Étage : douche et évier bouchés. RDC : douche OK.', '[Évier étage]+sdb', '', ['Évier étage']], ['Étage : évier de la cuisine et WC bouchés.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC entre cuisine et salle de bain bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['121, un défaut dit dans la phrase d\'après se compte, une note (photo, plan, mitoyenneté) n\'y change rien ; la pièce énumérée garde sa ligne, en eaux pluviales', 'EP', [['Cour : grille sur EP, non conforme. Garage : grille bouchée.', '[Grille garage]+grilles', '', ['Grille garage']], ['Cour : grille OK. Mal fixée. Garage : grille bouchée.', '[Grille garage]+grilles', '', ['Grille garage']],
+        ['Cour : grille OK. Pas de feuilles. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Façade avant : descente OK. Pas de photo. Façade arrière : descente percée. Cour : grille OK.', 'gout_ar', '', ['Grille cour']]]],
+      ['122, « Annexe » est un lieu, « Voir photos. » en fin de texte ne change rien ; un côté en règle ôté du texte garde son point', 'EU', [['RDC : WC sur EU\nAnnexe\n- WC bouché\n- évier OK', 'wc', '', ['WC RDC']], ['RDC : WC sur EU.\nAnnexe : WC bouché.', 'wc', '', ['WC RDC']],
+        ['RDC\n- WC bouché\n- évier raccordé aux EU\nAnnexe\n- évier sur EP', '[WC RDC]+evier', '', ['WC RDC']], ['RDC : évier bouché, WC OK.\nAnnexe\n- WC bouché', '[Évier RDC]+wc', '', ['Évier RDC']],
+        ['RDC : lave-linge bouché, WC raccordé aux EU\nAnnexe\n- évier sur EP\n- WC OK', 'lavelinge+evier', '', ['WC RDC']], ['RDC : évier bouché, WC OK\nAnnexe\n- WC bouché\n- salle de bain bouchée', '[Évier RDC]+wc+sdb', '', ['Évier RDC']],
+        ['Combles : lavabo à raccorder ; cuisine non conforme\nGarage : évier OK ; cuisine conforme. Voir photos.', '[Cuisine combles]+evier', '', ['Cuisine combles']], ['Combles : évier bouché, cuisine bouchée.\nGarage : évier OK, cuisine conforme. Voir photos.', '[Cuisine combles]+evier', '', ['Cuisine combles']],
+        ['RDC : évier bouché. WC bouché. Étage : WC OK. Voir photos.', '[Évier RDC]+wc', '', ['Évier RDC']], ['Étage : WC OK. Voir photo 3. RDC : évier bouché.', 'evier', '', ['WC étage']],
+        ['Étage : WC sur EP. Voir annexe 2. RDC : WC OK. Voir annexe 3.', '[WC étage]', '', ['WC étage']]]],
+      ['122, « Annexe » est un lieu, « Voir photos. » en fin de texte ne change rien ; un côté en règle ôté du texte garde son point, en eaux pluviales', 'EP', [['Terrasse : grille EP fuyarde, siphon de sol à raccorder. Cour : grille EP RAS. Voir photos.', '[Siphon terrasse]+grilles', '', ['Siphon terrasse']], ['Cour : grille à raccorder ; siphon de sol bouché.\nBuanderie : siphon de sol sur EP. Voir photos.', '[Grille cour]+siphon_sol', '', ['Grille cour']],
+        ['Jardin : descente OK. Cour : grille bouchée, siphon de sol bouché. Buanderie : siphon de sol OK. Voir photos.', '[Grille cour]+siphon_sol', '', ['Grille cour']], ['Cour : grille OK. Descente côté jardin bouchée, côté rue sur EP. Travaux à prévoir.', 'gout_ar', '', ['Grille cour']],
+        ['Cour : grille sur EP. Descente côté jardin bouchée, côté rue OK. Travaux à prévoir.', 'gout_ar', '', ['Grille cour']], ['Sous-sol : siphon raccordé sur EP. Descente façade jardin fuyarde, côté rue sur EP. Travaux à prévoir.', 'gout_ar', '', ['Siphon sous-sol']],
+        ['Garage : siphon de sol OK. Descente côté rue cassée, façade jardin raccordée aux EP. Travaux à prévoir.', 'gout_av', '', ['Siphon de sol garage']], ['Cour : grille sur EP\nAnnexe\n- grille bouchée', 'grilles', '', ['Grille cour']]]],
+      ['123, « En état », « connecté », « à la norme », « sans objet » disent un bon état ; une note après « raccordé » ne dit rien ; « RDC et sous-sol OK »', 'EU', [['Étage : évier bouché. RDC : WC en état.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC en état de marche. Pas de photo.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier en état de fonctionnement. RDC : évier bouché.', 'evier', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC pas en état.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : évier bouché. RDC : WC à remettre en état.', '[Évier étage]+wc', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC connecté au réseau EU.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : évier connecté sur EP. RDC : WC connecté sur EU.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC mal connecté.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['RDC : WC connecté. Étage : WC et évier connectés sur EP.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC à la norme. Étage : évier bouché.', 'evier', '', ['WC RDC']],
+        ['RDC : WC hors des normes. Étage : évier OK.', '[WC RDC]', '', ['WC RDC']], ['RDC : WC non réglementaire. Étage : évier OK.', 'wc', '', ['Évier étage']],
+        ['RDC : siphon de garage sans objet. Étage : évier bouché.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC raccordé. Pas de photo.', '[Évier étage]', '', ['Évier étage']],
+        ['RDC : WC raccordé. Plan non fourni. Étage : évier bouché.', 'evier', '', ['WC RDC']], ['RDC : WC raccordé. Pas de photo. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['Cuisine RDC : raccordée à la chute. Voir photos. WC étage bouché.', '[WC étage]', '', ['WC étage']], ['Étage : évier bouché. WC RDC et sous-sol OK.', 'evier', '', ['WC sous-sol']],
+        ['Garage : évier bouché. WC RDC et premier étage OK.', 'evier', '', ['WC étage']]]],
+      ['123, « En état », « connecté », « à la norme », « sans objet » disent un bon état ; une note après « raccordé » ne dit rien ; « RDC et sous-sol OK », en eaux pluviales', 'EP', [['Cour : grille en état. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Cour : grille à remettre en état. Garage : grille en état.', 'grilles', '', ['Grille garage']],
+        ['Cour : grille connectée aux EP. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Cour : grille connectée aux EU. Garage : grille connectée aux EP.', 'grilles', '', ['Grille garage']],
+        ['Jardin : descente arrière connectée au réseau EU. Cour : grille connectée.', 'gout_ar', '', ['Grille cour']], ['Cour : grille réglementaire. Garage : grille bouchée.', 'grilles', '', ['Grille cour']],
+        ['Cour : siphon de sol sans objet. Garage : grille bouchée.', '[Grille garage]', '', ['Grille garage']], ['Cour : grille raccordée. Voir photos. Garage : grille bouchée.', 'grilles', '', ['Grille cour']]]],
+      ['124, deux installations dites en défaut au même lieu qu\'une ligne ajoutée : l\'autre garde sa ligne, sauf si elle ne fait que situer la première', 'EU', [['Étage : WC bouché, évier bouché.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché, évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['Étage : WC bouché, évier bouché.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']], ['RDC : WC OK, évier OK. Étage : WC bouché, évier bouché.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['RDC\n- WC OK\n- évier OK\nÉtage\n- WC bouché\n- évier bouché\n- lave-linge OK', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché, évier bouché, lave-linge sur EP.', '[WC étage]+lavelinge+evier', '', ['WC étage']],
+        ['Étage : WC bouché, évier bouché. RDC : WC OK.', '[WC étage]+evier', '', ['WC étage']], ['Étage : cuisine sur EP, évier sur EP.', '[Cuisine étage]+evier', '', ['Cuisine étage']],
+        ['RDC : évier OK. Étage : WC bouché. Évier non raccordé.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier OK. Étage : WC bouché, évier OK.', '[WC étage]', '', ['WC étage']],
+        ['RDC : évier OK. Étage : WC bouché, à côté de l\'évier.', '[WC étage]', '', ['WC étage']], ['RDC : évier OK. Étage : WC bouché, évier non testé.', '[WC étage]', '', ['WC étage']],
+        ['RDC : évier OK. Étage : WC branché sur la vidange de l\'évier.', '[WC étage]', '', ['WC étage']], ['RDC : cuisine OK. Étage : évier de la cuisine bouché.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : WC bouché car évier bouché.', '[WC étage]', '', ['WC étage']], ['Étage : WC bouché, évier pas bouché.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC bouché, toilettes sur EP.', '[WC étage]', '', ['WC étage']]]],
+      ['124, deux installations dites en défaut au même lieu qu\'une ligne ajoutée : l\'autre garde sa ligne, sauf si elle ne fait que situer la première, en eaux pluviales', 'EP', [['Cour : grille OK, siphon de sol OK. Garage : grille bouchée, siphon de sol bouché.', '[Grille garage]+siphon_sol', '', ['Grille garage']], ['Cour : grille OK. Garage : siphon de sol bouché, grille sur EU.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']],
+        ['Cour : grille OK. Garage : siphon de sol bouché, sous la grille.', '[Siphon de sol garage]', '', ['Siphon de sol garage']]]],
+      ['125, « N.C. », « N. conforme » et « R.A.S. » se lisent avec leurs points ; « non réglementaire », « à la norme » n\'effacent pas une gouttière', 'EU', [['RDC : évier bouché. Étage : WC N.C.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC N.C. RDC : évier N.C.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : WC N.C. Étage : évier OK.', 'wc', '', ['Évier étage']], ['RDC : évier bouché. Étage : WC : N.C.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier bouché. Étage : WC N. conforme.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC conforme. RDC : évier N. conforme.', 'evier', '', ['WC étage']],
+        ['RDC : WC R.A.S. Étage : évier bouché.', 'evier', '', ['WC RDC']]]],
+      ['125, « N.C. », « N. conforme » et « R.A.S. » se lisent avec leurs points ; « non réglementaire », « à la norme » n\'effacent pas une gouttière, en eaux pluviales', 'EP', [['Façade avant : descente sur EU. Le reste à la norme.', 'gout_av', '', ['Grille véranda']], ['Façade avant : descente sur EU. Raccordement non réglementaire.', 'gout_av', '', ['Grille véranda']],
+        ['Façade avant : descente bouchée. Garage : grille non réglementaire.', 'gout_av+grilles', '', ['Grille véranda']], ['Descente avant OK. Descente arrière N.C.', 'gout_ar', '', ['Grille véranda']],
+        ['Descente avant bouchée, descente arrière N.C.', 'gout_av+gout_ar', '', ['Grille véranda']]]],
+      ['126, « WC séparé et évier sur EP » : un état neutre n\'ôte pas le défaut dit pour les deux ; au singulier, il est celui de la dernière', 'EU', [['Étage : WC séparé et évier sur EP.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']], ['Étage : WC neuf, évier neuf sur EP.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']],
+        ['Étage : WC raccordé et évier sur EP.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']], ['Étage : WC neuf et évier bouchés.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']],
+        ['RDC : évier OK. Étage : WC séparé et lavabo sur EP.', 'wc+evier', '', ['Évier RDC']]]],
+      ['126, « WC séparé et évier sur EP » : un état neutre n\'ôte pas le défaut dit pour les deux ; au singulier, il est celui de la dernière, en eaux pluviales', 'EP', [['Cour : grille neuve et siphon de sol sur EU.', '[Grille cour]+[Siphon de sol cour]', '', ['Grille cour', 'Siphon de sol cour']], ['Cour : grille existante et siphon de sol bouchés.', '[Grille cour]+[Siphon de sol cour]', '', ['Grille cour', 'Siphon de sol cour']]]],
+      ['127, « Étage : WC de gauche OK, celui de droite bouché. » : au même lieu que la ligne ajoutée', 'EU', [['Étage : WC de gauche OK, celui de droite bouché.', '[WC étage]', '', ['WC étage']], ['RDC : WC OK. Étage : WC de gauche OK, celui de droite sur EP.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC séparé OK, celui de la SDB sur EP.', '[WC étage]', '', ['WC étage']], ['RDC : évier sur EP. Étage : WC du couloir OK, celui de la douche bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier sur EP. Étage : WC côté rue OK, côté cour bouché.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC OK. Étage : WC de gauche OK, celui de droite bouché, celui du fond OK.', '[WC étage]', '', ['WC étage']]]],
+      ['127, « Étage : WC de gauche OK, celui de droite bouché. » : au même lieu que la ligne ajoutée, en eaux pluviales', 'EP', [['Cour : grille de gauche OK, celle de droite bouchée. Terrasse : grille OK.', '[Grille cour]', '', ['Grille cour']], ['Terrasse : grille de gauche OK, celle de droite bouchée. Descente avant bouchée.', '[Grille terrasse]+gout_av', '', ['Grille terrasse']],
+        ['Cour : grille OK. Descente de gouttière côté jardin OK, côté rue à réparer.', 'gout_av', '', ['Grille cour']], ['Cour : grille OK. Descente EP côté jardin raccordée, côté rue à réparer.', 'gout_av', '', ['Grille cour']]]],
+      ['128, « WC testé, sort en gouttière » : où part l\'eau n\'est pas une autre installation', 'EU', [['RDC : évier bouché. Étage : WC testé, sort en gouttière.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC testé, via la gouttière.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier bouché. Étage : WC testé, sortie descente EP.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC neuf, évacuation gouttière.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier bouché. Étage : WC testé, raccordement à la gouttière.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC testé, rejet gouttière. Étage : évier bouché.', '[Évier étage]+wc', '', ['Évier étage']]]],
+      ['129, un avis d\'ensemble (« Conclusion : non conforme. », « Habitation NC. »), une fosse déconnectée, une note après une virgule ne comptent pas l\'installation dite en règle', 'EU', [['Étage : WC sur EP. RDC : WC OK. Conclusion : non conforme.', '[WC étage]', '', ['WC étage']], ['Étage : WC sur EP. RDC : WC OK. Habitation NC.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC sur EP. RDC : WC OK. Logement NC.', '[WC étage]', '', ['WC étage']], ['Étage : WC sur EP. RDC : WC OK. Donc non conforme.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC sur EP. RDC : WC OK. Installation NC.', '[WC étage]', '', ['WC étage']], ['Étage : WC sur EP. RDC : WC OK. Fosse déconnectée.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC sur EP. RDC : WC OK. À reprendre rapidement.', '[WC étage]', '', ['WC étage']], ['Étage : WC sur EP. RDC : WC OK. À reprendre. Pas de photo.', '[WC étage]', '', ['WC étage']],
+        ['Étage : évier bouché. RDC : WC OK, pas de photo.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC OK (pas de photo).', '[Évier étage]', '', ['Évier étage']],
+        ['RDC : WC OK. Constat : évier bouché.', 'evier', '', ['Lave-linge garage']]]],
+      ['130, « Conclusion : », « Raccordement : », « Résultat : » n\'ouvrent pas un lieu : le défaut reste à l\'installation dont on parlait', 'EU', [['Étage : WC testé. Raccordement : sur EP.', '[WC étage]', '', ['WC étage']], ['Étage : WC testé. Conclusion : non conforme.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC. Résultat : bouché.', '[WC étage]', '', ['WC étage']], ['RDC : WC OK. Étage : WC testé. Test colorant : non conforme.', '[WC étage]', '', ['WC étage']],
+        ['RDC : WC OK. Étage : WC. Évacuation : sur EP.', '[WC étage]', '', ['WC étage']], ['RDC : lave-linge bouché. Étage : WC testé. Raccordement : sur EP.', '[WC étage]+lavelinge', '', ['WC étage']],
+        ['Étage : WC testé. Maison : non conforme.', '[WC étage]', '', ['WC étage']], ['Étage : WC testé. Maison : raccordée sur EP.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC testé. Logement : sur EP.', '[WC étage]', '', ['WC étage']], ['RDC : lave-linge bouché. Étage : WC testé. Maison : raccordée sur EP.', '[WC étage]+lavelinge', '', ['WC étage']],
+        ['Étage : évier bouché. RDC : WC OK. Maison : non conforme.', '[Évier étage]', '', ['Évier étage']], ['Étage : évier bouché. RDC : WC OK. Logement : NC.', '[Évier étage]', '', ['Évier étage']]]],
+      ['130, « Conclusion : », « Raccordement : », « Résultat : » n\'ouvrent pas un lieu : le défaut reste à l\'installation dont on parlait, en eaux pluviales', 'EP', [['Cour : grille testée. Raccordement : sur EU.', '[Grille cour]', '', ['Grille cour']], ['Garage : siphon de sol OK. Cour : grille testée. Résultat : non conforme.', '[Grille cour]', '', ['Grille cour']],
+        ['Garage : grille bouchée. Cour : grille OK. Maison : non conforme.', '[Grille garage]', '', ['Grille garage']]]],
+      ['131, « Courette : », « Local vélos : », « Salon : », « Loge : » sont des lieux', 'EU', [['Étage : WC OK. Courette : bouché. Évier bouché.', 'wc+evier', '', ['Lave-linge garage']], ['Étage : WC OK. Local vélos : bouché. Évier bouché.', 'wc+evier', '', ['Lave-linge garage']],
+        ['RDC : WC OK. Loge : bouché. Évier bouché.', 'wc+evier', '', ['Lave-linge garage']], ['RDC : WC OK. Salon : bouché.', 'wc', '', ['WC RDC']],
+        ['RDC : WC OK. Maison du fond : bouché.', 'wc', '', ['WC RDC']], ['Dépendance : WC OK. Maison : WC non conforme.', 'wc', '', ['WC dépendance']],
+        ['Dépendance : WC OK. Maison : raccordée sur EP.', 'wc', '', ['WC dépendance']], ['Garage : WC OK. Maison : sur EP.', 'wc', '', ['WC garage']]]],
+      ['131, « Courette : », « Local vélos : », « Salon : », « Loge : » sont des lieux, en eaux pluviales', 'EP', [['Garage : grille OK. Courette : bouchée. Descente avant bouchée.', 'gout_av+grilles', '', ['Descente véranda']], ['Garage : grille OK. Local vélos : bouchée. Descente avant bouchée.', 'gout_av+grilles', '', ['Descente véranda']]]],
+      ['132, « WC testé, salle de bain OK. À reprendre. » : la phrase de fin ne met pas en défaut l\'installation dite en règle', 'EU', [['Étage : WC testé, salle de bain OK. À reprendre.', '[WC étage]', '', ['WC étage']], ['Étage : WC neuf, salle de bain OK. Habitation NC.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC testé, salle de bain OK. Donc non conforme.', '[WC étage]', '', ['WC étage']], ['Étage : WC testé, salle de bain OK. Conclusion : non conforme.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC bouché, salle de bain OK. À reprendre.', '[WC étage]', '', ['WC étage']], ['RDC : évier bouché. Étage : WC testé, évier OK. À reprendre.', '[WC étage]+evier', '', ['WC étage']]]],
+      ['132, « WC testé, salle de bain OK. À reprendre. » : la phrase de fin ne met pas en défaut l\'installation dite en règle, en eaux pluviales', 'EP', [['Cour : grille testée, caniveau OK. À reprendre.', '[Grille cour]', '', ['Grille cour']], ['Cour : grille testée, siphon de sol OK. À reprendre.', '[Grille cour]', '', ['Grille cour']]]],
+      ['133, « Évacuation gouttière. » après « WC OK. » : des eaux usées qui partent dans la gouttière sont un défaut', 'EU', [['Étage : WC OK. Évacuation gouttière. RDC : WC bouché.', '[WC RDC]+wc', '', ['WC RDC']], ['RDC : évier sur EP. Étage : évier OK. Évacuation descente EP.', '[Évier RDC]+evier', '', ['Évier RDC']],
+        ['Étage : évier OK. Évacuation dans le caniveau. RDC : évier bouché.', '[Évier RDC]+evier', '', ['Évier RDC']]]],
+      ['134, « WC séparé, évier non conformes » : un défaut au pluriel, ou dit avec le même mot, vaut pour les deux', 'EU', [['Étage : WC séparé, évier non conformes.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']], ['Étage : WC raccordé et salle de bain raccordée non conformes.', '[WC étage]+[Salle de bain étage]', '', ['WC étage', 'Salle de bain étage']],
+        ['Étage : WC raccordé et salle de bain raccordée sur EP.', '[WC étage]+[Salle de bain étage]', '', ['WC étage', 'Salle de bain étage']], ['Étage : WC neuf et évier raccordés sur EP.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']]]],
+      ['134, « WC séparé, évier non conformes » : un défaut au pluriel, ou dit avec le même mot, vaut pour les deux, en eaux pluviales', 'EP', [['Cour : grille neuve, siphon de sol bouchés.', '[Grille cour]+[Siphon de sol cour]', '', ['Grille cour', 'Siphon de sol cour']]]],
+      ['135, « évier non accessible », « évier à vérifier » : ce qu\'on n\'a pas vu, ou qui reste à voir, ne compte pas à côté d\'un défaut', 'EU', [['Étage : WC bouché, évier non accessible.', '[WC étage]', '', ['WC étage']], ['Étage : WC bouché et évier à vérifier.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC bouché. Évier à contrôler.', '[WC étage]', '', ['WC étage']], ['Étage : WC bouché, évier inaccessible.', '[WC étage]', '', ['WC étage']]]],
+      ['135, « évier non accessible », « évier à vérifier » : ce qu\'on n\'a pas vu, ou qui reste à voir, ne compte pas à côté d\'un défaut, en eaux pluviales', 'EP', [['Cour : grille bouchée, siphon de sol non accessible.', '[Grille cour]', '', ['Grille cour']], ['Cour : grille bouchée, siphon de sol à vérifier.', '[Grille cour]', '', ['Grille cour']]]],
+      ['136, « sur E.U. 1er étage : » : le point d\'un sigle finit la phrase devant un nombre, un titre ou une installation, en capitales ou en minuscules', 'EU', [['RDC : WC raccordé E.U. 1er étage : WC bouché.', '[WC 1er étage]', '', ['WC 1er étage']], ['RDC : WC R.A.S. 1er étage : WC N.C.', '[WC 1er étage]', '', ['WC 1er étage']],
+        ['RDC : évier N.C. 1er étage : WC conforme.', 'evier', '', ['WC 1er étage']], ['RDC : évier sur E.P. À l\'étage : WC sur E.P.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier sur E.P. WC étage sur E.P.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC SUR E.U. ETAGE : WC SUR E.P.', '[WC étage]', '', ['WC étage']],
+        ['Étage : W.C. sur E.P. R.D.C. : W.C. sur E.U.', '[WC étage]', '', ['WC étage']], ['rdc : évier sur e.u. étage : évier sur e.p.', '[Évier étage]', '', ['Évier étage']],
+        ['Étage : WC raccordé sur regard E.P. cour.', '[WC étage]', '', ['WC étage']]]],
+      ['136, « sur E.U. 1er étage : » : le point d\'un sigle finit la phrase devant un nombre, un titre ou une installation, en capitales ou en minuscules, en eaux pluviales', 'EP', [['Garage : siphon de sol sur E.U. 2 grilles cour sur E.U.', '[Grille cour]+siphon_sol', '', ['Grille cour']], ['FACADE AVANT : DESCENTE SUR E.U. COUR : GRILLE SUR E.U.', '[Grille cour]+gout_av', '', ['Grille cour']],
+        ['Façade avant : descente E.P. bouchée. Cour : grille OK.', 'gout_av', '', ['Grille cour']]]],
+      ['137, « Constat : RDC : WC OK. » : un titre suivi d\'un lieu titré laisse le lieu en tête', 'EU', [['Constat : RDC : WC OK. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['Résultat : RDC : évier OK. 1er étage : évier sur EP.', '[Évier 1er étage]', '', ['Évier 1er étage']],
+        ['Conclusion : Étage : WC OK. RDC : WC sur EP.', 'wc', '', ['WC étage']], ['Constat : Étage : WC OK, évier bouché. RDC : WC OK.', 'evier', '', ['WC étage']]]],
+      ['137, « Constat : RDC : WC OK. » : un titre suivi d\'un lieu titré laisse le lieu en tête, en eaux pluviales', 'EP', [['Constat : Cour : grille OK. Garage : siphon de sol bouché.', '[Siphon de sol garage]', '', ['Siphon de sol garage']]]],
+      ['138, « Non conforme par défaut de pente. » : la cause d\'un défaut n\'est pas un avis d\'ensemble', 'EU', [['RDC : évier bouché. Étage : WC sur EU. Non conforme par défaut de pente.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC OK. Non conforme par absence de siphon.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier bouché. Étage : WC sur EU. À reprendre par l\'extérieur.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC OK. À reprendre par le propriétaire.', 'evier', '', ['WC étage']]]],
+      ['138, « Non conforme par défaut de pente. » : la cause d\'un défaut n\'est pas un avis d\'ensemble, en eaux pluviales', 'EP', [['Cour : grille bouchée. Garage : siphon de sol sur EP. Non conforme par manque de pente.', '[Siphon de sol garage]+grilles', '', ['Siphon de sol garage']]]],
+      ['139, « Descente avant sur EU. Descente arrière OK. À reprendre. » : la phrase de fin vaut pour ce qui est dit en défaut', 'EP', [['Cour : grille OK. Descente avant sur EU. Descente arrière OK. À reprendre.', 'gout_av', '', ['Grille cour']], ['Cour : grille OK, siphon de sol bouché, descente OK. Non conforme.', 'siphon_sol', '', ['Grille cour']],
+        ['Garage : siphon de sol OK. Façade arrière : grille sur EU, descente OK. À reprendre rapidement.', 'grilles', '', ['Siphon de sol garage']]]],
+      ['140, « WC neuf et évier qui fuit » : le défaut de la seconde ne vaut pour la première que si la phrase ne dit rien d\'autre', 'EU', [['Étage : WC neuf et évier qui fuit.', 'evier', '', ['WC étage']], ['Étage : WC raccordé, lavabo à raccorder.', 'evier', '', ['WC étage']],
+        ['Étage : WC raccordé et lavabo non raccordé.', 'evier', '', ['WC étage']], ['Étage : WC débouché et lavabo à déboucher.', 'evier', '', ['WC étage']],
+        ['RDC : WC bouché. Étage : WC neuf et évier mal fixé.', 'wc+evier', '', ['WC étage']], ['Étage : WC neuf et évier neuf à raccorder.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']],
+        ['Étage : WC séparé et évier sur EP.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché, évier et douche sur EP.', '[WC étage]+evier+sdb', '', ['WC étage']]]],
+      ['140, « WC neuf et évier qui fuit » : le défaut de la seconde ne vaut pour la première que si la phrase ne dit rien d\'autre, en eaux pluviales', 'EP', [['Cour : grille neuve et siphon de sol qui refoule.', 'siphon_sol', '', ['Grille cour']]]],
+      ['141, « grille testée et siphon de sol sur EP. Voir photo. » : en eaux pluviales, « sur EP » n\'est pas un défaut', 'EP', [['Garage : siphon de sol sur EU. Cour : grille testée et siphon de sol sur EP. Voir photo.', '[Siphon de sol garage]', '', ['Siphon de sol garage']], ['Cour : grille sur EU. Garage : siphon de sol neuf et grille sur EP. Travaux à prévoir.', '[Grille cour]', '', ['Grille cour']]]],
+      ['142, « caniveau bouché, grille descellée » : la grille est celle du caniveau, sauf un raccordement ou un autre lieu', 'EP', [['Cour : caniveau bouché, grille descellée.', '[Caniveau cour]', '', ['Caniveau cour']], ['Cour : avaloir bouché, grille cassée.', '[Avaloir cour]', '', ['Avaloir cour']],
+        ['Cour : siphon de sol bouché, grille manquante.', '[Siphon de sol cour]', '', ['Siphon de sol cour']], ['Cour : caniveau bouché, grille raccordée à l\'EU.', '[Caniveau cour]+grilles', '', ['Caniveau cour']],
+        ['Cour : caniveau bouché, grille du garage cassée.', '[Caniveau cour]+grilles', '', ['Caniveau cour']]]],
+      ['143, « WC qui fuit et évier bouché » : « qui fuit », « qui refoule » disent un défaut, chacune garde sa ligne', 'EU', [['Étage : WC qui fuit, évier bouché.', '[WC étage]+evier', '', ['WC étage']], ['Étage : évier bouché et WC qui refoule.', '[Évier étage]+wc', '', ['Évier étage']],
+        ['RDC : lavabo OK. Étage : lave-linge qui fuit et évier bouché.', '[Lavabo étage]+lavelinge', '', ['Lavabo étage']], ['RDC : lavabo fuyard. Étage : WC qui fuit et évier bouché.', '[Lavabo étage]+wc+evier', '', ['Lavabo étage']]]],
+      ['143, « WC qui fuit et évier bouché » : « qui fuit », « qui refoule » disent un défaut, chacune garde sa ligne, en eaux pluviales', 'EP', [['Cour : grille qui bouge, siphon de sol bouché.', '[Siphon de sol cour]+grilles', '', ['Siphon de sol cour']]]],
+      ['144, « Étage : évier bouché, WC OK. À reprendre. » : la phrase de fin parle du défaut déjà dit au même lieu, pas de ce qui est en règle', 'EU', [['Étage : évier bouché, WC OK. À reprendre.', 'evier', '', ['WC étage']], ['Étage : évier bouché, WC OK. Donc non conforme.', 'evier', '', ['WC étage']],
+        ['Étage : évier sur EP, WC OK, douche OK. À reprendre rapidement.', 'evier', '', ['WC étage']], ['RDC : WC bouché, évier OK. Étage : évier bouché, WC OK. À reprendre.', 'wc+evier', '', ['WC étage']],
+        ['RDC : WC OK. Étage : évier bouché, WC OK. Non conforme.', 'evier', '', ['WC étage', 'WC RDC']], ['Étage : évier bouché, WC OK. Non conforme. RDC : WC OK.', 'evier', '', ['WC étage']],
+        ['Étage : évier bouché, WC OK. Tout est à reprendre.', '[WC étage]', '', ['WC étage']], ['Étage : WC OK. À reprendre.', '[WC étage]', '', ['WC étage']]]],
+      ['144, « Étage : évier bouché, WC OK. À reprendre. » : la phrase de fin parle du défaut déjà dit au même lieu, pas de ce qui est en règle, en eaux pluviales', 'EP', [['Cour : siphon de sol bouché, grille OK. Non conforme.', 'siphon_sol', '', ['Grille cour']], ['Cour : grille OK. Descente avant sur EU. Descente arrière OK. À reprendre.', 'gout_av', '', ['Grille cour']],
+        ['Garage : siphon de sol OK. Façade arrière : grille sur EU, descente OK. À reprendre rapidement.', 'grilles', '', ['Siphon de sol garage']]]],
+      ['145, « Étage : WC bouché, évier neuf. À reprendre. » : de même à côté d\'un état neutre, et quand la ligne ajoutée dit l\'installation d\'un autre mot', 'EU', [['Étage : WC bouché, évier neuf. À reprendre.', 'wc', '', ['Évier étage']], ['Étage : douche bouchée, évier OK, WC testé. Non conforme.', 'sdb', '', ['WC étage']],
+        ['Étage : WC bouché, lavabo OK. À reprendre.', 'wc', '', ['Évier étage']], ['Étage : évier bouché, toilettes OK. Non conforme.', 'evier', '', ['WC étage']],
+        ['RDC : lavabo conforme. Étage : WC à remplacer ; évier conforme. Donc non conforme.', 'wc', '', ['Lavabo étage']], ['Étage : WC testé, salle de bain OK. À reprendre.', '[WC étage]', '', ['WC étage']],
+        ['Étage : WC testé. À reprendre.', '[WC étage]', '', ['WC étage']]]],
+      ['145, « Étage : WC bouché, évier neuf. À reprendre. » : de même à côté d\'un état neutre, et quand la ligne ajoutée dit l\'installation d\'un autre mot, en eaux pluviales', 'EP', [['Cour : grille bouchée, siphon de sol neuf. À reprendre.', 'grilles', '', ['Siphon de sol cour']]]],
+      ['146, « WC neuf et évier sont sur EP. » : un défaut dit au pluriel, ou « tous deux », « le tout », vaut pour les deux installations', 'EU', [['Étage : WC neuf et évier sont sur EP.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']], ['RDC : WC séparé et lavabo fuient. Étage : WC OK.', 'wc+evier', '', ['WC étage']],
+        ['RDC : WC neuf et évier partent à l\'EP. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : WC neuf, lavabo et douche partent à l\'EP. Étage : WC OK.', 'wc+evier+sdb', '', ['WC étage']],
+        ['RDC : évier bouché. Étage : WC neuf et lavabo refoulent.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC neuf et évier, le tout sur EP.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC neuf et évier neuf mais sur EP.', '[WC étage]+evier', '', ['WC étage']], ['RDC : WC existant et évier existant à refaire. Étage : WC OK.', 'wc+evier', '', ['WC étage']],
+        ['Étage : WC neuf, évier neuf bouché.', 'evier', '', ['WC étage']]]],
+      ['146, « WC neuf et évier sont sur EP. » : un défaut dit au pluriel, ou « tous deux », « le tout », vaut pour les deux installations, en eaux pluviales', 'EP', [['Cour : grille neuve et siphon de sol sont sur EU.', '[Grille cour]+[Siphon de sol cour]', '', ['Grille cour', 'Siphon de sol cour']], ['Cour : caniveau neuf et grille, tous deux sur EU.', '[Caniveau cour]+[Grille cour]', '', ['Caniveau cour', 'Grille cour']],
+        ['Véranda : descente neuve et grille, tout sur EU.', '[Descente véranda]+[Grille véranda]', '', ['Descente véranda', 'Grille véranda']], ['Cour : grille neuve, siphon de sol neuf bouché.', 'siphon_sol', '', ['Grille cour']]]],
+      ['147, « WC testé, évier testé. Coloration en EP. » : l\'essai dit des deux, et son résultat après, valent pour les deux', 'EU', [['RDC : WC testé, évier testé. Coloration en EP. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : WC testé, évier testé : coloration en EP. Étage : WC OK.', 'wc+evier', '', ['WC étage']],
+        ['RDC : WC testé et évier testé, non conformes. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : WC OK. Étage : WC testé, lavabo testé. Coloration en EP. Combles : WC OK.', '[WC étage]+evier', '', ['WC étage', 'WC combles']]]],
+      ['147, « WC testé, évier testé. Coloration en EP. » : l\'essai dit des deux, et son résultat après, valent pour les deux, en eaux pluviales', 'EP', [['Cour : grille testée et siphon de sol testé, sur EU.', '[Grille cour]+[Siphon de sol cour]', '', ['Grille cour', 'Siphon de sol cour']]]],
+      ['148, « évier bouché. Non conforme. WC testé. Non conforme. » : deux avis, deux défauts', 'EU', [['RDC : évier bouché. Non conforme. WC testé. Non conforme. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché, WC testé. Non conformes. Étage : WC OK.', 'wc+evier', '', ['WC étage']]]],
+      ['149, « WC sur E.U. non conforme : voir photo. » : ce qui suit le sigle à points est l\'avis ou la matière, pas une autre phrase', 'EU', [['RDC : évier bouché. Étage : WC sur réseau E.U. non conforme : voir photo 3.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC sur E.U. NC : voir photo.', '[WC étage]+evier', '', ['WC étage']],
+        ['RDC : évier bouché, WC sur réseau E.U. non conforme : voir photo 3. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC sur E.U. PVC cassé.', '[WC étage]+evier', '', ['WC étage']]]],
+      ['150, « évier vétuste et percé » : un mot vague n\'efface pas le vrai défaut dit à côté', 'EU', [['Étage : WC bouché, évier vétuste et percé.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché, évier inaccessible et fuyard.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC bouché, évier provisoire, sur EP.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC sur EP, évier vétuste. Fuite.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC sur EP. Évier vétuste. Regard plein.', '[WC étage]', '', ['WC étage']], ['Étage : WC bouché, évier vétuste.', '[WC étage]', '', ['WC étage']]]],
+      ['150, « évier vétuste et percé » : un mot vague n\'efface pas le vrai défaut dit à côté, en eaux pluviales', 'EP', [['Cour : grille bouchée, descente avant vétuste et percée.', '[Grille cour]+gout_av', '', ['Grille cour']], ['Cour : grille bouchée, siphon de sol vétuste, sur EU.', '[Grille cour]+siphon_sol', '', ['Grille cour']],
+        ['Cour : grille bouchée, siphon de sol non accessible, non conforme.', '[Grille cour]+siphon_sol', '', ['Grille cour']]]],
+      ['151, « évier à débrancher de l\'EP », « descente débranchée » : un vrai défaut de raccordement', 'EU', [['Étage : WC bouché, évier à débrancher de l\'EP.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché, évier à brancher sur EU.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC bouché, évier à basculer sur EU.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché, évier débranché du réseau EU.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC bouché, évier débranché.', '[WC étage]', '', ['WC étage']]]],
+      ['151, « évier à débrancher de l\'EP », « descente débranchée » : un vrai défaut de raccordement, en eaux pluviales', 'EP', [['Cour : grille bouchée, descente avant débranchée.', '[Grille cour]+gout_av', '', ['Grille cour']], ['Cour : grille bouchée, descente avant non séparée des EU.', '[Grille cour]+gout_av', '', ['Grille cour']],
+        ['Terrasse : descente bouchée, grille débranchée.', '[Descente terrasse]+grilles', '', ['Descente terrasse']]]],
+      ['152, « siphon de sol pas sur EP » : le bon réseau nié est un défaut', 'EP', [['Cour : grille bouchée, siphon de sol pas sur EP.', '[Grille cour]+siphon_sol', '', ['Grille cour']], ['Cour : grille bouchée. Siphon de sol plus sur EP.', '[Grille cour]+siphon_sol', '', ['Grille cour']],
+        ['Véranda : descente pas sur EP, grille pas sur EP.', '[Descente véranda]+grilles', '', ['Descente véranda']]]],
+      ['153, « Descente E.P. garage OK. Descente E.P. arrière bouchée. » : le sigle à points devant un lieu, lu comme « EP »', 'EP', [['Descente E.P. garage OK. Descente E.P. arrière bouchée.', 'gout_ar', '', ['Grille cour']], ['Descente E.P. garage OK. Descente E.P. avant bouchée.', 'gout_av', '', ['Siphon de sol garage']],
+        ['Descente E.P. véranda OK. Grille cour bouchée.', 'grilles', '', ['Descente véranda']], ['Descente E.P. de la véranda OK. Grille cour bouchée.', 'grilles', '', ['Descente véranda']]]],
+      ['154, « À reprendre par un couvreur. », « À revoir après nettoyage. » : une phrase de fin, pas le défaut de ce qui est dit en règle', 'EU', [['RDC : évier bouché. Étage : WC OK. À refaire par le chauffagiste.', 'evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC OK. À revoir après réparation.', 'evier', '', ['WC étage']]]],
+      ['154, « À reprendre par un couvreur. », « À revoir après nettoyage. » : une phrase de fin, pas le défaut de ce qui est dit en règle, en eaux pluviales', 'EP', [['Cour : grille bouchée. Garage : siphon de sol OK. À reprendre par un couvreur.', 'grilles', '', ['Siphon de sol garage']], ['Cour : grille bouchée. Garage : siphon de sol OK. À revoir après nettoyage.', 'grilles', '', ['Siphon de sol garage']]]],
+      ['155, « WC séparé et lavabo bouchés, douche OK. » : ce qui est dit en règle après l\'énumération le reste', 'EU', [['RDC : WC OK. Étage : WC séparé et lavabo bouchés, douche OK.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC neuf et évier sur EP. Lave-linge OK.', '[WC étage]+[Évier étage]', '', ['WC étage', 'Évier étage']]]],
+      ['156, « Cour : grille bouchée. Façade avant : descente OK. À reprendre. » : la descente dite en règle n\'a pas l\'avis de fin', 'EP', [['Cour : grille bouchée. Façade avant : descente OK. À reprendre.', 'grilles', '', ['Grille véranda']], ['Cour : grille bouchée. Côté rue : descente OK. À reprendre.', '[Grille cour]', '', ['Grille cour']],
+        ['Cave : caniveau cassé. Côté rue : gouttière sur EP. Non conforme.', 'grilles', '', ['Grille jardin']], ['Garage : siphon de sol sur EU. Descente côté jardin raccordée EP. À reprendre.', '[Siphon de sol garage]', '', ['Siphon de sol garage']],
+        ['Cour : grille bouchée. Façade avant : descente bouchée. À reprendre.', 'gout_av+grilles', '', ['Grille véranda']], ['Cour : grille bouchée. Côté rue : descente sur EU. À reprendre.', '[Grille cour]+gout_av', '', ['Grille cour']],
+        ['Cour : grille bouchée. Façade avant : descente OK. Façade arrière : descente cassée. À reprendre.', 'gout_ar+grilles', '', ['Grille véranda']], ['Garage : siphon de sol bouché. Côté jardin : descente OK, descente côté rue cassée.', '[Siphon de sol garage]+gout_av', '', ['Siphon de sol garage']]]],
+      ['157, « évier qui ne fuit plus », « WC testé, résultat : conforme » : en règle', 'EU', [['RDC : évier neuf qui ne fuit pas. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : évier qui ne refoule plus. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : évier qui ne fuit plus mais bouché. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier qui ne s\'écoule plus. Étage : WC bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC neuf qui ne fuit pas, évier bouché.', 'evier', '', ['WC étage']], ['RDC : évier bouché. Étage : WC testé, résultat : conforme.', 'evier', '', ['WC étage']],
+        ['RDC : évier bouché. Étage : WC testé, résultat : EU : conforme.', 'evier', '', ['WC étage']]]],
+      ['158, « WC cassé. Évier testé. Non conforme. » : deux défauts ; « WC non vu. Évier testé. À reprendre. » : un seul', 'EU', [['Étage : WC cassé. Évier testé. Non conforme.', '[Évier étage]+wc', '', ['Évier étage']], ['RDC : WC cassé. Évier testé. Non conforme. Étage : WC OK.', 'wc+evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC testé. Non conforme. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : WC non vu. Évier testé. À reprendre. Étage : WC OK.', 'evier', '', ['WC étage']]]],
+      ['158, « WC cassé. Évier testé. Non conforme. » : deux défauts ; « WC non vu. Évier testé. À reprendre. » : un seul, en eaux pluviales', 'EP', [['Cour : grille cassée. Siphon de sol testé. Non conforme.', '[Siphon de sol cour]+grilles', '', ['Siphon de sol cour']], ['Garage : grille cassée. Siphon de sol testé. Non conforme. Cour : grille OK.', 'grilles+siphon_sol', '', ['Grille cour']]]],
+      ['159, « À basculer sur EP. », « À raccorder sur EU. » : une phrase à part qui dit un réseau parle de l\'installation qui la précède', 'EU', [['RDC : évier bouché. WC en bon état. À raccorder sur EU. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['Étage : évier bouché. WC en bon état. À raccorder sur EU.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC bouché, évier à évacuer sur EU.', '[WC étage]+evier', '', ['WC étage']], ['RDC : évier bouché. WC OK. Plus raccordé sur EP. Étage : WC OK.', 'evier', '', ['WC étage']]]],
+      ['159, « À basculer sur EP. », « À raccorder sur EU. » : une phrase à part qui dit un réseau parle de l\'installation qui la précède, en eaux pluviales', 'EP', [['Garage : siphon de sol bouché. Grille OK. Doit aller sur EP. Cour : grille OK.', 'grilles+siphon_sol', '', ['Grille cour']], ['Garage : siphon de sol bouché. Grille OK. À basculer sur EP. Cour : grille OK.', 'grilles+siphon_sol', '', ['Grille cour']]]],
+      ['160, « Raccordé sur la fosse. », « Colorant non retrouvé. » : de même, sauf ce qui n\'est pas de l\'eau (« Boîte non trouvée. ») et ce qui est nié', 'EU', [['RDC : évier bouché. WC en bon état. Raccordé sur la fosse. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché. WC OK. Colorant non retrouvé. Étage : WC OK.', 'wc+evier', '', ['WC étage']],
+        ['RDC : WC OK. Exutoire inconnu. Étage : WC bouché.', '[WC étage]+wc', '', ['WC étage']], ['RDC : WC OK. N\'est plus raccordé sur la fosse. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : WC OK. Fosse déconnectée. Étage : WC bouché.', '[WC étage]', '', ['WC étage']], ['RDC : WC OK. Boîte non trouvée. Étage : WC bouché.', '[WC étage]', '', ['WC étage']],
+        ['RDC : WC OK. Année de construction inconnue. Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['160, « Raccordé sur la fosse. », « Colorant non retrouvé. » : de même, sauf ce qui n\'est pas de l\'eau (« Boîte non trouvée. ») et ce qui est nié, en eaux pluviales', 'EP', [['Garage : siphon de sol bouché. Grille OK. Rejet au fossé. Cour : grille OK.', 'grilles+siphon_sol', '', ['Grille cour']], ['Garage : siphon de sol bouché. Grille OK. Exutoire non localisé. Cour : grille OK.', 'grilles+siphon_sol', '', ['Grille cour']]]],
+      ['161, « Colorant pas vu » n\'est pas un bon état, « WC non vu » si', 'EU', [['RDC : évier bouché. WC testé, colorant pas vu. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : WC non vu. Étage : WC bouché.', '[WC étage]', '', ['WC étage']]]],
+      ['162, « À sceller. », « Encrassé. » : une tâche ou un défaut dit à part est celui de l\'installation qui précède ; « À reprendre. » parle du défaut déjà dit', 'EU', [['RDC : évier bouché. WC en bon état. À sceller. Étage : WC OK.', 'wc+evier', '', ['WC étage']], ['RDC : évier bouché. WC en bon état. À siphonner. Étage : WC OK.', 'wc+evier', '', ['WC étage']],
+        ['RDC : évier bouché. WC en bon état. À reprendre. Étage : WC OK.', 'evier', '', ['WC étage']]]],
+      ['162, « À sceller. », « Encrassé. » : une tâche ou un défaut dit à part est celui de l\'installation qui précède ; « À reprendre. » parle du défaut déjà dit, en eaux pluviales', 'EP', [['Garage : siphon de sol bouché. Grille en bon état. Encrassée. Cour : grille OK.', 'grilles+siphon_sol', '', ['Grille cour']]]],
+      ['163, « évier vétuste, rejet dans la cour » : l\'eau part dehors ; « descente avant vétuste, en façade sur rue » : un endroit', 'EU', [['Étage : WC bouché, évier vétuste, rejet dans la cour.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC bouché, évier vétuste, dans la cour.', '[WC étage]', '', ['WC étage']]]],
+      ['163, « évier vétuste, rejet dans la cour » : l\'eau part dehors ; « descente avant vétuste, en façade sur rue » : un endroit, en eaux pluviales', 'EP', [['Cour : grille bouchée, descente avant vétuste, sort dans le jardin.', '[Grille cour]+gout_av', '', ['Grille cour']], ['Cour : grille bouchée, descente avant vétuste, en façade sur rue.', '[Grille cour]', '', ['Grille cour']]]],
+      ['164, « a évacué dans la boîte EU », « a débouché au réseau EP » : un fait ; « à évacuer sur EU » : à faire', 'EU', [['Étage : WC OK (a évacué dans la boîte EU). RDC : évier bouché.', 'evier', '', ['WC étage']], ['Étage : WC testé : a débouché sur EU. RDC : évier bouché.', 'evier', '', ['WC étage']],
+        ['Étage : WC à débouché dans le réseau EU. RDC : évier bouché.', 'evier', '', ['WC étage']], ['Étage : WC à évacuer sur EU. RDC : évier bouché.', '[WC étage]+evier', '', ['WC étage']],
+        ['Étage : WC a débouché sur EP. RDC : évier bouché.', '[WC étage]+evier', '', ['WC étage']], ['Étage : WC a débouché en urgence. RDC : évier bouché.', '[WC étage]+evier', '', ['WC étage']]]],
+      ['164, « a évacué dans la boîte EU », « a débouché au réseau EP » : un fait ; « à évacuer sur EU » : à faire, en eaux pluviales', 'EP', [['Cour : grille a débouché au réseau EP. Garage : siphon de sol bouché.', 'siphon_sol', '', ['Grille cour']], ['Cour : grille OK, a évacué dans la boîte EP. Garage : siphon de sol bouché.', 'siphon_sol', '', ['Grille cour']]]]
+    ]) await table('251 (' + d + ')', [].concat(...cas), res);
+    await C.etudeEtDossier(p);
+    await C.formeConstat(p, 'complet');
+    /* 239 (T4, D7) : [nom, gel, règle : 0, m241 ; 1, d'avant] ; [observation, localisation, attendu par règle] ; les gouttières et les grilles comptées */
+    const liees = (obs, loc, fige) => p.evaluate(([obs, loc, fige]) => { const T = window.__VT, v = Object.assign({}, T.S.visites[0], {constat: null});
+      v.constat = T.constatEval(v, []).c; v.constat.rows.forEach(x => { if (/^(gout_|grilles)/.test(x.id)){ x.nb = '1'; x.raccord = 'EP_D'; } });
+      if (fige){ v.constat.signeLe = '2026-12-01T08:00:00.000Z'; v.constat.fige = fige; }
+      return T.constatEval(v, [{id: 'a-t4', etudeId: v.etudeId, visiteId: v.id, reseau: 'EP', observation: obs, localisation: loc, installation: '', categorie: 'autre'}])
+        .rows.filter(x => x.anoms.length).map(x => x.r.id).join('+') || 'aucune'; }, [obs, loc, fige || null]);
+    const GELS = [['non signé', null, 0], ['signé avec la marque 5', {mep: 3, mots: 5, conf: {}}, 0], ['signé avec la marque 4 (m235, v1.7.9)', {mep: 3, mots: 4, conf: {}}, 1], ['signé avec la marque 3', {mep: 3, mots: 3, conf: {}}, 1], ['signé avec la marque 2', {mep: 2, mots: 2, conf: {}}, 1],
+      ['signé avec la marque 1', {mep: 2, mots: 1, conf: {}}, 1], ['signé sans la marque des mots', {mep: 2, conf: {}}, 1], ['signé en v1.7.1', {conf: {}}, 1]];
+    for (const [obs, loc, att] of [[AVD, '', [AV, RIEN]], ['Façade arrière : descente obstruée', '', [AR, RIEN]], ['Raccordement des EP arrière sur le réseau EU', '', [AR, RIEN]], ['Descente EP obstruée', 'Côté jardin', [AR, RIEN]], ['Descente EP obstruée', 'Avant le regard', [RIEN, AV]],
+      ['Grille à l\'avant bouchée, descente à l\'arrière percée', '', [AR + '+grilles', 'grilles']], ['Descente EP avant non visitable', '', [AV, AV]],
+      [DEST, 'Façade arrière', [AR, AR]], ['Grille raccordée sur EU. EP à raccorder au réseau EP.', 'Façade arrière', ['grilles', 'grilles']], ['Grille de la descente de garage raccordée sur EU', 'Côté rue', ['grilles', 'grilles']],
+      ['Stagnation d\'eaux pluviales dans la cour arrière', '', [RIEN, RIEN]], ['Descente non visitable', 'Arrière du garage', [AR, AR]]]){
+      for (const [nom, fige, k] of GELS){ const e = await liees(obs, loc, fige);
+        R.ok(e === att[k], '239 (T4, D7) constat ' + nom + ', « ' + obs + ' »' + (loc ? ', localisation « ' + loc + ' »' : '') + ' : anomalie liée à ' + e + (e === att[k] ? '' : ' (attendu ' + att[k] + ')')); }
+    }
+    /* 240 (T5) : constat de l'écran et PDF du constat, les deux gouttières déclarées en EP direct, une anomalie a-m241 */
+    const lire = sm => lireEvier(p, sm, [[AV, 'Gouttiere(s) avant'], [AR, 'Gouttiere(s) arriere']]);
+    const aller = (suite, sel) => p.evaluate(suite => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + suite; window.__VT.render(); }, suite)
+      .then(() => p.waitForSelector(sel, {timeout: 10000})).then(() => C.pause(p, 600));
+    const auConstat = () => aller('/constat', '[data-act="c-conf"][data-row="gout_av"]');
+    const optionAuto = () => aller('/a/a-m241', 'select[data-af="installation"]').then(() => p.evaluate(() => { const o = document.querySelector('select[data-af="installation"] option'); return o ? o.textContent : 'aucune option'; }));
+    const poser = q => p.evaluate(async q => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee';
+      if (!v.constat){ v.constat = T.constatEval(v, []).c; v.constat.rows.forEach(x => { if (/^gout_/.test(x.id)){ x.nb = '1'; x.raccord = 'EP_D'; } }); }
+      let a = T.S.anoms.find(x => x.id === 'a-m241'); if (!a) T.S.anoms.push(a = {id: 'a-m241', etudeId: v.etudeId, visiteId: v.id, reseau: 'EP', installation: '', categorie: 'autre', photos: [], photoNonRequise: true,
+        localisation: '', preconisation: 'Déboucher la descente', createdAt: '2026-12-26T08:00:00.000Z', updatedAt: '2026-12-26T08:00:00.000Z'});
+      delete a.arbitrer; Object.assign(a, {localisation: ''}, q); await T.flushSaves(); await T.DB.put('visites', v); await T.DB.put('anomalies', a); }, q).then(auConstat);
+    for (const [nom, q, conf, num] of [['« ' + AVD + ' » : « Gouttière(s) avant » « Non », « Gouttière(s) arrière » « Oui »', {observation: AVD}, {gout_av: 'non', gout_ar: 'oui'}],
+      ['la même « à arbitrer » : « Gouttière(s) avant » ni « Oui » ni « Non »', {observation: AVD, arbitrer: true}, {gout_av: '', gout_ar: 'oui'}],
+      ['« ' + DEST + ' », localisation « Façade arrière », « à arbitrer » : « Gouttière(s) arrière » ni « Oui » ni « Non »', {observation: DEST, localisation: 'Façade arrière', arbitrer: true}, {gout_av: 'oui', gout_ar: ''}],
+      ...[['Descente EP raccordée EU, prévoir raccordement EP côté rue', FA, 'non'], ['EP collectées par la grille raccordées sur EU', FA, 'oui'], ['Cour arrière : EP non évacuées', '', 'oui']].map(([observation, localisation, gout_ar]) => ['« ' + observation + ' »' + (localisation && ', localisation « ' + localisation + ' »')
+        + ', comme avant m241 : « Gouttière(s) arrière » « ' + gout_ar + ' », « Gouttière(s) avant » « oui »', {observation, localisation}, {gout_av: 'oui', gout_ar}, '248 (T1)']),
+      ...[['Descente avant conforme, descente arrière percée', '', 'oui', 'non'], ['Descente à l\'arrière : absence de regard en pied de chute', '', 'oui', 'non'], ['Descente à l\'avant bouchée. Voir photo.', 'Cour', 'non', 'oui'],
+        ['Descente avant sur EP, regard bouché. Descente arrière sur EU.', '', 'non', 'non', '250 (écran, PDF)'], ['Descente avant sur EU. Descente arrière conforme. À raccorder sur EP.', '', 'non', 'oui', '250 (écran, PDF)'], ['Avant : descente bouchée arrière : grille bouchée', '', 'non', 'oui', '251 (écran, PDF)'],
+        ['façade avant ok descente cote jardin bouchee', '', 'oui', 'oui', '251 (écran, PDF), le côté laissé dans le doute'], ['Façade avant : 2 descentes. Façade arrière : 1 descente bouchée.', '', 'oui', 'non', '251 (écran, PDF)']].map(([observation, localisation, gout_av, gout_ar, num]) => ['« ' + observation + ' »' + (localisation && ', localisation « ' + localisation + ' »')
+        + ' : « Gouttière(s) avant » « ' + gout_av + ' », « Gouttière(s) arrière » « ' + gout_ar + ' »', {observation, localisation}, {gout_av, gout_ar}, num || '249 (T4)'])]){ await poser(q); const O = q.observation, N = num || '240 (T5)';
+      const e = await lire(); R.ok(e.pret && bon(e, O, conf), N + ' croquis activé, ' + nom + ' (' + vuEvier(e) + ')');
+      await reglageCroquis(p, false); const f = await lire(); R.ok(!f.pret && bon(f, O, conf), N + ' croquis désactivé, ' + nom + ' (' + vuEvier(f) + ')');
+      await reglageCroquis(p, true); const g = await lire(true); R.ok(!g.pret && bon(g, O, conf), N + ' croquis absent (module retiré le temps de la lecture), ' + nom + ' (' + vuEvier(g) + ')'); }
+    /* 248 (T3) : laissée dans le doute, l'anomalie donne le rappel de m255, qui n'empêche pas de signer */
+    for (const t of ['Descente bouchée d\'avant en arrière', 'Cour arrière : EP non évacuées', 'Descente EP se déversant sur la pelouse arrière']){ await poser({observation: t});
+      const dit = 'A1 « ' + t + ' » n\'est rangée sur aucune ligne du constat : vérifiez la conformité de l\'installation concernée, ou choisissez l\'installation dans l\'anomalie.', vu = await p.evaluate(() => { const T = window.__VT; return [T.constatIssues(T.S.visites[0], T.S.anoms), document.querySelector('#c-rappels').textContent]; });
+      R.ok(vu[0].filter(x => x === dit).length === 1 && vu[1].indexOf(dit) >= 0, '248 (T3) « ' + t + ' » : le rappel « aucune ligne » (' + vu[0].join(' | ') + ')');
+      await signerAffiche(p); const e = await lire(); R.ok(e.signe && e.conf === 'gout_av oui, gout_ar oui' && !e.change.length, '248 (T3) « ' + t + ' » : le rappel n\'empêche pas de signer (' + vuEvier(e) + ')'); await modifierSigne(p); }
+    /* 241 (T4, D7) : éditeur de l'anomalie, signature, gels d'avant simulés, « Modifier » puis signer */
+    const gelSimule = (mots, conf) => p.evaluate(async ([mots, conf]) => { const T = window.__VT, c = T.S.visites[0].constat;
+      if (mots === null) delete c.fige.mots; else c.fige.mots = mots; Object.assign(c.fige.conf, conf); await T.flushSaves(); T.render(); }, [mots, conf]).then(() => C.pause(p, 600));
+    const NEUF = {gout_av: 'non', gout_ar: 'oui'}, AVANT = {gout_av: 'oui', gout_ar: 'oui'}, LIGNE = 'Automatique : Gouttière(s) avant', SANS = 'Automatique, aucune trouvée';
+    const suite = async (nom, mots, conf, auto) => { await auConstat(); const e = await lire(), o = await optionAuto(), x = Object.assign({}, e, {lignes: e.lignes.replace(/EP_D/g, 'EU_D')});
+      R.ok(e.mots === mots && signeVu(x, conf, Object.fromEntries(Object.keys(conf).map(k => [k, conf[k] === 'non' ? lieeA(AVD) : 'oui']))) && o === auto, '241 (T4, D7) constat ' + nom + ' : rien n\'est dit changé ; éditeur de l\'anomalie : ' + JSON.stringify(o) + (o === auto ? '' : ' (attendu « ' + auto + ' »)') + ' (' + vuEvier(e) + ')'); };
+    await poser({observation: AVD}); const o0 = await optionAuto(); R.ok(o0 === LIGNE, '241 (T4) éditeur de l\'anomalie « ' + AVD + ' », constat non signé : ' + JSON.stringify(o0));
+    await auConstat(); await signerAffiche(p); await suite('signé par cette version, marque des mots 5, « Gouttière(s) avant » « non »', 5, NEUF, LIGNE);
+    for (const mots of [4, 3, 2, 1, null]){ await auConstat(); await gelSimule(mots, AVANT); await suite((mots ? 'signé avec la marque ' + mots : 'signé sans la marque des mots') + ' (simulé), les deux gouttières « oui »', mots || 'absente', AVANT, SANS); }
+    await auConstat(); await modifierSigne(p); await signerAffiche(p); await suite('« Modifier » puis signé de nouveau, marque des mots 5', 5, NEUF, LIGNE);
+    /* 242 : la page servie avec une lecture qui échoue ; constat non signé */
+    await auConstat(); await modifierSigne(p); await poser({observation: AVD});
+    await A.ctx.route('**/index.html', async r => { const x = await r.fetch(); await r.fulfill({response: x, body: (await x.text()).replace(/function cotesLus\([^)]*\)\{/, '$& throw new Error(\'essai du filet\');')}); });
+    const n = A.erreurs.length; await aller('', 'body'); await p.reload(); await p.waitForFunction(() => window.__VT && window.__VT.S.visites.length === 1 && window.__VT.S.anoms.length === 1, null, {timeout: 15000}); await C.pause(p, 600);
+    await auConstat(); const e3 = await lire(), o3 = await optionAuto();
+    R.ok(bon(e3, AVD, AVANT) && o3 === SANS, '242 (filet) « ' + AVD + ' », constat ouvert et imprimé, les deux gouttières « Oui » comme avant ; éditeur de l\'anomalie : ' + JSON.stringify(o3) + ' (' + vuEvier(e3) + ')');
+    const dites = A.erreurs.filter((t, i) => i >= n && /^console : m241 Error: essai du filet/.test(t)); dites.forEach(t => A.erreurs.splice(A.erreurs.indexOf(t), 1));
+    R.ok(dites.length > 0, '242 (filet) l\'erreur de la règle est dite à la console (' + dites.length + ' fois)');
+  } catch (err){ R.ok(false, '234 à 242, 248, 249 exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, '234 à 242, 248, 249 : aucune autre erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+/* m241 (même section, R1 et R2, T7) : une installation dite à son bon réseau dans une phrase à part (« WC sur EP. Salle de bain sur EU. ») ne compte pas
+   (243, R1) ; la ligne ajoutée à la main reconnue seule laisse compter l'appareil énuméré avec elle, au même sort (« Évier et salle de bain étage sur EP »,
+   244, R2) ; signé sans la marque 5, les lignes d'avant (245) ; constat de l'écran et PDF, croquis activé, désactivé, absent (246) ; filet : les deux
+   lectures échouent exprès, la règle d'avant vaut (247). Dossier fictif ; formulaire complet rangé (m163) */
+async function bonReseau(){
+  const A = await C.ouvrir(), p = A.p, SDB = 'Salle de bain étage', BON = 'WC sur EP. Salle de bain sur EU.', DEUX = 'Évier et salle de bain étage sur EP';
+  const meme = (att, aj, ...T) => T.map(o => [o, att, '', aj]);
+  try {
+    /* 243 : a) la tournure, sous ses formes ; b) une phrase d'un autre genre, ou un doute : comme avant */
+    await rangees(p, '243 (R1)', [].concat(meme('wc', null, BON, 'Salle de bain sur EU. WC sur EP.', 'WC sur EP ; salle de bain sur EU', 'WC sur EP\nSalle de bain sur EU', '1. WC sur EP. 2. Salle de bain sur EU.', 'WC sur EP. Salle de bain raccordée EU.', 'WC sur EP. Salle de bain : rejet EU.',
+      'WC sur EP. La salle de bain de l\'étage est bien raccordée sur le réseau des eaux usées.', 'W.C. sur EP. S.D.B. sur EU.', 'Douche sur EU. WC bouché.', 'WC sur EP. Lave-linge sur EU. Cuisine sur EU.'),
+      [['Évacuation du WC sur EU. Évacuation de l\'évier sur EP.', 'evier'], ['Étage : WC sur EU. Salle de bain sur EP.', 'sdb'], ['WC sur EU ; évier sur EP ; lave-linge sur EU ; cuisine bouchée', 'evier+cuisine'], [BON, 'wc', 'Étage'], ['Douche sur EU. Lavabo de la salle de bain sur EP.', 'evier'],
+        ['Salle de bain RDC sur EP. Salle de bain étage sur EU.', '[Salle de bain RDC]', '', ['Salle de bain RDC', SDB]], ['Salle de bain étage sur EU. WC sur EP.', 'wc', '', [SDB]]]), 'EU');
+    await rangees(p, '243 (R1)', [['Descente avant sur EP. Descente arrière sur EU.', 'gout_ar'], ['Gouttière avant raccordée au réseau EP ; gouttière arrière raccordée au réseau EU', 'gout_ar'], ['Descente arrière sur EP. Descente avant bouchée.', 'gout_av'],
+      ['Descente avant sur EP. Grille bouchée.', 'grilles'], ['Descentes avant et arrière sur EP. Grille bouchée.', 'grilles']], 'EP');
+    await rangees(p, '243 (R1, comme avant)', [].concat(meme('wc+sdb', null, 'WC sur EP, salle de bain sur EU', 'WC sur EP et salle de bain sur EU', 'WC sur EU. Salle de bain sur EU.', 'WC sur EP. Salle de bain sur EU ?', 'WC sur EP. Salle de bain non raccordée sur EU.', 'WC sur EP. Salle de bain à raccorder sur EU.',
+      'WC sur EP. Salle de bain mal raccordée sur EU.', 'WC sur EP. La salle de bain n\'est plus raccordée sur EU.', 'WC sur EP. Salle de bain sur EU, bouchée.', 'WC sur EP. Salle de bain sur EU et EP.', 'WC sur EP. Salle de bain sur EU sauf la douche.', 'WC sur EP. Salle de bain : rejet EU dans la cour.', 'WC sur EP. Salle de bain : rejet des eaux usées.', 'WC sur EP. Salle de bain sur EU. Fuite au siphon.', 'WC sur EP. Salle de bain sur EU. À reprendre.', 'WC sur EP. Salle de bain sur EU. Salle de bain bouchée.', 'WC sur EP. Salle de bain sur EU. Tout est bouché.'),
+      [['WC sur EP. Salle de bain sur EU. Idem cuisine.', 'wc+sdb+cuisine'], ['WC sur EU. Évier sur EP. Les deux sont bouchés.', 'wc+evier'], ['WC sur EU. Cuvette et lavabo cassés.', 'wc+evier'], ['1 WC sur 2 sur EU. Évier sur EP.', 'wc+evier'], ['WC sur EU. Évier sur EP. Siphons absents.', 'wc+evier'], ['Collecteur EU sur EP. WC sur EU. Évier sur EP.', 'wc+evier'],
+        ['Lave-vaisselle raccordé sur EU. Cuisine raccordée au réseau EP sauf évier.', 'evier+cuisine'], ['Douche sur EU. Salle de bain : fuite, lavabo sur EU.', 'evier+sdb'], ['WC et salle de bain sur EU ; évier sur EP', 'wc+evier'], ['WC sur EU.', 'wc'],
+        ['Salle de bain sur EU.', 'sdb'], ['Regard cassé. Salle de bain sur EU.', 'sdb'], ['WC de l\'étage sur EU. Salle de bain sur EP.', '[' + SDB + ']', '', [SDB]]]), 'EU');
+    await rangees(p, '243 (R1, comme avant)', [['Descente avant sur EP. Bouchée en pied. Descente arrière percée.', 'gout_av+gout_ar'], ['Descente avant non raccordée sur EP. Descente arrière sur EU.', 'gout_av+gout_ar'], ['Descente avant sur EP.', 'gout_av'], ['Descente avant sur EP. Regard bouché.', 'gout_av']], 'EP');
+    /* 244 : a) l'appareil énuméré avec la ligne ajoutée ; b) il la situe, un autre sort, rien de connu, une phrase à part : comme avant */
+    await rangees(p, '244 (R2)', [].concat(meme('[' + SDB + ']+evier', [SDB], DEUX, 'Salle de bain étage et évier sur EP', 'Évier + salle de bain (étage) raccordés sur EP', 'Lavabo et salle de bain étage bouchés', 'Rejets de l\'évier et de la salle de bain étage sur EP'), meme('[' + SDB + ']+wc', [SDB], 'WC et salle de bain étage sur EP', 'Toilettes et salle de bain étage bouchées'),
+      meme('[' + SDB + ']+evier+wc', [SDB], 'Évier, WC et salle de bain étage sur EP', 'Salle de bain étage, évier et WC sur EP', 'Salle de bain étage, WC et évier sur EP'), [['Lave-linge et salle de bain étage sur EP', '[' + SDB + ']+lavelinge', '', [SDB]], ['Évier et cuisine étage sur EP', '[Cuisine étage]+evier', '', ['Cuisine étage']], ['WC étage et lave-linge sur EP', '[WC étage]+lavelinge', '', ['WC étage']],
+        ['Évier et WC étage sur EP', '[WC étage]+evier', '', ['WC étage', SDB]], ['Évier et buanderie sur EP', '[Buanderie]+evier', '', ['Buanderie']], ['Étage : évier et salle de bain étage sur EP. RDC : WC bouché.', '[' + SDB + ']+wc+evier', '', [SDB]]]), 'EU');
+    await rangees(p, '244 (R2, comme avant)', [].concat(meme('[' + SDB + ']', [SDB], 'Évier de la salle de bain étage sur EP', 'Salle de bain étage : évier bouché', 'Évier bouché dans la salle de bain étage', 'Salle de bain étage sur EP, évier sur EU', 'Évier et salle de bain étage sur EU', 'Évier et salle de bain étage', 'Évier et salle de bain étage conformes',
+      'Évier bouché. Salle de bain étage sur EP.', 'Évier, salle de bain étage sur EP', 'Salle de bain étage sur EP', 'Évier réparé, salle de bain étage sur EP'), [['WC étage et salle de bain étage sur EP', '[WC étage]+[' + SDB + ']', '', ['WC étage', SDB]], ['Évier et salle de bain sur EP', 'evier+sdb', '', [SDB]]]), 'EU');
+    await rangees(p, '244 (R2, comme avant)', [['Grille et descente abri bouchées', '[Descente abri]', '', ['Descente abri']]], 'EP');
+    await C.etudeEtDossier(p);
+    await C.formeConstat(p, 'complet');
+    /* 245 : constat (constatEval, copie de la visite), WC, Évier, Salle de bain et au besoin la ligne ajoutée comptés ; [observation, ligne ajoutée, attendu, attendu d'avant (marques 4, 3, 2, 1, aucune, v1.7.1)] ; un appareil non compté ne prend rien */
+    const liees = (obs, aj, fige, sans) => p.evaluate(([obs, aj, fige, sans]) => { const T = window.__VT, v = Object.assign({}, T.S.visites[0], {constat: null});
+      v.constat = T.constatEval(v, []).c; v.constat.rows.forEach(x => { if (['wc', 'evier', 'sdb'].indexOf(x.id) >= 0 && x.id !== sans){ x.nb = '1'; x.raccord = 'EU_D'; } });
+      if (aj) v.constat.rows.push({id: 'x1', groupe: 'EU', label: aj, std: false, nb: '1', raccord: 'EU_D', conforme: '', methodes: []});
+      if (fige){ v.constat.signeLe = '2026-12-01T08:00:00.000Z'; v.constat.fige = fige; }
+      return T.constatEval(v, [{id: 'a-t7', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: obs, localisation: '', installation: '', categorie: 'autre'}]).rows.filter(x => x.anoms.length).map(x => x.r.id).join('+') || 'aucune'; }, [obs, aj, fige, sans]);
+    const GELS = [['signé avec la marque 4 (m235, v1.7.9)', {mep: 3, mots: 4, conf: {}}], ['signé avec la marque 3', {mep: 3, mots: 3, conf: {}}], ['signé avec la marque 2', {mep: 2, mots: 2, conf: {}}], ['signé avec la marque 1', {mep: 2, mots: 1, conf: {}}], ['signé sans la marque des mots', {mep: 2, conf: {}}], ['signé en v1.7.1', {conf: {}}]];
+    for (const [obs, aj, neuf, avant] of [[BON, '', 'wc', ['wc+sdb', 'wc+sdb', 'wc', 'wc+sdb', 'wc+sdb', 'wc+sdb']], [DEUX, SDB, 'evier+x1', ['x1', 'x1', 'x1', 'x1', 'x1', 'x1']]])
+      for (const [nom, fige, att] of [['non signé', null, neuf], ['signé avec la marque 5', {mep: 3, mots: 5, conf: {}}, neuf]].concat(GELS.map((g, i) => [g[0], g[1], avant[i]]))){ const e = await liees(obs, aj, fige);
+        R.ok(e === att, '245 (D7) constat ' + nom + ', « ' + obs + ' »' + (aj ? ', ligne ajoutée « ' + aj + ' »' : '') + ' : anomalie liée à ' + e + (e === att ? '' : ' (attendu ' + att + ')')); }
+    const s0 = await liees(DEUX, SDB, null, 'evier'); R.ok(s0 === 'x1', '245 (R2) la ligne « Évier » non comptée : anomalie liée à ' + s0);
+    /* 246 : constat de l'écran et PDF du constat, WC, Évier, Salle de bain et la ligne ajoutée déclarés en EU direct, une anomalie a-m241 */
+    const lire = sm => lireEvier(p, sm, [['wc', 'WC'], ['evier', 'Evier'], ['sdb', 'Salle de bain'], ['x1', 'Salle de bain etage']].slice(0, sansX ? 3 : 4)); let sansX = true;
+    const auConstat = () => p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; window.__VT.render(); }).then(() => p.waitForSelector('[data-act="c-conf"][data-row="sdb"]', {timeout: 10000})).then(() => C.pause(p, 600));
+    const poser = (obs, aj) => p.evaluate(async ([obs, aj]) => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee';
+      if (!v.constat){ v.constat = T.constatEval(v, []).c; v.constat.rows.forEach(x => { if (['wc', 'evier', 'sdb'].indexOf(x.id) >= 0){ x.nb = '1'; x.raccord = 'EU_D'; } }); }
+      if (aj) v.constat.rows.push({id: 'x1', groupe: 'EU', label: aj, std: false, nb: '1', raccord: 'EU_D', conforme: '', methodes: []});
+      let a = T.S.anoms.find(x => x.id === 'a-m241'); if (!a) T.S.anoms.push(a = {id: 'a-m241', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', installation: '', categorie: 'autre', photos: [], photoNonRequise: true,
+        localisation: '', preconisation: 'Reprendre le raccordement', createdAt: '2026-12-26T08:00:00.000Z', updatedAt: '2026-12-26T08:00:00.000Z'});
+      a.observation = obs; await T.flushSaves(); await T.DB.put('visites', v); await T.DB.put('anomalies', a); }, [obs, aj]).then(auConstat);
+    for (const [nom, obs, aj, conf] of [['« ' + BON + ' » : « WC » « Non », « Salle de bain » « Oui »', BON, '', {wc: 'non', evier: 'oui', sdb: 'oui'}], ['« ' + DEUX + ' » : « Évier » et la ligne ajoutée « Non », « Salle de bain » « Oui »', DEUX, SDB, {wc: 'oui', evier: 'non', sdb: 'oui', x1: 'non'}]]){
+      await poser(obs, aj); sansX = !aj;
+      const e = await lire(); R.ok(e.pret && bon(e, obs, conf), '246 croquis activé, ' + nom + ' (' + vuEvier(e) + ')');
+      await reglageCroquis(p, false); const f = await lire(); R.ok(!f.pret && bon(f, obs, conf), '246 croquis désactivé, ' + nom + ' (' + vuEvier(f) + ')');
+      await reglageCroquis(p, true); const g = await lire(true); R.ok(!g.pret && bon(g, obs, conf), '246 croquis absent (module retiré le temps de la lecture), ' + nom + ' (' + vuEvier(g) + ')'); }
+    /* 247 : la page servie avec les deux lectures qui échouent ; constat non signé, la ligne ajoutée comptée */
+    await A.ctx.route('**/index.html', async r => { const x = await r.fetch(); await r.fulfill({response: x, body: (await x.text()).replace(/function (?:sansBien|avecAppareils)\([^)]*\)\{\s*try \{/g, '$& throw new Error(\'essai du filet\');')}); });
+    const n = A.erreurs.length; await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await p.reload(); await p.waitForFunction(() => window.__VT && window.__VT.S.visites.length === 1 && window.__VT.S.anoms.length === 1, null, {timeout: 15000}); await C.pause(p, 600);
+    for (const [obs, conf] of [[BON, {wc: 'non', evier: 'oui', sdb: 'non', x1: 'oui'}], [DEUX, {wc: 'oui', evier: 'oui', sdb: 'oui', x1: 'non'}]]){ await poser(obs, '');
+      const e = await lire(); R.ok(bon(e, obs, conf), '247 (filet) « ' + obs + ' », constat ouvert et imprimé, les lignes d\'avant (' + vuEvier(e) + ')'); }
+    const dites = A.erreurs.filter((t, i) => i >= n && /^console : m241 Error: essai du filet/.test(t)); dites.forEach(t => A.erreurs.splice(A.erreurs.indexOf(t), 1));
+    R.ok(dites.length > 0, '247 (filet) l\'erreur de la règle est dite à la console (' + dites.length + ' fois)');
+  } catch (err){ R.ok(false, '243 à 247 exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, '243 à 247 : aucune autre erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
 /* Plan PDF de l'état des lieux : ligne de conclusion imprimée (texte capté à l'appel de la bibliothèque PDF ; enregistrement simulé) */
@@ -3913,14 +5362,15 @@ async function planCoupe(){
 }
 
 /* ---------- m249 : saisie du constat, rien de saisi ni de signé n'est perdu ou faussé par un toucher (T3 : glissade.js ; T5 : sorties.js) ---------- */
-/* constat du dossier affiché ; geste qui le redessine, attendu : une marque posée sur les signatures, que le rendu ôte */
+/* constat du dossier affiché ; geste qui le redessine, attendu : une marque posée sur les signatures (propriété du nœud : la mise à jour en place, m261, la garde), que le rendu ôte */
 const auConstat = async (p, o) => { await p.evaluate(o => { const T = window.__VT, v = T.S.visites[0]; v.statut = 'visitee'; if (o && !v.constat) v.constat = T.constatEval(v, []).c; Object.assign(v, o && o.v); Object.assign(v.constat || {}, o && o.c);
     ((o && o.lignes) || []).forEach(x => Object.assign(v.constat.rows.find(r => r.id === x.id), x)); location.hash = '#/e/' + v.etudeId + '/v/' + v.id + '/constat'; T.render(); }, o || null);
   await p.waitForSelector('[data-act="c-conf"][data-row="wc"]'); await C.pause(p, 600); };
-const marquer = p => p.evaluate(() => { const s = document.querySelector('.sigs'); if (s) s.dataset.m249 = '1'; });
+const marquer = p => p.evaluate(() => { const s = document.querySelector('.sigs'); if (s) s.m249 = '1'; });
 const redessine = async (p, fn) => { await marquer(p); await fn();
-  await p.waitForFunction(() => { const s = document.querySelector('.sigs'); return !!s && !s.dataset.m249; }, null, {timeout: 10000}); };
-const toucheConf = (p, id, v) => redessine(p, () => p.tap('[data-act="c-conf"][data-row="' + id + '"][data-v="' + v + '"]'));
+  await p.waitForFunction(() => { const s = document.querySelector('.sigs'); return !!s && !s.m249; }, null, {timeout: 10000}); };
+/* 500 ms avant chaque toucher : plus vite, la page défilée amène la ligne suivante sous le même point et ce second toucher est ignoré (m250) */
+const toucheConf = (p, id, v) => redessine(p, async () => { await C.pause(p, 500); await p.tap('[data-act="c-conf"][data-row="' + id + '"][data-v="' + v + '"]'); });
 /* croix des rangées labs au PDF du constat, page 1 (libellé à x 70,8, entier ou son début s'il passe à la ligne ; colonne : l'en-tête « Oui » ou « Non »
    le plus proche au-dessus) : Oui, Non, - (rangée sans croix) ou absente */
 const croixLignes = async (p, labs, o) => { const L = (await C.relevePdf(p, o)).filter(x => x[0] === 't' && x[1] === 1);
@@ -3982,7 +5432,7 @@ async function reprendreSansPerdre(){
   const QO = 'Remplacer vos observations ?|Le texte saisi sera remplacé par la liste des anomalies.|Annuler, Remplacer', QB = 'Remplacer les mesures de la boîte ?|Les mesures saisies seront remplacées par « sans objet ».|Annuler, Remplacer';
   /* le bouton act touché, passé le délai du double appui : la fenêtre ouverte, ou '' si l'écran s'est redessiné sans rien demander */
   const touche = async act => { await C.pause(p, 500); await marquer(p); await p.tap('[data-act="' + act + '"]');
-    await p.waitForFunction(() => document.querySelector('#modal-root .modal-back') || !document.querySelector('.sigs').dataset.m249, null, {timeout: 10000}); return fenetreVue(p); };
+    await p.waitForFunction(() => document.querySelector('#modal-root .modal-back') || !document.querySelector('.sigs').m249, null, {timeout: 10000}); return fenetreVue(p); };
   const maj = () => p.evaluate(() => window.__VT.S.visites[0].updatedAt);
   const obs = {act: 'c-obs-fill', q: QO, poser: x => redessine(p, () => p.evaluate(x => { const T = window.__VT; T.S.visites[0].constat.observations = x; T.render(); }, x)), lire: () => p.evaluate(() => window.__VT.S.visites[0].constat.observations)};
   const boite = {act: 'c-boite-so', q: QB, poser: x => redessine(p, () => p.evaluate(x => { const T = window.__VT; T.S.visites[0].constat.boite = JSON.parse(JSON.stringify(x)); T.render(); }, x)),
@@ -4055,6 +5505,7 @@ async function fenetresTouchees(){
     await essai('« Supprimer la ligne ? »', bouton('[data-act="c-delrow"][data-row="rm249"]'));
     const cdp = await p.context().newCDPSession(p); let n0 = -1;
     await essai('signature', bouton('[data-act="c-sign"][data-who="tech"]'), [{dit: 'tracée au doigt', lire: async () => (await encre()) === n0 && n0 > 0 ? 'gardée' : 'changée', att: 'gardée', fn: async () => {
+      await C.pause(p, 500);   /* m256 : le cadre n'écrit rien dans les 450 ms de son ouverture */
       const b = await (await p.$('#modal-root canvas.sigpad')).boundingBox(), pt = (x, y) => [{x: b.x + b.width * x, y: b.y + b.height * y, id: 1}], ev = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
       await ev('touchStart', pt(0.3, 0.6)); for (const [x, y] of [[0.35, 0.4], [0.45, 0.6], [0.5, 0.35], [0.6, 0.5]]){ await ev('touchMove', pt(x, y)); await C.pause(p, 20); } await ev('touchEnd', []); await C.pause(p, 80); n0 = await encre(); }}]);
     /* croquis de position, plein écran : ses fenêtres par-dessus */
@@ -4095,7 +5546,7 @@ async function listeAuFil(){
         /* frappes : texte tapé, puis deux flèches vers la gauche et une lettre au milieu : le curseur doit y rester ; efface : le champ vidé au clavier */
         const taper = async (quoi, sel, texte, milieu, liste, valeur) => {
           await p.evaluate(([sel, place]) => { const i = document.querySelector(sel), z = document.querySelector('#dp') || document.querySelector('#main'); i.focus({preventScroll: true}); i.setSelectionRange(0, i.value.length);
-            z.scrollTop += i.getBoundingClientRect().top - innerHeight * place; document.querySelector('.sigs').dataset.m249 = '1';
+            z.scrollTop += i.getBoundingClientRect().top - innerHeight * place; document.querySelector('.sigs').m249 = '1';
             const m = window.__m249 = {i, blur: 0, frappe: 0, suite: 0, txt: ''}, lu = () => [...document.querySelectorAll('.issues li, .okline')].map(x => x.textContent).join(' | '); m.txt = lu();
             i.addEventListener('blur', () => { m.blur++; }); i.addEventListener('input', () => { m.frappe = performance.now(); m.suite = 0; m.haut = i.getBoundingClientRect().top; });
             new MutationObserver(() => { const x = lu(); if (x !== m.txt){ m.txt = x; m.suite = performance.now(); } }).observe(document.body, {childList: true, subtree: true, characterData: true}); }, [sel, place]);
@@ -4103,7 +5554,7 @@ async function listeAuFil(){
           if (milieu){ await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.type(milieu); }
           await p.waitForFunction(() => window.__m249.suite, null, {timeout: 2500}).catch(() => null); await C.pause(p, 120);
           const e = await p.evaluate(() => { const m = window.__m249; return {liste: m.txt, ms: m.suite ? Math.round(m.suite - m.frappe) : null, actif: document.activeElement === m.i && m.i.isConnected, blur: m.blur, curseur: m.i.selectionStart, valeur: m.i.value,
-            redessine: !(document.querySelector('.sigs') || {dataset: {}}).dataset.m249, dy: Math.round(m.i.getBoundingClientRect().top - m.haut)}; });
+            redessine: !(document.querySelector('.sigs') || {}).m249, dy: Math.round(m.i.getBoundingClientRect().top - m.haut)}; });
           const cur = milieu ? texte.length - 2 + milieu.length : valeur.length, ok1 = e.liste === liste && e.ms !== null && e.ms <= 1000, ok2 = e.actif && !e.blur && e.curseur === cur && e.valeur === valeur && !e.redessine && Math.abs(e.dy) <= 1;
           R.ok(ok1, t + ecran + ', champ à ' + place + ' : ' + quoi + ' : la liste suit (' + (e.ms === null ? 'inchangée après 2,5 s' : e.ms + ' ms') + ')' + (e.liste === liste ? '' : ' ; obtenu : ' + e.liste));
           R.ok(ok2, t + ecran + ', champ à ' + place + ' : ' + quoi + ' : focus, curseur et place du champ gardés, écran non redessiné' + (ok2 ? '' : ' (obtenu : ' + JSON.stringify(e) + ')'));
@@ -4175,6 +5626,306 @@ async function nombrePose(){
   finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 
+/* m252 (D1 à D5) : liens entre le croquis et le constat, sur une seule page. Gestes communs : croquis injecté (objets, tracés, décisions de Contrôles),
+   constat affiché, « Reprendre du croquis », croquis supprimé par son bouton (r : 1 « Supprimer » ou « La retirer aussi », 2 « Garder l'anomalie »), dossier
+   remis à neuf. lire : lignes comptées (nombre, raccordement, conformité), conclusion proposée et retenue, réponse de la gouttière avant et phrases de
+   l'écran, rappels, constat enregistré sans ses dates ; imprime : PDF (appels de dessin) et écran sans le bloc du croquis */
+const gestesLiens = p => {
+  const aller = async (q, sel) => { await p.evaluate(q => { const v = window.__VT.S.visites[0], h = '#/e/' + v.etudeId + '/v/' + v.id + q; if (location.hash !== h) location.hash = h; else window.__VT.render(); }, q); await p.waitForSelector(sel); await C.pause(p, 700); };
+  const tap = async s => { await p.locator(s).scrollIntoViewIfNeeded(); await C.pause(p, 150); await p.tap(s); await C.pause(p, 500); };
+  const G = {
+    tap,
+    constat: () => aller('/constat', '[data-cf="observations"]'),
+    dessiner: async (objs, tr, dec, gest) => {
+      await aller('', '[data-act="vc-ouvrir"]'); await C.ouvrirCroquis(p, await p.evaluate(() => window.__VT.planDe(window.__VT.S.visites[0].id)) ? {dejaCommence: true} : {fond: false});
+      const v0 = await C.vue(p), els = objs.map(([id, t, x, y, q]) => C.P(id, t, v0.cx + x, v0.cy + y, q)), I = C.index(els); tr.forEach(([id, a, b]) => els.push(C.L(id, 'tr', [a, b], I)));
+      await C.injecter(p, {el: els}); await p.evaluate(([d, g]) => { const ed = window.__vcEd, D = ed.etat.doc; D.decisions = d; if (g) D.gest = Object.assign({}, D.gest, g); ed.synchroniser(); D.rev = (D.rev || 0) + 1; ed.enregistrer(); }, [dec || {}, gest || null]);
+      await C.pause(p, 400); await C.fermerCroquis(p); await C.pause(p, 400);
+    },
+    reprendre: async () => { await G.constat(); await tap('[data-act="c-croq-fill"]'); await C.pause(p, 300); return p.evaluate(() => (document.querySelector('#toast') || {}).textContent || ''); },
+    supprimer: async r => {
+      await aller('', '[data-act="vc-ouvrir"]'); await C.ouvrirCroquis(p, {dejaCommence: true}); await p.evaluate(() => window.__vcEd.ouvrirPanneau('reglages')); await C.pause(p, 400);
+      await tap('.vc [data-a="docSuppr"]'); await tap('.vc .vc-modal [data-r="' + r + '"]'); await p.waitForFunction(() => !document.querySelector('#modal-root .vc'), null, {timeout: 10000}); await C.pause(p, 400);
+    },
+    neuf: async () => { await p.evaluate(async () => { const T = window.__VT, S = T.S, v = S.visites[0]; await T.flushSaves(); v.constat = null; Object.assign(v, {statut: 'visitee', dateVisite: '2026-12-02', absences: []});
+      for (const a of S.anoms) await T.DB.del('anomalies', a.id); S.anoms = []; await T.DB.del('plans', v.id); S.plansV.delete(v.id); T.VC_RESUMES.clear(); await T.DB.put('visites', v); await T.flushSaves(); }); },
+    lire: () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], c = v.constat || {}, L = T.S.anoms.filter(a => a.visiteId === v.id), E = T.constatEval(v, L);
+      return {lg: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => (x.r.std ? x.r.id : x.r.label) + ' ×' + x.r.nb + ' ' + (x.r.raccord || '-') + ' ' + (x.conf || '-')).join(', '), auto: E.auto, concl: E.conclusion,
+        av: [...document.querySelectorAll('[data-act="c-conf"][data-row="gout_av"][aria-pressed="true"]')].map(x => x.dataset.v).join('') || '-', ecarts: [...document.querySelectorAll('#croq-ecarts li')].map(x => x.textContent),
+        rappels: T.constatIssues(v, L), signe: !!c.signeLe, meth: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => (x.r.methodes || []).join('+') || '-').join(', '),
+        json: JSON.stringify(c, (k, x) => typeof x === 'string' && /^\d{4}-\d\d-\d\dT\d\d:/.test(x) ? '(date)' : x)}; }),
+    imprime: async () => ({pdf: JSON.stringify(await C.relevePdf(p, {etat: true})), ecran: await p.evaluate(() => { const x = (document.querySelector('[data-cf="observations"]').closest('.page') || document.querySelector('#main')).cloneNode(true);
+      x.querySelectorAll('.croq-fill').forEach(b => b.remove()); return x.innerHTML; })}),
+    signer: async () => { await G.constat(); await signerAffiche(p); },
+    /* « Modifier » confirmé, puis le constat affiché (le suivi du croquis passé) */
+    modifier: async () => { await G.constat(); await modifierSigne(p); await C.pause(p, 700); await G.constat(); }
+  };
+  return G;
+};
+
+/* m252 A (T1, D1) : gouttière avant que le croquis raccorde à un puits (« Puits », rejet écarté dans Contrôles : « Oui »), gouttière arrière vers la boîte EP
+   par un regard au tampon béton (une réserve, que personne n'a modifiée). Constat signé, croquis supprimé (l'anomalie retirée, ou gardée), puis « Modifier » :
+   en tout point l'état d'un croquis supprimé avant la signature, « Non » et « non conformes » (la base gardait « Oui »). Le constat signé ne change ni au
+   dossier, ni à l'écran, ni au PDF quand on supprime le croquis (D5). Témoins : croquis gardé, puis désactivé et réactivé (m193) ; ligne que le technicien a
+   retouchée ; croquis refait autrement avant « Modifier » ; sauvegarde restaurée, avec et sans son plan ; WC dans un puits */
+async function croquisSupprime(){
+  const t = 'm252 A ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p), DEC = {'ep-puits:d': {st: 'ecartee'}};
+  const AV = ['d', 'descente', 0, 0, {cote: 'avant', visitable: 'oui'}], OBJ = [AV, ['W', 'puits', 0, -5], ['e', 'descente', 8, 0, {cote: 'arriere', visitable: 'oui'}], ['r', 'regard', 8, -3, {tampon: 'beton'}], ['B', 'boite', 8, -6, {res: 'EP'}]];
+  const TR = [['Ld', 'd', 'W'], ['Le', 'e', 'r'], ['Lr', 'r', 'B']], AR = ', gout_ar ×1 EP_D oui', OUI = 'gout_av ×1 PUITS oui' + AR, NON = 'gout_av ×1 PUITS non' + AR;
+  const repris = async () => { await G.neuf(); await G.dessiner(OBJ, TR, DEC); await G.reprendre(); }, dit = x => x.lg + ' ; ' + x.auto + ' ; ' + x.concl + ' ; écran ' + x.av, OK = (l, c) => l + ' ; ' + c + ' ; ' + c + ' ; écran ' + (/PUITS non/.test(l) ? 'non' : 'oui');
+  const ecart = (a, b) => ['json', 'pdf', 'ecran', 'rappels'].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).join(', '), voir = async () => Object.assign(await G.lire(), await G.imprime());
+  try {
+    await C.etudeEtDossier(p);
+    for (const [r, quoi] of [['1', '« La retirer aussi »'], ['2', '« Garder l\'anomalie »']]){
+      await repris(); await G.supprimer(r); await G.signer(); await G.modifier(); const av = await voir();
+      await repris(); await G.signer(); const s0 = await voir(); await G.supprimer(r); await G.constat(); const s1 = await voir(), n = await p.evaluate(() => window.__VT.S.anoms.length); await G.modifier(); const ap = await voir();
+      /* une anomalie retirée du dossier : l'écran le dit (« Le dossier a changé depuis la signature »), le constat et son PDF ne changent pas */
+      const d0 = ecart(s0, s1), avis = /Le dossier a changé depuis la signature \(conclusion, observations\)/.test(s1.ecran);
+      R.ok(dit(s0) === OK(OUI, 'reserves') && s0.signe && s1.signe && s1.lg === OUI && s1.concl === 'reserves' && (r === '1' ? d0 === 'ecran' && avis : !d0 && !avis), t + quoi + ' : constat signé, croquis supprimé : constat et PDF inchangés, '
+        + (r === '1' ? 'l\'écran dit que le dossier a changé (anomalie retirée)' : 'écran inchangé') + ' : ' + s1.lg + ' ; ' + s1.concl + (d0 ? ' ; diffèrent : ' + d0 : ''));
+      R.ok(n === (r === '1' ? 0 : 1) && dit(ap) === OK(NON, 'non_conformes') && !ap.signe, t + quoi + ', signé, croquis supprimé, puis « Modifier » : ' + dit(ap));
+      R.ok(dit(av) === OK(NON, 'non_conformes') && !ecart(av, ap), t + quoi + ' : même état qu\'un croquis supprimé avant la signature' + (ecart(av, ap) ? ' ; diffèrent : ' + ecart(av, ap) : '') + ' (' + dit(av) + ')');
+    }
+    /* constats signés par les versions d'avant (ce que leur gel n'avait pas est ôté) : supprimer le croquis ne change ni l'écran, ni le PDF, ni le constat (D5) */
+    for (const [quoi, sans, mots] of [['avant la v1.7.2', ['mep', 'mots', 'telTxt', 'domTxt', 'arbitrer', 'resLignes', 'puitsSansCroquis'], 0], ['en v1.7.6', ['mots', 'telTxt', 'domTxt'], 0], ['en v1.7.8', ['telTxt', 'domTxt'], 3]]){
+      await repris(); await G.signer(); await p.evaluate(async ([l, m]) => { const T = window.__VT, f = T.S.visites[0].constat.fige; l.forEach(k => { delete f[k]; }); if (m) f.mots = m; await T.flushSaves(); }, [sans, mots]);
+      await G.constat(); const s0 = await voir(); await G.supprimer('2'); await G.constat(); const s1 = await voir(), d = ecart(s0, s1); await G.modifier(); const ap = await voir();
+      R.ok(s0.signe && s1.signe && s0.lg === OUI && s0.concl === 'reserves' && !d, t + '(témoin) signé ' + quoi + ', croquis supprimé : écran, PDF et constat inchangés (' + s1.lg + ' ; ' + s1.concl + (d ? ' ; diffèrent : ' + d : '') + ')');
+      R.ok(!ap.signe && dit(ap) === OK(NON, 'non_conformes'), t + 'signé ' + quoi + ', croquis supprimé, puis « Modifier » : ' + dit(ap));
+    }
+    /* témoins */
+    await repris(); await G.signer(); await G.modifier(); const g0 = await G.lire(); await G.signer(); await reglageCroquis(p, false); await G.modifier(); const g1 = await G.lire(); await reglageCroquis(p, true); await G.constat(); await C.pause(p, 500); const g2 = await G.lire();
+    R.ok(dit(g0) === OK(OUI, 'reserves') && dit(g1) === OK(NON, 'non_conformes') && dit(g2) === dit(g0), t + '(témoin) croquis gardé, « Modifier » : « oui » ; désactivé dans les Réglages : « non » ; réactivé : « oui » (' + [g0, g1, g2].map(dit).join(' | ') + ')');
+    await repris(); await p.evaluate(async () => { const T = window.__VT, r = T.S.visites[0].constat.rows.find(x => x.id === 'gout_av'); r.raccord = 'EP_D'; r.nb = '2'; await T.flushSaves(); T.render(); }); await G.signer(); await G.supprimer('1'); await G.modifier(); const g3 = await G.lire();
+    R.ok(g3.lg === 'gout_av ×2 EP_D oui' + AR, t + '(témoin) ligne que le technicien a retouchée : elle reste (' + g3.lg + ')');
+    /* croquis supprimé pendant que le constat est signé, puis refait : descente avant vers la boîte EP. La ligne reste ce qu'elle était, comme écrite à la main, l'écart est dit */
+    await repris(); await G.signer(); await G.supprimer('1'); await G.dessiner([AV, ['B', 'boite', 0, -5, {res: 'EP'}]], [['Lx', 'd', 'B']]); await G.modifier(); const g4 = await voir();
+    await repris(); await G.supprimer('1'); await G.signer(); await G.dessiner([AV, ['B', 'boite', 0, -5, {res: 'EP'}]], [['Lx', 'd', 'B']]); await G.modifier(); const g5 = await voir(), sansPlan = x => Object.assign({}, x, {json: x.json.replace(/"plan":"[^"]*"/, '')});
+    R.ok(g4.lg === NON && g4.concl === 'non_conformes' && g4.ecarts.some(x => /^Gouttière\(s\) avant : raccordement « Réseau EP départemental » sur le croquis de terrain, « Puits » au constat\.$/.test(x)) && !ecart(sansPlan(g4), sansPlan(g5)),
+      t + 'croquis supprimé puis refait autrement, constat resté signé, puis « Modifier » : ' + dit(g4) + ' ; écarts : ' + JSON.stringify(g4.ecarts) + (ecart(sansPlan(g4), sansPlan(g5)) ? ' ; diffère du croquis supprimé avant la signature : ' + ecart(sansPlan(g4), sansPlan(g5)) : ''));
+    /* sauvegardes : croquis supprimé après la signature ; croquis présent ; plan ôté du fichier (abîmé, ou autre programme), constat signé ou non */
+    const garder = () => p.evaluate(async () => { const T = window.__VT, S0 = window.__VT_SAVE; let b = null; await T.flushSaves(); window.__VT_SAVE = async x => { b = x; return true; }; try { await T.exportEtude(); } finally { window.__VT_SAVE = S0; } window.__m252 = b; return !!b; });
+    const rendre = async sansPlans => {
+      await p.evaluate(async sp => { const T = window.__VT, z = await window.JSZip.loadAsync(window.__m252), n = Object.keys(z.files).find(x => /_sauvegarde\/vede-terrain-sauvegarde\.json$/.test(x)), j = JSON.parse(await z.file(n).async('string'));
+        if (sp) j.plans = []; z.file(n, JSON.stringify(j)); window.__m252r = T.restoreZip(await z.generateAsync({type: 'blob'})); }, !!sansPlans);
+      await p.waitForFunction(() => [...document.querySelectorAll('#modal-root .modal .m-title')].some(x => x.textContent === 'Remplacer l\'étude ?'), null, {timeout: 10000}); await C.pause(p, 400); await p.click('#modal-root .danger-solid');
+      const ok = await p.evaluate(() => window.__m252r); await C.pause(p, 800); await p.evaluate(() => { const e = window.__VT.S.etude; if (!e || !window.__VT.S.visites.length) location.hash = '#/e/' + window.__VT.S.etudes[0].id; }); await p.waitForFunction(() => window.__VT.S.visites.length > 0); return ok; };
+    await repris(); await G.signer(); await garder(); const o1 = await rendre(); await G.modifier(); const h1 = await G.lire(); await G.signer(); await garder(); const o2 = await rendre(true); await G.modifier(); const h2 = await G.lire();
+    R.ok(o1 === true && dit(h1) === OK(OUI, 'reserves') && o2 === true && dit(h2) === OK(NON, 'non_conformes'), t + 'sauvegarde restaurée, puis « Modifier » : avec le croquis ' + dit(h1) + ' ; sans son plan ' + dit(h2));
+    await repris(); await G.signer(); await G.supprimer('1'); await garder(); const o3 = await rendre(); await G.modifier(); const h3 = await G.lire(); await repris(); await garder(); const o4 = await rendre(true); await G.constat(); const h4 = await G.lire();
+    R.ok(o3 === true && dit(h3) === OK(NON, 'non_conformes'), t + 'croquis supprimé après la signature, sauvegarde restaurée, puis « Modifier » : ' + dit(h3));
+    R.ok(o4 === true && dit(h4) === OK(NON, 'non_conformes'), t + 'constat non signé restauré sans son plan : ' + dit(h4));
+    /* un WC dans un puits : « non » dans tous les cas */
+    await G.neuf(); await G.dessiner([['w', 'wc', 0, 0], ['W', 'puits', 0, -5]], [['Lw', 'w', 'W']], {'eu-puits:w': {st: 'ecartee'}}); await G.reprendre(); const w0 = await G.lire(); await G.signer(); await G.supprimer('1'); await G.modifier(); const w1 = await G.lire();
+    R.ok(w0.lg === 'wc ×1 PUITS non' && w1.lg === w0.lg && w1.concl === 'non_conformes', t + '(témoin) WC dans un puits, rejet écarté : « non » avant et après (' + w0.lg + ' ; ' + w1.lg + ')');
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m252 C (T3, D3) : ligne « Bidet » que le croquis a ajoutée, supprimée au constat, puis ajoutée de nouveau à la main : rien n'y est rempli d'office, et
+   ce qui contredit le croquis (nombre, raccordement) est rappelé ; « Reprendre du croquis » la remplit. Sous un autre nom : ni remplie ni comparée ; sous
+   un nom ressemblant (« Chaudière » pour « Chaudière (purge, condensat) ») : comparée. Une ligne déjà liée au croquis, dont l'appareil est effacé du dessin,
+   suit l'appareil au nom voisin qui y reste, même si le technicien a supprimé la ligne de celui-ci (elle n'est ni vidée ni retirée) */
+async function autreRemise(){
+  const t = 'm252 C ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p);
+  const idDe = lab => p.evaluate(l => ((window.__VT.S.visites[0].constat.rows || []).find(r => !r.std && r.label === l) || {}).id || '', lab);
+  const retirer = async lab => { await G.tap('[data-act="c-delrow"][data-row="' + await idDe(lab) + '"]'); await p.waitForSelector('#modal-root .modal .m-foot [data-mi="1"]'); await C.pause(p, 300); await p.tap('#modal-root .modal .m-foot [data-mi="1"]'); await C.pause(p, 500); };
+  const ajouter = async lab => { await G.tap('[data-act="c-addrow"][data-g="EU"]'); await p.waitForSelector('#modal-root #m-lab'); await C.pause(p, 300); await p.fill('#modal-root #m-lab', lab); await p.tap('#modal-root .modal .m-foot [data-mi="1"]'); await C.pause(p, 700); };
+  const poser = async (lab, champ, x) => { const id = await idDe(lab), s = '[data-cr="' + champ + '"][data-row="' + id + '"]'; if (!id) return; if (champ === 'raccord') await p.selectOption(s, x); else await p.fill(s, x); await C.pause(p, 700); };
+  /* quitté puis affiché de nouveau : ce que le suivi du croquis aurait écrit */
+  const revu = async () => { await p.evaluate(() => { const v = window.__VT.S.visites[0]; location.hash = '#/e/' + v.etudeId + '/v/' + v.id; }); await C.pause(p, 400); await G.constat(); const x = await G.lire(); return {l: x.lg.split(', ').filter(y => y.indexOf('wc ') !== 0).join(', ') || 'aucune', e: x.ecarts}; };
+  const pas = async (quoi, l, e) => { const x = await revu(); R.ok(x.l === l && JSON.stringify(x.e) === JSON.stringify(e), t + quoi + ' : ' + x.l + ' ; écarts ' + JSON.stringify(x.e) + (x.l === l && JSON.stringify(x.e) === JSON.stringify(e) ? '' : ' (attendu : ' + l + ' ; ' + JSON.stringify(e) + ')')); };
+  const RAC = 'Bidet : raccordement « Réseau EU départemental » sur le croquis de terrain, « Réseau EP départemental » au constat.', N2 = 'Bidet : 1 sur le croquis de terrain, 2 au constat.';
+  try {
+    await C.etudeEtDossier(p); await G.neuf(); await G.dessiner(WC_BI, WC_BI_TR); await G.reprendre();
+    await pas('ligne ajoutée par le croquis', 'Bidet ×1 EU_D oui', []); await retirer('Bidet'); await pas('ligne supprimée (le choix du technicien)', 'aucune', []);
+    await ajouter('Bidet'); await pas('ajoutée de nouveau à la main : rien n\'est rempli d\'office', 'Bidet ×1 - -', []);
+    await poser('Bidet', 'raccord', 'EP_D'); await pas('autre raccordement que le croquis', 'Bidet ×1 EP_D non', [RAC]);
+    await poser('Bidet', 'nb', '2'); await pas('autre nombre aussi', 'Bidet ×2 EP_D non', [N2, RAC]);
+    await poser('Bidet', 'raccord', 'EU_D'); await poser('Bidet', 'nb', '1'); await pas('même nombre et même raccordement', 'Bidet ×1 EU_D oui', []);
+    await retirer('Bidet'); await ajouter('Fontaine fictive'); await poser('Fontaine fictive', 'raccord', 'EP_D'); await pas('ajoutée sous un autre nom : ni remplie ni comparée', 'Fontaine fictive ×1 EP_D non', []);
+    await ajouter('bidet '); await poser('bidet', 'raccord', 'EP_D'); await pas('même nom à la casse près, à côté de l\'autre', 'Fontaine fictive ×1 EP_D non, bidet ×1 EP_D non', [RAC.replace('Bidet', 'bidet')]);
+    await retirer('bidet'); await retirer('Fontaine fictive'); await ajouter('Bidet'); await G.reprendre(); await pas('« Reprendre du croquis » : remplie', 'Bidet ×1 EU_D oui', []);
+    /* reprise, elle suit le croquis comme avant : le raccordement change avec lui ; le nombre, tapé à l'ajout, reste au technicien */
+    await G.dessiner(WC_BI.concat([['b2', 'autre_eu', 6, 0, {nom: 'Bidet'}]]), WC_BI_TR.concat([['Tb2', 'b2', 'B']]), null, {EU: 'T'}); await pas('un second bidet dessiné, réseau EU territorial : la ligne reprise suit', 'Bidet ×1 EU_T oui', ['Bidet : 2 sur le croquis de terrain, 1 au constat.']);
+    /* un appareil dessiné deux fois, sous deux noms voisins : une ligne est supprimée du constat, l'autre objet effacé du dessin */
+    const W = ['w', 'wc', -4, 0], P2 = ['b2', 'autre_eu', 6, 0, {nom: 'Bidet PMR'}], BE = ['B', 'boite', 0, -5, {res: 'EU'}], BP = ['P', 'boite', 6, -5, {res: 'EP'}], TW = ['Tw', 'w', 'B'], EUEP = RAC.replace('EU', '#').replace('EP', 'EU').replace('#', 'EP');
+    await G.neuf(); await G.dessiner([W, ['b', 'autre_eu', 3, 0, {nom: 'Bidet'}], P2, BE, BP], [TW, ['Tb', 'b', 'B'], ['T2', 'b2', 'B']]); await G.reprendre(); await retirer('Bidet PMR');
+    await G.dessiner([W, P2, BE, BP], [TW, ['T2', 'b2', 'B']]); await pas('ligne « Bidet PMR » supprimée du constat, objet « Bidet » effacé du dessin : la ligne « Bidet » suit l\'appareil resté', 'Bidet ×1 EU_D oui', []);
+    await G.dessiner([W, P2, BE, BP], [TW, ['T2', 'b2', 'P']]); await pas('cet appareil raccordé au réseau EP', 'Bidet ×1 EP_D non', []);
+    const an = await p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], L = T.S.anoms.filter(a => a.visiteId === v.id); return T.constatEval(v, L).rows.map(x => x.anoms.map(a => x.r.label + ' < ' + a.observation).join(' ; ')).filter(Boolean).join(' | ') + ' (' + L.length + ' au dossier)'; });
+    R.ok(/^Bidet < Bidet PMR : [^|;]*EP[^|;]* \(1 au dossier\)$/.test(an), t + 'son anomalie compte sur cette ligne : ' + an);
+    await poser('Bidet', 'raccord', 'EU_D'); await pas('la même, retouchée à la main : comparée', 'Bidet ×1 EU_D non', [EUEP]);
+    /* une ligne saisie à la main pour deux appareils, liée à l'attente ; celle de la chaudière est supprimée, puis l'attente effacée du dessin */
+    const H = ['h', 'chaudiere', 0, 0], AT = ['a', 'attente', 4, 0], TH = ['Th', 'h', 'B'], CH = 'Chaudière (purge, condensat)', CR = RAC.replace('Bidet', 'Chaudière'), DEJA = 'Rien à reprendre : le constat porte déjà ces valeurs, ou vous les avez modifiées.';
+    await G.neuf(); await G.constat(); await ajouter('Chaudière et attente'); await G.dessiner([H, AT, W, BE], [TH, ['Ta', 'a', 'B'], TW]); await G.reprendre(); await retirer(CH);
+    await G.dessiner([H, W, BE], [TH, TW]); await pas('ligne « Chaudière et attente » saisie à la main, celle de la chaudière supprimée, attente effacée du dessin', 'Chaudière et attente ×1 EU_D oui', []);
+    const m = await G.reprendre(); await pas('« Reprendre du croquis » (« ' + m + ' »), puis constat affiché de nouveau', 'Chaudière et attente ×1 EU_D oui', []); R.ok(m === DEJA, t + 'rien à reprendre sur cette ligne : « ' + m + ' »');
+    /* ligne « Chaudière », que le croquis nomme « Chaudière (purge, condensat) » : supprimée, puis remise sous le même nom ; un libellé ne se modifie pas */
+    await G.neuf(); await G.constat(); await ajouter('Chaudière'); await G.dessiner([H, W, BE, ['P', 'boite', 4, -5, {res: 'EP'}]], [['Th', 'h', 'P'], TW]); await G.reprendre(); await retirer('Chaudière'); await ajouter('Chaudière');
+    await pas('ligne « Chaudière » saisie, supprimée, remise : rien n\'est rempli d\'office, l\'anomalie du croquis y compte', 'Chaudière ×1 - non', []); await poser('Chaudière', 'raccord', 'EP_D'); await pas('raccordement choisi à la main, comme le dessin', 'Chaudière ×1 EP_D non', []);
+    await G.dessiner([H, W, BE], [TH, TW]); await pas('dessin corrigé, vers la boîte EU', 'Chaudière ×1 EP_D non', [CR]);
+    await G.neuf(); await G.dessiner([H, W, BE], [TH, TW]); await G.reprendre(); await retirer(CH); await ajouter('Chaudière'); await poser('Chaudière', 'raccord', 'EP_D'); await pas('ligne « ' + CH + ' » du croquis supprimée, remise sous « Chaudière »', 'Chaudière ×1 EP_D non', [CR]);
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m252 D (T4, D4) : chaque phrase de l'écran du constat dit ce que fait l'application, vérifié sur les appels de dessin des PDF (formulaires délesté et
+   complet) : les préconisations sont sur la fiche Préco, jamais au constat ; ce que porte le constat d'une visite non effectuée, terme à terme ; les absences
+   notées, imprimées alors seulement ; « Reprendre du croquis » d'un croquis dont aucune installation n'est comptée, et d'un constat déjà rempli */
+async function phrasesConstat(){
+  const t = 'm252 D ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p), PRE = 'Pose d\'un clapet fictif', OBS = 'Regard fictif sans tampon';
+  const page = () => p.evaluate(() => (document.querySelector('[data-cf="observations"]').closest('.page') || document.querySelector('#main')).textContent.replace(/\s+/g, ' '));
+  const lu = async o => (await C.relevePdf(p, o)).filter(x => x[0] === 't').map(x => String(x[4])).join(' | ').replace(/\s+/g, ' ');
+  const statut = async s => { await p.evaluate(async s => { const T = window.__VT; T.S.visites[0].statut = s; await T.flushSaves(); }, s); await G.constat(); };
+  try {
+    await C.etudeEtDossier(p); await G.neuf();
+    await p.evaluate(async ([SIG, OBS, PRE]) => { const T = window.__VT, v = T.S.visites[0], c = v.constat = T.constatEval(v, []).c;
+      Object.assign(v, {absences: ['2026-11-10', '2026-11-18'], nom: 'Nom Fictif', tel: '06 39 98 00 01', mail: 'nom.fictif@exemple.org', domicile: '7 rue Domicile', domVille: '99001 Ville-Domicile'});
+      Object.assign(c, {demande: '01/12/2026', refCad: 'AB 106', typePropriete: 'maison fictive', nbLogements: '37', reseau: 'territorial', reseauGest: 'Gestion Fictive', reseauRue: 'allée Repère', observations: 'Portail fermé fictif', reserves: 'Réserves fictives saisies', desagr: 'oui', desagrLoc: 'sous-sol fictif', soussigne: 'Soussigné Fictif', sigTech: SIG, sigProp: SIG});
+      c.boite = {distEU: '0,81 m', profEP: '1,84 m'}; Object.assign(c.rows.find(x => x.id === 'wc'), {nb: '9', raccord: 'EU_D', methodes: ['eau']});
+      T.S.anoms = [{id: 'a-m252', etudeId: v.etudeId, visiteId: v.id, reseau: 'EU', observation: OBS, preconisation: PRE, localisation: 'Cour fictive', installation: 'wc', nc: true, photos: [], photoNonRequise: true, brouillon: false, createdAt: '2026-12-02T10:00:00.000Z', updatedAt: '2026-12-02T10:00:00.000Z'}];
+      await T.DB.put('anomalies', T.S.anoms[0]); await T.DB.put('visites', v); await T.flushSaves(); }, [SIG, OBS, PRE]);
+    await G.constat(); const e1 = await page(), f1 = await lu({fiche: true}), pdf = {};
+    for (const f of ['deleste', 'complet']){ await C.formeConstat(p, f); pdf[f] = await lu(); }
+    R.ok(/Les autres travaux \(té, tampon, clapet…\) figurent sur la fiche Préco\./.test(e1) && !/figurent dans les observations/.test(e1) && f1.indexOf(PRE) >= 0 && f1.indexOf(OBS) >= 0 && Object.values(pdf).every(x => x.indexOf(PRE) < 0),
+      t + 'autres travaux « … ' + ((/Les autres travaux[^.]*\./.exec(e1) || ['absente'])[0]) + ' » ; « ' + PRE + ' » : fiche ' + (f1.indexOf(PRE) >= 0 ? 'oui' : 'non') + ', constat ' + JSON.stringify(Object.keys(pdf).map(k => k + (pdf[k].indexOf(PRE) >= 0 ? ' oui' : ' non'))));
+    R.ok(Object.values(pdf).every(x => x.indexOf('Absences : ') < 0 && x.indexOf('10/11/2026') < 0) && /Absences notées : 10\/11\/2026, 18\/11\/2026/.test(e1), t + 'visite effectuée : absences notées à l\'écran, pas au PDF');
+    /* m263 (D2) : la phrase dit aussi la date de la demande et le réseau desservant, que le PDF porte dès qu'ils sont remplis */
+    const VU = {demande: ['Demande du 01/12/2026'], motif: null, 'propriétaire': ['Nom Fictif', '06 39 98 00 01', 'nom.fictif@exemple.org', '7 rue Domicile'], 'propriété': ['12 rue Fictive', 'AB 106', 'maison fictive', '37'], 'absences notées': ['Absences : 10/11/2026, 18/11/2026'], 'réseau desservant': ['Habitation desservie par un réseau', 'Gestion Fictive', 'allée Repère'], observations: ['Portail fermé fictif'], 'signature du technicien': ['Signature du technicien']};
+    const PAS = ['Réserves fictives saisies', 'sous-sol fictif', 'Soussigné Fictif', '0,81 m', '1,84 m', OBS, PRE, '02/12/2026'], MOTIF = {absent: 'absence', refus: 'refus', hors_zone: 'hors zone'};
+    for (const s of ['absent', 'refus', 'hors_zone']){
+      await statut(s); const e = await page(), ph = (/Visite non effectuée \([^)]*\) : [^.]*\./.exec(e) || ['absente'])[0], ims = {};
+      R.ok(/ : le constat porte la date de la demande, les renseignements sur le propriétaire et la propriété, le motif, les absences notées, le réseau desservant, vos observations et la signature du technicien, sans installation ni conclusion\.$/.test(ph), t + s + ' : « ' + ph + ' »');
+      for (const f of ['deleste', 'complet']){
+        await C.formeConstat(p, f); const L = await C.relevePdf(p), x = L.filter(q => q[0] === 't').map(q => String(q[4])).join(' | ').replace(/\s+/g, ' '), bas = x.toLowerCase(), im = ims[f] = L.filter(q => q[0] === 'i').length;
+        const manque = Object.keys(VU).filter(k => k === 'motif' ? bas.indexOf(MOTIF[s]) < 0 : VU[k].some(y => x.indexOf(y) < 0)), trop = PAS.filter(y => x.indexOf(y) >= 0), nb = L.some(q => q[0] === 't' && String(q[4]).trim() === '9');
+        R.ok(!manque.length && !trop.length && !nb, t + s + ', formulaire ' + (f === 'deleste' ? 'délesté' : 'complet') + ' : le PDF porte ce que dit la phrase (manque : ' + JSON.stringify(manque) + ' ; en trop : ' + JSON.stringify(trop) + (nb ? ', nombre du WC' : '') + ' ; ' + im + ' images)');
+      }
+      const r = (await G.lire()).rappels.join(' | ');
+      /* les mêmes champs vides : le formulaire délesté n'a ni demande, ni absences, ni réseau, ni conclusion ; le complet garde leurs libellés, sans valeur ; la signature du propriétaire n'y est jamais */
+      const im = await p.evaluate(() => { const T = window.__VT, c = T.S.visites[0].constat, k = {}; window.__k = [c, k, T.S.visites[0].absences]; ['demande', 'reseau', 'reseauGest', 'reseauRue', 'observations', 'sigProp'].forEach(x => { k[x] = c[x]; c[x] = ''; }); T.S.visites[0].absences = []; return Object.keys(k).length; }), w = {};
+      for (const f of ['deleste', 'complet']){ await C.formeConstat(p, f); const L = await C.relevePdf(p); w[f] = [L.filter(q => q[0] === 't').map(q => String(q[4])).join(' | ').replace(/\s+/g, ' '), L.filter(q => q[0] === 'i').length]; }
+      await p.evaluate(() => { const [c, k, a] = window.__k; Object.assign(c, k); window.__VT.S.visites[0].absences = a; });
+      R.ok(!/Demande du|Absences|Conclusion :|desservie|dans la rue|Observations :/.test(w.deleste[0]) && /Habitation desservie par un réseau/.test(w.complet[0]) && ['01/12/2026', '10/11/2026', 'Gestion Fictive', 'allée Repère', 'Portail fermé fictif'].every(y => w.complet[0].indexOf(y) < 0) && w.deleste[1] === ims.deleste && w.complet[1] === ims.complet,
+        t + s + ', ' + im + ' champs vidés : rien de tout cela au formulaire délesté, aucune valeur au complet, autant d\'images sans la signature du propriétaire');
+      R.ok(/ : passez-le en « Visitée » si la visite a eu lieu\. Les absences notées restent à l'écran du constat ; le PDF d'une visite effectuée ne les imprime pas\.$/.test(r), t + s + ', installations saisies : « ' + r + ' »');
+    }
+    /* « Reprendre du croquis » */
+    await G.neuf(); await G.dessiner([['r', 'regard', 0, 0], ['B', 'boite', 0, -4, {res: 'EU'}]], [['T1', 'r', 'B']]); const m1 = await G.reprendre();
+    await G.neuf(); await G.dessiner(WC_EV, WC_EV_TR); const m2 = await G.reprendre(), m3 = await G.reprendre();
+    R.ok(m1 === 'Rien à reprendre : aucune installation du croquis n\'est comptée au constat.', t + 'croquis d\'un regard et d\'une boîte : « ' + m1 + ' »');
+    R.ok(/^Constat complété depuis le croquis \(\d+ valeurs\)\.$/.test(m2) && m3 === 'Rien à reprendre : le constat porte déjà ces valeurs, ou vous les avez modifiées.', t + '(témoin) croquis d\'un WC et d\'un évier : « ' + m2 + ' », puis « ' + m3 + ' »');
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + ': aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
+/* m252 B (T2, D2) : le panneau « Constat » du croquis montre ce que « Reprendre du croquis » écrit sur un constat neuf, colonne par colonne (nombre,
+   raccordement, conformité, méthodes). Une seule page, croquis ouvert : chaque croquis est injecté, le panneau lu, puis comparé à la reprise faite sur un
+   constat neuf (constatDepuisCroquis, constatEval) et à l'attendu écrit ici. Raccordement : le libellé du code écrit ; rien d'écrit : « à préciser » ou
+   « plusieurs ». Ensuite le vrai geste (croquis fermé, bouton touché), et le croquis ouvert sans l'application (croquis/index.html) */
+async function panneauReprise(){
+  const t = 'm252 B : ', A = await C.ouvrir(), p = A.p, G = gestesLiens(p), ED = 'Réseau EU départemental', PD = 'Réseau EP départemental', PU = 'Puits : rejet dans un puits';
+  const w = (x, q) => ['w', 'wc', x || 0, 0, q], d = (x, q) => ['d', 'descente', x || 0, 0, Object.assign({cote: 'arriere', visitable: 'oui'}, q)], NV = {visitable: 'non'}, B = (g, x) => ['B' + g, 'boite', x || 0, -5, {res: g}], TW = g => [['Tw', 'w', 'B' + g]], TD = g => [['Td', 'd', 'B' + g]];
+  const st = (k, x) => ({dec: {[k]: {st: x}}}), bar = r => ({bar: {v: 1, regles: r, manu: {}}}), doss = x => ({doss: Object.assign({reseau: 'EU', observation: 'WC : fuyard', preconisation: 'Réparation', localisation: '', installation: ''}, x)});
+  const FO = [w(0), ['R1', 'regard', 0, -4], ['F', 'fosse', -3, -7], ['R3', 'regard', 0, -10], B('EU')], FT = [['T0', 'w', 'R1'], ['T1', 'R1', 'F'], ['T2', 'F', 'R3'], ['T3', 'R3', 'BEU']], EU = {res: 'EU'}, DOUTE = [['T0', 'w', 'R1', EU], ['T1', 'R1', 'F', EU], ['T2', 'F', 'R3', EU], ['T3', 'R3', [0, -14], EU], ['Tx', [-5, -4], 'R1', EU]]; FO[4][3] = -14;
+  const CAS = [
+    /* témoins : le panneau disait déjà juste */
+    ['WC vers les EU', [w(), B('EU')], TW('EU'), {}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['descente visitable vers les EP', [d(), B('EP')], TD('EP'), {}, ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Oui | E']],
+    ['WC vers les EP', [w(), B('EP')], TW('EP'), {}, ['EU WC | 1 | ' + PD + ' | Non | E']],
+    ['WC vers les EP, rejet écarté', [w(), B('EP')], TW('EP'), st('eu-ep:w', 'ecartee'), ['EU WC | 1 | ' + PD + ' | Non | E']],
+    ['WC vers les EP, à arbitrer', [w(), B('EP')], TW('EP'), bar({'eu-ep': 'arbitrer'}), ['EU WC | 1 | ' + PD + ' | Non | E']],
+    ['descente vers les EU', [d(), B('EU')], TD('EU'), {}, ['EP Gouttière(s) arrière | 1 | ' + ED + ' | Non | E']],
+    ['tampon béton en EP (réserve sur le regard)', [d(), ['r', 'regard', 0, -3, {tampon: 'beton'}], B('EP')], [['T1', 'd', 'r'], ['T2', 'r', 'BEP']], {}, ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Oui | E']],
+    ['tampon béton en EU (non-conformité du regard, pas du WC)', [w(), ['r', 'regard', 0, -3, {tampon: 'beton'}], B('EU')], [['T1', 'w', 'r'], ['T2', 'r', 'BEU']], {}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['fosse traversée', FO, FT, {}, ['EU WC | 1 | Fosse septique | Non | E']],
+    ['fosse évitée par un by-pass', FO, FT.concat([['T4', 'R1', 'R3']]), {}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['WC au puits', [w(), ['W', 'puits', 0, -5]], [['Tw', 'w', 'W']], {}, ['EU WC | 1 | ' + PU + ' | Non | E']],
+    ['WC au puits, rejet mis en réserve dans Contrôles', [w(), ['W', 'puits', 0, -5]], [['Tw', 'w', 'W']], {geste: 'eu-puits:w'}, ['EU WC | 1 | ' + PU + ' | Non | E']],
+    ['descente au puits, rejet écarté', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], st('ep-puits:d', 'ecartee'), ['EP Gouttière(s) arrière | 1 | ' + PU + ' | Oui | E']],
+    ['descente au puits, à arbitrer', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], st('ep-puits:d', 'arbitrer'), ['EP Gouttière(s) arrière | 1 | ' + PU + ' |  | E']],
+    ['descente non visitable, anomalie écartée', [d(0, NV), B('EP')], TD('EP'), st('dep-nv:d', 'ecartee'), ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Oui | E']],
+    ['descente non visitable, à arbitrer', [d(0, NV), B('EP')], TD('EP'), st('dep-nv:d', 'arbitrer'), ['EP Gouttière(s) arrière | 1 | ' + PD + ' |  | E']],
+    /* le panneau disait autre chose que la reprise */
+    ['descente non visitable retenue', [d(0, NV), B('EP')], TD('EP'), {}, ['EP Gouttière(s) arrière | 1 | ' + PD + ' | Non | E']],
+    ['deux descentes, une seule non visitable', [d(0, NV), ['e', 'descente', 3, 0, {cote: 'arriere', visitable: 'oui'}], B('EP')], TD('EP').concat([['Te', 'e', 'BEP']]), {}, ['EP Gouttière(s) arrière | 2 | ' + PD + ' | Non | E']],
+    ['descente au puits, rejet retenu', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], {}, ['EP Gouttière(s) arrière | 1 | ' + PU + ' | Non | E']],
+    ['descente au puits, rejet mis en réserve dans Contrôles', [d(), ['W', 'puits', 0, -5]], [['Td', 'd', 'W']], {geste: 'ep-puits:d'}, ['EP Gouttière(s) arrière | 1 | ' + PU + ' | Oui | E']],
+    ['WC vers les EP, réserve réglée', [w(), B('EP')], TW('EP'), bar({'eu-ep': 'reserve'}), ['EU WC | 1 | ' + PD + ' | Oui | E']],
+    ['WC vers les EP, réserve choisie dans Contrôles', [w(), B('EP')], TW('EP'), {geste: 'eu-ep:w'}, ['EU WC | 1 | ' + PD + ' | Oui | E']],
+    ['anomalie de la liste rapide posée sur le WC', [w(), B('EU')], TW('EU'), {manu: [{id: 'm1', objId: 'w', reseau: 'EU', obs: 'WC : fuyard', preco: 'Réparation', nc: true, st: 'retenue'}]}, ['EU WC | 1 | ' + ED + ' | Non | E']],
+    ['anomalie de la liste rapide posée sur le WC, mise en réserve dans Contrôles', [w(), B('EU')], TW('EU'), {manu: [{id: 'm1', objId: 'w', reseau: 'EU', obs: 'WC : fuyard', preco: 'Réparation', nc: true, st: 'retenue'}], geste: 'm1'}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['anomalie du réseau EP posée sur le WC', [w(), B('EU')], TW('EU'), {manu: [{id: 'm1', objId: 'w', reseau: 'EP', obs: 'Rejet fictif', preco: '', nc: true, st: 'retenue'}]}, ['EU WC | 1 | ' + ED + ' | Oui | E']],
+    ['anomalie du dossier, saisie à la main', [w(), B('EU')], TW('EU'), doss({nc: true}), ['EU WC | 1 | ' + ED + ' | Non | E']],
+    ['anomalie du dossier, à arbitrer', [w(), B('EU')], TW('EU'), doss({arbitrer: true}), ['EU WC | 1 | ' + ED + ' |  | E']],
+    ['deux WC sur deux réseaux', [w(-3), ['v', 'wc', 3, 0], B('EU', -3), B('EP', 3)], TW('EU').concat([['Tv', 'v', 'BEP']]), {}, ['EU WC | 2 | plusieurs : ' + ED + ' ; ' + PD + ' | Non | E']],
+    ['deux WC sur deux réseaux, rejet écarté', [w(-3), ['v', 'wc', 3, 0], B('EU', -3), B('EP', 3)], TW('EU').concat([['Tv', 'v', 'BEP']]), st('eu-ep:v', 'ecartee'), ['EU WC | 2 | plusieurs : ' + ED + ' ; ' + PD + ' |  | E']],
+    ['deux descentes, vers les EP et la gargouille', [d(-3), ['e', 'descente', 3, 0, {cote: 'arriere', visitable: 'oui'}], B('EP', -3), ['g', 'gargouille', 3, -5]], TD('EP').concat([['Te', 'e', 'g']]), {}, ['EP Gouttière(s) arrière | 2 | plusieurs : ' + PD + ' ; Gargouille |  | E']],
+    ['deux WC, un seul relié', [w(-3), ['v', 'wc', 3, 0], B('EU', -3)], TW('EU'), {}, ['EU WC | 2 | à préciser : ' + ED + ' |  | E']],
+    ['WC sans tuyau', [w()], [], {}, ['EU WC | 1 | à préciser |  | E']],
+    ['descente au puisard', [d(), ['q', 'puisard', 0, -5]], [['Td', 'd', 'q']], {}, ['EP Gouttière(s) arrière | 1 | à préciser : Puisard (infiltration à la parcelle) |  | E']],
+    ['réseau privé', [w(), ['j', 'jonction', 0, -5], ['c', 'col', [[-10, -5], 'j', [10, -5]], {res: 'EU', gest: 'P'}]], [['Tw', 'w', 'j']], {}, ['EU WC | 1 | Réseau EU privé : aboutissement public à préciser |  | E']],
+    ['fosse douteuse, à arbitrer', FO.slice(0, 4), DOUTE, {}, ['EU WC | 1 | à préciser : Fosse septique à arbitrer (sens d\'un tracé à indiquer) |  | E']],
+    ['un puits et le milieu naturel sur la même ligne', [d(-3), ['e', 'descente', 3, 0, {cote: 'arriere', visitable: 'oui'}], ['W', 'puits', -3, -5], ['m', 'milieu', 3, -5]], [['Td', 'd', 'W'], ['Te', 'e', 'm']], {}, ['EP Gouttière(s) arrière | 2 | Puits (' + PU + ' ; Milieu naturel) | Non | E']],
+    ['descente sans façade indiquée', [d(0, {cote: ''}), B('EP')], TD('EP'), {}, [], 'aucune indiquée'],
+    ['autres appareils : chaudière vers les EU, bidet vers les EP', [['h', 'chaudiere', -3, 0], ['b', 'autre_eu', 3, 0, {nom: 'Bidet'}], B('EU', -3), B('EP', 3)], [['Th', 'h', 'BEU'], ['Tb', 'b', 'BEP']], {}, ['EU Chaudière (purge, condensat) | 1 | ' + ED + ' | Oui | ', 'EU Bidet | 1 | ' + PD + ' | Non | '], 'aucune indiquée'],
+    ['autre appareil, anomalie de la liste rapide', [['b', 'autre_eu', 0, 0, {nom: 'Bidet'}], B('EU')], [['Tb', 'b', 'BEU']], {manu: [{id: 'm1', objId: 'b', reseau: 'EU', obs: 'Bidet : fuyard', preco: '', nc: true, st: 'retenue'}]}, ['EU Bidet | 1 | ' + ED + ' | Non | '], 'aucune indiquée'],
+    ['méthodes caméra et déclaré, que le constat n\'a pas', [w(0, {meth: ['eau', 'fluo', 'camera', 'declare']}), B('EU')], TW('EU'), {}, ['EU WC | 1 | ' + ED + ' | Oui | E Fl'], 'eau, colorant'],
+    ['vue « Après l\'avant-projet » : le WC passe des EP aux EU', [w(), B('EP', -3), B('EU', 3)], [['Ta', 'w', 'BEP', {st: 'supprimer'}], ['Tp', 'w', 'BEU', {st: 'projet'}]], {mode: 'avp'}, ['EU WC | 1 | ' + PD + ' | Non | E']]
+  ];
+  /* croquis injecté à la vue du moment : objets [id, type, x, y, fiche] ou réseau [id, 'col', points, fiche], tuyaux [id, de, à, fiche] ; décisions, barème, anomalies saisies au croquis (manu) et au dossier (doss) ;
+     geste : « Réserve » touché dans Contrôles pour cette anomalie */
+  const poser = async (q, v0, [, objs, tr, o]) => {
+    const pt = a => typeof a === 'string' ? a : [v0.cx + a[0], v0.cy + a[1]], els = objs.filter(a => a[1] !== 'col').map(([id, ty, x, y, f]) => C.P(id, ty, v0.cx + x, v0.cy + y, f)), I = C.index(els);
+    objs.filter(a => a[1] === 'col').forEach(([id, , v, f]) => els.push(C.L(id, 'col', v.map(pt), I, f))); tr.forEach(([id, a, b, f]) => els.push(C.L(id, 'tr', [pt(a), pt(b)], I, f)));
+    await q.evaluate(async ([els, o]) => {
+      const T = window.__VT, ed = window.__vcEd, S = ed.etat, D = S.doc, mettre = (el, x) => { S.panneau = null; S.sel = null; S.mode = x.mode || 'edl'; D.el = el; D.decisions = x.dec || {}; D.ordre = []; D.anomManu = x.manu || []; if (x.bar) D.bareme = x.bar; else delete D.bareme; ed.synchroniser(); };
+      mettre([], {});
+      if (T){ const v = T.VC.ctx.v; v.constat = null; for (const a of T.S.anoms.splice(0)) await T.DB.del('anomalies', a.id);
+        if (o.doss) T.S.anoms.push(Object.assign({id: 'a-m252', etudeId: v.etudeId, visiteId: v.id, categorie: 'autre', photos: [], photoNonRequise: true, brouillon: false, createdAt: '2026-12-02T08:00:00.000Z', updatedAt: '2026-12-02T08:00:00.000Z'}, o.doss)); }
+      mettre(els, o);
+    }, [els, o]);
+    if (o.geste){ await q.evaluate(() => window.__vcEd.ouvrirPanneau('controles')); await C.pause(q, 500); await q.tap('.vc-panneau [data-a="decNc"][data-cle="' + o.geste + '"][data-v="0"]'); await C.pause(q, 300); }
+  };
+  const panneau = q => q.evaluate(() => { window.__vcEd.ouvrirPanneau('constat'); const c = document.querySelector('.vc-panneau .vc-pcorps'), x = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : '?';
+    return {lg: [...c.querySelectorAll('table.vc-tab tbody tr')].map(r => [...r.cells].map(x).join(' | ')), meth: x([...c.querySelectorAll('p')].find(e => /^Méthodes de contrôle/.test(e.textContent))).replace(/^[^:]*: /, ''), notes: [...c.querySelectorAll('p.vc-muet')].slice(1).map(x), concl: x([...c.querySelectorAll('p')].find(e => /^Conclusion proposée/.test(e.textContent)))}; });
+  /* phrases qui vont avec les lignes : rien de repris au raccordement ; vue « Après l'avant-projet » */
+  const phrases = (a, avp) => a.notes.some(x => /^« À préciser » ou « plusieurs » : aucun raccordement n'est repris ;/.test(x)) === a.lg.some(x => /à préciser|\| plusieurs :/.test(x)) && a.notes.some(x => x === 'Le constat porte l\'état des lieux : ce panneau le montre, même dans la vue « Après l\'avant-projet ».') === avp;
+  /* reprise sur un constat neuf (o.tel : constat tel qu'il est au dossier), écrite comme le panneau : libellé du code, ou rien */
+  const repris = tel => p.evaluate(async tel => { const T = window.__VT, v = T.S.visites[0], L = {EU_D: 'Réseau EU départemental', EP_D: 'Réseau EP départemental', FOSSE: 'Fosse septique', MILIEU: 'Milieu naturel', PUITS: 'Puits', GARG: 'Gargouille'}, M = {visuel: 'V', eau: 'E', fluo: 'Fl', fumee: 'Fu', reso: 'R'};
+    if (!tel){ v.constat = null; T.constatDepuisCroquis(v, await T.vcResume(v), false); }
+    const E = T.constatEval(v, T.anomsOf(v.id)); return {lg: E.rows.filter(x => String(x.r.nb || '').trim()).map(x => [x.r.groupe + ' ' + x.r.label, x.r.nb, L[x.r.raccord] || x.r.raccord, x.conf === 'oui' ? 'Oui' : x.conf === 'non' ? 'Non' : '', (x.r.methodes || []).map(m => M[m] || m).join(' ')]), meth: Object.keys(E.meth).filter(k => E.meth[k]).map(k => ({eau: 'eau', fluo: 'colorant', visuel: 'visuel', fumee: 'fumée', reso: 'résonance'})[k]).join(', ') || 'aucune indiquée'}; }, !!tel);
+  /* colonnes qui diffèrent, ligne par ligne */
+  const ecart = (a, b) => { const out = [], COL = ['installation', 'nombre', 'raccordement', 'conformité', 'méthodes'], tri = x => x.slice().sort((x, y) => x[0] < y[0] ? -1 : 1), X = tri(a.lg.map(x => x.split(' | ').map(s => s.trim()))), Y = tri(b.lg);
+    if (X.length !== Y.length) out.push(X.length + ' ligne(s) au panneau, ' + Y.length + ' au constat');
+    X.forEach((x, i) => (Y[i] || []).forEach((y, k) => { if (k !== 2 ? (x[k] || '') !== y : y ? x[2].toLowerCase().indexOf(y.toLowerCase()) < 0 || /à préciser|^plusieurs/.test(x[2]) : !/à préciser|^plusieurs/.test(x[2])) out.push(x[0] + ', ' + COL[k] + ' : « ' + (x[k] || '') + ' », constat « ' + y + ' »'); }));
+    if (a.meth !== b.meth) out.push('méthodes de contrôle : « ' + a.meth + ' », constat « ' + b.meth + ' »'); return out.join(' ; '); };
+  try {
+    await C.etudeEtDossier(p); await C.ouvrirCroquis(p, {fond: false}); let v0 = await C.vue(p); const n0 = CAS.find(c => c[0] === 'descente non visitable retenue');
+    /* croquis neuf, pas encore enregistré : le panneau dit déjà juste, et ne l'enregistre pas */
+    await poser(p, v0, n0); const e0 = await panneau(p), s0 = await p.evaluate(() => { const T = window.__VT, v = T.S.visites[0]; return [T.planDe(v.id), T.VC_RESUMES.has(v.id), !!v.constat].join(); });
+    R.ok(JSON.stringify(e0.lg) === JSON.stringify(n0[4]) && s0 === 'false,false,false', t + 'croquis neuf, pas encore enregistré, ' + n0[0] + ' : « ' + e0.lg.join() + ' » ; plan, résumé, constat au dossier : ' + s0);
+    await p.evaluate(() => { const ed = window.__vcEd, D = ed.doc(); D.rev = (D.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400);
+    for (const cas of CAS){ await poser(p, v0, cas); const a = await panneau(p), b = await repris(), x = ecart(a, b);
+      R.ok(JSON.stringify(a.lg) === JSON.stringify(cas[4]) && a.meth === (cas[5] || 'eau') && !x && phrases(a, cas[3].mode === 'avp'), t + cas[0] + ' : « ' + (a.lg.join(' » ; « ') || 'aucune ligne') + ' » ; méthodes : ' + a.meth + (x ? ' ; constat : ' + x : '')); }
+    /* même panneau, conclusion proposée comprise, dans les deux vues du dernier croquis */
+    const v1 = await panneau(p); await p.evaluate(() => { const ed = window.__vcEd; ed.etat.mode = 'edl'; ed.synchroniser(); }); const v2 = await panneau(p);
+    R.ok(v1.lg.length === 1 && JSON.stringify([v1.lg, v1.meth, v1.concl]) === JSON.stringify([v2.lg, v2.meth, v2.concl]) && phrases(v2, false), t + 'mêmes lignes et même conclusion proposée dans les deux vues : « ' + v1.concl + ' » et « ' + v2.concl + ' »');
+    /* le vrai geste : plusieurs lignes à la fois, croquis fermé, « Reprendre du croquis » touché */
+    await poser(p, v0, ['', [w(-6), ['l', 'lavelinge', -3, 0], d(0, NV), ['g', 'grille', 3, 0], ['b', 'autre_eu', 6, 0, {nom: 'Bidet'}], B('EU', -3), B('EP', 3)], [['Tw', 'w', 'BEP'], ['Tl', 'l', 'BEU'], ['Td', 'd', 'BEP'], ['Tg', 'g', 'BEP'], ['Tb', 'b', 'BEU']], {}]);
+    const a = await panneau(p); await p.evaluate(() => { const ed = window.__vcEd, D = ed.doc(); D.rev = (D.rev || 0) + 1; ed.enregistrer(); }); await C.pause(p, 400); await C.fermerCroquis(p); await C.pause(p, 400);
+    const m = await G.reprendre(), b = await repris(true), x = ecart(a, b);
+    R.ok(a.lg.length === 5 && /^Constat complété depuis le croquis/.test(m) && !x, t + 'croquis fermé, « Reprendre du croquis » touché : « ' + a.lg.join(' » ; « ') + ' »' + (x ? ' ; constat : ' + x : ''));
+    /* croquis ouvert sans l'application : même règle avec ce qu'il connaît ; ses méthodes à lui restent toutes montrées */
+    const q = await A.ctx.newPage(); q.on('pageerror', e => A.erreurs.push(String(e))); await q.goto(A.url + 'croquis/index.html'); await q.waitForFunction(() => window.__VCL && window.__VCL.demo, null, {timeout: 8000}); await q.evaluate(() => window.__VCL.demo());
+    await q.waitForFunction(() => window.__vcEd && window.__vcEd.doc(), null, {timeout: 8000}); await C.pause(q, 300); v0 = await C.vue(q);
+    for (const cas of CAS.filter(c => !(c[3].doss))){ await poser(q, v0, cas); const a = await panneau(q), cam = /caméra/.test(cas[0]), sans = /sans façade/.test(cas[0]);
+      R.ok(JSON.stringify(a.lg) === JSON.stringify(cas[4].map(s => cam ? s + ' Ca D' : s)) && a.meth === (cam ? 'eau, colorant, caméra, déclaré' : sans ? 'eau' : cas[5] || 'eau') && phrases(a, cas[3].mode === 'avp'), t + 'croquis seul, ' + cas[0] + ' : « ' + (a.lg.join(' » ; « ') || 'aucune ligne') + ' » ; méthodes : ' + a.meth); }
+  } catch (err){ R.ok(false, t + 'exception du test : ' + (err && err.stack || err)); }
+  finally { R.ok(!A.erreurs.length, t + 'aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
+}
+
 (async () => {
   try {
     await reglagesAides();
@@ -4193,6 +5944,9 @@ async function nombrePose(){
     await ligneAjouteeCroquis();
     await evierEtPiece();
     await evierEtPieceErreur();
+    await lieuxEnTete();
+    await coteDescente();
+    await bonReseau();
     await nomGris();
     await cas('1 NC choisie en EP, dessin changé pendant le retrait puis rétabli', 'relier();', 'true', false, {nature: 'NC', constat: 'non_conformes'});
     await cas('2 réserve choisie en EU, dessin changé pendant le retrait puis rétabli', '', 'false', true, {nature: 'réserve', constat: 'reserves'});
@@ -4229,6 +5983,10 @@ async function nombrePose(){
     await listeAuFil();
     await signeInchange();
     await nombrePose();
+    await croquisSupprime();
+    await autreRemise();
+    await phrasesConstat();
+    await panneauReprise();
   } catch (e){ R.ok(false, 'exception du test : ' + (e && e.stack || e)); }
   R.fin();
 })();

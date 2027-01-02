@@ -70,7 +70,9 @@
 //   gardent l'ouvrage pour rejet et y lisent moins au-delà de lui (r.apres), ou ne sont plus « multiple » par leur trop-plein. Depuis
 //   m211, le sens d'une pièce du chemin du trop-plein est celui du trop-plein là où il est suivi : fixe() laisse aussi de côté le sens
 //   des pièces du chemin du trop-plein de ces sources, de l'ouvrage à ce que seul le trop-plein atteint (cheminTp du témoin), pas celui
-//   de leur chemin ordinaire.
+//   de leur chemin ordinaire. Depuis m251, un tronçon du croquis sans drain peut faire suivre une boîte au réseau indiqué, pas le drain qui
+//   prend sa place (il lui amène son eau) : une analyse qui ne diffère que par le réseau de ses boîtes est laissée de côté (comparees),
+//   comme le contrôle « réseau à indiquer » d'une boîte où s'arrête l'eau d'un drain.
 // d14 : l'eau d'un drain de collecte sort par chacun de ses nœuds (bouts, regards, raccords), sauf par son bout amont quand son sens est
 //   indiqué. Regard au sommet du milieu relié à une boîte EU (sens 1, -1, ou sans sens), ou raccord à sa place : « Drain : rejet au réseau
 //   EU », NC ; drain orienté vers une boîte EP, regard du milieu vers une boîte EU : « multiple », « incomplet » ; regard du milieu vers un
@@ -179,9 +181,10 @@
 //   resLigne. T1-T2 : WC → tuyau Ø100 → drain, directement, par une fosse septique ou par une boîte sans réseau ; au-delà du drain, un
 //   trop-plein sans réseau vers une boîte EU ou vers un collecteur unitaire : tuyaux du WC EU, étiquette « EU Ø100 », rouges à l'écran,
 //   au plan PDF (1/200) et au DXF (VEDE-EU, « EU %%c100 » en couleur 1) ; trop-plein au réseau EU ou unitaire : la légende a
-//   « Canalisation EU » (et « Canalisation unitaire »), puis, depuis m231, « Plusieurs réseaux atteints » pour les raccords bruns du
-//   drain. T1 (r) tuyau du WC à deux pièces, un regard sur son sommet du milieu : les deux pièces et le tuyau rouges (resLigne, étiquette
-//   « EU Ø100 »), « Canalisation EU » à la légende (et le brun du regard, m231), le regard « plusieurs réseaux » ; témoin (relecture de
+//   « Canalisation EU » (et « Canalisation unitaire »), puis, depuis m231, « Plusieurs réseaux atteints » pour un ouvrage brun (depuis
+//   m262, la boîte sans réseau, ou le raccord d'un trop-plein unitaire : d26). T1 (r) tuyau du WC à deux pièces, un regard sur son sommet
+//   du milieu : les deux pièces et le tuyau rouges (resLigne, étiquette « EU Ø100 »), « Canalisation EU » à la légende (de m231 à m261, le
+//   brun du regard aussi), le regard « plusieurs réseaux » pour l'analyse ; témoin (relecture de
 //   m218) : au tampon béton, sur le tuyau d'un WC (boîte EU ou collecteur unitaire au-delà du drain) ou d'une descente, « Regard : tampon
 //   béton », non conforme, comme jusqu'à m217, et la puce « Drains » de croquis/LISEZMOI.txt le dit dans la phrase de « reste un regard EP
 //   (tampon béton : réserve) » (contrôle de la notice).
@@ -195,8 +198,8 @@
 //   seules dans an.eauxPieces), est vert, comme les autres tuyaux de descente (jusqu'à m223 : « plusieurs réseaux », brun). T1-T2 :
 //   descente ou grille, reliée directement ou par une boîte sans réseau ; au-delà du drain, une boîte EU ou un collecteur unitaire :
 //   resMorceau et resLigne EP, étiquette « EP Ø100 », vert à l'écran, au plan PDF (1/200) et au DXF (VEDE-EP, « EP %%c100 » en couleur 3) ;
-//   légende « Canalisation EP » et celle de l'aval, puis le brun des raccords du drain (m231). T1 (r) deux pièces, un regard au tampon béton
-//   entre elles : tuyau vert, le regard « plusieurs réseaux », non conforme. Majorité : la plupart des pièces vertes, une commune (brune)
+//   légende « Canalisation EP » et celle de l'aval, puis le brun d'un ouvrage (m231 ; m262 : comme dans d21). T1 (r) deux pièces, un regard
+//   au tampon béton entre elles : tuyau vert, le regard « plusieurs réseaux », non conforme. Majorité : la plupart des pièces vertes, une commune (brune)
 //   ou une du WC (rouge) : tuyau vert ; à égalité, « plusieurs réseaux » ; la légende a la ligne de chaque couleur dessinée, brune comprise,
 //   dans les deux sens du tracé. Tuyau coupé : les deux parties et leur raccord de passage verts. T3 (a), reprise : une pièce sans EU au
 //   compte peut porter des eaux usées, il ne voit que les appareils dessinés, et les EU sur leurs seuls plus courts chemins. Restent
@@ -208,7 +211,8 @@
 //   anomalies, conclusion, ligne et boîtes du constat inchangés (rejet au réseau EU au-delà du drain non conforme).
 // d23 (m231, points 22 et 23 de la liste triée de .claude/conception-mineurs.md) : la légende du plan PDF a « Plusieurs réseaux atteints »
 //   dès qu'un ouvrage y est dessiné en brun, même sans tuyau brun (jusqu'à m228 : sa couleur n'était expliquée nulle part). T1 : regard sur
-//   le tuyau rouge d'un WC (m218) ou vert d'une descente (m224) vers un drain qui rejoint les EU. T2 : boîte sans réseau et fosse de même ;
+//   le tuyau rouge d'un WC (m218) ou vert d'une descente (m224) vers un drain qui rejoint un réseau unitaire (raccord du trop-plein brun) ou
+//   les EU (plus rien de brun depuis m262 : pas de ligne). T2 : boîte sans réseau (brune) et fosse (rouge, m262) de même ;
 //   puis chaque sorte d'ouvrage traversé (raccord, té, poste, clapet, regard public), seule brune du plan, « À supprimer » à l'état des
 //   lieux. T3, témoins : tuyau brun et ouvrages bruns : une seule ligne, à la place que donne le tuyau ; aucune sans rien de brun, ni pour
 //   un ouvrage « Projet » (deux modes) ou « À supprimer » (avant-projet), ni pour un raccord caché. Légende entière : même rang et même
@@ -228,6 +232,13 @@
 //   témoins : un tuyau ou un collecteur l'explique déjà. T2 : échantillon d'un type, couleur du premier objet dessiné qui n'est pas
 //   « Projet », bleu si tous le sont (avec la ligne « Projet »). T3 : 150 croquis du générateur, deux modes : couleurs du dessin, lignes et
 //   échantillons concordent. T4 : objets que le plan ne dessine pas, annotations, types inconnus ; ordre fixe des lignes.
+// d26 (m262 ; Q65 a, « De la couleur de leur tuyau (rouge) ») : le regard, la fosse, le té, le poste, le clapet et le raccord posés sur un tuyau
+//   d'eaux usées qui va vers un drain d'infiltration sont rouges comme lui, et leur étiquette aussi, sans réseau (jusqu'à m261 : verts, « Regard
+//   EP », ou bruns quand le drain rejoint les EU), à l'écran, au plan PDF et au DXF ; légende et tableau « Ouvrages annotés » d'accord. T1 à
+//   T12 ; témoins : descente, puisard, puits, infiltration au sol, collecteur, boîte, réseau indiqué, boîte sans réseau, regard public ;
+//   anomalies, conclusion et constat d'un croquis fait à la main ; 900 croquis au hasard, règle écrite à part (l'ouvrage ne mène qu'à un drain
+//   d'infiltration et à des exutoires de la couleur de ses tuyaux). T14 : « Regard » garde la place d'office de « Regard EP » : « Regard EU »,
+//   écrit à l'avant-projet quand un tuyau « Projet » remplace le drain, n'y touche rien (42 croquis).
 // g1 (garde) : sur 40 croquis du générateur dont chaque tronçon devient un drain de collecte (état des lieux et avant-projet), aucune
 //   exception (analyse, anomalies, conclusion, contrôles, constat déduit), et ce qui ne change pas reste tel quel (fixe() : résultat des
 //   sources ponctuelles, contrôles et anomalies posés sur un objet, sauf « pas de boîte de branchement », réseau et sens des pièces, réseau
@@ -283,6 +294,9 @@
 // Échouent sur c6d9870 (m231) : d24, sauf les témoins de T1, soit 5 contrôles sur 236 ; tout le reste y passe.
 // Échouent sur c1f3e96 (v1.7.8) : d25, sauf ses témoins de T1, et la légende de d20 (CL2) et de d24 (T2), où m239 ajoute la ligne « Réseau
 //   non déterminé » d'un regard sans tuyau, soit 7 contrôles sur 242 ; tout le reste y passe.
+// Échouent sur 3cb8f41 (m261) : d26, sauf ses témoins de T9 et T14 (la place d'avant), et la légende de d21 et de d22 (T1-T2 d'un réseau EU,
+//   T1 (r)), de d23 (T1 à T3) et de d24 (témoins de T1), où l'ouvrage brun a pris la couleur de son tuyau, soit 16 contrôles sur 252 ; tout le
+//   reste y passe.
 'use strict';
 const {charger, doc, copie, reordonne, rendus, rapport} = require('./charger.js');
 const G = require('./generateur.js');
@@ -638,10 +652,10 @@ function resultat(d, mode){
    objet, sauf « pas de boîte de branchement » (une par collecteur et réseau : un drain peut en atteindre un sans boîte) ; le réseau et le
    sens de chaque pièce ; le réseau des regards et des objets traversés. L : anomaliesDoc */
 const PARTS = ['sources ponctuelles', 'contrôles des objets', 'anomalies des objets', 'pièces', 'regards et objets'];
-function fixe(an, L, sauf, saufP){
-  sauf = sauf || {}; saufP = saufP || {};
+function fixe(an, L, sauf, saufP, saufC){
+  sauf = sauf || {}; saufP = saufP || {}; saufC = saufC || {};
   return [Object.keys(an.resObj).filter(id => an.objs[id] && !sauf[id]).sort().map(id => id + '=' + uneSource(an.resObj[id])).join(' '),
-    an.controles.filter(c => an.objs[c.id] && !sauf[c.id]).map(c => c.cle + ':' + c.txt).sort().join(' ; '),
+    an.controles.filter(c => an.objs[c.id] && !sauf[c.id] && !saufC[c.cle]).map(c => c.cle + ':' + c.txt).sort().join(' ; '),
     L.filter(a => a.objId && an.objs[a.objId] && !sauf[a.objId] && !/^sansboite:/.test(a.cle)).map(a => a.cle + '@' + a.objId + ':' + a.st + ':' + a.obs).sort().join(','),
     an.pieces.map(p => p.id + (saufP[p.id] ? '~' : an.sensPiece[p.id] > 0 ? '>' : an.sensPiece[p.id] < 0 ? '<' : '=') + JSON.stringify(an.resPiece[p.id])).sort().join(' ; '),
     JSON.stringify(an.resPt)];
@@ -685,21 +699,31 @@ function dispersees(d, dd, mode){
       while (file.length){ const v = file.shift(); (c.preds[v] || []).forEach(u => {
         (a.adj[v] || []).forEach(p => { if ((p.a === u && p.b === v) || (p.b === u && p.a === v)) saufP[p.id] = true; });
         if (!vus[u] && c.fins.indexOf(u) < 0){ vus[u] = true; file.push(u); } }); } }); });
-  return {ids, tp, ko, ecart: ecartDe(fixe(a, V.anomaliesDoc(copie(d), a), sauf, saufP), fixe(b, V.anomaliesDoc(copie(dd), b), sauf, saufP))};
+  /* m251 (D3) : l'eau du drain lui-même peut s'arrêter à une boîte sans réseau indiqué (bouts) : « réseau à indiquer » y est alors (saufC) */
+  const saufC = {}; Object.keys(b.resObj).forEach(id => { if (!b.objs[id]) (b.resObj[id].bouts || []).forEach(x => { saufC['boiteres:' + x] = true; }); });
+  return {ids, tp, ko, ecart: ecartDe(fixe(a, V.anomaliesDoc(copie(d), a), sauf, saufP, saufC), fixe(b, V.anomaliesDoc(copie(dd), b), sauf, saufP, saufC))};
+}
+/* m251 (Q61 a) : l'eau traverse une boîte au réseau indiqué quand quelque chose la suit. Un tronçon témoin peut la faire suivre ; devenu drain de
+   collecte, il lui amène son eau (une source) et rien ne la suit par lui. Un croquis qui ne diffère que par là (aucun écart une fois retiré
+   le réseau de ses boîtes, dans les deux) est laissé de côté (parBoites) */
+function comparees(d, dd, mode){
+  const q = dispersees(d, dd, mode), indiquee = e => e.t === 'boite' && /^(EU|EP|UN)$/.test(e.p.res || ''); if (!q.ecart && !q.ko.length || !d.el.some(indiquee)) return q;
+  const muette = x => { const y = copie(x); y.el.filter(indiquee).forEach(e => { e.p.res = ''; }); return y; }, m = dispersees(muette(d), muette(dd), mode);
+  return m.ecart || m.ko.length ? q : Object.assign(q, {ecart: '', ko: [], parBoites: 1});
 }
 /* g1 : chaque tronçon devient un drain de collecte (réseau gardé) ; depuis m123, il compte comme une source : seul tient ce qui ne change pas
    (fixe), et aucune exception (analyse, anomalies, conclusion, contrôles, constat déduit) */
 function garde(){
-  let n = 0, drains = 0, disp = 0, trop = 0; const ecarts = [];
+  let n = 0, drains = 0, disp = 0, trop = 0, bo = 0; const ecarts = [];
   for (let g = 1; g <= 40; g++){
     const d = tirage(g), dd = copie(d);
     dd.el.forEach(e => { if (e.k === 'ln' && e.t === 'tr'){ e.p.drain = 'collecte'; drains++; } });
     ['edl', 'avp'].forEach(mode => { n++;
       const rb = resultat(dd, mode); if (/^exception/.test(rb)){ ecarts.push(g + ' ' + mode + ' : ' + rb); return; }
-      const q = dispersees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x)); });
+      const q = comparees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; bo += q.parBoites || 0; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x)); });
   }
   R.ok(!ecarts.length && n === 80, 'g1 garde : un drain de collecte ne change ni les sources ponctuelles, ni les contrôles et anomalies des objets, ni les pièces, ni les regards,'
-    + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun'));
+    + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145), ' + bo + ' analyses où un drain arrive à une boîte que son tronçon ferait suivre (m251) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun'));
 }
 
 /* m123 : drain de collecte, source linéaire (Q3 b, Q4 b ; décisions D4, D6, D7). DC : ses propriétés (méthode « Eau ») */
@@ -833,7 +857,7 @@ function boiteDrain(){
    son résultat, et la ligne « Drain » en compte un par drain et par point « Drain » analysé (pas de double compte) ; aucun nœud
    'dr:' ne reste (résultats, sens, liens) */
 function temoinCollecte(){
-  let n = 0, drains = 0, comptes = 0, points = 0, poses = 0, disp = 0, trop = 0; const ecarts = [], lignesKo = [], restes = [];
+  let n = 0, drains = 0, comptes = 0, points = 0, poses = 0, disp = 0, trop = 0, bo = 0; const ecarts = [], lignesKo = [], restes = [];
   for (let g = 1; g <= 400; g++){
     const d = tirage(g), ids = []; let k = 0;
     d.el.forEach(e => { if (e.k === 'ln' && e.t === 'tr'){ if ((k + g) % 3){ ids.push(e.id); if (k % 2) e.p.res = 'EP'; } k++; } });
@@ -844,7 +868,7 @@ function temoinCollecte(){
     const dd = copie(d); dd.el.forEach(e => { if (ids.indexOf(e.id) >= 0) e.p.drain = 'collecte'; }); drains += ids.length;
     ['edl', 'avp'].forEach(mode => { n++;
       const rb = resultat(dd, mode); if (/^exception/.test(rb)){ ecarts.push(g + ' ' + mode + ' : ' + rb); return; }
-      const q = dispersees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x));
+      const q = comparees(d, dd, mode); disp += q.ids.length; trop += q.tp.length; bo += q.parBoites || 0; if (q.ecart) ecarts.push(g + ' ' + mode + ' : ' + q.ecart); q.ko.forEach(x => ecarts.push(g + ' ' + mode + ' ' + x));
       const b = V.analyser(copie(dd), mode), L = b.lignes;
       const att = Object.keys(L).filter(id => V.drainDe(L[id]) === 'collecte' && L[id].v.length >= 2 && !L[id].v.some(v => v.a && b.objs[v.a] && b.objs[v.a].t === 'drain')).sort();
       const vus = Object.keys(b.resObj).filter(id => !b.objs[id]).sort(), pts = Object.keys(b.resObj).filter(id => b.objs[id] && b.objs[id].t === 'drain').length;
@@ -856,7 +880,7 @@ function temoinCollecte(){
     });
   }
   R.ok(!ecarts.length && n === 800 && comptes > 0, 'd13 témoin : des drains de collecte ne changent ni les sources ponctuelles, ni les contrôles et anomalies des objets, ni les pièces, '
-    + 'ni les regards,' + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun') + (ecarts.length > 3 ? ' (' + ecarts.length + ' en tout)' : ''));
+    + 'ni les regards,' + ' sauf les sources ponctuelles dont l\'eau disperse au bout libre d\'un drain (m129, Q6 b : « dispersion dans le sol » au lieu d\'un réseau présumé ou d\'aucun) (' + n + ' analyses, ' + drains + ' drains, ' + disp + ' sources dispersées, ' + trop + ' dont le trop-plein passe par un drain (m145), ' + bo + ' analyses où un drain arrive à une boîte que son tronçon ferait suivre (m251) ; écarts : ' + (ecarts.slice(0, 3).join(' ; ') || 'aucun') + (ecarts.length > 3 ? ' (' + ecarts.length + ' en tout)' : ''));
   R.ok(!lignesKo.length && comptes > 0 && points > 0, 'd13 chaque drain compté a son résultat et sa place dans la ligne « Drain » (' + comptes + ' drains comptés, '
     + poses + ' points « Drain » posés sur un drain, ' + points + ' analysés) ; écarts : ' + (lignesKo.slice(0, 3).join(' ; ') || 'aucun') + (lignesKo.length > 3 ? ' (' + lignesKo.length + ' en tout)' : ''));
   R.ok(!restes.length, 'd13 aucun nœud « dr: » ni pièce virtuelle ne reste dans l\'analyse ; restes : ' + (restes.slice(0, 5).join(', ') || 'aucun'));
@@ -1642,7 +1666,7 @@ async function euAuDelaDrain(){
   const CEU = 'Canalisation EU (eaux usées)', CEP = 'Canalisation EP (eaux pluviales)', CUN = 'Canalisation unitaire', PRA = 'Plusieurs réseaux atteints';
   const MIX = V.RES.MIX.rgb.join(','), rgbT = TXT_EU.slice(1).match(/../g).map(h => parseInt(h, 16)).join(',');
   /* T1 et T2 : WC relié directement, par une fosse septique ou par une boîte sans réseau (VER) ; au-delà du drain, AUDELA */
-  const AU = AUDELA.map(([n, fab, rq0], i) => [n, fab, rq0, (i ? CEU + ' + ' + CUN : CEU) + ' + ' + PRA]);
+  const AU = AUDELA.map(([n, fab, rq0], i) => [n, fab, rq0, v => (i ? CEU + ' + ' + CUN : CEU) + (i || v === 'boite' ? ' + ' + PRA : '')]);
   const VER = [['', 'direct : '], ['fosse', 'par la fosse : '], ['boite', 'par la boîte : ']];
   const ANA = VER.map(([v, qui]) => qui + (v ? '{"L0:0":{"EU":1,"EP":0},"L:0":{"EU":1,"EP":0}} ; resMorceau EU,EU ; L0:EU L:EU T:EU'
     : '{"L:0":{"EU":1,"EP":0}} ; resMorceau EU ; L:EU T:EU') + ' ; EU Ø100');
@@ -1658,9 +1682,9 @@ async function euAuDelaDrain(){
     R.ok(vr.join(' | ') === RND.join(' | '),
       'd21 T1-T2 ' + n + ', rendus : trait rouge ' + css(EU) + ' et étiquette « EU Ø100 » en ' + TXT_EU + ' à l\'écran ; trait en ' + EU + ' et étiquette en ' + rgbT
       + ' au plan PDF (1/200) ; polyligne sur VEDE-EU et « EU %%c100 » en couleur 1 au DXF (jusqu\'à m217 : bruns, « Ø100 » ; obtenu ' + vr.join(' | ') + ')');
-    R.ok(vl.join(' | ') === VER.map(([, qui]) => qui + lg0).join(' | '),
-      'd21 T1-T2 ' + n + ' au réseau ' + rq0 + ' : la légende du plan PDF a « ' + lg0 + ' », le brun en dernier, pour les seuls raccords du drain (m231 ; jusqu\'à m217 : en '
-      + 'premier, pour le tuyau du WC ; obtenu ' + vl.join(' | ') + ')');
+    R.ok(vl.join(' | ') === VER.map(([v, qui]) => qui + lg0(v)).join(' | '),
+      'd21 T1-T2 ' + n + ' au réseau ' + rq0 + ' : la légende du plan PDF a « ' + lg0('boite') + ' », le brun en dernier (m231), pour ' + (rq0 === 'UN' ? 'le raccord d\'où part le trop-plein'
+      : 'la boîte sans réseau, et pas sans elle : le raccord et la fosse ont la couleur de leur tuyau (m262)') + ' ; jusqu\'à m217 : en premier, pour le tuyau du WC (obtenu ' + vl.join(' | ') + ')');
   }
   /* T3 (a) descente d et WC s réunis au raccord K1 avant le drain (s → L1 → K1, d → M → K1, K1 → N → J), un réseau EU au-delà du drain
      (trop-plein Q de K vers une boîte EU) : la pièce du WC, qui ne porte que des EU, rouge ; celle de la descente (EP seules), verte
@@ -1678,17 +1702,17 @@ async function euAuDelaDrain(){
     + 'jusqu\'à m223, celui de la descente ; obtenu ' + tR + ')');
   /* T1 (r) tuyau L du WC à deux pièces, un regard R sur son sommet du milieu (s → R → J), un réseau EU au-delà du drain : les deux pièces
      rouges, et le tuyau aussi (resLigne : ses pièces, MIX dans l'analyse, sont rouges ; étiquette « EU Ø100 ») ; trop-plein au réseau
-     EU : « Canalisation EU » à la légende, puis le brun du regard et des raccords du drain (m231) ; le regard garde le réseau de
-     l'analyse (an.resPt), et ses anomalies (LOT ci-dessous) */
+     EU : « Canalisation EU » seule à la légende (de m231 à m261, une ligne brune, pour le regard et les raccords du drain ; depuis m262, ils
+     sont de la couleur de leur tuyau, d26) ; le regard garde le réseau de l'analyse (an.resPt), et ses anomalies (LOT ci-dessous) */
   const dRg = q => { const d = doc({o: [['s', 'wc', 0, 12], ['R', 'regard', 0, 6], ['J', 'jonction', 0, 0]].concat(BQ), l: [['L', 'tr', '', '', ['s', 'R', 'J']]].concat(TQ(q))});
     const L = d.el.find(e => e.id === 'L'); L.p.diam = '100'; L.lab = null; return d; };
   const dG = dRg(), aG = V.analyser(copie(dG), 'edl'), vG = ecran(dG, 25, [5, 4]);
   const tG = ePcs(aG) + ' ; resMorceau ' + rmDe(aG, 'L:0') + ',' + rmDe(aG, 'L:1') + ' ; ' + rls(dG, aG, ['L']) + ' ; ' + etiqDe(dG, 'L', aG) + ' ; écran '
     + coulSur(vG, [0, 12], [0, 6]) + ', ' + coulSur(vG, [0, 6], [0, 0]) + ' ; regard ' + aG.resPt.R + ' ; légende ' + await lignesLg(dRg('EU'), 'edl');
-  R.ok(tG === '{"L:0":{"EU":1,"EP":0},"L:1":{"EU":1,"EP":0}} ; resMorceau EU,EU ; L:EU ; EU Ø100 ; écran ' + css(EU) + ', ' + css(EU) + ' ; regard MIX ; légende ' + CEU + ' + ' + PRA,
+  R.ok(tG === '{"L:0":{"EU":1,"EP":0},"L:1":{"EU":1,"EP":0}} ; resMorceau EU,EU ; L:EU ; EU Ø100 ; écran ' + css(EU) + ', ' + css(EU) + ' ; regard MIX ; légende ' + CEU,
     'd21 T1 (r) tuyau du WC à deux pièces, un regard sur son sommet du milieu, un réseau EU au-delà du drain : les deux pièces et le tuyau rouges (resMorceau ; '
-    + 'resLigne : la plupart de ses pièces sont rouges), étiquette « EU Ø100 », « ' + CEU + ' » (trop-plein au réseau EU), puis « ' + PRA + ' » à la légende, pour le '
-    + 'regard et les raccords du drain (m231) ; le regard reste « plusieurs réseaux » (jusqu\'à m217 : tuyau « plusieurs réseaux », « Ø100 » ; obtenu ' + tG + ')');
+    + 'resLigne : la plupart de ses pièces sont rouges), étiquette « EU Ø100 », « ' + CEU + ' » (trop-plein au réseau EU) seule à la légende (m262 ; de m231 à m261, « '
+    + PRA + ' » aussi, pour le regard et les raccords du drain) ; le regard reste « plusieurs réseaux » pour l\'analyse (jusqu\'à m217 : tuyau « plusieurs réseaux », « Ø100 » ; obtenu ' + tG + ')');
   /* T1 (r), tampon béton (relecture de m218) : un regard R au tampon béton sur le tuyau qui mène au drain (s → R → J), un réseau EU ou
      unitaire au-delà du drain (trop-plein sans réseau de K vers la boîte EU ou le collecteur unitaire) : le regard reste « plusieurs
      réseaux », « Regard : tampon béton » non conforme, que le tuyau soit rouge (WC) ou vert (descente, depuis m224), comme jusqu'à m217
@@ -1761,7 +1785,7 @@ async function epAuDelaDrain(){
   const RND = VER.map(([, v, qui]) => qui + 'écran ' + (v ? css(EP) + ', ' : '') + css(EP) + ' ; EP Ø100 en ' + TXT_EP + ' ; PDF ' + (v ? EP + ', ' : '') + EP + ' ; EP Ø100 en '
     + rgbT + ' ; DXF ' + (v ? 'VEDE-EP/du calque, ' : '') + 'VEDE-EP/du calque (couleur 3) ; EP %%c100 VEDE-ETIQUETTES/3');
   for (const [n, fab, rq0] of AUDELA){
-    const va = [], vr = [], vl = [], lg0 = CEP + ' + ' + (rq0 === 'UN' ? CUN : CEU) + ' + ' + PRA;
+    const va = [], vr = [], vl = [], lg0 = v => CEP + ' + ' + (rq0 === 'UN' ? CUN : CEU) + (rq0 === 'UN' || v ? ' + ' + PRA : '');
     for (const [src, v, qui] of VER){ const q = await luAuDela(fab, v, rq0, src); va.push(qui + q.ana); vr.push(qui + q.rnd); vl.push(qui + q.leg); }
     R.ok(va.join(' | ') === ANA.join(' | '),
       'd22 T1-T2 ' + n + ' sans réseau, au-delà du drain ; descente ou grille reliée directement ou par une boîte sans réseau : an.eauxPieces, pièces et tuyaux EP '
@@ -1770,9 +1794,9 @@ async function epAuDelaDrain(){
     R.ok(vr.join(' | ') === RND.join(' | '),
       'd22 T1-T2 ' + n + ', rendus : trait vert ' + css(EP) + ' et étiquette « EP Ø100 » en ' + TXT_EP + ' à l\'écran ; trait en ' + EP + ' et étiquette en ' + rgbT
       + ' au plan PDF (1/200) ; polyligne sur VEDE-EP et « EP %%c100 » en couleur 3 au DXF (jusqu\'à m223 : bruns, « Ø100 » ; obtenu ' + vr.join(' | ') + ')');
-    R.ok(vl.join(' | ') === VER.map(([, , qui]) => qui + lg0).join(' | '),
-      'd22 T1-T2 ' + n + ' au réseau ' + rq0 + ' : la légende du plan PDF a « ' + lg0 + ' », le brun en dernier, pour les seuls raccords du drain (m231 ; jusqu\'à m223 : en '
-      + 'premier, pour le tuyau de la descente ; obtenu ' + vl.join(' | ') + ')');
+    R.ok(vl.join(' | ') === VER.map(([, v, qui]) => qui + lg0(v)).join(' | '),
+      'd22 T1-T2 ' + n + ' au réseau ' + rq0 + ' : la légende du plan PDF a « ' + lg0('boite') + ' », le brun en dernier (m231), pour ' + (rq0 === 'UN' ? 'le raccord d\'où part le trop-plein'
+      : 'la boîte sans réseau, et pas sans elle : les raccords ont la couleur de leur tuyau (m262)') + ' ; jusqu\'à m223 : en premier, pour le tuyau de la descente (obtenu ' + vl.join(' | ') + ')');
   }
   /* L (Ø100) par les sommets v (inv : tracé à l'envers) ; o, l : ce qui s'y joint ; un réseau EU au-delà du drain T (trop-plein Q de K vers
      une boîte EU) ; drain et trop-plein au statut st */
@@ -1786,10 +1810,10 @@ async function epAuDelaDrain(){
   /* T1 (r) deux pièces, un regard R au tampon béton entre elles : pièces et tuyau verts, le regard garde le réseau de l'analyse */
   const dT = [false, true].map(inv => dL(['s', 'R', 'J'], inv, [['s', 'descente', 0, 12], ['R', 'regard', 0, 6, {tampon: 'beton'}]], [])), rT = [];
   for (const d of dT){ const k = juge(d); rT.push(await luL(d, 'edl') + ' ; regard ' + k.an.resPt.R + ' ; ' + k.a.filter(a => /^tampon/.test(a[0])).map(a => '« ' + a[2] + ' »' + (a[1] ? ' NC ' : ' réserve ') + a[3]).join(', ')); }
-  R.ok(rT.every(t => t === 'EP,EP ; L:EP ; EP Ø100 ; écran vert, vert ; légende ' + CEP + ' + ' + CEU + ' + ' + PRA + ' ; regard MIX ; « Regard : tampon béton » NC retenue'),
+  R.ok(rT.every(t => t === 'EP,EP ; L:EP ; EP Ø100 ; écran vert, vert ; légende ' + CEP + ' + ' + CEU + ' ; regard MIX ; « Regard : tampon béton » NC retenue'),
     'd22 T1 (r) tuyau de la descente à deux pièces, un regard au tampon béton sur son sommet du milieu, un réseau EU au-delà du drain, dans les deux sens du tracé : pièces '
-    + 'et tuyau verts, « EP Ø100 », « ' + CEP + ' », « ' + CEU + ' » (trop-plein), puis « ' + PRA + ' » (m231 : le regard et les raccords du drain) à la légende ; le regard '
-    + 'reste « plusieurs réseaux », « Regard : tampon béton » non conforme (jusqu\'à m223 : tuyau brun ; obtenu ' + rT.join(' | ') + ')');
+    + 'et tuyau verts, « EP Ø100 », « ' + CEP + ' » et « ' + CEU + ' » (trop-plein) seules à la légende (m262 ; de m231 à m261, « ' + PRA + ' » aussi, pour le regard et les raccords '
+    + 'du drain) ; le regard reste « plusieurs réseaux » pour l\'analyse, « Regard : tampon béton » non conforme (jusqu\'à m223 : tuyau brun ; obtenu ' + rT.join(' | ') + ')');
   /* tuyau de plusieurs couleurs : au sommet R arrive aussi l'eau d'un WC w (par M) : la pièce d'au-delà, commune, reste « plusieurs
      réseaux » ; au 1er sommet J du drain, l'eau d'un WC arrive par la dernière pièce du même tracé. La plupart de ses pièces vertes : le
      tuyau est vert ; à égalité, il reste « plusieurs réseaux ». La légende a la ligne de chaque couleur dessinée, brune comprise (m231 : en
@@ -1821,8 +1845,8 @@ async function epAuDelaDrain(){
      dessinés, et les EU sur leurs seuls plus courts chemins (m165). Descente s et WC w au regard R, drain T (J, K, H), un réseau EU au-delà
      (trop-plein Q de H vers une boîte EU). Reste « plusieurs réseaux » le tuyau où passe aussi l'eau du WC (branche longue d'une boucle au
      sens indiqué, fosse en by-pass) ou celle d'un tuyau indiqué EU ou unitaire, sans appareil ; est vert celui que la descente a pour elle.
-     Un tuyau : ses pièces, resLigne, l'étiquette et le trait à l'écran, d'accord ; la ligne brune à la légende s'il en reste un brun, sinon
-     en dernier, pour les raccords du drain (m231) */
+     Un tuyau : ses pièces, resLigne, l'étiquette et le trait à l'écran, d'accord ; la ligne brune à la légende si et seulement si le plan
+     dessine du brun, la dernière si c'est un ouvrage seulement (m231 ; depuis m262, ceux des tuyaux d'une seule couleur ne le sont plus) */
   const tr = (id, a, b, sens, res) => [id, 'tr', res || '', '', [a, b], sens || 0], dS = ['s', 'descente', 4, 12], dW = ['w', 'wc', -4, 12], Rg = ['R', 'regard', 0, 6];
   const LD = tr('LD', 's', 'R'), LW = tr('LW', 'w', 'R'), dRt = tr('C', 'R', 'J'), X = [['X1', 'regard', 3, 4], ['X2', 'regard', 5, 3]], BL = [-6, 8];
   const bcl = (a, b, c) => [tr('C', 'R', 'J', a), tr('M1', 'R', 'X1', b), tr('M2', 'X1', 'X2', c), tr('M3', 'X2', 'K', c)];
@@ -1837,7 +1861,7 @@ async function epAuDelaDrain(){
   const luE = async d => { const an = V.analyser(copie(d), 'edl'), vu = ecran(d, 25, [5, 4]), lg = await lignesLg(copie(d), 'edl');
     const t = d.el.filter(e => e.k === 'ln' && e.t === 'tr' && !e.p.res && !e.p.drain).map(e => { const k = [an.pieces.filter(p => p.l.id === e.id).map(p => sur(() => V.resMorceau(p, an))).join('+'),
       rlDe(d, e.id, an), '« ' + etiqDe(d, e.id, an) + ' »', coulSur(vu, [e.v[0].x, e.v[0].y], [e.v[1].x, e.v[1].y])].join(' '); return e.id + ' ' + (COULT[k] || '[' + k + ']'); }).join(', ');
-    return t + ((/ brun/.test(t) ? lg.indexOf(PRA) >= 0 : lg.endsWith(' + ' + PRA)) ? '' : ' ; légende ' + lg); };
+    const b = (await luBrun(copie(d), 'edl')).O.length; return t + ((/ brun/.test(t) ? lg.indexOf(PRA) >= 0 : b ? lg.endsWith(' + ' + PRA) : lg.indexOf(PRA) < 0) ? '' : ' ; légende ' + lg); };
   const lotE = async (n, cas) => { const e = []; for (const [q, d, o] of cas){ const t = await luE(d); if (t !== o) e.push(q + ' : ' + t); }
     R.ok(!e.length, 'd22 T3 (a) ' + n + ' (' + cas.length + ' croquis' + (e.length ? ' ; écarts : ' + e.join(' | ') : '') + ')'); };
   await lotE('boucle : descente et WC réunis au regard d\'où partent plusieurs tuyaux vers le drain, sens indiqué : la branche la plus longue, qui reçoit aussi l\'eau du WC, '
@@ -1928,44 +1952,48 @@ async function luBrun(d, mode){
   return {lg, O, T, t: lg + ' ; bruns : ' + (O.concat(T).join(' ') || 'aucun')};
 }
 async function ouvrageBrun(){
-  const CEU = 'Canalisation EU (eaux usées)', CEP = 'Canalisation EP (eaux pluviales)', PRA = 'Plusieurs réseaux atteints', CPR = 'Canalisation projetée', MIX = V.RES.MIX.rgb.join(',');
+  const CEU = 'Canalisation EU (eaux usées)', CEP = 'Canalisation EP (eaux pluviales)', CUN = 'Canalisation unitaire', PRA = 'Plusieurs réseaux atteints', CPR = 'Canalisation projetée', MIX = V.RES.MIX.rgb.join(',');
   const lot = async (n, cas) => { const e = []; for (const [q, d, mode, lg, b] of cas){ const v = await luBrun(d, mode); if (v.t !== lg.join(' + ') + ' ; bruns : ' + b) e.push(q + ' : ' + v.t); }
     R.ok(!e.length, 'd23 ' + n + ' (' + cas.length + ' plans' + (e.length ? ' ; écarts : ' + e.join(' | ') : '') + ')'); };
   /* croquis de m218 (WC) et de m224 (descente) : source s → tuyau L, un ouvrage O sur son sommet du milieu → 1er sommet J du drain T, dont le
-     trop-plein Q, au réseau q, va de K à une boîte EU : O et les raccords J et K sont bruns, et Q s'il n'a pas de réseau */
-  const vers = (src, t, q) => doc({o: [['s', src, 0, 12], ['O', t, 0, 6], ['J', 'jonction', 0, 0], ['K', 'jonction', 5, 0], ['B', 'boite', 5, -6, {res: 'EU'}]],
+     trop-plein Q, au réseau q, va de K à une boîte (unitaire si Q l'est, sinon EU) : jusqu'à m261, O et les raccords J et K étaient bruns ;
+     depuis m262, chacun a la couleur de ses tuyaux quand elle est rouge ou verte (d26) : restent bruns O s'il est une boîte sans réseau, K
+     si Q est unitaire ou sans réseau, et Q s'il n'a pas de réseau */
+  const vers = (src, t, q) => doc({o: [['s', src, 0, 12], ['O', t, 0, 6], ['J', 'jonction', 0, 0], ['K', 'jonction', 5, 0], ['B', 'boite', 5, -6, {res: q || 'EU'}]],
     l: [['L', 'tr', '', '', ['s', 'O', 'J']], ['T', 'tr', '', '', ['J', 'K', [10, 0]], 0, INFIL], ['Q', 'tr', q, '', ['K', 'B']]]});
   /* O, seul brun, entre un WC et une boîte au réseau EP, sur deux tuyaux L et M indiqués EU : réseau EU (indiqué) et réseau EP (atteint) ;
      bout : le raccord O au bout du seul tuyau M, posé d'office (caché) ou à la main (auto false : montré) */
   const seul = (t, p, stL) => doc({o: [['s', 'wc', 0, 12], ['O', t, 0, 6, p], ['B', 'boite', 0, 0, {res: 'EP'}]], l: [['L', 'tr', 'EU', stL || '', ['s', 'O']], ['M', 'tr', 'EU', '', ['O', 'B']]]});
   const bout = auto => { const d = seul('jonction'); d.el = d.el.filter(e => e.id !== 's' && e.id !== 'L'); d.el[0].auto = auto; return d; };
   const TROIS = ['regard', 'boite', 'fosse'], SORTES = TROIS.concat(['jonction', 'te', 'pr', 'clapet', 'regard_pub']);
-  await lot('T1 regard sur le tuyau rouge d\'un WC (cas de m218) ou vert d\'une descente (cas de m224) vers un drain, un réseau EU au-delà : le regard est brun, comme les raccords '
-    + 'du drain, et aucun tuyau ; la légende du plan PDF a « ' + PRA + ' », une fois, après les « Canalisation … » (jusqu\'à m228 : pas de ligne, le brun expliqué nulle part)', [
-    ['WC', vers('wc', 'regard', 'EU'), 'edl', [CEU, PRA], 'O J K'], ['WC, avant-projet', vers('wc', 'regard', 'EU'), 'avp', [CEU, PRA], 'O J K'],
-    ['descente', vers('descente', 'regard', 'EU'), 'edl', [CEP, CEU, PRA], 'O J K']]);
-  await lot('T2 de même, une boîte sans réseau ou une fosse sur ces tuyaux, puis chaque sorte d\'ouvrage traversé, seule brune du plan (raccord compris ; « À supprimer » : à l\'état des '
-    + 'lieux)', [['WC, boîte', vers('wc', 'boite', 'EU'), 'edl', [CEU, PRA], 'O J K'], ['WC, fosse', vers('wc', 'fosse', 'EU'), 'edl', [CEU, PRA], 'O J K'],
-    ['descente, boîte', vers('descente', 'boite', 'EU'), 'edl', [CEP, CEU, PRA], 'O J K'], ['raccord posé à la main, au bout d\'un seul tuyau', bout(false), 'edl', [CEU, PRA], 'O'],
+  await lot('T1 regard sur le tuyau rouge d\'un WC (cas de m218) ou vert d\'une descente (cas de m224) vers un drain, un réseau unitaire au-delà : le raccord d\'où part le trop-plein est '
+    + 'brun, et aucun tuyau ; la légende du plan PDF a « ' + PRA + ' », une fois, après les « Canalisation … » (jusqu\'à m228 : pas de ligne, le brun expliqué nulle part) ; un réseau EU '
+    + 'au-delà : rien de brun, pas de ligne (m262 ; jusqu\'à m261, le regard et les raccords du drain bruns)', [
+    ['WC, unitaire', vers('wc', 'regard', 'UN'), 'edl', [CEU, CUN, PRA], 'K'], ['WC, unitaire, avant-projet', vers('wc', 'regard', 'UN'), 'avp', [CEU, CUN, PRA], 'K'],
+    ['descente, unitaire', vers('descente', 'regard', 'UN'), 'edl', [CEP, CUN, PRA], 'K'], ['WC', vers('wc', 'regard', 'EU'), 'edl', [CEU], 'aucun'],
+    ['WC, avant-projet', vers('wc', 'regard', 'EU'), 'avp', [CEU], 'aucun'], ['descente', vers('descente', 'regard', 'EU'), 'edl', [CEP, CEU], 'aucun']]);
+  await lot('T2 de même, une boîte sans réseau sur ces tuyaux, un réseau EU au-delà (une fosse, rouge depuis m262 : pas de ligne), puis chaque sorte d\'ouvrage traversé, seule brune du plan (raccord compris ; « À supprimer » : à l\'état des '
+    + 'lieux)', [['WC, boîte', vers('wc', 'boite', 'EU'), 'edl', [CEU, PRA], 'O'], ['WC, fosse', vers('wc', 'fosse', 'EU'), 'edl', [CEU], 'aucun'],
+    ['descente, boîte', vers('descente', 'boite', 'EU'), 'edl', [CEP, CEU, PRA], 'O'], ['raccord posé à la main, au bout d\'un seul tuyau', bout(false), 'edl', [CEU, PRA], 'O'],
     ['raccord, tuyau du WC « Projet », avant-projet', seul('jonction', {}, 'projet'), 'avp', [CPR, CEU, PRA], 'O'],
     ['raccord, tuyau du WC « À supprimer »', seul('jonction', {}, 'supprimer'), 'edl', [CEU, PRA], 'O']]
     .concat(SORTES.map(t => [t, seul(t), 'edl', [CEU, PRA], 'O']), TROIS.map(t => [t + ' « À supprimer »', seul(t, {st: 'supprimer'}), 'edl', [CEU, PRA], 'O'])));
   const der = vers('wc', 'regard', ''), pre = vers('wc', 'regard', ''); pre.el.unshift(pre.el.pop());
   await lot('T3 témoins : tuyau brun et ouvrages bruns : une seule ligne, à la place que donne le tuyau ; aucune ligne sans rien de brun, ni pour un ouvrage « Projet » (absent de l\'état '
     + 'des lieux, bleu à l\'avant-projet) ou « À supprimer » (avant-projet), ni pour un raccord caché', [
-    ['trop-plein brun, dessiné le dernier', der, 'edl', [CEU, PRA], 'O J K Q'], ['trop-plein brun, dessiné le premier', pre, 'edl', [PRA, CEU], 'O J K Q'],
+    ['trop-plein brun, dessiné le dernier', der, 'edl', [CEU, PRA], 'K Q'], ['trop-plein brun, dessiné le premier', pre, 'edl', [PRA, CEU], 'K Q'],
     ['rien au-delà du drain', doc({o: [['s', 'wc', 0, 12], ['O', 'regard', 0, 6], ['J', 'jonction', 0, 0]], l: [['L', 'tr', '', '', ['s', 'O', 'J']], ['T', 'tr', '', '', ['J', [10, 0]], 0, INFIL]]}),
       'edl', [CEU], 'aucun'],
     ['raccord caché, tuyau du WC « Projet »', seul('jonction', {}, 'projet'), 'edl', [CEU], 'aucun'],
     ['raccord caché, tuyau du WC « À supprimer », avant-projet', seul('jonction', {}, 'supprimer'), 'avp', [CEU], 'aucun']]
     .concat(['edl', 'avp'].map(m => ['raccord caché, au bout d\'un seul tuyau, ' + m, bout(), m, [CEU], 'aucun']), ...TROIS.map(t => [[t + ' « Projet »', seul(t, {st: 'projet'}), 'edl', [CEU], 'aucun'],
       [t + ' « Projet », avant-projet', seul(t, {st: 'projet'}), 'avp', [CEU], 'aucun'], [t + ' « À supprimer », avant-projet', seul(t, {st: 'supprimer'}), 'avp', [CEU], 'aucun']])));
-  /* D1 et D2 : même rang et même échantillon que pour un tuyau brun : la légende entière et le trait de la ligne (couleur/épaisseur), les
-     ouvrages seuls bruns, puis le trop-plein aussi, dessiné le dernier */
-  const ech = [], att = CEU + ' ; ' + PRA + ' ; Drain d\'infiltration ; WC ; WC ; Regard ; Boîte de branchement ; Sens d\'écoulement ; 1 ; Anomalie, voir la page 2 : '
+  /* D1 et D2 : même rang et même échantillon que pour un tuyau brun : la légende entière et le trait de la ligne (couleur/épaisseur), un
+     ouvrage seul brun (boîte sans réseau, m262), puis le trop-plein aussi, dessiné le dernier */
+  const ech = [], att = CEU + ' ; ' + PRA + ' ; Drain d\'infiltration ; WC ; WC ; Boîte de branchement ; Sens d\'écoulement ; 1 ; Anomalie, voir la page 2 : '
     + MIX + '/0.45 sur 8 mm';
   for (const q of ['EU', '']){
-    const r = await pdf(vers('wc', 'regard', q), {mode: 'edl'}), lab = r.pos.find(p => p.t === PRA), e = echantillon(r, PRA);
+    const r = await pdf(vers('wc', 'boite', q), {mode: 'edl'}), lab = r.pos.find(p => p.t === PRA), e = echantillon(r, PRA);
     const k = lab ? r.formes.findIndex(f => f.pts.every(p => p.x > lab.x - 12 && p.x < lab.x - 1 && Math.abs(p.y - (lab.y - 1)) < 1.6)) : -1;
     ech.push(r.txt.slice(r.txt.indexOf('Légende') + 1, r.txt.findIndex(t => /^Équipements déclarés/.test(t))).join(' ; ') + ' : ' + (e ? e.trait.map(t => r.traits[k] + ' sur '
       + fr(Math.abs(t.b.x - t.a.x)) + ' mm').join(', ') + (e.dents.length || e.autres.length ? ', et autre chose' : '') : 'pas de ligne'));
@@ -2048,8 +2076,8 @@ async function couleursEtLegende(){
       U.concat([['U2', t, 6, 7]])), brun('EU MIX EP')))), luC);
   await lot('T1 témoins : C reste rouge si E est indiqué EU, s\'il est fléché de R vers son bout libre, s\'il va droit au drain, avec le WC seul ; et quand le drain n\'atteint rien ou qu\'un réseau EP (m165 : '
     + 'pièce EP, règle inchangée depuis la v1.7.3)', [].concat(
-    deux('E EU', tA([tr('E', BL, 'R', 0, 'EU')]), rouge('EU MIX')), deux('E EP, fléché de R vers son bout libre', tA([tr('E', 'R', BL, 1, 'EP')]), rouge('EU EP MIX')),
-    deux('E EP, droit au drain', tA([tr('E', [5, 8], 'K', 0, 'EP')]), rouge('EU EP MIX')), deux('WC seul', tA([]), rouge('EU MIX')),
+    deux('E EU', tA([tr('E', BL, 'R', 0, 'EU')]), rouge('EU')), deux('E EP, fléché de R vers son bout libre', tA([tr('E', 'R', BL, 1, 'EP')]), rouge('EU EP MIX')),
+    deux('E EP, droit au drain', tA([tr('E', [5, 8], 'K', 0, 'EP')]), rouge('EU EP')), deux('WC seul', tA([]), rouge('EU')),
     deux('rien au-delà', tA([tr('E', BL, 'R', 0, 'EP')], [], null), rouge('EU EP')), deux('réseau EP au-delà', tA([tr('E', BL, 'R', 0, 'EP')], [], 'EP'), rouge('EU EP'))), luC);
   /* au hasard : regards et puisards R0… en file vers le drain T, boucles, WC, parfois une descente, tuyaux E au réseau indiqué ; trop-plein
      vers une boîte EU. mene : l'eau peut-elle aller de x à un des nœuds de buts par les pièces P, sens indiqués suivis, sans la pièce q ?
@@ -2117,23 +2145,25 @@ async function couleursEtLegende(){
 }
 
 /* d25 (m239 ; Q55 a : « Oui : toute couleur dessinée est expliquée »). Plan PDF d'un mode, relevé par VCroquis.releveurPdf sans rien reprendre
-   de la légende qu'il juge : s, la couleur de chaque symbole (ordres de sa marque) ; t, celles des tuyaux et des collecteurs (traits de .45 et
-   de .7 mm du dessin, hors marque) ; l, les lignes de la légende : libellé, couleur de l'échantillon et, si c'est un seul trait de 8 mm, ce
-   trait (épaisseur et tirets). Couleurs : clés de VCroquis.RES */
+   de la légende qu'il juge : s, la couleur de chaque symbole (ordres de sa marque) ; e, la première ligne de chaque étiquette et la couleur
+   de ce texte (clé de TXT_RES ; d26) ; t, celles des tuyaux et des collecteurs (traits de .45 et de .7 mm du dessin, hors marque) ; l, les
+   lignes de la légende : libellé, couleur de l'échantillon et, si c'est un seul trait de 8 mm, ce trait (épaisseur et tirets). Couleurs :
+   clés de VCroquis.RES */
 const LIBL = Object.assign({'Eaux usées (EU)': 'EU', 'Eaux pluviales (EP)': 'EP', 'Réseau unitaire': 'UN', Projet: 'PRJ', 'Collecteur EU': 'EU', 'Collecteur EP': 'EP', 'Collecteur unitaire': 'UN'}, LIBR);
 const CLER = Object.keys(V.RES).reduce((o, k) => Object.assign(o, {[V.RES[k].rgb.join(',')]: k}), {}), nomC = a => CLER[a.join(',')] || a.join(',');
 function luLegende(d, mode){
-  const rel = V.releveurPdf(ch.ctx.jspdf.jsPDF, {strict: true}), s = {}, t = {}, l = []; V.pdfPlan(copie(d), null, {mode, cible: rel, marque: rel.marque});
-  const P = rel.pages[0].ordres, iL = P.findIndex(q => q.m === 'text' && q.lignes[0].t === 'Légende'), xL = P[iL].lignes[0].x; let c = '', ep = 0, ti = '', ce = '', F = [];
+  const rel = V.releveurPdf(ch.ctx.jspdf.jsPDF, {strict: true}), s = {}, t = {}, l = [], e = {}; V.pdfPlan(copie(d), null, {mode, cible: rel, marque: rel.marque});
+  const P = rel.pages[0].ordres, iL = P.findIndex(q => q.m === 'text' && q.lignes[0].t === 'Légende'), xL = P[iL].lignes[0].x; let c = '', ct = '', ep = 0, ti = '', ce = '', F = [];
   P.forEach((q, i) => {
     const m = q.mq < 0 ? {} : rel.marques[q.mq], k = /^set(Draw|Fill|Text)Color$/.test(q.m) && q.a.join() !== '255,255,255' ? nomC(q.a) : '';
     if (q.m === 'setDrawColor') c = nomC(q.a); else if (q.m === 'setLineWidth') ep = q.a[0]; else if (q.m === 'setLineDashPattern') ti = q.a[0].join(' ');
     if (k && m.k === 'symb' && s[m.id] !== k) s[m.id] = (s[m.id] ? s[m.id] + '/' : '') + k;
+    if (q.m === 'setTextColor') ct = '#' + q.a.map(v => ('0' + v.toString(16)).slice(-2)).join(''); if (m.k === 'etiq' && q.m === 'text' && (!e[m.id] || e[m.id].t === q.lignes[0].t)) e[m.id] = {t: q.lignes[0].t, c: cleT(ct)};
     if (i <= iL){ if (q.m === 'lines' && !m.k && (ep === .45 || ep === .7)) t[c] = 1; if (i === iL) ce = ''; return; }
     if (q.m === 'text' && Math.abs(q.lignes[0].x - xL - 10) < 1e-6){ l.push({lib: q.lignes.map(z => z.t).join(' '), res: ce, trait: F.length === 1 ? F[0] : ''}); ce = ''; F = []; return; }
     if (k && !ce) ce = k; if (/^(circle|line|lines|rect|text|triangle)$/.test(q.m)) F.push(q.m === 'line' && Math.abs(q.a[2] - q.a[0] - 8) < 1e-6 ? ep + (ti && ', tirets ' + ti) : '');
   });
-  return {s, t: Object.keys(t).sort(), l};
+  return {s, t: Object.keys(t).sort(), l, e};
 }
 function couleurDesSymboles(){
   const CEU = 'Canalisation EU (eaux usées)', CEP = 'Canalisation EP (eaux pluviales)', CPR = 'Canalisation projetée', EUS = 'Eaux usées (EU)', EPS = 'Eaux pluviales (EP)', UNS = 'Réseau unitaire', IND = 'Réseau non déterminé',
@@ -2213,6 +2243,155 @@ function couleurDesSymboles(){
     + (mal.length ? ' ; écarts, ' + mal.length + ' : ' + mal.slice(0, 3).join(' | ') : '') + ')');
 }
 
+/* d26 (m262 ; Q65 a du 26 déc. 2026 : « De la couleur de leur tuyau (rouge) » ; « Le dessin seulement : l'anomalie et la conclusion ne changent
+   pas »). Ce que chaque support montre des ouvrages traversés, dans l'ordre du dessin : couleur du symbole et étiquette (sa première ligne, dans sa
+   couleur), à l'écran, au plan PDF (voie de l'aperçu) et, à l'état des lieux, au DXF. « R rouge « Regard » » : tous s'accordent ; « R écran bleu […],
+   plan […] » : non, ou le plan ne le dessine pas (« absent »). Puis les lignes de réseau de la légende du plan ; l'échantillon d'une sorte d'ouvrage
+   a la couleur de son premier symbole (sinon : dit) */
+const NOMR = {EU: 'rouge', EP: 'vert', MIX: 'brun', PRJ: 'bleu', INC: 'gris', UN: 'violet'}, cleT = c => Object.keys(V.TXT_RES).find(k => V.TXT_RES[k].toLowerCase() === c) || c, cleA = n => Object.keys(V.RES).find(k => V.RES[k].aci === +n) || n;
+const dessus = e => e.k === 'pt' && (V.TYPES[e.t] || {}).role === 'passage';
+function voit(d, mode){
+  const an = V.analyser(copie(d), mode), P = luLegende(d, mode), X = mode === 'edl' ? dxf(d).ents : [], O = d.el.filter(dessus);
+  const dit = (c, t, k) => (NOMR[c] || c || 'absent') + (c && t ? ' « ' + t + ' »' + (k === c ? '' : ' en ' + (NOMR[k] || k)) : '');
+  const l = O.map(e => {
+    const seul = Object.assign({}, d, {el: [e]}), vue = new V.Vue(800, 600), a = canevas(), b = canevas(); vue.s = 60; vue.cx = e.x; vue.cy = e.y;
+    V.dessinerCroquis(a.ctx, seul, an, vue, 1, {etiquettes: false}); V.dessinerCroquis(b.ctx, seul, an, vue, 1, {});
+    const s = [...new Set(a.traits.map(t => t.coul).concat(a.ctx.strokeStyle, a.ctx.fillStyle).map(c => CLER[(/^rgb\((.*)\)$/.exec(c) || ['', ''])[1].replace(/ /g, '')]).filter(Boolean))].join('/');
+    const T = b.textes.filter(t => cleT(t.coul) !== t.coul), t1 = String(V.texteEtiquette(e, an) || '').split('\n')[0], p = P.e[e.id] || {}, vus = [dit(s, T.length ? T[0].t : '', T.length ? cleT(T[0].coul) : ''), dit(P.s[e.id], p.t, p.c)];
+    if (mode === 'edl'){ const i = X.find(q => q.type === 'INSERT' && Math.hypot(q.a.x - e.x, q.a.y - e.y) < 1e-3), te = X.filter(q => q.cal === 'VEDE-ETIQUETTES' && /TEXT/.test(q.type) && t1 && q.c['1'].split('\\P')[0] === t1);
+      vus.push(dit(i && cleA(i.c['62']), te.length ? t1 : '', [...new Set(te.map(q => cleA(q.c['62'])))].join('/'))); }
+    return e.id + ' ' + (new Set(vus).size === 1 ? vus[0] : ['écran ', 'plan ', 'DXF '].slice(0, vus.length).map((n, i) => n + vus[i]).join(', '));
+  }), sortes = [...new Set(O.filter(e => P.s[e.id] && e.t !== 'jonction').map(e => e.t))];
+  return l.join(' ') + ' ; ' + P.l.filter(q => LIBL[q.lib]).map(q => q.lib).join(' + ') + sortes.map(t => {
+    const lib = V.TYPES[t].lib + (V.TYPES[t].ab ? ' (' + V.TYPES[t].ab + ')' : ''), q = P.l.find(z => z.lib === lib), e = O.find(z => z.t === t && P.s[z.id] && z.p.st !== 'projet');
+    return e && (!q || q.res !== P.s[e.id]) ? ' ; échantillon de « ' + lib + ' » : ' + (q ? q.res : 'aucun') : ''; }).join('');
+}
+function ouvrageDuTuyau(){
+  const CEU = 'Canalisation EU (eaux usées)', CEP = 'Canalisation EP (eaux pluviales)', CPR = 'Canalisation projetée', EUS = 'Eaux usées (EU)', EPS = 'Eaux pluviales (EP)', PRA = 'Plusieurs réseaux atteints', PRJ = {st: 'projet'}, SUP = {st: 'supprimer'};
+  /* cas : [nom, croquis, attendu à l'état des lieux, à l'avant-projet (le même par défaut ; null : non regardé)] */
+  const lot = (n, cas) => { let vus = 0; const e = []; cas.forEach(([q, d, o, a]) => [['edl', o], ['avp', a === undefined ? o : a]].forEach(([m, at]) => { if (at === null) return; const v = sur(() => voit(d, m)); vus++;
+    if (v !== at) e.push(q + ', ' + m + ' : ' + v); })); R.ok(!e.length, 'd26 ' + n + ' (' + vus + ' plans' + (e.length ? ' ; écarts, ' + e.length + ' : ' + e.slice(0, 5).join(' | ') : '') + ')'); };
+  const lot2 = (n, cas) => { const e = []; cas.forEach(([q, d, m, o]) => { const v = sur(() => annotes(d, m)); if (v !== o) e.push(q + ', ' + m + ' : ' + v); }); R.ok(!e.length, 'd26 ' + n + ' (' + cas.length + ' plans' + (e.length ? ' ; écarts, ' + e.length + ' : ' + e.slice(0, 5).join(' | ') : '') + ')'); };
+  const cr = (o, l) => { const d = doc({o, l}); d.el.forEach(e => { if (e.k === 'pt') e.lab = null; if (e.t === 'jonction') e.auto = false; }); return d; };
+  const tu = (id, v, res, st, sens) => [id, 'tr', res || '', st || '', v, sens || 0], dr = (v, st) => ['T', 'tr', '', st || '', v, 0, INFIL], RD = (p, t) => ['R', t || 'regard', 0, 6, p], J = ['J', 'jonction', 0, 0], FIN = [10, 0];
+  /* sources s, réunies en R (p : ses propriétés ; t : sa sorte), un tuyau M de R au raccord J, premier sommet du drain ; res, st : réseau et
+     statut des tuyaux */
+  const vers = (s, p, t, res, st) => cr(s.map((q, i) => ['s' + i, q, 4 * i, 12]).concat([RD(p, t), J]), s.map((q, i) => tu('L' + i, ['s' + i, 'R'], res, st)).concat([tu('M', ['R', 'J'], res, st), dr(['J', FIN])]));
+  const surDrain = s => cr([['s', s, 0, 12], ['R', 'regard', 0, 0], ['M', 'regard', 4, 0], ['r', 'jonction', 7, 0], ['B', 'regard', 10, 0]].slice(s ? 0 : 1), (s ? [tu('L', ['s', 'R'])] : []).concat([dr(['R', 'M', 'r', 'B'])]));
+  const REG = 'R rouge « Regard » J rouge ; ' + CEU, VERT = 'R vert « Regard EP » J vert ; ';
+  lot('T1 à T4 l\'ouvrage posé sur le tuyau d\'un WC qui va vers un drain d\'infiltration est rouge comme lui, et son étiquette (« Regard », sans « EP »), à l\'écran, au plan PDF et au DXF ; la légende du plan n\'a plus de '
+    + 'ligne « ' + EPS + ' » (jusqu\'à m261 : vert, « Regard EP »)', [
+    ['T1 regard entre deux tuyaux', vers(['wc']), REG], ['T1 étiquette écrite par l\'opérateur', vers(['wc'], {etiq: 'Regard EP fictif'}), 'R rouge « Regard EP fictif » J rouge ; ' + CEU],
+    ['T1 regard sur le passage du tuyau', cr([['s', 'wc', 0, 12], RD(), J], [tu('L', ['s', 'R', 'J']), dr(['J', FIN])]), REG],
+    ['T2 fosse, puis regard', cr([['s', 'wc', 0, 12], ['F', 'fosse', 0, 9], RD(), J], [tu('L', ['s', 'F']), tu('M', ['F', 'R']), tu('N', ['R', 'J']), dr(['J', FIN])]), 'F rouge « Fosse septique » ' + REG]]
+    .concat(['te', 'pr', 'clapet'].map(t => ['T2 ' + t, vers(['wc'], {}, t), 'R rouge « ' + V.TYPES[t].lib + ' » J rouge ; ' + CEU]), [
+    ['T3 WC et douche réunis à un raccord', vers(['wc', 'douche'], {}, 'jonction'), 'R rouge J rouge ; ' + CEU],
+    ['T4 regards en tête, au milieu et au bout du drain, raccord sur son passage', surDrain('wc'), 'R rouge « Regard » M rouge « Regard » r rouge B rouge « Regard » ; ' + CEU],
+    ['boîte EU que l\'eau traverse avant le drain', cr([['s', 'wc', 0, 12], RD(), ['B', 'boite', 0, 3, {res: 'EU'}], J], [tu('L', ['s', 'R']), tu('M', ['R', 'B']), tu('N', ['B', 'J']), dr(['J', FIN])]),
+      'R rouge « Regard » B rouge « Boîte de branchement EU » J rouge ; ' + CEU]]));
+  /* au-delà du drain, un trop-plein Q au réseau q, de K à une boîte EU ou à un collecteur unitaire (u) */
+  const plus = (s, q, u) => { const d = vers(s), e = cr([['K', 'jonction', 5, 0], u ? ['X', 'jonction', 5, -6] : ['X', 'boite', 5, -6, {res: 'EU'}]], [tu('Q', ['K', 'X'], q)].concat(u ? [['C', 'col', 'UN', '', [[0, -6], 'X', FIN.map((x, i) => i ? -6 : x)]]] : []));
+    d.el[d.el.length - 1].v.splice(1, 0, {x: 5, y: 0, a: 'K'}); d.el = d.el.concat(e.el); return d; };
+  const BEU = ' X rouge « Boîte de branchement EU » ; ';
+  lot('T5 à T8 tuyaux de couleurs différentes : couleur du réseau jugé, comme avant ; descente seule : vert, « Regard EP » ; réseau EU au-delà du drain : rouge sur le tuyau du WC, vert sur celui de la descente, brun sur le tuyau '
+    + 'commun ; drain vert : rouge sur le tuyau du WC, vert sur le drain', [
+    ['T5 WC et descente', vers(['wc', 'descente']), VERT + [CEU, CEP].join(' + ')], ['T6 descente', vers(['descente']), VERT + CEP],
+    ['T6 descente, regards du drain', surDrain('descente'), 'R vert « Regard EP » M vert « Regard EP » r vert B vert « Regard EP » ; ' + CEP], ['T6 drain sans source', surDrain(''), 'R vert « Regard EP » M vert « Regard EP » r vert B vert « Regard EP » ; ' + CEP],
+    ['T7 WC', plus(['wc'], 'EU'), 'R rouge « Regard » J rouge K rouge' + BEU + CEU], ['T7 WC, trop-plein sans réseau', plus(['wc'], ''), 'R rouge « Regard » J rouge K brun' + BEU + [CEU, PRA].join(' + ')],
+    ['T7 descente', plus(['descente'], 'EU'), 'R vert « Regard » J vert K rouge' + BEU + [CEP, CEU].join(' + ')], ['T7 WC et descente', plus(['wc', 'descente'], 'EU'), 'R brun « Regard » J brun K rouge' + BEU + [CEU, CEP, PRA].join(' + ')],
+    ['T11 WC, collecteur unitaire au-delà', plus(['wc'], 'UN', true), 'R rouge « Regard » J rouge K brun X brun ; ' + ['Collecteur unitaire', CEU, 'Canalisation unitaire', PRA].join(' + ')],
+    ['T8 descente plus loin sur le drain', cr([['s', 'wc', 0, 12], RD(), J, ['d', 'descente', 5, 12], ['S', 'regard', 5, 0], ['Z', 'regard', 8, 0]], [tu('L', ['s', 'R']), tu('M', ['R', 'J']), tu('N', ['d', 'S']), dr(['J', 'S', 'Z', FIN])]),
+      'R rouge « Regard » J rouge S vert « Regard EP » Z vert « Regard EP » ; ' + [CEU, CEP].join(' + ')]]);
+  /* témoins : le même tuyau vers autre chose qu'un drain d'infiltration */
+  const autre = (x, l, res, s) => cr([['s', s || 'wc', 0, 12], RD()].concat(x), [tu('L', ['s', 'R'], res), tu('M', ['R', 'X'], res)].concat(l || [])), EXU = Object.keys(V.TYPES).filter(t => V.TYPES[t].exu);
+  lot('T9 témoins, comme avant : tuyau d\'un WC vers chaque exutoire (' + EXU.join(', ') + '), vers un drain de collecte, vers un collecteur EP ; tuyau au réseau EU indiqué qui contredit une boîte EP, un collecteur EP, un puisard (derrière une boîte, ou à côté du drain)', [
+    ['drain de collecte', autre([['X', 'jonction', 0, 0], ['B', 'boite', 10, 0, {res: 'EP'}]], [['D', 'tr', '', '', ['X', 'B'], 0, {drain: 'collecte'}]]), 'R vert « Regard EP » X vert B vert « Boîte de branchement EP » ; ' + [CEP, EUS].join(' + ')],
+    ['collecteur EP', autre([['X', 'jonction', 0, 0]], [['C', 'col', 'EP', '', [[-5, 0], 'X', [5, 0]]]]), 'R vert « Regard EP » X vert ; ' + ['Collecteur EP', CEP, EUS].join(' + ')],
+    ['tuyau indiqué EU d\'une descente, boîte EP', autre([['X', 'boite', 0, 0, {res: 'EP'}]], [], 'EU', 'descente'), 'R brun « Regard » X vert « Boîte de branchement EP » ; ' + [CEU, EPS, PRA].join(' + ')],
+    ['tuyaux orientés, l\'un vers un collecteur EU, l\'autre, indiqué EU, vers un collecteur EP', cr([['s', 'wc', 0, 12], RD(), ['X', 'jonction', 0, 0], ['Y', 'jonction', 10, 6]], [tu('L', ['s', 'R'], '', '', 1), tu('M', ['R', 'X'], '', '', 1),
+      tu('N', ['R', 'Y'], 'EU', '', 1), ['C', 'col', 'EU', '', [[-5, 0], 'X', [5, 0]]], ['E', 'col', 'EP', '', [[10, 0], 'Y', [10, 12]]]]), 'R brun « Regard » X rouge Y brun ; ' + ['Collecteur EU', 'Collecteur EP', PRA, CEU].join(' + ')],
+    ['tuyau indiqué EU sans appareil, derrière une boîte EP qui mène à un puisard', cr([['A', 'regard', 0, 8], RD(), ['K', 'boite', 0, 0, {res: 'EP'}], ['X', 'puisard', 10, 0]], [tu('L', ['A', 'R'], 'EU'), tu('M', ['R', 'K']), tu('N', ['K', 'X'])]), 'A brun « Regard » R brun « Regard » K vert « Boîte de branchement EP » ; ' + [CEU, CEP, PRA].join(' + ')],
+    ['tuyau indiqué EU, puisard et drain', autre([['X', 'puisard', -4, 0], J], [tu('N', ['R', 'J'], 'EU'), dr(['J', FIN])], 'EU'), 'R brun « Regard » J brun ; ' + [CEU, EPS, PRA].join(' + ')]]
+    .concat(EXU.map(t => [t, autre([['X', t, 0, 0]]), 'R vert « Regard EP » ; ' + [CEP, EUS].join(' + ')])));
+  lot('T9 la boîte de branchement sans réseau et le regard public posés sur le tuyau d\'un WC vers un drain, le regard que tiennent un drain rouge et un collecteur EP gardent leur couleur et leur texte [p] ; le raccord du drain, au bout '
+    + 'de ce tuyau, est rouge', ['boite', 'regard_pub'].map(t =>
+    [t, vers(['wc'], {}, t), 'R vert « ' + V.TYPES[t].lib + ' EP » J rouge ; ' + [CEU, EPS].join(' + ')])
+    .concat([['regard', cr([['s', 'wc', 0, 12], J, ['R', 'regard', 5, 0]], [tu('L', ['s', 'J']), dr(['J', 'R']), ['C', 'col', 'EP', '', [[5, -5], 'R', [5, 5]]]]), 'J rouge R vert « Regard EP » ; ' + ['Collecteur EP', CEU].join(' + ')]]));
+  lot('T9 [p] tuyau au réseau EU indiqué vers le seul drain, une boîte EP entre eux ou non : de même, l\'ouvrage est rouge comme lui (jusqu\'à m261 : brun) ; brun s\'il mène aussi à un puisard', [
+    ['WC', vers(['wc'], {}, 'regard', 'EU'), REG], ['descente', vers(['descente'], {}, 'regard', 'EU'), REG + ' + ' + CEP],
+    ['boîte EP que l\'eau traverse avant le drain, où arrive aussi un regard relié à un puisard', cr([['s', 'wc', 0, 12], RD(), ['K', 'boite', 0, 0, {res: 'EP'}], ['d', 'descente', -8, 6], ['P', 'regard', -8, 0], ['X', 'puisard', -8, -6]],
+      [tu('L', ['s', 'R'], 'EU'), tu('M', ['R', 'K'], 'EU'), tu('N', ['d', 'P']), tu('O', ['P', 'K']), tu('Q', ['P', 'X']), dr(['K', FIN])]), 'R rouge « Regard » K vert « Boîte de branchement EP » P vert « Regard EP » ; ' + [CEU, CEP].join(' + ')],
+    ['boîte EP qui mène à un puisard et au drain', cr([['s', 'wc', 0, 12], ['K', 'boite', 0, 9, {res: 'EP'}], ['X', 'puisard', -8, 9], RD(), ['F', 'fosse', 0, 0]], [tu('L', ['s', 'K']), tu('Q', ['K', 'X']), tu('M', ['K', 'R'], 'EU'), tu('N', ['R', 'F'], 'EU'), dr(['F', FIN])]), 'K vert « Boîte de branchement EP » R brun « Regard » F rouge « Fosse septique » ; ' + [CEP, CEU, PRA].join(' + ')]]);
+  /* T10 : le jugement ne suit pas la couleur */
+  const T10 = vers(['wc'], {tampon: 'beton'}), k10 = juge(T10), a10 = k10.L.filter(a => a.cle === 'tampon:R');
+  R.ok(a10.length === 1 && a10[0].obs === 'Regard EP : tampon béton' && a10[0].nc === false && k10.an.resPt.R === 'EP' && sur(() => voit(T10, 'edl')) === REG, 'd26 T10 tampon béton sur le regard rouge : toujours jugé en EP, « Regard EP : tampon béton », en réserve ('
+    + a10.map(a => a.obs + ', ' + (a.nc ? 'NC' : 'réserve')).join(' | ') + ' ; ' + sur(() => voit(T10, 'edl')) + ')');
+  /* T11 : avant-projet et tuyau coupé */
+  const coupe = (o, v, som) => { const d = cr(o, [tu('L', v), dr(['J', FIN])]); d.el.find(e => e.id === 'J').auto = false; V.couper(d, 'L', {som, cote: 0}); return d; };
+  lot('T11 avant-projet : un ouvrage « Projet » reste bleu, « Projet : Regard EP » ; un ouvrage « À supprimer » suit la couleur que son tuyau a à l\'état des lieux ; l\'ouvrage existant garde celle de son tuyau quand la suite est « Projet » ; '
+    + 'tuyau coupé : l\'ouvrage posé entre ses deux parties est de leur couleur', [
+    ['regard « Projet »', vers(['wc'], PRJ), 'R écran bleu « Projet : Regard », plan absent, DXF bleu « Projet : Regard » J rouge ; ' + CEU, 'R bleu « Projet : Regard EP » J rouge ; ' + [CEU, 'Projet'].join(' + ')],
+    ['regard « À supprimer »', vers(['wc'], SUP), REG, 'R écran rouge « À supprimer : Regard », plan absent J rouge ; ' + CEU],
+    ['tuyau et drain « Projet »', cr([['s', 'wc', 0, 12], RD(), J], [tu('L', ['s', 'R']), tu('M', ['R', 'J'], '', 'projet'), dr(['J', FIN], 'projet')]), 'R gris « Regard » J gris ; ' + ['Réseau non déterminé', EUS].join(' + '), 'R rouge « Regard » J rouge ; ' + [CEU, CPR].join(' + ')],
+    ['regard que seul un drain « Projet » tient', cr([['s', 'wc', 0, 12], J, ['R', 'regard', 5, 0]], [tu('L', ['s', 'J']), dr(['J', 'R', FIN], 'projet')]), 'J gris R gris « Regard » ; ' + ['Réseau non déterminé', EUS].join(' + '), 'J rouge R rouge « Regard » ; ' + [CEU, CPR].join(' + ')],
+    ['tuyau coupé au regard', coupe([['s', 'wc', 0, 12], RD(), J], ['s', 'R', 'J'], 1), REG],
+    ['tuyau coupé avant le regard', coupe([['s', 'wc', 0, 12], ['C', 'jonction', 0, 9], RD(), J], ['s', 'C', 'R', 'J'], 1), 'C rouge ' + REG]]);
+  /* T12 : tableau « Ouvrages annotés » du plan PDF : « ouvrage | réseau » de chaque ligne (textes de 8 pt en maigre sous son titre) */
+  const annotes = (d, mode) => { d = copie(d); d.el.forEach(e => { e.p.obs = 'Note fictive ' + e.id; }); const rel = V.releveurPdf(ch.ctx.jspdf.jsPDF, {strict: true}), c = []; let ici = false; V.pdfPlan(d, null, {mode, cible: rel});
+    rel.pages.forEach(p => p.ordres.filter(o => o.m === 'text').forEach(o => { const t = o.lignes.map(l => l.t).join(' '); if (/^Page \d/.test(t)) return; if (o.police.pt !== 8) ici = t === 'Ouvrages annotés'; else if (ici && o.police.style === 'normal') c.push(t); }));
+    return c.reduce((L, t, i) => { if (i % 3 < 2) L.push(t); return L; }, []).map((t, i, L) => i % 2 ? '' : t + ' | ' + L[i + 1]).filter(Boolean).join(' ; '); };
+  const FR = cr([['s', 'wc', 0, 12], ['F', 'fosse', 0, 9], RD(), J], [tu('L', ['s', 'F']), tu('M', ['F', 'R', 'J']), dr(['J', FIN])]), TD = ' ; Tronçon | EU ; Tronçon | EU ; Drain d\'infiltration | EU';
+  lot2('T12 tableau « Ouvrages annotés » : aucun réseau pour l\'ouvrage dont la couleur n\'est pas celle du réseau jugé (jamais « EU » ; jusqu\'à m261 : « EP » ou « plusieurs réseaux ») ; « Projet » : le réseau de l\'avant-projet, comme son étiquette', [
+    ['fosse, regard et raccord', FR, 'edl', 'Fosse septique |  ; Regard |  ; Raccord | ' + TD], ['descente', vers(['descente']), 'edl', 'Regard | EP ; Raccord | EP ; Tronçon | EP ; Tronçon | EP ; Drain d\'infiltration | EP'],
+    ['regard « À supprimer »', vers(['wc'], SUP), 'avp', 'Regard (À supprimer) | '], ['regard « Projet »', vers(['wc'], PRJ), 'avp', 'Regard (Projet) | EP'],
+    ['boîte sans réseau', vers(['wc'], {}, 'boite'), 'edl', 'Boîte de branchement | EP ; Raccord | ' + TD]]);
+  /* T14 (T13, un croquis déjà fait : tests/navigateur/drain.js, c4) : regard sans tampon ni dimensions, sur le tuyau d'un WC ; un drain
+     « À supprimer », à l'angle a, un tuyau « Projet » vers une boîte EU, à l'angle b (huitièmes de tour) ; étiquettes posées d'office comme par
+     l'éditeur (e.lab, la même place sur les deux plans). etiq : le même croquis, « Regard EP » écrit par l'opérateur (le texte d'office
+     jusqu'à m261) */
+  const travaux = (a, b, etiq) => { const xy = (r, t) => [r * Math.cos(t * Math.PI / 4), r * Math.sin(t * Math.PI / 4)], d = cr([['s', 'wc', -6, 0], ['R', 'regard', 0, 0, {tampon: '', etiq}], ['B', 'boite', ...xy(8, b), {res: 'EU', tampon: ''}]],
+    [tu('L', ['s', 'R']), ['T', 'tr', '', 'supprimer', ['R', xy(6, a)], 0, INFIL], tu('P', ['R', 'B'], '', 'projet')]), I = V.indexDoc(d); d.echelle = 100;
+    d.el.forEach(e => { e.lab = V.placerEtiquette(d, V.analyser(d, e.p.st === 'projet' ? 'avp' : 'edl'), e, 100, I); }); return d; };
+  const mal = [], DIR = [0, 1, 2, 3, 5, 6, 7], boites = (d, m) => JSON.stringify(V.obstaclesPlan(d, V.analyser(d, m), 100, V.indexDoc(d), null, m)); let nb = 0;
+  DIR.forEach(a => DIR.filter(b => b !== a).forEach(b => {
+    const d = travaux(a, b), t = travaux(a, b, 'Regard EP'), rel = V.releveurPdf(ch.ctx.jspdf.jsPDF, {strict: true}); V.pdfPlan(copie(d), null, {mode: 'avp', cible: rel, marque: rel.marque}); nb++;
+    const c = V.chevauchementsPlan(rel), v = [V.texteEtiquette(d.el[1], V.analyser(d, 'avp')), c.paires.length + c.coupes.length + ' chevauchement', JSON.stringify(d.el[1].lab) === JSON.stringify(t.el[1].lab) ? 'même place' : 'autre place',
+      ['edl', 'avp'].every(m => boites(d, m) === boites(t, m)) ? 'mêmes boîtes' : 'autres boîtes'].join(', '); if (v !== 'Regard EU, 0 chevauchement, même place, mêmes boîtes') mal.push(a + ' ' + b + ' : ' + v);
+  }));
+  R.ok(!mal.length, 'd26 T14 étiquette d\'office de ce regard rouge, quand un tuyau « Projet » vers une boîte EU remplace son drain : « Regard EU », à l\'avant-projet, ne touche ni son symbole ni rien d\'autre ; sa place, et celle que les autres '
+    + 'étiquettes et les bulles évitent, sont celles de « Regard EP », comme avant m262 (' + nb + ' croquis' + (mal.length ? ' ; écarts, ' + mal.length + ' : ' + mal.slice(0, 4).join(' | ') : '') + ')');
+  /* au hasard : la couleur attendue est dite sans suivre l'eau (V.resMorceau : couleur dessinée d'une pièce de tuyau, vue en d20 à d23). Celle
+     du réseau jugé, sauf si toutes les pièces de l'ouvrage ont la même, c, rouge ou verte, et si le croquis privé de ses drains d'infiltration
+     lui donne ce réseau, ou aucun (une boîte que l'eau traversait vers le drain y perd le sien) : c ; sans tuyau, rouge si tous les drains qui le
+     tiennent ne reçoivent que des EU */
+  const VISES = ['regard', 'fosse', 'te', 'pr', 'clapet', 'jonction'], n = {}, faux = []; let plans = 0, seuls = 0;
+  const attendu = (d, e, an, X) => {
+    const A = an.resPt[e.id] ? an : an.ref, r = A && A.resPt[e.id]; if (!/^(EP|MIX)$/.test(r) || !VISES.includes(e.t) || e.p.st === 'projet') return [r, r, 'réseau jugé'];
+    const ps = A.pieces.filter(p => p.a === e.id || p.b === e.id), c = [...new Set(ps.map(p => V.resMorceau(p, A)))], de = k => k === r ? 'réseau jugé' : NOMR[k] + ' au lieu de ' + NOMR[r];
+    if (!ps.length){ const k = Object.values(A.lignes).filter(l => l.v.some(v => v.a === e.id)).every(l => { const q = l.p.drain === 'infiltration' && (A.eauxDrains || {})[l.id] || {}; return q.EU && !q.EP; }) ? 'EU' : r; return [k, r, 'drain seul : ' + de(k)]; }
+    if (c.length > 1 || !/^(EU|EP)$/.test(c[0]) || c[0] === r) return [r, r, c.length > 1 ? 'tuyaux de deux couleurs' : 'réseau jugé'];
+    const s = copie(d); s.el = s.el.filter(x => !(x.k === 'ln' && x.p.drain === 'infiltration')); s.el.forEach(x => { if (A.suite[x.id]) x.p.res = ''; });
+    const b = (X[A.mode] = X[A.mode] || V.analyser(s, A.mode).resPt)[e.id]; return b === c[0] || b === 'INC' ? [c[0], r, 'tuyau : ' + de(c[0])] : [r, r, 'autre exutoire avant le drain'];
+  };
+  for (let g = 1; g <= 900; g++){
+    const q = G.gen(g, {avp: g % 3 > 0, drains: true, maxN: 1 + g % 6, pRes: g % 2 ? .1 : .3, exutoires: ['puisard', 'milieu']}), X = {};
+    q.l.forEach((l, i) => { if (l[1] === 'col' && (g + i) % 3){ l[1] = 'tr'; l[2] = ''; l[6] = INFIL; } }); /* deux collecteurs sur trois : des drains d'infiltration */
+    const d = cr(q.o, q.l);
+    ['edl', 'avp'].slice(0, g % 3 ? 2 : 1).forEach(mode => {
+      const an = V.analyser(copie(d), mode), P = g % 9 ? null : luLegende(d, mode), nom = g + ' ' + mode, vus = P && [...new Set(Object.values(P.s).concat(P.t))], leg = P && P.l.filter(z => LIBL[z.lib]).map(z => LIBL[z.lib]); plans++;
+      d.el.filter(dessus).forEach(e => {
+        const [k, r, genre] = attendu(d, e, an, X), v = nomC(V.couleurPt(e, an)), t = V.texteEtiquette(e, an).split('\n')[0], at = e.p.st === 'projet' ? 'PRJ' : V.RES[k] ? k : 'INC'; n[genre] = (n[genre] || 0) + 1;
+        if (v !== at) faux.push(nom + ' ' + e.id + ' ' + v + ', pas ' + at + ' (' + genre + ')'); if (/ (EU|EP|unitaire)$/.test(t) !== (!!V.TYPES[e.t].regard && k === r && /^(EU|EP|UN)$/.test(r))) faux.push(nom + ' ' + e.id + ' « ' + t + ' »');
+        if (P && P.s[e.id] && (P.s[e.id] !== at || P.e[e.id] && P.e[e.id].c !== at)) faux.push(nom + ' ' + e.id + ' au plan : ' + P.s[e.id] + ', texte ' + (P.e[e.id] || {}).c);
+      });
+      if (P){ seuls++; if (vus.some(k => !leg.includes(k)) || P.l.some(z => LIBL[z.lib] && !/^Coll/.test(z.lib) && !vus.includes(LIBL[z.lib]))) faux.push(nom + ' légende ' + leg.join() + ' pour ' + vus.join()); }
+    });
+  }
+  R.ok(!faux.length && n['tuyau : rouge au lieu de vert'] > 60 && n['tuyau : rouge au lieu de brun'] > 20 && n['tuyau : vert au lieu de brun'] > 3 && n['drain seul : rouge au lieu de vert'] > 40 && n['autre exutoire avant le drain'] > 20 && n['tuyaux de deux couleurs'] > 200,
+    'd26 au hasard, 900 croquis à drains d\'infiltration, ' + plans + ' analyses des deux modes : couleur et étiquette de chaque ouvrage traversé, et, sur ' + seuls + ' plans, son symbole, son texte de la même couleur et une légende sans ligne de trop ('
+    + JSON.stringify(n) + (faux.length ? ' ; écarts, ' + faux.length + ' : ' + faux.slice(0, 5).join(' | ') : '') + ')');
+}
+
 (async () => {
   try {
     defauts();
@@ -2239,6 +2418,7 @@ function couleurDesSymboles(){
     await ouvrageBrun();
     await couleursEtLegende();
     couleurDesSymboles();
+    ouvrageDuTuyau();
   } catch (e){ R.ok(false, 'exception : ' + (e && e.stack || e)); }
   R.fin();
 })();

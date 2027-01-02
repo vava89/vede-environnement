@@ -53,6 +53,14 @@
 //      Témoins : décision sans nature choisie, saisie vidée ou égale au texte de la règle, anomalie figée (gardeP), jamais gardée, clé d'un
 //      croquis supprimé (jamais gardée au placement suivant), deux gardées au même texte (une troisième porte la nature, comme avant). Avec
 //      les vraies puces, au doigt : tests/navigateur/reprendre.js, 27 à 30.
+// s6 (m252, E) : ligne du constat d'une anomalie gardée au dossier (croquis supprimé), que reprend une règle du croquis refait. vcDelier note au
+//      lien la ligne que le dessin avait donnée (croquis.ligne ; attendue aussi en s4 q, r et s) ; la reprise écrit celle du dessin
+//      d'aujourd'hui, dans la même mise à jour : rejet au réseau EU (a), rejet à arbitrer retenu dans Contrôles, avec sa nature (b).
+//      Ensuite la ligne suit le dessin : façade choisie plus tard, seconde suppression (d), « Écartée » puis « Retenue » (e), anomalie placée à
+//      la main (placerRec) (f), appareil d'une ligne « Autres », que l'application range (ops.autres) (g) ; sauvegarde restaurée : lienValide
+//      garde la ligne, texte de moins de 200 caractères, jamais à côté d'« auto » (h). Témoins (c, e) : ligne choisie par le technicien avant la
+//      suppression, après elle ou après la reprise ; même façade ; gardée d'avant m252 (lien sans la ligne) ; croquis jamais supprimé.
+//      Avec le constat, au navigateur : tests/navigateur/reprendre.js, 32 à 35.
 // Sur d090864 (avant m221) : 12/54 (la référence de s1, les entrées de la descente au p texte et du tuyau au p tableau, qui ne lèvent rien
 // mais gardent leur p, les six témoins de s3, celui de s4, s4 h et i ; le reste lève l'exception de l'analyse, ou de l'écran pour la
 // jonction, ou, en s4 l à r, celle du p null, non complété ; s4 j et m : aucune marque). Sur la première version de m221 : 27/31 (s4 a à
@@ -67,6 +75,8 @@
 // la reprise de l'autre, une troisième anomalie créée, codes trois fois). Sur c1f3e96 (v1.7.8, avant m237) : 63/77 (quatorze cas de s5 :
 // l'anomalie reprise gardait sa nature et son texte, ceux de Contrôles étaient perdus au premier toucher). Sur la première version de m237 :
 // 75/77 (s5 d : placée deux fois à la main, ou restaurée, puis reprise par sa règle : l'ancienne décision défaisait la nature et le texte).
+// Sur b616998 (avant m252) : 74/92 (neuf attendus de s4 q, r et s : la ligne n'était pas notée au lien ; neuf cas de s6, a, b et d à h :
+// l'anomalie reprise gardait la ligne de l'ancien croquis).
 'use strict';
 const {charger, doc, copie, rendus, rapport} = require('./charger');
 const ch = charger({pdf: true}), V = ch.V, Rd = rendus(ch), R = rapport('sans-p');
@@ -440,7 +450,7 @@ async function s4(){
         + ' ; comme l\'original : ' + orig.txt + ' ; reprise : regle ' + J(cr.regle) + ', texteAv ' + J(cr.texteAv) + ', texte ' + tx(cr.texte)
         + ' ; comme le dernier dessin : ' + refaire(recsQ, dQ).txt + ' ; deux descentes (limite) : ' + refaire(recsQ, DEUX(copie(el(dQ, 'E').p), P_MARE())).txt;
     } catch (e){ qq = 'exception : ' + e.message; }
-    R.ok(qq === 'jugée : texte du dessin, texteGel null ; déliée : ["codes","regle","texte","texteAv"], texte du dessin, texteAv d\'origine ; comme l\'original : créer 0, '
+    R.ok(qq === 'jugée : texte du dessin, texteGel null ; déliée : ["codes","regle","texte","texteAv","ligne"], texte du dessin, texteAv d\'origine ; comme l\'original : créer 0, '
       + 'reprise ["a0 ep-exu:Dn"], 1 anomalie(s), codes ' + codesN(1) + ' ; reprise : regle undefined, texteAv undefined, texte d\'origine ; comme le dernier dessin : créer 0, '
       + 'reprise ["a0 ep-exu:Dn"], 1 anomalie(s), codes ' + codesN(1) + ' ; deux descentes (limite) : créer 1, reprise ["a0 ep-exu:Dn"], 2 anomalie(s), codes ' + codesN(2),
       's4 q destination rejugée non conforme ' + k + ', croquis supprimé (vcAmbigus, vcDelier) puis refait comme l\'original : l\'anomalie déliée, qui garde aussi le texte '
@@ -467,8 +477,8 @@ async function s4(){
       + ' ; au texte de l\'ordinaire (D seule vers « Mare ») : ' + refaire(recsR, VERS_MARE('nc')).txt + ' ; comme le dernier dessin : ' + refaire(recsR, dR2).txt
       + ' ; comme l\'original : ' + refaire(recsR, dR0).txt;
   } catch (e){ r1 = 'exception : ' + e.message; }
-  R.ok(r1 === 'a0 figée, texteGel null, a1 "même texte d\'origine" ; ambiguës ["av:ep-exu|Descente EP : rejet dans le mare"] ; déliées a0 ["codes","regle","texte"] texte du dessin, '
-    + 'a1 ["codes","regle","texte"] texte d\'origine ; au texte de l\'ordinaire (D seule vers « Mare ») : créer 0, reprise ["a1 ep-exu:Dn"], 2 anomalie(s), codes ' + codesN(2)
+  R.ok(r1 === 'a0 figée, texteGel null, a1 "même texte d\'origine" ; ambiguës ["av:ep-exu|Descente EP : rejet dans le mare"] ; déliées a0 ["codes","regle","texte","ligne"] texte du dessin, '
+    + 'a1 ["codes","regle","texte","ligne"] texte d\'origine ; au texte de l\'ordinaire (D seule vers « Mare ») : créer 0, reprise ["a1 ep-exu:Dn"], 2 anomalie(s), codes ' + codesN(2)
     + ' ; comme le dernier dessin : créer 0, reprise ["a0 ep-exu:Dn","a1 ep-exu:D2n"], 2 anomalie(s), codes ' + codesN(2) + ' ; comme l\'original : créer 2, reprise [], '
     + '4 anomalie(s), codes ' + codesN(4), 's4 r texte d\'avant d\'une figée égal au texte d\'une autre anomalie reliée, une seule suppression : le texte prime, l\'ordinaire '
     + 'garde son texte, la figée perd son texte d\'avant (vcAmbigus) ; refait au texte de l\'ordinaire : elle est reprise, rien de créé ; comme le dernier dessin : les deux '
@@ -484,7 +494,7 @@ async function s4(){
     const cg = g[0].croquis || {}; vu.push('revenue à « auto » : texte ' + J(cg.texte) + ', texteGel ' + J(cg.texteGel)); delierTout(g); vu.push('déliée ' + J(Object.keys(g[0].croquis || {})));
     r2 = vu.join(' ; ');
   } catch (e){ r2 = 'exception : ' + e.message; }
-  R.ok(r2 === 'ordinaire ["codes","regle","texte"] ; figée sans texteGel ["codes","regle","texte"] ; revenue à « auto » : texte undefined, texteGel null ; déliée ["codes","regle","texte"]',
+  R.ok(r2 === 'ordinaire ["codes","regle","texte","ligne"] ; figée sans texteGel ["codes","regle","texte","ligne"] ; revenue à « auto » : texte undefined, texteGel null ; déliée ["codes","regle","texte","ligne"]',
     's4 r témoins, pas de texteAv : anomalie ordinaire déliée, figée sans texteGel, figée dont le texte est revenu à celui d\'« auto » (' + r2 + ')');
   /* r (3) : lienValide (sauvegarde restaurée) garde le texteAv d'un lien délié (chaîne de moins de 500 caractères), jamais sur un lien
      relié ; restaurée sans son plan (lienValide puis vcDelier), la déliée garde texteAv ; refait comme l'original, elle est reprise :
@@ -505,7 +515,7 @@ async function s4(){
     r3 = vu.join(' ; ');
   } catch (e){ r3 = 'exception : ' + e.message; }
   R.ok(r3 === 'délié ["codes","regle","texte","texteAv"] ; texteAv nombre ["codes","regle","texte"] ; 500 caractères ["codes","regle","texte"] ; 499 ["codes","regle","texte","texteAv"] ; '
-    + 'relié ["cle","objId","codes"] ; restaurée sans son plan ["codes","regle","texte","texteAv"], texteAv gardé ; refait comme l\'original : créer 0, reprise ["a0 ep-exu:Dn"], '
+    + 'relié ["cle","objId","codes"] ; restaurée sans son plan ["codes","regle","texte","texteAv","ligne"], texteAv gardé ; refait comme l\'original : créer 0, reprise ["a0 ep-exu:Dn"], '
     + '1 anomalie(s), codes ' + codesN(1) + ', regle undefined, texteAv undefined, texte de la règle', 's4 r lienValide garde le texteAv d\'un lien délié (chaîne de moins de 500 '
     + 'caractères), jamais sur un lien relié ; restaurée sans son plan, la déliée le garde ; refait comme l\'original, reprise sans regle ni texteAv (' + r3 + ')');
   /* s (sixième reprise, D8 complétée ; défaut M-E) : le texte prime sur le texte d'avant, entre anomalies déliées par des suppressions
@@ -537,7 +547,7 @@ async function s4(){
       vu.push('C comme le dernier dessin de B : ' + oC.txt + ' ; a0 ' + (!a0 ? 'absente' : a0.croquis && !a0.croquis.cle ? 'déliée' : 'reliée'));
       ss = vu.join(' ; ');
     } catch (e){ ss = 'exception : ' + e.message; }
-    R.ok(ss === 'a0 déliée : texte du dessin, texteAv d\'origine ; B : créer 1, n0 "ep-exu:Dn" ; B corrigé : créer 0, n0 au texte d\'origine ; n0 déliée : ["codes","regle","texte"], '
+    R.ok(ss === 'a0 déliée : texte du dessin, texteAv d\'origine ; B : créer 1, n0 "ep-exu:Dn" ; B corrigé : créer 0, n0 au texte d\'origine ; n0 déliée : ["codes","regle","texte","ligne"], '
       + 'texte d\'origine ; C comme le dernier dessin de B : créer 0, reprise ["n0 ep-exu:Dnn"], 2 anomalie(s), codes ' + codesN(2) + ' ; a0 déliée', 's4 s figée déliée (texte du '
       + 'dessin, texteAv d\'origine), puis anomalie ordinaire n0 ' + k + ', au texte d\'origine, déliée par une autre suppression ; croquis refait comme le dernier dessin : n0 '
       + 'reprise par son texte, que le texteAv de la figée ne gêne pas ; rien de créé, codes une fois (' + ss + ')');
@@ -574,11 +584,11 @@ async function s4(){
     tt = vu.join(' ; ');
   } catch (e){ tt = 'exception : ' + e.message; }
   const M = '"ep-exu|Descente EP : rejet dans le mare"';
-  R.ok(tt === 'deux au même texte : ambiguës [' + M + '] (comme avant), déliées [["codes","regle"],["codes","regle"]], refait : créer 2, reprise [], 4 anomalie(s), codes ' + codesN(4)
-    + ' ; textes distincts : ambiguës [] (comme avant), déliées [["codes","regle","texte"],["codes","regle","texte"]], refait : créer 0, reprise ["a0 ep-exu:Dn","a1 ep-exu:D2n"], '
-    + '2 anomalie(s), codes ' + codesN(2) + ' ; figée sans texteGel (true, undefined) et ordinaire au même texte : ambiguës [' + M + '] (comme avant), déliées [["codes","regle"],'
-    + '["codes","regle"]], refait : créer 2, reprise [], 4 anomalie(s), codes ' + codesN(4) + ' ; deux suppressions, ordinaires au même texte : ambiguës [] (comme avant), déliées '
-    + '[["codes","regle","texte"],["codes","regle","texte"]], refait : créer 1, reprise [], 3 anomalie(s), codes ' + codesN(3), 's4 s témoin, sans texte d\'avant : vcAmbigus et '
+  R.ok(tt === 'deux au même texte : ambiguës [' + M + '] (comme avant), déliées [["codes","regle","ligne"],["codes","regle","ligne"]], refait : créer 2, reprise [], 4 anomalie(s), codes ' + codesN(4)
+    + ' ; textes distincts : ambiguës [] (comme avant), déliées [["codes","regle","texte","ligne"],["codes","regle","texte","ligne"]], refait : créer 0, reprise ["a0 ep-exu:Dn","a1 ep-exu:D2n"], '
+    + '2 anomalie(s), codes ' + codesN(2) + ' ; figée sans texteGel (true, undefined) et ordinaire au même texte : ambiguës [' + M + '] (comme avant), déliées [["codes","regle","ligne"],'
+    + '["codes","regle","ligne"]], refait : créer 2, reprise [], 4 anomalie(s), codes ' + codesN(4) + ' ; deux suppressions, ordinaires au même texte : ambiguës [] (comme avant), déliées '
+    + '[["codes","regle","texte","ligne"],["codes","regle","texte","ligne"]], refait : créer 1, reprise [], 3 anomalie(s), codes ' + codesN(3), 's4 s témoin, sans texte d\'avant : vcAmbigus et '
     + 'la reprise comme avant D8 (deux au même texte, textes distincts, figée sans texteGel, deux suppressions) (' + tt + ')');
 }
 
@@ -669,4 +679,76 @@ async function s5(){
     'créer 1, retirer [] ; dossier : a0 réserve choisie fixée sans lien + a1 réserve choisie fixée sans lien + n0 NC choisie fixée ep-exu:D2n ; Contrôles : retenue NC choisie fixée n0 ; ensuite 0');
 }
 
-(async () => { await s1(); await s2(); await s3(); await s4(); await s5(); })().then(() => R.fin(), e => { R.ok(false, 'exception : ' + (e && e.stack || e)); R.fin(); });
+/* s6 (m252, E) : ligne du constat d'une anomalie gardée (croquis supprimé), que reprend une règle du croquis refait. ap : le dessin d'aujourd'hui ;
+   lgn : l'installation de l'anomalie et la ligne notée (croquis.ligne, ou auto.installation) */
+async function s6(){
+  /* rejet au réseau EU d'une descente de la façade f (l'autre, conforme) ; vers « Mare », à arbitrer */
+  const EU = (f, x) => doc({o: [['A', 'descente', 0, 10, {cote: f}], ['R', 'regard', 0, 4], ['W', 'wc', 4, 10]].concat(x ? [['B', 'descente', 12, 10, {cote: x}], ['P', 'regard', 12, 4]] : []),
+    l: [['a', 'tr', 'EU', '', ['A', 'R']], ['w', 'tr', 'EU', '', ['W', 'R']], ['r', 'tr', 'EU', '', ['R', [0, -2]]]].concat(x ? [['b', 'tr', 'EP', '', ['B', 'P']], ['p', 'tr', 'EP', '', ['P', [12, -2]]]] : [])});
+  const MARE = f => doc({o: [['A', 'descente', 0, 10, {cote: f}], ['E', 'exutoire', 0, 4, {nom: 'Mare', ep: 'arbitrer', cst: 'autre', art: 'la'}]], l: [['a', 'tr', 'EP', '', ['A', 'E']]]});
+  /* autre appareil vers le réseau EP : compté en salle de bain (row), ou sur sa ligne « Autres » */
+  const BIDET = row => doc({o: [['A', 'autre_eu', 0, 10, {nom: 'Bidet', ab: 'BI', row: row}]], l: [['a', 'tr', 'EP', '', ['A', [0, -2]]]]});
+  let nd = 1; const refait = d => { const n = copie(d), s = 'n' + (++nd); n.id = 'd' + nd; n.el.forEach(e => { e.id += s; (e.v || []).forEach(q => { if (q.a) q.a += s; }); }); return n; };
+  const delier = recs => { const amb = vcAmbigus(recs.filter(vcLienPlan)); recs.forEach(a => { if (vcLienPlan(a)) vcDelier(a, amb); }); return recs; };
+  let seq = 0; const passe = (d, recs) => { const ops = V.reconcilier(d, null, recs, {}); ops.maj.forEach(x => { const r = recs.find(y => y.id === x.id); Object.assign(r, JSON.parse(J(x.champs))); });
+    return {ops, recs: recs.filter(r => ops.retirer.indexOf(r.id) < 0).concat(ops.creer.map(c => Object.assign({id: 'n' + (seq++), createdAt: '2026-11-02', photos: [], localisation: ''}, JSON.parse(J(c)))))}; };
+  const noteeDe = r => { const c = r.croquis || {}; return c.auto ? 'auto ' + J(c.auto.installation) : 'ligne' in c ? J(c.ligne) : 'rien'; };
+  const lgn = r => J(r.installation) + ' notée ' + noteeDe(r);
+  /* dossier fait par le croquis d, localisé (donc gardé), croquis supprimé ; plus : retouche faite avant la suppression */
+  const gardee = (d, plus) => { const recs = dossierDe(d); recs[0].localisation = 'Façade fictive'; if (plus) plus(recs[0]); return delier(recs); };
+  const essai = (nom, f, veut) => { let t; try { t = f(); } catch (e){ t = 'exception : ' + e.message; } R.ok(t === veut, 's6 ' + nom + ' (' + t + (t === veut ? '' : ' ; attendu : ' + veut) + ')'); };
+  const inst = x => x.recs.map(r => r.id + ' ' + J(r.installation)).join(' + ') + ', créer ' + x.ops.creer.length;   /* témoins : lisible aussi avant m252 */
+  const etat = x => x.recs.map(r => r.id + ' ' + lgn(r)).join(' + ') + ', créer ' + x.ops.creer.length;
+  const ens = (d, x) => { const o = V.reconcilier(copie(d), null, copie(x.recs), {}); return ' ; ensuite ' + (o.creer.length + o.maj.length + o.retirer.length); };
+
+  /* a : scénario 1 (rejet au réseau EU) */
+  essai('a descente avant aux EU, localisée, gardée ; refait avec la descente arrière aux EU : la ligne est celle d\'aujourd\'hui, comme sans suppression', () => {
+    const d = refait(EU('arriere', 'avant')), x = passe(d, gardee(EU('avant'))), t = dossierDe(EU('arriere', 'avant'))[0]; return etat(x) + ens(d, x) + ' ; témoin ' + t.installation; },
+    'a0 "gout_ar" notée "gout_ar", créer 0 ; ensuite 0 ; témoin gout_ar');
+  /* b : scénario 2 (rejet dans la mare, à arbitrer, retenu dans Contrôles) */
+  const RET = nc => ({st: 'retenue', nc, natChoix: true, natFixe: true});
+  essai('b descente avant vers « Mare », « Réserve », gardée ; refait à l\'arrière, « Non-conformité » : la ligne et la nature, dans la même mise à jour', () => {
+    const d0 = MARE('avant'); d0.decisions['ep-exu:A'] = RET(false); const recs = delier(dossierDe(d0)), d = refait(MARE('arriere')); d.decisions['ep-exu:A' + 'n' + nd] = RET(true);
+    const x = passe(d, recs); return etat(x) + ', nc ' + x.recs[0].nc + ', ' + x.ops.maj.length + ' mise à jour' + ens(d, x); }, 'a0 "gout_ar" notée "gout_ar", créer 0, nc true, 1 mise à jour ; ensuite 0');
+  /* c : témoins : le choix du technicien, le même côté, un lien d'avant m252, un croquis jamais supprimé */
+  essai('c témoin : ligne choisie à la main avant la suppression, puis entre la suppression et le croquis refait : gardée', () =>
+    [gardee(EU('avant'), r => { r.installation = 'evier'; }), (q => { q[0].installation = 'evier'; return q; })(gardee(EU('avant')))].map(recs => inst(passe(refait(EU('arriere')), recs))).join(' | '),
+    Array(2).fill('a0 "evier", créer 0').join(' | '));
+  essai('c témoin : choisie à la main après la reprise : gardée quand le dessin change', () => { const d = refait(EU('arriere')); let x = passe(d, gardee(EU('avant'))); x.recs[0].installation = 'evier'; d.el[0].p.cote = 'avant'; x = passe(d, x.recs); return inst(x); },
+    'a0 "evier", créer 0');
+  essai('c témoin : même côté redessiné : la ligne ne change pas', () => { const x = passe(refait(EU('avant')), gardee(EU('avant'))); return inst(x) + ', installation écrite ' + ('installation' in x.ops.maj[0].champs); }, 'a0 "gout_av", créer 0, installation écrite false');
+  essai('c témoin : gardée avant m252 (lien sans la ligne notée) : reprise, sa ligne reste celle d\'avant', () => { const recs = gardee(EU('avant')); delete recs[0].croquis.ligne; const x = passe(refait(EU('arriere')), recs); return etat(x) + ', ' + x.recs[0].croquis.cle.split(':')[0]; },
+    'a0 "gout_av" notée rien, créer 0, ep-eu');
+  essai('c témoin : croquis jamais supprimé : la ligne suit la façade par « auto », comme avant', () => { const d = EU('avant'), recs = dossierDe(d); recs[0].localisation = 'Façade fictive'; const n = V.reconcilier(copie(d), null, copie(recs), {}).maj.length; d.el[0].p.cote = 'arriere'; return n + ' puis ' + etat(passe(d, recs)); },
+    '0 puis a0 "gout_ar" notée auto "gout_ar", créer 0');
+  /* d : après la reprise, la ligne suit encore le dessin ; seconde suppression, troisième croquis */
+  essai('d reprise sans façade indiquée : sur aucune ligne ; la façade choisie ensuite la donne', () => { const d = refait(EU('')); let x = passe(d, gardee(EU('avant'))); const t = etat(x); d.el[0].p.cote = 'arriere'; x = passe(d, x.recs); return t + ' puis ' + etat(x) + ens(d, x); },
+    'a0 "" notée "", créer 0 puis a0 "gout_ar" notée "gout_ar", créer 0 ; ensuite 0');
+  essai('d seconde suppression, troisième croquis à l\'avant : la ligne revient à l\'avant', () => { const x = passe(refait(EU('arriere')), gardee(EU('avant'))); delier(x.recs); return lgn(x.recs[0]) + ' puis ' + etat(passe(refait(EU('avant')), x.recs)); },
+    '"gout_ar" notée "gout_ar" puis a0 "gout_av" notée "gout_av", créer 0');
+  /* e : reprise, puis « Écartée », façade changée, « Retenue » : la copie rend la ligne du dessin d'aujourd'hui, sauf si le technicien l'a choisie */
+  const ecartee = main => { const d = refait(EU('avant')), c = 'ep-eu:A' + 'n' + nd; let x = passe(d, gardee(EU('avant'))); if (main) x.recs[0].installation = main; d.decisions[c] = {st: 'ecartee'}; x = passe(d, x.recs); const n = x.recs.length;
+    d.el[0].p.cote = 'arriere'; d.decisions[c] = {st: 'retenue'}; x = passe(d, x.recs); return n + ' puis ' + x.recs.map(r => r.id + ' ' + r.installation + ' « ' + r.localisation + ' »').join(' + '); };
+  essai('e reprise, écartée, façade changée, retenue de nouveau : la ligne d\'aujourd\'hui', () => ecartee(''), '0 puis a0 gout_ar « Façade fictive »');
+  essai('e témoin : de même, ligne choisie à la main avant « Écartée » : gardée', () => ecartee('evier'), '0 puis a0 evier « Façade fictive »');
+  /* f : gardée que rien ne reprend d'office (deux au même texte), placée à la main sur la descente arrière (placerRec, lu dans croquis.js) */
+  essai('f placée à la main sur la descente arrière du croquis refait, dont elle retrouve la règle : la ligne de cette descente', () => {
+    const DEUX = () => doc({o: [['A', 'descente', 0, 10, {cote: 'avant'}], ['B', 'descente', 4, 10, {cote: 'arriere'}], ['R', 'regard', 0, 4]], l: [['a', 'tr', 'EU', '', ['A', 'R']], ['b', 'tr', 'EU', '', ['B', 'R']], ['r', 'tr', 'EU', '', ['R', [0, -2]]]]});
+    let recs = dossierDe(DEUX()); recs.forEach(r => { r.localisation = 'Façade fictive'; }); delier(recs); recs = recs.slice(0, 1); const av = lgn(recs[0]), d = refait(DEUX()), rien = () => {}, o = 'B' + 'n' + nd;
+    d.decisions['ep-eu:A' + 'n' + nd] = {st: 'ecartee'}; let x = passe(d, recs); recs = x.recs; const suite = () => { x = passe(d, recs); recs = x.recs; };
+    lireApp('placerRec', {S: {doc: d, liste: V.anomaliesDoc(d, V.analyser(d, 'edl'), recs)}, recDe: id => recs.find(r => r.id === id), el: id => el(d, id), recIntact: V.recIntact, apresDossier: suite, majDossier: q => { q.maj.forEach(m => Object.assign(recs.find(r => r.id === m.id), m.champs)); recs = recs.filter(r => q.retirer.indexOf(r.id) < 0); },
+      barriere: rien, selectionner: rien, libererRaccord: rien, majAide: rien, numLib: rien, toast: rien}, true)('a0', o);
+    return av + ' puis ' + recs.map(r => r.id + ' ' + lgn(r) + ' ' + r.croquis.cle.replace(/n\d+$/, '')).join(' + '); },
+    '"gout_av" notée "gout_av" puis a0 "gout_ar" notée "gout_ar" ep-eu:B');
+  /* g : équipement compté sur une ligne du formulaire, puis sur une ligne « Autres » : l'application y range l'anomalie (ops.autres) */
+  essai('g autre appareil compté en salle de bain, gardé, refait sur sa propre ligne « Autres » : plus de ligne ici, celle du croquis est donnée à l\'application ; l\'inverse', () => {
+    const x = passe(refait(BIDET('')), gardee(BIDET('sdb'))), y = passe(refait(BIDET('sdb')), gardee(BIDET(''))); return etat(x) + ', autres ' + J(Object.keys(x.ops.autres)) + ' | ' + etat(y) + ', autres ' + J(Object.keys(y.ops.autres)); },
+    'a0 "" notée "", créer 0, autres ["a0"] | a0 "sdb" notée "sdb", créer 0, autres []');
+  /* h : sauvegarde restaurée (lienValide) : la ligne notée est gardée, déliée ou reprise, si c'est un texte court ; jamais à côté d'« auto » */
+  essai('h lienValide : texte de moins de 200 caractères gardé, sur un lien délié comme repris ; autre chose, ou à côté d\'« auto » : ôté', () => { const D = {codes: [], regle: 'ep-eu', texte: 'Texte fictif'}, R2 = {codes: [], cle: 'ep-eu:A', objId: 'A', texte: 'Texte fictif'};
+    return ['gout_av', '', 'x'.repeat(199), 'x'.repeat(200), 3, null].map(l => [D, R2].map(q => { const o = lienValide(copie(Object.assign({}, q, {ligne: l}))); return typeof o.ligne === 'string' ? String(o.ligne.length) : '-'; }).join('/')).join(' ')
+      + ' ; auto ' + J(Object.keys(lienValide({cle: 'ep-eu:A', codes: [], ligne: 'gout_av', auto: {obs: 'x', preco: '', reseau: 'EP', nc: true, installation: 'gout_ar'}})).indexOf('ligne') >= 0); }, '7/7 0/0 199/199 -/- -/- -/- ; auto false');
+  essai('h croquis supprimé, sauvegarde restaurée, puis refait à l\'arrière : la ligne d\'aujourd\'hui', () => { const recs = gardee(EU('avant')); recs.forEach(r => { r.croquis = lienValide(copie(r.croquis)); }); return etat(passe(refait(EU('arriere')), recs)); }, 'a0 "gout_ar" notée "gout_ar", créer 0');
+}
+
+(async () => { await s1(); await s2(); await s3(); await s4(); await s5(); await s6(); })().then(() => R.fin(), e => { R.ok(false, 'exception : ' + (e && e.stack || e)); R.fin(); });

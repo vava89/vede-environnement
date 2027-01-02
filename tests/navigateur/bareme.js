@@ -111,7 +111,7 @@ const ligneReglages = (p, id) => p.evaluate(id => { const r = document.querySele
   const B = [...r.querySelectorAll('[data-act="nat-type"]')];
   return B.map(b => b.dataset.v + (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + (b.disabled ? '-' : '')).join(' ') + (r.querySelector('.nat-mod') ? ' modifiée' : '')
     + (/Règle imposée/.test(r.textContent) && r.querySelector('svg') ? ' imposée' : ''); }, id);
-const natReglages = async (p, id, v) => { await p.click('[data-nat-id="' + id + '"] [data-act="nat-type"][data-v="' + v + '"]'); await C.pause(p, 300); };
+const natReglages = async (p, id, v) => { await p.click('[data-nat-id="' + id + '"] [data-act="nat-type"][data-v="' + v + '"]'); await C.pause(p, 500); };   /* m250 : plus vite au même endroit, ignoré */
 /* fiche d'un type (biblioForm) : puces de la nature, cadenas « Règle imposée » visible */
 const pucesFiche = p => p.evaluate(() => [...document.querySelectorAll('#modal-root [data-m="nat"]')].map(b => b.dataset.v + (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + (b.disabled ? '-' : '')).join(' ')
   + (document.querySelector('#modal-root #m-lock:not([hidden])') ? ' imposée' : ''));
@@ -476,7 +476,7 @@ const PAN = '.vc .vc-panneau:not([hidden]) .vc-pcorps', OE = 'reg|obstrué ou en
 const ligneBar = (p, q, k) => p.evaluate(([q, k]) => { const r = document.querySelector('[data-bar="' + q + '|' + k + '"]'); if (!r) return 'absente';
   return [...r.querySelectorAll('[data-act="bar-nat"]')].map(b => b.dataset.v + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' ')
     + (r.querySelector('.nat-mod') ? ' modifiée' : '') + (/Règle imposée/.test(r.textContent) && r.querySelector('.nat-lock svg') ? ' imposée' : ''); }, [q, k]);
-const barNat = async (p, q, k, v) => { await p.click('[data-bar="' + q + '|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 300); };
+const barNat = async (p, q, k, v) => { await p.click('[data-bar="' + q + '|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 500); };
 /* Réglages ouverts, replis du croquis dépliés */
 const reglagesBar = async p => {
   await aller(p, '#/reglages'); await p.waitForSelector('#nat-regles', {state: 'attached', timeout: 5000});

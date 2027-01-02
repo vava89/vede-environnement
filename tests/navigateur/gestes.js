@@ -56,6 +56,22 @@
 //     et clôt l'attente. Avant : la fiche se fermait, et le glissé qui suivait tournait le regard, sans disque, en un pas d'annulation.
 //     Témoins : Échap après le seuil (d et g, m154) ; l'attente d'un autre geste (appui sur le regard lui-même) n'est pas close par
 //     fermerNiveau, qui ferme la fiche, comme avant.
+// m254 (section m254 de .claude/conception-mineurs.md ; échouent sur b616998, sauf les témoins) :
+// i : gestes sans effet (pincement dont le premier doigt est sur l'objet ou le bout choisi, objet, bout, étiquette ou bulle glissé puis
+//     ramené à son départ, au doigt et à la souris, « Replacer » et « Replacer toutes les étiquettes » quand tout est en place) : rien ne
+//     change, aucun pas d'annulation, et « Rétablir » rend encore ce qu'une annulation d'avant tenait. Témoins : un vrai glissé, une
+//     étiquette vraiment replacée ;
+// j : bout de tuyau éloigné d'un raccord : le message ne nomme que les bouts vraiment détachés (deux bouts : l'autre ; trois, quatre bouts,
+//     raccord posé à la main : aucun message) ; bout d'un collecteur : ses branchements, même tenus encore par le raccord, sont signalés ;
+//     raccord lâché sur l'objet de l'autre bout de son seul tuyau : il revient, sans pas d'annulation (avant : tuyau de longueur nulle).
+//     Témoins : « Retirer ce point » d'un tuyau qui passe par le raccord ; lâché à mi-chemin ;
+// k : « Annuler » pendant un tracé commencé (tronçon, escalier, trait de complément, « Relier deux objets », tuyau projeté après une
+//     coupe) retire ses points un à un, l'action d'avant au toucher suivant seulement ; « Rétablir » rend tout dans l'ordre ; boutons
+//     grisés ou non, clavier, bouton « Point », tracé abandonné ; tous deux quittent une pose par cotes ouverte pendant le tracé ;
+// l : fond et étiquettes masqués dans un croquis : le croquis du dossier suivant s'ouvre avec les siens affichés ;
+// n : « Texte sur le plan », « Étage », « Nouvelle destination » : intacts, un toucher à côté les ferme ; remplis (texte, puce), il les
+//     laisse ouverts, sans rien perdre, au doigt et à la souris ; Échap, « Annuler » et Retour ferment ; une question sans champ se ferme
+//     à côté, comme avant.
 // usage : node tests/navigateur/gestes.js [-v] [--app=<dossier>]
 'use strict';
 const C = require('./commun.js');
@@ -1113,8 +1129,288 @@ async function avantLeSeuil(){
   } finally { await A.fermer(); }
 }
 
+/* ---------- m254 : gestes sans effet, raccord quitté, « Annuler » pendant un tracé, calques d'un dossier à l'autre, dialogues ---------- */
+const BAN = '.vc .vc-barre [data-a="annuler"]', BRE = '.vc .vc-barre [data-a="refaire"]';
+/* Ce que ces contrôles comparent : dessin et décisions (textes), pas de l'historique, boutons de la barre, tracé en cours, message affiché. */
+const lu = p => p.evaluate(() => {
+  const S = window.__vcEd.etat, b = s => !document.querySelector('.vc .vc-barre [data-a="' + s + '"]').disabled, t = document.querySelector('.vc .vc-toast');
+  return {el: JSON.stringify(S.doc.el), dec: JSON.stringify([S.doc.decisions, S.doc.anomManu]), u: S.undo.length, r: S.redo.length, ba: b('annuler'), br: b('refaire'), pts: S.brouillon ? S.brouillon.pts.length : 0,
+    relier: !!S.relier, sel: S.sel && S.sel.id, s: S.vue.s, types: S.doc.el.map(e => e.t).join(' '), msg: t.classList.contains('on') ? t.textContent : ''};
+});
+const voirLu = e => e.u + ' à annuler' + (e.ba ? '' : ' (grisé)') + ', ' + e.r + ' à rétablir' + (e.br ? '' : ' (grisé)') + (e.pts ? ', tracé de ' + e.pts + ' point' + (e.pts > 1 ? 's' : '') : '') + (e.relier ? ', départ de Relier' : '')
+  + (e.msg ? ', « ' + e.msg.slice(0, 60) + ' »' : '');
+/* Bouton pressé s'il est là et n'est pas grisé ; rend l'état. */
+async function presser(p, q, ms){
+  if (await p.evaluate(s => { const b = document.querySelector(s); return !!b && !b.disabled; }, q)) await p.click(q);
+  await C.pause(p, ms || 250); return lu(p);
+}
+const sansLab = e => { delete e.lab; return e; };   /* étiquette posée d'office */
+const effacer = p => p.evaluate(() => { const t = document.querySelector('.vc .vc-toast'); t.classList.remove('on'); t.textContent = ''; });
+/* Doigt posé en l[0], passé par chaque point de l en six pas, puis levé ; second : avant le lever, un second doigt se pose là et les deux
+   s'écartent (pincement). Points du canevas ; un point repris deux fois donne deux fois la même position. */
+async function doigts(p, l, second){
+  const P = []; for (const q of l){ P.push(await C.pageCv(p, q)); await C.surLePlan(p, P[P.length - 1], 'le glissé'); }
+  const s = await p.context().newCDPSession(p), t = (type, ...q) => s.send('Input.dispatchTouchEvent', {type, touchPoints: q.map((z, i) => ({x: z.x, y: z.y, id: i + 1}))});
+  try {
+    await t('touchStart', P[0]);
+    for (let i = 1; i < P.length; i++) for (let k = 1; k <= 6; k++) await t('touchMove', k < 6 ? {x: P[i - 1].x + (P[i].x - P[i - 1].x) * k / 6, y: P[i - 1].y + (P[i].y - P[i - 1].y) * k / 6} : P[i]);
+    if (second){
+      const a = P[P.length - 1], b = await C.pageCv(p, second); await C.surLePlan(p, b, 'le second doigt'); await t('touchStart', a, b);
+      for (let k = 1; k <= 4; k++) await t('touchMove', {x: a.x - 5 * k, y: a.y}, {x: b.x + 5 * k, y: b.y});
+    }
+    await t('touchEnd');
+  } finally { await s.detach(); }
+  await C.pause(p, 450);
+}
+/* i (D4) : pincement commencé sur l'élément choisi, glissé revenu à son départ, étiquettes déjà en place replacées */
+async function sansEffet(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    const O = RUE, TOUT = '.vc .vc-pcorps [data-a="replacerTout"]', UNE = '.vc .vc-pcorps [data-a="etiqReplacer"]';
+    /* B1, le regard R1 avec son étiquette et une anomalie saisie à la main, le WC W1, le tuyau T1 aux bouts libres ; les étiquettes sont
+       posées d'office, puis B1 est glissé d'un mètre et ce pas est annulé : « Rétablir » le tient. Ce croquis et cette pile servent à chaque
+       contrôle (rien : sans cette annulation) */
+    const anoms = [{id: 'M1', objId: 'R1', reseau: 'EU', obs: 'Anomalie fictive M1', preco: '', nc: true, st: 'retenue'}];
+    let els = [C.P('B1', 'regard', O.x, O.y - 3), sansLab(C.P('R1', 'regard', O.x + 1.5, O.y)), C.P('W1', 'wc', O.x - 2, O.y), C.L('T1', 'tr', [[O.x - 2, O.y + 2.5], [O.x + 2, O.y + 2.5]], {}, {res: 'EU'})];
+    const reglages = async () => { await p.click('.vc-barre [data-p="reglages"]'); await C.pause(p, 300); };
+    await scene(p, els, O, 40, anoms); await reglages(); await p.click(TOUT); await C.pause(p, 300); els = JSON.parse((await lu(p)).el);
+    await scene(p, els, O, 40, anoms); await choisir(p, 'B1'); const b0 = await C.ecranCv(p, O.x, O.y - 3); await C.glisserDoigtCv(p, b0, {x: b0.x - 40, y: b0.y}); await presser(p, BAN);
+    const pile = await p.evaluate(() => window.__vcEd.etat.redo.slice()), m0 = await lu(p);
+    if (m0.u !== 0 || pile.length !== 1 || m0.el !== JSON.stringify(els)) throw new Error('mise en place : B1 glissé puis annulé (' + voirLu(m0) + ')');
+    const prep = async rien => { await scene(p, els, O, 40, anoms); await p.evaluate(l => { window.__vcEd.etat.redo = l; window.__vcEd.synchroniser(); }, rien ? [] : pile); await effacer(p); };
+    const choisirT = async () => { await C.toucherCv(p, await C.ecranCv(p, O.x + 1, O.y + 2.5)); if ((await lu(p)).sel !== 'T1') throw new Error('mise en place : le tuyau n\'est pas choisi'); };
+    const boiteEtiq = async () => { const b = (await entour(p, 'R1')).etiq; return {x: Math.round((b[0] + b[2]) / 2), y: Math.round((b[1] + b[3]) / 2)}; };
+    const bulle = async () => { const b = (await entour(p, 'R1')).bulles[0]; return {x: Math.round(b.x), y: Math.round(b.y)}; };
+    const centre = (x, y) => async () => C.ecranCv(p, x, y), w1 = centre(O.x - 2, O.y), bout = centre(O.x - 2, O.y + 2.5);
+    const pince = q => doigts(p, [q, {x: q.x + 18, y: q.y}], {x: q.x + 140, y: q.y + 70}), retour = q => doigts(p, [q, {x: q.x - 40, y: q.y + 30}, q]);
+    const souris = async q => { const a = await C.pageCv(p, q); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x - 40, a.y + 30, {steps: 6}); await p.mouse.move(a.x, a.y, {steps: 6}); await p.mouse.up(); await C.pause(p, 450); };
+    for (const [nom, choix, ou, geste] of [
+      ['pincement dont le premier doigt est sur le WC choisi', () => choisir(p, 'W1'), w1, pince],
+      ['WC choisi, glissé puis ramené à son départ', () => choisir(p, 'W1'), w1, retour],
+      ['de même à la souris', () => choisir(p, 'W1'), w1, souris],
+      ['bout libre du tuyau choisi, glissé puis ramené à son départ', choisirT, bout, retour],
+      ['pincement dont le premier doigt est sur ce bout', choisirT, bout, pince],
+      ['étiquette du regard choisi, glissée puis ramenée à son départ', () => choisir(p, 'R1'), boiteEtiq, retour],
+      ['bulle de son anomalie, glissée puis ramenée à son départ', () => choisir(p, 'R1'), bulle, retour],
+      ['« Replacer » d\'une étiquette déjà en place', () => choisir(p, 'R1'), null, () => p.click(UNE)],
+      ['« Replacer toutes les étiquettes », toutes en place', reglages, null, () => p.click(TOUT)]]){
+      await prep(); await choix(); const e0 = await lu(p); await geste(ou ? await ou() : null); await C.pause(p, 250);
+      const e1 = await lu(p), e2 = await presser(p, BRE), b = JSON.parse(e2.el).find(e => e.id === 'B1');
+      if (geste === pince && !(e1.s > e0.s)) throw new Error('mise en place : le pincement n\'a pas agrandi le plan (' + e0.s + ' puis ' + e1.s + ')');
+      R.ok(e1.el === e0.el && e1.dec === e0.dec && e1.u === 0 && e1.r === 1 && e1.br && Math.abs(b.x - (O.x - 1)) < 1e-6,
+        'i : ' + nom + ' : rien ne change, aucun pas d\'annulation, « Rétablir » gardé, qui rend B1 (' + (e1.el === e0.el && e1.dec === e0.dec ? 'dessin intact' : 'dessin changé') + ', ' + voirLu(e1) + ' ; B1 ' + (b.x < O.x - .5 ? 'rendu' : 'perdu') + ')');
+    }
+    /* sans annulation avant : les deux boutons restent grisés */
+    await prep(true); await choisir(p, 'W1'); await pince(await w1()); const s1 = await lu(p);
+    await prep(true); await choisir(p, 'W1'); await retour(await w1()); const s2 = await lu(p);
+    R.ok(!s1.ba && !s1.br && !s2.ba && !s2.br && !s1.u && !s2.u, 'i : sans annulation avant, le pincement et l\'aller-retour laissent « Annuler » et « Rétablir » grisés (' + voirLu(s1) + ' ; ' + voirLu(s2) + ')');
+    /* témoins : un vrai glissé, une étiquette vraiment replacée */
+    await prep(); await choisir(p, 'W1'); const q = await w1(); await C.glisserDoigtCv(p, q, {x: q.x - 40, y: q.y}); const t1 = await lu(p);
+    R.ok(t1.u === 1 && t1.r === 0 && !t1.br, 'i : témoin, un vrai glissé : un pas d\'annulation, « Rétablir » vidé (' + voirLu(t1) + ')');
+    await prep(); await choisir(p, 'R1'); const l0 = (await entour(p, 'R1')).lab, q2 = await boiteEtiq(); await C.glisserDoigtCv(p, q2, {x: q2.x + 30, y: q2.y + 40});
+    const l1 = (await entour(p, 'R1')).lab; await p.click(UNE); await C.pause(p, 250); const l2 = (await entour(p, 'R1')).lab, t2 = await lu(p);
+    R.ok(l1.main === true && JSON.stringify(l2) === JSON.stringify(l0) && t2.u === 2 && t2.r === 0, 'i : témoin, une étiquette déplacée, puis « Replacer » : revenue à sa place, un pas chacun (' + JSON.stringify(l1) + ' puis ' + JSON.stringify(l2) + ', ' + voirLu(t2) + ')');
+    R.ok(!A.erreurs.length, 'i : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
+/* j (D5) : bout de tuyau éloigné d'un raccord ; raccord lâché sur l'objet de l'autre bout de son seul tuyau */
+async function quitte(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    const O = RUE, UN = 'Le tracé qui arrivait à ce point n\'y est plus raccordé', DEUX = 'Les tracés qui arrivaient à ce point n\'y sont plus raccordés';
+    /* étoile : un raccord J1 (o : ses champs) où arrivent les tuyaux A, B, C et D (les n premiers) d'un WC, d'un évier, d'une douche, et vers un
+       regard ; col : A est un collecteur, vers un regard public */
+    const etoile = (n, o, col) => {
+      const els = [C.P('W1', col ? 'regard_pub' : 'wc', O.x - 3, O.y + 1.5), C.P('R1', 'regard', O.x + 2, O.y), C.P('E1', 'evier', O.x - 3, O.y - 1.5), C.P('D1', 'douche', O.x, O.y - 3)].slice(0, n);
+      els.push(Object.assign(C.J('J1', O.x, O.y), o || {})); const I = C.index(els);
+      [['A', 'W1', 'J1'], ['B', 'J1', 'R1'], ['C', 'E1', 'J1'], ['D', 'D1', 'J1']].slice(0, n).forEach(l => els.push(C.L(l[0], col && l[0] === 'A' ? 'col' : 'tr', [l[1], l[2]], I, {res: 'EU'}))); return els;
+    };
+    const bouts = e => JSON.parse(e.el).filter(l => l.k === 'ln').map(l => l.id + ':' + l.v.map(v => v.a || '·').join('-')).join(' ');
+    /* tuyau A choisi, son bout glissé hors du raccord */
+    const eloigner = async els => {
+      await scene(p, els, O, 40); await C.toucherCv(p, await C.ecranCv(p, O.x - 1.5, O.y + .75)); if ((await lu(p)).sel !== 'A') throw new Error('mise en place : le tuyau A n\'est pas choisi');
+      await effacer(p); const q = await C.ecranCv(p, O.x, O.y); await C.glisserDoigtCv(p, q, {x: q.x - 20, y: q.y - 90}, 300); return lu(p);
+    };
+    const j2 = await eloigner(etoile(2)), j3 = await eloigner(etoile(3)), j4 = await eloigner(etoile(4)), jm = await eloigner(etoile(2, {auto: false}));
+    R.ok(bouts(j2) === 'A:W1-· B:·-R1' && j2.msg.indexOf(UN) === 0, 'j : raccord de deux bouts, l\'un éloigné : le raccord disparaît et l\'autre bout, resté seul, est signalé (' + bouts(j2) + ' ; « ' + j2.msg.slice(0, 70) + ' »)');
+    R.ok(bouts(j3) === 'A:W1-· B:J1-R1 C:E1-J1' && !j3.msg, 'j : trois bouts, l\'un éloigné : les deux autres restent raccordés, aucun message (' + bouts(j3) + ' ; « ' + j3.msg.slice(0, 70) + ' »)');
+    R.ok(bouts(j4) === 'A:W1-· B:J1-R1 C:E1-J1 D:D1-J1' && !j4.msg, 'j : quatre bouts, l\'un éloigné : de même (' + bouts(j4) + ' ; « ' + j4.msg.slice(0, 70) + ' »)');
+    R.ok(bouts(jm) === 'A:W1-· B:J1-R1' && !jm.msg, 'j : raccord posé à la main, de deux bouts, l\'un éloigné : le raccord reste, avec l\'autre bout, aucun message (' + bouts(jm) + ' ; « ' + jm.msg.slice(0, 70) + ' »)');
+    /* collecteur dont le bout quitte le raccord : les branchements qui y arrivaient ne l'ont plus, même tenus encore par le raccord */
+    const c2 = await eloigner(etoile(2, null, true)), c3 = await eloigner(etoile(3, null, true)), c4 = await eloigner(etoile(4, null, true));
+    R.ok(bouts(c2) === 'A:W1-· B:·-R1' && c2.msg.indexOf(UN) === 0 && bouts(c3) === 'A:W1-· B:J1-R1 C:E1-J1' && c3.msg.indexOf(DEUX) === 0 && bouts(c4) === 'A:W1-· B:J1-R1 C:E1-J1 D:D1-J1' && c4.msg.indexOf(DEUX) === 0,
+      'j : bout d\'un collecteur éloigné du raccord d\'un, deux ou trois branchements : ils n\'ont plus de collecteur, le message le dit (' + [c2, c3, c4].map(e => bouts(e) + ' ; « ' + e.msg.slice(0, 50) + ' »').join(' / ') + ')');
+    /* témoin : « Retirer ce point » d'un tuyau qui passait par le raccord : les bouts qui y arrivaient n'ont plus ce tuyau, le message reste */
+    const passe = [C.P('W1', 'wc', O.x - 3, O.y + 1.5), C.P('R1', 'regard', O.x + 2, O.y + 1.5), C.P('E1', 'evier', O.x - 2, O.y - 2.5), C.P('D1', 'douche', O.x + 1, O.y - 2.5), C.J('J1', O.x, O.y)], Ip = C.index(passe);
+    passe.push(C.L('A', 'tr', ['W1', 'J1', 'R1'], Ip, {res: 'EU'}), C.L('C', 'tr', ['E1', 'J1'], Ip, {res: 'EU'}), C.L('D', 'tr', ['D1', 'J1'], Ip, {res: 'EU'}));
+    await scene(p, passe, O, 40); await p.evaluate(() => { const ed = window.__vcEd; ed.selectionner('A'); ed.etat.sel.sommet = 1; ed.synchroniser(); }); await effacer(p);
+    const jp = await presser(p, '.vc .vc-pcorps [data-a="sommetSuppr"]');
+    R.ok(bouts(jp) === 'A:W1-R1 C:E1-J1 D:D1-J1' && jp.msg.indexOf(DEUX) === 0, 'j : témoin, « Retirer ce point » d\'un tuyau qui passait par le raccord de deux autres : ils n\'y ont plus ce tuyau, le message reste (' + bouts(jp) + ' ; « ' + jp.msg.slice(0, 70) + ' »)');
+
+    /* raccord au bout d'un seul tuyau : lâché sur l'évier de l'autre bout, il revient ; à un mètre de lui, il y reste */
+    const seul = () => { const els = [C.P('E1', 'evier', O.x - 2, O.y + 2, {st: 'projet'}), Object.assign(C.J('J1', O.x, O.y), {auto: false}), C.P('B1', 'regard', O.x, O.y - 3)]; els.push(C.L('A', 'tr', ['E1', 'J1'], C.index(els), {st: 'projet', res: 'EU'})); return els; };
+    const lacher = async (dx, dy) => {
+      await scene(p, seul(), O, 40); await choisir(p, 'B1'); const b = await C.ecranCv(p, O.x, O.y - 3); await C.glisserDoigtCv(p, b, {x: b.x - 40, y: b.y}); await presser(p, BAN);
+      await choisir(p, 'J1'); await effacer(p); const q = await C.ecranCv(p, O.x, O.y), e0 = await lu(p); await C.glisserDoigtCv(p, q, {x: q.x + 40 * dx, y: q.y - 40 * dy}); return {e0, e1: await lu(p)};
+    };
+    const longueur = e => { const d = JSON.parse(e.el), l = d.find(x => x.id === 'A'); return Math.hypot(l.v[0].x - l.v[1].x, l.v[0].y - l.v[1].y); };
+    const n1 = await lacher(-2, 2), n2 = await lacher(-1, 1);
+    R.ok(n1.e1.el === n1.e0.el && n1.e1.u === 0 && n1.e1.r === 1 && n1.e1.br, 'j : raccord lâché exactement sur l\'évier de l\'autre bout de son seul tuyau : il revient où il était, sans pas d\'annulation, « Rétablir » gardé (tuyau de '
+      + longueur(n1.e1).toFixed(2) + ' m, ' + voirLu(n1.e1) + ' ; avant : tuyau de longueur nulle enregistré)');
+    R.ok(Math.abs(longueur(n2.e1) - Math.SQRT2) < 1e-6 && n2.e1.u === 1 && n2.e1.r === 0, 'j : témoin, lâché à mi-chemin, il y reste, un pas d\'annulation (tuyau de ' + longueur(n2.e1).toFixed(2) + ' m, ' + voirLu(n2.e1) + ')');
+    R.ok(!A.erreurs.length, 'j : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
+/* k (D6) : « Annuler » et « Rétablir » pendant un tracé commencé */
+async function pendantTrace(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    const O = RUE, M = 1100, wc = () => C.outil(p, {k: 'pt', t: 'wc', pal: 'eu'}), ln = id => C.outil(p, {k: 'ln', id, pal: 'trace'}), pt = (dx, dy, ms) => C.toucher(p, O.x + dx, O.y + dy, ms);
+    const neuf = async () => { await p.evaluate(() => { window.__vcEd.etat.brouillon = null; window.__vcEd.etat.relier = null; }); await scene(p, [], O, 40); await effacer(p); };
+    const suite = async (n, q) => { const l = []; for (let i = 0; i < n; i++) l.push(await presser(p, q)); return l; };
+    const pts = l => l.map(e => e.pts).join(', '), sommets = e => JSON.parse(e.el).filter(l => l.k === 'ln').map(l => l.t + ':' + l.v.map(v => v.a ? 'o' : '·').join('')).join(' ');
+    const wcAt = e => JSON.parse(e.el).filter(x => x.t === 'wc').length;
+
+    /* un WC posé, puis un tronçon de trois points depuis lui */
+    await neuf(); await wc(); await pt(-3, 2, 700); await ln('tr'); await pt(-3, 2, M); await pt(-3, -1, M); await pt(0, -1, M);
+    const a0 = await lu(p), a = await suite(3, BAN), a4 = await presser(p, BAN);
+    if (a0.pts !== 3 || a0.u !== 1) throw new Error('mise en place : WC et tracé de trois points (' + voirLu(a0) + ')');
+    R.ok(pts(a) === '2, 1, 0' && a.every(e => e.el === a0.el && e.u === 1 && e.r === 0), 'k : tracé de trois points après un WC posé : « Annuler » retire le dernier point, puis le précédent, puis le premier, sans toucher au WC (points : '
+      + pts(a) + ' ; WC : ' + a.map(wcAt).join(', ') + ' ; ' + voirLu(a[2]) + ' ; avant : tracé et WC perdus au premier toucher)');
+    R.ok(a4.el === '[]' && a4.u === 0 && a4.r === 1, 'k : le toucher suivant retire le WC (' + voirLu(a4) + ')');
+    const b = await suite(4, BRE);
+    R.ok(wcAt(b[0]) === 1 && pts(b) === '0, 1, 2, 3' && b[3].el === a0.el && b[3].u === 1 && !b[3].br, 'k : « Rétablir » rend le WC, puis les trois points un à un (WC : ' + b.map(wcAt).join(', ') + ' ; points : ' + pts(b) + ' ; ' + voirLu(b[3]) + ')');
+    const c1 = await presser(p, '.vc .vc-aide [data-a="terminerTrace"]', 400);
+    R.ok(sommets(c1) === 'tr:o··' && c1.u === 2 && c1.r === 0, 'k : le tracé rendu se termine comme s\'il n\'avait pas été annulé, raccordé au WC (' + sommets(c1) + ' ; ' + voirLu(c1) + ')');
+
+    /* premier point seul, croquis vide : le bouton agit ; bouton « Point » et clavier ; un point de plus : plus rien à rétablir */
+    await neuf(); await ln('tr'); await pt(-3, 2, M); const d0 = await lu(p), d1 = await presser(p, BAN), d2 = await presser(p, BRE);
+    R.ok(d0.pts === 1 && d0.ba && !d0.br && d1.pts === 0 && !d1.ba && d1.br && d2.pts === 1 && d2.ba && !d2.br, 'k : premier point d\'un tracé, croquis vide : « Annuler » actif le retire, « Rétablir » le rend (' + [d0, d1, d2].map(voirLu).join(' ; ') + ' ; avant : « Annuler » grisé)');
+    await pt(-3, -1, M); const d3 = await presser(p, '.vc .vc-aide [data-a="retirerPoint"]', 700);
+    await p.keyboard.press('Control+Shift+z'); await C.pause(p, 200); const d4 = await lu(p); await p.keyboard.press('Control+z'); await C.pause(p, 200); const d5 = await lu(p);
+    R.ok(d3.pts === 1 && d3.br && d4.pts === 2 && d5.pts === 1, 'k : un point retiré par « Point » se rétablit aussi ; Ctrl+Maj+Z et Ctrl+Z font de même (' + [d3, d4, d5].map(voirLu).join(' ; ') + ')');
+    await pt(0, 2, M); const d6 = await lu(p); R.ok(d6.pts === 2 && !d6.br, 'k : un nouveau point posé : le point retiré ne se rétablit plus (' + voirLu(d6) + ')');
+
+    /* « Rétablir » plein quand le tracé commence : il ne défait pas le tracé, et reste plein une fois le tracé abandonné */
+    await neuf(); await wc(); await pt(-3, 2, 700); await presser(p, BAN); await ln('tr'); await pt(-3, -1, M); await pt(0, -1, M); const f0 = await lu(p);
+    await p.keyboard.press('Control+Shift+z'); await C.pause(p, 200); const f1 = await lu(p), f2 = await presser(p, '.vc .vc-aide [data-a="annulerTrace"]', 700), f3 = await presser(p, BRE);
+    R.ok(f0.pts === 2 && !f0.br && f0.r === 1 && f1.pts === 2 && f1.r === 1 && f2.pts === 0 && f2.br && wcAt(f3) === 1, 'k : WC annulé, puis tracé commencé : « Rétablir » ne défait pas le tracé ; après « Abandonner », il rend le WC ('
+      + [f0, f1, f2, f3].map(voirLu).join(' ; ') + ' ; avant : tracé perdu)');
+
+    /* escalier, trait de complément, « Relier deux objets », après un WC */
+    for (const [nom, id, dep] of [['escalier', 'esc', 1], ['trait de complément', 'lim', 3], ['« Relier deux objets »', 'relier', 1]]){
+      await neuf(); await wc(); await pt(-3, 2, 700); await C.outil(p, {k: 'pt', t: 'regard', pal: 'equ'}); await pt(1, -1, 700); await ln(id);
+      if (id === 'relier') await pt(-3, 2, M); else { await pt(-3, -1, M); if (dep > 1){ await pt(-1, -1, M); await pt(-1, 1, M); } }
+      const g0 = await lu(p), n = e => e.pts || (e.relier ? 1 : 0), g = await suite(dep, BAN), h = await suite(dep, BRE), g5 = await suite(dep, BAN), g6 = await presser(p, BAN);
+      R.ok(n(g0) === dep && n(g[dep - 1]) === 0 && g.every(e => e.el === g0.el && e.u === 2 && e.r === 0) && n(h[dep - 1]) === dep && h[dep - 1].el === g0.el && n(g5[dep - 1]) === 0 && g5[dep - 1].el === g0.el
+        && JSON.parse(g6.el).length === 1 && g6.u === 1, 'k : ' + nom + ' commencé après un WC et un regard : « Annuler » ne retire que lui, « Rétablir » le rend ; le regard ne part qu\'au toucher suivant (points : ' + n(g0) + ' puis ' + g.map(n).join(', ')
+        + ', rétablis ' + h.map(n).join(', ') + ', annulés ' + g5.map(n).join(', ') + ' ; ' + voirLu(g6) + ' ; avant : le regard perdu avec le tracé)');
+      if (id !== 'lim'){ await suite(1 + dep, BRE); if (id === 'esc') await pt(-1, -2, M); else await pt(1, -1, M); const t = await lu(p);
+        R.ok(t.pts === 0 && !t.relier && t.u === 3 && new RegExp(id === 'esc' ? ' esc$' : ' tr$').test(t.types), 'k : ' + nom + ' : rendu, il se termine au point suivant (' + t.types + ' ; ' + voirLu(t) + ')'); }
+    }
+    /* « Couper », puis « À supprimer côté » du WC : le tuyau projeté part du point de coupe ; « Annuler » retire ce départ, puis défait la coupe */
+    const W = [C.P('W1', 'wc', O.x - 3, O.y), C.P('R1', 'regard', O.x + 3, O.y)], couple = W.concat([C.L('T1', 'tr', ['W1', 'R1'], C.index(W), {res: 'EU'})]);
+    await neuf(); await scene(p, couple, O, 40); await C.toucherCv(p, await C.ecranCv(p, O.x + 1.5, O.y)); const j0 = await lu(p);
+    if (j0.sel !== 'T1') throw new Error('mise en place : le tuyau à couper n\'est pas choisi');
+    await presser(p, '.vc .vc-pcorps .vc-fact [data-a="couper"]', M); await pt(0, 0, M);
+    const deCoupe = () => p.evaluate(() => !!(window.__vcEd.etat.brouillon || {}).coupe), j1 = await presser(p, '.vc .vc-aide [data-a="couperCote"][data-c="1"]', M), c0 = await deCoupe();
+    const [j2, j3] = await suite(2, BAN), [j4, j5] = await suite(2, BRE), c5 = await deCoupe();
+    R.ok(j1.pts === 1 && c0 && j1.u === 1 && j2.pts === 0 && j2.el === j1.el && j2.u === 1 && j3.el === j0.el && j3.u === 0 && j4.el === j1.el && j4.pts === 0 && j5.pts === 1 && c5 && j5.el === j1.el && !j5.br,
+      'k : tuyau coupé, tuyau projeté commencé au point de coupe : « Annuler » retire ce départ, puis défait la coupe ; « Rétablir » rend la coupe, puis le départ (' + [j1, j2, j3, j4, j5].map(voirLu).join(' ; ') + ')');
+    /* pose par cotes ouverte pendant un tracé, ou quand « Rétablir » rend son départ : les deux boutons la quittent, comme hors d'un tracé */
+    const cotes = () => p.evaluate(() => { const S = window.__vcEd.etat; return (S.cotes ? 'ouvert (' + S.cotes.etape + ')' : 'fermé') + (S.panneau ? ', panneau ' + S.panneau : ''); });
+    const contr = '.vc .vc-barre [data-p="controles"]', voirWC = '.vc .vc-pcorps .vc-ctl [data-a="voir"]', deplacer = '.vc .vc-pcorps [data-a="cotesObjet"][data-v="deplacer"]';
+    await neuf(); await wc(); await pt(-3, 2, 700); await ln('tr'); await pt(0, -1, M); const m0 = await lu(p);
+    for (const q of [contr, voirWC, deplacer]) await presser(p, q, M);
+    const n0 = await cotes(), m1 = await presser(p, BAN, M), n1 = await cotes(), m2 = await presser(p, BRE, M), n2 = await cotes(); await presser(p, BAN, M); const m3 = await presser(p, BAN);
+    R.ok(m0.pts === 1 && n0 === 'ouvert (cote)' && m1.pts === 0 && m1.el === m0.el && m1.u === 1 && n1 === 'fermé' && m2.pts === 1 && n2 === 'fermé' && wcAt(m3) === 0,
+      'k : départ d\'un tronçon, puis « Déplacer par cotes » du WC par Contrôles : « Annuler » retire ce départ et quitte la pose par cotes, le WC reste ; il part au toucher suivant (cotes : '
+      + [n0, n1, n2].join(' puis ') + ' ; ' + [m0, m1, m2, m3].map(voirLu).join(' ; ') + ')');
+    for (const saisie of [false, true]){
+      await neuf(); await scene(p, [C.L('F', 'lim', [[O.x - 4, O.y + 1], [O.x + 4, O.y + 1]])], O, 40); await ln('esc'); await pt(-2, -1, M); await presser(p, BAN, M); await presser(p, '.vc .vc-aide [data-a="cotes"]', M);
+      if (saisie){ await pt(1, 1, M); await pt(-1, -1, M); }
+      const c0 = await cotes(), k1 = await presser(p, BRE, M), c1 = await cotes(); await pt(0, -2, M); const k2 = await lu(p);
+      R.ok(c0 === (saisie ? 'ouvert (saisie), panneau cotes' : 'ouvert (cote)') && k1.pts === 1 && c1 === 'fermé' && k2.pts === 0 && k2.types === 'lim esc' && k2.u === 1,
+        'k : départ d\'un escalier annulé, « Cotes »' + (saisie ? ', trait et endroit touchés' : '') + ' : « Rétablir » rend le départ et quitte la pose par cotes ; le toucher suivant finit l\'escalier (cotes : '
+        + c0 + ' puis ' + c1 + ' ; ' + k2.types + ' ; ' + [k1, k2].map(voirLu).join(' ; ') + ')');
+    }
+    R.ok(!A.erreurs.length, 'k : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
+/* l (D7) : fond et étiquettes masqués dans un croquis, puis croquis d'un autre dossier */
+async function deuxDossiers(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    const aff = () => p.evaluate(() => JSON.stringify(window.__vcEd.etat.aff)), bascule = async k => { await p.click('.vc .vc-pcorps [data-a="aff"][data-k="' + k + '"]'); await C.pause(p, 700); };
+    const a0 = await aff(); await p.click('.vc-barre [data-p="calques"]'); await C.pause(p, 400); for (const k of ['fond', 'etiquettes', 'attenuer']) await bascule(k);
+    const a1 = await aff(); await C.fermerCroquis(p);
+    await p.evaluate(async () => {
+      const T = window.__VT, v = JSON.parse(JSON.stringify(T.S.visites[0])), t = new Date().toISOString(); delete v.constat; delete v.croquis;
+      Object.assign(v, {id: 'v-fictif-2', numero: '2', adresse: '14 rue Fictive', ordre: 2, statut: 'a_visiter', createdAt: t, updatedAt: t});
+      await T.DB.put('visites', v); T.S.visites.push(v); location.hash = '#/e/' + v.etudeId + '/v/' + v.id; });
+    await p.waitForFunction(() => window.__VT.S.route && window.__VT.S.route.vid === 'v-fictif-2'); await C.pause(p, 600);
+    await p.click('[data-act="vc-ouvrir"]'); await p.waitForSelector('#modal-root button[data-m="f"]'); await C.pause(p, 1000); await p.click('#modal-root button[data-m="f"]');
+    await p.waitForFunction(() => window.__vcEd && window.__vcEd.doc() && window.__vcEd.doc().visiteId === 'v-fictif-2'); await C.pause(p, 600);
+    const a2 = await aff(), fond = await p.evaluate(() => !!window.__vcEd.etat.fond);
+    R.ok(a1 === '{"fond":false,"reseau":true,"etiquettes":false,"attenuer":true}' && fond && a2 === a0, 'l : fond et étiquettes masqués, fond atténué dans un croquis : le croquis du dossier suivant s\'ouvre avec son fond et ses étiquettes affichés ('
+      + a1 + ' puis ' + a2 + ', fond ' + (fond ? 'chargé' : 'absent') + ' ; avant : encore masqués)');
+    await p.click('.vc-barre [data-p="calques"]'); await C.pause(p, 400);
+    const puces = await p.evaluate(() => [].map.call(document.querySelectorAll('.vc .vc-pcorps [data-a="aff"]'), b => b.dataset.k + '=' + b.getAttribute('aria-pressed')).join(' '));
+    R.ok(/fond=true/.test(puces) && /etiquettes=true/.test(puces) && /attenuer=false/.test(puces), 'l : le panneau « Fond » du second croquis le montre (' + puces + ')');
+    R.ok(!A.erreurs.length, 'l : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
+/* n (D10) : dialogues de l'éditeur, toucher à côté */
+async function dialogues(){
+  const A = await croquisNeuf(), p = A.p;
+  try {
+    const O = RUE, D = '.vc .vc-modal', ouvert = () => p.evaluate(() => document.querySelectorAll('.vc .vc-modal').length);
+    const champs = () => p.evaluate(() => { const d = document.querySelector('.vc .vc-modal'); return d ? [].map.call(d.querySelectorAll('input,textarea'), i => i.value).concat([].map.call(d.querySelectorAll('[aria-pressed="true"]'), b => b.dataset.v)).join('|') : null; });
+    /* toucher (ou clic) à gauche de la boîte du dialogue, sur son fond */
+    const aCote = async souris => { const r = await p.evaluate(() => { const l = document.querySelectorAll('.vc .vc-modal'), d = l[l.length - 1], m = d.querySelector('.vc-mboite').getBoundingClientRect(), f = d.getBoundingClientRect(); return {x: (f.left + m.left) / 2, y: m.top + 40}; });
+      if (souris) await p.mouse.click(r.x, r.y); else await p.touchscreen.tap(r.x, r.y); await C.pause(p, 500); };
+    const attendre = async () => { await p.waitForSelector(D); await C.pause(p, 750); };
+    const texte = async () => { await C.outil(p, {k: 'tx', pal: 'ann'}); await C.toucher(p, O.x, O.y + 2); await attendre(); };
+    const etage = async () => { await C.outil(p, {k: 'main'}); await choisir(p, 'W1'); await p.click('.vc .vc-pcorps [data-a="nivAutre"]'); await attendre(); };
+    const dest = async () => { await C.outil(p, {k: 'main'}); if (await p.evaluate(() => window.__vcEd.etat.palette !== 'equ')){ await p.click('.vc .vc-o[data-pal="equ"]'); await C.pause(p, 300); } await p.click('.vc .vc-pitem[data-item="nv:exutoire"]'); await attendre(); };
+    const saisir = (q, t) => async () => { await p.fill(D + ' ' + q, t); await C.pause(p, 100); }, puce = (k, v) => async () => { await p.click(D + ' [data-a="ndest"][data-k="' + k + '"][data-v="' + v + '"]'); await C.pause(p, 100); };
+    const libre = async () => { await p.evaluate(() => document.querySelectorAll('.vc .vc-modal').forEach(m => m.remove())); };
+    await scene(p, [C.P('W1', 'wc', O.x, O.y)], O, 40);
+    for (const [nom, ouvrir, remplir] of [['« Texte sur le plan »', texte, [['texte tapé', saisir('input', 'Portail fictif')]]], ['« Étage »', etage, [['numéro tapé', saisir('input', '7')]]],
+      ['« Nouvelle destination »', dest, [['nom tapé', saisir('input[data-k="nom"]', 'Étang fictif')], ['abréviation tapée', saisir('input[data-k="ab"]', 'ETF')], ['puce choisie', puce('ep', 'nc')], ['puce déjà choisie, touchée', puce('cst', 'autre')]]]]){
+      const intact = [], rempli = [], ferme = [];
+      /* chaque façon de remplir, au doigt ; la première, à la souris aussi */
+      for (const s of [false, true]){
+        await ouvrir(); await aCote(s); intact.push(await ouvert()); await libre();
+        for (const [quoi, faire] of s ? remplir.slice(0, 1) : remplir){ await ouvrir(); await faire(); const v0 = await champs(); await effacer(p); await aCote(s); const v1 = await champs(); rempli.push({quoi: quoi + (s ? ', à la souris' : ', au doigt'), ok: v1 !== null && v1 === v0 && !(await lu(p)).msg, v1}); await libre(); }
+      }
+      /* Échap, « Annuler », Retour de l'appareil : ils ferment un dialogue rempli, comme avant (« Étage » est le même dialogue que le texte) */
+      for (const [quoi, faire] of [['Échap', () => p.keyboard.press('Escape')], ['« Annuler »', () => p.click(D + ' [data-r="0"]')], ['Retour', () => p.evaluate(() => history.back())]].slice(ouvrir === etage ? 2 : 0)){
+        await ouvrir(); await remplir[0][1](); await faire(); await C.pause(p, 400); ferme.push([quoi, await ouvert(), await p.evaluate(() => !!document.querySelector('#modal-root .vc'))]); await libre();
+      }
+      const el = (await lu(p)).types;
+      R.ok(intact.join() === '0,0', 'n : ' + nom + ', rien de rempli : un toucher à côté le ferme, au doigt et à la souris (' + intact.join(', ') + ' ouvert)');
+      R.ok(rempli.every(x => x.ok), 'n : ' + nom + ', rempli : un toucher à côté le laisse ouvert, rien de perdu, aucun message (' + rempli.map(x => x.quoi + ' : ' + (x.v1 === null ? 'fermé' : x.ok ? 'gardé' : x.v1)).join(' ; ') + ')');
+      R.ok(ferme.every(x => !x[1] && x[2]), 'n : ' + nom + ', rempli : ' + ferme.map(x => x[0] + (x[1] ? ' le laisse ouvert' : ' le ferme') + (x[2] ? '' : ' avec le croquis')).join(', ') + ' (comme avant)');
+      R.ok(el === 'wc', 'n : ' + nom + ' : rien n\'est écrit au croquis (' + el + ')');
+    }
+    /* question sans champ */
+    for (const s of [false, true]){
+      await p.click('.vc-barre [data-p="calques"]'); await C.pause(p, 300); await p.click('.vc .vc-pcorps [data-a="fondRetirer"]'); await attendre(); await aCote(s);
+      const n = await ouvert(), fond = await p.evaluate(() => !!window.__vcEd.etat.fond); await libre(); await p.click('.vc-panneau [data-a="fermerPanneau"]'); await C.pause(p, 200);
+      R.ok(!n && fond, 'n : « Retirer le fond de plan ? », question sans champ : un toucher à côté la ferme, ' + (s ? 'à la souris' : 'au doigt') + ', comme avant (' + n + ' ouverte, fond ' + (fond ? 'gardé' : 'retiré') + ')');
+    }
+    R.ok(!A.erreurs.length, 'n : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
+  } finally { await A.fermer(); }
+}
+
 (async () => {
-  for (const f of [raccord, coude, mur, triple, tripleIgnore, projet, supprime, bout, oriente, queue, disque, accroche, poigneeLibre, sansChangement, avantLeSeuil]){
+  for (const f of [raccord, coude, mur, triple, tripleIgnore, projet, supprime, bout, oriente, queue, disque, accroche, poigneeLibre, sansChangement, avantLeSeuil, sansEffet, quitte, pendantTrace,
+    deuxDossiers, dialogues]){
     try { await f(); } catch (e){ R.ok(false, f.name + ' : exception du test : ' + (e && e.stack || e)); }
   }
   R.fin();

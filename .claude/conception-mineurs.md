@@ -33,7 +33,7 @@ Contrôles (antérieur ; limite de m220 ; mesuré le 21 déc. : la seule puce «
 fond » par un trait ouvert appuyé sur la façade : « Rejet au sol » d'une source du bâti peut poser l'infiltration dedans (antérieur, m118 ;
 relecture de m225) : écarté le 22 déc. (un tel trait peut aussi être la clôture du jardin, où l'infiltration est à sa place ; rien ne le dit).
 27. Contrôles : après « Retenue », la carte remonte parfois d'une rangée et le second toucher d'un double toucher tombe sur « Non-conformité » de
-la même anomalie : sa nature change sans message (antérieur ; relecture de m227, D6 n'ignore que les touchers sur une autre anomalie) [p].
+la même anomalie : sa nature change sans message (antérieur ; relecture de m227, D6 n'ignore que les touchers sur une autre anomalie) : m236.
 28. Constat, visite non effectuée et « Conformes avec réserves » : le texte gris de « Réserves » dit des réserves que le PDF n'imprime pas
 (antérieur ; relecture de m228) : m229. 29. Constat signé, dossier changé depuis : « proposé d'après les installations et
 anomalies : … » et l'étiquette « proposé » d'une préconisation suivent le dossier du jour ; le PDF reste juste, l'avertissement « Le dossier a
@@ -42,7 +42,7 @@ changé depuis la signature » est affiché (antérieur ; relecture de m228) : a
 relecture de m229) : m234. 31. Croquis supprimé puis refait : la nature touchée dans Contrôles sur une anomalie « À arbitrer » reliée à une anomalie
 gardée au dossier n'est prise qu'au second toucher (relecture d'ensemble du 22 déc.) : m237. 32. Texte saisi dans Contrôles perdu après « Annuler »
 puis « Rétablir » d'un retrait (même relecture) : m238. 33. « Détacher » et, sur téléphone, « Couper » touchés deux fois de suite : le second
-toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : version suivante. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
+toucher agit sur ce qui vient sous le doigt (antérieur ; relecture de m234) : m236. 34. Plan : avant un drain d'infiltration qui ne reçoit que des eaux
 usées, tuyaux et drain rouges, mais fosse septique, regard et raccord posés entre les deux verts ; depuis m239 la légende écrit « Eaux pluviales (EP) »
 sur ce plan (antérieur ; relecture de m239) : avec avis. 35. Plan avec logo : une légende de 30 lignes ou plus (29 si l'adresse prend deux lignes)
 touche la note du bas ; 27 lignes au plus pour un dessin courant (antérieur ; relecture de m239) : version suivante. Hors liste, relecture d'ensemble du lot m215 à m228 (22 déc.) : m233 (plan : couleur d'un
@@ -2180,7 +2180,7 @@ bain sur EU. » compte sur les deux lignes.
     dans une liste fermée, un lieu inconnu (« loggia ») restant un doute (« Évier » seule) ; « rien n'est raccordé » se lit « n'est pas raccordé », sauf si le texte met
     quelque chose à part.
     - Fichiers : index.html (listes PIECE_*, pieceLue ; rien ne bouge avant 3863) ; dossier.js (223, vingt-cinq groupes) ; LISEZMOI.txt, tests/LISEZMOI.md.
-    - Tests : dossier.js entier 5550/6202 sur c7dab85, 6202/6202 après ; 1 557 textes neufs, dont 651 faux dans c7dab85 ; les 3 799 attentes d'avant
+    - Tests : dossier.js entier 5550/6202 sur c7dab85, 6202/6202 après ; 1 556 textes neufs, dont 651 faux dans c7dab85 ; les 3 799 attentes d'avant
       tenues sans en changer une ; constat-boite, constat-deleste, sorties et, hors navigateur, constat, bareme, rejets : verts.
     - Hors batterie, réponse écrite d'avance : 1 308 phrases neuves, 1 291 justes (c7dab85 : 886 ; v1.7.8 : 636) ; 959 du relecteur, 951 (680 ; 894) ; 9 512 des
       relectures d'avant, 9 199 (9 196 ; 7 636) ; 15 000 phrases composées, 14 735 (11 618 ; 8 531), 15 lignes de trop (2 407) ; le défaut d'un
@@ -2735,3 +2735,2067 @@ Lot relu en entier avant sa mise en ligne (huit angles, chaque défaut majeur co
   application fermée avant la relecture, l'objet cite une photo absente, qui n'est pas affichée ; D13 : une case saisie pendant l'attente (constat,
   contact) garde ce que le tableau y avait complété ; antérieur : supprimer une étude entière se fait en plusieurs fois, refusée au milieu elle reste
   entamée ; Safari, tablette et stylet réels non essayés.
+
+## m236 : croquis, un second toucher rapide n'agit jamais sur un bouton que le premier vient d'amener là (points 27 et 33, Q52 a du 23 déc. 2026)
+
+Règle de l'utilisateur : « Oui : partout la même règle » (Q52 a) ; « Un second toucher au même endroit, dans les 0,6 seconde, est ignoré. » ; « Le clavier, et un
+toucher ailleurs, agissent toujours. »
+
+Étape 0, mesurée sur c1f3e96 (vrais touchers à 0,1 s, au même point ; tablette 1 280 × 800 et téléphone 390 × 844) :
+- A (point 27). Contrôles : « Retenue » fait remonter la carte d'une rangée ; le second toucher tombe sur « Non-conformité » de la même anomalie : nature choisie sans
+  message (exception de m227).
+- B (point 33). « Détacher » → « Couper ici » (deux écrans, fiche et menu de la poignée) : outil « Couper » ouvert ; « Couper » → « Choisir » (téléphone). De même
+  « Rejoindre » et « Retirer ce point » → « Supprimer » (tracé effacé), « Séparer » et « Défaire » → « Étiquette commune », croix d'une fiche → « + » du zoom,
+  « Supprimer » → palette (téléphone).
+- C. Réponse d'un dialogue, ou son fond, touchée deux fois : le second toucher tombe sur le zoom, une rotation, « Remplacer le fond » (le sélecteur de fichier s'ouvre)
+  ou « Contrôles ».
+- D (trouvés en plus). « Supprimer » d'un tracé dont un point est choisi : le premier retire le point, le second, sur le même bouton, tout le tracé. Fond de la question
+  « Nom proche » touché deux fois : « Nouvelle destination », dessous, se ferme aussi, la saisie est perdue.
+- Relevé systématique (T5), chaque commande de l'éditeur touchée deux fois : le second toucher actionne autre chose, ou est ignoré sans le dire, après 27 commandes sur
+  2 325 (tablette) et environ 190 sur 2 301 (téléphone).
+
+Décisions appliquées (D1 à D6 de la spécification) :
+- D1, D2. Une seule garde, garderCommande, à la racine de l'éditeur, en capture du « click ». Le premier clic note, avant d'agir, la commande touchée et ses voisines à
+  moins de 64 px (48 px et une marge), celles qu'un doigt pouvait atteindre (ni sous un dialogue, ni sous la fiche). Le second, à moins de 600 ms et de 48 px, agit sur
+  la commande touchée elle-même, où qu'elle soit (« Étiquettes » du panneau Fond monte de 23 px quand la liste des calques se replie), et sur une voisine notée encore
+  à ce point, à 4 px près ; sinon il est ignoré une fois, avec le message de m227.
+  La commande est reconnue à ses attributs data-* (action et ligne de liste), au panneau et à l'objet de la fiche, et au point choisi ; balise, identifiant et texte,
+  prévus par D2, ne départagent aucune commande de T5, et le texte refusait à tort « Remplacer les réseaux », devenu « Charger les réseaux » : retirés.
+- D3. garderAnom (m227, m234), ses huit appels et sa vérification dans la fiche sont retirés : reprendre.js (cas 24, 26 et 31) et second-toucher.js prouvent que la règle
+  générale les couvre. Restent les gardes du plan, des dialogues qui s'ouvrent et de l'aperçu. L'exception « même anomalie » de m227 ne vaut plus que pour une puce déjà là.
+- « Supprimer » : le point choisi du tracé fait partie de la commande ; le second toucher ne supprime donc plus le tracé.
+- Fond d'un dialogue que la fermeture d'un autre découvre : second toucher ignoré, sans message (comme à l'ouverture d'un dialogue).
+- Heure du clic : heureToucher (m202). Repli prévu : non utilisé. Usage réel mesuré : une famille de la palette, puis un objet : le milieu de l'objet est toujours à plus de
+  75 px du doigt ; une commande voisine déjà en place agit (T4, et 2 030 paires relevées sur les deux écrans).
+
+Scénarios (données fictives, Chromium) :
+- T1 : tests/navigateur/reprendre.js, cas 31 (A ; 27 à 30 sont ceux de m237), avec ses témoins : puces restées en place, 0,7 s, clavier. L'ancien témoin « puce de la
+  même anomalie » du cas 24 disait le contraire de la règle : retiré.
+- T2 à T5 : tests/navigateur/second-toucher.js, neuf (B, C, D, témoins du zoom, des rotations, d'« Annuler », des bascules, des voisines, de la distance et du clavier,
+  puis le relevé systématique) ; options --vue, --partie, --scenes, --sonde. « Voir » de Contrôles est essayé à 1 s et non à 0,7 s : la garde de la fiche, inchangée,
+  compte depuis l'ouverture de la fiche, 30 à 105 ms après l'appui. La partie « gestes » passe aussi avec un navigateur ralenti six fois.
+- Tests existants qui touchaient trop vite une commande venue sous le doigt, attente portée à 650 ms dans ce seul cas : cotes.js, scénario f (« Abandonner » puis
+  « Cotes », 21 px) ; apercu.js, l8 et r4 (« Fermer » de l'aperçu puis « Retour », 28 px).
+- Altérations de la garde : 17 vues sur 23 ; les six autres (aperçu, toucher du plan noté aussi, marge, case d'un libellé, objet de la fiche, fond d'un dialogue déjà
+  ouvert) ne changent rien aux commandes d'aujourd'hui : ces précautions restent, demandées par D2, D3 et D6 ou sans coût.
+
+### Carte « Fait » de m236
+- **m236 : croquis, un second toucher rapide au même endroit n'agit jamais sur un bouton que le premier vient d'amener là (points 27 et 33, Q52 a)**. Fait : 24 déc., test qui reproduit, puis correction.
+  - Fichiers : croquis/croquis.js (garderCommande, cleCommande et cleListe neuves, écouteur « click » de la racine, commentaire de S.gardeAnom ; garderAnom et ses huit appels retirés) ; tests/navigateur : second-toucher.js neuf, reprendre.js (cas 31 ; témoin « même anomalie » du cas 24 retiré), cotes.js et apercu.js (attentes de 650 ms) ; tests/tout.sh ; LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : second-toucher.js 112/154 sur c1f3e96, 154/154 après ; reprendre.js 68/69, puis 69/69 ; navigateur, verts : apercu, cotes, coupe, gestes, equipements, souris, boite, drain, cadrage, rejets, bulle-point, accroches, pendant-geste, glissade, escalier, dessin, sans-p, sorties, arbitrer, reserves, bareme ; 17 altérations de la garde vues sur 23.
+  - Porté sur la v1.7.9 : deux conflits (commentaire de m238 ; question posée à la suppression d'une anomalie) tranchés en gardant les deux apports ; second-toucher.js 154/154, reprendre.js 76/76, puis batterie complète.
+  - Limites, un toucher voulu ignoré une fois, avec un message, quand il suit en moins de 0,6 s, à moins de 48 px, sur une commande venue là : « Fermer » de l'aperçu puis « Retour » (28 px), « Abandonner » des cotes puis « Cotes » (21 px). Un champ de saisie ou une liste déroulante venus sous le doigt prennent le focus (D5).
+  - Limites, inchangées : le dialogue qui s'ouvre et l'intérieur de l'aperçu gardent leurs gardes, sans message ; la garde de la fiche (après « Voir », « Rejoindre », « Déplacer » des cotes) refuse encore, une fois, huit suites rapides vers un bouton des barres resté en place (tablette), dix en v1.7.8 ; hors de l'éditeur (ouverture du croquis, « Retour » de l'application touchés deux fois) : m250.
+  - Chromium seul ; tablette et stylet réels non essayés. Vu une fois, machine très chargée, non reproduit : un toucher du banc resté sans réponse du navigateur ; il échoue alors au bout de 20 s, à relancer seul.
+
+## m253 : fond de plan, réseaux publics et DXF, tout tombe à sa place, avec sa couleur et son unité, et un fichier douteux est dit (recherche large sur la v1.7.8, 23 déc. 2026)
+
+Étape 0 (v1.7.8, puis base du 24 déc. : mêmes mesures ; données fictives, démonstration et fichiers écrits par les essais) :
+- A (majeur). Points d'un GeoJSON en degrés à 509 m de leur place (507 m à l'est, 50 m au nord), lignes justes. B (majeur). MTEXT d'AutoCAD 2018 tourné de 78°. C (majeur).
+  Plan en mètres annoncé en millimètres : 0,15 × 0,13 m, quelques pixels, « Plan centré sur… » quand même.
+- D. Réseaux hors du plan : aucun avis ; réseaux en degrés chargés avant le plan : le plan se charge à 8 370 km d'eux, sans un mot. E. DXF : ni trait de rappel, ni couleur
+  « plusieurs réseaux », collecteur en mètres dans un dessin en millimètres, TEXT vides ou de plus de 255 caractères (61 sur le banc). F. Nature : 9 fausses sur 17.
+- G. Attribut sur le calque du bloc, bloc d'un calque gelé affiché, fichier coupé : un trait qui file vers (0, 0), aucun message. I, J : confirmés tels que décrits.
+- H (jamais mesuré). Croquis vide, plan en millimètres puis le bon : l'unité du premier reste au croquis, DXF 1 000 fois trop grand, « ne couvre pas le croquis » à tort ; plan en
+  Lambert 93 puis le bon : « croquis recalé » alors qu'il est vide. Croquis commencé : dessin gardé à sa place, DXF dans l'unité du premier plan (gardé, D9).
+- Trouvé en plus : un fichier déjà dans l'étude est repris sans être relu (même empreinte) ; un plan mal lu par une version d'avant l'aurait toujours été.
+
+Décisions ([p] : choix fait seul ; reprise : corrigé après la relecture, onze défauts mineurs) :
+- D1 (lireReseau). Un point est converti lui-même, puis tracé en cercle de 0,45 m. D2 (groupe). Tout ce qui suit le code 101 est ignoré, dans toute entité.
+- D3 (uniteLue, UNITES). L'unité annoncée vaut si elle mène la médiane du dessin dans un système connu, en France ; sinon des mètres s'il y tombe tel quel et que la moitié centrale
+  de ses points y tient en moins de 10 km (réseaux : 100 km ; reprise : un plan local de 300 m vraiment en millimètres, lu en mètres, faisait 300 km). En local : des mètres si le
+  plan entier ferait moins de 2 m et, en mètres, de 5 m à 100 km ; [p] son emprise entière, pas l'emprise dense. Même règle pour les réseaux. Le panneau Fond le dit. Le champ
+  uIgnore n'est écrit que dans ce cas ; un croquis enregistré garde son fond.
+- D4 (ecartReseaux). Distance des traits et des textes à l'emprise dense du plan ; au-delà de 2 km, l'avis et « Le plus proche est à … km du plan. », au chargement des réseaux
+  comme du plan ; ils restent chargés. Plan chargé après des réseaux en degrés : le même refus que pour le Lambert 93. [p] Réseaux restés en degrés sur un plan en coordonnées
+  locales : l'avis, sans distance.
+- D5 (ecrireDxf, lignesDxf). Trait de rappel aux conditions et aux bouts du plan PDF, calque VEDE-ETIQUETTES, couleur du texte ; tuyau « plusieurs réseaux » en 32, comme son
+  regard ; largeur du collecteur dans l'unité du dessin ; ligne vide non écrite, sa place gardée ; texte coupé entre deux mots à 255 caractères écrits (« ° » en compte trois). Le
+  DXF ordinaire gagne donc ses traits de rappel (12 sur la démonstration) : D5 l'emporte sur D8.
+- D6 (reseauDe). [p] « Vannes » (valeur entière : une chambre à vannes n'est pas un réseau) et « ménager » ne comptent que dans un attribut qui parle du réseau ; « ep : 4,9 »
+  (moins de 50, sauf 1) est une épaisseur. Reprise : au même rang, « unitaire » l'emporte sur EU et EP ; « ep » ou « eu » parmi d'autres mots d'un nom (« ep_mm », « raccord_ep »)
+  ne compte que s'il dit oui, et à défaut du reste ; une colonne « UN » ou « UNI », que si elle dit oui. Noms d'attributs lus une fois par fichier : 20 000 tracés de 26 attributs
+  en 0,35 s (0,43 s avant).
+- D7 (lireDxf). [p] Le contenu d'un bloc posé sur un calque gelé est rangé sous ce calque, chacun de sa couleur : sa case du panneau l'affiche. Fichier coupé : la dernière entité
+  est écartée, celle d'avant aussi quand il lui manque ses sommets ou ses attributs ; le message paraît au choix du plan, au chargement et au panneau Fond.
+- D9 (chargerFichier). [p] Un croquis vidé qu'« Annuler » ou « Rétablir » peut remplir est traité comme commencé, de même (reprise) qu'un croquis vide dont une saisie en cours a
+  déjà un point (tuyau, trait, alignement, cotes) : ce point se déplaçait avec l'origine (500 m dans l'essai). La rotation du plan est gardée ; réseaux chargés d'abord :
+  l'origine devient celle du plan. Un plan à plus de 10 000 km du premier n'est donc plus refusé quand le croquis est vide.
+- D10 (chercherFond). [p] Plus de douze textes trouvés : d'abord ceux qui sont écrits comme la frappe.
+- D11 (decoderDxf). [p] Fichier annoncé « dos850 » mais surtout en UTF-8, ou avec une marque UTF-8 et des octets isolés : lu comme un fichier mêlé. Reprise (vraiDos) : la page du
+  DOS n'est prise que si elle rend plus de lettres et de signes français que Windows-1252 ; un en-tête « dos850 » posé sur un texte de Windows est lu comme en v1.7.9.
+- D12 [p], hors de la demande (index.html : fondDejaLa, vcMemeLecture, marque lecture). Un fichier déjà dans l'étude, lu avant m253, est relu : identique, il est repris comme
+  avant ; sinon le plan juste est enregistré à part, et les croquis déjà faits gardent l'ancien. Reprise : les deux lectures se comparent dans la forme que rend une sauvegarde
+  restaurée (textes coupés à 200 signes, noms de calques à 120, couleurs vraies ôtées), sinon le plan était enregistré deux fois ; un croquis commencé sur un plan lu à une autre
+  échelle garde le sien quand on recharge le fichier (dit en pieds : relu à 5 800 km de là), et le message le dit (« Ce plan avait été lu à une autre échelle par une version
+  d'avant… ») ; « Fonds de l'étude » ne propose que le plan relu, puis l'ancien, une fois libre, « mal lu par une version d'avant », pour qu'on le retire.
+
+Scénarios (données fictives) :
+- vm/cadrage.js : m (T1), trois systèmes, déclarés ou non ; n (T2) ; o (T3), démonstration en CC49 et en Lambert 93 dans huit unités fausses et quatre vraies, petit plan local,
+  bornes de D3, plans de 300 m en millimètres et plans de 12 et 90 km en mètres, réseaux ; p (T4), distances ; q (T6), 78 natures ; r (T7), blocs, calques, démonstration coupée
+  en vingt endroits ; s (T10) ; t (T11), pages du DOS vraies ou annoncées à tort.
+- vm/dessin.js, contenuDxf (T5) : relecture stricte, rappels comparés à ceux du PDF en m, mm et km, plan droit et tourné, couleur, largeurs, textes de 40 à 300 mots.
+- navigateur/cadrage.js : n35 (T3), n36 (T4), n37 (T7), n38 (T9), n39 (D12), messages, vue, panneau Fond et DXF superposable. Reprise : n38, plan remplacé pendant la saisie d'un
+  tuyau ou d'un alignement ; n39, plan en mètres lu en pieds (croquis commencé, croquis neuf d'un autre dossier, ancien retiré), étude restaurée de sa sauvegarde.
+- Hors batterie (T8), contre la v1.7.8 : réseaux identiques ; 400 dessins lus, aucun écart hors de B et de D7 ; 80 croquis au hasard, rappels du DXF et du PDF à 0,001 mm ; la
+  démonstration coupée à chacun de ses 23 503 caractères : aucun trait abîmé, toujours dite. Reprise, contre la v1.7.9 : 360 plans et 648 réseaux locaux en millimètres, aucun écart
+  d'unité (15 et 15 avant la reprise).
+- Témoins changés : par D5, vérifiés entité par entité, compat.json (« dxf-entites » de 32 croquis sur 35), equipements.js c6 et c7, avant-projet.js p16 T3 ; par D9, le refus d'un
+  plan à plus de 10 000 km (n19) se vérifie sur un croquis commencé.
+
+Limites :
+- Plan local en mètres annoncé en pouces au-delà de 78 m, en centimètres dès 200 m, en pieds dès 7 m, en yards, en kilomètres ou en miles : l'unité annoncée est suivie, comme
+  avant ; de même un plan annoncé en yards, en Lambert 93 au nord de 6 500 km environ et en CC42, ou un plan de plus de 20 km environ. Dessin de moins de 20 m environ, vraiment
+  en millimètres, à une origine locale qui ressemble à la France (1 000 et 7 000 m) : lu en mètres.
+- Nature : codes RAEPA « 01 », « 02 », « 03 » à préciser, comme avant ; « prix_unitaire : 35 », « Non unitaire » et « unitaire : Non renseigné » lus unitaires, comme avant ;
+  « UN » hors d'un attribut qui parle du réseau (« libelle : UN ») : à préciser (v1.7.9 : unitaire). Géométries groupées d'un GeoJSON (GeometryCollection) : non lues, comme
+  avant.
+- Croquis commencé sur un plan mal lu par une version d'avant, dont le plan a depuis été retiré ou remplacé, ou manque sur l'appareil : le même fichier est relu à la bonne
+  échelle et ne tombe plus sous le dessin ; le message « ce plan ne couvre pas le croquis » le dit, l'ancien n'est pas repris.
+- Plan remplacé pendant une saisie : le croquis, encore vide, garde l'origine et l'unité du premier plan, comme en v1.7.9.
+- Réseaux en degrés chargés sans fond : rien à comparer, donc aucun avis avant le plan. Réseaux locaux de moins de 2 m dont les coordonnées ressemblent à des degrés de France :
+  avis à tort.
+- Vrai fichier « dos850 » dont les seuls accents sont È, Ô, Ù, Û ou Ï : lu en Windows-1252, comme avant (ces octets y sont aussi des lettres).
+- Noms de calques comparés avec leur casse : « Murs » gelé ne masque pas une entité écrite sur « MURS » (antérieur).
+- Étiquette qui sort du cadre du plan PDF : le PDF la ramène dedans, le DXF, sans cadre, la garde à sa place ; leurs traits de rappel diffèrent alors.
+- compat.json refait : à la réunion avec un correctif qui change le DXF, le régénérer (`--regenerer`), pas le fusionner à la main. Chromium seul.
+
+### Carte « Fait » de m253
+- **m253 fond de plan, réseaux publics et DXF : points, textes, unités, natures et calques lus justes ; fichier coupé, unité fausse, réseaux hors du plan : dits**. Fait : 25 déc. 2026.
+  - Fichiers : croquis/croquis.js (decoderDxf, uniteLue, lireDxf, ecartReseaux, preparerFond, chercherFond, chargerFichier, ecrireDxf, reseauDe, lireReseau) ; index.html
+    (fondDejaLa, vcMemeLecture, vcChoisirFond ; rien avant 3863) ; tests vm cadrage, dessin, compat, equipements, avant-projet et navigateur cadrage ; les deux LISEZMOI.
+  - Tests, v1.7.9 puis après : vm/cadrage.js 351/440 et 440/440 ; vm/dessin.js 237/258 et 258/258 ; navigateur/cadrage.js 172/195 et 195/195 ; verts : vm compat,
+    equipements, avant-projet et seize autres ; navigateur accroches, dessin, fenetres, place, reprendre et sorties. Relecture : onze défauts mineurs, tous corrigés.
+  - Limites : unités fausses des plans locaux au-delà de 78 m en pouces et de 200 m en centimètres ; croquis commencé sur un plan mal lu qui n'est plus sur l'appareil ;
+    codes RAEPA non lus ; compat.json à régénérer en cas de réunion.
+  - Deux essais ne dépendent plus de la charge de la machine : navigateur/fumee.js attend l'étude relue hors connexion au lieu de lire l'écran aussitôt ; vm/cadrage.js j9 mesure le
+    temps de calcul (20 à 30 ms, 14 copies ensemble comprises ; une recherche douze fois plus lente est vue).
+
+## m248 : constat et fiche PDF, aucun texte n'en recouvre un autre, aucun signe ne disparaît sans équivalent (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Étape 0 (v1.7.8, puis base du correctif : mêmes défauts ; données fictives, appels de dessin et texte du vrai PDF) :
+- A (moyen). « Demande du » long (dès 178 pt, une trentaine de signes) s'imprime par-dessus le titre du constat, dans les deux présentations. B (mineur). « Nombre » de la catégorie
+  déborde sur les cases voisines, parfois hors de la page : 10,5 à 58,2 pt libres selon la catégorie ; « 100 » dépasse déjà la case « Centre commercial ». Banc au hasard (b3.js),
+  100 constats : 63 recouvrements et 2 textes hors de la page, tous de A et B.
+- C (moyen). « Ÿ » disparaît : la police du PDF ne l'a pas, pdfText le gardait (« L'HAŸ-EXEMPLE » : « L'HA-EXEMPLE »). D (moyen). « ≤ », « ≥ », « ≈ », « ‰ » disparaissent, « ≠ »
+  devient « = ». Perdus aussi : ⌀ ∅, primes, ligatures, flèches sauf « → », fractions sauf ½ ¼ ¾, exposants, indices, puces de Word, espaces fines d'un texte collé.
+- E (mineur). Légende d'une photo : 70 signes d'observation, puis la première ligne seulement ; « , photo 2 » se perd. F (mineur). Observations, premier texte coupé au PDF : 307 signes
+  (lettres larges), 449 (capitales), 450 (chiffres), 552 (liste), 572 (minuscules), 944 (lettres fines) ; le rappel, lui, paraît à 471.
+- G (moyen). Observations tapées à la main et coupées : « … (suite sur la fiche) » et « le détail reste sur la fiche », alors que la fiche ne porte que les anomalies.
+  H (mineur). fixTel met un 0 devant « 063998001 ».
+Relectures de la première version (25 déc. 2026) : cinq défauts, corrigés dans cette reprise.
+- R4 (majeur). « Nombre » n'était gardé entier qu'écrit en tête : « plus de 100 » : « plus de 1… », « 1 250 » : « 1 2… » (premier nombre faux ou perdu 41 fois sur 228 par présentation) ;
+  au délesté, la v1.7.9 l'écrivait en entier sans rien recouvrir.
+- R1 à R3 (mineurs). Le zéro que D8 ne met plus (« 0063998001 » rangé par la v1.7.9, « 063998001 » aujourd'hui) passait pour un changement : « le tableau a changé » ; export de la
+  v1.7.9 redonné, dont le numéro faux prenait la place de celui du tableau ; constat signé en v1.7.8 ou avant, dit changé.
+- R5 (mineur). Puces collées de Word ou d'un PDF, ou tapées (➡, ✅, ☐), jusque-là perdues à l'impression : « • », « -> », « OK », « [ ] » en tête de chaque ligne de la fiche, des légendes
+  et des observations reprises du dossier.
+
+Décisions ([p] : choix fait seul) :
+- D1 (cstDemande). « Demande du … », contre le bord droit, a 177,3 pt : la place à droite de la seconde ligne du titre. Au-delà, cFit : réduit jusqu'à 7 pt, puis « … ».
+- D2 (cstNombre). Formulaire complet : « Nombre » s'arrête au trait de droite de sa case. Délesté : au cadre, puisque rien n'est imprimé à droite de la case choisie (il en franchit le trait,
+  comme en v1.7.9). Au-delà, même règle. [p] Jamais coupé dans un nombre, où qu'il soit, chiffres joints par une espace, un point, une virgule ou une apostrophe. Le texte jusqu'à son premier nombre
+  (« 125 », « plus de 100 ») descend au besoin jusqu'à 3,5 pt, un peu plus près du libellé ; s'il n'y tient pas, « environ » s'écrit « env. », puis il est coupé
+  avant ce nombre (« plus de… ») : ni nombre faux, ni nombre sans son mot. « … » n'est omis, faute de place, que si aucun autre nombre ne suit : « 60 à 70 » ne s'imprime jamais « 60 ».
+- D3 (pdfSignes, appelée par pdfText). « Ÿ » : « Y » ; « ≤ » : « <= » ; « ≥ » : « >= » ; « ⌀ », « ∅ » : « Ø » ; entre deux espaces justes, « ≠ » : « différent de », « ≈ » : « environ »,
+  « ‰ » : « pour mille », « ↑ » : « vers le haut », « ↓ » : « vers le bas » ; primes, guillemets étrangers, tirets, espaces : ceux de la police ; ligatures, fractions, indices, chiffres
+  cerclés, lettres étrangères : leurs lettres et chiffres (décomposition du navigateur). Tables PDF_MOTS et PDF_SIGNES, avec les signes collés de Word (Symbol, Wingdings).
+  [p] « 10⁴ » : « 10^4 » (et non « 104 ») ; « 2⅓ » : « 2 1/3 » ; puces et cases pleines : « • » ; « ✓ » : « OK » ; trait d'union conditionnel retiré (il s'imprimait).
+  Un signe sans équivalent (emoji) est retiré avec l'espace qu'il laisserait en double. Un texte sans aucun de ces signes n'est pas touché.
+- D4 (photoLegende). L'observation est coupée par « … » pour que « , photo n » tienne sur la ligne. [p] Plus de coupe muette à 70 signes : une légende plus longue qui tient est entière.
+- D5 (cstObsRappel). Le rappel se mesure avec la fonction du dessin (cstObservations, sans dessiner, sur un document gardé pour cela : 2 ms pour 900 signes) : il paraît quand le PDF
+  coupe, et seulement alors ; « environ … au maximum » : ce que le PDF imprime de ce texte. [p] De même pour une visite non effectuée, qui n'avait aucun rappel.
+- D5 bis (cstObsTape). « (suite sur la fiche) » et « le détail reste sur la fiche » si ce qui manque vient des anomalies, passage par passage (entre deux « ; ») ; sinon « … » seul et
+  « la fin ne sera pas imprimée ». Une phrase tapée devant les anomalies, imprimée en entier, ne compte pas ; une anomalie corrigée à la main dans le champ compte comme tapée.
+- D6. Marques posées par « Valider le constat signé », jamais par constatGeler : c.fige.textes (1) et c.fige.suite (où finit le dernier passage tapé à la main). Signé sans elles :
+  PDF_AV, levé le temps du dessin (drawConstat), écarte toutes ces règles. « Modifier », puis signer : la marque du jour. La fiche suit toujours les règles du jour, même derrière
+  un tel constat dans le même PDF.
+- D7. Rien de tout cela dans le texte : mêmes appels de dessin.
+- D8 (fixTel). Un 0 devant neuf chiffres qui ne commencent pas par 0 (cellule numérique d'un tableau), et eux seuls ; constat signé avant : l'ancien zéro gardé (telConstat), et le
+  téléphone n'est pas dit changé (telChange). [p] telSansZero : « 00 » devant huit chiffres vaut « 0 », seulement pour dire si un téléphone a changé (ctcNorm, majExport, telChange, constats
+  signés sans telTxt compris). Pas dans telCle, comme proposé : ctcExact s'en sert pour garder une saisie du terrain, et « 063998001 » corrigé sur « 0063998001 » aurait disparu.
+- D9 (PUCE). Ces puces (41 signes de plus, suivis ou non de U+FE0F) sont retirées en tête de ligne comme « • » ; un tiret devant un chiffre reste. [p] Un constat signé sans la marque
+  « textes » garde l'ancienne règle (PUCE_AV, constatObsAuto) : sans elle, ses observations seraient dites changées, et le PDF d'un constat de v1.3.0, signé sans gel, changerait.
+
+Scénarios (données fictives) :
+- constat-deleste.js, fonction m248 (--seul=m248) : T1, 204 constats par présentation, « Demande du » et « Nombre » de 1 à 80 signes, douze catégories, puis dix-neuf écritures d'un nombre
+  dans chacune (« plus de 100 », « env. 60 », « 1.250 », « 1 250 », « 60 à 70 »…) ; T2, soixante textes par famille de signes, puis chaque champ libre du constat et du dossier, aux appels
+  de dessin et dans le texte du vrai PDF ; 46 puces en tête des lignes d'une anomalie ; T4, rappel exactement quand le PDF coupe (six écritures, à trois signes près), suite sur la
+  fiche ou non, refus de visite, constat signé ; T5, huit défauts signés aux marques de huit générations (v1.3.0 à m247), au témoin constat-textes.json, rien n'est dit changé, puis
+  « Modifier » et signé de nouveau, de même ; T6, trente constats ordinaires, un sur trois signé, deux présentations, au même témoin.
+- fiche-facade.js, fonction fiches248 (--seul=m248) : T3, légendes, observations de 40 à 200 signes, puis de 3 000, quatre écritures, une à douze photos ; T2, champs libres de la
+  fiche et légendes, 46 puces en tête de ligne (PDF, légendes, aperçu), un tiret collé à un chiffre gardé ; T6, dix fiches à photos (« legendes » au témoin).
+- dossier.js, fonction telephones : T8, neuf chiffres commençant par 0, par 6, dix chiffres, numéro annoté, second téléphone, personne rencontrée, tableau, constats signés de huit
+  générations ; étude de la v1.7.9, puis le même tableau, un tableau changé, un export d'alors, intact ou corrigé au bureau, redonné ; de même, constats signés, telTxt ou non.
+- Hors batterie : T7, banc b3.js, et sa variante aux signes semés dans tous les champs ; « Nombre » tiré au hasard (1 200 écritures) ; T6 rejoué sur la v1.7.8.
+
+Limites :
+- Plan du croquis (croquis.js, sa propre fonction de texte, non touchée) : « Ÿ » s'y imprime ; le défaut D y reste (« ≤ », « ≥ » et « ‰ » perdus, « ≠ » devient « = », « ≈ » « ~ »).
+- Toujours retirés, sans équivalent court : emojis, chiffres cerclés noirs, « ▲ », « ▼ », « ↕ », cœurs et piques, monnaies étrangères, lettres grecques peu courantes, écritures non latines.
+- « Nombre », formulaire complet : dans les cinq cases étroites (collectifs de 21 logements et plus, centres hospitalier et commercial), « plus de 100 » ou « 60 à 70 » s'imprime « pl… »
+  ou « … », sans que l'écran le dise ; au délesté, il s'imprime en entier.
+- Une étude importée avant m248 garde « 0063998001 » : le tableau l'avait rangé ainsi ; la prochaine mise à jour par le tableau le corrige. Entre « 0063998001 » et « 063998001 », plus
+  aucun changement n'est annoncé, même voulu ; une saisie du terrain reste gardée.
+- En tête de ligne, une liste à cases perd ses cases (« ☑ », « ☐ »), comme en v1.7.9 ; « ❌ », « ⚠ », « ← » et « › » s'y impriment par leur équivalent. Un champ « Observations » rempli
+  avant m248 par « Reprendre » avec une puce de Word la garde (« • »).
+- Antérieur, écarté : « Nb » d'une ligne du tableau écrit en texte recouvrirait la croix de « Raccordée sur » ; la saisie n'y garde que des chiffres, et trois chiffres tiennent.
+- Bibliothèque PDF absente : le rappel garde le seuil d'environ 470 signes. Chromium seul.
+
+### Carte « Fait » de m248
+- **m248 constat et fiche PDF : aucun texte n'en recouvre un autre, aucun signe ne disparaît sans équivalent ; rappel des observations juste ; « 063998001 » gardé tel quel**. Fait : 25 déc.
+  - Fichiers : index.html (avant 3863, vingt et une lignes changées en place, lignes fixes intactes ; après : drawConstatDeleste, telSansZero, telConstat, telChange, drawConstat, bloc m248,
+    marques à « Valider », majExport) ; tests/navigateur/constat-deleste.js, fiche-facade.js, dossier.js, commun.js (textePdf, PUCES), témoins constat-textes.json (neuf) et
+    fiche-facade.json (« legendes ») ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests, avant ce correctif puis après : constat 18/58 et 58/58, fiche 2/12 et 12/12, téléphones 71/78 et 78/78 ; première version : 53/58, 10/12, 74/78. Altérations de
+    la reprise : 18 sur 18 vues (trois après resserrement du test) ; suites du fil principal (« 60 à 70 », « 1'250 », « env. ») : 24 fautes avant, aucune après.
+    Verts en entier : constat-deleste 726/726, fiche-facade 58/58, dossier 6219/6219, quinze autres au navigateur, six en mémoire.
+  - Hors batterie : bancs au hasard, 500 constats (200 aux signes semés), aucun recouvrement, rien hors de la page ; 1 200 « Nombre » au hasard, aucun coupé dans
+    un nombre, délesté comme en v1.7.9 ; 60 constats signés en v1.7.9, mêmes appels, aucune mention nouvelle.
+  - Limites : la liste ci-dessus ; d'abord, le plan du croquis perd encore « ≤ », « ≥ » et « ‰ », et un constat signé avant m248 garde ses défauts (D6).
+
+## m243 : plan, une étiquette posée d'office suit son texte et ne couvre plus son symbole ; un texte libre compte parmi les obstacles (H14, H14 bis, H15 ; recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+L'étiquette est posée à la création de l'objet, à côté du symbole ; sa place enregistrée est le décalage de son centre. La fiche remplie ensuite
+allonge le texte des deux côtés à la fois : il couvre le symbole. Seuls « Espacer », « Replacer » et « Replacer toutes les étiquettes » le
+réparaient, à condition d'y penser.
+
+Étape 0 (v1.7.9, 92826f7, comme c1f3e96 ; données fictives) :
+- H14 (majeur, courant). Six objets posés au toucher puis leur fiche remplie : six étiquettes sur six sur leur propre symbole, aperçu
+  « 6 chevauchements ». 400 maisons au hasard : 2 095 étiquettes sur 4 318, médiane 5 par plan.
+- H14 bis (majeur). Le texte change aussi sans qu'on touche la fiche : « Regard » devient « Regard EU » quand on le raccorde ; en ne reposant que
+  l'étiquette de la fiche remplie, il en resterait 178 sur leur symbole.
+- H15 (majeur). Un texte libre (« Garage ») n'était jamais un obstacle (obstaclesPlan lisait e.lab, qu'un texte n'a pas) : « Siphon de
+  garage », posé à côté, s'imprimait dessus (250 cas sur 400 maisons aux textes écrits avant les objets).
+
+Décisions :
+- D1. Une étiquette posée d'office dont le texte vient de changer est reposée, comme par « Replacer », dans le même pas d'annulation que le geste
+  (fiche, type, raccordement, destination renommée, étiquette personnalisée ou commune, tuyau coupé). Un seul endroit : changement(), après
+  analyse() (suivreTextes) ; textes gardés dans l'état de l'éditeur (S.textes), jamais écrits dans le croquis. Jamais celle déplacée à la main
+  ou masquée. Celle qu'« Espacer » a placée garde sa place si le nouveau texte n'est ni plus large ni plus haut (reprise : Ø100 corrigé en
+  Ø125 défaisait « Espacer »), sinon elle se repose.
+- noterCommun et suivreCommun (étiquette commune, m135) : retirés, D1 les couvre. Restent propres : la repose d'apresProp pour une étiquette sans
+  place enregistrée (croquis importé, position reportée par « Projet »), même au texte inchangé ; et changerType, qui fait relire le texte de
+  l'objet : son symbole change, une étiquette personnalisée au même texte est reposée aussi.
+- Conséquence de D1 : au changement de type, e.lab déplacée à la main reste où elle est (la v1.7.9 la reposait ; A22 de
+  conception-apercu.md) ; la place propre à l'avant-projet y repasse toujours d'office, main comprise (A22, inchangé).
+- D2. Rien ne bouge sans geste : à l'ouverture, à la liste d'anomalies relue, à « Annuler » et « Rétablir », les textes sont seulement relus ;
+  changer le plan affiché ne les change pas (D8). Ouvrir puis fermer un croquis ancien le laisse identique à l'octet, rev compris.
+- D3. Une étiquette au texte inchangé ne bouge jamais, même si sa voisine est reposée ; plusieurs textes changés du même geste : l'une après l'autre,
+  dans l'ordre du dessin. « Réunir », « Séparer » et « Défaire » gardent leurs places de la v1.7.9 : replacerEtiq note le texte posé, une
+  étiquette n'est donc pas reposée deux fois.
+- D4. Rien à ajouter : la fiche n'écrit qu'en fin de saisie (« change »), jamais à chaque frappe.
+- D5. Place propre à l'avant-projet (doc.plans.avp.lab) : gardée (voir Limites).
+- D6. obstaclesPlan compte la boîte de chaque texte libre comme pdfPlan la dessine : sa taille (2,5 par défaut), sa place sur le plan demandé
+  (decalPlan, écart propre compris), sur les deux plans quel que soit son statut ; un texte vide ne compte pas, un texte n'est jamais
+  son propre obstacle.
+- L'analyse est refaite après une repose : elle garde la place de l'étiquette d'un tuyau coupé (contracterCoupes), que l'écran lit ; sans
+  cela, l'écran montrait l'ancienne place jusqu'au changement suivant.
+- D7. Rien d'autre ne change : placerEtiquette, « Espacer », places enregistrées, format du croquis. Sans texte libre ni texte changé après la
+  pose, le plan est identique à l'octet.
+- D8 (reprise). Le texte suivi et la place d'office sont ceux du plan où la place enregistrée s'imprime, quel que soit le plan affiché (anLab) :
+  l'état des lieux, que le DXF lit aussi ; l'avant-projet pour un élément « Projet ». La première version suivait le plan affiché : « À
+  supprimer » donné à un regard ou à un tuyau, avant-projet affiché, déplaçait à l'état des lieux des étiquettes au texte inchangé, jusque sur
+  leur symbole (deux défauts majeurs, même cause). 100 maisons, travaux saisis avant-projet affiché : 335 étiquettes de l'état des lieux
+  déplacées, dont 52 de plus de 5 mm, puis aucune ; plans moins bons qu'en v1.7.9 : 10 puis 1 (étiquette qui évite un objet « Projet »), 13
+  meilleurs. État des lieux affiché : « Projet : … » sur son symbole, 117 cas en v1.7.9, 77 en première version, puis 0. Coût : une analyse de
+  plus, seulement s'il y a un élément « Projet » et que l'état des lieux est affiché (moins de 1 ms pour 30 éléments, 9 ms pour 324).
+
+Scénarios :
+- T1 à T5 (tests/navigateur/equipements.js, c15, 26 contrôles, gestes réels). Six objets posés puis remplis : aucune étiquette sur son symbole,
+  chacune à la place d'une pose neuve du même texte, aperçu « Aucun chevauchement » ; les six gestes défaits un à un puis refaits, chaque étape
+  rendue telle quelle. Tuyau tracé du regard à la boîte : « Regard EU » reposé, un seul pas, « Annuler » et « Rétablir » rendent texte et
+  place, les autres étiquettes immobiles. Déplacée à la main ou masquée : inchangée ; personnalisée, espacée, sans place enregistrée, type
+  changé : reposée. Texte différent d'un plan à l'autre, plan affiché changé. Deux regards voisins changés du même geste : l'un après l'autre.
+  « Séparer » : places de la v1.7.9. Croquis ancien ouvert, plan affiché changé, anomalies relues, fermé : identique à l'octet en base ;
+  page rechargée, première fiche changée : son étiquette seule bouge. Tuyau coupé, partie d'origine « À supprimer » : l'écran de
+  l'avant-projet suit. Les tests de l'étiquette commune restent verts sans changement.
+- Reprise (c15, six contrôles). Avant-projet affiché, « À supprimer » donné au tuyau en aval d'un regard unitaire, puis à un regard, puis à la
+  partie d'un tuyau coudé que l'on coupe, du côté du WC : aucune étiquette de l'état des lieux ne bouge, ni sa place ni son impression. État
+  des lieux affiché, un regard et une boîte passés « Projet », puis la boîte unitaire : à l'avant-projet, aucune sur son symbole. « Espacer »,
+  puis Ø100 corrigé en Ø125 : place gardée, aucun chevauchement ; texte plus long, ou une ligne de plus : reposées.
+- T6, T7 (tests/vm/apercu.js, groupe t ; tests/navigateur/apercu.js, groupe s). « Siphon de garage » à côté de « Garage » : étiquette au-dessus,
+  sans chevauchement, à la même place aux deux plans, au PDF, au DXF, à l'écran et dans l'aperçu ; texte écarté sur un seul plan : chaque
+  plan compte la sienne ; bulle posée d'office : elle évite le texte ; gardes : texte vide, texte et étiquette placés à la main.
+- T8, hors batterie (400 maisons, v1.7.9 puis m243). Chevauchements par plan, médiane (total) ; étiquettes sur leur propre symbole :
+  - sans texte libre : 7 (3 118) puis 1 (490) ; 2 095 puis 0 sur 4 318 ;
+  - textes écrits avant les objets : 8 (3 590) puis 1 (721) ; 2 094 puis 0 sur 4 337 ; étiquettes sur un texte : 250 puis 40 ;
+  - textes écrits après : 9 (3 644) puis 2 (963) ; 2 095 puis 0 ; étiquettes sur un texte : 213 puis 198 (D3) ;
+  - avant-projet : 9 (3 854) puis 2 (877) ; 2 153 puis 3 sur 4 593 (Limites).
+  Aucun plan sans chevauchement avant ; 165, 112, 95 et 89 après. Plans devenus moins bons : aucun sur 1 600. Augmentent : bulle sur un symbole,
+  17 à 24 cas puis 34 à 39 ; bulle sur une bulle, un cas de plus dans deux séries.
+- Gestes au hasard dans le vrai éditeur, 92 graines, une sur deux commencée avant-projet affiché : 4 899 « Annuler », 4 660 « Rétablir »,
+  1 336 étiquettes reposées, 86 espacées gardées ; croquis rendu à l'octet à chaque pas, aucune étiquette au texte inchangé n'a bougé.
+- 28 altérations de la correction, dont dix sur la reprise : toutes attrapées par le groupe (t) ou par c15.
+
+Empreintes relevées, toutes dues à D6 (croquis construit et p14 T3 portent un texte libre ; sans lui, ces plans sont ceux de la v1.7.9 à l'octet) :
+- tests/vm/apercu.js, (s) d : T3, T4, r T3, r T4, avant et après « Espacer » (six) : l'étiquette de la descente De quitte le texte X1 ; sur T4,
+  sa bulle la suit. (o) g, (q) g, (r) o : comptes du même plan (TEMOINS[4] : 5 paires puis 3 ; « Espacer » : 2 éléments puis 1 ; TEMOINS[3] :
+  1 paire, une autre).
+- tests/vm/avant-projet.js, p14 T3 « plans de l'état des lieux » : seul le plan au texte « Fictif » change (étiquette du regard R).
+
+Limites :
+- Un croquis déjà fait garde ses places : chaque étiquette attend le prochain changement de son texte. « Replacer toutes les étiquettes » les
+  reprend d'un coup, celles déplacées à la main comprises, sauf les masquées.
+- Une seule place pour les deux plans, choisie pour le texte de l'état des lieux (de l'avant-projet pour un élément « Projet »). Regard existant
+  raccordé par un seul tuyau « Projet » : à l'avant-projet, « Regard EU » couvre le bord de son symbole (0,4 à 0,7 mm ; 3 cas sur 4 593 au banc),
+  « Regard unitaire » va jusqu'à son centre, comme en v1.7.9. À l'écran seulement, l'étiquette d'un élément que le plan affiché n'imprime pas
+  (« À supprimer » à l'avant-projet, « Projet » à l'état des lieux) peut toucher son symbole.
+- Place propre à l'avant-projet gardée quand le texte change (D5). Donnée à la main, puis fiche remplie : 3,4 mm sur le symbole à l'avant-projet, 0 à
+  l'état des lieux. Donnée par « Espacer », puis fiches remplies : 2 étiquettes sur 34 (32 maisons). « Espacer », « Replacer » ou « Comme
+  l'état des lieux » de l'aperçu le réparent.
+- Une étiquette espacée dont le texte s'allonge est reposée d'office : relancer « Espacer ».
+- Antérieur (v1.7.9) : « Replacer », « Affichée », « Replacer toutes les étiquettes », la rotation et la pose d'un objet choisissent la place pour
+  les textes du plan affiché ; faits avant-projet affiché, ils peuvent laisser une étiquette de l'état des lieux loin de son objet, ou sur lui.
+- Un texte libre écrit sur une étiquette déjà posée ne la déplace pas (D3) ; l'aperçu le compte et l'entoure.
+- Étiquette de collecteur dont le point d'attache sort du cadre : placée au moment du dessin, elle n'évite que les textes écrits avant elle
+  (inchangé ; aucun cas sur 400 maisons).
+- Sur un plan déjà fait, une bulle posée d'office près d'un texte libre, ou une étiquette sans place enregistrée, peut changer de place à la
+  prochaine impression.
+- Antérieur, hors m243 : le toucher qui tombe dans la même image qu'une suppression lit la zone de l'élément supprimé (accroche ; erreur de page
+  au banc au hasard, la même sur la v1.7.9 ; impossible à la main).
+- Chromium seul.
+
+### Carte « Fait » de m243
+- Fichiers : croquis/croquis.js (suivreTextes, lireTextes et anLab, neuves ; analyse, changement, replacerEtiq, changerType, apresProp,
+  obstaclesPlan ; noterCommun et suivreCommun retirées), croquis/LISEZMOI.txt, LISEZMOI.txt, tests/vm/apercu.js, tests/vm/avant-projet.js,
+  tests/navigateur/apercu.js, tests/navigateur/equipements.js, tests/LISEZMOI.md.
+- Limites : un croquis déjà fait garde ses places jusqu'au prochain changement de chaque texte ; une seule place pour les deux plans, choisie pour
+  l'état des lieux ; place propre à l'avant-projet gardée ; un texte libre écrit sur une étiquette ne la déplace pas ; Chromium seul.
+- Tests (v1.7.9 puis m243) : navigateur/equipements.js 195 puis 206 sur 206 (c15, qui reproduit ; première version 201), navigateur/apercu.js
+  150 puis 153 sur 153, vm/apercu.js 178 puis 186 sur 186, vm/avant-projet.js 160 puis 161 sur 161 ; vingt et une autres suites sans
+  navigateur et dix-sept du navigateur vertes (fumee.js : version de m253, l'ancienne échoue sur une machine chargée) ; 400 maisons : étiquettes
+  sur leur symbole 2 095 puis 0, aucun plan moins bon ; 28 altérations sur 28 vues.
+  - Batterie (25 déc.) : 58 suites sur 59. place.js, 10c « anomalie changée dans l'autre à l'instant où sa photo est supprimée ici » : « etudes » en mémoire différait de la base. L'autre
+    affichage écrit l'anomalie, puis la date de l'étude ; sous charge, la relecture d'ici tombe entre les deux. Prouvé en retardant toujours cette seconde écriture : quatre contrôles de 10c échouent, sur la seule date.
+    L'application est juste (la date la plus récente est gardée, affMax) : l'essai ne compte plus une date d'étude plus récente dans la base ; tout le reste est comparé comme avant.
+
+## m252 : croquis et constat toujours d'accord, et phrases de l'écran qui disent ce que fait l'application (recherche du 23 déc. 2026)
+
+Cinq défauts prouvés par la recherche sur la v1.7.8, retrouvés tels quels sur b616998 (v1.7.9 et m236).
+
+Étape 0, mesurée sur b616998 (vrais gestes ; appels de dessin des PDF ; données fictives) :
+- A. Descente dans un puits, rejet écarté dans Contrôles, constat signé, croquis supprimé, « Modifier » : la ligne « Puits » reste « Oui », conclusion « conformes » (« avec
+  réserves » s'il y a une réserve ailleurs). Supprimé avant la signature : « Non », « non conformes ». Cause : la suppression ne détache que le constat non signé, et
+  « Modifier » ne regardait pas si le croquis existait encore ; la règle du puits croyait donc lire un croquis présent. De même croquis refait, ou sauvegarde sans son plan.
+- B. Panneau « Constat » du croquis : la case « Conf. » ne lisait que le rejet dessiné. « Oui » pour « Non » : descente non visitable, anomalie de la liste rapide ou du dossier ;
+  « Oui » pour vide : anomalie à arbitrer, puisard, réseau privé, deux rejets ; vide pour « Oui » (réserve) ou pour « Non » (puits retenu). Aussi : un raccordement montré quand
+  rien n'est repris ; en vue « Après l'avant-projet », le projet au lieu de l'état des lieux ; caméra et déclaré, que le constat n'a pas. En tout, 22 croquis de T2 sur 41.
+- C. Ligne « Bidet » du croquis supprimée au constat (son identifiant est noté dans les refus), puis ajoutée de nouveau : jamais comparée, et le suivi y écrivait le raccordement
+  du croquis quand elle gardait son nom.
+- D. Té, tampon et clapet ne sont imprimés que par la fiche Préco. Visite non effectuée : le PDF imprime le propriétaire, la propriété et ses références, le motif, les absences,
+  les observations et la signature du technicien ; jamais son nom. Absences d'une visite effectuée : à l'écran seulement. Croquis sans installation comptée : « déjà ces valeurs ».
+- E. La gardée reprise n'a plus « auto », et rien n'écrivait sa ligne : descente avant aux EU, refaite à l'arrière : « Gouttière(s) avant » non conforme, « arrière » conforme.
+
+Décisions appliquées :
+- D1. vcDetacherConstat (la réduction à {refus} de la suppression) sert aussi à « Modifier » quand le plan du constat n'est plus dans la base (supprimé, refait sous un autre
+  identifiant), lu dans la base, car une autre fenêtre a pu l'effacer ; lecture impossible : rien de plus qu'avant. Un constat non signé qui suit encore un croquis disparu
+  (« Modifier » touché en v1.7.9, sauvegarde sans son plan) est détaché à l'affichage. Croquis désactivé : comme avant (m193). Signé et pas rouvert : rien.
+- D2. Une seule règle : l'application donne au panneau (option lignesConstat de VCroquis.editeur) le résultat de la vraie reprise et du vrai jugement (constatDepuisCroquis, puis
+  constatEval), faits sur un constat d'essai, une copie du plan et des copies des anomalies ; rien n'est gardé ni enregistré. Le croquis ouvert seul applique confNeuf, avec ses
+  seules anomalies. Le panneau montre l'état des lieux dans les deux vues, et le dit ; « à préciser » ou « plusieurs » : aucun raccordement n'est repris, une phrase le dit.
+- D3. La ligne supprimée puis ajoutée de nouveau, sous le même nom ou un nom ressemblant (le rapprochement de la reprise, vcApparier : « Chaudière » pour « Chaudière (purge,
+  condensat) »), est comparée au croquis ; le suivi n'y remplit rien ; « Reprendre du croquis » la relie, et elle suit de nouveau. Une ligne déjà liée au croquis suit toujours,
+  comme avant m252 : son appareil effacé du dessin, elle passe à l'appareil au nom voisin qui y reste, même si le technicien avait supprimé la ligne de celui-ci.
+- D4. Phrases : « … figurent sur la fiche Préco. » ; visite non effectuée : ce qui s'imprime vraiment, vérifié élément par élément (le nom du technicien, prévu par la
+  spécification, n'est jamais imprimé : retiré ; propriétaire, propriété et absences ajoutés) ; « Les absences notées restent à l'écran du constat ; le PDF d'une visite
+  effectuée ne les imprime pas. » ; « Rien à reprendre : aucune installation du croquis n'est comptée au constat. », sauf si le croquis donne une boîte, un puisard ou une citerne.
+- D5. Constat signé : ni l'écran, ni le PDF, ni ce qui est enregistré ne changent. Sans croquis : seules changent les phrases de D4.
+- D6. vcDelier note au lien la ligne que le dessin avait donnée (croquis.ligne ; vide : aucune) ; lienValide l'admet (moins de 200 caractères, jamais à côté d'« auto »). À la
+  reprise, reconcilier écrit la ligne du dessin d'aujourd'hui dans la même mise à jour, si la gardée porte encore celle-là ; ensuite elle suit le dessin, lignes « Autres »
+  comprises (vcRangerAutres), jusqu'à une seconde suppression. « Annuler » et « Rétablir » la rendent (synchroniser note toujours « installation »).
+
+Scénarios :
+- T1, T3, T4, T2 : tests/navigateur/dossier.js, fonctions croquisSupprime (A ; deux réponses à la suppression, croquis gardé, désactivé, refait, sauvegardes, ligne retouchée, EU dans
+  un puits), autreRemise (C ; même nom, autre nom, nom ressemblant ; « Bidet » effacé du dessin après la suppression de la ligne « Bidet PMR »), phrasesConstat (D, formulaires délesté
+  et complet ; absent, refus d'accès, hors zone), panneauReprise (B : 41 croquis, colonne par colonne, croquis neuf pas encore enregistré, deux vues, vrai geste, puis croquis ouvert
+  seul). rejets.js, p2 et p4 : la case de la descente au puits retenue dit maintenant « Non ».
+- T7 : tests/vm/sans-p.js, s6 (a à h) ; tests/navigateur/reprendre.js, page G, cas 32 à 35, au doigt. Onze altérations du changement de E : toutes vues par s6.
+- T5 : croquisSupprime, trois marques de signature d'avant. Hors batterie : dix versions (1.6.0 à 1.7.9), 59 constats signés chacune, relus par b616998 et par m252, croquis
+  rouvert, redessiné ou supprimé : écran, PDF, constat enregistré, lignes, conclusion et rappels identiques, aux phrases de D4 près ; visites non effectuées et 120 dossiers non
+  signés : de même.
+- T6, hors batterie : trois graines de 900 croquis, 6 672 lignes : panneau et constat repris toujours d'accord, rien d'écrit par l'essai. Croquis ouvert seul : 4 écarts sur 4 415
+  lignes (Limites).
+
+Limites :
+- A. Dossier non signé dont le croquis a disparu, constat pas encore réaffiché : les exports disent encore « Oui », comme avant.
+- B. Le croquis ouvert seul ne lit pas les mots d'une anomalie écrite à la main, qui peut compter sur une autre ligne que son objet (« évier et salle de bain ») ; dans
+  l'application, si. Panneau ouvert, chaque changement du dessin refait l'essai : 13 ms pour 82 éléments, 86 ms pour 402.
+- C. Ligne d'un autre appareil, pas dessiné, au nom ressemblant à celui d'une ligne supprimée (« Siphon de cour » face à « Cour ») : elle est comparée aussi, un écart de trop est
+  donc possible ; rien n'y est rempli.
+- D. Les phrases de D4 s'affichent aussi sur l'écran d'un constat signé : aide de l'écran, jamais imprimée.
+- E. Descente refaite sans façade : l'anomalie n'est sur aucune ligne jusqu'au choix (rappel existant). Gardée avant m252 : sa ligne reste. Une ligne choisie à la main, égale à celle
+  du dessin, ne s'en distingue pas : elle suit, comme avec « auto ».
+
+### Carte « Fait » de m252
+- **m252 : croquis et constat toujours d'accord ; phrases de l'écran justes**. Fait : 25 déc., tests qui reproduisent, puis correction ; une reprise après relecture (un défaut majeur, un mineur).
+  - A : « Modifier », croquis supprimé ou refait depuis la signature : même état que s'il l'avait été avant (« Puits » : « Non »). B : le panneau « Constat » montre la vraie reprise. C : une ligne remise à la main, même sous un nom voisin, est comparée. D : quatre phrases. E : la gardée reprise va sur la ligne de l'objet redessiné.
+  - Reprise : le suivi ne saute plus que la ligne saisie à la main, sans lien avec le croquis (une ligne reprise du croquis était vidée ou retirée quand son appareil était effacé et que celui au nom voisin avait été refusé) ; l'écart est dit aussi sous un nom voisin.
+  - Fichiers : index.html (vcDetacherConstat, vcLignesNeuves et vcLigneNotee, neuves ; vcDelier, vcSupprimerPlan, vcEditeur, vcResumeCalc, vcAutreSuit, vcRangerAutres, constatDepuisCroquis, vcEcarts, vcConstatApres, lienValide, c-unlock, c-croq-fill ; trois phrases en place, aucune ligne ajoutée avant la 3863) ; croquis/croquis.js (reconcilier, copieRetrait, copieRetouchee, synchroniser, constatHtml ; confNeuf et lignesHote, neuves) ; les trois notices.
+  - Tests qui reproduisent : dossier.js (croquisSupprime, autreRemise, phrasesConstat, panneauReprise) 72/143 sur b616998, 143/143 après (autreRemise, avant la reprise : 13/22) ; sans-p.js (vm, s6) 74/92, puis 92/92 ; reprendre.js, cas 32 à 35 : 32, 33 et 35 échouent avant.
+  - Verts, code final : dossier 6 345, reprendre 80, constat-boite 119, arbitrer 91, equipements 180, rejets 143, sans-p 39, photos 110 ; les 23 suites vm. Avant la reprise : constat-deleste 668, bareme 54, drain 53, second-toucher 154, reserves 18, fenetres 245, annuler 28, apercu 149, oui-non 34, place 342 (un échec sous charge, 10c, vert relancée seule).
+  - Hors batterie : 2 700 croquis au hasard, panneau et constat d'accord ; 590 constats signés de dix versions, inchangés ; 4 000 suites de gestes au hasard : seul ce que change D3 diffère de b616998 ; 6 449 autres : « Reprendre » n'est jamais défait par l'affichage suivant.
+  - Limites : exports d'un dossier non signé pas réaffiché ; croquis ouvert seul : mots des anomalies pas lus ; ligne d'un autre appareil au nom voisin d'une ligne supprimée : un écart de trop possible ; gardée avant m252 : ligne inchangée.
+  - Réunion à blanc avec m253 et m248 (83605e9) : deux conflits simples (index.html, l. 2338 ; tests/LISEZMOI.md, ligne de dossier.js), essais m252 143/143 sur l'arbre réuni. Batterie complète au fil principal.
+
+## m254 : plans PDF et éditeur du croquis, rien d'écrit n'est coupé ni oublié, « Annuler » et « Rétablir » ne perdent rien (recherche large sur la v1.7.8, vague du 23 déc. 2026)
+
+Étape 0, mesurée sur b616998 (v1.7.9 et m236 ; données fictives, plans relevés ordre par ordre, sans image) :
+- A (majeur, livrable). La fiche dit « Observation : note libre, reprise dans le rapport », mais la note de 15 types d'objets sur 37 (regard, boîte, té, poste, clapet,
+  fosse, puisard, puits, autre destination, point de test…), celle d'un tuyau ou d'un drain, et toutes celles de l'avant-projet hors zone suspecte ne sortent nulle
+  part. Banc : 984 notes perdues sur 1 295. Seules sortent celles des équipements de l'état des lieux et de la zone suspecte.
+- B (moyen, livrable). Observation d'une zone suspecte : une seule ligne, coupée par le cadre au-delà de 165 caractères environ, bien avant (60 capitales) près d'un
+  bord. Titre de la page 2 : hors de la page au-delà de 135 caractères environ.
+- C (moyen, livrable). De 16 à 28 anomalies selon leur texte : titre ou en-tête du second tableau seuls en bas de la page 2, ou hors de la page.
+- D (mineur). Pincement dont le premier doigt est sur l'objet choisi, glissé ramené au départ, « Replacer » d'une étiquette en place : un pas d'annulation de trop, et
+  « Rétablir » vidé.
+- E (mineur). Trois bouts au même raccord, l'un éloigné : « Les tracés qui arrivaient à ce point n'y sont plus raccordés », faux. Raccord lâché sur l'objet de l'autre
+  bout de son seul tuyau : tuyau de longueur nulle enregistré.
+- F (moyen). « Annuler » pendant un tracé commencé : le tracé et l'action d'avant (un WC posé) partent ensemble, sans le dire ; « Rétablir » ne rend pas le tracé. Au
+  premier point d'un croquis vide, « Annuler » est grisé.
+- G (moyen). Fond, réseaux ou étiquettes masqués dans un croquis : encore masqués dans celui d'un autre dossier ; le plan paraît vide, et les tracés ne s'accrochent
+  plus au bâti.
+- H (moyen, livrable). « Ø ≠ 100 » s'imprime « Ø = 100 » ; « ≥ », « ≤ », « ⅔ », « ‰ » disparaissent.
+- I (mineur, livrable). Légende de 30 lignes ou plus (29 si l'adresse en prend deux), avec logo : son dernier libellé touche la note du bas.
+- J (moyen). « Texte sur le plan », « Étage », « + Nouvelle destination » : un toucher à côté les ferme et perd la saisie, sans le dire.
+
+Décisions appliquées (D1 à D10 de la spécification) :
+- D1. ouvragesAnnotes : tableau « Ouvrages annotés » (Ouvrage, Réseau, Observation) à la fin de la page 2, dans l'ordre du dessin ; à l'avant-projet, les seuls
+  « Projet » et « À supprimer ». Une note déjà écrite ailleurs n'y est pas : ligne des équipements, zone suspecte dont l'étiquette, entière, est dans le cadre (dit,
+  cleNote) ; étiquette masquée, saisie à la main ou hors du cadre : la note est au tableau. Tuyau coupé : une ligne pour ses parties, avec leur statut si toutes
+  l'ont. Réseau d'un « Projet » : celui de l'avant-projet ; d'un exutoire : celui des eaux qu'il reçoit (eauxRecues ; « EU et EP », ou vide), et non celui de sa
+  couleur, toujours EP (relecture). Aucune note, ou une note d'émojis seuls : aucun ordre de dessin de plus.
+- D2. plierPlan : une étiquette ou un texte libre plus large que le cadre est plié à 100 mm ; posée d'office, l'étiquette est placée avec ses lignes (an.plis) et les
+  autres l'évitent. Un texte qui tient sur une ligne ne bouge que s'il sortait du cadre. Titre de la page 2 : de 13 à 10 pt, puis sur plusieurs lignes, jusqu'à 290 mm.
+  jsPDF imprime sans crénage (jusqu'à 2,7 % de plus que sa mesure, en capitales) : largeurPdf donne la largeur imprimée.
+- D3. tableauPdf mesure la première ligne avant d'écrire le titre : s'ils ne tiennent pas ensemble, tout passe à la page suivante. Ligne de plus de 155 mm : poursuivie.
+- D4. La règle du disque de rotation (m154 : g.redo) vaut pour tout glissé : état inchangé, le pas est retiré et « Rétablir » rendu (rendreGeste). « Replacer » et
+  « Replacer toutes les étiquettes » n'ajoutent un pas que si une étiquette bouge.
+- D5. quitterRaccord ne signale que les bouts qui n'ont plus le raccord ; le tuyau retiré le traversait (« Retirer ce point »), ou c'est un collecteur, que ses
+  branchements perdent (relecture) : message gardé. Un tracé de moins de 1 cm naîtrait du geste (tracesNuls) : tout revient où c'était, sans message.
+- D6. annuler et refaire passent par retirerPoint et rendrePoint tant qu'un tracé, ou le départ de « Relier deux objets », est commencé : comme le bouton « Point »,
+  un point à la fois ; les points retirés (S.otes) se rétablissent, le premier compris. Les boutons de la barre se grisent d'après cela (majPas). Échap et
+  « Abandonner » abandonnent tout le tracé, comme avant. Une pose par cotes ouverte pendant le tracé se ferme au même toucher (finCotes ; relecture).
+- D7. ouvrir remet S.aff : fond, réseaux et étiquettes affichés, fond non atténué ; les calques du fond (vis) restent ceux du croquis.
+- D8. pdfTxt porte les équivalents de m248 (PDF_MOTS, PDF_SIGNES) ; « Ÿ », Š, Ž et le trait d'union conditionnel sortent comme avant. boiteTexte mesure le texte
+  imprimé. pdfNu garde l'ancienne règle pour les abréviations : jugées (« Ω » reste refusé), et écrites au plan, sur le symbole, à la légende et dans une étiquette
+  commune (« B≈ » : « B~ », et non « B environ » ; relecture).
+- D9. Formule de la spécification. D10. Un champ rempli, une puce touchée (vcTouche) : un toucher à côté ne ferme plus. Les neuf autres dialogues sont des questions.
+  Un témoin de second-toucher.js (m236) fixait l'ancienne règle (« à 0,7 s », le fond de « Nouvelle destination » la fermait, nom tapé perdu) : il suit D10.
+  Sa scène « Réglages » tournait le dessin sans la vue, mise d'accord à l'image suivante : selon la vitesse de la machine, un faux échec (« écart : vue ») ; elle tourne les deux.
+
+Scénarios (données fictives, Chromium ; chacun échoue sur b616998, sauf les témoins) :
+- T1, T2, T3, T8, T9 : tests/vm/apercu.js, section (u), a à n. a : 37 types, trois statuts, deux plans ; d : 540 plans, observations de 20 à 600 caractères, contre
+  chaque bord ; g : 358 plans, 0 à 60 anomalies de 3 à 700 mots ; h, i : signes, comparés un à un à pdfText d'index.html quand m248 y est (essayé avec l'index.html
+  de m248 : 127 705 signes, aucun écart) ; j : légendes de 22 à 39 lignes ; k, témoin : 190 plans, mêmes ordres de dessin que b616998 ;
+  l : 147 tableaux, six exutoires qui reçoivent EU, EP, les deux ou rien, par un trop-plein ou un drain aussi ; m : note d'émojis ; n : onze abréviations.
+- T4, T5, T6, T10 : tests/navigateur/gestes.js, i (gestes sans effet), j (raccord quitté, par un collecteur aussi), k (« Annuler » pendant un tracé, un escalier, un
+  trait de complément, « Relier », une coupe, une pose par cotes), l (deux dossiers), n (dialogues, au doigt et à la souris).
+- T7, hors batterie : bancs des domaines « plans » et « editeur » copiés de l'audit. Plans : 900 plans de 120 graines, aucun écart avec b616998 hors des cas
+  ci-dessus ; notes perdues : 984 sur 1 295 avant, aucune après ; aperçu et PDF : mêmes pages. Réseau d'un exutoire annoté, comparé à un parcours indépendant
+  du dessin : 162 449 exutoires de 116 039 croquis au hasard, aucun écart. Éditeur : 237 graines de gestes au hasard, quatre réglages (tablette et téléphone,
+  plan tourné, avec et sans fond) : aucune exception, « Annuler » et « Rétablir » justes ; pas d'annulation sans changement : 76 avant (204 graines), 2 après
+  (saisies, voir les limites) ; « Rétablir » perdu : 2 avant, 0 après ; collecteur de longueur nulle : plus aucun.
+
+### Carte « Fait » de m254
+- **m254 : plans PDF et éditeur du croquis, rien d'écrit n'est coupé ni oublié, « Annuler » et « Rétablir » ne perdent rien**. Fait : 25 déc., tests qui reproduisent, puis correction ; reprise le même jour : les cinq défauts mineurs des deux relecteurs corrigés, chacun avec son test (« relecture » dans D1, D5, D6 et D8).
+  - Fichiers : croquis/croquis.js (plan : ouvragesAnnotes, eauxRecues, cleNote, plierPlan, largeurPdf, plisDe, texteGroupe, tableauPdf, pageTableaux, pdfTxt et pdfNu, légende ; éditeur : rendreGeste, tracesNuls, quitterRaccord, terminerGlisser, retirerPoint, pointOte, rendrePoint, finCotes, majPas, dialogues, ouvrir) ; croquis/LISEZMOI.txt ; tests/vm/apercu.js, tests/navigateur/gestes.js et second-toucher.js (un témoin de m236, contraire à D10), tests/LISEZMOI.md.
+  - Tests, b616998 puis après : apercu.js (vm), section (u), 183/195 puis 195/195 ; gestes.js, i, j, k, l et n, 172/206 puis 206/206 (avant la reprise : 191/195 et 202/206) ; second-toucher.js 154/154, dont le témoin adapté (échoue avant). Verts : les 22 autres suites vm ; 33 suites du navigateur sur 36 (photos, oui-non et tableau, sans lien, laissées à la batterie), dont 11 rejouées après la reprise. Bancs : T7.
+  - Limites voulues : à l'avant-projet, la note d'un ouvrage existant, ni « Projet » ni « À supprimer », n'est pas imprimée (D1) ; un signe sans équivalent (émoji) est retiré du plan ; un point retiré n'est plus rendu dès qu'un autre est posé ; Échap et « Abandonner » abandonnent tout le tracé, comme avant ; une action faite pendant un tracé (« ↺ », puce d'une fiche ouverte par Contrôles) n'est défaite qu'après les points du tracé (D6) ; tuyau de sortie, autre qu'un collecteur, éloigné d'un raccord : aucun message (D5).
+  - Colonne « Réseau » du tableau : un tuyau au réseau non indiqué a celui de sa couleur au plan (« EP » vers un puisard) ; un regard suivi d'un drain d'infiltration qui ne reçoit que des EU reste « EP », comme son étiquette ; un second puisard qui ne reçoit que le trop-plein du premier a sa case vide.
+  - Limites antérieures, inchangées : une saisie revenue à sa valeur (des espaces ajoutés) laisse un pas d'annulation ; un point d'un tracé de trois points ou plus lâché sur son voisin y reste, deux points au même endroit ; à 390 px de large, « Rétablir » touché moins de 0,6 s après « Annuler » peut être refusé une fois, avec un message (la pastille du compteur l'a déplacé de 26 px ; garde de m236).
+  - Chromium seul ; tablette et stylet réels non essayés.
+  - Suites, à la réunion avec m243 et m252 (25 déc.) : deux défauts antérieurs vus par un relecteur dans les mêmes tableaux, corrigés : à l'avant-projet, une préconisation, en gras, était pliée à la mesure du maigre et touchait la colonne « Anomalie traitée » (« Suppression du rejet dans le puits ; raccordement au branchement EP ou gestion à la parcelle » : 125,9 mm dans une colonne de 120) ; sans anomalie retenue, l'en-tête « Préconisations » n'avait pas de ligne (« Aucune préconisation. »). Tests : (u) g et o (198/201 puis 201/201) ; trois empreintes de témoins de apercu.js et trois d'avant-projet.js relevées de nouveau : sans les deux lignes changées, les anciennes reviennent (158/161 puis 161/161).
+
+## m251 : règles du croquis, ce qui est dessiné après une boîte est jugé, la boîte du voisin n'est plus prêtée, et la fiche, le plan et les messages disent la même chose que le constat (recherche large sur la v1.7.8 ; Q61 a du 23 déc. 2026)
+
+Règle de l'utilisateur (Q61 a) : « Ce qui est dessiné après la boîte, quand il y a quelque chose ; sinon le réseau indiqué ». Note de l'option : « Un rejet
+dans un puits, dessiné après la boîte, devient non conforme. Les croquis où rien ne suit la boîte ne changent pas. »
+
+Étape 0, mesurée sur la v1.7.8, identique en v1.7.9 (scripts de l'audit rejoués, en vm ; croquis fictifs) :
+- A (majeur, « Conformes » à tort). Un branchement sans boîte rejoint un regard public, un raccord, un regard ou un tuyau commun avec un voisin dont la boîte a son
+  réseau sur sa fiche : cette boîte lui était comptée, et la conclusion était « Conformes » au lieu de « À compléter : absence de boîte de branchement à arbitrer ».
+  Boîte du voisin d'un autre réseau : « plusieurs réseaux » à tort. L'eau, arrivée au collecteur, remontait la branche voisine et y prenait la boîte pour un exutoire.
+- F (majeur, « Conformes » à tort). L'eau s'arrêtait à une boîte au réseau indiqué : puits, puisard, milieu naturel, gargouille, fosse ou collecteur dessinés après elle
+  n'étaient pas jugés. Sur un collecteur unitaire, le constat gardait « Réseau EU » ou « Réseau EP ».
+- B (« Non conformes » à tort). Regard au réseau non déterminé qui ne reçoit qu'une descente : tampon béton et cunette absente jugés comme en EU.
+- C (message). « Tronçon EU » jusqu'à une boîte ou un regard : « indiquer le réseau du tronçon », déjà indiqué ; « réseau à indiquer » de la boîte avait disparu.
+- D (livrable). WC > fosse > boîte > collecteur EU : fiche verte et page 2 du plan sans numéro, alors que le constat dit « Fosse septique », non conforme. « Retenir »
+  une fosse douteuse passait la fiche au vert.
+- E (message). « Siphon de sol du garage » comme nom d'un autre appareil : le Siphon de sol (EP) était conseillé.
+
+Décisions appliquées (croquis/croquis.js seulement) :
+- D1 (boiteSur). Un collecteur atteint, seule compte une boîte du chemin qui y mène ; aucun collecteur : comme avant.
+- D6 (suite, fermee, arriveeVers, arrB, ouvrir ; terminal, parcours, predsDe, fossesMoins, resPt, boitesConstat). Une boîte au réseau indiqué est traversée dès qu'elle a
+  une sortie. L'eau ne la quitte jamais par une arrivée, et n'y entre pas par une sortie sans sens où aucune eau n'arrive (celle d'un voisin, abordée depuis le raccord du
+  collecteur ou par un trop-plein).
+  - Sortie : une pièce par où aucune eau d'appareil ne peut arriver (sens indiqué, ou rien en amont) et qui mène, au besoin par d'autres boîtes, à un exutoire dessiné, à
+    une fosse ou, pour l'eau d'un équipement, au bout libre d'un drain de collecte. À défaut, une pièce sans sens par où de l'eau peut arriver, si une autre en amène aussi :
+    vers un collecteur, ou vers tout exutoire quand cette eau a déjà passé par une autre boîte au réseau indiqué (deux branchements complets réunis vers un puits).
+  - Une autre boîte au réseau indiqué, sur ce chemin, ne se quitte pas par une pièce qui lui amène directement l'eau d'un appareil ou d'un drain, sauf vers un collecteur :
+    deux boîtes reliées par un tuyau sans sens, un appareil, un drain ou une fosse alimentée en amont de la seconde, rien ne suit la première, comme en v1.7.9.
+  - Une fosse ou un bout de drain où l'eau ne va pas n'est pas une suite (vaine) : si l'eau de la boîte ne finit que dans d'autres boîtes au réseau indiqué, sans fosse sur ses
+    plus courts chemins, elle reste l'exutoire (WC, boîte « EP », boîte « EU », ancienne fosse posée sur la première : « Non conformes », et non « Conformes »).
+  - Traversée, elle se quitte aussi par ses autres départs (extrémité libre, boîte sans suite). Sans sortie (extrémité libre, autre appareil, tuyau à l'envers), elle
+    reste l'exutoire, au réseau de sa fiche.
+  - Deux boîtes traversées qui se renverraient l'eau (fosse, drain au bout libre ou boucle entre elles) : celle d'où l'eau n'atteint rien, alors qu'un exutoire est
+    dessiné, se quitte par toutes ses pièces.
+  - Le résultat est celui du même croquis sans réseau indiqué, couleur d'une amorce sans appareil comprise ; le compte, l'étiquette et les défauts de la boîte gardent le
+    réseau de sa fiche. Le constat compte les boîtes sur ce même chemin. Un regard public n'arrêtait déjà jamais l'eau. Boîte suivie d'une fosse sans rien après :
+    « exutoire non dessiné », à compléter, jamais « Conformes ». Collecteur contraire à la fiche : le collecteur gagne, et « boîte branchée sur le mauvais collecteur »
+    (non-conformité) le disait déjà ; collecteur unitaire : « Réseau unitaire ».
+- D2 (queDesEP). En remontant depuis l'ouvrage : au moins un équipement EP ou un drain de collecte, rien d'EU ni d'unitaire, aucune fosse septique, même sans appareil
+  dessiné. Tampon béton : réserve ; cunette : rien. Partout ailleurs, l'ouvrage reste au réseau non déterminé. Nature décidée dans Contrôles, réglée ou fixée : gardée ;
+  une cunette dont la nature est choisie reste tant que le réseau n'est pas établi.
+- D3 (bouts, non énumérable). Selon le bout du tracé : « … ou indiquer le réseau de la boîte », et son contrôle est là ; « (prolonger le tracé) » quand le tuyau a déjà son
+  réseau, même s'il finit sur un ouvrage que l'analyse ne lit pas (« Projet », « À supprimer ») ; sinon le message d'avant. Réseau et conclusion ne changent pas.
+- D4 (cleFosse, viseSource). La fiche de l'appareil (sa tête et sa section « Anomalies », avec « Voir » vers la fosse) et la page 2 du plan lisent aussi l'anomalie de la
+  fosse qui fait son raccordement : retenue, rouge et son numéro ; à arbitrer, orange ; écartée, vert. Fosse évitée par un by-pass : rien. La ligne du constat ne change pas.
+- D5 (NOM_MOTS). Un nom qui contient « siphon » et « garage » conseille le Siphon de garage, sauf un siphon dehors (cour, allée, rampe, terrasse, toit, balcon,
+  « devant »), une grille ou un caniveau : la lecture de la v1.7.9. « Siphon de garage » et « siphon de sol du garage », d'un seul tenant : toujours le Siphon de garage.
+- D7. Croquis sans ces cas : rien ne change. Croquis déjà au dossier : la reprise propose l'anomalie neuve ; constat signé : inchangé.
+- Essayé puis écarté : lire un drain d'infiltration côté par côté (boîte au milieu, extrémité libre au-delà) : trois attentes de m129 (drain.js, d17) auraient changé, contre
+  la règle du 13 nov. 2026 (« la dispersion dans le sol reste »).
+
+Relectures (deux) et reprise, 25 déc. : deux défauts majeurs et six mineurs, tous corrigés, le test d'abord :
+- Majeurs : nombre de boîtes faux au constat en zone unitaire, deux branchements reliés par un tuyau sans sens (le compte ne suivait pas l'analyse) ; deux boîtes reliées
+  sans sens, sans collecteur, un drain ou une fosse alimentée sur la seconde : la non-conformité de la première disparaissait, « Conformes » à tort avec un drain (l'oracle
+  de fosse-oracle.js portait la même erreur).
+- Mineurs : boîte d'un voisin abordée par une de ses sorties ; deux boîtes qui se renvoyaient l'eau ; fosse sans appareil en amont d'un regard (D2) ; siphons de cour, de
+  terrasse, grilles (D5) ; compte des boîtes, un regard entre deux branchements ; section « Anomalies » de la fiche, qui contredisait sa tête (D4).
+- Né de la reprise, trouvé et corrigé avant la fin : une amorce sans appareil derrière une boîte traversée perdait sa couleur.
+
+Scénarios (données fictives) :
+- T1, T2, T6 bis, D7 : tests/vm/analyse.js, qui reproduit. Boîte « EU », « EP », unitaire, sans réseau, suivie de chaque sorte d'exutoire, d'une fosse, d'un drain, d'une autre
+  boîte ou de rien ; sens indiqué ou non, à l'envers ; boîtes en série ; deux branchements réunis avant ou après leurs boîtes ; trop-plein, boucle ; état des lieux et
+  avant-projet : égale au croquis sans réseau indiqué, ou à la v1.7.8 si rien ne suit. Voisin avec sa boîte : quatre jonctions, trois collecteurs. Reprise au dossier.
+- Reprise, même fichier : deux ou trois boîtes reliées sans sens (appareil, drain, fosse, puisard sur la seconde ; avec et sans collecteur ; ordre du dessin) ; boîte d'un
+  voisin abordée depuis le raccord ou un trop-plein ; boîtes qui se renvoient l'eau ; amorce sans appareil ; compte des boîtes du constat en zone unitaire, avec le tuyau
+  sans sens, sans lui et orienté.
+- T3, T4 : tests/vm/regles.js (tampon, cunette, eaux EP, EU, les deux, aucune, fosse en amont ; exutoire trouvé ensuite ; nature choisie ou réglée ; messages selon le bout,
+  conseil suivi).
+- T5, T6 : tests/vm/equipements.js, f1 et f2 (fiche, page 2 et constat d'accord, dossier vide compris ; noms, siphons dehors, grilles et caniveaux) ;
+  tests/navigateur/arbitrer.js, page I (fosse douteuse puis « Retenue » dans Contrôles ; fosse traversée retenue, à arbitrer, écartée ; tête et section « Anomalies » de la
+  fiche, constat repris et page 2 du plan PDF).
+- Attentes changées, lues une à une : regles.js (boîte EP sur le collecteur EU : l'eau est au réseau EU), tropplein.js (t13, de même), fosse-oracle.js (son oracle suit l'eau
+  après une boîte), drain.js (d13 : « réseau à indiquer » de plus), avant-projet.js (six empreintes ; 13 plans changés sur 480, tous égaux à ceux du croquis sans réseau
+  indiqué), compat.json (douze sorties de l'analyse, champs internes, rien de visible).
+- T7, hors dépôt, rejoué sur le code final contre la v1.7.9 : 18 000 croquis au hasard, 17 écarts, tous dus à deux règles ci-dessus (10 : drain par où l'eau peut arriver à la
+  boîte ; 7 : boîte d'une autre branche abordée par sa sortie) ; bancs 5, 6, 7 et 10 (vérité connue) sans écart de règle, alors que la v1.7.9 prête jusqu'à 71 boîtes et
+  donne 5 « Conformes » à tort par tirage de 1 500 ; 60 000 arbres à vérité connue : 51 « Conformes » à tort (v1.7.9 : 3 921), qui tiennent à la règle (limites).
+- Altérations du code : première version, 64 vues sur 65 ; code repris, 89 vues sur 91 ; les deux autres sont sans effet (D2, ouvrage mêlé compris : un réseau mêlé suppose
+  déjà des eaux usées ; un tuyau à l'envers ne se remonte pas de toute façon).
+- Temps de l'analyse : une fois et demie celui de la v1.7.9 au plus, 1,2 ms pour un croquis de 73 objets, moins de 70 ms pour 286.
+
+Limites :
+- Tuyau sans sens par où l'eau d'un autre appareil arrive directement à la boîte : il ne vaut suite que vers un collecteur. Boîte > J > puits, l'autre appareil sur J sans
+  boîte : le réseau de la fiche vaut encore, l'autre appareil est relié à plusieurs réseaux, la conclusion reste « À compléter » ; indiquer le sens du tuyau.
+- Boîte reliée sans sens à un puisard, une infiltration ou un drain d'infiltration où arrive aussi une descente : le réseau de la fiche vaut et rien ne le signale
+  (« Conformes » possible, comme en v1.7.9) ; tuyau orienté, l'ouvrage est jugé. Milieu naturel, gargouille, puits : jugés même sans sens.
+- Deux branchements complets, boîtes « EU » et « EP » reliées par un tuyau sans sens : « Conformes » sans contrôle, comme en v1.7.9 ; orienté : « À compléter ».
+- WC, boîte « EU », regard où arrive un lavabo, collecteur EU, et un puisard, une gargouille, un milieu naturel ou un puits relié à la boîte sans sens : le WC est jugé sur ce
+  seul ouvrage (non conforme) et le lavabo « relié à plusieurs réseaux » ; indiquer le sens de la boîte vers le regard.
+- Puisard ou fosse sans appareil, relié à la boîte sans sens : pris pour une suite. Ancienne fosse posée sur la boîte, sans collecteur dessiné : « À compléter » (« Conformes »
+  en v1.7.9) ; indiquer le sens de la fosse vers la boîte. Drain par où l'eau peut arriver à la boîte : pas une suite.
+- Boîte posée au milieu d'un drain d'infiltration qui reçoit un appareil : le réseau de sa fiche compte « au-delà du drain », comme en v1.7.9 (règle du 13 nov. 2026).
+- Boîte « EP » traversée parce qu'une fosse la suit, et « Tronçon EU » laissé libre qui en part, sans collecteur : le réseau du tuyau vaut, comme sans réseau indiqué, et rien
+  ne dit qu'il contredit la fiche (« Non conformes » devenu « Conformes » pour un évier : 1 croquis au hasard sur 6 000). Sans la fosse : le réseau de la fiche, comme avant.
+- Antérieurs : tracé « Déduit » fini sur un regard, un té, un clapet, une fosse ou un regard public, le conseil « ou indiquer le réseau du tronçon » ne règle rien ;
+  avant-projet, anomalie du seul projet : « · anomalie n° » sans numéro sur la fiche, fosse comprise.
+- La règle de la suite vaine (dernière vérification) : 0 écart à la v1.7.9 sur 20 000 croquis au hasard de deux boîtes à la suite ; sur 46 951 croquis dont la réponse est connue, un
+  s'améliore et un revient au résultat de la v1.7.9, moins juste, même conclusion.
+- Avant-projet : le contrôle « sortie laissée libre » vaut aussi pour une boîte traversée.
+- index.html (ROW_KW), non touché : une anomalie saisie à la main « Siphon de sol du garage » y est lue comme Siphon de sol (EP), jamais comme Siphon de garage.
+- Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture (mesuré sur un dossier de la v1.7.9) : A, absence de boîte à arbitrer dans Contrôles ; B,
+  tampon béton en réserve, cunette retirée ; F, anomalie neuve. Un constat signé ne change pas.
+
+### Carte « Fait » de m251
+- **m251 : règles du croquis, ce qui est dessiné après une boîte est jugé (Q61 a), la boîte du voisin n'est plus prêtée à un branchement sans boîte, un regard qui ne reçoit que des EP est jugé comme en EP, et la fiche, le plan et les messages s'accordent avec le constat**. Fait : 25 déc., tests d'abord ; deux relectures, une reprise (2 majeurs et 6 mineurs, tous corrigés).
+  - Fichiers : croquis/croquis.js (fermee, suite, arrB et ouvrir neuves dans l'analyse, arriveeVers, boiteSur, bouts, boitesConstat ; queDesEP, cleFosse et viseSource neuves ; NOM_MOTS, contrôles, fiche, page 2 du plan) ; croquis/LISEZMOI.txt ; tests/vm : analyse, regles, equipements, fosse-oracle, tropplein, drain, avant-projet, compat (.js et .json) ; tests/navigateur/arbitrer.js ; tests/LISEZMOI.md.
+  - Tests : analyse.js 139/292 sur la v1.7.9, 292/292 après ; regles.js 52/61, puis 61/61 ; equipements.js 342/370, puis 370/370 ; fosse-oracle.js 1/3, puis 3/3 ; arbitrer.js 100/100 (page I : 3/9, puis 9/9) ; les 23 suites vm vertes ; navigateur, verts sur le code final : arbitrer, equipements, constat-boite, reserves, rejets, boite, drain (bareme, gestes et sorties : avant la reprise) ; altérations du code repris : 89 vues sur 91, les deux autres sans effet.
+  - Hors batterie : 18 000 croquis au hasard et les bancs de l'audit contre la v1.7.9, aucun écart hors de ces cas ; plus aucune boîte prêtée (jusqu'à 71 par tirage de 1 500 avant) ; analyse : une fois et demie le temps d'avant au plus.
+  - Essayé sur 83605e9 (m236, m253, m248) : croquis.js sans conflit, sept suites vm vertes ; conflits de texte dans tests/LISEZMOI.md, compat.js et compat.json (garder les 32 sorties dxf-entites de m253 et les 12 d'analyse de m251). Restent la batterie complète, le commit et l'envoi (fil principal).
+  - Limites, à indiquer par le sens d'un tuyau : deux branchements complets reliés sans sens (« Conformes », comme avant) ; boîte reliée sans sens à un puisard ou à une infiltration où arrive une descente (réseau de la fiche, comme avant) ; ouvrage relié sans sens à une boîte que suit un regard partagé (jugé seul) ; ancienne fosse posée sur la boîte sans collecteur (« À compléter »).
+  - Autres limites : boîte au milieu d'un drain d'infiltration inchangée ; « Tronçon » libre contraire à la fiche d'une boîte qu'une fosse suit, rien ne le dit ; « Siphon de sol du garage » saisi à la main dans une anomalie, lu Siphon de sol par index.html (ROW_KW). Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; constat signé intact.
+
+## m250 : écrans et exports, un second toucher n'agit plus sur ce que le premier vient d'amener, rien de saisi n'est perdu, les exports sont complets (recherche large sur la v1.7.8 ; Q62 a et Q63 b du 23 déc. 2026)
+
+Défauts : A (majeur) une ligne de la liste touchée deux fois : le second toucher crée une anomalie dans le dossier qui vient de s'ouvrir ; B deux volets, « Non » de « Conforme »
+sort du volet ; C la case « Ajouter à mes anomalies types » se décoche si l'on touche EU ou EP, ou si l'écran tourne ; D Réglages : ce qui est tapé moins de 0,3 s avant de partir est
+perdu ; E la catégorie du type reste sur un texte réécrit, « Automatique … » ne suit pas le texte ; F exports : ZIP sans fiche pour un dossier « À visiter » qui n'a qu'une observation,
+plan sans « Technicien », « .jpg » au classeur pour une photo « .png » du ZIP, colonnes au même nom qui se remplacent, constats « En fichier séparé » mêlés aux fiches ; G recherche de
+la liste sourde aux apostrophes courbes, aux virgules et aux espaces doubles. Joints : phrases comptées (« 1 dossiers », « 1 visites »), « Étude introuvable » affiché à la place
+d'« Étude supprimée », toucher répété quand la base est lente.
+
+Étape 0 (b616998, dossiers fictifs, Chromium ; sept défauts confirmés, 90 constats sur 343 échouent) :
+- A. 56 lignes, liens ou boutons qui changent d'écran ou ouvrent une fenêtre, et les lignes visibles de la liste, touchés deux fois à 60, 150 ou 300 ms, sur trois écrans : 35 écarts.
+  « Retour » revient de deux écrans, « suivant » saute un dossier, « Réglages » enregistre un réglage, la carte de l'étude ouvre un dossier, une ligne crée une anomalie ou modifie le dossier qui s'ouvre.
+- A, base lente (chaque écriture retardée de 300 ms) : « Anomalie EU » et « Valider » touchés deux fois agissent deux fois (deux anomalies, deux types).
+- B. Deux volets : la ligne d'une installation mesure la largeur de l'écran moins 432 px (un volet : moins 32 px) ; ses quatre colonnes en demandent 692, soit 1 124 px d'écran.
+  À 960 px, 22 boutons hors du volet et 135 px de glissé ; à 1 094 px, 2 et 1 px.
+- D. Page rechargée : aucune écriture lancée dans la base pendant son départ n'aboutit (0 sur 4, trois façons) ; le stockage simple de la tablette, oui (4 sur 4).
+- F. En-têtes « Remarque », « Remarque », « Remarque (2) » : deux colonnes nommées « Remarque (2) », la deuxième valeur disparaît, au classeur et au CSV.
+- « Étude introuvable » ne remplace le message que si l'étude supprimée est deux fois dans l'historique (adresse tapée ou lien).
+
+Décisions appliquées (D1 à D8 de la spécification) :
+- D1. Une seule garde, celle des fenêtres (écoute du clic avant les autres). Un changement d'écran compte comme une fenêtre. Dans le même écran, le second toucher n'agit que sur une
+  commande déjà sous le doigt au premier : la même, ou une voisine restée à sa place. Le clavier n'est jamais filtré ; l'éditeur de croquis garde sa propre garde.
+- D2. Installations du constat : une colonne de 960 à 1 123 px aussi ; ailleurs, rien ne change.
+- D3. La case garde son état tant que l'anomalie est ouverte ; vide pour la suivante.
+- D4. Réglages : une frappe compte aussitôt et s'écrit au plus tard au départ de la page ; rien n'est écrit si rien n'a changé.
+- D5. La catégorie d'un type reste tant que le texte contient le sien ; sinon, celle que disent les mots, s'ils en disent une. Choisie à la main dans les anomalies types, elle reste.
+- D6. ZIP : fiche et dossier dès qu'une anomalie, une observation, une note, une photo de façade, un croquis ou un constat existe. Plan sans technicien enregistré : le nom réglé
+  aujourd'hui, sans rien enregistrer. Photos au classeur : les noms du ZIP. En-têtes en double : noms tous différents. « Un seul PDF » et « En fichier séparé » : un ZIP de deux PDF.
+- D7 (Q62 a). CSV inchangé ; sous son bouton : « Pour l'ouvrir dans un tableur, préférez l'export Excel : un tableur change les « 001 », les « 12/3 » et les téléphones du CSV. »
+- D7 bis (Q63 b). Chaque export prend les dossiers qu'il prenait ; un dossier absent et signé n'entre pas dans « Tous les dossiers visités ».
+- D8. Recherche : apostrophes, virgules, tirets et espaces valent une espace, dans le texte tapé comme dans la liste.
+
+Choix faits à la mise en œuvre [p] :
+- D1 : la garde garde ses seuils (450 ms, 30 px), qui couvrent les 400 ms et 24 px demandés ; un vrai toucher à 500 ms agit. L'heure est celle du toucher (heureToucher, m202).
+  La même commande, tant que son action n'est pas finie, ne repart pas (3 s au plus), sauf une case ou un bouton à bascule : retouché pendant l'écriture (puces de motif du constat,
+  cases « Utiliser le croquis de terrain » et aides des Réglages), il compte et revient, comme avant m250 (défaut né de la première version, trouvé à la relecture).
+  Choisir un fichier ou une option de liste, ou taper un texte, remet la garde à zéro, comme avant.
+  « Flèches » de D1 : celles du croquis de position. « Dossier suivant » et « précédent » changent d'écran (T1) : deux touchers en moins de 450 ms avancent d'un seul dossier.
+- D4 : au départ de la page, les champs pas encore écrits passent par le stockage simple de la tablette ; le démarrage suivant les écrit, puis les en retire.
+- D5 : le texte du type est retenu sur l'anomalie (catTexte, champ neuf) ; une anomalie d'avant, qui ne l'a pas, garde sa catégorie.
+- D6 : remplace la règle de la relecture de m199 (« À visiter » avec la seule façade : photo sans fiche) ; la fiche Préco imprime maintenant la façade. Une étude d'avant dont deux
+  colonnes portaient le même nom retrouve ses trois valeurs à l'export.
+  Tableau récapitulatif seul : le type de chaque photo est lu dans la base ; base refusée ou fermée (m245), le tableau sort quand même, photos en « .jpg ».
+- Suite neuve : aucune suite voisine ne tient ces écrans (dossier.js, souris.js, sorties.js, cadrage.js lancées telles quelles).
+
+Scénarios (données fictives, tests/navigateur/ecrans.js) :
+- T1. Chaque cible touchée deux fois, au doigt ou à la souris, sur trois écrans : même adresse, mêmes fenêtres, même base, mêmes fichiers qu'un seul toucher. Témoins : « + » touché cinq
+  fois vite, puce touchée deux fois, puces et cases voisines, flèche du croquis de position, vrai toucher à 500 ms, clavier. Base lente : une seule anomalie, une seule étude, un seul type ;
+  une puce de motif et deux cases des Réglages, retouchées pendant leur écriture, reviennent, à l'écran comme dans la base.
+- T2. Dix largeurs, de 700 à 1 280 px. T3. Case cochée, puis EU, EP, écran tourné, photo, installation ; anomalie suivante. T4. Frappe, puis Retour, écran tourné, page rechargée, à 0, 50
+  et 250 ms. T5. Type gardé, annoté, corrigé, réécrit ; « Automatique … ».
+- T6. ZIP de dossiers à une seule information ; plans avec et sans technicien ; photos JPEG et PNG ; en-têtes en double, en triple, déjà numérotés, étude d'avant ; second export identique ;
+  fiches PDF et constats, chaque choix du menu, avec un dossier absent et signé ; tableau récapitulatif seul, photos illisibles.
+- T7. Étude ordinaire : noms du ZIP, classeur et CSV de la v1.7.9 (et textes de tous les PDF, dates à part, comparés hors de la suite). T8. Recherche dans les deux sens, et tout ce que la
+  v1.7.9 trouvait. T9. Phrases comptées pour 0, 1 et 2 ; étude supprimée.
+
+Limites :
+- Un toucher voulu, à moins de 30 px et de 450 ms du précédent, sur une commande qui vient d'arriver là, est ignoré une fois, sans message (comme aux fenêtres avant m250).
+- Second toucher tombé sur le dessin du croquis ou de l'aperçu qui s'ouvre : garde de l'éditeur, inchangée ; dans l'aperçu, une étiquette peut être choisie, rien n'est écrit.
+- Un volet de 701 à 723 px : les colonnes dépassent la carte de 10 px au plus, aucun bouton hors du volet (à 701 px, barre de défilement visible : deux boutons, de 9 px) ; antérieur.
+- Un autre champ que ceux des Réglages, tapé moins de 0,3 s avant une page rechargée, est perdu (mesuré ; antérieur). Page rechargée : la case de D3 est vide, comme avant.
+- La clé d'envoi des mails, tapée juste avant le départ de la page, passe un instant par le stockage simple de la même tablette ; retirée dès qu'elle est écrite.
+- ZIP : dossier « À visiter » qui n'a qu'une date, une absence, un contact corrigé ou « Aucune anomalie » cochée : toujours sans fiche. Croquis désactivé : un croquis seul ne compte pas.
+- Photo dont l'image manque sur la tablette : « .jpg » au classeur.
+- Étude importée avant m250 d'un tableau « Remarque », « Remarque », « Remarque (2) » : ses exports sont justes, mais « Mettre à jour » ne reconnaît pas la dernière colonne. Une valeur
+  corrigée au bureau s'ajoute à part, et l'export suivant remontre l'ancienne ; une case en erreur (#N/A) efface la valeur gardée. Antérieur : sur b616998, la correction est perdue aussi.
+  Correction essayée hors du dépôt par la relecture (makeHeaders aussi dans sansErreurs et sourceExport ; tableau.js vert), non retenue ici : hors de la demande.
+- Une même aide au dessin (Réglages) touchée trois fois ou plus pendant une écriture lente : la case montrée peut différer du réglage gardé (2 essais sur 45) ; antérieur, pareil sur b616998.
+- Tableau récapitulatif seul : les photos sont lues avant d'écrire, sans message d'attente (300 photos : 0,4 s ; 1,9 s machine ralentie six fois).
+- Fenêtre « Rechercher dans les anomalies types » : toujours sourde aux apostrophes courbes ; antérieur, hors de D8 (qui vise la liste des dossiers).
+- Phrases comptées : cherchées dans index.html, pas dans croquis.js. Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+### Carte « Fait » de m250
+- **m250 : écrans et exports, un second toucher n'agit plus sur ce que le premier vient d'amener, rien de saisi n'est perdu, les exports sont complets (Q62 a, Q63 b)**. Fait : 25 déc., test qui reproduit, puis correction.
+  - Fichiers : index.html (garde des touchers : appuiRepete, commandesPres, cleCommande, go ; .inst ; case save-type ; mailCfgEcrire, mailCfgDepart, mailCfgReprise ; anomCat, catReecrite, autoInst ; makeHeaders, recapXlsx, valeursTableau, exportEtude, exportRecapOnly, exportFichesPdf, vcPdf, vcPlansPdf ; cleRecherche ; phrases comptées) ; tests/navigateur : ecrans.js neuf, facade.js (cas 6), tableau.js (T13), bareme.js, dossier.js, fenetres.js, reprendre.js, reserves.js (500 ms entre deux touchers voulus au même endroit) ; tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt.
+  - Tests : ecrans.js 253/343 sur b616998, 343/343 après (T1 avec `--complet`, six touchers par cible : 233/233) ; facade.js 42/43, puis 43/43 ; navigateur, verts sur le code final : dossier, tableau, constat-boite, constat-deleste, fenetres, souris, second-toucher, reprendre, reserves, bareme, oui-non, fumee, fiche-facade, sorties, apercu, cadrage, rejets, cotes, gestes, glissade, photos, place, arbitrer, sans-p, annuler ; tests/vm bareme, rejets, sans-p, constat, boite.
+  - Relecture (deux relecteurs, une reprise) : aucun défaut majeur. Mineur, corrigé : une case ou une puce retouchée pendant l'écriture de son premier toucher était ignorée ; elle revient (neuf constats de plus dans T1, qui échouent sur la première version : 224/233), et 54 cases et puces touchées deux fois, écritures retardées de 400 ms, finissent comme sur b616998. Mineur, antérieur, en limite : étude d'avant aux colonnes « Remarque », « Remarque », « Remarque (2) », puis « Mettre à jour ».
+  - Tests adaptés, le code n'étant pas en cause : cinq suites touchaient deux fois le même endroit à 300 ms environ, pendant que l'écran défilait ou changeait ; le second toucher est maintenant ignoré, comme voulu.
+  - Réunions d'essai avec 83605e9 (m253, m248), puis avec m243 et m252 (arbres/c252) : un seul conflit, tests/LISEZMOI.md, deux lignes voisines (garder facade.js de m250 et fiche-facade.js de m248) ; lignes fixes intactes ; sur la seconde, ecrans 343/343, reprendre 80/80, rejets 143/143, fiche-facade 58/58, second-toucher 154/154, fumee 10/10, dossier 6362/6362.
+  - Limites : un toucher voulu, à moins de 450 ms et 30 px du précédent, sur une commande qui vient d'arriver là, est ignoré une fois, sans message ; second toucher tombé sur le dessin du croquis qui s'ouvre : garde de l'éditeur, inchangée ; page rechargée moins de 0,3 s après la frappe : seuls les Réglages sont gardés.
+  - Limites, antérieures : de 701 à 723 px, colonnes de 10 px trop larges ; recherche dans les anomalies types sourde aux apostrophes courbes ; ZIP sans fiche pour un dossier « À visiter » qui n'a qu'une date, une absence ou un contact corrigé.
+  - Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+## m240 : constat, une anomalie qui dit plusieurs lieux en tête de phrase (« RDC : évier bouché. Étage : WC descellé. ») se range lieu par lieu (limite de m234)
+
+Défaut : une ligne ajoutée à la main qui dit un endroit (« WC à l'étage », « Lave-linge du garage ») n'était reconnue que si l'observation avait au plus
+un lieu en tête. Avec deux, l'anomalie ci-dessus mettait « WC » (celui du RDC, qui n'a rien) en non-conformité et laissait « WC à l'étage » déclarée
+conforme : deux lignes fausses. Un recul de m234 contre la v1.7.7 : « Étage : RAS. WC bouché. » (WC à l'étage au lieu de WC).
+
+Étape 0 (b616998, application en mémoire, textes fictifs à réponse écrite d'avance) :
+- Les 112 textes de la spécification : 42 justes (39 en v1.7.8). m235 a réglé ceux qui n'ont pas de ligne ajoutée : D9 ne demande rien de plus.
+- Essai au colorant : 78 textes rangés sur « Évier » et la pièce par c7dab85 ne l'étaient plus (« exutoire EP », « liaison avec le réseau EP »).
+- La règle n'est lue que par anomRows (constatEval, « Automatique » de l'éditeur, double compte, PDF) : tous suivent sans rien de plus.
+
+Décisions ([p] : choix fait seul ; [r] : corrigé ou précisé à la reprise, après les deux relectures ; [v] : après la vérification de la reprise) :
+- D1. anomZones coupe l'observation en zones, une par tête ; anomParLieu fait lire chacune par la règle d'aujourd'hui, comme si elle était saisie seule, et
+  réunit les lignes. Rien à couper, réunion vide, ou règle en échec (dite à la console) : le texte entier, comme avant. Sans ligne ajoutée, aucune coupe.
+  Les lignes sont rendues dans l'ordre habituel (ajoutées, puis formulaire), non dans celui du texte : neuf attendus de m234 en dépendent ; sans effet au constat.
+- D1, plusieurs lignes ajoutées reconnues [r]. Aucune ne prend toute sa zone, elle n'y tient lieu que de l'installation de son libellé : « RDC : WC et évier sur
+  EP. Étage : WC et douche sur EP. » compte aussi l'évier et la salle de bain. La ligne du formulaire reste pour un second appareil du même genre (la baignoire,
+  à côté de « Douche RDC »), « les autres WC », un second lieu (« Étage et sous-sol : WC bouchés ») ; un lieu plus large (« Appartement 1 ») n'en est pas un.
+- D1, lieux emboîtés [p]. Un lieu plus large dit avant vaut encore (« Appartement 1 : RDC : … Étage : … » : les deux à l'appartement 1), un niveau pour
+  ses endroits (« Étage : … Chambre 2 : … ») et ses côtés (« Côté jardin : … ») ; ni une chambre ni un couloir pour un lieu du dehors dit avant. Un logement dit
+  après un autre lieu ne garde que ses pièces [r] : la cave de « Appartement 1 : … Appartement 2 : … Cave : WC bouché. » est commune ; sauf s'il dit lui-même
+  un niveau (« Appartement 2 : RAS au RDC. Étage : … »).
+- D2. Tête : début de phrase, rien que des lieux, puis « : », ou une virgule, un tiret, un retour à la ligne et un membre qui nomme une installation ;
+  après une virgule ou « et », seulement si une tête précède. Puces et numéros ignorés ; abréviations lues (« R.D.C. », « 1er ét. », « s/sol », « ext. »,
+  « appt. 2 »). Jamais « Maison à étage », une parenthèse, ni un lieu dit après l'installation (« WC à l'étage : fuite »).
+  Installation : aussi une ligne ajoutée dont le nom n'est qu'un lieu (« Buanderie », « Garage », « EU cave ») ; la zone est alors lue seule pour le savoir.
+  Une tête unique garde la lecture de la v1.7.9, à la lettre [r] (« Appt 2 : … », « 1° étage », « Rez-de-jardin »).
+- D3. Lieux de la spécification, plus « côté rue » et « côté droit » [p] (dans l'esprit de D7) ; « Extérieur : WC bouché » nomme « W.C. extérieur ».
+- D4 [p]. Lieu collé : « Étage WC bouché », aussi devant le défaut qui annonce l'installation (« Étage fuite du WC ») ; ni « à gauche du WC », ni « côté évier ».
+  Une installation suivie de son propre lieu est lue sans la tête, qui vaut encore pour la suite [r] (« RDC WC bouché. WC à l'étage descellé. »), même si « sur
+  EP » ou « à reprendre » les sépare ; ni un rejet (« sur EP dans la cour »), ni une fuite (« qui fuit dans la cave »), sauf si la phrase nomme une ligne ajoutée.
+- D5. « Étage : RAS », « Rien au RDC », « conforme à l'étage » : rien à ranger, et ce qui suit sans tête n'est plus dans ce lieu. Jamais « non conforme »,
+  « pas OK », « rien de conforme » [r], ni un membre qui nomme une installation. « sauf », « à l'exception de », « mis à part », « Cependant » [r] : le lieu n'est
+  pas vide. « Étage : WC conforme » (« sur EU », « non visité ») ne range rien quand un autre lieu a un défaut [r].
+- D5, lieu en règle [v]. Est en règle un lieu dont chaque membre dit un état bon, réparé ou seulement vu (« bien raccordé », « aux normes », « testé OK »,
+  « raccordé à la boîte EU », « ne fuit plus », « remplacé », « non visité »), sans aucun défaut (« conforme mais fuyard », « raccordé à la descente »). « à revoir »,
+  « à contrôler » ou un état que la règle ne connaît pas : le lieu compte. « inaccessible », « non accessible » : le lieu compte (une non-conformité).
+  Ce qui suit « reste… », « un seul défaut : … », « si ce n'est… », « sous réserve… », « sinon… » compte aussi.
+- D6 [p]. « Étage : idem », « idem à l'étage », « À l'étage aussi » : l'installation dite avant, à ce lieu, sans le sien (« WC du RDC bouché, idem à l'étage »).
+- D7. La localisation complète la tête (« Appartement 2 ») ; ses lieux du même genre (niveau ou endroit, logement, côté) n'y sont pas lus, la pièce qu'elle dit
+  avec eux (« Cuisine du RDC ») l'est encore [r]. Une zone sans tête la lit en entier ; une tête unique garde la règle de m234.
+  L'installation que la localisation répète (« RDC : évier bouché. Étage : WC descellé. », localisation « WC ») ne compte pas aussi sur la ligne du
+  formulaire quand le texte la dit à un lieu de la ligne ajoutée ; dite avec un autre lieu (« WC du RDC », « WC RDC, WC étage »), si [v].
+- D9, évier et pièce (m235, Q51 b) [r]. « Salle de bain » et « Cuisine » se jugent sur le texte de tous les lieux, comme sans ligne ajoutée : « RDC : évier bouché.
+  Étage : salle de bain bouchée. » compte les deux ; « … Étage : fuite sous la salle de bain. », l'évier seul, comme avant. Sauf la pièce que nomme la ligne
+  ajoutée trouvée (« Douche à l'étage ») : elle seule ; la pièce de la localisation n'en fait pas compter une de plus dans chaque lieu.
+- D8. Une zone sans installation reste avec celle d'avant, ou la première avec la suivante.
+- D10. Marque 5 à la signature (c.fige.mots), partagée avec m241 ; signé sans elle, la règle de sa signature à l'identique. EP : même coupe (« Garage : grille
+  bouchée. Cour : grille cassée. »), « avant » et « arrière » inchangés. Croquis activé, désactivé ou absent : même règle.
+- Colorant : pieceFin (marque 5) lit « exutoire », « liaison », « lien », « mélange », « pollution » des EP en fin de texte comme une connexion : 178 textes, dont
+  les 78, sans ligne de trop.
+
+Scénarios (tests/navigateur/dossier.js, ligneAjoutee et lieuxEnTete ; données fictives) :
+- T1 (226, 179 textes) : têtes et écritures, lieux emboîtés, côtés, lignes nommées par un lieu, ce qui n'est pas une tête ; [r] deux lignes ajoutées, lieu commun.
+- T2 (227, 349) : autres endroits, lieu collé, « RAS », « idem », localisation ; [r] son propre lieu, exceptions, lieu en règle ; [v] en règle, réparé ou
+  vu (dans les deux ordres), défauts qui y ressemblent, ce qui reste, installation répétée.
+- T3 (228, 72) : témoins et D9 ; [r] évier et pièce, tête unique. Les textes de m234 et m235 sont inchangés, sauf un de 223 (D4), plus juste (la salle de bain
+  de l'étage seule, sans celle du formulaire).
+- Reprise : 119 de ces textes, un groupe au moins par défaut des relecteurs ; 30 étaient justes avec la première version, 69 avant m240.
+- T4 (230, 232) : non signé et marque 5, règle neuve ; marque 4, m235 ; marques 3, 2, 1, sans marque, v1.7.1, lignes d'avant ; éditeur ; « Modifier » puis signer.
+- T5 (231) : écran et PDF, croquis activé, désactivé, absent, « à arbitrer », double compte. Filet (233). Colorant (229, 178).
+- 223 (complément, 16 et 17) : 79 textes tirés des 109, justes avant aussi (les autres y étaient déjà, ou en double).
+- T6, hors batterie : 1 628 textes de cas.js, 6 écarts, tous avec une ligne ajoutée et voulus (D4 à D6) ; 42 000 lectures de constats signés sans la marque 5, aucun ;
+  12 000 textes au hasard, aucune exception, aucun écart sans ligne ajoutée ; 4 044 textes de l'application, 10 écarts, sur un bout de code pris pour un texte.
+  Réponse écrite d'avance : 3 963 justes sur 4 562 textes de chantier (3 021 avant ; 3 reculs, relus, contre 7 avec la première version, qui en lisait 59 de plus :
+  la pièce d'un autre lieu que l'évier, D9). Séries des relecteurs : 634 justes sur 745, 2 reculs (539 et 50 avec la première version). Contre la règle d'avant
+  lue lieu par lieu : 6 544 égaux sur 6 987 (4 695 avant), et 52 516 sur 52 812 en variant les noms des lignes (50 190), aucune ligne perdue de plus. Dix-neuf
+  bancs de m235 : rien de perdu contre la v1.7.9 (g5.js : contre c7dab85), aucune ligne de trop de plus.
+- Vérification de la reprise [v], hors batterie : 153 tournures d'un lieu sans défaut, 8 lectures : 2 reculs, 16 lignes de trop, toutes sur « à revoir »
+  (voulu) ; avant, 104 et 832. 662 textes de défaut de 223 mis dans un second lieu : aucun perdu. 1 242 textes avec une localisation : aucun recul (312 avant
+  sur une autre série). Contrôles de T6 refaits : mêmes comptes ou meilleurs.
+- Temps d'anomRows : texte courant, 0,1 ms avant, 0,3 après ; 2 000 caractères et 12 lignes ajoutées, 45 ms au plus avant, 100 après ; 20 000 caractères, 0,15 s et 0,5 s.
+
+Limites, règle d'avant (le texte, ou la zone, est lu comme en v1.7.9) :
+- Écritures non lues comme un lieu en tête : « Au 1er », « 1er : », « Niveau 1 », « Bâtiment A », « Lot 1 », « Mezzanine », « Atelier », « Hall »,
+  « Local technique », « Au fond », « Façade avant » et « À l'avant » (m241), « (RDC) … (Étage) … », « RDC => … ».
+- Lieux au milieu du texte sans ponctuation ; virgule sans tête avant (« WC bouché, étage : évier fuyard ») ; « À l'étage aussi, évier fuyard » ;
+  « RAS à l'étage, sauf le WC bouché », « Étage OK mais WC descellé ».
+- Un état que m234 ne connaît pas entre l'installation et son lieu (« WC sans siphon à l'étage », « qui refoule à l'étage »), ou deux installations (« WC et
+  douche bouchés à l'étage »).
+- Mots différents dans le texte et sur la ligne : « Appt 2 » et « appartement 2 », « Rez-de-chaussée » et « RDC », « toilettes » et « WC ».
+Limites, une ligne en plus :
+- Un état bon que la règle ne connaît pas (« siphon en place », « refait par un artisan », « en travaux », « absent », « accès impossible ») : le lieu compte.
+- « Étage : WC conforme. » seul, ou tous les lieux en règle : la ligne est rangée, comme avant ; « Étage : pas de WC » aussi. « À l'étage, dans la salle de bain,
+  WC descellé » compte aussi la salle de bain, comme avant.
+- Un ouvrage dit ailleurs, qui nomme l'appareil (« RDC : WC bouché. Sous-sol : canalisation du WC percée. » avec « WC du RDC ») : « WC » en plus ; de même « WC à
+  l'étage », qui ne dit pas le logement, avec « Appartement 1 : RDC : … Étage : WC bouché. ».
+- Deux lignes ajoutées qui nomment le même endroit (« WC chambre 2 », « WC à l'étage ») : les deux.
+- Une localisation qui nomme une installation que le texte ne dit pas (« Lave-linge ») : comptée, comme avant.
+Limite, une ligne en moins, comme avant : une ligne ajoutée reconnue par son nom, seule de tout le texte, prend sa zone (« RDC : salle de bain bouchée, cuisine
+bouchée. Étage : WC bouché. » avec « Cuisine RDC » ; correctif à part) ; « Studio : rejet EP. Étage : WC bouché. » avec « Studio » : le logement vaut pour ses étages.
+
+### Carte « Fait » de m240
+- **m240 : constat, une anomalie qui dit plusieurs lieux en tête de phrase se range lieu par lieu, sa localisation complète chaque lieu ; essai au colorant, « exutoire EP » (78 textes)**. Fait : 25 déc., tests d'abord ; une reprise après les deux relectures (10 défauts, 7 majeurs, tous corrigés) ; quatre restes trouvés à la vérification de la reprise, corrigés au fil principal (lieu en règle, « inaccessible », ce qui reste, installation répétée).
+  - Fichiers : index.html (avant 3863, en place : anomHtml « Automatique », anomRows, anomRow, constatEval ; après : listes ZONE_*, zonePlat à zoneLoc, anomZones, anomParLieu et son filet, PIECE_LIAISON et pieceFin, cinq lignes d'anomAjoutees, marque 5 à la signature) ; tests/navigateur/dossier.js (223, 226 à 233 ; marque attendue 5) ; LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests : dossier.js entier 6 596/6 961 sur b616998, 6 961/6 961 après, puis 7 315/7 315 avec les cas des quatre restes, sur l'état réuni ; constat-deleste 668/668, constat-boite 119/119, arbitrer 91/91, oui-non 34/34, reserves 18/18 ; hors navigateur constat, bareme, rejets, sans-p : verts. Batterie complète : au fil principal.
+  - Hors batterie : spécification 112/112 (42 avant) ; textes de chantier à réponse écrite d'avance, 3 963 justes sur 4 562 (3 021) ; séries des relecteurs, 634 sur 745 (539 avec la première version) ; colorant, 78 perdus contre c7dab85, aucun après ; constats signés sans la marque 5, aucun écart sur 42 000 lectures ; sans ligne ajoutée, seuls les textes du colorant changent.
+  - Règle : 23 000 octets ; 0,3 ms par anomalie (0,1 avant), sans effet visible. Réunion avec m250 (d109567) essayée à part : « Automatique » y est calculé par autoInst, qui reçoit aussi la marque 5 (« s && !(m >= 5) », vérifié par 232) ; le reste, conflits de voisinage.
+  - Limites : lieux non reconnus en tête (« Au 1er », « Niveau 1 », « Bâtiment A », « Lot 1 », « Mezzanine », « Façade avant »…) et mots différents (« Appt 2 » et « appartement 2 », « Rez-de-chaussée » et « RDC », « toilettes » et « WC ») : règle d'avant ; « WC » en plus quand un logement est dit et que la ligne ne le dit pas ; « RDC : évier bouché. Étage : fuite sous la salle de bain. » : l'évier seul (Q51 b).
+  - Chromium seul ; tablette et Safari réels non essayés.
+
+## m258 : constat, un rappel quand les observations ou les réserves écrites ne suivent plus le dossier (25 déc. 2026)
+
+Étape 0, mesurée sur 45202f4 (vrais gestes, jusqu'aux deux présentations du PDF ; données fictives). Aucun des trois défauts n'était réglé par un correctif posé depuis :
+- A. A2 « Clapet anti-retour absent » ajoutée après « Reprendre les anomalies pour les modifier », ou après un texte tapé : dans aucun des deux PDF ; « Constat complet, prêt à
+  signer » ; « Faire signer » ne demande rien. Champ vide : A2 est imprimée.
+- B. A1 supprimée et raccordement corrigé : « Conformes », WC « Oui », et A1 toujours imprimée dans les observations.
+- C. Constat signé, observations remplies, puis A2 ajoutée : ni le constat ni la carte du dossier ne disent « changé ». Champ vide : ils le disent.
+- Une réserve ajoutée quand seul « Réserves » est rempli s'imprime dans les observations restées vides (deux PDF) : gardé, et vérifié par un test.
+
+Décisions appliquées (choix faits sans l'utilisateur) :
+- D1. c.obsVu = {observations, reserves} : par anomalie que le champ vide imprimerait, [identifiant, marque de sa phrase imprimée, 80 premiers caractères]. La marque ne lit que les
+  lettres et les chiffres. Le début est de plus que la spécification : lui seul nomme encore une anomalie retirée. Noté à chaque frappe et par le bouton ; effacé quand le champ
+  est vidé. Suit la sauvegarde ; jamais imprimé ni exporté. Ce qui est abîmé dans la note est sauté.
+- D2. Une phrase par sorte et par champ, juste avant « Observations trop longues ». Plus de trois anomalies : trois noms, puis « et N autre(s) » (listeTrois). « Réserves » :
+  seulement si la conclusion est « Conformes avec réserves », seul cas où le champ se voit et s'imprime ; « retirée du dossier ou des réserves ».
+- D3. « Déjà dite » se compte face au texte d'office du jour : deux anomalies au même texte (deux descentes, deux lieux), le champ n'en dit qu'une : la seconde est rappelée.
+  Trois ajouts à la lettre de la spécification, pour ne pas laisser passer un texte faux :
+  - changée, son ancienne phrase restée telle quelle au champ, où qu'elle soit (puce, numéro, virgule, phrase devant ou à la suite), et plus vraie (lieu ou suite corrigés,
+    « (réserve) » ou « (à arbitrer) » devenus faux) : rappelée. Un simple ajout (lieu, suite), la casse, les espaces, les accents ou la ponctuation : rien ;
+  - retirée, sa phrase retouchée (« WC du rez-de-chaussée raccordé… ») : rappelée si un passage du champ a les trois quarts de ses mots. Sans cela, le défaut B restait entier
+    dès que l'opérateur modifiait la reprise, ce à quoi sert le bouton ;
+  - supprimée, puis refaite (dossier, ou objet effacé puis reposé au croquis) : c'est la même anomalie, reconnue à sa phrase imprimée, à défaut à son début. Pareille : rien,
+    même si le champ la dit autrement. Autre lieu, autre suite ou autre nature, et l'ancienne phrase encore au champ : « a été changée ».
+- D4. La question de m249 suffit : « Annuler » garde le texte et le rappel, « Remplacer » note de nouveau.
+- D5. Bruit de la règle « par le texte seul », sans rien de changé au dossier (2 000 dossiers fictifs par façon, 56 anomalies types) : 0 % des constats rappelés si la reprise est
+  intacte, 95 à 97 % si un mot est ajouté ou retiré, 100 % si le texte est tapé. Donc aucun rappel tant que le champ n'est pas touché.
+- D6. « Valider » pose c.fige.obsAuto, empreinte du texte d'office, quand les observations sont remplies et la visite effectuée ; constatEval la compare. Elle couvre aussi les
+  réserves. Jamais posée au gel : un constat signé avant ne change pas d'état.
+- D7. Une anomalie du croquis à arbitrer n'est pas au dossier : rien. Retenue : « ajoutée » ; écartée : « retirée ». Devenir « à arbitrer » ne donne pas de rappel de plus. Une
+  anomalie du dossier, ajoutée « à arbitrer », est rappelée comme les autres : le champ vide l'imprimerait.
+- D8. Visite non effectuée : rien. Un texte tapé alors (« Absent… ») ne s'appuie sur aucune anomalie : le dossier passé en « Visitée », celles qu'il ne dit pas sont rappelées.
+- Pour m255 : cstEmpreinte(texte), courte, insensible aux espaces et aux fins de ligne ; c.fige.obsAuto dit déjà le texte d'office à la signature ; c.obsVu suit le constat.
+
+Scénarios : tests/navigateur/constat-suivi.js, 116 contrôles. 1 à 3 : les trois cas, par l'écran. 4 : texte tapé. 5 : changée (quatorze cas). 6 : retirée, phrase laissée, retouchée,
+effacée. 7 : plusieurs, texte coupé à 80 caractères. 8 : rappels inutiles. 9 : « Réserves ». 10 : D5. 11 : D6. 12 : D8 et anomalie non validée. 13 : note abîmée, CSV, classeur, PDF. 14 et 15 :
+D7, objet reposé au croquis, croquis désactivé ou absent. 16 : sauvegarde rendue sur une autre tablette. 17 : supprimée puis refaite, par l'écran jusqu'aux deux PDF, puis à
+l'identique, avec un autre lieu, une autre suite, une autre nature, une autre au même texte restant, et au champ « Réserves ». 18 : reprise mise en forme, puis lieu et nature corrigés.
+
+Relecture (deux relecteurs, 25 déc.) et reprise (25 et 26 déc.) :
+- 1, majeur : supprimée puis refaite avec un autre lieu, une autre suite ou une autre nature : aucun rappel, et les deux PDF imprimaient l'ancien. Corrigé (D3, troisième ajout).
+- 2, mineur : l'ancienne phrase n'était reconnue que seule entre deux « ; » ou fins de ligne. Corrigé (D3, premier ajout).
+- 3, mineur : supprimée puis refaite à l'identique, texte retouché : dite « ajoutée ». Corrigé.
+- Vus en reprenant, corrigés : un lieu ajouté à une réserve, ou une suite à une anomalie qui a déjà un lieu, donnait « changée » ; « Lot 1 » devenu « Lot 12 » ne donnait rien ;
+  une anomalie ajoutée au texte long, que la coupe à 80 caractères arrête au milieu d'un nombre (« 1250 mm »), n'était pas rappelée (scénario 7).
+
+Limites :
+- Non-conformité supprimée puis refaite, ou corrigée, dont le nouveau lieu commence lettre pour lettre par l'ancien (« Rue » puis « Ruelle », « Bâtiment A » puis « Bâtiment
+  annexe ») : pas de rappel (8 paires de lieux sur 7 140 essayées) ; une réserve, elle, est rappelée.
+- [p] Toute retouche du texte, même sans rapport, efface le rappel. Constat rempli avant m258 : aucun rappel tant que le champ n'est pas touché (D5).
+- Retirée, sa phrase très retouchée (moins des trois quarts des mots ; trois mots au plus et un de changé) ou fondue avec une autre (« WC et évier raccordés… ») : pas de rappel.
+- Lieu, suite ou nature corrigés dans l'anomalie, alors que sa phrase a été retouchée au champ en son milieu : pas de rappel si sa première phrase y est (D3 à la lettre).
+- « Conformes avec réserves » choisi à la main, une réserve supprimée puis refaite « à arbitrer » : le champ « Réserves » la dit « retirée » (D7 n'en voudrait pas).
+- Texte retouché dans une version d'avant m258 : la note n'a pas suivi ; un rappel de trop, ou manquant, jusqu'à la retouche suivante.
+- Rares, vus au hasard : deux anomalies du même texte dont le lieu ou la nature changent à la fois, sans rappel (4 dossiers sur 120 000) ; une anomalie retirée, sa phrase effacée
+  du champ, dite « peut-être encore » quand tous ses mots ou presque sont épars dans une même liste à virgules (2 sur 160 000).
+- Si une version future change la façon d'écrire une anomalie au constat, un texte tapé peut recevoir une fois « changée ».
+
+Dérogation à écrire dans CLAUDE.md (avec m252 et les autres « aussi ») : « m258 aussi : des observations ou des réserves écrites ou reprises que le dossier dépasse ensuite donnent un
+point à vérifier (anomalie ajoutée, changée ou retirée), qui ne bloque rien, et un constat signé dont les observations sont remplies dit lui aussi que le dossier a changé (défaut
+trouvé à la relecture d'ensemble de la v1.7.9) ».
+
+Réunion à blanc avec b9bc975 (m250 et m240 compris) : un seul conflit, la ligne des suites de tests/tout.sh (« constat-suivi » après « constat-deleste » ; garder « ecrans » à la fin).
+index.html, LISEZMOI.txt et tests/LISEZMOI.md se réunissent seuls, lignes fixes intactes. Sur la copie réunie, version finale, tout vert :
+constat-suivi 116, constat-deleste 726, ecrans 343, constat-boite 119, et les six suites vm de la carte.
+Aucune ligne ajoutée avant la 3863.
+
+### Carte « Fait » de m258
+- **m258 : constat, un rappel quand les observations ou les réserves écrites ne suivent plus le dossier**. Fait : 26 déc., relu par deux relecteurs (1 majeur, 2 mineurs, corrigés à la reprise ; reprise vérifiée par un troisième agent).
+  - Écran : une phrase par sorte (anomalie ajoutée, changée, retirée ; supprimée puis refaite ailleurs : « changée ») dans les points à vérifier, sans rien bloquer ; elle part dès que le texte
+    est retouché ou repris. Signé, observations remplies : « Le dossier a changé depuis la signature (observations) ». Les PDF ne changent pas, un constat signé non plus.
+  - Fichiers : index.html (cstEmpreinte, cstCanon, cstMarque, cstObsVues, cstObsNoter, cstObsSuivi, neuves ; une ligne touchée dans constatEval, constatIssues, onConstatField et c-obs-fill,
+    trois ajoutées dans c-lock), LISEZMOI.txt, tests/LISEZMOI.md, tests/tout.sh. Test qui reproduit : tests/navigateur/constat-suivi.js, neuf, 18 cas : 55/116 sur 45202f4, 116/116 après.
+  - Verts, version finale : dossier 6362, constat-deleste 726, constat-boite 119, arbitrer 100, reprendre 80, rejets 143, bareme 54, sans-p 39, oui-non 34, reserves 18, fumee 10 ; vm : constat 23, compat 280,
+    regles 61, bareme 85, rejets 217, sans-p 92. Hors batterie, au hasard : 40 000 dossiers fictifs, dix règles tenues ; 160 000 à textes longs ou variés, aucun rappel
+    manquant hors D7 et limites ; constats d'avant m258 : mêmes PDF, même état.
+  - Limites : plus haut ; surtout, rien pour un champ rempli avant m258 et resté tel quel, et toute retouche efface le rappel.
+
+## m256 : dossier et tableau, petits restes (photo introuvable, « Pas de photo », numéro étranger, titres sur deux lignes, dernière absence, point d'encre, section et parcelle, deux façades ; recherche du 23 déc. 2026)
+
+Étape 0, mesurée sur d109567 (vrais gestes au navigateur, données fictives ; tests/navigateur/restes.js : 117 contrôles justes sur 246) :
+- A. Photo citée que la base n'a plus : accueil « Rien à compléter », carte « 1 photo », fiche à la grille vide, « Pas de photo » cachée, aucune croix ; façade : rien n'est dit. Photo que
+  l'appareil refuse de lire : de même, et une erreur de console. La fiche PDF et le ZIP sautent déjà la photo (vérifié) ; le classeur et le CSV la comptent.
+- B. « Pas de photo » cochée, photo ajoutée puis supprimée : la case revient cochée, la base dit « non ».
+- D. Numéro étranger annoté (« +32 2 555 01 01 (fils) », « 0032… ») : aucun lien. Numéro français annoté : le lien couvrait l'annotation.
+- E. Première ligne de titres faite de cases fusionnées : elle est toujours prise pour en-têtes ; trois dossiers de trop ou de travers (un « N° » parmi eux), ou aucun. Cinq modèles sur cinq.
+- H. refreshListPane a déjà sa garde (posée depuis, prouvée par arbitrer.js, A 8). Même défaut dans refreshIssuesUI, 300 ms après une saisie : « Cannot read properties of null (reading 'id') » si
+  l'étude est refermée entre-temps ; en pratique, pas atteint par l'écran.
+- J. Juste à une et à deux absences. Faux : « À revoir » ou « À visiter » choisi après une absence, une autre notée puis retirée : reste « Absent » ; « Absent » choisi à la main, une absence
+  notée puis retirée : « À visiter ». Au hasard, 250 suites de gestes : 18 écarts à la règle de D6.
+- K. m236 ne l'avait pas réglé : un second toucher à l'ouverture laisse un point, et « Valider » l'accepte ; un ou deux points voulus aussi.
+- L. a) « Section cadastrale » et « Parcelle » : le numéro est perdu dans les six modèles essayés ; b) « Adresse du propriétaire » prise pour son nom : cinq modèles.
+- M. La photo choisie la première, traitée la dernière, remplaçait la plus récente, étude ouverte ou quittée ; aucune orpheline.
+- Écartés, preuve faite sur d109567 : F (« 5, 5, 5 » : un seul numéro annoncé, réglé par m246) ; G (en-tête daté d'une colonne libre, colonne refusée puis revenue : tableau.js, T4 29/29 et T12
+  verts, réglé par m246).
+
+Reprise du 26 déc. : neuf défauts des deux relecteurs, dont trois majeurs, tous nés de la première version et tous corrigés ; 76 contrôles de plus, écrits d'abord (cas D, E et L : 89 justes sur
+146 avec la première version, 146 après) :
+- Majeurs. E : la seconde ligne était prise à tort (numéro ou commune réunis en hauteur, « N° » de la rue ou de la parcelle lu pour celui du dossier, adresse du propriétaire pour celle de la
+  visite). L : l'« Adresse électronique », « mél » ou « internet » du propriétaire allait à son domicile. D : « 06 … + 01 … », « +33 06 … (fils) » et « 0033 06 … » donnaient un numéro étranger,
+  faux.
+- Mineurs. E : une seule ligne de titres et des numéros « REF-001 », le premier dossier devenait la ligne des en-têtes. L : « Adresse et nom du propriétaire » (ou « Tél. », « Ville et nom »)
+  n'était plus pris pour son nom ; section perdue (« N » et « n° 123 »), section ou numéro répétés (« AB » et « 99000 AB 259 », « AB 259 » et « 259 ») ; section écartée à la mise à jour quand la
+  plupart des numéros la portent déjà.
+- Trouvés en rejouant les bancs des relecteurs, corrigés aussi : « N° tél. », « Gsm » et « Domicile du propriétaire » ; « N° et rue » et « Lieu-dit » après l'adresse du propriétaire ; « Sections
+  cadastrales », « Section (cadastre) », « Parcelle(s) », « Parcelle n° » ; un groupe « Demandeur » avec « Portable », avant une agence avec « Téléphone ».
+- Dernier contrôle, trois restes nés du correctif, corrigés le 26 déc. (douze contrôles de plus, dix faux avant). E, majeur : sous un titre du numéro que l'application ne connaît pas (« N° d'ordre »),
+  le « N° » de la rue ou de la parcelle devenait le numéro du dossier : la première ligne est gardée, comme avant. L : « Adresse du propriétaire (mél) », « Adresse propriétaire internet »,
+  « Adresse élec. du propriétaire » vont au mail, plus au domicile. D : « +262 06 … (fils) » : le numéro écrit après l'indicatif, comme pour « +33 06 … ».
+
+Décisions, prises sans l'utilisateur, d'après la spécification :
+- D1 (A). Vignette grise « Photo introuvable » et sa croix (44 px), à l'anomalie et à la façade ; une photo que l'appareil ne sait pas lire est traitée de même. L'anomalie compte comme sans photo
+  tant qu'il n'en reste aucune de lisible : rappel, accueil, liste, nombre de la carte, « Pas de photo » visible, texte de « Supprimer ». L'identifiant reste écrit (sauvegardes comprises) ; la
+  croix relit d'abord : si la photo est revenue, elle la montre au lieu de l'ôter. Une sauvegarde qui rend la photo la remontre aussitôt, ici ou dans l'autre affichage. PDF et ZIP inchangés.
+- D2 (B). La case montre ce qui est enregistré ; l'ajout d'une photo la décoche, et elle le reste.
+- D3 (D). Un lien par numéro, français ou étranger (« + » ou « 00 », puis 8 à 15 chiffres, le premier de 1 à 9 ; espaces, points et tirets admis) ; l'annotation reste du texte, telle que saisie.
+  « + » peut aussi séparer deux numéros ; « +33 06 … », « 0033 06 … » ou « +262 06 … » (outre-mer), annoté : le numéro français. « Appeler », sur la fiche contact, en profite. « 2e étage » collé après un numéro étranger :
+  pas de lien, plutôt qu'un numéro faux.
+- D4 (E). La ligne du dessous est prise pour en-têtes si la première a une case fusionnée en largeur et si celle du dessous suffit : elle a le numéro, autant de colonnes reconnues ou plus que la
+  première, et plus que la ligne suivante ; aucun titre reconnu en haut n'est sans rien sous lui ; aucun nombre à la place d'un titre (ce seraient des dossiers) ; et chaque colonne est prise au
+  bon groupe : ni l'adresse du propriétaire ou le « N° » du cadastre pour la visite, ni le nom ou le téléphone d'un autre pour les siens (sans propriétaire ni riverain : ceux du demandeur ou du
+  client), ni la date du dossier pour celle de la visite. Sinon la première, comme avant : la ligne et les colonnes se choisissent dans l'aperçu, et le LISEZMOI le dit.
+- D5 (H). refreshIssuesUI ne fait rien quand l'étude est fermée. Une ligne, modifiée en place.
+- D6 (J). Le dossier note quelle absence a posé « Absent » (absentPar) : la retirer rend le statut d'avant ; retirer une autre n'y touche pas. « Absent » choisi à la main, par le statut ou par le
+  motif, n'est jamais défait. Dossier d'une version d'avant : sans cette note, comme avant.
+- D7 (K). Le contact qui a ouvert le cadre et ceux des 450 premières millisecondes n'écrivent rien. « Valider » demande un tracé qui s'éloigne d'au moins 12 px (seuil de m249) ; sinon, la même
+  réponse que pour un cadre vide. Un seul trait court suffit.
+- D8 (L). La section et le numéro de parcelle, sur deux colonnes, donnent « AB 123 » ; la section déjà écrite avec le numéro (« AB 123 », « AB 12, AC 13 ») n'est pas répétée, ni l'inverse ;
+  section d'une lettre et « 12a » : « A 12a ». L'adresse du propriétaire va au champ « Adresse du domicile », et sert d'adresse visitée s'il n'y en a pas d'autre ; son adresse électronique va au
+  mail. Ses adresse, téléphone, mail, ville et code postal ne sont plus pris pour son nom, sauf si le titre dit aussi « nom » ; les trois premiers vont à leur champ.
+- D9 (M). La façade choisie la dernière reste : l'heure comparée est celle du choix, pas celle de la fin du traitement ; la photo que l'opérateur a voulu remplacer ne compte pas. L'autre
+  affichage le dit par la phrase de m244, et la photo écartée n'est pas gardée en base.
+- Constat signé : rien ne change (ni écran, ni PDF, ni enregistrement). Croquis activé, désactivé ou absent : même comportement ; une phrase pour CLAUDE.md, m256/doc/appliquer.py (582 signes,
+  essai seul fait).
+
+Scénarios : tests/navigateur/restes.js, dans la batterie après « ecrans » (`--cas=…`, `--app=…`) :
+- A1 à A5 : anomalie, façade, exports (fiche PDF, ZIP, sauvegarde puis restauration d'une étude à photo absente), second affichage ouvert (m244), place pleine pendant l'ajout (m245) ; croix
+  touchée deux fois, photo relue de nouveau. B : au doigt. D : 39 numéros, et « Appeler ». E : 21 tableaux entiers, lus en 1re ou en 2de ligne. F. L : 57 rangées de titres, dont 25 témoins qui ne
+  changent pas, 24 couples de section et de numéro, une étude créée, une autre mise à jour. H. J : 20 suites de gestes, dont une au doigt. K : au doigt, second toucher, points, trait court. M :
+  deux affichages, deux ordres de fin, étude ouverte ou quittée.
+- Tests adaptés, le code n'étant pas en cause : dossier.js (TEL247 attend le lien du numéro étranger annoté ; 500 ms avant de signer), fenetres.js (500 ms), glissade.js (deux attentes à 600 ms), constat-suivi.js (m258, 500 ms, vu à la réunion) :
+  ils signaient dans les 450 premières millisecondes (D7).
+- Hors batterie, au hasard, contre d109567 : 200 000 téléphones français ou étrangers (liens français identiques, aucun numéro perdu) ; 100 000 autres, avec « + » et « 00 » : liens tous justes,
+  de 54 113 à 91 759, liens faux 5 972, comme avant ; 100 000 rangées de 4 à 12 titres : une colonne mal prise, de 64 352 à 23 266, aucune colonne juste perdue ; 35 931 tableaux à deux lignes de
+  titres : lus sans faute, de 607 à 6 982, aucun de perdu ; une faute neuve dans 98 (12 265 avec la première version), dont un seul quand les groupes sont dans l'ordre habituel ; 250 suites
+  d'absences : aucun écart à D6 ; 1 000 photos : 1,7 ms de lecture en plus à l'ouverture de l'étude.
+
+Limites :
+- A. Classeur, CSV et croquis comptent encore la photo absente ; la colonne « Points à compléter » suit l'écran. Une photo que l'appareil refuse de lire n'est connue qu'à l'ouverture de sa fiche,
+  et l'export de l'étude s'arrête sur elle, comme avant, tant que sa croix ne l'a pas ôtée. Une photo HEIC que le navigateur ne sait pas montrer reste une photo.
+- D. Un nombre écrit juste après un numéro étranger (« 12 h ») est pris pour sa suite. « +33 06 … » sans annotation : lien tel que saisi, comme avant. « 06 … + 6 39 98 00 02 » : le second, écrit sans son 0, n'a
+  pas de lien.
+- E. Première ligne gardée, comme avant, ligne et colonnes à choisir dans l'aperçu : un titre qui n'est que sur la première (« N° dossier » fusionné sur les deux), le propriétaire ou l'occupant
+  avant la visite avec le même titre, un titre qui commence par un nombre, CSV et cases non fusionnées. Première ligne gardée aussi
+  quand « N° », « Rue » et « Commune » sont sous un même groupe (« Branchement »), même si ce « N° » est celui du dossier. Prise au mauvais groupe, visible dans l'aperçu : « 2e visite » avant
+  « 1re visite » ; sans téléphone du propriétaire, celui d'un autre, comme sur une seule ligne. Antérieur : sur une seule ligne, « N° » écrit juste après « Section » devient le numéro de voie.
+- E et L. Une étude déjà créée garde ses colonnes et sa ligne d'en-têtes à la mise à jour : à changer à la main. Deux colonnes « Nom » : la première.
+- L, antérieurs : « Ville » ou « Commune du propriétaire » n'est pas reconnue comme ville du domicile, et passe pour la commune du dossier quand elle est seule, ou avant une « Commune du branchement » ; « Section » et « N° »
+  sur une seule ligne de titres : « 123 12 rue Fictive » ; « Cadastre section » et « Cadastre parcelle » : la section seule ; « Propriétaire : adresse » et « Fixe du propriétaire » pris pour son
+  nom ; « Localisation » non reconnue ; « Regard côté rue » pris pour l'adresse s'il n'y en a aucune autre.
+- K. Un trait de moins de 12 px est refusé ; un trait commencé dans les 450 premières millisecondes est à refaire.
+- M. Façade supprimée dans l'autre affichage pendant le traitement : la photo se pose, comme avant.
+- Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+### Carte « Fait » de m256
+- **m256 : dossier et tableau, petits restes (points A, B, D, E, H, J, K, L, M)**. Fait : 25 déc., test qui reproduit, puis correction ; repris le 26 après les deux relecteurs (neuf défauts, dont trois majeurs), puis après le dernier contrôle (trois, dont un majeur), tous corrigés. F et G déjà réglés par m246, preuve faite.
+  - A, B : « Photo introuvable » et sa croix, comptée comme sans photo ; « Pas de photo » montre ce qui est enregistré. D : lien d'appel des numéros étrangers, annotés ou séparés par « + ». E, L : titres sous des cases fusionnées, si la seconde ligne suffit ; « AB 123 » en deux colonnes ; adresse du propriétaire au domicile, son adresse électronique au mail. H : aucune erreur, étude refermée. J : « Retirer la dernière » ne défait que le statut que cette absence a posé. K : ni encre à l'ouverture, ni point pour signature. M : la façade choisie la dernière reste.
+  - Fichiers : index.html (neuves : reconnues, sousFusion, cadPaire, refReunie, telHtml, photoLire, photosDe, photosLues, photosRendues, photoAbsHtml, photoOter ; 31 lignes modifiées avant la 3863, aucune ajoutée ni retirée, lignes fixes intactes) ; LISEZMOI.txt ; tests/navigateur/restes.js (neuf), dossier.js, fenetres.js, glissade.js, constat-suivi.js ; tests/tout.sh, tests/LISEZMOI.md. CLAUDE.md : m256/doc/appliquer.py.
+  - Test qui reproduit : restes.js, cas A1 à M : 123/258 sur d109567, 258/258 après.
+  - Verts sur le code final : dossier 6 362, constat-deleste 726, tableau 691, ecrans 343, restes 258, fenetres 245, fiche-facade 58, glissade 53, facade 43, fumee 10 ; vm : rejets 217, boite 205, apercu 201, sans-p 92, bareme 85, constat 23. Sur la première version : place 342, second-toucher 154, photos 110, arbitrer 100, reprendre 80, bareme 54, sorties 48, annuler 28, reserves 18. Batterie complète sur l'état réuni : voir le commit.
+  - Hors batterie, au hasard : 300 000 téléphones, 100 000 rangées de titres, 35 931 tableaux à deux lignes de titres, 250 suites d'absences : rien de juste n'est perdu ; une faute neuve dans 98 tableaux, dont un seul dans l'ordre habituel ; numéro sous un titre inconnu, 8 986 autres : 26 fautes neuves (428 avant la dernière correction), dont 24 « 2e visite » avant « 1re visite ».
+  - Limites : classeur, CSV et croquis comptent encore la photo absente ; photo que l'appareil refuse de lire : l'export s'arrête, comme avant, jusqu'à sa croix ; titres dont une partie n'est que sur la première ligne, et étude déjà créée : ligne et colonnes à choisir à la main ; « Ville du propriétaire » non reconnue, « N° » écrit juste après « Section » pris pour le numéro de voie (antérieurs) ; un trait de moins de 12 px ne vaut pas signature.
+  - Chromium seul ; tablette, stylet réels et Safari non essayés [p].
+
+## m257 : croquis, une anomalie retirée puis rendue garde sa nature et son texte, et « Annuler » rend l'état d'avant le geste (restes de m216 à m238 ; suites de la relecture d'ensemble de la v1.7.9)
+
+Huit défauts mineurs, tous antérieurs : A à C trouvés par les relecteurs de m237 et m238, E1 à E5 par la relecture d'ensemble de la v1.7.9. Un seul correctif : les mêmes
+fonctions. D (deux gardées de même texte) n'est pas un défaut : règle de m221, inchangée. « Gardée » : anomalie restée au dossier, sans lien, après « Supprimer ce
+croquis ».
+
+Étape 0, mesurée sur l'état d'avant (m251 compris) (vrais gestes dans Chromium, données fictives ; bancs des relecteurs rejoués). Tout se reproduit, rien n'est écarté :
+- A. Gardée « Regard EU : sans cunette » (non conforme), reprise par un croquis refait dont le barème met la cunette en réserve. « Écartée », puis « Annuler » ou
+  « Retenue » : elle revient en réserve et la conclusion du constat passe de « non conformes » à « avec réserves », sans message. De même un type « à arbitrer » dont le
+  texte est retouché au dossier. Cause : la copie du retrait ne portait ni « auto » ni nature écrite, et integEdl la jugeait par le barème du croquis.
+- B. Observation vidée (ou faite d'espaces) dans Contrôles, anomalie hors du dossier, puis « Retenue » : elle entre au dossier sans texte, non conforme. Au dossier, c'est
+  refusé.
+- C. Gardée reprise par « Non-conformité », préconisation complétée ensuite au dossier : « Annuler » la laissait placée, avec la nature du geste défait, ou la sortait du
+  dossier où elle était avant la puce ; la conclusion « non conformes » était perdue.
+- E1. « Supprimer ce croquis » ne disait pas qu'un texte écrit dans Contrôles, sur une anomalie « À arbitrer » ou « Écartée » jamais entrée au dossier, partait avec le
+  dessin.
+- E2. « La retirer aussi » : l'anomalie retirée du même geste comptait encore ; la gardée de même texte passait pour ambiguë, et le croquis refait créait un doublon.
+- E3. Entrée au dossier par un geste de dessin, avec la nature ou le texte choisis dans Contrôles : après « Annuler », elle y restait, au constat et au plan, et la
+  conclusion proposée passait de « Conformes » à « Conformes avec réserves ».
+- E4. Croquis refait avec deux regards sans cunette : dès que l'anomalie neuve du premier était retouchée ou photographiée, la gardée passait sur le second, dont l'anomalie
+  disparaissait, sans message. Vu ensuite, même effet : anomalie neuve du premier « Écartée », mise « À arbitrer » ou supprimée au dossier (le geste de qui ôte un doublon).
+- E5. Barème des Réglages changé dans une autre fenêtre, croquis ouvert ici : « Le croquis suit déjà le barème des Réglages » à tort, ou « Barème des Réglages repris » avec
+  l'ancien.
+- Relecture de la première version (26 déc.), un défaut majeur né de D6 et deux mineurs, corrigés dans la reprise :
+  - E2, suite (majeur). Retirer d'abord levait aussi un doute fondé. Deux descentes EP au réseau EU, l'avant mise en « Réserve » ; « La retirer aussi » ; croquis refait,
+    l'arrière raccordée d'abord : elle prenait la réserve de l'avant, et les deux lignes du constat étaient échangées, sans message. De même la préconisation d'un regard
+    passait sur l'autre.
+  - A, suite (né de D2). Gardée reprise, sortie du dossier (destination « À arbitrer » ou règle « Écartée »), puis destination jugée « Réserve » : elle revenait non
+    conforme, sans suivre le jugement qui la faisait revenir.
+  - Notices. « Si deux objets redessinés peuvent la porter, elle reste sans lien » n'est vrai que s'ils existent en même temps.
+
+Décisions appliquées :
+- D1. Une seule règle pour A, C et E3 : « Annuler » rend l'état d'avant le geste, et ne touche jamais à ce que l'opérateur a écrit au dossier depuis. « Rétablir » suit la
+  même.
+- D2 (A). « Comme en place » : la copie d'une anomalie sans « auto » note la nature affichée au retrait (nat, copieRetrait). Rendue, elle n'est jugée ni par le dessin ni
+  par le barème et revient sans « auto » : une nature écrite le reste, une nature non écrite est redonnée par la règle de l'application. Une anomalie avec « auto » suit le
+  barème d'aujourd'hui, comme avant (Q18 a). Copie d'une version antérieure, sans nat : lue comme avant. Un jugement de la destination choisi après le retrait
+  (oublierJugement note alors le rang de la copie, surCopie.nat) l'emporte : elle le suit et revient avec « auto ».
+- D3 (B). Même refus et même message qu'au dossier, « L'observation ne peut pas être vide » ; le texte d'avant revient, aucun pas d'« Annuler ». Préconisation vidée :
+  admise.
+- D4 (C). « Annuler » d'une reprise la délie même si elle a été touchée depuis, champ par champ (nature d'un seul tenant, observation, préconisation, ligne du constat) : un
+  champ encore à la valeur que la reprise lui avait donnée (ap, notée après le passage) reprend celle d'avant, un champ changé au dossier reste. L'anomalie intacte
+  remplacée revient (m238).
+- D5 (E1). vcRetireesSaisies compte aussi les textes écrits dans le croquis (VC.texteSaisi : Contrôles, fiche de l'objet, saisie libre), sur l'état des lieux quelle que
+  soit la vue montrée. La phrase dit alors « une saisie » ; elle ne change pas quand seules des copies du dossier sont en cause. Demander n'écrit rien (travail sur une
+  copie du croquis).
+- D6 (E2). Le retrait est fait avant de chercher les anomalies ambiguës. Si une jumelle (même règle, même texte) retirée du même geste était sur une autre ligne du
+  constat, la gardée est « en doute » (croquis.doute) : seule la reprend une règle dont l'objet est sur sa ligne, façade choisie plus tard comprise ; la marque part à la
+  reprise. Sans ligne du formulaire (façade non indiquée, ligne « Autres »), aucune ne la reprend : doublon annoncé, comme avant. Même ligne, ou ouvrages sans ligne
+  (regards) : rien ne les distingue, le premier objet redessiné la prend ; la question de suppression et les notices le disent, « Annuler » la délie.
+- D7 (E3). synchroniser donne à reconcilier les anomalies que le pas défait avait fait entrer et que personne n'a touchées depuis (defaits) : elles sortent si le dessin
+  rendu ne les produit plus. Touchée au dossier depuis, autre fenêtre comprise, elle reste, signalée comme avant. « Rétablir » rend le même enregistrement.
+- D8 (E4). Reprise d'office seulement si une seule règle est possible. Compte toute règle au même texte dont l'anomalie, née de ce croquis (« auto »), est au dossier, même
+  retouchée, en est sortie (« Écartée », « À arbitrer », supprimée) ou va y entrer. Ne comptent pas : une gardée déjà placée à la main ou reprise (la reprise légitime du
+  second regard reste), une règle « à arbitrer » jamais retenue (m237 : la première retenue prend la gardée). Une règle « Écartée », ou rendue avec sa copie, ne prend pas la
+  gardée. Dans le doute, elle reste sans lien et se place à la main (« Placer sur le croquis »).
+- D9 (E5). Le barème est relu dans la base quand le panneau « Réglages du croquis » s'ouvre, au retour sur la fenêtre s'il est ouvert, et au toucher de « Reprendre ». S'il
+  a changé pendant la question, elle est posée de nouveau. Lecture refusée : le barème connu reste. Le croquis, lui, ne change toujours que sur « Reprendre ».
+- D10. Constat signé : ni ce qui est enregistré ni ce qui s'imprime ne change (T13). Croquis désactivé ou absent : comme avant. ES5, aucun regard arrière ; rien avant la
+  ligne 3863 d'index.html.
+
+Scénarios (chaque point avec ses témoins ; « avant » : l'état d'avant m257, m251 compris) :
+- T1 (A) : annuler.js, fonction rendue : h1, barème en réserve ; h2, même barème ; h3, type « à arbitrer », texte retouché ; h4, nature écrite. Chacun « Écartée », puis
+  « Annuler » ou « Retenue », et un geste de plus : nature, texte, conclusion et enregistrement d'avant. vm, copie.js, g (dont regard passé en unitaire, texte retouché
+  entre-temps, ligne du constat, jugement choisi après le retrait) et h (témoins : copie d'une version antérieure, copie avec « auto »). h5, reprise : destination « À
+  arbitrer », ou règle « Écartée », puis « Réserve » : réserve, qui suit ensuite « Non conforme » ; h6, témoin.
+- T2 (B) : videe : i1, liste rapide, jamais entrée au dossier ; i2, la même, complétée puis écartée ; i3, règle « à arbitrer », texte déjà retouché ; i4, témoin,
+  préconisation vidée.
+- T3 (C) : completee : j1, préconisation ; j2, gardée en réserve ; j3, nature ; j4, textes de Contrôles ; j5, dossier complété entre « Annuler » et « Rétablir » ; j6,
+  reprise par le dessin ; j7, intacte remplacée ; j8, témoin, ligne du constat. Partout « Annuler », « Rétablir », « Annuler » au moins.
+- T4 (E1) : perdue : k1, à arbitrer puis écartée ; k2, liste rapide ; k3, saisie libre ; k4, avec une saisie du dossier ; k5, témoin ; k6, vue « Après l'avant-projet », et
+  rien d'écrit par la question ; k7, trouvé en passant : sur cette vue, « La retirer aussi » était proposé pour une « à arbitrer » retenue par l'opérateur. vm, copie.js, j
+  (huit cas).
+- T5 (E2) : retireeAussi, l1 ; l2 et l3, témoins. Reprise : l4, deux descentes, l'arrière d'abord, l'avant d'abord, les deux d'un coup, façades choisies ensuite : la
+  réserve reste à l'avant, au constat aussi ; l5, deux regards, dans les mêmes ordres : limite annoncée, « Annuler » délie ; l6, témoin (la retirée est d'une autre règle).
+  vm, copie.js, k (neuf cas).
+- T6 (E3) : entree : m1, nature ; m2, texte ; m3, deux regards, l'un complété au dossier depuis : il reste ; m4, cunette
+  ôtée par erreur.
+- T7 (E4) : deuxRegards : n1, préconisation ; n2, « Réserve » ; n3, photo, croquis rouvert ; n4, « Écartée », « Annuler », « Rétablir » ; n5, supprimée de sa fiche, croquis
+  rouvert. f4 est récrit : il fixait le passage sur le mauvais regard. vm, copie.js, i (17 cas), dont les témoins : un seul regard, l'autre regard qui tient une gardée placée
+  à la main (puis « Écartée »), règle « à arbitrer » jamais entrée au dossier.
+- T8 (E5) : fenetres.js, 31 (bouton inactif à tort au retour, réglage changé pendant la question, lecture refusée) et 31b (réglage changé à côté : avant l'ouverture du
+  panneau, panneau ouvert, juste avant le toucher). second-toucher.js écrit maintenant en base le barème qu'il pose à la main : le panneau le relit.
+- T9 : 51 altérations, une par ligne ou condition corrigée, et 18 pour la reprise : toutes vues par un test.
+- T10 à T13 : première version ; ce que la reprise en a rejoué est dit à la fin de chacun.
+- T10, hors batterie, 450 suites au hasard dans Chromium (croquis refait sous un autre barème, gardées, Contrôles, dossier, « Annuler », « Rétablir »), avec l'invariant
+  neuf « retirée puis rendue : même nature, même texte » : 0 écart sur 78 604 sondes (avant : 2 212 sur 82 082). « Annuler » et « Rétablir » : 8 suites en écart (avant :
+  29, ces 8 comprises), toutes parce qu'une action faite au dossier n'est pas défaite par « Annuler » du croquis (voulu). Reprise d'une gardée malgré un doute : 0 sur 101
+  (avant : au moins 28 sur 157). Une synchronisation de plus ne crée ni ne retire jamais rien.
+  Reprise : 40 suites (2001 à 2040), 0 écart sur 6 906 sondes ; « Annuler » et « Rétablir » : 2 suites en écart, pareilles sur l'état d'avant.
+- T11, hors batterie, banc de m237 (450 suites sans navigateur), avant contre après : 367 identiques, 40 au seul champ nat des copies près, 31 écarts dus à A, 12 à E4, aucun
+  autre. Le second volet d'E4 (« Écartée », « À arbitrer », supprimée) n'en change que 4 ; vues une par une, deux objets conviennent dans les quatre.
+  Reprise : 800 suites pareilles à la première version ; 1 250 contre l'état d'avant, 81 écarts dus à A, 36 à E4, aucun autre (les deux suites où la réserve jugée après le
+  retrait se perdait, 9430 et 9548, n'en sont plus).
+- T12, hors batterie : bancs des relecteurs (p3, p4, p7, p7b, p8, p9, p19, p20, p21, nature.js, isoles.js) : tous justes ; graines 749, 768, 798, 805, 1025, 1065, 159 et
+  23 : aucun écart. Reprise : scripts des deux relecteurs (essai-a, essai3, 5, 8, 9, 10) : justes, regards compris dans la limite annoncée.
+- T13, hors batterie : constat signé, puis les gestes de A, C, E1, E2 et E3, croquis refait sous un autre barème : constat enregistré et appels de dessin du PDF identiques,
+  8 relevés sur 8. Reprise : rejoué, de même.
+
+Limites :
+- A. Marque « nature venue d'un type à arbitrer » (natType) d'une gardée reprise : perdue quand elle revient ; invisible, nature et texte intacts (antérieur).
+- B. Un croquis déjà enregistré avec une observation vide la garde jusqu'à sa prochaine saisie.
+- C. Un champ changé au dossier, puis remis exactement à la valeur donnée par la puce, compte comme non changé.
+- E1. Pas annoncés : un texte écrit sur une anomalie du seul avant-projet, une nature seule choisie dans Contrôles. Annoncé à tort, sans danger : anomalie de la liste
+  rapide dont l'objet a été renommé ensuite.
+- E2. Deux regards, ou deux objets de la même ligne du constat : le premier refait prend la gardée, dont la localisation le suit. Pareil avant m257, mesuré :
+  jumelle « Écartée » dans l'ancien croquis, et non retirée du même geste : l'arrière raccordée d'abord prend encore la réserve de l'avant, et les deux lignes du constat
+  sont échangées ; de même une gardée laissée sans lien parce que deux descentes naissent ensemble, quand le tuyau de l'une est ensuite effacé et retracé.
+- E3. Une orpheline touchée au dossier et « Retirée du plan » s'y replace après « Annuler », quand sa règle était revenue entre-temps (la variante rare de la relecture ;
+  mesurée, pareille avant ; aucune perte).
+- E4. La gardée attend aussi quand c'est l'anomalie de l'autre regard qu'on retouche ou qu'on écarte : elle se place à la main. Rare, antérieur : barème repris en « à
+  arbitrer », anomalie retenue puis supprimée au dossier : rien ne dit qu'elle y était, et la gardée peut passer sur l'autre regard.
+- E5. La page des Réglages, ouverte dans deux fenêtres, n'est pas relue (hors sujet).
+- Vu en passant, pareil avant : une anomalie touchée au dossier, dont la règle devient « à arbitrer », en sort sans question ; sa saisie reste dans la copie et revient avec
+  « Retenue ». Une gardée reprise et restée en place ne suit pas le jugement de la destination ; en réserve, « À arbitrer » puis « Non conforme » la laisse en réserve.
+  « Écartée », type changé, « Retenue », puis « Supprimer ce croquis » aussitôt : la gardée n'est pas reprise (doublon annoncé).
+
+### Carte « Fait » de m257
+- **m257 : croquis, une anomalie retirée puis rendue garde sa nature et son texte ; « Annuler » rend l'état d'avant le geste**. Fait : 25 et 26 déc., tests qui reproduisent, puis correction ; une reprise après relecture (un majeur, deux mineurs).
+  - A, C, E3 : « Annuler » et « Rétablir » rendent l'état d'avant le geste sans toucher à ce qui a été écrit au dossier depuis. B : observation vide refusée dans Contrôles. E1 : la perte d'un texte écrit dans Contrôles est annoncée. E2 : plus de doublon après « La retirer aussi », et une gardée dont la jumelle retirée était sur une autre ligne du constat ne se place que sur un objet de sa ligne. E4 : dans le doute (deux objets), la gardée reste sans lien. E5 : le barème est relu.
+  - Fichiers : croquis/croquis.js (integEdl, copieRetrait, reconcilier, synchroniser, oublierJugement, decTxt, ouvrirPanneau, baremeReprendre ; texteSaisi et relireBareme, neuves) ; index.html (barLire, vcAppliquer, vcDelier, vcIntactes, vcRetireesSaisies, vcTexteSupprimer, vcSupprimerPlan, vcEditeur, lienValide ; vcListeEdl, neuve ; rien avant la 3863) ; notices LISEZMOI.txt, croquis/LISEZMOI.txt, tests/LISEZMOI.md.
+  - Tests qui reproduisent : annuler.js, h à n (44/90 avant, 90/90 après ; la reprise, l4, l5 et h5 : 83/90 sur la première version) ; fenetres.js, 31 et 31b (3/6 avant, 9/9 après) ; vm, copie.js, g à k (17/49 avant, 41/49 sur la première version, 49/49 après).
+  - Verts sur l'arbre, code définitif : annuler 90, reprendre 80, arbitrer 100, bareme 54, sans-p 39, reserves 18, rejets 143, fenetres 254, place 342, dossier 6 362, second-toucher 154 et les 23 suites vm.
+  - Hors batterie : 69 altérations toutes vues ; 450 suites au hasard, 0 écart sur 78 604 « retirée puis rendue » (avant : 2 212 sur 82 082), et 40 sur le code repris, de même ; banc de m237, 1 250 suites : aucun écart hors de ceux voulus ; scripts des relecteurs rejoués ; constat signé intact, 8 relevés sur 8.
+  - Limites : deux regards, ou deux objets de la même ligne du constat, ne se distinguent pas : le premier refait prend la gardée (annoncé, « Annuler » la délie) ; gardée à placer à la main quand deux objets conviennent (E4) ou sans ligne du formulaire (E2) ; jumelle « Écartée » dans l'ancien croquis non vue : deux lignes du constat encore échangées si l'autre descente est refaite d'abord (E2, antérieur) ; orpheline « Retirée du plan » replacée après « Annuler » (E3, antérieur) ; texte d'une anomalie du seul avant-projet non annoncé (E1).
+  - Réunion à blanc avec la tête 76394af (m256) : aucun conflit sur les neuf fichiers ; sur la copie réunie, verts : annuler 90, reprendre 80, fenetres 254, constat-suivi 116 et les 23 suites vm.
+
+## m255 : constat, prévenir à « Valider » quand il a changé depuis la signature du propriétaire, et rappeler l'anomalie rangée sur aucune ligne (26 déc. 2026)
+
+Réponses de l'utilisateur au formulaire (23 déc.), mot pour mot :
+- Q58 a : « Prévenir au moment de « Valider », et proposer de faire signer à nouveau » ; note : « On peut passer outre : une faute de frappe corrigée ne demande pas une seconde
+  signature. »
+- Q59 a : « Oui : un rappel dans la liste des points à vérifier » ; note : « « A1 n'est rangée sur aucune ligne du constat ». Il n'empêche pas de signer. »
+
+Étape 0, mesurée sur 10c7e48 (vrais gestes ; données fictives). Aucun des trois points n'était réglé par un correctif posé depuis :
+- A. Le propriétaire signe, une seule chose change, puis « Valider » : conclusion, observations, réserves, raccordement, nature d'une anomalie, boîte, nom du signataire. Sept
+  fois sur sept, le constat est validé sans un mot, avec la signature d'avant.
+- B. « Odeur persistante », « Raccord fissuré », « Descente EP obstruée » rangée en EU, « Lave-linge raccordé sur le réseau EP » (ligne sans nombre) : « Constat complet, prêt à
+  signer », WC « Oui ». En mémoire : 46 des 56 anomalies types et 24 des 1 628 textes de m234 ne vont sur aucune ligne.
+- C. Visite non effectuée (absent, refus, hors zone), PDF élément par élément, deux présentations : l'adresse, la commune et le nom du propriétaire s'impriment ; la date de la
+  visite, jamais. Sans adresse et sans nom : « Constat complet, prêt à signer ».
+
+Décisions appliquées (choix faits sans l'utilisateur) :
+- D1. c.propVu, posé avec c.sigProp (cstPropSigner) d'après constatFigeCalc : la conclusion en clair, une empreinte courte (cstEmpreinte) par partie, et par ligne comptée son
+  libellé et l'empreinte de ce qu'elle imprime. 742 signes pour un constat de treize lignes ; aucune image. La note porte l'empreinte de sa signature (sig) : refaite ou effacée
+  par une version d'avant, la note ne vaut plus rien et rien n'est dit.
+- D2. Dans 'c-lock', après la relecture du croquis : « Le constat a changé depuis la signature du propriétaire », la liste (dans l'ordre du constat), et « Une faute de frappe
+  corrigée ne demande pas une seconde signature : « Valider quand même » garde celle qui a été donnée. » Boutons « Annuler », « Valider quand même », « Faire signer à nouveau »
+  (principal). Échap, retour, toucher à côté ou signature annulée : rien n'est validé, l'ancienne signature reste. Nom du signataire rempli d'office et vide à la nouvelle
+  signature (« Une autre personne », sans son nom) : cette signature est gardée, un message et le point à vérifier le disent, la validation s'arrête une fois ; « Valider » encore
+  passe outre. Nom déjà manquant avant : elle reprend.
+- D3. Réserves : comparées seulement si les deux conclusions sont « Conformes avec réserves », seul cas où elles s'impriment. La casse et la ponctuation comptent pour le nom du
+  signataire, pas pour l'adresse ni pour le nom du propriétaire (idCanon). Une ligne supprimée puis ressaisie à l'identique n'a pas changé. Une méthode changée nomme sa ligne, et
+  « Méthodes de contrôle » si la liste du constat change aussi.
+- D4. À la lettre. Visite passée « Absent », puis « Visitée » : comparée partie par partie.
+- D5. « Modifier » efface la note, « Refaire » et « Faire signer à nouveau » la remplacent ; « Refaire » validé sans rien tracer : la même signature, au signe près
+  (signatureModal rend celle qu'il a reçue), garde sa note, ou n'en a toujours pas (D4) ; après « Valider » elle reste, sans que le constat paraisse changé. 'c-sign' relit
+  d'abord le croquis (vcResumeSiBesoin), comme 'c-lock' : sans cela, une anomalie à arbitrer donnait une fausse fenêtre.
+- D6. cstSansLigne lit ce que constatEval a rangé (E.rows) et ne connaît aucun nom d'installation : m241 la fera suivre sans retouche. « Telle quelle » : le texte d'une type
+  d'origine, dans son réseau (réseau changé ensuite : lue comme un texte tapé), ou celui de la type personnelle choisie (a.catTexte, m250). Ces rappels viennent après tous les
+  autres : « Faire signer malgré tout ? » garde ses quatre points d'avant.
+- D7. Mots neufs (cstOuvrage), lus dans l'observation et la localisation : boîte, regard, tampon, cunette, fosse, puits, puisard, collecteur, canalisation, réseau, tronçon, et
+  branchement (ajouté). Un ouvrage où vont les eaux ne compte pas : « Urinoir raccordé au réseau EP » garde le rappel. Les motifs existants (ANOM_OUVR, PIECE_ENNUI, PIECE_AUTRUI,
+  PIECE_OUVRAGE) mêlent des installations : écartés. « Branchement de… » n'est un ouvrage que pour un ouvrage, les eaux ou un bâtiment (« Branchement de la maison ») : « Mauvais
+  branchement de la chaudière » garde le rappel. Une pièce (cuisine, salle de bain) n'est que le lieu de l'ouvrage (cstSansPiece, sur PIECE_MOTS et PIECE_SUJET) : « Canalisation
+  percée », « Cuisine » non comptée : rien. Son nombre manquant est dit quand un appareil est nommé, ou quand le défaut est le sien (« Regard cassé. Cuisine sur EP. »), celui de
+  ses eaux, de son branchement ou de sa canalisation. Ligne sans nombre : « A1 : la ligne « Lave-linge » n'a pas de nombre. » ou « … est à 0. », une fois par ligne, et seulement
+  si rien ne le dit déjà (« Lave-linge : nombre non précisé. », « Aucune installation décrite… »).
+- Bruit mesuré avec le code final : 56 types telles quelles, aucun rappel ; tapées à la main ou retouchées, 18 ; 1 628 textes, 7 rappels relus un à un. Quatre avec réseau (« Tout
+  l'étage sur EP », « machine garage sur EP », « Bidet RDC sur EP », « Descente côté jardin percée »), trois sans réseau, que l'application refuse. 147 textes plausibles : aucun
+  rappel inutile, trois muets (identiques à une type). Lus de 6 092 façons, les 1 628 textes donnent un rappel de moins que la première version, aucun de plus.
+- D8. À la lettre.
+- D9. Visite non effectuée : « Adresse du branchement manquante. » et « Nom du propriétaire manquant : … », les phrases d'une visite effectuée ; pas la date, que ce constat
+  n'imprime jamais (écart à la lettre de T5 bis).
+
+Scénarios : tests/navigateur/constat-suivi.js (--seul=m255 : cette partie seule), 162 contrôles, dans l'ordre de la spécification. T1 : 25 fenêtres au texte exact, chaque champ
+de D1, puis tout à la fois ; quatre façons de fermer ; les trois choix ; « Refaire », tracé ou non ; nom du signataire devenu vide. T2 : dix cas muets. T3 : signé avant la mise à
+jour, note abîmée, visite non effectuée, « Modifier », note ni imprimée ni exportée, seconds touchers, autre affichage, sauvegarde rendue ailleurs. T4 : croquis à arbitrer,
+retenu, étiquette et objet déplacés, second WC. T5 : 89 contrôles, dont l'ouvrage dans une pièce, « branchement de… » et les 56 types au réseau changé. T5 bis : 20. T6, hors du
+dépôt : dix constats fictifs (non signés, signés, changés depuis, visites non effectuées), deux présentations, 22 relevés, 6 011 appels de dessin identiques avant et après.
+
+Au hasard, en mémoire, face à un relevé de l'imprimé écrit à part : 12 000 constats signés, 72 000 suites de changements (dont 31 991 sans effet imprimé), aucune fenêtre de trop,
+aucune qui manque. Fenêtre à l'écran : boutons entiers de 320 à 1 180 px de large. Sauvegarde rendue à la version d'avant (10c7e48), puis de nouveau à celle-ci, par l'écran :
+aucune erreur, constat validé et imprimé là-bas (112 textes au PDF, autant ici) ; texte changé là-bas, la fenêtre le dit ici ; signature refaite là-bas, rien n'est dit (sig).
+
+Relectures : deux relecteurs, six défauts mineurs, corrigés en une reprise (nom devenu vide, « Refaire » sans rien tracer, pièce qui n'est que le lieu de l'ouvrage, type au
+réseau changé, « branchement de… », « se jette » et « puit »). Contrôles neufs : la première version en rate quatorze (148 sur 162).
+
+Limites :
+- Signé par le propriétaire avant cette version : rien n'est dit (D4).
+- Type de propriété, logements, catégorie, références cadastrales, « Demande du », croquis de position : hors de la liste de D1, non comparés.
+- Une anomalie type laissée telle quelle et rangée sur aucune ligne (46 sur 56), ou dont la ligne n'a pas de nombre : pas de rappel ; de même un texte tapé, mot pour mot celui
+  d'une type d'origine. Une type personnelle choisie avant m250 et laissée telle quelle : rappel, comme un texte tapé ; une type personnelle dont on change le réseau : pas de
+  rappel ; une type personnelle au texte d'une type d'origine de l'autre réseau : rappel.
+- Anomalie posée par le croquis, même retouchée ensuite : pas de rappel. Placée sur le plan mais saisie à la main : rappel.
+- [p] Une anomalie qui dit plusieurs lieux (m240), dont un au moins est rangé : pas de rappel pour les autres.
+- Croquis supprimé en gardant ses anomalies : trois textes de sa liste rapide (« Poste de relevage : hors service », « Clapet anti-retour : hors service », « Té de visite : cassé
+  ou fissuré ») reçoivent le rappel.
+- Nom du signataire rempli après la nouvelle signature : la fenêtre le dit, comme après « Refaire ».
+- Si une version future change la façon d'écrire une partie du constat, un constat signé par le propriétaire avant elle et validé après peut recevoir une fenêtre de trop.
+- Une installation que le constat ne range pas, nommée avec un ouvrage (« Gouttière percée près du regard ») : pas de rappel (D7). « Clapet », « tuyau », « conduite », « chute »,
+  « drain » : rappel, ils ne sont pas dans cette liste. « Branchement des EP sur EU » : pas de rappel ; « branchement de » suivi d'un mot inconnu (« de faible pente ») : un
+  rappel de trop ; « s'écoule », « tombe », « piqué sur » un ouvrage : pas de rappel ; de même « Regard bouché, refoulement dans la cuisine », cuisine non comptée.
+
+Dérogation à écrire dans CLAUDE.md, prête dans m255/doc/appliquer.py : « m255 aussi : « Valider » dit ce qui a changé au constat depuis la signature du propriétaire et propose de
+le faire signer à nouveau (on peut passer outre ; signé avant : rien) ; une anomalie saisie à la main rangée sur aucune ligne, ou sur une ligne sans nombre, donne un point à
+vérifier qui ne bloque rien ; visite non effectuée, l'adresse ou le nom manquants y sont dits (Q58 a et Q59 a du 23 déc. 2026) ».
+
+Aucune ligne ajoutée ni retirée avant la 3863 ; cinq lignes y changent en place (constatIssues, signatureModal), les lignes fixes sont intactes. La partie écran de m258 emploie
+« Tampon fonte manquant » au lieu de « Clapet anti-retour absent », que m255 rappellerait.
+
+### Carte « Fait » de m255
+- **m255 : constat, prévenir à « Valider » quand il a changé depuis la signature du propriétaire (Q58 a), et rappeler l'anomalie rangée sur aucune ligne (Q59 a)**. Fait : 26 déc.
+  - Écran : à « Valider », une fenêtre nomme ce qui a changé ; faire signer à nouveau, valider quand même ou annuler. Points à vérifier : anomalie rangée sur aucune ligne, ligne
+    sans nombre ; visite non effectuée : adresse ou nom manquants. Rien ne bloque ; ni les PDF ni un constat signé ne changent.
+  - Fichiers : index.html (neuf fonctions neuves, cstPropNote à cstSansLigne ; constatIssues, signatureModal, cstObsVues, c-sign, c-lock et c-unlock touchées), LISEZMOI.txt,
+    tests/LISEZMOI.md.
+  - Tests : constat-suivi.js (reproduit le défaut), partie neuve 68/161 sur 10c7e48, 162/162 après ; en entier 278/278. Verts aussi : dossier 7315, constat-deleste 726, ecrans
+    343, fenetres 245, arbitrer 100, glissade 53, facade 43, sans-p 39, reserves 18 (et quatorze autres suites sur la première version) ; vm : constat 23, compat 280, regles 61,
+    bareme 85, rejets 217, sans-p 92.
+  - Limites : plus haut ; surtout, rien si le propriétaire a signé avant cette version, ni pour une anomalie type laissée telle quelle.
+
+## m259 : croquis, petits restes de la relecture d'ensemble : étiquette en capitales au bord du plan, signes et unité du DXF, barre du haut qui ne glisse plus (26 déc. 2026)
+
+Étape 0, mesurée sur 10c7e48 (état réuni : m236, m253, m248, m243, m252, m254, m251, m250, m240, m258 ; données fictives ; plans relevés ordre par ordre, sans image). Aucun des
+quatre défauts n'était réglé par un correctif posé depuis :
+- A1 (mineur, livrable). Une étiquette personnalisée ou un texte libre en capitales s'imprime plus large que ne le dit son nombre de signes ; près d'un bord, sa première ou sa
+  dernière lettre est coupée par le cadre. 600 plans au hasard (dessins, textes et échelles variés) : 86 textes coupés, sur 73 plans, de 4,3 mm au plus. Pas seulement les
+  étiquettes posées d'office : aussi celle d'un collecteur de la rue, le long de sa partie visible (24 sur 362, 3,4 mm), et la place donnée par « Espacer ».
+- A2 (mineur, livrable). DXF exporté : « Chute ≤ 2 cm » s'écrit « Chute ? 2 cm » ; de même « ≥ », « → », « ⌀ », « ≈ », « − », « ⅔ », le trait d'union insécable, un émoji ; « ≠ »
+  s'écrit « = », le contraire. Une abréviation « B≈ » : « B? » sur le symbole et dans l'étiquette commune de plus de quatre appareils.
+- A3 (mineur). Croquis dessiné sur un plan en millimètres : le DXF exporté est en millimètres et ne le dit pas. Relu par l'application : 1 000 fois trop grand, ou refusé. Neuf
+  unités, quatre endroits (repère local, CC49…) : 32 cas faux sur 36, en fond comme en réseaux.
+- D1 (moyen). La pastille de « Contrôles » qui paraît, change ou s'efface pousse la barre du haut de 26 à 52 px quand les mots se voient (de 844 à 1 280 px de large), de 16 à
+  46 px avec les seules icônes (de 412 à 800 px), de 11 à 26 px à 375 et 390 px : « Rétablir » prend la place d'« Annuler », et la garde de m236 (0,6 s) ne protège plus à une
+  seconde. Vu aussi : de 360 à 421 px de large, la pastille écrase l'icône de « Contrôles » (jusqu'à 6 px au lieu de 22 ; à 360 px, rien ne glisse), et son texte en sort.
+
+Décisions appliquées (choix faits sans l'utilisateur ; [r] : à la reprise) :
+- A1. plierPlan mesure toujours la largeur imprimée et, pour un texte plus large que sa boîte, sa place exacte : jsPDF centre avec le crénage et imprime sans, donc plus loin à
+  droite (creneePdf ; aucun ordre de dessin). Cette place ne remplace celle de la boîte que si le texte imprimé, posé où il l'est aujourd'hui, sort du cadre (entier, deborde,
+  dans les trois façons de le placer) : il est alors ramené du nécessaire, à 1 mm du cadre. Entier, il ne bouge pas, si près du cadre qu'il soit. La place enregistrée d'une
+  étiquette ne change jamais ; posée à la main et entière, elle ne bouge pas à l'impression (m243, Q28 b) ; coupée, elle est ramenée, comme l'était déjà une étiquette plus large
+  que prévu.
+- A1, « Espacer » et le lâcher dans l'aperçu [r]. La marque d'une étiquette porte la place de son texte imprimé (imp) ; placesMarque et placeLachee ramènent au cadre comme le plan
+  imprime (dansCadreMarque) : le plan obtenu est celui qu'« Espacer » a calculé, son message compte juste, et une étiquette lâchée au bord est dessinée là où elle est lâchée.
+- A2. dxfTxtSortie passe par pdfTxt (les équivalents du plan, m254) : une seule table. « ⌀ » donne « Ø », donc « %%c ». Les lettres d'un symbole suivent pdfNu, comme au plan :
+  « B~ », non « B environ », et de même dans l'étiquette commune de plus de quatre appareils [r]. Les onze signes que Windows-1252 a et que la police du plan n'a pas (« ‰ »,
+  « ™ », « † »…), et la tabulation, sortent tels quels, comme avant. La coupe à 255 caractères se fait après le remplacement.
+- A3. Première ligne du fichier : commentaire 999, « VEDE Terrain : 1 unite = 0.001 m ». lireDxf la relit ; elle prime sur l'unité supposée (uniteLue), pour ce texte exact et en
+  tête seulement. En mètres, rien n'est écrit : le fichier est le même, à l'octet près.
+- D1. La pastille est posée au coin de son bouton, hors de la mise en page (une règle CSS). Elle ne prend aucune place : rien ne bouge, à aucune taille ni pour aucun compte.
+  « hidden » reste ce qui la cache : ni vue, ni touchée, ni lue. La piste du relecteur (place réservée de 46 px) est juste elle aussi, mais laisse l'icône écrasée, en permanence,
+  de 360 à 421 px, et un vide dans la barre ; écartée.
+- Le reste de la barre et des palettes : 164 commandes touchées une fois, sur les deux tailles ; barre d'aide d'un tracé, à douze tailles. Aucune autre ne se déplace sous le
+  doigt. « Métré » et « Coupe » n'existent pas dans le croquis, et la barre du haut n'a pas de seconde ligne. Une autre commande vient sous le doigt dans huit cas sur 328, quand
+  un mode ou une palette se ferme (« Terminé » et « Annuler » de « Réunir » : la fiche revient ; sur téléphone, quatre choix d'une palette : « Cotes » paraît), et après « Point »
+  sur le seul point d'un escalier, à 360 et 390 px de large (« Cotes ») : ce n'est pas un glissement, on n'y touche pas deux fois exprès, et m236 arrête le second toucher rapide.
+  Gardé.
+
+Relectures (deux) et reprise, 26 déc. : aucun défaut majeur ; quatre mineurs, tous dans A1 et A2, corrigés, chacun avec un essai qui échoue sur la première version : « Espacer »
+plaçait au bord d'après la largeur estimée et annonçait un compte faux (deux plans sur 500) ; une étiquette ramenée du bord glissait de 0,3 mm quand « Espacer » l'en éloignait ;
+une étiquette entière, posée à la main à moins de 0,6 mm du bord gauche, bougeait (de 1 mm au plus) ; l'abréviation « B≈ » s'écrivait en mots dans l'étiquette commune. Vu et
+corrigé en chemin : avec la première version, une étiquette en capitales lâchée au bord dans l'aperçu était dessinée jusqu'à 1,5 mm plus loin (avant m259 : coupée).
+
+Scénarios (données fictives) :
+- A1 : tests/vm/apercu.js, (u) p : textes de 20 à 92 capitales, sur une ou deux lignes, très crénés ou non, en étiquette et en texte libre (2,5 et 3,5 mm), posés à la main, par
+  « Espacer », d'office ou le long d'un collecteur, de 9 mm dans le cadre à 5 mm dehors, à gauche et à droite : entiers, à la place attendue, et immobiles s'ils étaient entiers.
+  Témoin : 8 plans où rien ne touche le bord, ou dont l'objet est hors du cadre : même empreinte qu'avant.
+- A1 [r], même fichier : (u) q, « Espacer » sur 48 plans d'étiquettes en capitales près d'un bord : le plan obtenu est celui du calcul, le message dit les chevauchements et les
+  coupes qui restent, aucun texte ne glisse autour de son centre ; (u) r, 126 lâchers près d'un bord : dessiné où il est lâché, entier, immobile au second lâcher.
+- A2, A3 : tests/vm/dessin.js, contenu du DXF, 5 et 6 : neuf textes, cinq abréviations sur le symbole et sept dans l'étiquette commune de cinq appareils [r], comparés au plan
+  PDF ; les 218 signes de Windows-1252 tels quels ; neuf unités, en repère local et en CC49, export relu en fond et en réseaux à sa place et à sa taille ; témoins : export
+  d'avant, commentaire d'un autre logiciel, mal placé, ou unité nulle : lus comme avant.
+- D1 : tests/navigateur/second-toucher.js, T4 : grille posée puis supprimée, « Annuler » deux fois et « Rétablir » deux fois, à 0,1 s et à 1 s, au doigt : chaque toucher compte.
+  T6 : la barre à douze tailles, de 360 × 640 à 1 280 × 800, debout et couché, pour cinq comptes (vide, « 1 », « 0 · 2 », « 12 », « 12 · 22 ») : rien ne bouge, aucun bouton hors
+  de la barre ni couvert, pastille vide ni vue, ni touchée, ni lue, pastille pleine vue en entier et lue.
+- Hors batterie, version finale : A1, mesuré sur les lettres imprimées, 600 plans au hasard (14 487 textes) : 86 coupés avant, aucun après ; 90 bougent, dont aucun n'était
+  entier ; aucun autre ordre de dessin ne change. « Espacer », 1 250 plans : le plan obtenu est partout celui du calcul, et le message compte juste. 960 étiquettes posées à la
+  main près des bords : 54 coupées avant, aucune après. 360 lâchers au bord dans l'aperçu : 102 dessinés coupés avant, aucun après. Temps d'un plan de 200 objets : inchangé ;
+  +4 % quand leurs 200 étiquettes sont en capitales (médiane de six mesures, machine chargée). A2 et A3, 720 DXF sans signe rare et en mètres : mêmes octets ; 720 avec des signes
+  rares : seules leurs lignes changent ; 720 dans une autre unité : seule la première ligne s'ajoute, et tous sont relus justes. Neuf unités à quatre endroits : 32 cas faux sur
+  36 avant, aucun après ; dans Chromium, l'export d'un croquis en millimètres se recharge en fond et en réseaux à sa taille. D1, 21 tailles et huit comptes, jusqu'à « 112 ·
+  88 » : 0 px (56 px au plus avant) ; la pastille ne touche ni la coche ni le mot. Chaque ligne corrigée altérée à son tour, 21 essais, puis 22 à la reprise : un test échoue
+  chaque fois.
+
+Limites :
+- A1. L'étiquette d'un objet qui est hors du cadre (échelle imposée) reste coupée ou absente, comme avant. Un texte à moins de 0,01 mm du cadre peut compter comme coupé (arrondi
+  des tailles) et reculer d'1 mm : 2 sur 4 560 posés au plus près des bords. Un texte long, ou celui d'une zone suspecte, que 10c7e48 ramenait à 1 mm d'après une place
+  approchée, peut rester, entier, à moins d'1 mm du cadre : 9 sur les mêmes 4 560 ; aucun sur les 600 plans.
+- A2. « 10⁴ » s'écrit « 10^4 », comme au plan ; [p] certains logiciels de DAO lisent « ^ » comme un code (non vérifié).
+- A3. Un DXF réenregistré par un logiciel de DAO peut perdre le commentaire [p] : il est alors lu comme avant. De même un export d'avant m259. Aucun export n'a été ouvert dans un
+  logiciel de DAO : l'application et le lecteur des tests seulement.
+- D1. La pastille dépasse de 5 px au-dessus de son bouton, dans la marge de la barre, et de 3,5 px à gauche au-delà de « 12 · 22 » (« 112 · 88 »), de 360 à 420 px de large. Elle
+  ne touche jamais ni le dessin de l'icône, ni le mot.
+- Antérieurs, hors de la tâche : « Point » d'un tracé touché une fois de trop, lentement, au même endroit, tombe sur le plan et y pose un point, visible : de deux points à un à
+  600 × 960 et 640 × 360, après le dernier à 412 × 915 et 480 × 900 (à 0,3 s, m236 l'arrête, avec un message). Aucun bouton n'y vient sous le doigt : laissé.
+
+Dérogation à CLAUDE.md : aucune (tout est dans le croquis ; croquis désactivé ou absent, rien ne change).
+
+### Carte « Fait » de m259
+- **m259 : croquis, une étiquette en capitales reste entière au bord du plan, le DXF écrit ses signes et dit son unité, la barre du haut ne glisse plus sous le doigt (relecture d'ensemble de la seconde version)**. Fait : 26 déc., mesure, test qui reproduit, puis correction ; une reprise après les deux relectures (quatre défauts mineurs, tous corrigés, un essai chacun).
+  - Fichiers : croquis/croquis.js (plierPlan, creneePdf et dansCadreMarque neuves, placeLachee, placesMarque, pdfPlan ; texteGroupe, texteEtiquette, dxfTxtSortie, dxfSignes neuve, ecrireDxf, lireDxf ; règle .vc-badge) ; LISEZMOI.txt, croquis/LISEZMOI.txt ; tests/vm : apercu.js, dessin.js, compat (.js et .json : deux sorties refigées, la ligne de l'unité) ; tests/navigateur/second-toucher.js ; tests/LISEZMOI.md.
+  - Tests, avant puis après : vm/apercu, (u) p, q et r, 201 et 204 sur 204 ; vm/dessin 272 et 305 sur 305 ; second-toucher 155 et 166 sur 166 ; vm/compat 280/280 ; verts aussi : cadrage, equipements, avant-projet, boite, drain, rejets, sans-p, coupe, coupe-rendu, escalier ; mise-en-page 412/412, apercu (navigateur) 153/153, sorties 48/48. Batterie complète : au fil principal.
+  - Hors batterie : 600 plans au hasard, 86 textes coupés avant, aucun après, aucun texte entier déplacé ; « Espacer », 1 250 plans, égal au calcul ; 720 DXF sans signe rare et en mètres, mêmes octets ; barre à 21 tailles et huit comptes, 0 px (56 au plus avant).
+  - Limites : étiquette d'un objet hors du cadre toujours coupée ; un texte à moins de 0,01 mm du cadre peut reculer d'1 mm ; DXF réenregistré ailleurs, ou d'avant m259 : lu comme avant ; aucun export ouvert dans un logiciel de DAO ; pastille 5 px au-dessus de son bouton.
+  - Antérieurs, laissés : « Point » d'un tracé touché une fois de trop, lentement, pose un point sur le plan (quatre tailles) ; modes et palettes qui se ferment sous le doigt (huit cas sur 328).
+  - Chromium seul ; tablette, stylet et Safari réels non essayés.
+
+## m261 : dossier, constat et exports, petits restes de la relecture d'ensemble (26 déc. 2026)
+
+Étape 0, mesurée sur 10c7e48 (m240 et m258 compris ; vrais gestes, données fictives) ; aucun de ces défauts n'était réglé par un correctif posé depuis :
+- B1. Colonnes « Remarque », « Remarque (2) », « Remarque (2) » : une case corrigée au bureau dans l'export va dans une colonne de plus que l'export suivant ne montre pas ; l'export
+  redonné tel quel réécrit tous les dossiers ; une case en erreur efface la valeur d'avant ; un champ pris dans la troisième colonne passe à la deuxième, sans avis.
+- B2. « WC de l'étage descellé. », localisation « WC » (ou « WC descellé. », « Étage, WC ») : rangée sur « WC » et sur « WC à l'étage » ; sans la localisation, sur la seconde seule.
+- C1. Évier sur le réseau EP, nombre tapé en dernier : l'écran reste sur « Conformes », sans réponse ni préconisation ; le PDF demandé à ce moment imprime « non conformes » et « * séparation ».
+- C2. Photo choisie moins de 0,3 s avant : absente du PDF de la fiche, des fiches en lot et des comptes du récapitulatif (Excel et CSV). « Exporter l'étude complète » l'attendait déjà.
+- C3. Libellé corrigé après l'enregistrement d'une anomalie type « Automatique » : la catégorie d'avant reste, et la fiche montre cette catégorie au lieu d'« Automatique ».
+- C4. « oeuvre » ne trouve pas « œuvre », ni l'inverse (dossiers et anomalies types).
+- D2. « Suivant » change de place à presque chaque dossier (14, 15, 16, puis 15 : le doigt posé au même endroit revient en arrière).
+- D3. Entrée sur « + » : le bouton perd le focus ; les frappes suivantes ne font rien et Tab repart du haut de la page.
+
+Décisions appliquées (choix faits sans l'utilisateur) :
+- B1. Partout où les colonnes d'une étude sont comparées à celles d'un tableau, leurs noms sont ceux de makeHeaders (« Remarque (2) (2) »), comme dans l'export. La base n'est pas
+  réécrite ; des noms distincts ne changent pas.
+- B2. Texte sans lieu en tête : quand l'observation et la localisation ne disent que le libellé d'une ligne ajoutée (ses mots, une fois au plus dans chacune, un état connu et, à la fin,
+  le réseau), cette ligne compte seule, comme si on l'avait écrit une seule fois. Dans le doute, les deux lignes, comme avant : un mot de plus, un pluriel, une installation dite deux fois
+  ou par un nombre (« Les deux WC », « WC et WC 2 », « WC, WC de l'étage », « WC et à l'étage bouchés », « Évacuation du WC percée à la cave »), un libellé à deux installations,
+  deux bouts de phrase ayant chacun son état (« WC bouché, étage descellé », « WC bouché. Étage sur EP. »). « Lave-linges », « machines à laver » et « WCs » sont des pluriels comme les autres.
+  Première version, corrigée après relecture : un lieu et une ligne trouvée suffisaient ; l'anomalie quittait la ligne du formulaire quand la localisation ou le texte disait deux
+  installations du même genre, et « WC » redevenait conforme (jusqu'à 768 lignes justes perdues sur 768). Une liste de mots de doute ne se ferme pas (448 sur 610 encore perdues au banc
+  suivant) : la règle va donc à l'envers. Trois lignes dans anomParLieu, une fonction à part ; anomRows n'est pas touchée (m241 y travaille). La marque de signature 5 vaut aussi pour cette
+  règle ; 4 ou moins : règle d'avant.
+  Mesures, avant puis après. 1 628 phrases : aucune ne change. 14 562 textes à deux installations (énumérés, « les deux », grilles et siphons compris) : 2 431 justes, les mêmes. Mots de doute
+  (4 320 textes) et localisations à double sens (3 696) : aucune seconde installation perdue ; dix textes changent, qui n'en disent qu'une (« WC - étage sur EP »).
+  Pluriels (3 600) et deux états (19 200) : 3 390 lignes du formulaire justes, les mêmes. 58 752 phrases fabriquées, à l'attendu connu : 39 729 justes, puis 42 363, aucune ligne juste perdue.
+- C1. 300 ms après la dernière touche, l'écran est calculé comme à l'affichage (constatHtml ; en écran large, la liste de gauche aussi), puis reporté nœud par nœud : un texte ou un
+  attribut qui diffère, une ligne de plus ou de moins. Ni le champ actif ni aucune commande qui reste n'est remplacé. Doigt posé : la mise à jour attend qu'il se lève, deux secondes au
+  plus. Toucher avant les 300 ms : l'écran suit d'abord, la commande touchée ne bouge pas, puis son action part ; « Constat PDF », « Signature » et « Valider » agissent donc sur un écran
+  à jour. Case proposée touchée avant les 300 ms, elle ou son libellé : elle prend l'inverse de ce que l'écran montrait, jamais celui de la mise à jour. Un nombre quitté montre la valeur
+  gardée (« 2 fois » : 2). La page garde sa hauteur jusqu'à l'affichage suivant (raccourcie, elle remonterait sous le doigt), clavier de la tablette ouvert ou refermé compris ; appareil
+  tourné, la hauteur gardée ne vaut plus et part.
+- C2. La même attente et la même fenêtre que « Exporter l'étude complète », avant la fenêtre de choix des fiches. Le constat PDF ne porte aucune photo : il n'attend rien.
+- C3. « Automatique » reste choisie quand la catégorie rangée est celle qu'autoCat donne à l'ancien texte ; elle est recalculée à l'enregistrement. Une catégorie différente, donc choisie à
+  la main, reste. Conséquence : une catégorie choisie à la main, mais égale à celle du libellé, est montrée « Automatique ». Les anomalies déjà posées ne changent pas.
+- C4. cleRecherche rapproche œ et oe, æ et ae ; la recherche des anomalies types s'en sert aussi (apostrophes et tirets compris). L'application n'a pas d'autre recherche.
+- D2. Barre de largeur fixe, en deux moitiés, à droite de l'adresse ; au-dessus du numéro sous 700 px et de 960 à 1 123 px. Place d'un voisin absent : une flèche grisée, ni lien, ni arrêt
+  de Tab, cachée au lecteur d'écran. Étude d'un seul dossier : pas de barre.
+- D3. L'endroit commun est sûr : le correctif vaut pour toute l'application. La commande qui a le focus est notée à chaque touche du clavier ; quand un dessin du même écran l'a retirée, sa
+  pareille (cleCommande, m250) le reçoit, sans défilement. Tout appui du doigt, du stylet ou de la souris efface la note. Une liste changée aux flèches garde aussi le focus (chaque
+  flèche redessine l'écran) ; jamais un champ de saisie, ni l'écran sous une fenêtre ouverte ; un nouvel écran : comme avant.
+
+Scénarios : tests/navigateur/restes-ecrans.js, 194 contrôles, une partie par point : « voisins », « recherche », « types », « photos », « tableau », « repetition », « clavier », « frappe » (contenu : tests/LISEZMOI.md).
+« frappe » tape puis efface chacun des 24 à 27 champs de l'écran et compare l'écran entier à celui d'un affichage complet : sans croquis, avec croquis, croquis désactivé ou absent, visite non effectuée.
+Hors batterie : dix constats et dix fiches PDF, mêmes appels de dessin avant et après (dont deux constats signés par l'application d'avant, marques 5 et 4) ; composition au clavier tactile jamais
+interrompue ; processeur ralenti quatre fois, écran large : 60 à 200 ms à 300 dossiers, 80 à 490 ms à 600 (un affichage complet : 320 à 710 et 650 à 1 550).
+
+Essai de m249 (dossier.js, « la liste suit la frappe ») : sa marque « écran non redessiné » était un attribut data- posé dans la page ; la mise à jour en place ôte tout attribut
+étranger sans remplacer le nœud. Elle devient une propriété du nœud, que seul un nœud remplacé perd : le contrôle dit toujours la même chose (il échoue si « Je, soussigné » est remplacé).
+Altération de chaque ligne corrigée : vue par la suite neuve (pour les cases en erreur de B1, par tableau.js), les neuf de B2 et les cinq de C1 ajoutées à la reprise comprises. Une garde
+est sans effet mesurable et reste : D3, « un autre élément a déjà le focus » (la note suit toujours le focus).
+
+Limites :
+- B2. Dans le doute, la ligne du formulaire reste comptée en trop, comme avant : mot de plus (« WC du palier de l'étage », « 1er étage », « Rejet du WC (étage) sur EP », « WC de l'étage, fuite »),
+  autre défaut dans le même texte, pluriel (« Éviers »), ligne ajoutée à deux installations. Sur 1 182 répétitions tirées des 1 628 phrases, 45 sont justes de plus, 170 gardent cette ligne
+  en trop.
+- C1. Doigt laissé posé plus de deux secondes : l'écran suit dessous. Page raccourcie : un blanc en bas, jusqu'à l'affichage suivant ou un appareil tourné. Nombre venu du
+  croquis, effacé : l'affichage suivant le reprend une fois, comme avant.
+- C2. L'attente dure deux minutes au plus (m242) ; au-delà, l'export se fait sans la photo.
+- D2. Un numéro de plus d'une dizaine de signes est coupé par « … » dans la barre ; le lecteur d'écran le dit en entier.
+- D3. Fenêtre fermée sans que l'écran soit redessiné (« Annuler » d'un menu) : le focus n'est pas rendu, comme avant.
+- Outil commun des tests (`ouvrir`), antérieur et non touché : si l'application ne s'ouvre pas du tout (faute de syntaxe), le navigateur reste ouvert et la suite ne se termine pas.
+
+Dérogation à CLAUDE.md (« m261 aussi »), au bout de celles des autres correctifs.
+
+### Carte « Fait » de m261
+- Fichiers : index.html (dix lignes changées en place avant la ligne 3863, fonctions neuves après), tests/navigateur/restes-ecrans.js (neuf), tests/navigateur/dossier.js (marque d'un essai de m249),
+  tests/tout.sh, tests/LISEZMOI.md, LISEZMOI.txt (deux phrases). CLAUDE.md (dérogation). croquis/ n'est pas touché.
+- Fait : B1 colonnes du même nom ; B2 localisation qui répète l'installation ; C1 écran du constat à jour 300 ms après la frappe ; C2 photo en cours attendue par les exports ; C3 catégorie
+  « Automatique » ; C4 œ et oe, æ et ae ; D2 dossiers voisins en place ; D3 focus gardé au clavier d'un ordinateur.
+- Limites : B2, au moindre doute les deux lignes, comme avant ; doigt posé plus de deux secondes, l'écran suit dessous ; blanc en bas d'une page raccourcie ; attente d'une photo : deux minutes au plus ;
+  numéro de plus d'une dizaine de signes coupé dans la barre des voisins.
+- Reprise (deux majeurs de B2, trois mineurs de C1) : restes-ecrans 113 sur 194 avant, 194 sur 194 après ; ses parties « repetition » et « frappe » : 53 sur 58 sur la première version.
+  Vérification : les cinq corrigés ; deux restes rares de B2 (le pluriel de « lave-linge », de « machine à laver » et de « WC » ; deux états, le second dit par son seul lieu), corrigés aussi.
+- Verts aussi, sur l'arbre : dossier 7 315, ecrans 343, constat-suivi 116, second-toucher 154, fenetres 245, oui-non 34, et sans navigateur constat, analyse, regles, bareme, sans-p, compat ; réuni à
+  dd85c77 (m255 à m259) : dossier 7 315, constat-suivi 278, constat-deleste 726, constat-boite 119, tableau 691, photos 110, sorties 48, ecrans 343. PDF : vingt identiques sur vingt, des deux côtés.
+- Réunion essayée avec dd85c77 : aucun conflit, sauf tests/tout.sh et tests/LISEZMOI.md (une ligne à garder des deux côtés) ; avec l'état en cours de m241 : aucun, et aucune ligne juste perdue.
+
+## m262 : croquis et plans, l'ouvrage posé sur un tuyau qui va vers un drain d'infiltration est de la couleur de son tuyau (Q65 a du 26 déc. 2026)
+
+Réponse de l'utilisateur (26 déc. 2026) : « De la couleur de leur tuyau (rouge) » ; note de l'option : « Le dessin seulement : l'anomalie et la conclusion ne changent pas. »
+Tout est dans croquis/croquis.js ; ni analyser, ni reglesAnomalies, ni index.html ne changent.
+
+Étape 0, mesurée sur 3cb8f41 (dessins fictifs ; plans, écran et DXF relevés ordre par ordre, sans image) :
+- WC > regard > drain : tuyau et drain rouges ; regard et raccord du drain verts à l'écran, au plan (donc à l'aperçu) et au DXF ; étiquette « Regard EP », verte partout ; légende :
+  « Eaux pluviales (EP) » alors qu'aucun tuyau n'est vert ; tableau « Ouvrages annotés » : « EP ». De même pour la fosse, le raccord montré, et le regard en tête, au milieu ou au
+  bout du drain rouge.
+- Drain qui rejoint au-delà un réseau EU : tuyau d'un WC rouge, tuyau d'une descente vert, mais leurs regards et raccords bruns (« Plusieurs réseaux atteints »). Tuyau que
+  l'opérateur a indiqué EU et qui finit dans un drain : rouge, ses ouvrages bruns aussi.
+- Avant-projet : ouvrage « À supprimer » vert à l'écran (réseau de l'état des lieux), son texte gris ; le plan ne le dessine pas.
+- Fiche du regard : « Regard », « Réseau EP déduit », à côté d'un symbole toujours gris : la fiche ne montre aucun symbole rouge.
+
+Décisions appliquées ([p] : choix fait sans l'utilisateur) :
+- La règle (resDuTuyau, suivreTuyau). Un regard, une fosse, un té, un poste de relevage, un clapet ou un raccord que l'analyse juge en EP ou « plusieurs réseaux » prend la couleur
+  dessinée de ses tuyaux (resMorceau), si toutes les pièces de tuyau qui le touchent ont la même, rouge ou verte, et si seul un drain d'infiltration cause l'écart. S'il n'a aucun
+  tuyau, il prend celle des drains qui le tiennent, si elle est rouge [p] ; tenu aussi par un collecteur, il garde le réseau du collecteur. Un tuyau et un drain de couleurs
+  différentes : le tuyau l'emporte. Sinon : la couleur du réseau jugé, comme avant.
+- « À cause d'un drain ». Une pièce sans réseau indiqué n'est rouge ou verte que si elle ne mène qu'à ce réseau ou, avant tout autre exutoire, à des drains (an.eauxPieces, m165 à
+  m233) : rien de plus à vérifier. La pièce d'un tuyau au réseau indiqué l'est où qu'elle mène : elle seule est suivie (exutoiresPiece : sens des tuyaux, boîtes au réseau indiqué
+  de m251, amorce sans appareil), sans aller au-delà d'un drain ; un exutoire d'un autre réseau (puisard, boîte, collecteur…) laisse à l'ouvrage la couleur du réseau jugé. Sans
+  drain dans l'affaire, rien ne peut donc changer (D4).
+- Une seule règle, lue par le symbole et la légende (reseauPt), le texte (écran, plan, DXF), l'étiquette et le tableau ; jamais par l'analyse, les anomalies, Contrôles, le constat,
+  la fiche ni le réseau proposé à une anomalie ajoutée à la main. Cherchée une fois par analyse et par ouvrage. resDrain, sortie de resLigne, donne la couleur du drain aux deux.
+- Étiquette et tableau : quand la couleur n'est pas celle du réseau jugé, aucun réseau n'est écrit (« Regard », et non « Regard EP » ni « Regard EU ») [p]. Une étiquette écrite par
+  l'opérateur ne change pas. Légende : elle suit les couleurs dessinées, sans règle de plus (m239).
+- Place de cette étiquette (reprise, défaut mineur de la relecture) : une place d'office (e.lab) vaut pour les deux plans. Calculée pour « Regard », elle était trop étroite pour
+  « Regard EU », que l'avant-projet écrit dès qu'un tuyau « Projet » mène le regard à une boîte EU : 0,75 mm sur son propre symbole. Elle se calcule donc comme si le réseau tu était
+  écrit (texteEtiquette, paramètre mesure, lu par placerEtiquette, obstaclesPlan et le suivi des textes de m243) : places, obstacles, bulles et moment des reposes sont ceux d'avant
+  m262. Mesurer la seule place ne suffisait pas au doigt : posé seul, le regard dit déjà « Regard », et rien ne le reposait à l'arrivée du drain. Prix [p] : à l'état des lieux,
+  « Regard » est à 2,9 mm de son symbole au lieu de 1,1, au bout du même trait de rappel.
+- Inchangés [p] : boîte de branchement (même sans réseau), regard public, appareil, exutoire, note, destination ; un ouvrage « Projet » reste bleu, « Projet : Regard EP », et garde
+  son réseau au tableau de l'avant-projet. « À supprimer » suit la même règle sur l'état des lieux : son texte, gris à l'écran, y est rouge là où elle s'applique.
+- Cas que la spécification ne disait pas [p] : tuyau indiqué EU vers le seul drain : ouvrage rouge ; vers un puisard aussi : brun, comme avant. Le statut d'un tuyau ou d'un drain
+  ne compte pas (un tuyau « Projet », bleu, compte par son réseau). Raccord au départ d'un trop-plein : rouge si ce tuyau est indiqué EU, brun comme lui sinon. Raccord posé à la
+  main sur le passage d'un tuyau : gris, comme avant (limite de m239).
+- Croquis déjà fait (m243) : à l'ouverture rien n'est réécrit ; l'étiquette raccourcie garde sa place, donc tient dans l'ancienne, et aucune bulle ne bouge. Un geste qui change ensuite le texte d'un objet ne
+  repose que son étiquette d'office ; une étiquette placée à la main ne bouge jamais.
+- D8, proposition non écrite dans le code : « Réseau EP déduit (dessiné comme son tuyau) » à l'en-tête de la fiche tient sur la même ligne (259 px) à 360, 412, 800 et 1 280 px de
+  large et ne déplace rien. Le symbole de la fiche étant gris, le doute est faible : laissé en l'état.
+
+Scénarios (dessins fictifs) :
+- tests/vm/drain.js, d26 : T1 à T4, regard, fosse, té, poste, clapet, raccord sur le tuyau d'un WC vers un drain, regard en tête, au milieu et au bout du drain : rouges à
+  l'écran, au plan PDF et au DXF, « Regard », aucune ligne verte à la légende ; étiquette écrite par l'opérateur gardée. T5, WC et descente au même regard : comme avant ; T6,
+  descente seule : vert, « Regard EP ». T7, réseau EU au-delà du drain : rouge pour le WC, vert pour la descente, brun sur le tuyau commun. T8, descente plus loin sur le drain.
+  T9, témoins : puisard, puits, infiltration au sol, milieu naturel, drain de collecte, collecteurs, boîte, réseau indiqué (dont un tuyau EU vers un collecteur EP ou derrière une
+  boîte EP), boîte sans réseau, regard public. T10, tampon béton : « Regard EP : tampon béton », en réserve. T11, « Projet », « À supprimer », tuyau coupé, zone unitaire. T12,
+  tableau « Ouvrages annotés ». T14 (reprise), 42 croquis où un tuyau « Projet » vers une boîte EU remplace le drain : « Regard EU » ne touche rien à l'avant-projet ; place et
+  obstacles sont ceux de « Regard EP » écrit par l'opérateur. Puis 900 croquis au hasard contre la règle récrite à part.
+- tests/navigateur/drain.js, c4 : l'écran ; la fiche et l'anomalie ajoutée à la main, en EP comme avant ; T13, croquis enregistré avec les étiquettes de la version d'avant,
+  rouvert et refermé : identique à l'octet dans la base, chaque étiquette à sa place ; reprise : un tuyau devenu drain d'infiltration puis « À supprimer », un tuyau « Projet » vers une
+  boîte EU : l'étiquette est reposée au large, aucun chevauchement à l'avant-projet.
+- Attentes reprises, voulues par Q65 : légende de d21 à d24 (l'ouvrage brun posé sur un tuyau rouge ou vert n'a plus de ligne brune ; restent la boîte sans réseau et le raccord d'un
+  trop-plein unitaire) ; quatre empreintes de tests/vm/avant-projet.js : sur 480 plans, 11 changent, par la seule couleur de ces ouvrages, de leur étiquette et des lignes de la
+  légende ; la règle retirée, les empreintes d'avant reviennent (161/161).
+
+Mesures hors batterie, version finale :
+- Sans drain d'infiltration (D4), 5 400 croquis au hasard, 10 800 plans, 157 572 objets : écran, plan PDF, DXF, analyse, règles et constat identiques à l'octet près ; et 12 000
+  plans plus durs (tuyaux orientés, indiqués EU, collecteurs EP ou unitaires) : couleur et texte identiques.
+- Avec drains, 2 100 croquis, 4 200 plans, 61 456 objets : analyse, règles et constat identiques à l'octet près ; 545 plans changent, tous du genre voulu (635 ouvrages verts et 137
+  bruns devenus rouges, 32 bruns devenus verts). Contre une marche de l'eau récrite à part, 13 333 plans : aucun écart.
+- Étiquettes (T13) : 3 000 croquis au hasard, aucun déplacement ; 3 000 croquis serrés, 56 712 étiquettes, 10 748 raccourcies d'office : chacune tient dans la place de l'ancienne ;
+  chevauchements : 6 246 avant, 6 064 après ; aucune des 2 658 placées à la main ne bouge.
+- Reprise. Maisons fictives, drain remplacé par un tuyau « Projet » vers une boîte EU : 0 avant-projet touché sur 300 (177 en première version, 0 avant m262) ; serrées, 29 sur 600
+  (468 ; 29). Croquis déjà faits : 0 bulle déplacée sur 3 236 (56). 1 800 croquis au hasard à drains : places d'office, obstacles, étiquettes et bulles des deux plans,
+  chevauchements : ceux de 3cb8f41. Sans drain, 1 000 croquis : écran, plan, DXF et analyse identiques à l'octet près. Les gestes du relecteur, au doigt : « Aucun chevauchement ».
+- Temps, 200 objets : l'écran se redessine en 4,5 ms (3,9 avant), 2,0 (1,9) et 2,8 (2,6), selon le dessin ; premier dessin après une analyse : 0,5 ms de plus au plus. Cas extrême,
+  tous les tuyaux indiqués EU vers des drains : jusqu'à 41 ms de plus, une fois après chaque analyse (qui en prend 20 à 47), jamais au redessin.
+- Règle altérée ligne par ligne, 28 essais : 26 font échouer d26 ; les deux autres ne changent aucun dessin (la règle cherchée à chaque dessin au lieu d'une fois ; les tuyaux sans
+  réseau indiqué suivis eux aussi, ce qui ne sert à rien).
+
+Limites :
+- La fiche dit « Réseau EP déduit » pour un ouvrage que le plan dessine en rouge (réseau jugé, D8) ; la phrase proposée ci-dessus lève le doute, si l'utilisateur la veut.
+- Une boîte de branchement sans réseau et un regard public posés sur un tuyau rouge restent verts ou bruns : leur réseau compte au constat.
+- Place donnée par « Espacer » ou au doigt à l'état des lieux, avant tout projet : elle l'est pour « Regard » ; « Regard EU », écrit ensuite, peut mordre sur le symbole ou un voisin.
+  L'aperçu le dit, « Espacer » le répare (600 maisons serrées, 25 plans espacés : 5 avant-projets touchés, 0 avant m262).
+- Ouvrage jugé « plusieurs réseaux » : il n'écrivait déjà aucun réseau ; même morsure possible à l'avant-projet, comme avant (limite de m243, une seule place pour les deux plans).
+- Plan imprimé à une échelle trop grande pour sa page : l'étiquette « Dispersion dans le sol » d'un drain, que le plan place lui-même, peut prendre la place libérée par une étiquette
+  raccourcie (2 croquis serrés sur 3 000), sans rien recouvrir.
+- Aucune image regardée, aucun essai sur tablette (consigne) : couleurs et textes lus dans les ordres de dessin.
+
+### Carte « Fait » de m262
+- Fichiers : croquis/croquis.js (resDuTuyau, suivreTuyau, exutoiresPiece, resDrain, texteEtiquette) ; les deux LISEZMOI et celui des tests ; tests/vm/drain.js (d26 ; légende de d21 à
+  d24), tests/vm/avant-projet.js (quatre empreintes), tests/navigateur/drain.js (c4).
+- Fait : regard, fosse, té, poste de relevage, clapet et raccord d'un tuyau rouge (ou vert) qui va vers un drain d'infiltration ont sa couleur à l'écran, au plan PDF, à la légende et au
+  DXF ; « Regard » sans réseau, au tableau « Ouvrages annotés » aussi. Reprise : cette étiquette garde la place de « Regard EP », et « Regard EU », à l'avant-projet, ne touche plus son
+  symbole. Analyse, anomalies, constat, fiche et données enregistrées : identiques.
+- Limites : la fiche dit toujours « Réseau EP déduit » (phrase proposée, non écrite) ; boîte de branchement, regard public et « Projet » inchangés [p] ; place donnée par « Espacer » ou
+  au doigt avant le projet : « Regard EU » peut mordre, l'aperçu le dit ; aucune image regardée, aucun essai sur tablette.
+- Tests : tests/vm/drain.js 252/252 (236 sur 3cb8f41 ; 251 sur la première version : T14), les 23 suites sans navigateur vertes ; navigateur : drain 59/59 (c4 : 3 sur 6 avant),
+  equipements 206, apercu 153, coupe 108, sorties 48 ; dix autres vertes sur la première version. Batterie complète : au fil principal.
+
+## m263 : dossier, constat et croquis, six petits défauts de la relecture d'ensemble, seconde partie (26 déc. 2026)
+
+Étape 0, mesurée sur 3cb8f41 (m261 compris ; vrais gestes, données fictives) ; aucun de ces défauts n'était réglé par un correctif posé depuis :
+- P1 (né de m261, C1). Écran large, constat ouvert, liste de gauche refaite 300 ms après la frappe : chaque dossier voisin au constat signé y est évalué quatre fois (trois à cinq avec
+  un filtre). Processeur ralenti quatre fois, une lettre toutes les 350 ms, 300 voisins signés : 496 ms entre la touche et son affichage, 1 448 au pire ; v1.7.9 : 48 et 128.
+- P2 (antérieur, m252). Visite non effectuée : la phrase de l'écran oublie deux choses que le constat imprime dès qu'elles sont remplies, le réseau desservant (gestionnaire et rue) et la
+  date de la demande.
+- P3 (antérieur). Dossier « À revoir », « Absent » touché au dossier, puis le même motif ôté au constat : « À visiter ». Sur les 66 429 suites de cinq gestes, 526 mauvais retours.
+- P4 (antérieur). Écran large : le nom tapé dans la fiche contact ne paraît dans la liste de gauche qu'à l'écran suivant.
+- P5 (né de m257). Deux descentes au réseau EU, celle de l'avant en réserve ; « Supprimer ce croquis », « La retirer aussi » ; l'étude passe par une v1.7.9, puis le croquis est refait, là-bas ou
+  ici, l'arrière d'abord : l'arrière prend la réserve et le texte de l'avant, et sa ligne du constat paraît conforme.
+- P6 (né de m250). Anomalie venue d'un type, autre type choisi en v1.7.9, retour ici : la catégorie choisie à la main pour ce type est écartée au profit de celle des mots (« Canalisations » au lieu de
+  « Regards et tampons », à l'export).
+
+Décisions appliquées ([p] : choix faits sans l'utilisateur) :
+- D1. Les points à vérifier d'un dossier sont comptés une fois par affichage de la liste, pour les chiffres de tête, les filtres, le tri et les lignes (nbPoints). Cela ne suffit pas : 112 ms et 584 au
+  pire à 300 voisins. Pendant la frappe au constat ou à la fiche contact (D4), ceux des voisins resservent donc d'une mise à jour à la suivante [p] ; au constat, la liste restée la même n'est pas
+  refaite. Toute écriture d'autre chose que le dossier affiché les fait oublier, à son début et à sa fin (un refus remet la mémoire en l'état) ; de même la base relue (second affichage), une photo lue ou
+  introuvable, un recalcul montré sans être écrit, le croquis activé ou désactivé, un croquis relu, un autre dossier affiché, et tout autre affichage de la liste (recherche, filtre, frappe d'une anomalie,
+  champs et notes du dossier). Seule exception : la date de l'étude, qui avance à chaque frappe et que ces points ne lisent pas.
+- D2. « … : le constat porte la date de la demande, les renseignements sur le propriétaire et la propriété, le motif, les absences notées, le réseau desservant, vos observations et la signature du
+  technicien, sans installation ni conclusion. » La date de la demande est ajoutée aussi [p] : même oubli, trouvé en vérifiant champ par champ. Le réseau est entre la propriété et les observations, comme
+  sur le constat, délesté ou complet.
+- D3. Au dossier comme au constat, un motif (« Absent », « Refus », « Hors zone ») garde le statut qu'il remplace, d'un motif à l'autre compris ; un autre statut l'oublie. La date, les absences et ce qu'une absence
+  notée avait remplacé (m256, D6) ne changent pas. Les autres endroits qui posent un statut (anomalie créée ou reprise du croquis, absence notée ou retirée, dossier neuf) étaient justes ; la mise à jour par
+  tableau n'en pose pas.
+- D4. La frappe de la fiche contact met la liste à jour comme celle d'une anomalie, 400 ms après la dernière touche. Repris après relecture : chaque pause évaluait tous les dossiers, et cette frappe devenait
+  plus lente qu'en v1.7.9 ; les points des voisins resservent (D1). Les lignes qui restent ne sont plus remplacées (redessiner, m261) et, pour ces deux frappes, la mise à jour attend la fin d'un appui en
+  cours, deux secondes au plus, comme au constat [p] : sans cela, un clic de souris sur la liste pouvait se perdre et, une recherche en cours, un toucher ouvrir le dossier voisin. Les autres saisies qui
+  changent la ligne d'un dossier (numéro, adresse, commune, statut, date de visite) la mettaient déjà à jour.
+- D5. En doute, les textes d'une anomalie gardée sont dans croquis.texteDoute et croquis.texteAvDoute, que la v1.7.9 ne lit pas : après un passage par elle, l'anomalie reste sans lien, à côté des
+  anomalies neuves, comme quand tout est fait là-bas (la question de « Supprimer ce croquis » dit quoi faire du doublon). Dans l'application à jour, m257 ne change pas. L'ancienne forme (texte ordinaire et marque de
+  doute, jamais en ligne) est encore lue : cela ne coûte rien.
+- D6. La réécriture se note à la frappe (a.catReecrit, le texte réécrit) et s'efface quand le texte du type revient ou qu'un type est choisi. Texte changé ailleurs que par la frappe (v1.7.9, croquis,
+  restauration) : la catégorie enregistrée vaut. Une frappe qui suit un tel changement ne la rend pas aux mots [p] : le texte du type n'y était déjà plus, l'opérateur ne l'a donc pas réécrit.
+
+Mesures, avant puis après :
+- P1, médiane / pire en ms (trois tours en alternance, machine partagée), à 0, 150 et 300 voisins signés : 24/56, 264/1 016 et 496/1 448, puis 24/56, 40/72 et 40/64 ; v1.7.9 dans les mêmes tours : 16/32, 48/112
+  et 56/96 (à 300 voisins, au pire 1,41 fois la v1.7.9 dans un même tour). Frappe d'une anomalie, de même : 32/120, 224/1 296 et 696/1 808, puis 32/72, 176/776 et 240/1 040 ; v1.7.9 : 40/88, 160/848 et 240/1 520.
+  Évaluations d'un voisin : 4 par affichage, 12 pour trois mises à jour pendant la frappe, puis 1 et 0. Essai au hasard, hors batterie (statuts, anomalies, constats signés puis changés, recherche, filtres,
+  photo en retard, refusée ou perdue, second affichage, réglage, croquis relu) : 2 978 gestes, 2 953 listes comparées à un rendu neuf, dont 1 621 pendant la frappe, et 52 723 nombres de points : aucun écart.
+- P4, fiche contact, une lettre toutes les 430 ms, de même : 24/24, 32/256 et 40/376 quand chaque pause évaluait tous les dossiers, puis 24/24, 24/32 et 40/72 ; v1.7.9, où la liste ne suivait pas : 16/16, 24/32 et 24/32.
+  Évaluations d'un voisin par pause : 1, puis 0. Frappe d'une anomalie, avant puis après la reprise : 32/72, 88/384 et 184/704, puis 16/40, 48/176 et 48/312 ; v1.7.9 : 16/48, 80/512 et 272/1 040.
+- Code final, le même essai au hasard, fiche contact et mises à jour par morceaux en plus : 1 949 gestes, 2 341 listes et 2 832 écrans comparés à un rendu neuf, 122 062 nombres de points : aucun écart.
+- P3 : 526 mauvais retours sur 66 429 suites, puis 0 ; seuls ces 526 statuts changent, dates et absences jamais. Avec « Hors zone » : 175 967 suites, 1 224 statuts changent, tous rendus justes.
+- P5, cinq chemins par vraies sauvegardes ZIP, chaque version avec son code : « supprimé ici, refait en v1.7.9 » et « supprimé ici, passé par la v1.7.9, refait ici » rejoignent mot pour mot « tout en v1.7.9 » ; les trois
+  autres ne changent pas. P6, quatre chemins de même : seul « type choisi ici, puis en v1.7.9, puis lu ici » change, et donne la catégorie du type.
+
+Scénarios : tests/navigateur/restes-ecrans.js, partie « liste » (13 sur 26 avant, 26 après) ; restes.js, cas J (24 sur 30, puis 30) ; ecrans.js, T5 (17 sur 21, puis 21) ; dossier.js, phrasesConstat (17 sur 20, puis 20) ;
+annuler.js, l7 (13 sur 14, puis 14) ; tests/vm/copie.js, k (56 sur 60, puis 60). Les suites comptent les évaluations, jamais le temps.
+Code altéré une ligne à la fois, suites relancées : chaque altération est vue, par ces contrôles ou (saisie qui attend d'être écrite, photo lue) par l'essai au hasard, sauf les gardes « au moindre doute », qu'aucun geste
+trouvé ne distingue : P1, accueil, autre dossier affiché, croquis activé, croquis relu, base relue, recalcul montré ; P3, oubli du statut gardé (177 155 suites de gestes, aucune différence) ; P5, ménage de texteAvDoute, et texteDoute
+lu seulement en doute. Reprise de P4 : six altérations (évaluations, liste montrée, lignes, filtres, chiffres, attente de l'appui), chacune vue par un contrôle et un seul.
+
+Limites :
+- P1. Un affichage complet, un filtre, une lettre cherchée, la frappe d'une anomalie ou des champs et notes du dossier évaluent encore chaque dossier, une fois (plusieurs en v1.7.9).
+- P4. Recherche en cours, le nom tapé peut faire entrer ou sortir le dossier affiché : la liste se décale à la mise à jour, et un appui commencé juste après vise la ligne qui vient de bouger. Pour les champs et
+  notes du dossier, la mise à jour n'attend pas la fin de l'appui, comme en v1.7.9.
+- P5. Une anomalie gardée sans doute (sans jumelle) reste reprise d'office après un passage par la v1.7.9, comme quand tout est fait là-bas. Une étude passée par la v1.7.9 depuis un état d'essai de m257 à m261 (jamais en
+  ligne) : comme avant.
+- P6. Le rappel « n'est rangée sur aucune ligne » (m255) reste donné pour un type choisi en v1.7.9. Un type choisi là-bas dont le texte est mot pour mot celui que l'opérateur avait écrit ici prend la catégorie des mots.
+  Textes réécrits avec un état d'essai de m250 à m261 (jamais en ligne) : la catégorie du type revient.
+
+Dérogation proposée à CLAUDE.md, au bout de celles des autres correctifs : « m263 aussi : un motif choisi au dossier, puis ôté au constat, rend le statut qu'il avait remplacé ; la liste de gauche suit la fiche contact et ne ralentit
+plus la frappe au constat ; visite non effectuée, la phrase de l'écran dit aussi la date de la demande et le réseau desservant ; la catégorie d'un type choisi en v1.7.9 est gardée (défauts trouvés à la relecture
+d'ensemble du 26 déc. 2026). »
+
+### Carte « Fait » de m263
+- Fichiers : index.html (lignes changées en place avant la ligne 3863, fonctions neuves après), croquis/croquis.js (textesLien, integEdl, reprise, pose à la main), tests/navigateur/restes-ecrans.js, restes.js, ecrans.js, dossier.js,
+  annuler.js, tests/vm/copie.js, tests/LISEZMOI.md. CLAUDE.md (dérogation). LISEZMOI.txt n'est pas touché.
+- Fait : P1 un dossier évalué une fois par affichage, aucun voisin pendant la frappe au constat ; P2 phrase de la visite non effectuée ; P3 statut rendu quand on ôte un motif ; P4 liste qui suit la fiche contact, sans
+  évaluer les voisins ni bouger sous un appui (reprise) ; P5 anomalie gardée en doute à l'abri de la v1.7.9 ; P6 catégorie d'un type choisi en v1.7.9.
+- Limites : rappel de m255 pour un type choisi en v1.7.9 ; anomalie gardée sans doute, comme en v1.7.9 ; mesures de temps hors des suites.
+- Verts : navigateur, restes-ecrans 220, restes 267, dossier 7 318, ecrans 351, annuler 92, constat-suivi 278, photos 110, sorties 48, fenetres 254, place 342, reprendre 80, tableau 691, second-toucher 166 ; sans navigateur,
+  copie 60, sans-p 92, constat 23, analyse 292, regles 61, bareme 85, compat 280, rejets 217, boite 205. Batterie complète, commit et envoi : fil principal.
+
+## m260 : croquis, une ancienne fosse contournée ne compte plus derrière une boîte au réseau indiqué, et la boîte posée sur le by-pass est reconnue (suites de m251 ; relecture d'ensemble du 26 déc. 2026)
+
+Règles de l'utilisateur : « Fosse septique hors fonction grâce à un by-pass : pas d'anomalie (elle ne compte que si l'eau ne peut pas l'éviter) » ; Q61 a : « Ce qui est
+dessiné après la boîte, quand il y a quelque chose ; sinon le réseau indiqué ». Attendu commun : la lecture du même croquis sans réseau indiqué (D6 de m251).
+
+Étape 0, mesurée sur b9bc975 (vm et vrais gestes au navigateur ; croquis fictifs) ; la v1.7.9 en ligne dit « Conformes » partout où le défaut est né de m251 :
+- D1 (majeur, « Non conformes » à tort, né de m251). Aucun sens indiqué : WC et salle de bain > boîte 1 « EU » > ancienne fosse > collecteur EU ; by-pass boîte 1 > boîte 2
+  « EU » (ou regard, raccord, poste) > collecteur, une cuisine sur le by-pass. La cuisine fait du by-pass une arrivée de la boîte 1 : l'eau n'en sortait que par la fosse,
+  comptée traversée. Orienté, le by-pass l'enlevait ; fosse et by-pass réunis avant le collecteur : pas de défaut.
+- D1, deux autres dessins de même cause (majeurs, trouvés à la relecture de m260). L'ancienne fosse a gardé sa sortie d'autrefois (puisard, épandage, puits, milieu naturel) :
+  attendu « relié à plusieurs réseaux », « À compléter », sans anomalie. Le collecteur n'est pas dessiné, les tuyaux « Tronçon EU » restent libres côté rue : attendu
+  « Conformes », ou la fosse « à arbitrer » si les sorties n'ont pas de sens.
+- D2 (majeur, question à tort, né de m251 ; boîte sans réseau : antérieur). By-pass parti d'un regard, d'un raccord ou de l'appareil, la boîte dessus, même tout orienté :
+  « Pas de boîte de branchement » à arbitrer et conclusion vide. La boîte était cherchée sur les plus courts chemins, fosse comprise. Trouvé en plus : la même question quand
+  la boîte « EU » finit le by-pass et que la fosse seule va jusqu'au collecteur ; et la question oubliée, dans toutes les versions, quand la boîte n'est que sur la branche de
+  la fosse et que le by-pass va à un autre collecteur.
+- D3 (mineur, né de m251). Deux boîtes « EU », l'ancienne fosse contournée entre elles, rien après, aucun sens ou un seul tuyau orienté : « À compléter ».
+- D4 (majeur, « Non conformes » à tort, né de m251 ; trouvé à la vérification finale de m260). Collecteur non dessiné, l'ancienne fosse mène à une autre boîte « EU » que rien
+  ne suit : WC > boîte 1 > ancienne fosse > boîte 2, le by-pass laissé libre (« Tronçon EU ») depuis la boîte 1, droit, par un regard ou par une boîte 3 qui porte la cuisine.
+  La boîte 2 n'est une sortie que par le réseau de sa fiche, mais les bouts libres n'étaient alors plus lus. Même défaut quand la boîte 1 porte une ancienne fosse sans issue,
+  et qu'une autre fosse, plus loin, mène à la boîte 2.
+- D5 (rare, né de m251, trouvé en plus). Un point « Drain » relié sans sens à un appareil : pour lui seul, la fosse contournée comptait encore, ou « Pas de boîte de
+  branchement » était demandé.
+- Nés de versions de travail de m260, corrigés et gardés en témoins : un appareil relié à deux boîtes pris pour le by-pass ; deux appareils, chacun sa boîte, et une seule
+  fosse, ou une boîte en cul-de-sac sur le by-pass (« Non conformes » au lieu de « Conformes »). À la dernière relecture : la fosse écartée par D4 quand la première boîte est
+  au réseau contraire à l'eau (« Conformes » sans que rien ne dise cette connexion) ; le bout libre d'un drain de collecte pris pour le by-pass ; une boîte rouverte par le
+  drain ou le « Tronçon EP » qui l'alimente, une ancienne fosse sans issue posée sur elle (« dispersion dans le sol », ou l'anomalie de la descente perdue).
+
+Décisions appliquées (croquis/croquis.js, `analyser` et les deux lecteurs de la question dans `reglesAnomalies` ; ni `synchroniser`, ni index.html) :
+- Parcours sans fosse (`fosses`, `descend`) : il montre où l'eau va, fosse contournée. Un appareil n'y est pas un passage : un tuyau sans sens qui finit sur lui en part, l'eau
+  des autres n'y entre pas ; relié à deux boîtes, il n'est donc pas le by-pass. Un tuyau d'un seul trait qui passe par lui le traverse. L'eau d'un point « Drain » relié à lui
+  y entre (D5, `part`).
+- D1, une règle générale : la fosse ne se juge que sur le dessin, jamais sur le réseau indiqué. L'eau d'une boîte traversée rencontre une fosse et n'atteint aucun exutoire
+  sans elle : si elle le peut en quittant la boîte comme si son réseau n'était pas indiqué (`ouverte` : aussi par une arrivée sans sens, quand une autre pièce amène de l'eau),
+  la boîte se quitte ainsi ; sinon, de même vers une extrémité libre de plus, si elle convient (`rouverte`, `convient`). Toutes les boîtes ensemble, à chaque tour, celles en
+  cul-de-sac comprises. « Traversée », « évitée » et « à arbitrer » sont alors ce que dit le même croquis sans réseau (sauf si le seul lien est un appareil à deux tuyaux : la
+  fosse compte) ; le réseau indiqué ne sert qu'aux boîtes que rien ne suit.
+- Vers un exutoire, la boîte ne se rouvre que par les arrivées qui y mènent elles-mêmes sans fosse, donc pas par le tuyau d'un appareil branché aussi ailleurs. Vers une
+  extrémité libre qui convient, par toutes, comme sans réseau indiqué, sauf celles qui ne mènent qu'à des extrémités qui ne conviennent pas, et celles où un bout sans réseau
+  est seul à convenir à côté d'un bout qui ne convient pas (un drain de collecte au même regard : le WC s'y disperserait) : la règle stricte partout, essayée, mettait à
+  arbitrer une fosse évitée et en oubliait une inévitable.
+- Une extrémité libre convient si l'eau de la boîte n'atteint sinon, par une fosse, que des boîtes au réseau de ce tuyau, comme toutes celles qu'elle rencontre. Sans aucun
+  exutoire, elle convient si ce tuyau est au réseau de la boîte ou sans réseau, ou si une fosse, seule, y mène déjà cette eau (`parFosse` : la fosse est alors contournée). Un
+  tuyau d'un autre réseau, ou un drain de collecte (« EP », ou mis à « Unitaire » sur une boîte « EU » ou « EP »), amène l'eau à la boîte, elle ne repart pas par lui (règle de
+  m251). Faute d'une extrémité au réseau de la boîte, un tuyau unitaire convient, et, pour une boîte unitaire, un tuyau au réseau des eaux qu'elle reçoit par ailleurs (« EU »
+  dès qu'un appareil d'eaux usées y mène, lu sans réseau indiqué). La piste de la relecture seule (le réseau de la boîte, ou aucun) : 10 essais échouent ; une boîte unitaire
+  toujours « EU » : 4.
+- D4, la même règle quand l'eau ne finit que dans des boîtes au même réseau indiqué, après une fosse (`fosseSansReseau`) : la fosse se juge comme sans réseau indiqué, vers les
+  extrémités libres ; évitée, elle ne compte pas ; évitée seulement vers un bout qui peut être une arrivée, elle est « à arbitrer ». Quatre conditions : (i) l'eau traverse
+  sans fosse au moins une boîte que quelque chose suit ; (ii) elle n'atteint aucun exutoire dessiné ; (iii) les bouts libres au réseau indiqué portent tous celui des boîtes ;
+  (iv) la première boîte atteinte sans fosse n'est pas au réseau contraire à l'eau (« EP » pour un WC, « EU » pour une descente), sauf si les boîtes au bout de la fosse le
+  sont aussi : sinon rien ne dirait cette connexion. Le bout d'un drain de collecte n'est pas un by-pass : il ne compte que pour les eaux pluviales, au réseau des boîtes.
+  Seule la fosse change : le réseau, la boîte et le sens affichés restent ceux de la boîte (Q61 a). Les bouts libres se lisent en un seul endroit (`fosseLibre`), boîtes sans
+  réseau comprises.
+- L'extrémité libre de plus (D1) reste utile à côté de D4 : elle sert quand l'eau ne finit dans aucune boîte. Sans elle, 27 essais et l'oracle échouent ; si toute extrémité
+  convenait, 24 essais. Sans regarder les boîtes traversées, une boîte unitaire sur le chemin rendait « À compléter » un dessin conforme.
+- Préférée aux deux retouches de la relecture : une règle au lieu de trois marches, et `fosseDe` rendue mot pour mot à b9bc975. Formes plus courtes essayées et écartées
+  (ouvrir toujours, pour tout nœud ou tout bout libre de plus, ou dès qu'aucun exutoire n'est atteint) : « Conformes » là où une cuisine à deux tuyaux est le seul lien ; ces
+  dessins sont des témoins.
+- D2 (boucle des sources). Un collecteur atteint : quand une fosse précède un collecteur ou une boîte sur un plus court chemin, la boîte et l'arrivée au collecteur se lisent
+  sur le chemin qui évite les fosses, et vers les seuls exutoires que l'eau atteint sans fosse, s'il y en a. La question se pose au premier collecteur dont l'arrivée est lue.
+- D3 (`contournee`, `vaine`). Une fosse où l'eau peut aller par une arrivée de la boîte n'est pas une suite quand l'eau d'un appareil peut atteindre la boîte sans aucune
+  fosse, ou entrer dans celle-ci par un voisin et aller de là à la boîte sans repasser par lui. Un appareil relié des deux côtés ne le dit pas seul. Rien après la dernière
+  boîte : la première garde son réseau (règle de m251), si l'eau peut atteindre sans fosse toutes les boîtes où elle finit.
+- Temps : `fosseDe` n'est pas relancée quand un exutoire est atteint sans fosse, car elle n'en compterait aucune (280 610 croquis : même lecture entière, avec et sans ce
+  raccourci) ; le verdict de la fosse se lit une fois pour les appareils aux mêmes eaux qu'un seul tuyau, de même réseau, relie au même nœud (`jugees` ; 146 041 croquis : même
+  lecture) ; sans extrémité libre au dessin, D4 ne lit rien.
+- Écarté : lire toute la question sans fosse dès le départ (deux branchements réunis avant une fosse devenaient conformes à tort) ; la limite de m251 sur le puisard, la
+  gargouille, le milieu naturel ou le puits relié sans sens à la boîte, un lavabo sur le regard : même famille, mais la correction toucherait des croquis sans fosse.
+
+Limites de m251 levées : une boîte traversée se quitte aussi par une arrivée sans sens, quand l'eau évite ainsi une ancienne fosse ; une fosse contournée entre deux boîtes
+n'est plus prise pour une suite (« Puisard ou fosse sans appareil… » reste vrai d'une fosse en cul-de-sac).
+
+Attentes changées, lues une à une :
+- analyse.js, « fosse de l'autre branche », M sans sens : F1 au lieu de F2. M y est le by-pass de F3 (dessin de D1) : l'eau de la boîte le prend aussi, comme sans réseau
+  indiqué et en v1.7.9. F1 et F2, une par branche, sont alors à égalité, et l'ordre des noms désigne F1 ; la conclusion reste « Non conformes ». M orienté : F2, inchangé.
+- fosse-oracle.js, son oracle : il portait la même erreur. Il suit les règles ci-dessus (fosse contournée avant la boîte ; boîte quittée comme si son réseau n'était pas
+  indiqué, quand son eau évite ainsi la fosse) et juge en plus des croquis sans collecteur, vers les bouts libres (D4). Contrôlé sur quatre autres graines de 24 000 croquis :
+  4/4, dont 184 131 dessins à bouts libres.
+- Cinq attentes de la première version de m260 (fosse-contournee.js) : by-pass qui mène aussi au collecteur EP ou à une boîte « EP », branche voisine au collecteur EP :
+  « relié à plusieurs réseaux », comme sans réseau indiqué ; autre ancienne fosse sans suite sur une boîte du by-pass (deux dessins) : la boîte 1 garde son réseau, comme en
+  v1.7.9.
+
+Scénarios (données fictives) :
+- tests/vm/fosse-contournee.js, qui reproduit (fin du fichier, dessins en abrégé, chacun dans quatre ordres ; « = » : comparé au même dessin sans réseau, « ≈ » : ses seules
+  anomalies et sa conclusion) : D1 par une boîte, un regard, un raccord, un poste, un autre collecteur, deux fosses, EP, unitaire, avant-projet ; ancienne sortie gardée
+  (puisard, épandage, puits, milieu naturel) ; collecteur non dessiné, sorties orientées ou non ; D2 par un regard, un raccord, l'appareil, tout orienté, boîte sans réseau,
+  by-pass plus long, boîte au bout ; D3 sans sens, un tuyau orienté, trois boîtes, boîte « EP » ; appareil à deux tuyaux, avec et sans by-pass, avant-projet, collecteur non
+  dessiné. Témoins : fosse non évitable, une fosse par branche, by-pass orienté vers la boîte, boîte absente, avant, après, sur la seule branche de la fosse, d'un voisin,
+  drain, fosse sans rien après (« à compléter »).
+- Le même, D4 : deux appareils à une fosse et un seul branchement (droit, regard, boîte 3), orientés ou non, EP, unitaire, avant-projet, la cuisine sur les deux boîtes, la
+  boîte en cul-de-sac, une fosse sans issue à la boîte 1 ; by-pass à un puisard, la cuisine sur les deux boîtes, droite ou par un regard ; D5, deux dessins ; la limite et ses
+  deux remèdes. Témoins : pas de by-pass, chacune des quatre conditions (WC sur une boîte 1 « EP », descente sur une boîte 1 « EU », lavabo et WC sur deux boîtes), bout libre
+  sans réseau ou d'un autre réseau, drain de collecte « Déduit » ou « EP » au lieu du by-pass, boîte unitaire sur le chemin, collecteur dessiné après la boîte 2, deux fosses
+  côte à côte, by-pass « Projet » à l'état des lieux.
+- Le même, réouverture d'une boîte où une ancienne fosse sans issue est posée : drain « EP » ou « Déduit », regard d'eaux pluviales, sur la boîte ou sur une seconde ; bout
+  libre au réseau de la boîte, sans réseau, unitaire ; boîte unitaire qui reçoit des eaux usées, pluviales, ou les deux ; bout où une fosse contournée mène déjà ;
+  bout sans réseau et drain au même regard ; drain mis à « Unitaire ».
+- tests/vm/fosse-oracle.js, quatrième contrôle : 6 000 croquis au hasard sans collecteur (bouts libres), la fosse comptée ou à arbitrer comme l'oracle.
+- tests/navigateur/arbitrer.js, page J (24 à 27) : D1, D2, D3 et D4 (deux appareils, une fosse), des fiches au constat repris par le bouton, à la page 2 et à la conclusion du
+  plan.
+
+Mesures (hors dépôt, code final ; croquis au hasard à fosse et by-pass, boîtes au réseau indiqué, bouts libres et exutoires de toutes sortes) :
+- « Non conformes », ou fosse à arbitrer, là où le même croquis sans réseau sur aucune boîte dit « Conformes » (b9bc975, v1.7.9, m260) :
+  - sans appareil à deux tuyaux, 25 320 croquis : 33, 5, 5 ; bouts libres seulement, 29 646 : 76, 27, 24 ; avec un appareil à deux tuyaux, 7 648 : 7 sur b9bc975, 0 avec m260 ;
+  - ceux qui restent tiennent aux conditions de D4 ou à une boîte d'un autre réseau, et b9bc975 les dit pareil.
+- Dans l'autre sens, « Conformes » là où la fosse compterait sans réseau indiqué et où b9bc975 disait autre chose : 108 sur 150 967. Partout, l'eau atteint une sortie sans
+  fosse (une boîte au réseau indiqué que rien ne suit compte, Q61 a), et la v1.7.9 dit « Conformes ».
+- Là où b9bc975 et le croquis sans réseau disent tous deux « Conformes », m260 dit autre chose sur 38 croquis de 179 522 : 36 ont la conclusion du même croquis privé de ses
+  fosses (une boîte que rien ne suit garde son réseau, m251), 2 ont des boîtes de réseaux différents (limite ci-dessous).
+- Dessins de D4, fosse comptée à tort, sur b9bc975 puis avec m260 : 150 à un seul branchement, 69 puis 3 (la limite ci-dessous) ; 1 920 à deux branchements, 544 puis 0.
+- By-pass dessinés comme sur le terrain, réponse connue d'avance : 9 000, tous justes (avant : 8 278 ; 218 fosses et 216 questions à tort, 288 « Exutoire non dessiné »).
+- Fosse comptée alors que le dessin seul laisse l'eau l'éviter, 231 897 petits croquis : 1 412 puis 7, tous par un appareil relié des deux côtés. Fosse oubliée, 185 851
+  autres : 0.
+- Question de la boîte, 17 694 croquis à by-pass lus avec et sans leurs fosses : posée en trop 115 puis 4, ailleurs 25 puis 1 (le seul lien est un appareil à deux tuyaux, lu
+  comme avant, ou l'appareil va aussi droit au collecteur), oubliée 59 puis 2 (comme avant).
+- Croquis sans fosse : 91 277, identiques à l'octet près. À fosse sans by-pass : 72 différents sur 68 206 ; aucune fosse inévitable n'y est oubliée. La fosse y est en
+  cul-de-sac, ou contournée seulement si l'on réunit les bouts libres, comme dans « WC > boîte 1 > fosse sans suite ; boîte 1 > regard > bout libre », demandé par la
+  relecture.
+- Ordre du dessin : 66 873 croquis, 0 écart. 772 constats signés (en v1.7.9 ou sur b9bc975, avant-projet compris) : rien d'imprimé ni d'enregistré ne change avant
+  « Modifier ».
+- Altérations du code : 168, dont 154 vues par fosse-contournee.js ou l'oracle ; les 14 autres, des économies de temps, ne changent aucun résultat (la dernière : 0 sur 130 441
+  croquis).
+- Temps, contre b9bc975 : 200 objets, de 1 à 20 % de moins ; 28 fosses contournées sur un croquis, un quart de plus (1,1 ms). Contre m260 avant D4 : 80 appareils, de 31 % de
+  moins à 7 % de plus ; une maison où D4 ou la réouverture joue, de 4 à 24 % de plus (0,03 ms au plus), la moitié de plus quand deux boîtes mènent à la fosse (0,19 à 0,28
+  ms) ; les autres, de 54 % de moins à 3 % de plus. Deux dessins extrêmes (aucun croquis réel) : trente boîtes à la suite, une fosse contournée après chacune, quatre à neuf
+  fois plus que b9bc975 (0,16 à 0,38 s), jusqu'à la moitié de plus que m260 avant D4 ; soixante appareils et soixante bouts libres, quatre fois plus que l'un et l'autre (0,14
+  s).
+- Réuni à blanc avec d6a4810 (m257, m259, m261, m262 et m263 compris) : les sept fichiers sans conflit, 23 suites vm vertes.
+
+Limites (le dessin les règle : le sens d'un tuyau, ou le collecteur) :
+- Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture (anomalie ou question retirée, conclusion rendue). Un constat signé ne change pas.
+- Fosse vers la boîte 2, by-pass sans sens jusqu'à une boîte 3 qui porte la cuisine, rien après aucune boîte : « Non conformes », comme avant (v1.7.9 : « Conformes »), car le
+  dessin se lit aussi « la boîte 3 est en amont ». Indiquer le sens du by-pass, ou dessiner le collecteur (à défaut, un tuyau « Tronçon EU » laissé libre) après la boîte 3.
+- D4 ne joue pas, la fosse compte comme avant : bout libre du by-pass sans réseau (ou qui ne le tient que du tuyau d'un autre appareil) ou d'un autre réseau, boîte 2 d'un
+  autre réseau (v1.7.9 : « Conformes ») ; aucune boîte avant la fosse (comme en v1.7.9 ; b9bc975 disait parfois « Conformes »). Tracer le bout du by-pass au réseau des boîtes,
+  ou dessiner le collecteur. Ni quand la première boîte est au réseau contraire à l'eau (WC sur une boîte 1 « EP ») : « Non conformes » par la fosse, comme avant, sans que
+  cette boîte soit dite (la v1.7.9 la disait) ; vérifier son réseau.
+- Zone « EP », un drain de collecte sur la boîte 2 : l'eau pourrait s'y disperser ; la fosse est à arbitrer, ou compte si le bout du by-pass est sans réseau, comme sans réseau
+  indiqué (v1.7.9, et parfois avant : « Conformes »). Tracer le by-pass au réseau de la boîte et indiquer son sens, ou dessiner le collecteur et y relier les deux boîtes.
+- Un appareil branché sur la boîte 2, au bout de la fosse, et le by-pass laissé libre depuis la boîte 1 : la fosse compte pour lui, « Non conformes », comme avant et sans
+  réseau indiqué (v1.7.9 : « Conformes »). Le sens du by-pass, ou un collecteur à son seul bout, n'y change rien : indiquer le sens de la fosse, vers la boîte 2, ou dessiner
+  le collecteur et y relier les deux boîtes.
+- By-pass à bout libre, alors que la fosse mène à un exutoire dessiné : la fosse compte, comme avant et sans réseau indiqué (v1.7.9 : « Conformes ») ; dessiner le collecteur
+  au bout du by-pass.
+- Une seule boîte « EU », la fosse contournée après elle et rien ensuite : « À compléter », comme avant et sans réseau indiqué (v1.7.9 : « Conformes ») ; dessiner le
+  collecteur, ou un tuyau « Tronçon EU » laissé libre côté rue. De même une boîte unitaire où arrive un drain de collecte ; dessiner le collecteur.
+- Zone unitaire, une ancienne fosse sur le chemin. Un « Tronçon EU » laissé libre vaut pour toute l'eau : une descente est « EP vers EU », comme sans réseau indiqué (avant :
+  de même, ou « À compléter » quand le by-pass passe par un regard où arrive un appareil, ou qu'un drain de collecte s'y ajoute ; v1.7.9 : « Conformes ») ; le tracer en
+  « Tronçon unitaire », ou dessiner le collecteur. À deux boîtes, un drain de collecte sur la seconde : indiquer aussi le sens entre elles. La fosse que seul un drain de
+  collecte contourne compte pour une descente, comme avant (v1.7.9 et sans réseau indiqué : « Conformes ») ; laisser libre un « Tronçon unitaire » à la boîte 1.
+- Une boîte « EU » qui porte un WC, reliée à une boîte « EP » qui porte une ancienne fosse sans issue et un drain de collecte : l'eau du WC se disperse par ce drain, « Non
+  conformes », comme sans réseau indiqué (avant : « À compléter » ; v1.7.9 : « Conformes ») ; indiquer le sens entre les deux boîtes.
+- Une ancienne fosse sans issue sur une boîte « EU » ou unitaire, et un regard d'où partent un tuyau libre sans réseau et un drain de collecte : « À compléter », comme avant,
+  et comme quand le drain est sur la boîte (v1.7.9, zone unitaire : « Conformes ») ; dessiner le collecteur.
+- La boîte 2 « EU » au bout du by-pass, rien après elle, un appareil dessus, l'ancienne fosse au puisard ou à sortie libre « EU » : « Non conformes » (sortie sans réseau : « À
+  compléter »), comme avant et sans réseau indiqué (v1.7.9 : « Conformes ») ; dessiner le collecteur après la boîte 2, ou indiquer le sens du by-pass et celui de la sortie de
+  la fosse (au puisard : « relié à plusieurs réseaux »).
+- Deux boîtes reliées par la seule fosse ou par deux fosses côte à côte, un appareil de chaque côté, sans sens et rien après : « À compléter » ; indiquer le sens de la fosse
+  (non conforme en amont).
+- By-pass qui mène aussi à un autre réseau : la fosse ne compte plus, l'appareil est « relié à plusieurs réseaux », comme sans réseau indiqué ; l'anomalie de la boîte reliée à
+  l'autre collecteur reste. Indiquer le sens des tuyaux.
+- Boîte au réseau indiqué atteinte sans fosse, rien après elle : son réseau compte (Q61 a) et la fosse non, même si, sans réseau indiqué, l'eau ne pourrait sortir que par la
+  fosse ; comme en v1.7.9.
+- Boîtes de réseaux différents au bout du by-pass et de la fosse (« unitaire » et « EU »), sans sens et rien après : chacune compte à son réseau (Q61 a), « relié à plusieurs
+  réseaux », parfois « Conformes » avant ; indiquer le sens des tuyaux, ou le bon réseau de la boîte.
+- Un appareil relié des deux côtés par deux tuyaux n'est jamais le by-pass : la fosse compte.
+- Avant-projet, fosse « À supprimer » mais ses tuyaux gardés : la question reste posée, comme avant (le chemin sans boîte est réel) ; supprimer aussi les tuyaux.
+- Antérieur, hors de l'analyse (`boitesConstat`) : en zone unitaire, une boîte sans réseau indiqué, sur un by-pass plus long que la branche de la fosse, comptée au constat en
+  EU et en EP même sans eaux pluviales (indiquer « EU » dans sa fiche).
+- Antérieur (limite écrite de m251 : le réseau du tuyau vaut) : une ancienne fosse sans issue sur une boîte « EP » qui reçoit un WC, un « Tronçon EU » laissé libre :
+  « Conformes » (v1.7.9 : « Non conformes ») ; vérifier le réseau de la boîte.
+- Antérieur (m251) : à côté d'une ancienne fosse sans issue, une seconde, inévitable, par où peut aussi venir l'eau d'un autre appareil, vers un bout libre : « À compléter »
+  au lieu de « Non conformes » ; indiquer le sens de la seconde, ou dessiner le collecteur.
+- Antérieur (m251) : un drain de collecte à bout libre sur une boîte « EU » qu'une ancienne fosse suit : « EP vers EU » n'est plus dit de ce drain (v1.7.9 le disait), comme
+  d'un « Tronçon » libre contraire à la fiche ; dessiner le collecteur.
+- Limite de m251 laissée : puisard, gargouille, milieu naturel ou puits relié sans sens à la boîte, un lavabo sur le regard ; indiquer le sens de la boîte vers le regard.
+
+### Carte « Fait » de m260
+- **m260 : croquis, une ancienne fosse contournée par un by-pass ne compte plus derrière une boîte au réseau indiqué, même quand rien n'est dessiné après la boîte au bout de la fosse ; la boîte posée sur le by-pass est reconnue ; deux boîtes que relie une fosse contournée gardent leur réseau (suites de m251)**. Fait : 26 déc., tests d'abord ; trois reprises après relecture, puis une suite (D4, D5, réouverture des boîtes), reprise une fois et relue de nouveau.
+  - Règle : la fosse ne se juge que sur le dessin, jamais sur le réseau indiqué ; quand rien ne suit la boîte au bout de la fosse, vers les tuyaux laissés libres, sous quatre conditions (D4). Vers un exutoire, une boîte ne se rouvre que par les arrivées qui y mènent sans fosse ; vers un tuyau libre, jamais par un drain ni un tuyau d'un autre réseau, qui lui amène l'eau, sauf si une fosse y mène déjà ; ni par un bout sans réseau au même regard que ce drain.
+  - Fichiers : croquis/croquis.js (`analyser` : fosseSur, fosses, appareils, descend, rebours, part, contournee, eau, tout, reprises, ouverte, convient, rouverte, vaine, fosseLibre, fosseSansReseau, jugees, boucle des sources ; `reglesAnomalies` : les deux lecteurs de la question) ; croquis/LISEZMOI.txt ; tests/vm : fosse-contournee, fosse-oracle, analyse ; tests/navigateur/arbitrer.js ; tests/LISEZMOI.md.
+  - Tests : fosse-contournee.js 163/299 sur b9bc975, 89/299 sur la v1.7.9, 266/299 avant la dernière reprise, puis 299/299 ; fosse-oracle.js 1/4, puis 4/4 ; arbitrer.js 101/105, puis 105/105 ; analyse.js 292/292 (une attente changée) ; les 23 suites vm vertes ; rejets 143/143, constat-boite 119/119 ; 172 altérations, 158 vues, 14 sans effet sur le résultat.
+  - Hors batterie, « Non conformes » ou fosse à arbitrer là où le même croquis sans réseau dit « Conformes » (b9bc975, v1.7.9, m260) : 33, 5, 5 sur 25 320 ; bouts libres seulement, 76, 27, 24 sur 29 646. By-pass dessinés comme sur le terrain : 9 000 justes (8 278 avant). Ordre du dessin : 0 écart sur 66 873. 772 constats signés intacts.
+  - Croquis sans fosse : identiques à l'octet près (91 277). À fosse sans by-pass : 72 sur 68 206 changent (fosse en cul-de-sac, bouts libres), sans fosse inévitable oubliée.
+  - Temps, 200 objets : de 1 à 20 % de moins que b9bc975 ; contre m260 avant D4, une maison où D4 ou la réouverture joue, de 4 à 24 % de plus (0,03 ms au plus), la moitié quand deux boîtes mènent à la fosse (0,09 ms) ; 28 fosses, un quart de plus (1,1 ms). Réuni à blanc avec d6a4810 : sans conflit, 23 suites vm vertes.
+  - Limites, à régler par le dessin : by-pass sans sens jusqu'à une boîte qui porte la cuisine, rien après (indiquer son sens, ou dessiner le collecteur) ; bout libre du by-pass sans réseau ou d'un autre réseau, ou fosse menant à un exutoire dessiné (dessiner le collecteur) ; une seule boîte et rien après (idem) ; deux boîtes reliées par la seule fosse (indiquer son sens) ; bout libre sans réseau et drain de collecte au même regard (dessiner le collecteur) ; aucune boîte avant la fosse (dessiner le collecteur) ; un appareil sur la boîte au bout de la fosse (indiquer le sens de la fosse) ; première boîte au réseau contraire à l'eau (vérifier son réseau) ; zone unitaire, bout « Tronçon EU » ou drain (tracer en « Tronçon unitaire », ou dessiner le collecteur) ; zone « EP », drain sur la boîte au bout de la fosse (indiquer le sens du by-pass) ; by-pass vers un autre réseau, ou vers une boîte d'un autre réseau (« relié à plusieurs réseaux » : indiquer les sens) ; avant-projet, fosse « À supprimer » aux tuyaux gardés (question posée).
+  - Autres limites : un appareil à deux tuyaux n'est jamais un by-pass ; antérieurs : boîte sans réseau en zone unitaire comptée en EU et en EP ; une ancienne fosse sans issue qui en cache une autre, inévitable (« À compléter »), ou sur une boîte « EP », un « Tronçon EU » libre (« Conformes ») ; un drain de collecte sur une boîte « EU » qu'une ancienne fosse suit (« EP vers EU » n'est plus dit) ; limite de m251 gardée (puisard, gargouille, milieu naturel ou puits relié sans sens, lavabo sur le regard). Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; constat signé intact.
+
+## m241 : constat, une descente dite « à l'avant », « en façade arrière », « côté rue » se range à sa ligne de gouttière, et dans le doute rien ne change (Q60 a) ; deux restes du rangement des eaux usées (R1, R2) (26 déc. 2026)
+
+Réponse de l'utilisateur au formulaire (23 déc.), mot pour mot :
+- Q60 a : « Oui : « EP arrière » et « côté jardin » valent la gouttière arrière ; « EP avant » et « côté rue », la gouttière avant ».
+
+Défaut (antérieur, v1.5.1) : rowSides ne lisait « avant » ou « arrière » que collé au mot (« Descente EP avant ») ou dans la localisation. « Descente à l'avant bouchée »,
+« Descente bouchée, façade avant », « Façade avant : descente obstruée » n'allaient sur aucune ligne : « Gouttière(s) avant » restait déclarée conforme. R1 : « WC sur EP. Salle
+de bain sur EU. » mettait aussi la salle de bain, à son bon réseau, en non-conformité. R2 : avec la ligne ajoutée « Salle de bain étage », « Évier et salle de bain étage sur
+EP » laissait « Évier » conforme.
+
+Étape 0 (application en mémoire, textes fictifs à réponse écrite d'avance) : 38 des 108 textes de la consigne justes. La règle n'est lue que par anomRows (constatEval,
+« Automatique » de l'éditeur, double compte, PDF) : tous suivent. Un seul mot (« flaque », « prévoir », « accès au sous-sol ») peut mettre en cause une gouttière saine ; or
+m255 rappelle l'anomalie rangée sur aucune ligne : ne pas savoir coûte peu, se tromper coûte cher.
+
+Décisions (choix faits sans l'utilisateur, hors Q60 a) :
+- F1. cotesDits ne remplace la lecture d'avant (rowSides, zones de m240 comprises) que si toute l'observation est comprise. Un mot inconnu (« Descente à l'avant bouchée, flaque
+  dans la cour »), aucun côté trouvé, une erreur imprévue (dite à la console, « m241 ») : la lecture d'avant, telle quelle, sans rien ajouter ni retirer. Une phrase à part qui
+  ne nomme ni descente ni côté (« Voir photo. », « Regard cassé. ») ne compte pas, sauf une réparation (« Réparée depuis. » : doute) ; juste après une descente dite en règle,
+  c'est peut-être d'elle (F6).
+- Lecture. coteJetons change chaque mot connu en une lettre (COTE_JETONS, liste fermée, dans l'ordre ; légende en tête du bloc) ; cotesLus lit cette suite, courte. Un côté va à
+  l'ouvrage nommé avant lui (« Descente obstruée, grille arrière bouchée » : Grilles seule) ; dit en tête, il vaut jusqu'à la tête suivante ; une énumération a un seul sort
+  (« Raccorder les descentes avant et arrière au réseau EP », « Remplacer les descentes avant et arrière (regard cassé) » : les deux) ; « arrière percée », « celle de l'arrière
+  percée », « Idem à l'arrière » : une autre descente ; « pas à l'avant » : écarté. Le temps et la position (« avant travaux », « avant le regard », « à l'arrière du regard »,
+  « avant-toit ») ne disent aucun côté. Doute : un côté qui ne trouve pas sa place ; une seconde descente sans état (« Descente avant cassée, descente arrière en PVC ») ; un
+  côté qui est peut-être celui du réseau, pas d'une seconde descente (« Descente arrière sur EU. À raccorder au réseau EP existant côté rue. », « Descente avant sur EU.
+  Raccorder la descente sur EP, à l'arrière. », « Descente avant bouchée. La descente est sur EU à l'arrière. » ; de même « celle-ci », « va au réseau EU », « au réseau EP qui
+  se trouve »).
+- F2. La localisation donne le côté quand l'observation nomme une descente et n'en dit aucun, ou seulement après l'endroit où va l'eau (« raccordée au réseau EU côté rue » en
+  « Façade arrière » : l'arrière). « Avant » et « arrière », dits de la même descente ou en localisation, priment sur « rue » et « jardin » (« Descente côté rue obstruée » en
+  « Façade arrière » : l'arrière) ; une autre descente garde son côté (« Façade avant : descente conforme. Descente côté jardin bouchée. » : l'arrière). Elle n'est lue que
+  comprise en entier : « Cour » ne compte pas ; « Jardin, façade arrière » (un mot inconnu) vaut comme avant, sans céder à « côté rue ». Celle qui ne dit qu'un temps ou une
+  position (« Avant travaux », « Arrière du regard ») ne donne aucun côté.
+- F3. « Côté rue » vaut l'avant, « côté jardin » l'arrière (Q60 a) ; « sur la rue », « sur le jardin » disent une destination, jamais un côté, sauf « façade sur rue ».
+- F4. Un renvoi (« celle de l'arrière aussi », « idem », « même défaut ») avec une localisation qui donne un côté : comme avant.
+- F5. Une descente qui n'est que le repère d'un autre ouvrage (« Grille bouchée en pied de descente à l'arrière » : Grilles seule), ou raccordée ailleurs qu'aux EU ou aux EP à
+  côté d'un défaut sûr : comme avant. « Pied de descente cassé », « coude », « fuite de la descente » : la descente elle-même.
+- F6. Avec un défaut sûr (cassée, sur EU, non raccordée…), la descente que le texte dit en règle perd sa ligne (« Descente avant sur EP. Descente arrière sur EU. » : l'arrière
+  seul), sauf si une descente sans côté est elle aussi en défaut, ou si le défaut dit juste après elle peut être le sien : les deux, que le côté touche le mot ou non
+  (« Descente à l'avant sur EP, regard bouché. Descente à l'arrière sur EU. »). Peut être le sien : ce qui est dit du regard, de son tampon ou du tuyau, « bouchée avant le
+  regard », « va au regard EU existant », une phrase à part qui dit le défaut d'une telle pièce (« Coude cassé. ») ou un défaut sans son objet (« Percée. »). Pas ce qui est dit
+  d'un ouvrage qui a sa ligne (« grille bouchée ») ou dont le côté est écrit (« regard avant bouché »). Une autre phrase à part non comprise (« Voir photo. », « Propriétaire
+  absent. ») : la ligne d'avant reste, l'autre s'ajoute. Un conseil ou un état dit à la fin n'est pas pour elle (« Descente avant sur EU. Descente arrière conforme. À raccorder
+  sur EP. » : l'avant). « Descentes à l'avant et à l'arrière : celle de l'avant conforme, arrière bouchée » : le détail prime (coteDetail). Sinon, ce qui était rangé le reste
+  (« Descente avant conforme »).
+  Un verdict qui conclut l'observation (« …, descente arrière sur EP, non conforme. », « => NC », « OK mais NC », « Habitation non conforme. ») n'est pas le défaut de la
+  descente dite en règle, quand une autre en a un. Ce qui est dit d'un ouvrage qui n'est pas à la descente (avaloir, fosse, regard des eaux usées ou du voisin) non plus, ni
+  d'une pièce dite réparée ou remplacée. « Avant : descente OK arrière : descente HS » : les deux points font une tête ; sans eux, à qui est ce côté ? comme avant.
+- F7. « EP » sans descente : phrase par phrase, une grammaire fermée (COTE_EPS : au plus le raccordement, « EP », le côté, un état, une destination). « EP toiture arrière »
+  vaut « EP arrière » ; « Regard EP arrière », « EP de la cour arrière » : comme avant. Dans un texte qui nomme une descente, « EP avant sur EU » compte comme une descente.
+- F8. L'observation ne nomme aucun ouvrage et la localisation dit une descente et son côté (« Raccordée au réseau EU » en « Descente en façade arrière ») : ce côté, si
+  l'observation est comprise (« Mur humide » ne l'est pas).
+- F9. Défauts lus, choisis par la mesure : bouchée, cassée, percée…, à réparer, à remplacer, qui déborde, mal fixée, pleine de feuilles, se rejette au sol, sans regard en pied
+  de chute, n'est plus raccordée… « Descente de la véranda », « de l'appentis » : une descente ; « descente de garage » : une rampe, jamais. « Façade avant : RAS. » n'ajoute
+  rien. « Constat : », « Anomalies : » en tête sont ôtés.
+- F10. R1 (sansBien) : une phrase à part qui dit seulement une installation à son bon réseau ne compte pas, si le reste du texte en range une autre (« WC sur EP. Salle de bain
+  sur EU. » : le WC seul). R2 (avecAppareils) : la ligne ajoutée reconnue seule n'efface plus l'évier (ou le lavabo), le WC ou le lave-linge que le texte énumère avec elle, au
+  même sort et pour un défaut connu (forme A de m235) ; elle reste toujours. Dans le doute, comme avant.
+- F11. COTES_LUS garde les textes lus (vidée au-delà de 3 000) : la liste des dossiers se refait à chaque lettre tapée dans la recherche. sansBien sort aussitôt quand
+  l'observation n'a qu'une phrase, ou ne nomme pas le réseau.
+- Constat signé sans la marque 5 (pas encore en ligne) : la règle de sa signature. Lignes ajoutées à la main : inchangées, hors R2.
+
+Scénarios (tests/navigateur/dossier.js, coteDescente et bonReseau ; données fictives). Leurs noms gardent les points de la consigne : D1 le côté dit (a après le mot, b dans la
+phrase, c en tête, d les deux), D2 temps et position, D3 autre ouvrage, D4 localisation, D5 aucun côté, D5 bis « EP » seul, D6 ce qui était rangé le reste, D7 constat signé, D8
+lignes ajoutées.
+- 234 à 238 : D1 ; D2, D3, D5, D6 ; D5 bis, rue et jardin ; D4 ; D8. 239, 241 : constatEval, toutes les marques, éditeur « Automatique », « Modifier » puis signer. 240 : écran
+  et PDF, croquis activé, désactivé, absent. 242 : filet. 243 à 247 : R1, R2, chaque marque, écran et PDF, filet.
+- 248. T1 : 149 textes dans le doute, la lecture d'avant (F1), dont trois à l'écran et au PDF ; T2 : 112 textes, F5 à F9 ; T3 : le rappel « aucune ligne » de m255, et le
+  constat se signe ; T4 : 3 000 phrases au hasard : le côté dit ; un mot étranger glissé, la lecture d'avant ; une phrase à part ajoutée, ou relues après toutes les autres
+  (F11), le même côté.
+- 249. T1, T2 : 66 textes des relecteurs ; T3 : 59 textes, chaque décision de F1 à F9 ; T4 : trois textes à l'écran et au PDF, croquis activé, désactivé, absent.
+- 250. 143 textes : un groupe par défaut trouvé à la relecture de cette règle et à ses deux vérifications, et des témoins ; deux textes à l'écran et au PDF.
+- Attendus antérieurs changés : neuf textes de 210 (T13 de m234 : R2 y ajoute l'appareil énuméré), un de 223 (suites, 6 : R1) ; 225 cherche pieceLue quels que soient ses
+  paramètres.
+
+Mesures hors du dépôt, application en mémoire (« comme avant » : le rangement d'avant m241) :
+- 108 textes de la consigne : tous justes (38 avant). 1 357 textes de terrain volontairement tordus : 1 078 justes (477 avant), 279 comme avant. 3 913 phrases construites :
+  3 373 justes (897 avant), 540 comme avant. 17 868 phrases d'un autre fait (« EP », rampes, sols) : justes, comme avant. Nulle part une ligne donnée ou retirée à tort. 47 469
+  autres phrases construites, en EP et en EU : 33 386 justes (25 341 avant), aucun recul. 400 000 phrases au hasard (modèle de 248, T4) : aucun écart.
+- Une ou deux descentes, le côté avant ou après l'état, avec ou sans virgule, contre une vérité écrite : 502 056 phrases, 396 266 justes (33 174 avant), le reste comme avant,
+  aucune ligne à tort. 9 004 592 autres phrases, construites autour des défauts trouvés (où raccorder, conseil à la fin, regard au pied, verbe devant une énumération,
+  localisation) : les seules lignes perdues ou à tort viennent de phrases tordues ou contradictoires.
+- Localisations : une descente ou « EP » (351 observations) en 27 endroits, avec ou sans point final, contre une vérité écrite : 27 729 lectures, 26 841 justes (11 362 avant),
+  le reste comme avant ; deux descentes, ou une descente et une grille, en huit endroits : 114 688 lectures, aucune ligne juste perdue ; 320, sans aucun défaut dit, changent de
+  côté (R1, limites).
+- R1, R2 : 8 017 textes jugés de m235, 7 540 justes (7 529 avant) ; 1 628 de m234, 1 503 justes (1 499) ; aucun recul. Constats signés (marques 1 à 4, sans marque, v1.7.1) :
+  609 360 lectures d'anomRows et 144 de constatEval, aucun écart.
+- Temps : 0,14 s au pire à 4 000 caractères (2 832 textes répétitifs, aucun qui s'emballe). Recherche, 300 dossiers signés, processeur ralenti quatre fois : 117 à 145 ms par
+  lettre avant, 136 à 154 après ; première lettre, 0,8 à 0,9 s (0,2 à 0,3 avant).
+
+Limites, aucune ligne, comme avant (le constat le rappelle, m255) :
+- Le côté : « av. », « arr. », « AR », « devant », « derrière la maison », « pignon », « côté cour », « gauche » ; « Rue » ou « Jardin » seul en localisation ; « à l'avant du
+  garage » (une position) ; « façade arrière percée » (la façade, peut-être) ; « Avant : EP. Arrière : EU. » ; « Trois descentes bouchées, une à l'avant ».
+- L'ouvrage : « chéneau », « DEP », « descente du garage ». Le défaut ou la suite : « à déboucher à l'arrière », « inaccessible », « ne ressort pas », « contrôlée », « regard à
+  créer », « sur EU rue », « sur EU de la rue », « sur EU, essai au colorant », « EP arrière dans un puits perdu ». Deux descentes : « OK à l'avant, sur EU à l'arrière ».
+Limites, une ligne à tort, comme avant : « Descente avant nettoyage », « Descente bouchée » en « Avant le garage » : l'avant ; « Descente avant sur EP. Descente à l'arrière
+bouchée, flaque. » : l'avant, sans l'arrière ; « Descente avant sur EP. Descente arrière sur EP. À déboucher. » : l'avant. Une ligne manque, comme avant : « Descente arrière
+bouchée. Descente sur EU côté rue. » : l'arrière ; « Descente avant sur EU. Descente à déboucher, à l'arrière. » : l'avant. Une ligne d'avant reste en trop : « Descente avant
+conforme. Descente arrière bouchée. Raccorder la descente au réseau EP. » : les deux. Changées : « Rejet au caniveau » en « descente avant » : l'avant et Grilles (Grilles seule
+avant) ; « Descente avant sur EP ; Grille bouchée ; EP avant rejet au caniveau » : Grilles seule ; « Descente avant sur EP. Descente arrière conforme. » (aucun défaut dit) :
+l'arrière au lieu de l'avant (R1) ; « Descente avant sur EP. Grille du regard bouchée. Descente arrière sur EU. » (ou « Regard sans grille. ») : l'arrière et Grilles, sans
+l'avant. « EP » avec un autre ouvrage : comme avant, même l'anomalie type « Siphon, grille et EP arrière raccordés sur le regard EU » (Grilles seule).
+Verdict ou conseil collé à la descente en règle, sans ponctuation ou entre parenthèses, quand une autre est en défaut (« …, descente arrière sur EP à reprendre », « bien
+raccordée NC », « sur EP (non conforme) ») : lu comme son défaut, les deux lignes. « Descente arrière bouchée. Descente à l'avant ok regard à déboucher » : l'arrière seule,
+comme avant.
+Limites de R1, comme avant : même phrase (« WC sur EP, salle de bain sur EU »), rien d'autre en défaut (« Salle de bain sur EU. »), une phrase sans installation ailleurs
+(« Réseau non visitable. »), « Salle de bain : EU », « sur EU (étage) », « rejet des eaux usées » ; en EP, descentes, gouttières et chutes seulement (« Grille sur EP » compte).
+Limites de R2, comme avant : pièce dite à part (« Évier bouché. Salle de bain étage sur EP. »), virgule sans « et », aucun défaut connu ; de trois éléments, la pièce dite avec
+la ligne ajoutée n'est pas rendue (« Évier, WC étage et salle de bain sur EP », ligne « WC étage » : l'évier, pas la salle de bain) ; en EP, la ligne ajoutée reconnue seule
+prend toute l'anomalie (« Descente à l'avant et grille garage bouchées », ligne « Grille garage » : la gouttière n'est pas comptée).
+Antérieurs vus (m235), non corrigés : « Évier et salle de bain sur EP, sauf la salle de bain » et « Tout est raccordé EU (salle de bain et évier) sauf le WC » comptent la salle
+de bain ; « Salle de bain, évier et lavabo sur EP » : l'évier seul.
+
+### Carte « Fait » de m241
+- Le côté d'une descente n'est lu autrement qu'avant que si toute l'observation est comprise ; sinon rien ne change, et le constat rappelle l'anomalie rangée sur aucune ligne
+  (m255).
+- Fichiers : index.html (coteJetons, cotesLus, coteDetail, cotesDits, sansBien, avecAppareils ; marque 5 des constats signés), LISEZMOI.txt, tests/LISEZMOI.md,
+  tests/navigateur/dossier.js.
+- Tests : 234 à 250 (coteDescente, bonReseau), 1336 sur 1336 ; sur l'application d'avant, 759 sur 1336.
+- Suites entières vertes : dossier 8651, constat-suivi 278, constat-deleste 726, restes 258, ecrans 343 ; suites sans navigateur (tests/tout.sh).
+- Hors batterie : plus de 9 millions de phrases construites, relues contre une réponse écrite ou l'application d'avant ; constats signés aux marques d'avant : aucun écart.
+- Limites : ci-dessus ; la plus visible, un mot que l'application ne connaît pas laisse l'anomalie sur aucune ligne de gouttière. Chromium seul ; tablette et Safari réels non
+  essayés.
+
+## m264 : constat et croquis, défauts nés de la seconde version que trouve sa relecture d'ensemble (2 janv. 2027)
+
+Relecture d'ensemble de la seconde version, seconde partie (26 déc. 2026, angles « textes » et « by-pass »). Tout ce qui suit est né du lot (m240, m241, m251, m260) et
+corrigé avant sa mise en ligne. « Avant » : 1d31020 ; « v1.7.9 » : la version en ligne.
+
+### Défauts
+- A (m241). Deux têtes sans ponctuation entre elles : « Avant : descente bouchée arrière : grille bouchée » mettait « Gouttière(s) arrière » en non-conformité et disait
+  « Gouttière(s) avant » conforme, l'inverse du texte.
+- B (m241). Un côté dit en règle, puis la descente de l'autre, sans ponctuation : « façade avant ok descente côté jardin bouchée », « RAS à l'arrière descente côté rue
+  percée » mettaient en cause le côté dit en règle.
+- C (m240). Ligne ajoutée à la main (« WC étage »), un lieu dit en règle, puis une phrase à part : « Étage : WC sur EP. RDC : WC conforme. Voir photo. », « … RDC : WC OK
+  (photo 2). », « … Habitation non conforme. » mettaient aussi en non-conformité le WC du RDC, dit conforme.
+- D (m241). « Descente avant gauche sur EP. Descente arrière sur EP et descente avant droite au sol. » : l'arrière en défaut, l'avant conforme.
+- E (m241, trouvé en corrigeant). « Façade avant : 2 descentes. Façade arrière : 1 descente bouchée. » : les deux lignes, alors que la première phrase ne fait que nommer.
+- F (m240). Un lieu dit en règle avec « salle de bains », « machine à laver », « ainsi que l'évier », « raccordé au réseau public d'eaux usées », ou avec une pièce ou un
+  appareil sans ligne au constat (« RDC : WC et buanderie conformes », « lave-mains et WC OK », « WC OK, buanderie bouchée ») : le WC du RDC en non-conformité.
+- G (m251, m260). Croquis, rien de dessiné après les boîtes : le by-pass de l'ancienne fosse mené jusqu'à un regard public, ou laissé libre en « Tronçon unitaire », ou vers une
+  boîte 2 d'un autre réseau : fosse comptée, « Non conformes » à tort.
+- H (m251, m260). Même croquis, le by-pass qui s'arrête sans dire où il va (regard, té, poste, boîte sans réseau, bout libre sans réseau) : « Non conformes » sans rien
+  demander. De même quand le by-pass et la sortie de la fosse arrivent, dans leur sens, dans un même regard d'où rien ne repart (« Conformes » en v1.7.9).
+- I (m240, antérieurs à lui compris, trouvés à la relecture de m264). Ligne ajoutée à la main : l'installation dite par un autre mot que son libellé (« Étage : toilettes sur EP.
+  RDC : WC OK. » avec « WC étage », « lavabo » et « Évier étage », « SDB » et « Salle de bain étage »), celle qui est énumérée avec elle, ou ce que le lieu en règle dit d'autre («
+  Étage : WC OK, évier sur EP. RDC : évier OK. ») n'avaient plus de ligne, ou laissaient compter l'installation du RDC, dite conforme.
+- J (m240, m241, trouvé à la même relecture). « Salle de bain à raccordé sur EU. WC bouché. », « Descente avant à réparé. Descente arrière percée. » (la faute courante pour
+  « à raccorder », « à réparer ») et « WC OK ? » se lisaient en règle : une non-conformité que la v1.7.9 comptait disparaissait, même sans ligne ajoutée.
+- K (m240, relecture d'ensemble). Ligne ajoutée « WC à l'étage », une installation dite à deux lieux après un autre lieu : « RDC : évier bouché. WC du RDC et de l'étage
+  bouchés. Lave-linge fuyard. » laissait « WC à l'étage » conforme, sans rappel.
+- L (m241, relecture d'ensemble). « W.C. », que la lecture par phrase écrit « WC », ôtait l'évier en défaut d'un autre lieu (« Étage : W.C. bouché, évier sur EP. RDC : évier sur
+  EU »). Et, comme en v1.7.9, « Cour : grille bouchée. Siphon de sol du garage bouché. Façade avant : descente percée. » perdait l'avant.
+- M (m261). Écran du constat : un champ auquel une extension du navigateur ajoute un attribut data- (correcteur, mots de passe), ou devant lequel elle pose un élément, passait
+  pour un autre ; il était remplacé pendant la frappe, et la suite de la saisie perdue.
+- N (m260). Avant-projet : l'entrée de l'ancienne fosse « À supprimer », le tuyau gardé qui en amenait l'eau à la boîte passait pour un départ de cette boîte (« À compléter »).
+
+### Règles
+- Descente (cotesLire, cotesLus) : une tête (« Avant : », « arrière : ») qui suit un défaut commence une phrase, même sans ponctuation, et même quand un autre ouvrage (grille,
+  regard, tampon) la suit ; un côté dit en règle avant une descente n'est pas la tête de celle-ci. À qui est le côté reste-t-il douteux : la lecture d'avant m241.
+- Le côté ne se cherche qu'attaché à « descente », « gouttière » ou « chute » : « le réseau EU de la rue », « dans le jardin », « la grille avant » disent où va l'eau, ou un autre
+  ouvrage, pas de quelle descente il s'agit.
+- Une descente qu'une phrase à elle ne fait que nommer n'est pas en défaut, si chaque phrase nomme la sienne, qu'une autre dit un défaut et que le texte n'a ni « aussi », ni
+  « les deux », ni un mot du même genre. Sinon les deux lignes, comme avant.
+- Bon réseau (sansBien) : ce que la phrase dit de l'avant ne lève pas un autre avant dont elle ne dit rien.
+- Lieu dit en règle (anomZones, regle ; anomParLieu) : chaque lieu dit, membre par membre, les installations qu'il met en règle. Une installation dite en règle par son lieu n'a pas
+  la ligne d'origine, sauf si un autre lieu, ou le reste de celui-ci, la lui donne. Sans doute possible (rien d'autre n'est dit après, hors les phrases connues qui ne disent rien
+  d'une installation : photo, plan, travaux, habitation non conforme, propriétaire prévenu), même la ligne que le texte entier donnait s'ôte ; dans le doute, elle reste. Un état
+  qui juge (« conforme », « OK », « en bon état », « sur EU ») tient malgré une phrase à part, sauf si elle dit un défaut de l'installation (« Fuite. », « Mal fixé. », « Pas de
+  ventilation. », « Pente insuffisante. », « Rejet en EP. »), le réseau où la mettre (« À basculer sur EU. »), une fosse (« Raccordé sur la fosse. »), un colorant non retrouvé
+  (« Colorant pas vu. ») ou une tâche (« À sceller. », « Encrassé. »), listes fermées ; « N'est plus raccordé sur la fosse. », « Boîte non trouvée. » n'en disent pas.
+  « À évacuer sur EU » est à faire ; « a évacué dans la boîte EU », « a débouché au réseau EP », un fait. « Testé », « neuf », « existant » ne jugent pas : une phrase après eux
+  rend la lecture d'avant. Une note de dossier
+  après un bon état (« Plan non fourni. », « Pas de photo. », « Maison mitoyenne. », « Propriétaire prévenu. ») n'est pas lue (ZONE_NOTE) ; celle qui finit le texte ne
+  s'ôte que si elle dit un manque (« Pas de photo. », « Plan non fourni. ») ; « Annexe » seul est un lieu, « Voir annexe 2. » une note. « Pas de fuite. », « EP non
+  contrôlées. », « Tous les joints sont à refaire. » ne disent rien de l'installation. « Tous deux sur EP », « la même évacuation » valent pour tous : lecture d'avant. « Pas de
+  WC », « aucun WC », « WC (C) » ne rangent rien. Ce qui est entre parenthèses fait partie de la phrase (« WC conforme (mais descellé) » : en défaut) ; une précision juste après
+  l'installation (« Descente (avant) OK », « WC (suspendu) OK », « Descente EP (façade avant) OK », « douche (à l'italienne) OK ») ne la coupe pas, un doute (« WC (à revoir) OK »)
+  l'empêche d'être en règle. Le réseau que porte le nom d'une ligne ajoutée (« EU cave ») ou d'un ouvrage d'une liste (« descente EP, grille et siphon sur EU ») ne met rien en
+  règle. Si ce que le lieu dit d'autre n'avait plus aucune ligne, comme avant.
+- Une phrase générale après des lieux (« Tout part sur EP. », « Les deux raccordés sur EP. ») vaut pour chaque lieu dont elle dément l'état, quand elle dit qu'elle parle de
+  plusieurs (pronom, quantité, mot général ou état au pluriel), pas par un simple nom : « Mauvaises odeurs. », « Fuites. » restent au dernier lieu. « Ni l'un ni l'autre », « l'un
+  comme l'autre » valent « aucun », « les deux ». Au singulier (« Raccordé sur EP. », « À reprendre. », « Non conforme. », « À mettre aux normes. »), elle vaut pour le dernier
+  lieu, et pour lui seul. « Habitation non conforme. », « Visite avec le locataire. », « Devis à faire. », « Photo jointe. », « Propriétaire prévenu ? » ne disent rien d'une
+  installation ; « À reprendre. » ou « Non conforme. » non plus quand le dernier lieu est en règle et que le défaut est dit ailleurs. « Colorant vu dans l'EP. » : le dernier lieu,
+  ceux que le texte ne fait que nommer, et ceux qu'il dit testés quand le dernier l'est aussi ; jamais un autre lieu dit « OK », « conforme » ou « sur EU ».
+- Tout est dit en règle, puis un défaut à part (« Étage : WC OK. RDC : évier OK. Regard à curer. » avec « WC étage ») : la ligne du lieu où il est dit, pas celle d'un autre.
+- « Raccordé à la boîte » (la boîte du branchement) vaut le bon réseau ; « à raccorder à la boîte », « à la boîte du voisin », « à la boîte EP » et « pas raccordé à la boîte » non.
+- « à raccordé », « à réparé », « a refait » après une installation se lisent « à raccorder », « à réparer », « à refaire » (aFaire, sur le texte tel que tapé), sauf quand une
+  personne ou l'eau fait l'action (« le plombier a réparé le WC », « la ville a raccordé la maison », « l'eau a mis »). Un point d'interrogation est un doute (zoneDoute) : « WC
+  OK ? » n'est pas en règle.
+- Un lieu se dit aussi « Abri », « Atelier », « Extension », « Local… », « Bâtiment », « Pavillon », « Immeuble », « Grange », « Hangar », « Remise », « Loge », « Gîte »,
+  « Commerce », « Boutique », « Piscine »…, en tête du texte et quand un signe le suit (« Abri : WC OK », « Abri, grille OK », « Abri - … »). Suivi de « : », seuls un lieu connu,
+  ces noms et une liste fermée (« Courette », « Salon », « Local vélos »…) en ouvrent un : « Raccordement : sur EP. », « Conclusion : non conforme. » parlent de l'installation
+  d'avant ; « Constat : RDC : WC OK. » ouvre le RDC ; « Maison : non conforme. » et, sans dépendance ni garage nommés, « Maison : raccordée sur EP. » parlent de tout le logement.
+- Ligne ajoutée à la main (anomParLieu) : à son lieu, le libellé se reconnaît aussi par un autre mot (WC et toilettes ; évier et lavabo ; lave-linge et machine à laver ; salle de
+  bain, SDB et salle d'eau, avec leur douche ou leur baignoire), si le texte n'emploie pas le sien. « Douche étage » prend la salle de bain de l'étage, jamais la baignoire ; un
+  lieu entre parenthèses dans le libellé (« Douche (étage) ») doit être dit. Sans tête, la phrase qui dit l'appareil doit dire aussi ce lieu (« Garage : non raccordé. Cour : lavabo
+  bouché. » ne parle pas de l'« Évier du garage »).
+- L'évier, le WC ou le lave-linge énuméré avec l'installation d'une ligne ajoutée, et tout ce qu'un lieu dit d'autre que son appareil en règle, gardent leur ligne.
+- Deux installations dites en défaut au lieu d'une ligne ajoutée (« Étage : WC bouché, évier bouché. », « WC qui fuit, évier bouché. » et « WC étage ») : l'autre garde sa ligne, dans une autre phrase du même
+  lieu aussi, sauf si elle ne fait que situer la première (« à côté de l'évier », « car évier bouché », « sur la vidange de l'évier »), n'est qu'un autre mot pour elle
+  (« toilettes »), ou si rien n'y est dit en défaut à soi seul (« évier non accessible », « à vérifier », « non testé », une odeur, une trace).
+  Un vrai défaut dit à la suite compte (« évier vétuste et percé », « vétuste, rejet dans la cour », « Évier vétuste. Fuite. »), pas un endroit (« vétuste, dans la cour »). Défaut à part de la v1.7.9, corrigé ici : m264 rendait déjà l'évier énuméré (« WC et évier bouchés »).
+- Un état neutre du premier (« WC séparé et évier sur EP », « WC séparé, évier non conformes ») n'ôte pas le défaut dit pour les deux, mais le défaut propre à la seconde
+  (« WC neuf et évier qui fuit ») ne compte que pour elle ; ce qui est dit au pluriel, pour « le tout », ou après le même état répété, vaut pour les deux (« WC neuf et évier neuf qui fuient », « WC séparé et
+  lavabo sont sur EP », « grille testée et siphon de sol testé, sur EU ») ; « WC de gauche OK, celui de droite bouché » est au même lieu. « N.C. », « N. conforme », « E.U. », « R.A.S. » se lisent
+  avec leurs points, et le dernier finit la phrase quand un lieu à deux points, un nombre ou une installation suit (« RDC : WC raccordé E.U. 1er étage : WC bouché. »), pas quand
+  le réseau dit l'ouvrage (« Descente E.P. façade avant »). Eaux usées : « WC testé, sort en gouttière », « WC OK. Évacuation gouttière. » : en défaut.
+- « WC testé, salle de bain OK. À reprendre. » : la fin ne dit pas de laquelle elle parle ; le lieu se lit comme avant, sur la ligne ajoutée.
+  Après un défaut dit au même lieu (« évier bouché, WC OK. À reprendre. », « WC bouché, évier neuf. Non conforme. »), elle parle de lui : l'autre n'a pas de ligne (sauf « Tout est à reprendre ») ;
+  testé seulement, et jugé « non conforme » juste après, il garde la sienne avec celle du défaut dit (« WC cassé. Évier testé. Non conforme. » : les deux). Une fin qui dit qui fera les
+  travaux, ou quand (« À reprendre par le couvreur. », « après débouchage »), est générale ; « WC testé, résultat : conforme » et « évier qui ne fuit pas » sont en règle ;
+  pas de doute, en revanche, quand l'autre est nettement en règle, en défaut ou jugée ensuite (« Descente avant sur EU. Descente arrière OK. À reprendre. »). Un avis d'ensemble
+  (« Habitation NC. », « Donc non conforme. », « À reprendre avant la vente. », mais pas « Non conforme par défaut de pente. », qui dit un défaut),
+  une fosse déconnectée, une note après une virgule ne comptent pas l'installation dite en règle quand une autre est en défaut.
+- Eaux pluviales : « sur EP » est le bon réseau : il n'ajoute jamais une ligne (« Cour : grille testée et siphon de sol sur EP. ») ; « pas sur EP », « non séparé des EU »,
+  « débranchée » sont des défauts ; « Cour : grille bouchée. Façade avant : descente OK. À reprendre. » parle de la grille, et la descente qu'un lieu dit en règle n'a pas de ligne
+  (« Côté rue : descente OK. Cour : grille bouchée. ») ; « Descente E.P. garage OK. Descente E.P. arrière bouchée. » : l'arrière, le point du sigle coupe devant un lieu ; la grille nommée juste après son caniveau, son avaloir, son
+  siphon ou son regard en défaut (« caniveau bouché, grille descellée ») est la sienne, sans ligne de plus, sauf si son raccordement est dit.
+- Descentes : une note neutre entre parenthèses ne coupe plus le côté de son défaut (« Descente avant (contrôlé) sur EU ») ; « avant (contrôlé) » était lu « avant contrôle ».
+- Une installation suivie de deux lieux (« WC du RDC et de l'étage ») les garde tous les deux, en défaut comme en règle ; ce qui suit revient au lieu de la tête. Quand le second
+  dit son propre état (« WC étage OK, sous-sol bouché »), il est lu à part : en défaut, il ajoute sa ligne, sans rien changer à ce que donne le reste, quelle que soit la
+  ponctuation (virgule, barre, tiret, point-virgule, point) ou après « mais », « par contre », « en revanche », « cependant », « toutefois » ; même dans un état que la lecture ne
+  connaît pas (« sans siphon », « à revoir »), s'il va ailleurs (« au caniveau », « dans la fosse », « EP »), à deux lieux (« sous-sol et cave bouchés »), en chaîne, ou après
+  une pièce fermée. En eaux pluviales de même, la descente garde son côté. L'atelier, la chaufferie, la courette, les locaux techniques, poubelles et vélos y sont reconnus.
+  En règle, même par son seul réseau (« RDC sur EU »), il n'ajoute rien. Jamais une autre installation, un autre objet (« chaudière cave HS »), un lieu à visiter ou à
+  vider, ni une pièce seulement « fermée », « louée », « humide » ; un lieu suivi d'un mot inconnu (« cave et extension bouchées ») : la lecture d'avant.
+- « WC RDC OK, siphon bouché » compte le WC : le siphon, la cuvette sont de l'installation d'avant ; un siphon suivi de son lieu, ou de l'installation qu'il porte (« siphon de la
+  douche bouché »), est à part. Un autre mot du libellé n'ajoute jamais une ligne du formulaire ; ni la tête d'avant (« Logement 2 : évier bouché. Étage : lavabo bouché. »), ni
+  le lieu du rejet (« Sous-sol : lavabo évacué dans la cour. ») ne donnent son lieu à l'installation dite ainsi. Un lieu du logement qui dit le mot même du libellé
+  (« Logement 2 : évier bouché. Garage : lavabo bouché. » et « Lavabo logement 2 ») : les deux lignes, comme avant.
+- « SDB : raccordée aux EU », « WC : bien raccordé » valent « SDB : EU », « WC : OK » ; « sur EU en façade avant », « sur EU par la cour » : un passage, pas un autre exutoire ;
+  « à l'italienne », « à broyeur », « cuisine d'été » : un détail, sauf quand le libellé d'une ligne ajoutée le dit (« WC à broyeur ») ; « chute » en tête de phrase : une
+  descente, en eaux pluviales.
+- Ce qui suit un nom ou un verbe de défaut (odeur, fuite, bouchon, eau stagnante, « ça sent ») n'est pas un lieu de rejet : dans « RDC : évier bouché. WC étage OK. Odeurs dans la
+  douche. », la salle de bain compte, pas le WC.
+- Le titre d'une pièce (« Cuisine : évier OK ») ou d'une installation (« WC : étage OK, sous-sol OK », « Grilles : garage OK, cour OK ») dont tout ce qui suit est en règle l'est
+  aussi. Derrière une installation, « cave : bouché » est son second lieu, comme « cave bouchée ».
+- « Celle de la terrasse raccordée sur EP », « celui de la cave aussi » continuent l'installation qui précède ; une évacuation, un collecteur ou une colonne « communs » valent pour
+  chaque lieu dit ; « raccordé à la chute » est le bon réseau, en eaux usées.
+- Une précision ne cache pas un état dit en règle : « terrasse (PVC) OK », « OK (photo 1) », « WC handicapé OK », « évier inox OK ».
+- Lue lieu par lieu, une observation est déjà sans ses phrases en règle : la règle de m241 (sansBien) n'y retire plus de ligne (« Évier étage et RDC sur EP. Garage : lavabo sur
+  EU. », « Évier étage » et « Évier garage » : la ligne « Évier » du RDC revient, comme en v1.7.9) ; en eaux pluviales, elle y reste entière.
+- « Évier : siphon OK. Étage : WC bouché. », « WC : raccordement conforme. » : l'installation en titre, dont seule une pièce ou un état est dit, en règle, l'est aussi, comme en
+  v1.7.9. « À l'arrière : descente OK. Descente façade rue bouchée. » : le côté en titre part avec ce qu'il dit, quand la phrase d'après dit le sien.
+- « RDC : évier bouché. WC étage OK. Siphon manquant au lave-linge. » : le siphon est celui du lave-linge, pas du WC. Une parenthèse parle du dernier lieu dit (« WC étage et RDC (PVC) OK ») ; la barre sépare,
+  sauf dans « s/sol ». « WC RDC conforme (neuf), étage bouché (ancien) » : le second lieu. « Celui du sous-sol OK » se lit « sous-sol OK ».
+- Un autre titre de lieu (extension, bâtiment, abri, atelier, appentis, cabanon…) clôt le lieu précédent quand on y cherche ce qui est en règle (« Étage : lavabo OK. Extension :
+  évier bouché. », « Lavabo étage » : la ligne « Évier » seule).
+- Un défaut seul, au lieu qui suit une installation en règle, est le sien : « RDC : WC OK. Étage : bouché. Évier bouché. » compte le WC et l'évier de l'étage ; de même sous un titre
+  que la lecture ne connaît pas (« Loge : bouché. »), et quand il finit le texte (avec « WC RDC » : la ligne « WC »). Il faut une seule installation en règle (deux : comme avant) et un
+  défaut qui puisse être le sien : « Étage : travaux. », « Garage : canalisation cassée. », « RDC : humide. », « RDC : idem. » n'en parlent pas. Une descente garde son côté
+  (« Descente avant OK. Garage : bouchée. » : la gouttière avant), sauf si une ligne ajoutée est celle de ce lieu.
+- « RDC : sur EU. Évier bouché. » : le lieu continue (« Évier RDC ») ; après « RDC : OK. » ou « RDC : RAS. », il est clos (la ligne « Évier »).
+- Un état entre parenthèses met en règle l'installation qu'il suit, même la seconde du lieu (« évier dans la cour, WC (OK) », « grille (testée), descente avant bouchée »).
+  « WC RDC : en bon état. », « Salle de bain RDC : raccordée à la chute. » : en règle. « Extension : WC sur EU. » ne met plus en défaut « WC extension ».
+- « Grilles EP cour et garage sur EU. » : les deux lieux du pluriel sont en défaut, après un lieu en règle.
+- L'état dit après l'installation est le sien, même après des mots qui ne la jugent pas : matière, dimension, contrôle, ancienneté, accessoire (« descente PVC diam. 100 OK »,
+  « grille 30x30 OK », « OK (passage caméra) », « WC suspendu, OK », « WC ancien. Raccordé aux EU. », « WC avec broyeur : en bon état », « WC - sans anomalie »). Un mot que la
+  lecture ne connaît pas laisse le doute, et la ligne : « WC dévissé sinon OK », « WC dévissé, sur EU », de même qu'un mot qui tempère (« presque conforme », « à rendre conforme »).
+  Ne changent rien : un adverbe (« désormais sur EU », « maintenant OK »), qui le dit (« OK selon l'occupant », « a priori OK »), comment ou quand on l'a vu (« OK, test fait »,
+  « conforme (colorant vu au regard) », « OK depuis 2020 »), un double espace, des capitales, un point-virgule. Bons états aussi : « en état », « en état de marche »,
+  « connecté » (comme « raccordé »), « à la norme », « réglementaire », « sans objet » ; « pas en état », « mal connecté », « hors des normes » : en défaut. « OK, non conforme », « sur EU : non conforme » : en défaut. Derrière une
+  virgule, « OK » seul suffit (« WC du palier, OK »).
+- Salle de bain, douche ou cuisine énumérée après un lieu avec l'installation d'une ligne ajoutée (« Étage : WC et salle de bain sur EP. », « WC étage ») : les deux lignes (règle de
+  m234 ; avecAppareils), sauf si elle ne fait que la situer (« WC entre cuisine et salle de bain », « évier de la cuisine »).
+- Un lieu (ou son reste) ne range pas, par un autre mot, sur la ligne ajoutée qu'un autre lieu dit en règle (« Étage : toilettes OK. Atelier : toilettes sur EP. ») ; ce que dit
+  un titre non reconnu (« Atelier : ») n'est pas au lieu qui le précède, même par un autre mot. Une salle de bain ou une
+  cuisine qu'un lieu dit en règle n'est pas mise en défaut par celle d'un autre lieu. Une phrase lue sans sa tête ne prend un côté que si elle en dit un.
+- « a raccordé » sans accent n'est « à raccorder » qu'au début d'une phrase, ou après une installation, son lieu ou un mot du bâti, sans la personne qui l'a fait : « bâtiment A
+  raccordé », « mon mari a réparé l'évier » sont faits. « Fuyard » et « défectueux » disent un défaut.
+- Écran du constat (redessiner, apparies) : un champ se reconnaît à sa nature, à son id, aux seuls attributs data- et aux classes que pose l'écran. Quand deux façons de
+  rapprocher les deux écrans sont possibles, celle qui garde le plus d'éléments est prise, le champ où l'on écrit d'abord (plus longue suite commune) : un élément ajouté par une
+  extension, même semblable à ceux de l'écran ou avec un champ à lui, ne prend pas la place du champ qui le suit.
+- Avant-projet (analyser) : un tuyau gardé par où l'eau d'un appareil arrivait à la boîte à l'état des lieux, sans la reprendre, et n'arrive plus, n'en est pas une sortie quand
+  il ne mène qu'à une fosse, sans exutoire, boîte (réseau indiqué ou non), regard public ni extrémité libre au-delà. Le reste se juge comme avant.
+- Une pièce ou un appareil sans ligne au constat (ZONE_HORS, liste fermée) compte comme un nom à part : il n'empêche pas de lire « WC OK », et son défaut ne passe pas au WC. Ce qui
+  peut être une partie du WC (ZONE_PART : regard, joint, tuyau, chasse d'eau…) ne vaut que dit en règle avec lui : « WC et regard conformes », pas « WC OK, tuyau percé ».
+- By-pass (fosseSansReseau) : il se lit sur l'eau qui évite les fosses, et les boîtes ou regards publics au réseau contraire (sauf jusqu'à un bout libre au réseau des boîtes,
+  comme avant). Le premier regard public qu'elle atteint juge seul : il lève la fosse, sauf s'il porte le réseau contraire, si le tuyau qui y arrive le porte ou, quand il n'a
+  pas de réseau à lui, si ce qui en repart (tuyau, bout libre, regard public suivant) le porte. Ce qu'un autre appareil y amène ne change rien. « Tronçon unitaire » convient
+  comme « Tronçon EU ». Faute de sortie sûre, un by-pass qui s'arrête sans dire où il va évite la fosse si son sens est indiqué ; sinon la fosse est à arbitrer, avec la
+  question déjà posée ailleurs (sens du tracé ou exutoire), et le libellé dit « une extrémité laissée libre ou un ouvrage sans suite ». Un regard où plusieurs tuyaux arrivent
+  dans leur sens, et d'où rien ne repart, est aussi une telle fin. La règle ne peut que retirer une anomalie de fosse ou en faire une question : jamais une fosse de plus.
+### Décisions prises sans l'utilisateur (à redire s'il le souhaite)
+- Dans le doute, comme en v1.7.9, et jamais le côté ou l'installation que le texte dit en règle.
+- E : la descente seulement nommée se tait ; les deux lignes ensemble faisaient douter du constat.
+- H, une sortie sûre (collecteur, regard public, « Tronçon EU » libre) dessinée derrière la fosse : le by-pass muet ne suffit pas, la fosse compte.
+
+### Limites
+- Descente, sans aucune ponctuation : « À l'avant descente bouchée à l'arrière grille bouchée » : « Grilles » seule ; « façade avant ok descente côté jardin bouchée »,
+  « Avant descente bouchée arrière regard ok » : aucune ligne, avec le rappel de m255. Comme en v1.7.9 ; une virgule ou un point suffit.
+- « Descente avant. Descente arrière bouchée. À raccorder au réseau EP. », ou les deux dans la même phrase : les deux lignes, comme avant.
+- Lieu dit en règle avec un état inconnu (« test positif », « bcp mieux », « ✓ ») : comme avant, la ligne d'origine compte aussi. « Machine à laver et sèche-linge OK »,
+  « Appartement 2 : non visité. » : de même.
+- « Façade avant raccordée EP descente bouchée », sans ponctuation : aucune ligne, avec le rappel de m255. « RDC : pas de WC mais évier sur EP » : la ligne WC reste, comme avant.
+- Énumérations encore comme en v1.7.9, la ligne ajoutée seule : « Étage : WC, cuisine sur EP. » (une virgule), « WC étage et cuisine sur EP. » (le lieu après l'installation) avec
+  « WC étage » ; en eaux pluviales, « Cour : grille et siphon de sol bouchés. » avec « Grille cour » ; pour une recherche à venir.
+- « WC OK après travaux », « OK depuis les travaux », « reste OK », « bel et bien sur EU » : la ligne de l'installation en règle compte aussi, comme avant (pas en v1.7.9).
+- La lecture par lieu ne joue que quand une ligne est ajoutée à la main (choix de m240), et l'autre mot du libellé que lieu par lieu : « Toilettes de l'étage sur EP. », seule, avec
+  « WC étage » : la ligne « WC », comme en v1.7.9. « Sous-sol : WC OK. Garage : WC bouché. » avec « WC sous-sol » : le garage passe pour le sous-sol. Le libellé « S.D.B. étage »
+  n'est jamais reconnu (« SDB étage » l'est). Un libellé « WC (étage) » prend aussi le WC du RDC, et « Garage : non raccordé. Cour : évier bouché. » va à « Évier du garage », comme
+  en v1.7.9.
+- Ces lieux ailleurs qu'en tête du texte : « Maison : WC bouché. Gîte : WC OK. » avec « WC gîte » compte sur « WC gîte », l'inverse du texte, comme en v1.7.9 ; « RDC : évier
+  bouché. Atelier : WC OK. » avec « WC atelier » compte aussi sur cette ligne. « Maison : toilettes sur EP. » avec « WC maison » : la ligne « WC », comme en v1.7.9.
+- Installation dite à deux lieux, une seule ligne ajoutée au libellé court (« WC étage ») : « WC du RDC et de l'étage sur EP. » compte sur elle seule, comme en v1.7.9 ; avec « WC à
+  l'étage », les deux lignes. « WC garage OK, sous-sol bouché. » avec « WC garage » : la ligne ajoutée seule, comme dans toutes les versions. L'installation dite OK compte aussi,
+  comme avant (pas en v1.7.9), quand ce qui suit n'est pas compris : « sous-sol encombré de meubles », « pompe du sous-sol HS », « mur sous-sol et cave humides », « RDC à
+  visiter », « salon OK ». Sans ligne : la cave de « RDC : WC OK, cave bouchée. Évier bouché. » (« WC RDC OK, cave bouchée. » la compte),
+  et « piscine bouchée » ;
+  « WC étage : OK, sous-sol : fosse septique. » : la ligne ajoutée seule ; « Descente côté rue OK, côté jardin non visible. » : la gouttière arrière en trop ;
+  « au siphon de garage » : la ligne « Siphon » en trop. « W.C. cave OK, garage NC » avec « WC garage » : la ligne « WC », comme en v1.7.9 (« WC cave OK, garage NC » va bien à la
+  ligne ajoutée). « Sous-sol : évier non raccordé. Évier garage, rez-de-chaussée sur EP » avec les deux lignes : le RDC sans ligne. « RDC : évier bouché. WC du RDC et WC de l'étage
+  conformes. » avec « WC étage » : la ligne « WC » en trop.
+- « Étage : WC testé. RDC : évier testé. Les réseaux sont inversés. » (« Sales. », « Fuyards. ») : le dernier lieu seul, comme avant. En eaux pluviales, « siphon » seul n'a pas de
+  ligne (il faut « siphon de sol »), comme dans toutes les versions.
+- Une phrase à part que la lecture ne connaît pas (« Chien dans le jardin. », « 2 regards dans la cour. »), ou l'action d'une personne (« le plombier a raccordé l'évier au réseau
+  EU ») laisse le doute : la ligne du lieu dit en règle compte aussi, comme avant ce correctif (pas en v1.7.9).
+- « Cour : descente percée à l'avant. Siphon de sol du garage bouché. » avec une ligne ajoutée : l'avant sans ligne, comme en v1.7.9. « RDC : SDB dans la cour, Étage : évier OK. »,
+  une virgule devant le second lieu : compte sur « Évier étage », comme en v1.7.9.
+- Sans lieu en tête, comme en v1.7.9 et sans rappel : « WC RDC bouché. Évier étage bouché. » avec « Évier étage » : la ligne ajoutée seule, le WC sans ligne ; le lieu donné par la
+  seule localisation : de même. « Étage : WC bouché ; évier aussi. », « idem » : de même. Pour une recherche à venir, en premier.
+- « Cour : grille OK. Façade avant : descente bouchée. » : la grille, pas la gouttière avant, comme en v1.7.9, même avec une note entre les deux ; « Descente avant » l'évite.
+- « Étage : évier bouché, WC OK. Tout est à reprendre. » (« À raccorder. », « Non conforme : pente insuffisante. ») avec « WC étage » : la ligne ajoutée seule, comme en v1.7.9 ;
+  « WC étage OK, évier RDC bouché. À reprendre. », sans lieu en tête : de même. « RDC : évier bouché. Étage : WC neuf. À reprendre. » : le WC aussi. Pour une recherche à venir.
+- « Étage : WC bouché, évier vétuste. » avec « WC étage » (« absent », « provisoire », une odeur) : une ligne, comme en v1.7.9 ; « évier bouché, WC ancien » : la ligne ajoutée seule, de même.
+- « RDC : évier bouché. WC OK. Boîte pleine. Étage : WC OK. » (« Doit être remplacé. », « Raccordé avec les EP. ») avec « WC étage » : l'évier seul, comme si la phrase à part n'était pas dite
+  du WC du RDC (les deux avant ce correctif, la ligne ajoutée seule en v1.7.9) ; « WC à remplacer. » le compte. « Étage : WC bouché, évier vétuste, va au
+  caniveau. » : la ligne ajoutée seule, comme en v1.7.9. « Terrasse : descente avant cassée, descente arrière cassée. » : l'avant seul, comme dans toutes les versions.
+- « WC suspendu et évier à refaire », « WC séparé, évier et douche sur EP » : deux lignes pour une, ou le WC sur la ligne ajoutée ; « Cour : caniveau bouché, grille cassée. » avec
+  « Grille cour » : les deux lignes.
+- « Étage : WC raccordé, même descente que la gouttière. », « Étage : WC OK. Fumée vue dans la gouttière. », « RDC : WC OK, conclusion : non conforme. » (une virgule) avec un autre
+  défaut : le doute profite à l'ancienne lecture, ou l'installation dite en règle compte ; « Étage : WC OK. Façade avant : bouché. » : un titre que la liste n'a pas, comme avant.
+- « RDC : évier bouché. Étage : SDB descellée. » : la salle de bain sans ligne, comme en v1.7.9. « R+1 » avec la localisation « Logement » et « Douche au R+1 » : la ligne « Salle de
+  bain » compte aussi. « Abri grille OK », sans signe après le lieu : comme avant. Un participe
+  qu'une personne précède (« le plombier a réparé le WC ») se lit comme en v1.7.9. « Descente avant OK ? Descente arrière percée. » : l'avant, comme en v1.7.9.
+- « Étage : lavabo bouché. Extension : WC bouché. » avec « Lavabo étage » : la ligne ajoutée seule, le WC sans ligne, comme en v1.7.9 (« Garage : WC bouché. » compte les
+  deux) ; pour une recherche à venir. De même « WC étage et cave non raccordés. » avec « WC étage » : une ligne pour les deux WC.
+- Croquis : limites de m260 levées, le bout du by-pass sans réseau ou au réseau unitaire, et la boîte 2 unitaire. Restent les autres, dont la fosse qui mène à un puits, un
+  puisard, une infiltration ou un drain, et le sens à indiquer. Boîte 2 « EP » : la fosse part, « EU vers EP » reste, « Non conformes » (« Conformes » en v1.7.9).
+  Un croquis déjà fait qui contient l'un de ces cas change à sa prochaine ouverture ; un constat signé, jamais.
+  Avant-projet : une ancienne fosse sans entrée dont la sortie va aussi à une infiltration, une autre boîte, un regard public ou une extrémité libre : jugée comme avant ce
+  correctif ; indiquer le sens du tuyau.
+  Un autre appareil dont le tuyau, sans sens, arrive sur un by-pass sans issue dessinée : la fosse compte, comme avant ce correctif (pas en v1.7.9) ; indiquer le sens du by-pass.
+- Antérieur, pour une recherche à venir : un WC posé sur le regard entre la boîte « EU » et l'ancienne fosse, sans sens, rien de sûr après la seconde boîte : « Conformes » sans
+  question, comme en v1.7.9 ; indiquer le sens du tuyau, ou dessiner le collecteur. De même une cuisine posée sur un regard entre la fosse et la boîte 2, sans sens ni collecteur :
+  « Conformes », et non « À compléter » comme l'écrit la limite de m260 pour deux boîtes que relie la seule fosse ; même remède, le sens d'un des tuyaux de la fosse suffit.
+- « Étage : WC OK. Siphon manquant au lave-linge. » avec « WC étage » : compte sur la ligne ajoutée, comme en v1.7.9. « RDC : WC OK. Étage : bouché, évier bouché. » (une virgule) et
+  « RDC : WC et évier OK. Étage : bouché. Lave-linge bouché. » : le WC de l'étage sans ligne, comme avant.
+- « Étage : salle de bain (ou cuisine) bouchée. RDC : sur EU. Évier bouché. » : la pièce sans ligne à côté de l'évier, comme en v1.7.9, pour une
+  recherche à venir.
+- Un mot que la lecture ne connaît pas, entre l'installation et son réseau (« évier sous fenêtre, sur EU », « sur évacuation murale ») ; l'état dans sa propre phrase quand le même
+  lieu dit un autre défaut (« RDC : évier bouché. WC ancien. OK. ») : la ligne de l'installation en règle compte aussi, comme avant.
+
+### Carte « Fait » de m264
+- Fichiers : index.html (cotesLire, cotesLus, anomRows, sansBien, aFaire, zoneDoute, anomZones, anomParLieu, redessiner, apparies), croquis/croquis.js (analyser, arriveePossible,
+  finPassage, fosseSansReseau, libellés), croquis/LISEZMOI.txt, LISEZMOI.txt, tests (LISEZMOI.md, navigateur/dossier.js, arbitrer.js et restes-ecrans.js, vm/fosse-contournee.js,
+  fosse-oracle.js et equipements.js).
+- Tests, avant puis après : 251 (dossier.js) 715 et 1 350 textes sur 1 350 ; 250, 146 et 148 sur 148 ; restes-ecrans, partie « frappe », 74 et 79 sur 79 ; fosse-contournee 359 et 415 sur 415 ;
+  fosse-oracle 2 et 5 sur 5 ; arbitrer, page J, 5 et 7 sur 7.
+- Deux relecteurs, deux fois : huit défauts majeurs et cinq mineurs ; puis, sur les retouches, onze points des textes et sept du by-pass ; tous corrigés, sauf la boîte 2
+  « EP » et les limites ci-dessus. Troisième lecture, des retouches, et relecture d'ensemble du lot : dix-neuf points des textes, dont un majeur né
+  du lot, deux du by-pass et un de l'écran, tous corrigés. Quatrième, des dernières corrections : dix points majeurs, tous nés
+  d'elles et confirmés par un tiers, et onze mineurs, tous corrigés. Cinquième, de la copie entière : six majeurs confirmés par un
+  tiers et huit mineurs, corrigés, sauf un gardé en limite et les antérieurs, rangés pour une recherche à venir. Sixième, des seules dernières corrections : treize défauts, dont huit majeurs confirmés par un
+  tiers, et quatre familles voisines trouvées en rejouant leurs listes ; tous corrigés. Septième, des retouches de la sixième :
+  sept points majeurs examinés par un tiers, quatre confirmés et nés d'elles, trois venus de m240, et deux mineurs ; tous corrigés, avec deux familles voisines (le défaut seul
+  au lieu suivant, les mots qui ne jugent pas). Huitième, des retouches de la septième : neuf points majeurs examinés par un tiers,
+  six confirmés (« N.C. », « sort en gouttière », l'état neutre du premier, « celui de droite », « Raccordement : », « réglementaire »), trois réfutés (déjà au lot) ; les six
+  corrigés, avec ce qu'il a trouvé en plus (la phrase de fin, le pluriel, « (contrôlé) »). Neuvième, des retouches de la huitième : six points majeurs examinés par un tiers,
+  cinq confirmés (« sur E.U. 1er étage : », « Constat : RDC : », « par défaut de pente », la phrase de fin après un défaut dit), un réfuté (déjà au lot), et trois mineurs
+  (« non accessible », « sur EP » en eaux pluviales, la grille d'un caniveau) ; tous corrigés, avec « qui fuit » et « évier neuf. À reprendre. », trouvés en rejouant ses listes.
+  Dixième, des retouches de la neuvième : dix points majeurs examinés
+  par un tiers, huit confirmés (le verbe au pluriel, « Coloration en EP. », deux « Non conforme. », « sur E.U. non conforme : voir photo », « séparé et lavabo bouchés », et en eaux
+  pluviales « le tout », « E.P. garage », « pas sur EP »), deux réfutés (déjà au lot), et deux mineurs ; tous corrigés, avec les phrases à part trouvées en rejouant ses listes (un réseau,
+  une fosse, un colorant, une tâche), puis « a évacué dans la boîte EU » et « a débouché au réseau EP », que le banc des mots a montrés lus comme à faire.
+- Hors batterie : 56 000 phrases tirées au hasard, souvent tordues, justes 9 022 en v1.7.9, 14 782 avant, 25 509 après ;
+  9 809 phrases du banc des mots, aucune de moins bonne ; 70 250 lectures de constats signés, aucun écart ; 122 591 croquis au hasard, aucun n'y gagne une fosse ;
+  les deux oracles du by-pass aux graines 7, 11, 23 et 101.
+- Aucune marque de constat neuve : un constat signé garde ses lignes. Chromium seul ; tablette et Safari réels non essayés.

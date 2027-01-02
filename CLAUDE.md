@@ -27,6 +27,9 @@
 - Rejet dans un puits (EP ou EU ; Q15 a du 12 déc. 2026) = NC, non modifiable dans la fiche ni les Réglages, sans exception aux gestes généraux de Contrôles ; un puits perdu
   se dessine en puisard. Une anomalie à arbitrer n'est jamais comptée conforme, au croquis comme au dossier (ni non-conformité ni réserve tant que sa nature n'est pas choisie ; Q14 a du 12 déc. 2026). Un drain qui reçoit un équipement EP disperse dans le sol (gestion
   des EP à la parcelle, aucun exutoire attendu, étiquette « dispersion dans le sol ») (décisions du 13 nov. 2026).
+- Boîte au réseau indiqué : ce qui est dessiné après elle est jugé, quand il y a quelque chose (un puits devient non conforme) ; sinon le réseau
+  indiqué compte (Q61 a du 23 déc. 2026). Sur le chemin d'un collecteur, seule compte la boîte par où l'eau passe, jamais celle d'un voisin. Un regard sans
+  réseau qui ne reçoit que des EP se juge comme en EP (m251).
 - Le PDF est le livrable. Un constat signé n'est jamais modifié. Croquis désactivé ou absent : comportement de la v1.5.1, sauf l'anomalie « à arbitrer » du dossier (S14 b du 17 nov. 2026, cadrage-sans-croquis), la nature réglée des anomalies types (S15 a) et la photo de la façade (souhait 1 : au dossier,
   et sur la fiche Préco sous l'identification ; ni constat ni plan, Q8, Q9 et Q13 a du 12 déc. 2026) ; une anomalie
   saisie à la main qui nomme un lavabo : ligne « Évier », comme sur le croquis (décision du 7 nov. 2026) ; la suggestion « Lavabo » est
@@ -64,7 +67,52 @@
   du domicile n'est écrite qu'une fois, et une mise à jour garde ce que le tableau ne donne pas et montre avant de confirmer les dossiers
   commencés dont l'adresse changerait (Q64 a du 23 déc. 2026) ;
   m245 aussi : place manquante sur la tablette : une restauration qui échoue laisse l'étude en place, une saisie refusée est gardée puis
-  réécrite, et l'écran le dit (défauts trouvés le 23 déc. 2026).
+  réécrite, et l'écran le dit (défauts trouvés le 23 déc. 2026) ;
+  m248 aussi : au constat et sur la fiche, « Demande du » et le « Nombre » de la catégorie trop longs sont réduits au lieu d'en recouvrir
+  d'autres, un signe que la police n'a pas (« Ÿ », « ≤ ») s'imprime par son équivalent, et « Observations trop longues » paraît quand le
+  PDF coupe (défauts trouvés le 23 déc. 2026) ;
+  m252 aussi : les phrases de l'écran du constat disent ce que le PDF imprime ; croquis activé, « Modifier » un constat signé dont le
+  croquis a été supprimé depuis le rend comme si la suppression avait précédé la signature (défauts trouvés le 23 déc. 2026) ;
+  m250 aussi : un second toucher rapide au même endroit n'agit plus sur l'écran que le premier vient d'ouvrir, un réglage tapé juste avant
+  de quitter la page est gardé, la catégorie et la case « Ajouter à mes anomalies types » suivent le texte, et les exports sont complets
+  : fiche au ZIP dès qu'un dossier a une observation, colonnes au même nom toutes gardées, vrai nom des photos (défauts trouvés le 23
+  déc. 2026 ; Q62 a et Q63 b) ;
+  m240 aussi : une anomalie qui dit plusieurs lieux en tête de phrase (« RDC : évier bouché. Étage : WC descellé. ») se range lieu par
+  lieu quand une ligne est ajoutée à la main, et un lieu dit en règle n'y range rien ; « exutoire EP », « pollution du réseau EP » en fin
+  de texte se lisent comme une connexion au réseau EP (limite de m234 et défauts trouvés le 23 déc. 2026) ;
+  m258 aussi : des observations ou des réserves écrites ou reprises, que le dossier dépasse ensuite, donnent un point à vérifier (anomalie
+  ajoutée, changée ou retirée) qui ne bloque rien, et un constat signé dont les observations sont remplies dit lui aussi que le dossier a
+  changé (défaut trouvé à la relecture d'ensemble de la v1.7.9) ;
+  m256 aussi : une photo que l'appareil n'a plus est dite « Photo introuvable », avec sa croix, et ne compte plus comme photo ; « Pas de
+  photo » montre ce qui est enregistré ; un téléphone étranger ou annoté s'appelle depuis l'en-tête du dossier ; le tableau est lu sous
+  des en-têtes fusionnés, avec « Section cadastrale » et l'adresse du propriétaire ; « Retirer la dernière » absence rend le statut
+  qu'elle avait remplacé ; un point seul ne vaut pas signature ; de deux façades choisies dans deux affichages, la dernière choisie reste
+  (défauts trouvés le 23 déc. 2026) ;
+  m255 aussi : « Valider » dit ce qui a changé au constat depuis la signature du propriétaire et propose de le faire signer à nouveau (on
+  peut passer outre ; signé avant : rien) ; une anomalie saisie à la main rangée sur aucune ligne, ou sur une ligne sans nombre, donne un
+  point à vérifier qui ne bloque rien ; visite non effectuée, l'adresse ou le nom manquants y sont dits (Q58 a et Q59 a du 23 déc. 2026) ;
+  m261 aussi : l'écran du constat suit la frappe (réponses, conclusion, préconisations), comme le PDF ; une fiche ou un export attend la
+  photo en cours d'enregistrement, et le dit ; une localisation qui ne fait que redire l'installation du texte (« WC de l'étage », « WC »)
+  n'ajoute pas la ligne du formulaire (au moindre doute, les deux lignes, comme avant) ; une étude ancienne aux colonnes du même nom se
+  met à jour sans perte ; « oe » trouve « œ » ; la catégorie « Automatique » d'une anomalie type suit son libellé ; les dossiers voisins
+  gardent leur place ; au clavier d'un ordinateur, le bouton actionné garde le focus (défauts trouvés à la relecture d'ensemble du 26 déc.
+  2026) ;
+  m263 aussi : un motif (« Absent », « Refus », « Hors zone ») choisi au dossier, puis ôté au constat, rend le statut qu'il avait remplacé
+  ; la liste de gauche suit la fiche contact et ne ralentit plus la frappe au constat ; visite non effectuée, la phrase de l'écran dit
+  aussi la date de la demande et le réseau desservant ; la catégorie d'un type choisi en v1.7.9 est gardée (défauts trouvés à la relecture
+  d'ensemble du 26 déc. 2026) ;
+  m241 aussi : une descente dite « à l'avant », « en façade arrière », « côté rue » ou « côté jardin » (texte ou localisation) se range à
+  sa ligne de gouttière, « EP arrière » aussi, quand tout le texte est compris ; au moindre doute, la lecture d'avant (Q60 a du 23 déc.
+  2026) ; une phrase qui dit seulement une installation à son bon réseau (« Salle de bain sur EU. ») ne la met plus en non-conformité
+  quand une autre est en défaut, et une ligne ajoutée à la main n'efface plus l'évier, le WC ou le lave-linge énuméré avec elle (défauts
+  trouvés le 23 déc. 2026) ;
+  m264 aussi : deux côtés d'une descente dits l'un après l'autre sans ponctuation ne se confondent plus, une descente seulement nommée à
+  côté d'une autre en défaut ne compte plus, « à raccordé » et « OK ? » ne se lisent plus en règle ; quand une ligne est ajoutée à la
+  main, l'installation d'un lieu dit en règle reste conforme, la ligne est reconnue à son lieu par un autre mot (« Étage : toilettes sur
+  EP. » et « WC étage », lavabo et évier, SDB et salle de bain), et une installation dite à deux lieux (« WC du RDC et de l'étage »)
+  compte aux deux, chacun selon son état ; la salle de bain ou la cuisine énumérée avec elle (« Étage : WC et cuisine sur EP. ») garde sa
+  ligne, comme toute installation dite en défaut au même lieu (« Étage : WC bouché, évier bouché. ») ; un champ qu'une extension du
+  navigateur marque garde la saisie (défauts trouvés à la relecture d'ensemble du 26 déc. 2026).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

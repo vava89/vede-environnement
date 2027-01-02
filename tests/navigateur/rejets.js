@@ -49,9 +49,9 @@
 // p1 : « Puits » est dans la palette Équipements, juste après « Rejet en milieu naturel » ; l'outil choisi, l'aide dit « Touchez le plan pour
 //     poser : Puits. Un puits perdu (qui infiltre les eaux) se dessine en Puisard. » ; la fiche d'un puits posé le rappelle et n'a aucun
 //     jugement à régler. Échoue sur 7df0996 (type « puits » absent), sauf l'absence d'erreur dans la console.
-// p2 (décision D7) : panneau Constat de l'éditeur, descente avant et WC reliés au puits : la case « Conf. » de la descente reste vide, celle
-//     du WC dit « Non », et une phrase dit que la ligne EP suit son anomalie ; anomalie de la descente écartée : « Oui », sans la phrase ;
-//     mise à arbitrer : case vide, avec la phrase. Le premier et le troisième cas échouent sans la phrase (première version de m120). Libellé
+// p2 (décision D7) : panneau Constat de l'éditeur, descente avant et WC reliés au puits : la case « Conf. » des deux lignes dit « Non » (depuis
+//     m252, D2 : ce que « Reprendre du croquis » donne ; avant, celle de la descente restait vide), et une phrase dit que la ligne EP suit son
+//     anomalie ; anomalie de la descente écartée : « Oui », sans la phrase ; mise à arbitrer : case vide, avec la phrase. Libellé
 //     des deux lignes depuis m150 (décision D18) : « Puits : rejet dans un puits » (avant : « Puits : rejet en milieu naturel », 3035f1d).
 // p3 (m150, décision D18) : PDF du constat de l'application, repris du croquis : en-tête « Puits » vers x 445,2, en 8 pt, vert ; croix de
 //     la descente avant et du WC reliés au puits dessous ; témoin, descente arrière reliée au milieu naturel dessiné : croix sous « Milieu
@@ -59,7 +59,7 @@
 // p4 (m151, décision D19) : destination « Puits » aux EP conformes, venue d'un fichier fait à la main, reliée à une descente avant : sa fiche
 //     porte le rappel « Autre destination « Puits » : jugée comme un puits… » au-dessus des champs du jugement, qui restent, sans les
 //     aides de l'article, du jugement et de la case (relecture de m151, M2 et M4 : elles décrivent un effet qu'ils n'ont plus) ; Contrôles
-//     le donne sous « À vérifier (1) » ; le panneau Constat met la descente en « Puits : rejet dans un puits », sans conformité, avec la
+//     le donne sous « À vérifier (1) » ; le panneau Constat met la descente en « Puits : rejet dans un puits », « Non » (m252), avec la
 //     phrase du puits (comme en p2). Témoin : la fiche d'un étang posé à côté, sans rappel, avec ces trois aides. Échoue sur 93bbb5f (aucun
 //     rappel ; aides gardées ; constat « Puits (rejet des EP) », « Oui »), sauf le témoin et l'absence d'erreur dans la console.
 // Autre destination (m127, décision D10) :
@@ -617,8 +617,8 @@ async function puits(){
     const champs = await p.evaluate(() => Array.from(document.querySelectorAll('.vc .vc-panneau:not([hidden]) .vc-pcorps .vc-lab')).map(x => x.textContent.trim()));
     R.ok(tp.indexOf(RAP) >= 0 && !champs.some(t => /conform|jugement|rejet/i.test(t)),
       'p1 fiche du puits : le rappel du puits perdu, aucun jugement à régler (' + JSON.stringify(tp.slice(0, 160)) + ' ; champs : ' + champs.join(', ') + ')');
-    /* p2 : panneau Constat de l'éditeur, descente avant et WC reliés au puits ; la case « Conf. » de la descente reste vide (le constat la juge
-       par son anomalie, décision D7) et une phrase le dit ; anomalie écartée : « Oui », sans la phrase ; mise à arbitrer : vide, la phrase */
+    /* p2 : panneau Constat de l'éditeur, descente avant et WC reliés au puits ; la case « Conf. » de la descente dit « Non » (m252 : le constat la
+       juge par son anomalie, décision D7) et une phrase le dit ; anomalie écartée : « Oui », sans la phrase ; mise à arbitrer : vide, la phrase */
     const NOTE = 'Rejet dans un puits : au constat, la ligne EP suit son anomalie. « Non » si elle reste non conforme, « oui » si le dossier en fait une réserve.';
     const qd = A.plan(66, -3), qw = A.plan(74, -3), els = [C.P('W', 'puits', q.x, q.y), C.P('d', 'descente', qd.x, qd.y, {cote: 'avant', visitable: 'oui'}), C.P('w', 'wc', qw.x, qw.y)];
     els.push(C.L('Ld', 'tr', ['d', 'W'], C.index(els)), C.L('Lw', 'tr', ['w', 'W'], C.index(els)));
@@ -633,8 +633,8 @@ async function puits(){
     }, st);
     const lgD = 'EP Gouttière(s) avant | 1 | Puits : rejet dans un puits | ', lgW = 'EU WC | 1 | Puits : rejet dans un puits | Non';
     let c = await constat('');
-    R.ok(c.lignes.indexOf(lgD) >= 0 && c.lignes.indexOf(lgW) >= 0 && c.notes.indexOf(NOTE) >= 0,
-      'p2 panneau Constat, rejet retenu : descente sans conformité, WC « Non », la phrase dit pourquoi (' + JSON.stringify(c) + ')');
+    R.ok(c.lignes.indexOf(lgD + 'Non') >= 0 && c.lignes.indexOf(lgW) >= 0 && c.notes.indexOf(NOTE) >= 0,
+      'p2 panneau Constat, rejet retenu : descente et WC « Non », la phrase dit que la ligne EP suit son anomalie (' + JSON.stringify(c) + ')');
     c = await constat('ecartee');
     R.ok(c.lignes.indexOf(lgD + 'Oui') >= 0 && c.lignes.indexOf(lgW) >= 0 && !c.notes.some(t => /puits/.test(t)),
       'p2 anomalie de la descente écartée : « Oui », sans la phrase (' + JSON.stringify(c) + ')');
@@ -730,8 +730,8 @@ async function puitsVenuFichier(){
         .filter(c => c[1]).map(c => c.slice(0, 4).join(' | '));
       return {lignes, notes: [...document.querySelectorAll('.vc-panneau .vc-pcorps p.vc-muet')].map(x => x.textContent.trim())};
     });
-    R.ok(cst.lignes.indexOf('EP Gouttière(s) avant | 1 | Puits : rejet dans un puits | ') >= 0 && cst.notes.indexOf(NOTE) >= 0,
-      'p4 panneau Constat : la descente en « Puits : rejet dans un puits », sans conformité, avec la phrase du puits (' + JSON.stringify(cst) + ')');
+    R.ok(cst.lignes.indexOf('EP Gouttière(s) avant | 1 | Puits : rejet dans un puits | Non') >= 0 && cst.notes.indexOf(NOTE) >= 0,
+      'p4 panneau Constat : la descente en « Puits : rejet dans un puits », « Non », avec la phrase du puits (' + JSON.stringify(cst) + ')');
     R.ok(!A.erreurs.length, 'p4 : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : ''));
   } finally { await A.fermer(); }
 }

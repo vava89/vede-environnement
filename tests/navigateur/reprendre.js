@@ -45,6 +45,14 @@
 // tuyau effacé, placée à la main deux fois sur un appareil effacé ensuite, tuyau retracé : la « Réserve » reste. Sur c1f3e96 (v1.7.8, avant
 // m237), page G : 1/7 (l'anomalie reprise gardait sa nature et son texte ; seule la console sans erreur passe) ; sur la première version de
 // m237 : 6/7 (cas 30 : non conforme de nouveau).
+// m236 (Q52 a du 23 déc. 2026), page F, cas 31 : « Retenue » touchée deux fois (0,1 s) sur une anomalie à arbitrer dont la carte remonte : le
+// second toucher tombait sur « Non-conformité » de la même anomalie et fixait sa nature, sans message ; il est ignoré ; à 0,7 s, ou au clavier,
+// il agit. Témoins : les puces d'une carte restée en place. La même règle dans le reste de l'éditeur : second-toucher.js.
+// m252 (E), page G, cas 32 à 35 : croquis supprimé puis refait, ligne du constat de l'anomalie gardée ; constat créé après, par « Reprendre du
+// croquis ». Cas 32 : descente avant aux EU, localisée au dossier, refaite conforme, l'arrière aux EU : « Gouttières arrière » non conforme,
+// l'avant conforme ; 33 : descente avant vers « Mare », « Réserve », refaite à l'arrière, « Non-conformité » au doigt ; « Annuler » et
+// « Rétablir » : la ligne d'avant, puis la neuve ; 34, témoins : ligne choisie par le technicien, même façade ; 35 : appareil d'une ligne
+// « Autres » : l'anomalie gardée y est rangée. Ces quatre cas seuls, sur b616998 (avant m252) : 32, 33 et 35 échouent.
 // Plan fictif injecté ; données fictives seulement.
 'use strict';
 const C = require('./commun');
@@ -60,11 +68,12 @@ const aller = async (p, quoi) => {
     if (location.hash !== h){ location.hash = h; await new Promise(r => setTimeout(r, 350)); } else T.render(); }, quoi);
   await C.pause(p, 300);
 };
-/* Réglages de la tablette : lignes [q, clé, valeur] du barème du croquis (q : 'regles' ou 'manu'), par leurs puces */
+/* Réglages de la tablette : lignes [q, clé, valeur] du barème du croquis (q : 'regles' ou 'manu'), par leurs puces ; 500 ms entre deux : plus vite,
+   la page défilée amène la suivante sous le même point et ce second toucher est ignoré (m250) */
 const reglerTablette = async (p, lignes) => {
   await aller(p, '#/reglages'); await p.waitForSelector('#nat-regles', {state: 'attached', timeout: 5000});
   await p.evaluate(() => ['nat-manu', 'nat-regles'].forEach(id => { document.getElementById(id).open = true; })); await C.pause(p, 150);
-  for (const [q, k, v] of lignes){ await p.click('[data-bar="' + q + '|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 300); }
+  for (const [q, k, v] of lignes){ await p.click('[data-bar="' + q + '|' + k + '"] [data-act="bar-nat"][data-v="' + v + '"]'); await C.pause(p, 500); }
 };
 /* croquis du dossier rouvert */
 const rouvrir = async p => {
@@ -589,10 +598,10 @@ async function pageF(){
        anomalies changées, le message et « quitté » si le croquis s'est fermé */
     const trois = n0 => { const o = [w(40)]; let y = 36; for (let i = 1; i <= n0; i++, y -= 4) o.push(Pv('A' + i, 'regard', 0, y, {acces: 'non'})); for (let i = 1; i <= 3; i++, y -= 4) o.push(Pv('R' + i, 'regard', 0, y, {cunette: 'non'})); return chaine(o.concat([bEU(y)]), y - 4); };
     const unSeul = chaine([w(20), Pv('R1', 'regard', 0, 14, {cunette: 'non', tampon: 'absent'}), bEU(8)], 4);
-    const doublet = async (el, quoi, [a, c, v], type, suite) => {
+    const doublet = async (el, quoi, [a, c, v, part], type, suite) => {
       await neuf(el, quoi);
       const lire = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return window.__vcEd.liste().map(a => { const r = T.S.anoms.find(x => x.id === a.appId); return a.cle + ' ' + a.st + ' ' + (a.nc ? 'NC' : 'R') + (r && r.natFixe ? ' fixe' : ''); }); });
-      const e = await p.$(chip(a, c, v)); await e.scrollIntoViewIfNeeded(); await C.pause(p, 120); const b = await e.boundingBox(), x = Math.round(b.x + b.width / 2), y = Math.round(b.y + b.height / 2), av = await lire();
+      const e = await p.$(chip(a, c, v)); await e.scrollIntoViewIfNeeded(); await C.pause(p, 120); const b = await e.boundingBox(), x = Math.round(b.x + b.width * (part || .5)), y = Math.round(b.y + b.height / 2), av = await lire();
       await p.evaluate(() => { document.querySelector('.vc .vc-toast').textContent = ''; });
       const s = await p.context().newCDPSession(p), coup = n => type === 'mouse'
         ? [s.send('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n}), s.send('Input.dispatchMouseEvent', {type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n})]
@@ -607,14 +616,25 @@ async function pageF(){
       await doublet(trois(0), '', ['decNc', 'cunette:R3', '1'], 'mouse'), await doublet(unSeul, 'R1', ['decNc', 'cunette:R1', '1'], 'touch')];
     R.ok(JS(u) === JS([seule + 'R fixe' + M, seule + 'NC' + M, seule + 'NC fixe' + M, 'cunette:R1 retenue NC fixe' + M]),
       '24 (T8) double toucher sur « Réserve », sur « Retenue », double clic sur « Non-conformité » dans Contrôles, double toucher dans la fiche : une seule anomalie change, message (' + JS(u) + ')');
-    const z = [await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', async (x, y, encore) => { await C.pause(p, 750); await encore(); }),
-      await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', async (x, y) => { await p.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y).closest('button'); if (b) b.focus(); }, [x, y]); await p.keyboard.press('Enter'); }),
-      await doublet(trois(1), '', ['dec', 'cunette:R1', 'retenue'], 'touch')];
-    R.ok(z[0].split(', ').length === 2 && z[1].split(', ').length === 2 && z[2] === 'cunette:R1 retenue NC fixe' && !/message|quitté/.test(z.join()),
-      '24 (T8) 750 ms plus tard, le toucher agit ; le clavier n\'est jamais filtré ; une puce de la même anomalie venue sous le doigt agit (' + JS(z) + ')');
+    const apres = ms => async (x, y, encore) => { await C.pause(p, ms); await encore(); };
+    const clavier = async (x, y) => { await p.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y).closest('button'); if (b) b.focus(); }, [x, y]); await p.keyboard.press('Enter'); };
+    const z = [await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', apres(750)), await doublet(trois(0), '', ['decNc', 'cunette:R3', '0'], 'touch', clavier)];
+    R.ok(z[0].split(', ').length === 2 && z[1].split(', ').length === 2 && !/message|quitté/.test(z.join()),
+      '24 (T8) 750 ms plus tard, le toucher agit ; le clavier n\'est jamais filtré (' + JS(z) + ')');
     const o1 = [await doublet(trois(0), '', ['dec', 'cunette:R1', 'retenue'], 'touch'), await doublet(trois(1), '', ['decNc', 'cunette:R1', '1'], 'touch')];
     R.ok(JS(o1) === JS(['cunette:R1 retenue NC' + M, 'cunette:R1 retenue NC fixe' + M]),
       '24 (T8) « Ouvrir dans le dossier » venu sous le doigt au second toucher : le croquis n\'est pas quitté (' + JS(o1) + ')');
+
+    /* 31 (m236 ; Q52 a) : la même anomalie. « Retenue » fait remonter la carte de R1 d'une rangée : « Non-conformité » vient sous le doigt. A1, déjà
+       retenue, ne bouge pas : ses deux puces de nature, touchées à 0,1 s à moins de 48 px l'une de l'autre, puis « Réserve » touchée deux fois */
+    const r1 = ['dec', 'cunette:R1', 'retenue'], c31 = [];
+    for (const suite of [apres(100), apres(700), clavier]) c31.push(await doublet(trois(1), '', r1, 'touch', suite));
+    R.ok(JS(c31) === JS(['cunette:R1 retenue NC' + M, 'cunette:R1 retenue NC fixe', 'cunette:R1 retenue NC fixe']),
+      '31 (T1) « Retenue » touchée deux fois : la nature de l\'anomalie, dont la carte est remontée, n\'est pas choisie, message ; à 0,7 s et au clavier, elle l\'est (' + JS(c31) + ')');
+    let d31 = 0; const voisine = async (x, y) => { await C.pause(p, 100); const b = await (await p.$(chip('decNc', 'acces:A1', '1'))).boundingBox(), x2 = Math.round(Math.max(b.x + 6, Math.min(b.x + b.width - 6, x))); d31 = Math.hypot(x2 - x, b.y + b.height / 2 - y); await p.touchscreen.tap(x2, Math.round(b.y + b.height / 2)); };
+    const e31 = [await doublet(trois(1), '', ['decNc', 'acces:A1', '0', .2], 'touch', voisine), await doublet(trois(1), '', ['decNc', 'acces:A1', '0'], 'touch', apres(100))];
+    R.ok(JS(e31) === JS(['acces:A1 retenue NC fixe', 'acces:A1 retenue R fixe']) && d31 > 4 && d31 < 46,
+      '31 (T1), témoins : puces restées en place, les deux touchers agissent, sans message (' + JS([e31, Math.round(d31)]) + ')');
 
     /* 25 (D5 ; reprise) : entre la puce et « Annuler », ou entre « Annuler » et « Rétablir », l'observation d'une autre anomalie du dossier (R2, non
        accessible) est retouchée dans Contrôles : la cunette de R1 est rendue comme sans elle. Témoin : retouchée elle-même, elle garde sa saisie */
@@ -796,6 +816,35 @@ async function pageG(){
     R.ok(f0.indexOf('Retenue, Non-conformité | NC:choix:fixe | non_conformes') === 0 && f1.indexOf('Retenue, Réserve | R:choix:fixe | incomplet') === 0 && JS([g1, g2, g3]) === JS(['[["We",null]]', '[["Ve",null]]', '[[null,null]]'])
       && f2 === 'Retenue, Réserve | R:choix:fixe | reserves' && d7 === 'R:choix:fixe ' + M4 + ' | ' + OM + ' | ' + PM && await seule() === id2,
       '30 (D2) reprise en « Non-conformité », remise en « Réserve », tuyau effacé, placée à la main deux fois sur un appareil effacé ensuite, tuyau retracé : la « Réserve » du dossier reste (' + JS({f0, f1, g1, g2, g3, f2, d7}) + ')');
+
+    /* 32 à 35 (m252, E) : la ligne du constat d'une anomalie gardée suit le croquis refait. lignes : installation de chaque anomalie et clé du croquis ;
+       auConstat : constat neuf, « Reprendre du croquis », lignes comptées (conformité calculée et réponse de l'écran) et conclusion proposée */
+    const rue = (z, x) => { const o = [Pv('A' + z, 'descente', x ? 12 : 0, 10), Pv('W' + z, 'wc', 4, 10), Pv('R' + z, 'regard', 0, 4)].concat(x ? [Pv('B' + z, 'descente', 0, 10, {cote: 'arriere'}), Pv('P' + z, 'regard', 12, 4)] : []), I = C.index(o), L = (n, v, r) => C.L(n + z, 'tr', v, I, {res: r});
+      return o.concat([L('w', ['W' + z, 'R' + z], 'EU'), L('r', ['R' + z, [0, -2]], 'EU')], x ? [L('a', ['A' + z, 'P' + z], 'EP'), L('p', ['P' + z, [12, -2]], 'EP'), L('b', ['B' + z, 'R' + z], 'EU')] : [L('a', ['A' + z, 'R' + z], 'EU')]); };
+    const mareA = (z, f) => { const o = mare(z); o[0].p.cote = f; return o; }, lignes = () => p.evaluate(async () => { const T = window.__VT; await T.flushSaves(); return T.S.anoms.map(a => (a.installation || 'aucune') + ' ' + ((a.croquis || {}).cle || 'sans lien')).join(' + '); });
+    const poser = q => p.evaluate(async q => { const T = window.__VT; for (const a of T.S.anoms){ Object.assign(a, q); await T.DB.put('anomalies', a); } }, q);
+    const auConstat = async () => { await ferme(p); await p.evaluate(async () => { const T = window.__VT, v = T.S.visites[0]; Object.assign(v, {statut: 'visitee', dateVisite: '2026-12-02', nom: 'Nom Fictif', constat: null}); await T.DB.put('visites', v); });
+      await aller(p, 'constat'); await p.waitForSelector('[data-act="c-croq-fill"]'); await doigt('[data-act="c-croq-fill"]', 900);
+      return p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], E = T.constatEval(v, T.S.anoms), ecran = id => [...document.querySelectorAll('[data-act="c-conf"][data-row="' + id + '"][aria-pressed="true"]')].map(b => b.dataset.v).join('') || '-';
+        return E.rows.filter(x => String(x.r.nb || '').trim()).map(x => (x.r.std ? x.r.id : x.r.label) + ' ' + (x.conf || '-') + (ecran(x.r.id) === (x.conf || '-') ? '' : ' (écran : ' + ecran(x.r.id) + ')')).join(', ') + ' ; ' + E.auto; }); };
+    await supprimer(); await vider(); await neuf(rue('f')); await poser({localisation: 'Façade fictive'}); const i0 = await lignes(), id3 = await seule(); await supprimer(); await neuf(rue('g', true)); const i1 = await lignes(), c32 = await auConstat();
+    R.ok(i0 === 'gout_av ep-eu:Af' && i1 === 'gout_ar ep-eu:Bg' && await seule() === id3 && c32 === 'wc oui, gout_av oui, gout_ar non ; non_conformes',
+      '32 (m252, E) descente avant aux EU, localisée, gardée ; refaite conforme, l\'arrière aux EU : l\'anomalie est sur « Gouttières arrière » (' + JS({i0, i1, c32}) + ')');
+
+    await rouvrir(p); await supprimer(); await vider(); await neuf(mareA('h', 'avant')); await doigt(chip('decNc', 'ep-exu:Dh', '0')); const k0 = await lignes(); await supprimer(); await neuf(mareA('i', 'arriere')); const k1 = await lignes();
+    await doigt(chip('decNc', 'ep-exu:Di', '1')); const k2 = await lignes(), kh = []; for (let k = 0; k < 2; k++){ await annuler(p); kh.push(await lignes()); await retablir(p); kh.push(await lignes()); } const c33 = await auConstat();
+    R.ok(k0 === 'gout_av ep-exu:Dh' && k1 === 'gout_av sans lien' && k2 === 'gout_ar ep-exu:Di' && JS(kh) === JS([k1, k2, k1, k2]) && c33 === 'gout_ar non ; non_conformes',
+      '33 (m252, E) descente avant vers « Mare », « Réserve » ; refaite à l\'arrière, « Non-conformité » : sur « Gouttières arrière » ; « Annuler », « Rétablir », deux fois : la ligne d\'avant, puis celle-ci (' + JS({k0, k1, k2, kh, c33}) + ')');
+
+    /* témoins : ligne choisie par le technicien pendant que l'anomalie est sans lien ; même façade */
+    await rouvrir(p); await supprimer(); await vider(); await neuf(rue('k')); await poser({localisation: 'Façade fictive'}); await supprimer(); await poser({installation: 'evier'}); await neuf(rue('l', true)); const l0 = await lignes(); await supprimer(); await vider(); await neuf(rue('n')); await poser({localisation: 'Façade fictive'}); await supprimer(); await neuf(rue('o')); const l2 = await lignes(), c34 = await auConstat();
+    R.ok(l0 === 'evier ep-eu:Bl' && l2 === 'gout_av ep-eu:Ao' && c34 === 'wc oui, gout_av non ; non_conformes', '34 (m252, témoins) ligne choisie par le technicien : gardée ; même façade redessinée : la même ligne (' + JS({l0, l2, c34}) + ')');
+
+    /* appareil d'une ligne « Autres » : l'application range l'anomalie sur la ligne que « Reprendre du croquis » crée (vcRangerAutres) */
+    const bidet = z => { const o = [Pv('X' + z, 'autre_eu', 0, 10, {nom: 'Bidet'}), Pv('W' + z, 'wc', 6, 10), Pv('R' + z, 'regard', 6, 4)], I = C.index(o); return o.concat([C.L('x' + z, 'tr', ['X' + z, [0, -2]], I, {res: 'EP'}), C.L('w' + z, 'tr', ['W' + z, 'R' + z], I, {res: 'EU'}), C.L('r' + z, 'tr', ['R' + z, [6, -2]], I, {res: 'EU'})]); };
+    const surBidet = () => p.evaluate(() => { const T = window.__VT, v = T.S.visites[0], r = v.constat.rows.find(x => x.label === 'Bidet'); return T.S.anoms.map(a => (r && a.installation === r.id ? 'sur « Bidet »' : a.installation || 'aucune') + ' ' + ((a.croquis || {}).cle || 'sans lien')).join(' + '); });
+    await rouvrir(p); await supprimer(); await vider(); await neuf(bidet('q')); await poser({localisation: 'Salle fictive'}); await supprimer(); await neuf(bidet('s')); const n0 = await lignes(), c35 = await auConstat(), n1 = await surBidet();
+    R.ok(n0 === 'aucune eu-ep:Xs' && c35 === 'wc oui, Bidet non ; non_conformes' && n1 === 'sur « Bidet » eu-ep:Xs', '35 (m252, E) « Bidet » au réseau EP, gardé, refait : l\'anomalie est rangée sur la ligne « Bidet » que « Reprendre du croquis » crée (' + JS({n0, c35, n1}) + ')');
   } finally { R.ok(!A.erreurs.length, 'G : aucune erreur dans la console' + (A.erreurs.length ? ' : ' + A.erreurs.slice(0, 2).join(' | ') : '')); await A.fermer(); }
 }
 

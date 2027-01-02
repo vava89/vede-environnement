@@ -134,6 +134,30 @@
 // m239 : la légende a une ligne pour la couleur d'un symbole qu'aucun tuyau ne montre (un regard gris, le plus souvent) ; 57 des 72
 // empreintes ((s) d) relevées de nouveau, rien d'autre n'y change (les 652 plans du test comparés à ceux de c1f3e96, ordre par ordre). Sur
 // c1f3e96 (avant m239) : 180/181, (s) d échoue ; après : 181/181.
+// (t) textes libres (m243, H15 ; .claude/conception-mineurs.md, D6, T6 et T7) : un texte libre (« Garage ») est un obstacle des étiquettes et
+// des bulles posées d'office, à sa taille et à sa place sur le plan demandé (écart propre compris) ; l'attendu vient des marques du plan, des
+// zones de l'écran et des entités du DXF. (t) e, garde : texte vide, texte et étiquette placés à la main. Le croquis construit porte le texte
+// « Jardin fictif » : l'étiquette de sa descente, posée d'office, s'en écarte ; (o) g, (q) g et (r) o en suivent les comptes (TEMOINS[4] :
+// 3 paires au lieu de 5, « Espacer » y déplace 1 étiquette au lieu de 2 ; TEMOINS[3] : 1 paire, une autre) ; six empreintes relevées de
+// nouveau ((s) d : T3, T4, r T3 et r T4, avant et après « Espacer ») ; sans ce texte, ces plans sont ceux de la v1.7.9. Sur 92826f7 (v1.7.9,
+// avant m243) : 178/186 ; (t) a à (t) d, (o) g, (q) g, (r) o et (s) d échouent ; après : 186/186. Le test de la v1.7.9 sur ce code :
+// 177/181 ; les quatre derniers échouent.
+// (u) m254 : a à c, la note d'un ouvrage que rien d'autre n'imprime sort au tableau « Ouvrages annotés » de la page 2 (37 types, trois
+// statuts, tuyaux, parties d'un tuyau coupé) ; d et e, l'observation d'une zone suspecte sort en entier, sur plusieurs lignes, dans le
+// cadre ; f, le titre de la page 2 tient dans la page ; g, jamais un titre ni un en-tête de tableau seul en bas de page, ni une ligne hors
+// de la page, de 0 à 60 anomalies ; h et i, un signe que la police n'a pas sort par son équivalent, le même qu'au constat ; j, la légende
+// ne touche plus la note du bas, au-delà de 28 lignes ; k, témoins : 190 plans que rien de cela ne concerne, relevés sur b616998 (même
+// empreinte, appels de dessin dans le même ordre) ; l, au tableau, le réseau d'un exutoire est celui des eaux qu'il reçoit (147 tableaux) ;
+// m, une note faite de seuls signes que le plan retire n'a pas de ligne ; n, une abréviation n'est jamais écrite en mots (symbole, légende,
+// étiquette commune). Sur b616998 (avant m254) : 183/195, (u) a à h, j, l, m et n échouent ; après : 195/195.
+// (u) o et g (suites de m254) : à l'avant-projet, une préconisation, en gras, ne touche plus la colonne suivante, et le tableau des
+// préconisations a toujours une ligne (« Aucune préconisation. ») ; avant ces suites, o et g échouent. Empreintes de k relevées de nouveau
+// (trois sur cinq) : sans les deux lignes de croquis.js qui font cela, les précédentes reviennent.
+// (u) p, q et r (m259) : une étiquette personnalisée ou un texte libre en capitales, plus large imprimé que ne le dit son nombre de signes,
+// près d'un bord. p, posé à la main, par « Espacer », d'office ou le long d'un collecteur : entier dans le cadre, et seul un texte qui en
+// sortait bouge, du nécessaire ; témoin : 8 plans où rien ne touche le bord, ou dont l'objet est hors du cadre, relevés sur 10c7e48 (même
+// empreinte). q, rangé par « Espacer » : le plan obtenu est celui qu'il a calculé, et son message en dit les chevauchements et les coupes.
+// r, lâché du doigt dans l'aperçu : dessiné là où il est lâché. Sur 10c7e48 (avant m259) : 201/204 ; après : 204/204.
 // Croquis fictifs seulement (« 12 rue Fictive », « Ville-Exemple », fond VCroquis.demoDxf()) ; le logo est un PNG fabriqué ici.
 // usage : node tests/vm/apercu.js [-v] [--app=<dossier>] [--empreintes] (--empreintes : affiche les empreintes de (s) d)
 'use strict';
@@ -2176,7 +2200,9 @@ ctrl('(o) f : les mêmes placées à la main : une paire et deux coupes ; la pai
    loin et celles de coupe2 posé d'office ne sont plus coupées. m180 (question 11.4, option a) : TEMOINS[3] passe de 1 à 2 paires,
    l'étiquette de R1 touchant le carré tracé du regard, tourné avec le plan (rot 0,5) et élargi de son demi-trait (p = 0,497 ; contre
    l'ancien carré ± R, droit : −0,124) ; voir (q) g. m219 (Q23 a) : TEMOINS[3] revient à 1 paire, le tuyau L7 « Projet », que l'état
-   des lieux ne dessine pas, ne gênant plus l'étiquette de R1, posée d'office : elle quitte le carré du regard */
+   des lieux ne dessine pas, ne gênant plus l'étiquette de R1, posée d'office : elle quitte le carré du regard. m243 (H15) : encore
+   1 paire, une autre : l'étiquette de la descente De, posée d'office, quitte le texte libre X1 (p = 1,595), devenu un obstacle, pour la
+   bulle du WC, placée à la main (1,399 ; les étiquettes ne tiennent pas compte des bulles) */
 ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 1 paire (1 avant m180, 2 de m180 à m219, voir (q) g), 0 coupe ; horsPage 0, 1 (l\'étiquette de B) ; loin 0, 1 (B) ; coupe2 posé d\'office 0, 0', () => {
   const t = chevDe(TEMOINS[3]), h = horsPage(), l = loin(), q = coupe2(false);
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
@@ -2193,11 +2219,13 @@ ctrl('(o) g : comptes qui changent avec m178 : TEMOINS[3] 1 paire (1 avant m180,
    S50) en change trois : TEMOINS[0] et TEMOINS[2] passent de 3 à 1 paire, TEMOINS[1] de 2 à 0. L'étiquette du tuyau du regard à la boîte
    EU, que demoCroquis pose d'office, se met à côté de son tuyau (dy 0, et non plus −1,19 m) : elle ne touche plus le carré de la boîte EU
    (p = 0,879 ; 1,087 sur l'avant-projet), ni, sur l'avant-projet, l'étiquette « Projet Ø100 » de la descente (1,684) ; la bulle de
-   l'anomalie du regard, posée d'office, quitte aussi ce carré (0,375). Reste la bulle de l'évier contre le drapeau du point de test */
-ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[1] 0, 0 (3 avant m186, 2 de m186 à m192) ; TEMOINS[2] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[4] 5, 0 (5 avant m180, 6 de m180 à m186)', () => {
+   l'anomalie du regard, posée d'office, quitte aussi ce carré (0,375). Reste la bulle de l'évier contre le drapeau du point de test.
+   m243 (H15) : TEMOINS[4] passe de 5 à 3 paires : l'étiquette de la descente De, posée d'office, quitte le texte libre X1 (p = 2,541),
+   devenu un obstacle, et la bulle du WC (1,488) */
+ctrl('(o) g : comptes que m178 ne change pas : coupe2 placé à la main 0 paire, 2 coupes ; nord 1, 0 ; TEMOINS[0] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[1] 0, 0 (3 avant m186, 2 de m186 à m192) ; TEMOINS[2] 1, 0 (1 avant m180, 3 de m180 à m192) ; TEMOINS[4] 3, 0 (5 avant m180, 6 de m180 à m186, 5 de m186 à m243)', () => {
   const n = P => [P.c.paires.length, P.c.coupes.length].join('/');
   const vus = [n(coupe2(true)), n(nord()), n(chevDe(TEMOINS[0])), n(chevDe(TEMOINS[1])), n(chevDe(TEMOINS[2])), n(chevDe(TEMOINS[4]))];
-  return [vus.join(' ') === '0/2 1/0 1/0 0/0 1/0 5/0', vus.join(' ')];
+  return [vus.join(' ') === '0/2 1/0 1/0 0/0 1/0 3/0', vus.join(' ')];
 });
 
 /* (p) objet hors du cadre, lu pour un tracé (m179 ; M1 de la relecture de m178 ; question 13, option a) : pdfPlan pose sur chaque marque
@@ -2833,13 +2861,13 @@ ctrl('(q) g : comptes des plans construits de (q) c : caniveau 0/0 ; fosse 0/0 ;
    hasard), dans l'ordre */
 const sortesQ = t => { const {rel, c} = chevDe(t), sorte = i => { const m = rel.marques[i]; return m.k === 'symb' ? 'symb ' + (t.d.el.find(e => e.id === m.id) || {}).t : m.k; };
   return c.paires.map(p => sorte(p.a) + ' / ' + sorte(p.b)).sort().join(', ') + ' ; coupes ' + c.coupes.length; };
-ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1) ; puis m192 : TEMOINS[0] et TEMOINS[2] 3/0 → 1/0, TEMOINS[1] 2/0 → 0/0 (démonstration coupée : voir (o) g) ; puis m219 : TEMOINS[3] 2/0 → 1/0 (le tuyau L7 « Projet », que l\'état des lieux ne dessine pas, ne gêne plus l\'étiquette de R1, posée d\'office : elle quitte le carré du regard)', () => {
+ctrl('(q) g : comptes qui changent avec m180 (paires/coupes, avant → après) : TEMOINS[0] et TEMOINS[2] 1/0 → 3/0 (la bulle de la boîte contre son carré tracé, tourné avec le plan et élargi de son demi-trait ; la bulle du point de test contre son drapeau, qui monte à 3,4 mm) ; TEMOINS[3] 1/0 → 2/0 (l\'étiquette de R1 contre le carré du regard, tourné avec le plan) ; TEMOINS[4] 5/0 → 6/0 (la même) ; TEMOINS[1] reste 3/0 ; puis m186 : TEMOINS[1] 3/0 → 2/0 (l\'étiquette du tuyau « à supprimer » n\'est plus imprimée), TEMOINS[4] 6/0 → 5/0 (ni la fosse ni le tuyau « à supprimer » : leur paire d\'étiquettes disparaît ; l\'étiquette de R1, posée d\'office, quitte le carré du regard pour toucher celle de B1) ; puis m192 : TEMOINS[0] et TEMOINS[2] 3/0 → 1/0, TEMOINS[1] 2/0 → 0/0 (démonstration coupée : voir (o) g) ; puis m219 : TEMOINS[3] 2/0 → 1/0 (le tuyau L7 « Projet », que l\'état des lieux ne dessine pas, ne gêne plus l\'étiquette de R1, posée d\'office : elle quitte le carré du regard) ; puis m243 : TEMOINS[4] 5/0 → 3/0, TEMOINS[3] reste 1/0 (l\'étiquette de la descente, posée d\'office, évite le texte libre : voir (o) g)', () => {
   const vus = [0, 1, 2, 3, 4].map(k => 'T' + k + ' : ' + sortesQ(TEMOINS[k])), att = [
     'T0 : symb test / bulle ; coupes 0',
     'T1 :  ; coupes 0',
     'T2 : symb test / bulle ; coupes 0',
-    'T3 : etiq / tx ; coupes 0',
-    'T4 : etiq / bulle, etiq / etiq, etiq / tx, symb descente / tx, tx / bulle ; coupes 0'];
+    'T3 : etiq / bulle ; coupes 0',
+    'T4 : etiq / etiq, symb descente / tx, tx / bulle ; coupes 0'];
   return [vus.join(' | ') === att.join(' | '), vus.join(' | ')];
 });
 ctrl('(q) g : la bulle en diagonale d\'un appareil de (e) reste sans paire : disque de 1,9 + 0,125 contre la bulle de 2,225, p = 4,25 − D ≈ −0,05', () => {
@@ -3314,13 +3342,363 @@ ctrl('(r) o : messageEspacer, textes exacts (n = 0, 1, 2 ; N et K = 0, 1, 2 ; en
     [m(2, 1, 1, 5, true), '2 éléments espacés ; restent 1 chevauchement · 1 coupé par le cadre : glissez-les du doigt.'],
     [m(2, 1, 2, 5, true), '2 éléments espacés ; restent 1 chevauchement · 2 coupés par le cadre : glissez-les du doigt.'],
     [m(5, 2, 1, 9, true), '5 éléments espacés ; restent 2 chevauchements · 1 coupé par le cadre : glissez-les du doigt.'],
-    /* m186 : 2 au lieu de 3 (l'étiquette du tuyau L6 « à supprimer », qu'« Espacer » déplaçait, n'est plus imprimée) */
-    [V.messageEspacer(espR('T4').res), '2 éléments espacés ; restent 2 chevauchements : glissez-les du doigt.'],
+    /* m186 : 2 au lieu de 3 (l'étiquette du tuyau L6 « à supprimer », qu'« Espacer » déplaçait, n'est plus imprimée) ; m243 (H15) : 1 au
+       lieu de 2 (l'étiquette de la descente De, posée d'office, évite déjà le texte libre X1) */
+    [V.messageEspacer(espR('T4').res), '1 élément espacé ; restent 2 chevauchements : glissez-les du doigt.'],
     [V.messageEspacer(espR('dense').res), '37 éléments espacés ; restent 2 chevauchements : glissez-les du doigt.'],
     [V.messageEspacer(espR('sans problème').res), 'Aucun chevauchement à espacer.']
   ];
   const ko = att.filter(([v, a]) => v !== a).map(([v, a]) => court(v) + ' au lieu de ' + court(a));
   return [!ko.length, ko.join(' ; ') || (att.length + ' messages')];
+});
+
+/* (u) plan PDF : rien de coupé, d'oublié ni d'isolé (m254 ; D1 à D3, D8 et D9 de la section m254 de .claude/conception-mineurs.md).
+   rU : relevé d'un plan ; pleinU : ses lignes de texte pleines (le halo d'une étiquette double la sienne) ; texteU : tout le texte du plan, lignes
+   bout à bout ; foisU : combien de fois le texte t y est imprimé en entier ; dansU : la ligne l tient dans la boîte b [x0, y0, x1, y1] */
+const netU = t => t.replace(/\s+/g, ' ').trim(), CADRE_U = [7, 7, 212, 199], BAS_U = 198.5;
+const rU = (d, mode, o) => { const rel = V.releveurPdf(J0, {strict: true}); fige(() => V.pdfPlan(copie(d), null, Object.assign({mode: mode || 'edl', cible: rel, marque: rel.marque}, o))); return rel; };
+const pleinU = pg => lignesReleveur(pg).filter(l => l.mode !== 'trait' && l.t.trim());
+const texteU = rel => rel.pages.map(p => netU(pleinU(p).map(l => l.t).join(' '))).join(' ');
+const foisU = (rel, t) => texteU(rel).split(netU(t)).length - 1;
+const dansU = (l, b) => l.x >= b[0] - .001 && l.x + l.w <= b[2] + .001 && l.y - .72 * l.pt * MM >= b[1] - .001 && l.y + .21 * l.pt * MM <= b[3] + .001;
+/* cellules du tableau « Ouvrages annotés », ligne par ligne ([] sans tableau) : textes de 8 pt en maigre entre son titre (11 pt) et le texte
+   suivant d'une autre taille (« Page n / N » excepté) */
+const TITRE_U = 'Ouvrages annotés';
+function tableU(rel){
+  const c = []; let dedans = false;
+  rel.pages.forEach(p => p.ordres.filter(o => o.m === 'text').forEach(o => {
+    const t = netU(o.lignes.map(l => l.t).join(' '));
+    if (/^Page \d+ \/ \d+$/.test(t)) return;
+    if (o.police.pt !== 8) dedans = t === TITRE_U; else if (dedans && o.police.style === 'normal') c.push(t);
+  }));
+  return c.length % 3 ? [['cellules : ' + c.length]] : c.reduce((L, t, i) => (i % 3 ? L[L.length - 1].push(t) : L.push([t]), L), []);
+}
+/* un croquis de tous les types d'objet, chacun existant, « À supprimer » et « Projet », avec sa note ; étiquettes masquées (celle d'une zone compris) */
+const noteU = (t, st) => 'Note fictive de ' + t + ', ' + st + ' : accès par le jardin du 12 rue Fictive, à revoir avec Nom Fictif';
+const STATUTS_U = ['existant', 'supprimer', 'projet'];
+const tousU = () => doc({o: [].concat(...Object.keys(V.TYPES).map((t, i) => STATUTS_U.map((st, j) => [t + '-' + st, t, (i % 8) * 4, j * 25 + Math.floor(i / 8) * 4, {st, obs: noteU(t, st)}])))});
+ctrl('(u) a : la note de chaque type d\'objet (37), aux trois statuts, sort une fois et une seule, en entier, au plan de l\'état des lieux ; au plan de l\'avant-projet, celle d\'un objet « Projet » ou « À supprimer » (pas celle d\'un existant)', () => {
+  const d = tousU(), ko = [], types = Object.keys(V.TYPES);
+  ['edl', 'avp'].forEach(mode => {
+    const rel = rU(d, mode);
+    d.el.forEach(e => { const n = foisU(rel, e.p.obs), att = mode === 'edl' || e.p.st !== 'existant' ? 1 : 0; if (n !== att) ko.push(mode + ' ' + e.id + ' : ' + n + ' fois au lieu de ' + att); });
+    const L = tableU(rel), sources = types.filter(t => V.TYPES[t].role === 'source').length, att = mode === 'edl' ? 3 * types.length - 2 * sources : 2 * types.length;
+    if (L.length !== att) ko.push(mode + ' : ' + L.length + ' lignes au tableau au lieu de ' + att);
+    const ordre = L.map(r => d.el.findIndex(e => e.p.obs === r[2]));
+    if (ordre.some((k, i) => k < 0 || (i && k <= ordre[i - 1]))) ko.push(mode + ' : ordre du dessin');
+    L.forEach((r, i) => { const e = d.el[ordre[i]] || {p: {}}, q = {supprimer: ' (À supprimer)', projet: ' (Projet)'}[e.p.st] || ''; if (!r[0].endsWith(q) || (!q && /\)$/.test(r[0]))) ko.push(mode + ' : nom « ' + r[0] + ' » de ' + e.id); });
+  });
+  return [types.length === 37 && !ko.length, types.length + ' types' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* WC W, tuyau L1 vers le regard R, tuyau L2 vers le regard public Q, tous EU ; q : les points et les tracés en plus */
+const reseauU = (o, l, prep) => { const d = doc({o: [['W', 'wc', 0, 0], ['R', 'regard', 4, 0], ['Q', 'regard_pub', 10, 0, {res: 'EU'}]].concat(o || []), l: [['L1', 'tr', 'EU', '', ['W', 'R']], ['L2', 'tr', 'EU', '', ['R', 'Q']]].concat(l || [])}); if (prep) prep(d); return d; };
+const el = (d, id) => d.el.find(e => e.id === id), noteDe = (d, id, t) => { el(d, id).p.obs = t; };
+ctrl('(u) b : tableau « Ouvrages annotés » : nom, réseau et note de chaque ouvrage, d\'un tuyau et d\'un drain ; ni la note d\'un équipement, déjà à sa ligne, ni une note d\'espaces ; tableau absent sans note', () => {
+  const d = reseauU([['G', 'gargouille', 0, 5], ['X', 'exutoire', 4, 5, {nom: 'Étang fictif', ab: 'Ét'}], ['T', 'test', 8, 5], ['V', 'regard', 30, 5], ['P', 'regard', 6, -4, {st: 'projet'}], ['F', 'fosse', 2, -4, {st: 'supprimer'}], ['Dr', 'drain', 20, 10]],
+    [['L3', 'tr', 'EU', 'projet', ['W', [3, -4], 'P', 'Q']], ['D1', 'tr', '', '', [[12, 5], [20, 5]], 0, {drain: 'infiltration'}], ['D2', 'tr', 'EP', '', ['Dr', [26, 10]], 0, {drain: 'collecte'}], ['D3', 'tr', 'EP', '', [[12, 14], [26, 14]], 0, {drain: 'collecte'}], ['L4', 'tr', 'EP', '', [[30, 5], 'V']]]);
+  const N = {W: 'Note du WC', R: 'Note du regard', G: 'Note de la gargouille', X: 'Note de l\'étang', T: 'Note du test', V: '  \n ', P: 'Note du regard projeté', F: 'Note de la fosse', L1: 'Note du tuyau', L3: 'Note du tuyau projeté', D1: 'Note du drain', D2: 'Note du drain du point', D3: 'Note du drain seul'};
+  const sans = rU(d), avant = sans.pages.map(p => p.ordres.length).join(), ko = [];
+  if (tableU(sans).length || foisU(sans, TITRE_U)) ko.push('tableau sans note');
+  Object.keys(N).forEach(id => noteDe(d, id, N[id]));
+  const L = tableU(rU(d)), A = tableU(rU(d, 'avp'));
+  const attL = [['Regard', 'EU', N.R], ['Gargouille', '', N.G], ['Étang fictif', '', N.X], ['Point de test', '', N.T], ['Regard (Projet)', 'EU', N.P], ['Fosse septique (À supprimer)', 'réseau non déterminé', N.F], ['Tronçon', 'EU', N.L1],
+    ['Tronçon (Projet)', 'EU', N.L3], ['Drain d\'infiltration', 'EP', N.D1], ['Drain', 'EP', N.D2]];
+  const lit = T => T.map(r => r.join(' | ')).join(' / ');
+  /* une cellule vide n'a pas de ligne pleine : elle se lit « » */
+  if (lit(L) !== lit(attL)) ko.push('état des lieux : ' + lit(L));
+  if (lit(A) !== lit(attL.filter(r => /\)$/.test(r[0])))) ko.push('avant-projet : ' + lit(A));
+  const r1 = rU(d); ['W', 'D3'].forEach(id => { if (foisU(r1, N[id]) !== 1) ko.push(id + ' : ' + foisU(r1, N[id])); });
+  Object.keys(N).forEach(id => noteDe(d, id, ''));
+  if (rU(d).pages.map(p => p.ordres.length).join() !== avant) ko.push('notes effacées : plan différent');
+  return [!ko.length, ko.join(' ; ')];
+});
+ctrl('(u) c : tuyau coupé : une seule ligne pour ses parties, « (À supprimer) » seulement si toutes le sont ; à l\'avant-projet, celle de la partie retirée', () => {
+  const ko = [];
+  [0, 1, 2].forEach(cote => {
+    const d = reseauU(null, null, x => noteDe(x, 'L2', 'Note du tuyau coupé')), r = V.couper(d, 'L2', {seg: {x: 7, y: 0}, cote});
+    if (!r || !r.ok) { ko.push('coupe refusée'); return; }
+    const L = tableU(rU(d)), A = tableU(rU(d, 'avp'));
+    if (JSON.stringify(L) !== JSON.stringify([['Tronçon', 'EU', 'Note du tuyau coupé']])) ko.push(cote + ' état des lieux : ' + JSON.stringify(L));
+    if (JSON.stringify(A) !== JSON.stringify(cote ? [['Tronçon (À supprimer)', 'EU', 'Note du tuyau coupé']] : [])) ko.push(cote + ' avant-projet : ' + JSON.stringify(A));
+    d.el.filter(e => e.k === 'ln' && e.p.obs).forEach(e => { e.p.st = 'supprimer'; });
+    const S = tableU(rU(d));
+    if (JSON.stringify(S) !== JSON.stringify([['Tronçon (À supprimer)', 'EU', 'Note du tuyau coupé']])) ko.push(cote + ' tout retiré : ' + JSON.stringify(S));
+  });
+  return [!ko.length, ko.join(' ; ')];
+});
+/* zone suspecte Z en (x, y) entre une boîte (0, 0) et un WC (6, 5), à 1/200 ; l : sa position (null : posée d'office) */
+const PHRASE_U = 'Affaissement du terrain devant le garage, odeurs après la pluie, eau stagnante contre le mur de la cave, passage caméra conseillé avant la vente, accès par le jardin du voisin, clé chez Nom Fictif ; ';
+const obsU = (n, haut) => { const t = PHRASE_U.repeat(Math.ceil(n / PHRASE_U.length)).slice(0, n - 1).trim() + '.'; return haut ? t.toUpperCase() : t; };
+const zoneU = (obs, x, y, l, p) => { const d = doc({o: [['B', 'boite', 0, 0], ['W', 'wc', 6, 5], ['H0', 'regard', -18, -16], ['H1', 'regard', 18, 16], ['Z', 'zone', x, y, Object.assign({obs}, p)]], l: [['C', 'tr', 'EU', '', ['W', 'B']]]}); el(d, 'Z').lab = l || null; return Object.assign(d, {echelle: 200}); };
+/* largeur imprimée (mm) d'une étiquette d'une ligne : la somme des largeurs de ses signes, sans crénage */
+const largU = t => { const p = new J0({unit: 'mm'}); p.setFont('helvetica', 'bold'); p.setFontSize(2.1 / .3528); return t.split('').reduce((q, c) => q + p.getTextWidth(c), 0); };
+const PLACES_U = [[3, 2], [-19.5, 0], [19.5, 0], [0, 18], [0, -18], [-19.5, 18], [19.5, 18], [-19.5, -18], [19.5, -18]];
+ctrl('(u) d : observation d\'une zone suspecte de 20 à 600 caractères, en minuscules et en capitales, au milieu et contre chaque bord, posée d\'office ou à la main, aux deux plans : imprimée une fois, en entier, dans le cadre ; sur une ligne si elle y tient', () => {
+  const ko = []; let n = 0;
+  [20, 60, 100, 140, 160, 175, 200, 300, 450, 600].forEach(k => [false, true].forEach(haut => PLACES_U.forEach(([x, y], i) => [null, {dx: 2, dy: 1, E: 200, main: true}, {dx: 3, dy: 0, E: 200}].forEach((l, j) => {
+    const obs = obsU(k, haut), mode = (i + j) % 2 ? 'avp' : 'edl', rel = rU(zoneU(obs, x, y, l), mode), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'Z'); n++;
+    const L = m ? lignesReleveur({ordres: m.ordres.map(o => rel.pages[0].ordres[o])}).filter(q => q.mode !== 'trait') : [], nom = [k, haut ? 'capitales' : 'minuscules', x, y, mode, j].join(' ');
+    if (netU(L.map(q => q.t).join(' ')) !== netU(obs) || foisU(rel, obs) !== 1) ko.push(nom + ' : ' + foisU(rel, obs) + ' fois');
+    else if (L.some(q => !dansU(q, CADRE_U))) ko.push(nom + ' : ' + court(L.map(q => [Math.round(q.x), Math.round(q.y), Math.round(q.x + q.w)])));
+    else if (L.length > 1 !== largU(obs) > 203) ko.push(nom + ' : ' + L.length + ' lignes');
+  }))));
+  return [n === 540 && !ko.length, n + ' plans' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+ctrl('(u) e : observation pliée d\'une zone posée d\'office : à côté de son symbole ; étiquette ou texte libre plus large que le cadre : plié aussi ; zone à l\'étiquette saisie, masquée ou hors du cadre : sa note est au tableau', () => {
+  const ko = [], obs = obsU(300), rel = rU(zoneU(obs, 3, 2)), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'Z');
+  if (!m || Math.abs(m.cx - m.A.x) - m.w / 2 > 6 || Math.abs(m.cy - m.A.y) - m.h / 2 > 6) ko.push('loin de la zone : ' + court(m && [m.cx - m.A.x, m.cy - m.A.y, m.w, m.h]));
+  const d = zoneU('', 3, 2); el(d, 'Z').p.etiq = 'Zone saisie'; lab(d, 'B', null); el(d, 'B').p.etiq = obsU(250); d.el.push({id: 'X', k: 'tx', x: -5, y: 8, txt: obsU(260), taille: 2.5});
+  const r2 = rU(d);
+  [obsU(250), obsU(260)].forEach(t => { if (!texteU(r2).includes(netU(t))) ko.push('texte de ' + t.length + ' incomplet'); });
+  pleinU(r2.pages[0]).filter(l => l.x < 212 && !/^Page/.test(l.t) && !dansU(l, CADRE_U)).forEach(l => ko.push('hors du cadre : ' + l.t.slice(0, 40)));
+  [['étiquette saisie', x => { el(x, 'Z').p.etiq = 'Zone saisie'; }], ['étiquette masquée', x => lab(x, 'Z', {off: true})], ['hors du cadre', x => { el(x, 'Z').x = 400; }], ['4 500 mots', x => noteDe(x, 'Z', Array.from({length: 4500}, (_, i) => 'm' + i).join(' '))]].forEach(([nom, f]) => {
+    const x = zoneU(obs, 3, 2); f(x); const L = tableU(rU(x));
+    if (!L.length || L[0][0] !== 'Zone suspecte' || (nom !== '4 500 mots' && L[0][2] !== netU(obs))) ko.push(nom + ' : ' + court(L));
+  });
+  return [!ko.length, ko.join(' ; ')];
+});
+const ADRESSES_U = [['12 rue Fictive', 'Ville-Exemple'], ['12 bis rue du Général Fictif, bâtiment B, appartement 14', 'Ville-Exemple-sur-Fictive'], ['12 bis avenue du Général de Division Fictif, résidence des Fictions, bâtiment B, escalier 2, appartement 214, troisième étage gauche', 'Saint-Exemple-sur-Fictive'],
+  [obsU(330), 'Saint-Exemple-sur-Fictive'], [obsU(300, true), 'SAINT-EXEMPLE-SUR-FICTIVE']];
+ctrl('(u) f : titre de la page 2 : dans la page et complet, quelle que soit la longueur de l\'adresse et de la commune ; une ligne de 13 pt tant qu\'elle tient ; aucun tableau dessous n\'est touché', () => {
+  const ko = [];
+  ADRESSES_U.forEach(([adresse, commune], i) => ['edl', 'avp'].forEach(mode => {
+    const rel = rU(Object.assign(reseauU(), {adresse, commune}), mode), t = netU((mode === 'avp' ? 'Avant-projet' : 'État des lieux') + ' · dossier F-1 · ' + adresse + ', ' + commune), T = pleinU(rel.pages[1]).filter(l => l.pt !== 6.5 && l.pt !== 8 && l.pt !== 11 && l.y < 40);
+    const haut = Math.min(...rel.pages[1].ordres.filter(o => o.m === 'text' && o.police.pt === 11).map(o => o.lignes[0].y - .72 * 11 * MM));
+    if (netU(T.map(l => l.t).join(' ')) !== t) ko.push(mode + ' ' + i + ' : « ' + T.map(l => l.t).join(' ').slice(0, 60) + ' »');
+    if (T.some(l => !dansU(l, [10, 7, 290, haut]))) ko.push(mode + ' ' + i + ' : hors de la page, ' + court(T.map(l => [l.pt, Math.round(l.x + l.w)])));
+    if (i < 2 && (T.length !== 1 || T[0].pt !== 13)) ko.push(mode + ' ' + i + ' : ' + T.length + ' lignes de ' + T[0].pt);
+  }));
+  return [!ko.length, ko.join(' ; ')];
+});
+/* croquis de n anomalies saisies à la main sur le regard R, de m mots chacune (mots uniques : « a12.3 ») ; notes : deux ouvrages annotés */
+const motsU = (k, m) => Array.from({length: m}, (_, i) => 'a' + k + '.' + i).join(' ');
+const anomU = (n, m, notes) => reseauU(null, null, d => { d.anomManu = Array.from({length: n}, (_, k) => ({id: 'm' + k, objId: 'R', reseau: 'EU', obs: motsU(k, typeof m === 'function' ? m(k) : m), preco: 'Préconisation fictive ' + k, nc: true, st: 'retenue'})); if (notes){ noteDe(d, 'R', motsU('n1', 30)); noteDe(d, 'Q', motsU('n2', 30)); noteDe(d, 'L1', motsU('n3', 5)); el(d, 'L1').p.st = 'supprimer'; } });
+/* défauts d'un relevé : texte hors de la page ; titre (11 pt) ou en-tête (fond gris) sans ligne sous lui ; mot absent ou répété ; page 2 sans tableau */
+function defautsU(rel, mots){
+  const ko = [], vus = {};
+  rel.pages.slice(1).forEach((p, i) => {
+    let seul = '';
+    p.ordres.forEach(o => {
+      if (o.m === 'text' && o.police.pt === 6.5) return;
+      if (o.m === 'rect'){ seul = 'en-tête'; return; }
+      if (o.m !== 'text') return;
+      if (o.police.pt === 11){ if (seul) ko.push('page ' + (i + 2) + ' : ' + seul + ' seul'); seul = 'titre'; }
+      else if (o.police.pt === 8 && o.police.style === 'normal') seul = '';
+      lignesReleveur({ordres: [o]}).forEach(l => { if (!dansU(l, [10, 7, 287, BAS_U + 1])) ko.push('page ' + (i + 2) + ' : « ' + l.t.slice(0, 20) + ' » en ' + Math.round(l.y)); l.t.split(' ').forEach(t => { if (/^a[n\d]+\.\d+$/.test(t)) vus[t] = (vus[t] || 0) + 1; }); });
+    });
+    if (seul) ko.push('page ' + (i + 2) + ' : ' + seul + ' seul en bas');
+  });
+  const w = mots.join(' ').split(' ').filter(Boolean), faux = w.filter(t => vus[t] !== 1);
+  if (faux.length) ko.push(faux.length + ' mots absents ou répétés, dont ' + faux[0]);
+  if (!rel.pages[1].ordres.some(o => o.m === 'text' && o.police.pt === 8 && o.police.style === 'normal')) ko.push('page 2 sans tableau');
+  return ko;
+}
+ctrl('(u) g : de 0 à 60 anomalies, de 3 à 700 mots, avec et sans ouvrages annotés, aux deux plans : titre et en-tête d\'un tableau toujours suivis d\'une ligne, rien hors de la page, chaque mot imprimé une fois (une ligne plus haute que la page se poursuit à la suivante)', () => {
+  const ko = []; let n = 0;
+  const cas = [].concat(...[3, 25, 60].map(m => Array.from({length: 61}, (_, k) => k).filter(k => m === 3 || k % (m === 25 ? 2 : 5) === 0).map(k => [k, m])), [[1, 400], [1, 470], [1, 480], [1, 520], [1, 700], [3, 700], [2, 1500], [12, k => k === 7 ? 700 : 20], [9, k => 40 + 60 * k]]);
+  cas.forEach(([k, m], i) => [false, true].forEach(notes => ['edl', 'avp'].forEach(mode => {
+    if (typeof m === 'number' && m < 100 && k > 3 && (i + notes) % 2 && mode === 'avp') return;
+    const d = anomU(k, m, notes), rel = rU(d, mode), mots = d.anomManu.map(a => a.obs).concat(notes ? [el(d, 'L1').p.obs].concat(mode === 'edl' ? [el(d, 'R').p.obs, el(d, 'Q').p.obs] : []) : []); n++;
+    defautsU(rel, mots).slice(0, 1).forEach(t => ko.push([k + ' anomalies', typeof m === 'number' ? m + ' mots' : 'mots variés', mode, notes ? 'notes' : ''].join(' ') + ' : ' + t));
+  })));
+  ko.sort((a, b) => / notes /.test(a) - / notes /.test(b));
+  return [n > 250 && !ko.length, n + ' plans' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* colonne « Préconisation », en gras, de l'avant-projet : son texte commence à 21,5 mm et a 117 mm, celui de la colonne suivante commence à 141,5 mm */
+ctrl('(u) o : avant-projet, page 2 : une préconisation, en gras, est pliée à la mesure du gras et ne touche pas la colonne « Anomalie traitée » (les textes d\'origine du croquis, et trente en capitales) ; sans anomalie retenue, une ligne le dit', () => {
+  const src = require('fs').readFileSync(require('path').join(require('./charger.js').dossierApp(), 'croquis', 'croquis.js'), 'utf8'), P = [...new Set([...src.matchAll(/preco: '((?:[^'\\]|\\.)+)'/g)].map(m => m[1].replace(/\\'/g, '\'')))], ko = [];
+  const N = P.length; for (let i = 0; i < 30; i++) P.push(netU('CRÉATION D\'UN REGARD VISITABLE AVANT LE COLLECTEUR ET DÉPOSE DU TÉ '.repeat(1 + i % 5)).slice(0, 60 + i * 9).trim());
+  for (let i = 0; i < P.length; i += 10){
+    const lot = P.slice(i, i + 10), d = anomU(lot.length, 3); d.anomManu.forEach((a, k) => { a.preco = lot[k]; });
+    const rel = rU(d, 'avp'), gras = [].concat(...rel.pages.slice(1).map(p => lignesReleveur({ordres: p.ordres.filter(o => o.m === 'text' && o.police.pt === 8 && o.police.style === 'bold')}))).filter(l => Math.abs(l.x - 21.5) < .01);
+    const large = gras.filter(l => l.w > 117.6); if (large.length) ko.push('« ' + large[0].t + ' » : ' + large[0].w.toFixed(1) + ' mm');
+    lot.forEach(t => { if (!foisU(rel, t)) ko.push('absente ou coupée : « ' + t.slice(0, 40) + ' »'); });
+  }
+  const vide = rU(anomU(0, 3), 'avp'); if (foisU(vide, 'Préconisations N° Préconisation Anomalie traitée Réseau Aucune préconisation.') !== 1) ko.push('sans anomalie : ' + texteU(vide).split('Préconisations')[1].slice(0, 90));
+  if (foisU(rU(anomU(2, 3), 'avp'), 'Aucune préconisation.')) ko.push('« Aucune préconisation. » alors qu\'il y en a deux');
+  return [N >= 15 && !ko.length, N + ' textes d\'origine' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 4).join(' ; ') : '')];
+});
+/* signes que la police n'a pas (D8) : [saisi, imprimé] */
+const SIGNES_U = [['Ø ≠ 100', 'Ø différent de 100'], ['a≠b', 'a différent de b'], ['pente ≥ 2 %', 'pente >= 2 %'], ['pente ≤ 1 %', 'pente <= 1 %'], ['≈ 3 m', 'environ 3 m'], ['à≈3 m', 'à environ 3 m'], ['5 ‰', '5 pour mille'], ['5‰, au moins', '5 pour mille, au moins'],
+  ['⌀ 100', 'Ø 100'], ['∅100', 'Ø100'], ['12′ 30″', '12\' 30"'], ['ﬁlet, ﬂasque, oﬃce', 'filet, flasque, office'], ['← amont', '<- amont'], ['eau ↑ étage', 'eau vers le haut étage'], ['(↓) cave', '(vers le bas) cave'], ['amont → aval', 'amont -> aval'], ['1 ↔ 2', '1 <-> 2'],
+  ['⅔ du mur', '2/3 du mur'], ['2⅓ m', '2 1/3 m'], ['10⁴ L', '10^4 L'], ['H₂O', 'H2O'], ['x⁽ⁿ⁾', 'x(n)'], ['L\'HAŸ', 'L\'HAŸ'], ['clé 😀 au voisin', 'clé au voisin'], ['fin 🏠.', 'fin.'], ['Š š Ž ž', 'Š š Ž ž'], ['a\u00a0b\u202fc\u2009d', 'a b c d'], ['−3 °C', '-3 °C'], ['Łódź', 'Lódz'], ['№ 5', 'n° 5']];
+ctrl('(u) h : signes que la police n\'a pas : leur équivalent, dans un texte libre, une étiquette, une anomalie, une note et le cartouche ; la boîte d\'une étiquette mesure le texte imprimé', () => {
+  const ko = [];
+  SIGNES_U.forEach(([s, att]) => {
+    const d = reseauU(null, null, x => { x.numero = 'N ' + s; lab(x, 'R', null); el(x, 'R').p.etiq = 'E ' + s; x.el.push({id: 'X', k: 'tx', x: 2, y: 6, txt: 'T ' + s, taille: 2.5}); x.anomManu = [Object.assign(manu('R'), {obs: 'O ' + s})]; noteDe(x, 'Q', 'Q ' + s); });
+    const rel = rU(d), t = texteU(rel), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'R') || {}, w = ('E ' + att).length * 2.1 * .56 + 2.1 * .3, manque = [['T', 1], ['E', 1], ['O', 1], ['Q', 1], ['N', 2]].filter(([k, n]) => t.split(k + ' ' + att).length - 1 < n).map(q => q[0]);
+    if (manque.length) ko.push('« ' + s + ' » : ' + manque.join('') + ', « ' + (t.match(/ E .{0,30}/) || [''])[0].trim() + ' »');
+    if (Math.abs(m.w - w) > 1e-9) ko.push('« ' + s + ' » : boîte de ' + (m.w || 0).toFixed(2) + ' au lieu de ' + w.toFixed(2));
+  });
+  return [!ko.length, ko.slice(0, 6).join(' ; ') + (ko.length > 6 ? ' ; … (' + ko.length + ')' : '')];
+});
+/* pdfText d'index.html, quand il porte les équivalents de m248 (PDF_MOTS) ; sinon null */
+function pdfTextU(){
+  const h = require('fs').readFileSync(require('path').join(require('./charger.js').dossierApp(), 'index.html'), 'utf8'), b = [/^var PDF_TRANS = [\s\S]*?^function pdfText\(s\)\{[\s\S]*?^\}/m, /^var PDF_AV = [\s\S]*?^function pdfSignes\(s\)\{[\s\S]*?^\}/m].map(x => (x.exec(h) || [''])[0]);
+  return b[1] ? require('vm').runInNewContext(b.join('\n') + '\npdfText') : null;
+}
+ctrl('(u) i : mêmes équivalents que le constat (pdfText d\'index.html, m248), signe par signe, seuls et entre deux mots, excepté Ÿ, Š, š, Ž, ž et le trait d\'union conditionnel, que le plan écrit déjà', () => {
+  const f = pdfTextU(); if (!f) return [true, 'index.html sans m248 : rien à comparer'];
+  const ko = [], sauf = /[ŸŠšŽž\u00ad]/, net = t => t.replace(/[ \u00a0]+/g, ' '); let n = 0;
+  for (let c = 0x20; c < 0x1FAFF; c++){
+    if (c >= 0xD800 && c <= 0xDFFF) continue;
+    const s = String.fromCodePoint(c); if (sauf.test(s.normalize('NFD').normalize('NFC')) || sauf.test(s.normalize('NFKD'))) continue; n++;
+    [s, 'a' + s + 'b', '2' + s, 'a ' + s + ' b', '(' + s + ')'].forEach(t => { if (net(V.pdfTxt(t)) !== net(f(t))) ko.push(c.toString(16)); });
+  }
+  return [n > 60000 && !ko.length, n + ' signes' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 12).join(' ') : '')];
+});
+/* légende de k types d'objet (un objet de chaque) et de deux collecteurs ; adresse sur une ou deux lignes */
+const legendeU = (k, longue) => Object.assign(doc({o: Object.keys(V.TYPES).filter(t => t !== 'jonction').slice(0, k).map((t, i) => [t, t, (i % 7) * 3, Math.floor(i / 7) * 3, Object.assign(V.defautsPt(t), t === 'exutoire' ? {nom: 'Fossé fictif', ab: 'Fo'} : {})]),
+  l: [['C1', 'col', 'EU', '', [[-5, -4], [25, -4]]], ['C2', 'col', 'EP', '', [[-5, -7], [25, -7]]]]}), longue ? {adresse: '12 bis avenue du Général Fictif, bâtiment B'} : {});
+const lignesLegende = rel => { const L = pleinU(rel.pages[0]).filter(l => Math.abs(l.x - 229) < 1e-9 && l.pt <= 7.2 && l.pt !== 6.6); return {n: L.length, bas: Math.max(...L.map(l => l.y + .21 * l.pt * MM)), pas: L.length > 1 ? L[1].y - L[0].y : 0, note: Math.min(...pleinU(rel.pages[0]).filter(l => l.pt === 6.6).map(l => l.y - .72 * l.pt * MM))}; };
+ctrl('(u) j : légende de 24 à 36 lignes, avec et sans logo, adresse sur une ou deux lignes, aux deux plans : aucun libellé ne touche la note du bas ni ne sort du cadre, et le pas ne descend sous 3,6 mm que pour elle', () => {
+  const ko = [], vus = {};
+  for (let k = 20; k <= 36; k++) [false, true].forEach(longue => [null, LOGO].forEach(logo => ['edl', 'avp'].forEach(mode => {
+    const r = lignesLegende(rU(legendeU(k, longue), mode, {logo})), nom = [r.n + ' lignes', longue ? 'adresse longue' : '', logo ? 'logo' : '', mode].join(' '); vus[r.n] = 1;
+    if (r.bas > r.note || r.bas > 199) ko.push(nom + ' : bas ' + r.bas.toFixed(2) + ', note à ' + r.note.toFixed(2));
+    if (r.pas < 2.6 || (r.pas < 3.59 && r.note - r.bas > 1.5)) ko.push(nom + ' : pas de ' + r.pas.toFixed(2) + ', ' + (r.note - r.bas).toFixed(2) + ' mm au-dessus de la note');
+  })));
+  const manque = Array.from({length: 8}, (_, i) => 27 + i).filter(n => !vus[n]);
+  return [!ko.length && !manque.length, 'lignes vues : ' + Object.keys(vus).join(' ') + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* plans que m254 ne change pas : empreintes des ordres relevées sur b616998 (avant m254 ; --empreintes les affiche) */
+const GARDE_U = Array.from({length: 0x2200 - 0xa1}, (_, i) => String.fromCharCode(0xa1 + i)).filter(s => /[¡-ÿŒœŠšŸŽž–—‘’“”•…€]/.test(s));
+const PLANS_U = [
+  ['0 à 15 anomalies', () => [].concat(...Array.from({length: 16}, (_, n) => [[anomU(n, 3), 'edl'], [anomU(n, 25), 'edl'], [anomU(n, 25), 'avp']])).filter(([d, m]) => m === 'avp' || d.anomManu.length < 14 || d.anomManu[0].obs.length < 40)],
+  ['zone de 20 à 160 caractères', () => [].concat(...[20, 60, 100, 140, 160].map(n => PLACES_U.map(([x, y], i) => [zoneU(obsU(n), x, y, i % 3 ? null : {dx: 2, dy: 1, E: 200, main: true}), 'avp'])))],
+  ['titres d\'une ligne', () => ADRESSES_U.slice(0, 2).map(([adresse, commune]) => [Object.assign(reseauU(), {adresse, commune}), 'edl'])],
+  ['111 signes de la police', () => [[reseauU(null, null, d => { d.numero = GARDE_U.slice(0, 40).join(''); d.anomManu = [Object.assign(manu('R'), {obs: GARDE_U.join(' ')})]; lab(d, 'R', null); el(d, 'R').p.etiq = GARDE_U.slice(0, 80).join(''); GARDE_U.forEach((s, i) => d.el.push({id: 'S' + i, k: 'tx', x: (i % 12) * 2, y: 3 + Math.floor(i / 12), txt: 'z' + s + 'q', taille: 2.5})); }), 'edl']]],
+  ['légendes de 28 lignes au plus', () => { const L = []; for (let k = 14; k <= 30; k++) [false, true].forEach(lg => [null, LOGO].forEach(logo => ['edl', 'avp'].forEach(m => L.push([legendeU(k, lg), m, {logo}])))); return L.filter(([d, m, o]) => lignesLegende(rU(d, m, o)).n <= 28); }]
+];
+const EMPREINTES_U = {
+  "0 à 15 anomalies": 'd3723cf95d055cc2', // 46 plans
+  "zone de 20 à 160 caractères": '7ab971859bed3206', // 45 plans
+  "titres d'une ligne": '8194dc7de6a80f66', // 2 plans
+  "111 signes de la police": '2b2b525a59044ff8', // 1 plan
+  "légendes de 28 lignes au plus": '405897bc36e78e92' // 96 plans
+};
+const EMPREINTE_P = '3bde110f6b31bc3f'; // (u) p, relevée sur 10c7e48 (avant m259)
+ctrl('(u) k : plans sans note, sans texte long et de moins de 16 anomalies, signes de la police, légendes de 28 lignes au plus : mêmes appels de dessin qu\'avant m254, à la page 2 de l\'avant-projet près (« Aucune préconisation. », gras à sa mesure)', () => {
+  const ko = [];
+  PLANS_U.forEach(([nom, f]) => {
+    const P = f(), e = crypto.createHash('sha256').update(P.map(([d, m, o]) => empreinteS(rU(d, m, o), d)).join()).digest('hex').slice(0, 16);
+    if (AFFICHER_S) R.info(JSON.stringify(nom) + ': \'' + e + '\', // ' + P.length + ' plans');
+    if (EMPREINTES_U[nom] !== e) ko.push(nom + ' (' + P.length + ' plans) : ' + e);
+  });
+  return [GARDE_U.length === 111 && !ko.length, ko.join(' ; ')];
+});
+
+/* exutoire X de chaque type, à chaque statut, où arrivent un WC (EU), une descente (EP), les deux ou rien */
+ctrl('(u) l : colonne « Réseau » d\'un exutoire annoté (six types, trois statuts) : celui des eaux qu\'il reçoit, « EU », « EP » ou « EU et EP », par le trop-plein d\'un puisard ou par un drain aussi ; vide s\'il n\'en reçoit pas', () => {
+  const ko = [], exu = Object.keys(V.TYPES).filter(t => V.TYPES[t].exu); let n = 0;
+  const lit = (nom, d, mode, att) => { const L = tableU(rU(d, mode)); n++; if (JSON.stringify(L) !== JSON.stringify(att)) ko.push(nom + ', ' + mode + ' : ' + L.map(r => r.join(' | ')).join(' / ')); };
+  exu.forEach(t => STATUTS_U.forEach(st => [[], ['EU'], ['EP'], ['EU', 'EP']].forEach(eaux => {
+    const d = doc({o: [['W', 'wc', -6, 2], ['D', 'descente', -6, -2], ['X', t, 0, 0, {st, nom: 'Étang fictif', ab: 'Ét', obs: 'Note fictive'}]], l: eaux.map(r => [r, 'tr', r, st === 'projet' ? st : '', [r === 'EU' ? 'W' : 'D', 'X']])});
+    const nom = (t === 'exutoire' ? 'Étang fictif' : V.TYPES[t].lib) + {existant: '', supprimer: ' (À supprimer)', projet: ' (Projet)'}[st], att = [[nom, eaux.join(' et '), 'Note fictive']];
+    lit(nom + ' qui reçoit ' + (eaux.join(' et ') || 'rien'), d, 'edl', att); lit(nom + ' qui reçoit ' + (eaux.join(' et ') || 'rien'), d, 'avp', st === 'existant' ? [] : att);
+  })));
+  [['wc', 'EU'], ['descente', 'EP']].forEach(([s, r]) => lit('trop-plein, ' + r, doc({o: [['S', s, 0, 0], ['P', 'puisard', 4, 0, {obs: 'Note du puisard'}], ['M', 'milieu', 8, 0, {obs: 'Note du milieu'}]], l: [['L', 'tr', '', '', ['S', 'P']], ['Tp', 'tr', '', '', ['P', 'M'], 1]]}), 'edl',
+    [['Puisard', r, 'Note du puisard'], ['Rejet en milieu naturel', r, 'Note du milieu']]));
+  lit('drain de collecte', doc({o: [['M', 'milieu', 8, 0, {obs: 'Note du milieu'}]], l: [['K', 'tr', '', '', [[0, 0], [4, 0], 'M'], 0, {drain: 'collecte'}]]}), 'edl', [['Rejet en milieu naturel', 'EP', 'Note du milieu']]);
+  return [exu.length === 6 && n === 147 && !ko.length, n + ' tableaux' + (ko.length ? ' ; ' + ko.length + ' écarts : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+ctrl('(u) m : note faite des seuls signes que le plan retire (émojis, signes sans largeur) : ni ligne ni tableau, comme sans note ; suivie d\'un mot, elle a sa ligne', () => {
+  const ko = [], note = (id, t) => rU(reseauU(null, null, x => noteDe(x, id, t))), ordres = rel => rel.pages.map(p => p.ordres.length).join(), avant = ordres(note('R', ''));
+  ['👍', '👍🏽 👍', '\u200b', ' \u2060\ufe0f\n'].forEach(t => ['R', 'L2'].forEach(id => { const rel = note(id, t); if (foisU(rel, TITRE_U) || ordres(rel) !== avant) ko.push(id + ' ' + JSON.stringify(t) + ' : ' + court(tableU(rel))); }));
+  const L = tableU(note('L2', '👍 à revoir'));
+  if (JSON.stringify(L) !== JSON.stringify([['Tronçon', 'EU', 'à revoir']])) ko.push('avec un mot : ' + court(L));
+  return [!ko.length, ko.join(' ; ')];
+});
+/* abréviation d'une destination ou d'un autre appareil : [saisie, imprimée] : comme avant m254, celle que sa fiche a jugée (pdfNu) */
+const AB_U = [['B≈', 'B~'], ['B≠', 'B='], ['B↑', 'B'], ['B↓', 'B'], ['BΔ', 'B'], ['B‰', 'B'], ['BΩ', 'B'], ['Bα', 'B'], ['B→', 'B->'], ['Bé', 'Bé'], ['B½', 'B½']];
+ctrl('(u) n : abréviation d\'une destination, d\'un autre appareil : jamais écrite en mots, sur le symbole, entre parenthèses à la légende ou dans l\'étiquette commune de plus de quatre appareils ; leur nom, si', () => {
+  const ko = [], ecrit = (rel, k, id) => { const m = rel.marques.find(q => q.k === k && q.id === id); return [...new Set(lignesReleveur({ordres: m.ordres.map(o => rel.pages[0].ordres[o])}).map(l => l.t))].join(' | '); };
+  ['exutoire', 'autre_eu', 'autre_ep'].forEach(t => AB_U.forEach(([ab, att]) => {
+    const rel = rU(doc({o: [['R', 'regard', 0, 0], ['X', t, 6, 3, {nom: 'Bassin ≈ fictif', ab}]]}));
+    const s = ecrit(rel, 'symb', 'X'), leg = pleinU(rel.pages[0]).filter(l => l.t.startsWith('Bassin')).map(l => l.t).join(' | ');
+    if (s !== att || leg !== 'Bassin environ fictif (' + att + ')') ko.push(t + ' « ' + ab + ' » : symbole « ' + s + ' », légende « ' + leg + ' »');
+  }));
+  AB_U.forEach(([ab, att]) => {
+    const d = doc({o: ['wc', 'evier', 'lavevaisselle', 'lavelinge', 'autre_eu'].map((t, i) => [t, t, i * 2, 0, i ? {nom: 'Bassin fictif', ab, etiqAvec: 'wc'} : {}])}); lab(d, 'wc', null);
+    const e = ecrit(rU(d), 'etiq', 'wc');
+    if (e !== 'Év, WC, LV, LL, ' + att) ko.push('étiquette commune « ' + ab + ' » : « ' + e + ' »');
+  });
+  return [!ko.length, (ko.length ? ko.length + ' écarts : ' : '') + ko.slice(0, 4).join(' ; ')];
+});
+/* m259 : textes en capitales, imprimés plus larges que leur boîte (boiteTexte : 0,56 em par signe, .3 em de plus) quand elle tient dans le cadre.
+   capU(n) : n signes ; mesureP : {a, w, K}, leur boîte, leur largeur imprimée (signe par signe) et leur largeur crénée, sur laquelle textePdf les
+   centre ; attenduP : la place d'un texte posé en x0 (mm), à mi-hauteur du cadre : {cx, w, x} (centre et largeur de sa marque, début de sa ligne).
+   Sa boîte est ramenée dans le cadre (borneP : début d'une boîte de l mm, à 1 mm du cadre au moins) ; seulement si le texte imprimé en sort encore,
+   c'est lui qui l'est */
+const capU = n => 'REGARD À REMPLACER DEVANT LA TERRASSE, TAMPON CASSÉ SOUS LES GRAVIERS, ACCÈS PAR LE JARDIN DU VOISIN'.slice(0, n).trim();
+const mesureP = (t, gras, em) => { const p = new J0({unit: 'mm'}); p.setFont('helvetica', gras ? 'bold' : 'normal'); p.setFontSize(em / .3528); return {a: em * (.56 * t.length + .3), w: t.split('').reduce((q, c) => q + p.getTextWidth(c), 0), K: p.getTextWidth(t)}; };
+const borneP = (x, l) => Math.min(Math.max(x, 8), 211 - l);
+const attenduP = ({a, w, K}, x0) => { const b = borneP(x0 - a / 2, a) + (a - K) / 2, hors = w > a && (b < 7 || b + w > 212), x = hors ? borneP(x0 - K / 2, w) : b; return {cx: x + K / 2, w: hors ? K : a, x}; };
+const TAILLES_P = [20, 32, 44, 56, 68, 74, 80, 92], LOIN_P = [['H0', 'regard', -18, -16], ['H1', 'regard', 18, 16]];
+/* lignes imprimées de la marque m */
+const lignesP = (rel, m) => m ? lignesReleveur({ordres: m.ordres.map(o => rel.pages[0].ordres[o])}).filter(q => q.mode !== 'trait') : [];
+/* plans de 12 textes posés l'un sous l'autre, un tous les 2 m : cas(i) : {t, em, x0 (mm), l} ; l : la clé de leur place ('main', 'ecart'), ou un texte libre */
+const plansP = (cas, l) => Array.from({length: Math.ceil(cas.length / 12)}, (_, k) => { const lot = cas.slice(k * 12, k * 12 + 12), d = Object.assign(doc({o: LOIN_P.concat(l ? lot.map((c, i) => ['T' + i, 'regard', 0, 11 - 2 * i, {etiq: c.t}]) : [])}), {echelle: 200});
+  lot.forEach((c, i) => { const dx = (c.x0 - 109.5) / 5; if (l) lab(d, 'T' + i, {dx, dy: 0, E: 200, [l]: true}); else d.el.push({id: 'T' + i, k: 'tx', x: dx, y: 11 - 2 * i, txt: c.t, taille: c.em}); }); return {d, lot}; });
+ctrl('(u) p : étiquette personnalisée ou texte libre en capitales près d\'un bord : entier dans le cadre, qu\'il soit posé d\'office, à la main, par « Espacer » ou le long d\'un collecteur de la rue ; seul un texte qui en sortait bouge, du nécessaire ; loin du bord, mêmes ordres qu\'avant m259', () => {
+  const ko = []; let n = 0, bouge = 0;
+  const vu = (nom, rel, m, t) => { const L = lignesP(rel, m); n++; if (L.map(q => q.t).join(' ') !== t) ko.push(nom + ' : « ' + L.map(q => q.t).join(' ') + ' »'); else if (!dansU(L[0], CADRE_U)) ko.push(nom + ' : ' + L[0].x.toFixed(2) + ' à ' + (L[0].x + L[0].w).toFixed(2)); return L[0]; };
+  /* place demandée : le bord du texte imprimé de 3 mm dans le cadre à 5 mm dehors, à gauche et à droite, puis à 0,05 mm du cadre, dedans et dehors ;
+     « AVAV… », très crénée, s'imprime 2 à 4 mm plus à droite que son centre ; un texte de 202,6 mm remplit presque le cadre (205 mm) */
+  [['main', 2.1], ['ecart', 2.1], ['', 2.5], ['', 3.5]].forEach(([l, em]) => {
+    const cas = [].concat(...TAILLES_P.filter(k => em < 3 || k < 57).map(capU).concat('AV'.repeat(30), em < 3 ? [] : [capU(97) + '.']).map(t => [].concat(...[-1, 1].map(s => Array.from({length: 19}, (_, i) => { const M = mesureP(t, !!l, em); return {t, em, M, x0: 109.5 + s * (i < 17 ? 99.3 + i / 2 - M.w / 2 : 102.5 - (s < 0 ? M.K / 2 : M.w - M.K / 2) + (i - 17.5) / 10)}; })))));
+    plansP(cas, l).forEach(({d, lot}) => { const rel = rU(d); lot.forEach((c, i) => {
+      const m = rel.marques.find(q => q.k === (l ? 'etiq' : 'tx') && q.id === 'T' + i), nom = [l || 'texte libre', em, c.t.length, c.x0.toFixed(2)].join(' '), L = vu(nom, rel, m, c.t), A = attenduP(c.M, m.A.x + (l ? c.x0 - 109.5 : 0));
+      if (L && [m.cx - A.cx, m.w - A.w, L.x - A.x].some(v => Math.abs(v) > .02)) ko.push(nom + ' : ' + court([m.cx, m.w, L.x].map(v => +v.toFixed(2))) + ' au lieu de ' + court([A.cx, A.w, A.x].map(v => +v.toFixed(2)))); if (A.w !== c.M.a) bouge++;
+    }); });
+  });
+  /* posée d'office */
+  TAILLES_P.forEach((k, j) => [-19.5, -13, 13, 19.5].forEach((x, i) => { const d = Object.assign(doc({o: LOIN_P.concat(Array.from({length: 6}, (_, q) => ['T' + q, 'regard', x, 12 - 5 * q, {etiq: capU(k + q)}]))}), {echelle: 200}); d.el.forEach(e => { if (/^T/.test(e.id)) e.lab = null; });
+    const rel = rU(d, (i + j) % 2 ? 'avp' : 'edl'); for (let q = 0; q < 6; q++) vu(['office', k + q, x, q].join(' '), rel, rel.marques.find(z => z.k === 'etiq' && z.id === 'T' + q), capU(k + q)); }));
+  /* collecteur C dont l'ancre sort du cadre : le long de son morceau visible (30 à 60 mm), ou où « Espacer » l'a posée, le milieu de son texte à 5 v mm
+     de la place où il touche le cadre (v > 0 : dehors) : elle n'en bouge que coupée, du nécessaire */
+  TAILLES_P.slice(0, 5).map(capU).concat('AV'.repeat(30)).forEach(t => [-1, 1].forEach(s => [8.5, 10, 12, 14.5].forEach(x => [null, .2, -.3].forEach(v => {
+    const {w, K} = mesureP(t, true, 2.1), dx = s * (20.5 - w / 10 + v - (90 + x) / 2), d = Object.assign(doc({o: LOIN_P, l: [['C', 'col', 'EU', '', [[s * x, 0], [s * 90, 0]], 0, {etiq: t}]]}), {echelle: 200}); lab(d, 'C', v && {dx, dy: 1, E: 200, ecart: true});
+    const nom = ['collecteur', t.length, s * x, v ? 'Espacer ' + v : 'office'].join(' '), rel = rU(d), m = rel.marques.find(q => q.k === 'etiq' && q.id === 'C'), L = vu(nom, rel, m, t), a = m.A.x + 5 * dx - K / 2, b = a < 7 || a + w > 212 ? borneP(a, w) : a;
+    if (v && !(Math.abs(L.x - b) < .01)) ko.push(nom + ' : commence à ' + L.x.toFixed(2) + ' au lieu de ' + b.toFixed(2));
+  }))));
+  /* deux lignes de 203 mm, l'une crénée (« AV »), l'autre non, dans un ordre puis dans l'autre : leur place (204,8 mm) passe la largeur utile du
+     cadre (203 mm), elles y restent entières */
+  const DEUX = ['H'.repeat(77) + 'MMM', 'H'.repeat(53) + 'AV'.repeat(15)];
+  plansP([DEUX, DEUX.slice().reverse()].map((q, i) => ({t: q.join('\n'), em: 3.5, x0: 105.5 + 8 * i})), '').forEach(({d}) => { const rel = rU(d); ['T0', 'T1'].forEach(id => { const L = lignesP(rel, rel.marques.find(q => q.k === 'tx' && q.id === id)); n++; if (L.length !== 2 || L.some(q => !dansU(q, CADRE_U))) ko.push('deux lignes ' + id + ' : ' + L.map(q => q.x.toFixed(2) + ' à ' + (q.x + q.w).toFixed(2)).join(' ; ')); }); });
+  /* témoin : les mêmes, le bord du texte imprimé de 1 à 9 mm dans le cadre ; étiquettes d'un point et d'un tracé hors du cadre, à gauche et à droite */
+  const dehorsP = s => { const d = Object.assign(doc({o: LOIN_P.concat([['X', 'regard', s * 80, 4, {etiq: capU(44)}], ['Y', 'regard', -s * 80, 0]]), l: [['V', 'tr', 'EU', '', [[s * 40, 10], [s * 55, 10]], 0, {etiq: capU(32)}]]}), {echelle: 200}); ['X', 'V'].forEach(id => lab(d, id, null)); return {d}; };
+  const T = [-1, 1].map(dehorsP).concat(...[['main', 2.1], ['ecart', 2.1], ['', 2.5]].map(([l, em]) => plansP([].concat(...TAILLES_P.map(k => [-1, 1].map(s => { const t = capU(k); return {t, em, x0: 109.5 + s * (102.5 - 1 - k % 9 - mesureP(t, !!l, em).w / 2)}; }))), l)));
+  const e = crypto.createHash('sha256').update(T.map(({d}) => empreinteS(rU(d), d)).join()).digest('hex').slice(0, 16);
+  if (AFFICHER_S) R.info('témoin de (u) p : \'' + e + '\', // ' + T.length + ' plans');
+  if (e !== EMPREINTE_P) ko.push('témoin (' + T.length + ' plans) : ' + e);
+  return [n > 1000 && bouge > 300 && !ko.length, n + ' textes, ' + bouge + ' replacés' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+/* « Espacer » : nb regards du côté s, à x m du centre, un tous les pas m ; leurs étiquettes en capitales, de k signes et plus, l'une sur l'autre à 4 mm du
+   bord, où leur boîte tient encore dans le cadre */
+const pileP = (s, k, x, nb, pas) => croquisR(LOIN_P.concat(Array.from({length: nb}, (_, i) => ['T' + i, 'regard', s * (x - i % 2 * .7), pas * (i - nb / 2), {etiq: capU(k + i)}])), null, d => d.el.forEach(e => {
+  e.lab = /^H/.test(e.id) ? {off: true} : {dx: s * (98.5 - mesureP(e.p.etiq, true, 2.1).w / 2) / 5 - e.x, dy: 1 - e.y * .35, E: 200, ecart: true}; }));
+ctrl('(u) q : « Espacer » range des étiquettes en capitales près d\'un bord : le plan obtenu est celui qu\'il a calculé (égal, sans erreur), le message dit les chevauchements et les coupes qui y restent ; chaque texte est entier et garde sa place autour de son centre', () => {
+  const ko = [], L = r => r.marques.filter(m => m.k === 'etiq').map(m => ({m, l: lignesP(r, m)[0] || {}})); let n = 0, bouges = 0, bord = 0, reste = 0;
+  [[12, .5], [16, .4], [14, .3]].forEach(([nb, pas]) => [-1, 1].forEach(s => [20, 32, 44, 56].forEach(k => [15, 18].forEach(x => {
+    const c = casR(pileP(s, k, x, nb, pas)), nom = [nb, s * x, k].join(' '), res = V.espacerPlan(c.rel, c.E), ap = V.appliquerEspacer(c.d, c.mode, c.rel, c.E, res, c.relever), r2 = c.relever(c.d), p = V.chevauchementsPlan(r2), F = L(r2);
+    n++; bouges += res.deplaces.length; if (res.N + res.K) reste++;
+    if (!ap.egal || ap.erreurs.length) ko.push(nom + ' : ' + (ap.erreurs[0] || 'pas égal'));
+    if (p.paires.length !== res.N || p.coupes.length !== res.K) ko.push(nom + ' : ' + V.messageEspacer(res) + ' ; en vrai ' + p.paires.length + ' et ' + p.coupes.length);
+    L(c.rel).forEach(({m, l}, i) => { const q = F[i], g = (q.l.x - q.m.cx) - (l.x - m.cx); if (q.m.id !== m.id || q.l.t !== l.t || !dansU(q.l, CADRE_U)) ko.push(nom + ' ' + m.id + ' coupée'); else if (!(Math.abs(g) < 1e-3)) ko.push(nom + ' ' + m.id + ' glisse de ' + g.toFixed(2)); if (Math.abs(q.l.x + q.l.w - 211) < .05) bord++; });
+  }))));
+  return [n === 48 && bouges > 400 && bord > 20 && reste > 0 && !ko.length, n + ' plans, ' + bouges + ' étiquettes espacées, ' + bord + ' à 1 mm du bord droit, ' + reste + ' plans avec un reste' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
+});
+ctrl('(u) r : étiquette ou texte libre en capitales lâché près d\'un bord dans l\'aperçu du plan : dessiné là où le lâcher le pose, entier, à 1 mm du cadre au moins ; lâché de nouveau au même endroit, il ne bouge pas', () => {
+  const ko = [], LONG = 'à reprendre avant la vente, tampon scellé sous les graviers, accès par le jardin du voisin, clé au local technique'; let n = 0;
+  /* LONG, 114 signes en minuscules : la boîte (224 mm à 3,5 mm) est plus large que le cadre, le texte imprimé non */
+  [['etiq', 2.1], ['tx', 2.5], ['tx', 3.5]].forEach(([sorte, em]) => TAILLES_P.filter(k => em < 3 || k < 57).map(capU).concat(em < 3 ? [] : [LONG]).forEach(t => {
+    const k = t.length, d = Object.assign(doc({o: LOIN_P.concat(sorte === 'etiq' ? [['T0', 'regard', 0, 0, {etiq: t}]] : [])}), {echelle: 200}); if (sorte === 'tx') d.el.push({id: 'T0', k: 'tx', x: 0, y: 0, txt: t, taille: em}); else lab(d, 'T0', null);
+    const voir = q => { const rel = rU(q), m = rel.marques.find(z => z.k === sorte && z.id === 'T0'); return {m, l: lignesP(rel, m)[0]}; }, v0 = voir(d);
+    [7, 9, 14, 205, 210, 212].forEach(X => { const nom = [sorte, em, k, X].join(' '), p = V.placeLachee(v0.m, X, 100, 200), d1 = copie(d); V.ecrirePos(d1, 'edl', 'lab', 'T0', p.v); const v = voir(d1), p2 = V.placeLachee(v.m, v.m.cx, v.m.cy, 200); n++;
+      if (Math.hypot(v.m.cx - p.x, v.m.cy - p.y) > 1e-6) ko.push(nom + ' : dessiné à ' + (v.m.cx - p.x).toFixed(2) + ' mm du lâcher'); else if (!dansU(v.l, [8, 8, 211, 198])) ko.push(nom + ' : ' + v.l.x.toFixed(2) + ' à ' + (v.l.x + v.l.w).toFixed(2)); else if (Math.hypot(p2.x - p.x, p2.y - p.y) > 1e-6) ko.push(nom + ' : second lâcher, ' + (p2.x - p.x).toFixed(2) + ' mm'); });
+  }));
+  return [n === 126 && !ko.length, n + ' lâchers' + (ko.length ? ' ; ' + ko.length + ' en défaut : ' + ko.slice(0, 5).join(' ; ') : '')];
 });
 
 /* (s) bulle d'un tracé dont l'ancre sort du cadre (m198 ; réponse 13 b du 8 déc. au formulaire du 7 déc., question 13 du 29 nov. ; suite
@@ -3392,7 +3770,8 @@ ctrl('(s) c : U vu sur 50 mm, sa bulle placée à la main à 3 m à gauche de l\
 const crypto = require('crypto'), AFFICHER_S = process.argv.includes('--empreintes');
 const empreinteS = (rel, d) => {
   /* les identifiants tirés au hasard (uid : ceux de la démonstration) sont remplacés par leur rang dans le croquis */
-  let s = JSON.stringify({pages: rel.pages.map(pg => pg.ordres), marques: rel.marques, segs: rel.segs, masquees: rel.masquees});
+  /* m259 : imp, la place imprimée d'une marque (plierPlan), n'y compte pas : aucun ordre de dessin */
+  let s = JSON.stringify({pages: rel.pages.map(pg => pg.ordres), marques: rel.marques.map(m => { const q = Object.assign({}, m); delete q.imp; return q; }), segs: rel.segs, masquees: rel.masquees});
   [...new Set(JSON.stringify(d).match(/"e[0-9a-z]{10,}"/g) || [])].forEach((q, k) => { s = s.split(q.slice(1, -1)).join('#' + k); });
   return crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 };
@@ -3402,7 +3781,7 @@ const PLANS_S = [['U vu sur 15 mm', () => tronconS(27.5)], ['U vu sur 19,5 mm', 
   ['U retiré, avant-projet', () => plan(P012, d => { lab(d, 'U', null); d.anomManu = [manu('U')]; },
     [['U', 'tr', 'EU', 'supprimer', [[20.5, 8], [58, 8]], 0, {etiq: 'Tronçon fictif U'}]], {mode: 'avp'})]];
 const EMPREINTES_S = {
-  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': 'f62f7563e013fedc', 'T4': 'd1188133d807237d',
+  'T0': '92067ee90726e7b2', 'T1': 'fdea89cecbfe8225', 'T2': '15cf55ae2b3e810e', 'T3': '1a0c7a812bee94d4', 'T4': '012935212fd0422a',
   'horsPage': '49881dfb16ec7385', 'loin': '641f4100d3cc17fb', 'coupe2 à la main': '6440b9b118ae4ca9', 'coupe2 d\'office': '18e19c0fbd87a162',
   'nord': 'be75781aee3e5257', 'bulle d\'office': 'cc26c8054985704e', 'bulle écartée': '642ce85e4ba33f1a', 'bulle à la main': '574fa0248f7f85c6',
   'U': 'c837932cf32a151c', 'U avec anomalie': '826fa303028f6124', 'U à 0,25 mm': '9567627f110368a1', 'U à 0,35 mm': '7e0c7cb6a54e0035',
@@ -3410,12 +3789,12 @@ const EMPREINTES_S = {
   'q fosse': '331057daefcf63dc', 'q gargouille': 'de2fafe1f872da68', 'q exutoire': 'aa84d4f89b1b8247', 'q test au pied': '815745917ee2a648',
   'q test au drapeau': 'c4a8f21a1887464f', 'q regard à 45°': '59f1e3da83ba57bc', 'q bulle au mât': '1d4afef87bb82bf2',
   'q bulle seule': '8c8e781f22a44c89', 'q WC à 1,65 mm': 'bb125f5702f566d1', 'r T0': '92067ee90726e7b2', 'r T1': 'fdea89cecbfe8225',
-  'r T2': '15cf55ae2b3e810e', 'r T3': 'f62f7563e013fedc', 'r T4': 'd1188133d807237d', 'r T1 serré': 'd2366451c41a9db3',
+  'r T2': '15cf55ae2b3e810e', 'r T3': '1a0c7a812bee94d4', 'r T4': '012935212fd0422a', 'r T1 serré': 'd2366451c41a9db3',
   'r sans problème': '320908e14b857982', 'r une paire': '5ec44ab3d215ff61', 'r collecteur': 'da3390eed4cb2f3a', 'r trois symboles': 'd90c983ad77821e4',
   'r passes': 'de5b86c0d03da3b0', 'r dense': '1aeb6c414a9c7cdb', 'r gel': '43b87dddf0b69ff4', 'r coin': '868b24deab695030',
   'r main et ecart': '823100dfedbcefbe', 'r deux main': '16eec89f7f02755c', 'r bulle ecart': '5945b58518d01e1d', 'r bulle main': '5a6c4d5926c46d2a',
-  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': '8cb94963b002b9d7',
-  'r T4 espacé': '4e96beab88d41dd7', 'r T1 serré espacé': 'ed044cdd147ae8bf', 'r sans problème espacé': '320908e14b857982',
+  'r T0 espacé': 'c308731a0353bbad', 'r T1 espacé': 'fdea89cecbfe8225', 'r T2 espacé': '3fa9b9db2b407445', 'r T3 espacé': '59665dc56ad37d6b',
+  'r T4 espacé': 'e3890cb67f2bb61e', 'r T1 serré espacé': 'ed044cdd147ae8bf', 'r sans problème espacé': '320908e14b857982',
   'r une paire espacé': '32459e8b0ddcabea', 'r collecteur espacé': 'cf75c8b10a2e1710', 'r trois symboles espacé': 'b369cfbd3dca8180',
   'r passes espacé': 'cdcb3f3d9683b5a2', 'r dense espacé': 'e9e4dfeeef897c17', 'r gel espacé': 'bb2904107748b703', 'r coin espacé': '906eb9e46301f869',
   'r main et ecart espacé': '7a66704a2cd4e72d', 'r deux main espacé': '16eec89f7f02755c', 'r bulle ecart espacé': '364a94dc434586bf',
@@ -3498,6 +3877,83 @@ ctrl('(s) i : une bulle posée d\'office numérotée après celle du morceau vis
   });
   return [!ko.length, ko.join(' ; ')];
 });
+/* ---------- (t) textes libres, obstacles des étiquettes et des bulles posées d'office (m243) ----------
+   Un texte libre (« Garage ») est un obstacle, à sa taille et à sa place sur le plan demandé (decalPlan), comme pdfPlan et l'écran le
+   dessinent. L'attendu vient de ces dessins (marques du plan, zones de l'écran, entités du DXF), non d'obstaclesPlan. */
+{
+  const RD = require('./charger.js').rendus({V, ctx}), Mt = .1; /* mètres par millimètre du papier, au 1/100 */
+  const releve = (d, mode) => { const rel = V.releveurPdf(J0, {strict: true}); fige(() => V.pdfPlan(copie(d), null, {mode, cible: rel, marque: rel.marque})); return rel; };
+  const mqT = (rel, k, id) => rel.marques.find(x => x.k === k && (x.id === id || x.cle === id)) || {};
+  const tx = (id, x, y, txt, q) => Object.assign({id, k: 'tx', x, y, txt}, q);
+  const croquisT = (o, t, l) => { const d = doc({o, l}); d.el.forEach(e => { e.lab = null; }); d.el = d.el.concat(t); d.echelle = 100; return d; };
+  const pres = (a, b, tol) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= (tol || 1e-9));
+  /* place d'une étiquette, d'un texte ou d'une bulle depuis son point, en mètres : sur le plan mode, au DXF (point d'insertion ou centre du
+     cercle), à l'écran (centre de la zone de toucher ; 40 px/m, vue de 800 × 600 px centrée sur (0, 0)) */
+  const auPlan = (rel, k, id) => { const m = mqT(rel, k, id); return m.A ? [(m.cx - m.A.x) * Mt, (m.A.y - m.cy) * Mt] : []; };
+  const auDxf = (d, id, txt) => { const e = d.el.find(x => x.id === id), t = RD.dxf(d).ents.find(q => txt ? q.type === 'TEXT' && q.c['1'] === txt : q.type === 'CIRCLE' && q.cal === 'VEDE-ANOMALIES');
+    return t ? [t.a.x - e.x, t.a.y - e.y] : []; };
+  const aLecran = (d, type, id, objId) => { const an = V.analyser(copie(d), 'edl'), vue = new V.Vue(800, 600); vue.s = 40; vue.cx = 0; vue.cy = 0;
+    const z = V.dessinerCroquis(RD.canevas().ctx, d, an, vue, 1, {E: 100, anomalies: V.anomaliesDoc(d, an)}).find(q => q.type === type && q.id === id), e = d.el.find(x => x.id === (objId || id)), A = vue.ecran(e.x, e.y);
+    return !z ? [] : z.b ? [((z.b[0] + z.b[2]) / 2 - A.x) / 40, (A.y - (z.b[1] + z.b[3]) / 2) / 40] : [(z.x - A.x) / 40, (A.y - z.y) / 40]; };
+  /* siphon de garage en (-1,6 ; 0), texte « Garage » : la place libre au-dessus, à droite ; celle d'office sans le texte, à droite */
+  const SIPHON = [['S', 'siphon_garage', -1.6, 0], ['R', 'regard', 6, 6, {etiq: 'R'}]], HAUT = [1.1673, .3441], DROITE = [1.2323, 0];
+
+  ctrl('(t) a : obstaclesPlan compte la boîte de chaque texte libre telle que le plan la dessine (taille 2,5 par défaut ou choisie, une ou deux lignes ; à son point, écarté sur l\'état des lieux, à sa place propre sur l\'avant-projet, auto et masqué compris ; plan droit et tourné ; au statut « Projet » ou « À supprimer » d\'un fichier importé, il est dessiné sur les deux plans) ; un texte vide ne compte pas ; jamais son propre obstacle', () => {
+    const ko = [], T = [tx('X1', 2, 5, 'Garage'), tx('X2', 8, 2, 'Jardin fictif\nsur deux lignes', {taille: 3.5, decal: {dx: 1, dy: -.5, E: 200}}), tx('X3', 5, 6, 'Cour', {taille: 2.5}),
+      tx('X4', 3, 1, 'Cave', {decal: {dx: .5, dy: .5, E: 100}}), tx('X5', 9, 6, 'Allée', {decal: {dx: -.5, dy: .4, E: 100}}),
+      tx('X6', 1, 8, 'Haie', {p: {st: 'projet'}}), tx('X7', 10, 3, 'Mur', {p: {st: 'supprimer'}}), tx('X8', 6, 4, ''), {id: 'X9', k: 'tx', x: 6, y: 3}];
+    [0, .4].forEach(rot => [undefined, 'edl', 'avp'].forEach(mode => {
+      const d = croquisT([['R1', 'regard', 0, 0], ['R2', 'regard', 12, 8]], copie(T)), nom = (mode || 'sans mode') + ', rot ' + rot; d.rot = rot;
+      d.el.forEach(e => { if (e.k === 'pt') e.lab = {off: true}; });
+      d.plans = {avp: {lab: {X3: {dx: -1, dy: 1, E: 100, main: true}, X4: {auto: true}, X5: {off: true}}}};
+      const rel = releve(d, mode || 'edl'), an = V.analyser(d, mode || 'edl'), I = V.indexDoc(d), obs = s => V.obstaclesPlan(d, an, 100, I, s, mode).boites;
+      const att = T.slice(0, 7).map(t => { const m = mqT(rel, 'tx', t.id), P = V.versPlan(t.x, t.y, rot), x = P.x + (m.cx - m.A.x) * Mt, y = P.y + (m.A.y - m.cy) * Mt;
+        return {id: t.id, b: [x - m.w * Mt / 2, y - m.h * Mt / 2, x + m.w * Mt / 2, y + m.h * Mt / 2]}; });
+      const B = obs(null), dans = (L, b) => L.some(q => pres(q, b)), manque = att.filter(a => !dans(B, a.b)).map(a => a.id);
+      if (B.length !== 2 + 7 || manque.length) ko.push(nom + ' : ' + B.length + ' boîtes au lieu de 9' + (manque.length ? ', sans ' + manque.join(' ') : ''));
+      att.forEach(a => { const L = obs(a.id); if (L.length !== 8 || dans(L, a.b)) ko.push(nom + ' : ' + a.id + ' est son propre obstacle, ou un autre manque'); });
+    }));
+    return [!ko.length, ko.slice(0, 4).join(' ; ')];
+  });
+
+  ctrl('(t) b : étiquette « Siphon de garage » posée d\'office à côté du texte « Garage » : au-dessus, à droite, sans chevauchement, à la même place sur les deux plans, au DXF et à l\'écran ; « Replacer » de l\'aperçu écrit cette place', () => {
+    const ko = [], d = croquisT(SIPHON, [tx('X', 0, 0, 'Garage', {taille: 2.5})]);
+    ['edl', 'avp'].forEach(mode => { const rel = releve(d, mode), p = auPlan(rel, 'etiq', 'S'), n = V.chevauchementsPlan(rel).paires.length;
+      if (!pres(p, HAUT) || n) ko.push('plan ' + mode + ' : ' + court(p) + ', ' + n + ' chevauchement(s)');
+      const r = copie(d); V.replacerEtiquettes(r, mode, ['S']); const L = V.labPlan(r, r.el.find(e => e.id === 'S'), mode) || {}; if (!pres([L.dx, L.dy], HAUT)) ko.push('« Replacer », ' + mode + ' : ' + court(L)); });
+    const x = auDxf(d, 'S', 'Siphon de garage'), z = aLecran(d, 'etiq', 'S');
+    if (!pres(x, HAUT, 1e-4)) ko.push('DXF : ' + court(x)); if (!pres(z, HAUT, 1e-6)) ko.push('écran : ' + court(z));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(t) c : texte écarté sur un seul plan : l\'étiquette posée d\'office l\'évite là où ce plan le dessine, et là seulement (écarté sur l\'avant-projet ; écarté sur l\'état des lieux, que suivent le DXF et l\'écran)', () => {
+    const ko = [], voit = (d, mode, att, quoi) => { const rel = releve(d, mode), p = auPlan(rel, 'etiq', 'S'), n = V.chevauchementsPlan(rel).paires.length; if (!pres(p, att) || n) ko.push(quoi + ', ' + mode + ' : ' + court(p) + ', ' + n + ' chevauchement(s)'); };
+    const a = croquisT(SIPHON, [tx('X', 0, 0, 'Garage', {taille: 2.5})]); a.plans = {avp: {lab: {X: {dx: 0, dy: 4, E: 100, main: true}}}};
+    voit(a, 'edl', HAUT, 'écarté sur l\'avant-projet'); voit(a, 'avp', DROITE, 'écarté sur l\'avant-projet');
+    const b = croquisT(SIPHON, [tx('X', 0, 4, 'Garage', {taille: 2.5, decal: {dx: 0, dy: -4, E: 100, main: true}})]); b.plans = {avp: {lab: {X: {auto: true}}}};
+    voit(b, 'edl', HAUT, 'écarté sur l\'état des lieux'); voit(b, 'avp', DROITE, 'écarté sur l\'état des lieux');
+    [[a, 'a'], [b, 'b']].forEach(([d, n]) => { const x = auDxf(d, 'S', 'Siphon de garage'), z = aLecran(d, 'etiq', 'S'); if (!pres(x, HAUT, 1e-4) || !pres(z, HAUT, 1e-6)) ko.push(n + ' : DXF ' + court(x) + ', écran ' + court(z)); });
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(t) d : bulle posée d\'office : elle évite un texte libre écrit à sa place d\'office (à gauche du regard) et passe à droite, sans chevauchement, sur les deux plans, au DXF et à l\'écran', () => {
+    const ko = [], att = [.4115, 0], d = croquisT([['R', 'regard', 0, 0, {etiq: 'R'}], ['Q', 'regard', 6, 6, {etiq: 'Q'}]], [tx('X', -.5, 0, 'Cour', {taille: 2.5})]);
+    d.anomManu = [manu('R')]; lab(d, 'R', {off: true});
+    ['edl', 'avp'].forEach(mode => { const rel = releve(d, mode), p = auPlan(rel, 'bulle', 'm1'), n = V.chevauchementsPlan(rel).paires.length; if (!pres(p, att) || n) ko.push('plan ' + mode + ' : ' + court(p) + ', ' + n + ' chevauchement(s)'); });
+    const x = auDxf(d, 'R'), z = aLecran(d, 'bulle', 'm1', 'R');
+    if (!pres(x, att, 1e-4)) ko.push('DXF : ' + court(x)); if (!pres(z, att, 1e-6)) ko.push('écran : ' + court(z));
+    return [!ko.length, ko.join(' ; ')];
+  });
+
+  ctrl('(t) e : garde (passe aussi avant m243) : un texte vide ne change rien au plan ; le texte reste où l\'opérateur l\'a mis, et l\'étiquette placée à la main sur lui aussi', () => {
+    const ko = [], O = [['S', 'siphon_garage', -1.6, 0], ['R', 'regard', 6, 6, {etiq: 'R'}]], pages = d => ['edl', 'avp'].map(m => JSON.stringify(releve(d, m).pages));
+    const nu = croquisT(O, []), vide = croquisT(O, [tx('X', 0, 0, '', {taille: 2.5})]);
+    if (!egal(pages(nu), pages(vide))) ko.push('un texte vide change le plan');
+    const d = croquisT(O, [tx('X', 0, 0, 'Garage', {taille: 2.5})]); lab(d, 'S', {dx: 1.6, dy: 0, E: 100, main: true});
+    ['edl', 'avp'].forEach(m => { const rel = releve(d, m), s = auPlan(rel, 'etiq', 'S'), t = auPlan(rel, 'tx', 'X'); if (!pres(s, [1.6, 0]) || !pres(t, [0, 0])) ko.push(m + ' : étiquette ' + court(s) + ', texte ' + court(t)); });
+    return [!ko.length, ko.join(' ; ')];
+  });
+}
 
 (async () => {
   for (const c of controles){

@@ -332,6 +332,22 @@ const relevePdf = (p, o) => p.evaluate(async o => {
 const premierEcart = (L, att) => { for (let i = 0; i < Math.max(L.length, att.length); i++) if (JSON.stringify(L[i]) !== JSON.stringify(att[i])) return 'appel ' + (i + 1) + ' : '
   + (L[i] ? JSON.stringify(L[i]) : 'aucun') + ' au lieu de ' + (att[i] ? JSON.stringify(att[i]) : 'aucun') + ' (' + L.length + ' appels)'; return ''; };
 
+/* marques de liste collées de Word ou d'un PDF (U+F0xx : polices Symbol et Wingdings), ou tapées au clavier de la tablette (certaines suivies de U+FE0F), que
+   l'application retire comme « • » en tête d'une ligne (m248) */
+const PUCES = [...'◆◇♦❖❑∙⋅‧★☆∗⟶➔➜➡⇨▶↳✅☐☑☒‒―➖', ...'➡▶☑▪✔'].map((c, i) => i < 25 ? c : c + '\uFE0F')
+  .concat([0x2D, 0x6C, 0x6E, 0x6F, 0x71, 0x76, 0x77, 0xA7, 0xA8, 0xAE, 0xB7, 0xD8, 0xE0, 0xE8, 0xFC, 0xFE].map(n => String.fromCharCode(0xF000 + n)));
+/* puce c, lisible dans un message */
+const nomPuce = c => [...c].map(x => x > '\uE000' ? 'U+' + x.charCodeAt(0).toString(16).toUpperCase() : x).join(' ');
+
+/* texte du vrai PDF du constat (o.fiche : celui de la fiche, fichePdfBlob(v, o.fiche)) relu par pdftotext, blancs réduits à une espace ; null si
+   pdftotext manque sur la machine (m248). Ne jamais l'afficher en entier : il porte les textes fixes du constat */
+async function textePdf(p, o){
+  const b64 = await p.evaluate(async o => { const T = window.__VT, v = T.S.visites[0], b = o.fiche ? await T.fichePdfBlob(v, o.fiche) : await T.constatPdfBlob(v), u = new Uint8Array(await b.arrayBuffer());
+    let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }, o || {});
+  try { return require('child_process').execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', '-', '-'], {input: Buffer.from(b64, 'base64'), maxBuffer: 1e8}).toString('utf8').replace(/\s+/g, ' '); }
+  catch (e){ if (e && e.code === 'ENOENT') return null; throw e; }
+}
+
 /* Compte des résultats ; code de sortie 1 en cas d'échec. */
 function rapport(nom){
   let nok = 0, nt = 0;
@@ -345,4 +361,4 @@ function rapport(nom){
 module.exports = {RACINE, dossierApp, serveur, ouvrir, pause, etudeEtDossier, ouvrirCroquis, sansRepli, versPage, toucher, toucherPage, outil, docCroquis, vue, rayonPx, zoomerJusqua, fermerCroquis, rapport,
   injecter, P, J, L, index, regler, ecranCv, toucherCv, aCote, analyseCroquis, dossierAnomalies,
   surLePlan, pageCv, cliquerCv, glisserSourisCv, survolerCv, titreBarre, sortirDuPlan, glisserSourisHorsPlan, survolerStyletCv, glisserDoigtCv,
-  formeConstat, relevePdf, premierEcart};
+  formeConstat, relevePdf, premierEcart, textePdf, PUCES, nomPuce};

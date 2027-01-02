@@ -1,4 +1,4 @@
-VÉDÉ Terrain, version installable hors connexion (v1.7.9)
+VÉDÉ Terrain, version installable hors connexion (v1.7.10)
 =====================================================
 
 Ce dossier contient l'application complète. Une fois installée sur la
@@ -39,10 +39,32 @@ INSTALLATION SUR LA TABLETTE
   propriétaire et la personne rencontrée se saisissent ensuite dans la
   fiche contact de chaque dossier.
 - La fiche contact garde un téléphone annoté ou étranger tel que saisi
-  (« 06 39 98 00 01 (fils) », « +32 2 555 01 01 »). « Autre téléphone »
-  s'imprime, au constat et sur la fiche Préco, seulement quand le
-  premier est vide. La fiche Préco imprime en entier le nom, les
-  adresses, le téléphone et le mail : un texte long continue à la ligne.
+  (« 06 39 98 00 01 (fils) », « +32 2 555 01 01 ») ; en haut du dossier,
+  un toucher sur le numéro l'appelle. « Autre téléphone » s'imprime, au
+  constat et sur la fiche Préco, seulement quand le premier est vide.
+  La fiche Préco imprime en entier le nom, les adresses, le téléphone et
+  le mail : un texte long continue à la ligne.
+- Au constat et sur la fiche PDF, un signe que la police n'a pas est
+  écrit autrement (« ≤ » : « <= », « ≠ » : « différent de », « Ÿ » :
+  « Y ») et un emoji est retiré ; un constat déjà signé ne change pas.
+  Le rappel « Observations trop longues » paraît quand le PDF du constat
+  les coupe, et dit si la suite est sur la fiche.
+- Au constat, des observations (ou des réserves) écrites ou reprises ne
+  suivent plus le dossier. Un point à vérifier, qui ne bloque rien, dit
+  l'anomalie ajoutée, changée ou retirée depuis ; il part dès que le
+  texte est retouché ou repris. Champ vide, tout suit le dossier. Des
+  observations remplies avant cette version n'ont pas ce rappel tant
+  qu'on n'y touche pas. Signé avec des observations remplies, le constat
+  dit aussi que le dossier a changé depuis la signature.
+- Si le constat change après la signature du propriétaire (conclusion,
+  installation, boîte, texte, nom, adresse…), « Valider le constat
+  signé » prévient et dit ce qui a changé : faire signer à nouveau,
+  valider quand même (une faute de frappe corrigée) ou annuler.
+- Autre point à vérifier, qui ne bloque rien : une anomalie saisie à la
+  main que le constat ne range sur aucune ligne, ou dont la ligne n'a
+  pas de nombre. Choisissez l'installation dans l'anomalie, ou
+  « Aucune ». Visite non effectuée : l'adresse du branchement et le nom
+  du propriétaire manquants y sont dits.
 - Dans toute étude, importée ou non, le bouton « Dossier » de la liste
   (ou « Ajouter un dossier » dans le menu de l'étude) ajoute un dossier.
   Un dossier créé à la main peut être modifié (numéro, adresse) ou
@@ -52,6 +74,17 @@ INSTALLATION SUR LA TABLETTE
   numéro figure dans le tableau en prend les informations (l'aperçu
   signale une adresse différente) ; les autres sont conservés tels quels.
   Les exports comportent une dernière colonne « Dossier créé à la main ».
+- Pour ouvrir une étude dans un tableur, préférez l'export Excel au CSV :
+  un tableur change les « 001 », les « 12/3 » et les téléphones du CSV.
+- Le tableau peut avoir ses titres sur deux lignes, la première faite de
+  cellules fusionnées : ils doivent alors être tous sur la seconde (un
+  « N° dossier » fusionné sur les deux lignes n'y est pas), le dossier
+  et l'adresse visitée avant le propriétaire. Sinon, choisissez dans
+  l'aperçu la « Ligne des en-têtes » et les colonnes.
+- La référence cadastrale peut être en deux colonnes (« Section
+  cadastrale » et « Parcelle » : « AB 123 »). « Adresse du propriétaire »
+  donne l'adresse de son domicile. L'aperçu montre les colonnes prises :
+  vérifiez-les.
 - À la mise à jour, ce que le nouveau tableau ne donne pas (colonne
   absente, case en erreur) reste au dossier tant que son adresse ne
   change pas, et l'aperçu le dit ; une case vide efface, sauf l'adresse
@@ -140,7 +173,9 @@ CROQUIS DE TERRAIN (facultatif)
   non conforme, ou conforme si le dossier en fait une réserve ;
   à arbitrer : conformité laissée vide) ; croquis désactivé ou absent,
   elle est non conforme, quelle que soit la décision prise sur son
-  anomalie (un constat déjà signé ne change pas) ; une ligne mise à la
+  anomalie (un constat déjà signé ne change pas ; si le croquis a été
+  supprimé depuis la signature, « Modifier » la rend non conforme) ;
+  une ligne mise à la
   main sur « Puits » est non conforme ; une ligne d'eaux usées l'est
   toujours, avec la préconisation « Suppression de(s) rejet(s) EU en
   milieu naturel ». Une ligne dont certains équipements vont dans un puits
@@ -253,11 +288,16 @@ CROQUIS DE TERRAIN (facultatif)
   lui ; ce que le drain atteint au-delà de lui (trop-plein parti plus
   loin sur le drain, ouvrage posé sur lui) ne change pas cette couleur.
   Un regard posé sur ce tuyau, comme celui posé sur le drain, reste un
-  regard EP (tampon béton : réserve). Quand le drain atteint ainsi un
+  regard EP (tampon béton : réserve). Depuis m262, il est dessiné de la
+  couleur de ses tuyaux quand ils ont tous la même, ou de celle du
+  drain rouge qui le tient seul : sur le tuyau d'un WC, un regard rouge,
+  avec l'étiquette « Regard » au lieu de « Regard EP » ; de même une
+  fosse, un té, un poste de relevage, un clapet ou un raccord, jamais
+  une boîte de branchement. Quand le drain atteint ainsi un
   réseau EU ou unitaire, le tuyau d'un WC reste rouge, comme les autres
   tuyaux de WC (depuis m218), celui d'une descente ou d'une grille reste
   vert, comme les autres tuyaux de descente (depuis m224), et un regard
-  posé sur l'un d'eux reste « plusieurs réseaux ». Dans ce cas, un
+  posé sur l'un d'eux reste jugé « plusieurs réseaux ». Dans ce cas, un
   regard posé sur le drain là où arrive le tuyau (d'ordinaire, au
   premier sommet du drain) ou au départ de son trop-plein est aussi
   « plusieurs réseaux » (tampon béton : non conforme ; de même au
@@ -409,10 +449,14 @@ CROQUIS DE TERRAIN (facultatif)
   sur le plan (« Placer sur le croquis »).
 - Fosse septique : elle ne donne une anomalie que si l'eau ne peut pas
   l'éviter ; une fosse hors fonction grâce à un by-pass n'en donne pas.
-  Si l'eau ne l'évite que vers une extrémité laissée libre qui peut être
-  une arrivée (entrée de la maison), l'anomalie est « à arbitrer » et
-  aucune conformité n'est proposée : indiquez le sens du tracé de
-  l'arrivée ou dessinez l'exutoire, sinon retenez-la ou écartez-la.
+  L'anomalie est « à arbitrer », et aucune conformité n'est proposée,
+  dans deux cas : la fosse et le by-pass finissent chacun par un
+  « Tronçon EU » (ou « EP ») laissé libre, dont l'un peut être l'arrivée
+  (entrée de la maison) ; ou la fosse est entre deux boîtes au réseau
+  indiqué, sans exutoire dessiné après la seconde, et le by-pass finit
+  sans réseau ou à un ouvrage sans suite (regard, té…). Indiquez alors
+  le sens du tracé ou dessinez l'exutoire, sinon retenez-la ou
+  écartez-la.
   Sur l'état des lieux, un ouvrage « Projet » posé là où se rejoignent
   des tuyaux existants les relie comme un raccord.
 - Une anomalie « à arbitrer » n'est jamais comptée conforme (consigne du
@@ -439,13 +483,19 @@ CROQUIS DE TERRAIN (facultatif)
   au dossier (réponse du 22 déc. 2026). Pour une fosse peut-être
   traversée, la nature est notée sans rien trancher : touchez
   « Retenue » ou « Écartée ».
-  Quand un bouton qui change les anomalies (« Retenue », « Supprimer »,
-  « Retirer du plan », « Ajouter une anomalie », la liste rapide), ou la
-  réponse à un dialogue, amène autre chose sous le doigt, un second
-  toucher trop rapide est ignoré : un message invite à toucher de
-  nouveau. De même quand le bouton ouvre un dialogue (« Supprimer du
-  dossier ») : le second toucher n'y répond pas, le dialogue attend
-  votre réponse. Un constat déjà signé ne change pas : signé pendant un
+  Dans tout le croquis, quand un bouton (« Retenue », « Supprimer »,
+  « Détacher », la croix d'une fiche, la réponse à un dialogue…) amène
+  un autre bouton sous le doigt, un second toucher au même endroit, dans
+  les 0,6 seconde, est ignoré : un message invite à toucher de nouveau
+  (réponse du 23 déc. 2026). De même quand le bouton ouvre un dialogue
+  (« Supprimer du dossier ») : le second toucher n'y répond pas, le
+  dialogue attend votre réponse. Un bouton resté en place agit à chaque
+  toucher (« + » et « − » du zoom, rotations, « Annuler ») ; le clavier,
+  et un toucher ailleurs, agissent toujours. Hors du croquis aussi, un
+  second toucher au même endroit, en moins d'une demi-seconde, n'agit
+  pas sur ce que le premier vient d'amener sous le doigt (un dossier qui
+  s'ouvre, une fenêtre).
+  Un constat déjà signé ne change pas : signé pendant un
   arbitrage, il paraît « changé depuis la signature (anomalies à
   arbitrer) » une fois l'anomalie retenue ou écartée (pas quand seule
   une mise à jour de l'application juge autrement un croquis que l'on
@@ -491,18 +541,34 @@ CROQUIS DE TERRAIN (facultatif)
   (texte, photo, localisation), c'est elle qui fait foi : le dessin ne la
   change plus et ne la retire jamais sans demander : si le dessin ne la
   produit plus, le dossier rappelle de la vérifier ; la placer sur le plan
-  la confirme. Une anomalie supprimée dans le dossier est écartée sur le
-  croquis. Quand une mise à jour de l'application juge autrement le
-  dessin, une anomalie qu'il ne produit plus reste au dossier jusqu'à la
-  réouverture du croquis ; le constat le rappelle d'ici là.
+  la confirme. « Annuler » rend l'état d'avant le geste, sans toucher à ce
+  que vous avez écrit au dossier depuis. Une anomalie supprimée dans le
+  dossier est écartée sur le croquis. Quand une mise à jour de
+  l'application juge autrement le dessin, une anomalie qu'il ne produit
+  plus reste au dossier jusqu'à la réouverture du croquis ; le constat le
+  rappelle d'ici là.
 - Supprimer un croquis (Réglages du croquis) : on choisit de retirer aussi
   les anomalies qu'il a créées et que personne n'a modifiées, ou de les
   garder dans la liste du dossier, sans lien avec un plan. Un croquis
   refait qui retrouve une anomalie gardée la reprend : la nature choisie
-  et le texte saisi dans Contrôles remplacent alors les siens.
+  et le texte saisi dans Contrôles remplacent alors les siens, et elle va
+  sur la ligne du constat de l'objet redessiné (« Gouttière(s) arrière »
+  au lieu de « Gouttière(s) avant »), sauf si vous en avez choisi une
+  autre. Ce que le croquis avait rempli au constat reste, comme écrit à
+  la main ; un constat signé ne change pas, et « Modifier » le met alors
+  dans le même état. L'anomalie gardée va sur le premier objet redessiné
+  qui peut la porter : vérifiez que c'est le bon ; sinon, « Annuler » la
+  délie. Si deux objets peuvent la porter au même moment, elle reste sans
+  lien, et « Placer sur le croquis » la relie. Si une anomalie pareille,
+  retirée avec le croquis, était sur une autre ligne du constat (une
+  descente avant, une descente arrière), seul un objet de sa ligne la
+  reprend. Un texte écrit dans Contrôles sur une anomalie « Écartée » ou
+  « À arbitrer » se perd avec le croquis : la question le dit.
 - Constat : « Reprendre du croquis » (section Installations privatives)
   remplit le nombre, le raccordement et les méthodes des installations
-  dessinées, sans remplacer ce qui a été saisi. Chaque objet dessiné compte
+  dessinées, sans remplacer ce qui a été saisi. Le panneau « Constat » du
+  croquis montre d'avance, ligne par ligne, ce que ce bouton donne sur un
+  constat neuf, conformité comprise. Chaque objet dessiné compte
   pour une installation : une salle de bain ou une cuisine se dessine d'un
   seul objet (son lavabo, son évier, son lave-vaisselle y sont compris) ;
   un lavabo seul compte comme un évier. Un WC à lave-mains intégré
@@ -582,8 +648,9 @@ CROQUIS DE TERRAIN (facultatif)
   cuisine et WC sur EP »), ou dit de la pièce, à part, un défaut courant
   et rien d'autre (« Évier bouché. Salle de bain sur EP. »), l'anomalie
   compte sur les deux lignes, « Évier » et celle de la pièce, du
-  formulaire ou ajoutée à la main (pas avec un libellé comme « Salle de
-  bain étage », reconnu seul, comme avant). Dans le doute, « Évier »
+  formulaire ou ajoutée à la main (avec un libellé comme « Salle de bain
+  étage », reconnu seul, seulement quand le texte les énumère : « Évier
+  et salle de bain étage sur EP »). Dans le doute, « Évier »
   seule : pièce en règle ou réparée, même dans la phrase d'après
   (« Salle de bain sur EP. Raccordée depuis aux EU. »), défaut dit
   d'un autre local (« Évier et cuisine testés, garage sur EP »), mot
@@ -601,22 +668,74 @@ CROQUIS DE TERRAIN (facultatif)
   ligne à la pièce : l'anomalie compte sur les deux lignes. De même
   quand le texte les énumère (« WC et salle de bain : évacuation commune
   percée », « Cuisine, lave-linge ») : l'anomalie compte sur chacune de
-  leurs lignes. Une ligne ajoutée à la main au constat reçoit l'anomalie
+  leurs lignes. Une installation dite à son bon réseau dans une phrase à
+  part, sans autre défaut, ne compte pas : « WC sur EP. Salle de bain
+  sur EU. » compte sur « WC » seul, « Descente avant sur EP. Descente
+  arrière sur EU. » sur « Gouttière(s) arrière » seule.
+  Une descente ou une gouttière va sur « Gouttière(s) avant » ou
+  « Gouttière(s) arrière » d'après le côté que dit le texte : « Descente
+  EP avant », « Descente à l'avant bouchée », « Descente obstruée,
+  façade arrière », ou en tête, jusqu'à la tête suivante : « Façade
+  avant : descente obstruée. Façade arrière : gouttière percée. » ;
+  « avant et arrière » : les deux. Celle que le texte dit en règle ne
+  compte pas (« Descente avant conforme, descente arrière percée »),
+  sauf si le défaut dit juste après peut être le sien (« Descente avant
+  sur EP, regard bouché. Descente arrière sur EU. » : les deux). « Côté
+  rue » vaut l'avant et « côté jardin » l'arrière, sauf si l'avant ou
+  l'arrière est dit de la même descente, ou dans la localisation. « EP
+  arrière » suffit (« Raccordement des EP arrière sur le réseau EU »),
+  mais pas après un autre ouvrage (« Regard EP arrière »), ni pour l'eau
+  d'un sol (« EP de la cour arrière »). Sans côté dans le texte, ou s'il
+  n'est dit qu'après l'endroit où va l'eau (« Descente raccordée au
+  réseau EU côté rue »), la localisation le donne. « Sur la rue », « sur
+  le jardin », « avant travaux », « avant-toit » ne disent pas un côté.
+  Écrivez simplement : ce côté ne compte que si l'application comprend
+  tout le texte (« Descente à l'avant bouchée », pas « Descente à
+  l'avant bouchée, flaque dans la cour »). Dans le doute, seul compte
+  « avant » ou « arrière » écrit juste après le mot (« Descente avant »)
+  ou dans la localisation ; sans lui, ou avec « pignon », « côté cour »,
+  « côté gauche », l'anomalie n'est rangée sur aucune ligne de
+  gouttière, et le constat le rappelle, sauf pour une anomalie type
+  laissée telle quelle (« Descente EP obstruée ») : écrivez l'avant ou
+  l'arrière, ou choisissez l'« Installation du constat » dans
+  l'anomalie. Une ligne ajoutée à la main au constat reçoit l'anomalie
   dont le texte, au besoin avec la localisation, reprend les mots de son
   libellé, dans l'ordre (« WC à l'étage », « WC 2 », « Lave-linge du
   garage »), à la place de la ligne du formulaire de même nom ; « W.C. »
-  y vaut « WC », et « machine à laver », « lave-linge » ; un numéro ou
-  une lettre doit suivre le même mot (« WC 2 » n'est pas « 2 WC ») ;
-  l'endroit peut être dit en tête (« Étage : WC bouché »), sauf si le
-  texte en donne un autre à l'installation (« Étage : WC du RDC
-  bouché » n'est pas « WC à l'étage »). Quand le
+  y vaut « WC », et « machine à laver », « lave-linge » ; quand le texte
+  dit l'endroit en tête de phrase (« Étage : … »), un autre mot suffit
+  aussi (toilettes et WC, lavabo et évier, SDB ou salle d'eau et salle
+  de bain ou douche) ; un numéro ou une lettre doit suivre le même mot
+  (« WC 2 » n'est pas « 2 WC ») ; l'endroit peut être dit en tête
+  (« Étage : WC bouché »), sauf si le texte en donne un autre à
+  l'installation (« Étage : WC du RDC bouché » n'est pas « WC à
+  l'étage »). Un texte qui dit plusieurs
+  lieux, chacun en tête de phrase, se range lieu par lieu : « RDC :
+  évier bouché. Étage : WC descellé. » compte sur « Évier » et sur
+  « WC à l'étage », pas sur « WC ». Le lieu (niveau, logement,
+  « Extérieur », « Cour », « Garage », « Chambre 2 »…) s'écrit avant
+  « : », une virgule, un tiret ou un retour à la ligne, ou juste avant
+  l'installation (« Étage WC bouché ») ; la localisation le complète
+  (« Appartement 2 »). Une localisation qui ne fait que redire
+  l'installation du texte (« WC de l'étage descellé », localisation
+  « WC ») n'ajoute pas la ligne du formulaire ; au moindre doute
+  (« Les deux WC », « WC et WC 2 »), les deux lignes comptent. Une
+  installation suivie de son propre lieu garde le sien (« RDC : évier
+  bouché. WC à l'étage descellé. »). « Étage : RAS » ou « Rien à
+  l'étage » n'y range rien, ni « Étage : WC conforme » (« réparé »,
+  « non visité ») quand un autre lieu a un défaut ; « Étage : idem »
+  reprend l'installation dite avant, et une phrase de fin (« Étage :
+  évier bouché, WC conforme. À reprendre. ») parle du défaut. Quand le
   texte parle aussi d'un autre endroit ou de plusieurs installations
   (« WC à l'étage bouché, celui du RDC aussi », « WC du RDC et de
   l'étage »), la ligne du formulaire compte également. Les autres
   installations que le texte énumère gardent la leur : « WC à l'étage et
   lave-linge : évacuation commune percée » compte aussi sur
-  « Lave-linge » (pas avec un libellé comme « WC étage », reconnu seul,
-  comme avant). Les mots entre parenthèses d'un libellé peuvent manquer
+  « Lave-linge » (un libellé comme « WC étage » est reconnu seul : il y
+  faut un défaut courant, commun aux deux, dans la même phrase, ou,
+  après l'endroit dit en tête, un défaut pour chacune : « Étage : WC
+  bouché, évier bouché. »). Les
+  mots entre parenthèses d'un libellé peuvent manquer
   au texte : « WC (étage) », seule ligne ajoutée de ce nom, prend
   l'anomalie de tout WC ; pour un second WC, écrivez plutôt « WC à
   l'étage ». Une pièce ajoutée avec un numéro (« Salle de bain 2 ») ne
@@ -630,9 +749,14 @@ CROQUIS DE TERRAIN (facultatif)
   pièce) ; signé ensuite, jusqu'à la v1.7.8, il garde sur la seule ligne
   « Évier » l'anomalie qui nomme l'évier et une pièce ; signé en
   v1.7.7 ou avant, il garde le rangement d'alors du WC, du lave-linge,
-  de la pièce et des lignes ajoutées : il ne paraît pas changé depuis la
-  signature. Les écarts entre le
-  croquis et le constat sont rappelés avant la signature. Un constat
+  de la pièce et des lignes ajoutées ; signé en v1.7.9 ou avant, il lit
+  encore d'un seul tenant l'anomalie qui dit plusieurs lieux, et garde
+  le rangement d'alors des descentes et des installations dites à leur
+  bon réseau : il ne paraît pas changé depuis la signature. Les écarts
+  entre le croquis et le constat sont rappelés avant la signature, aussi
+  pour une ligne du croquis que vous avez supprimée du constat, puis
+  ajoutée de nouveau sous le même nom ou un nom voisin (rien n'y est
+  rempli d'office). Un constat
   signé n'est jamais modifié, et le croquis n'y rappelle plus d'écart.
   Le constat imprimé est délesté par défaut, avec ou sans croquis : il
   n'imprime que ce qui est rempli ou coché, sur une seule page quand
@@ -678,8 +802,12 @@ CROQUIS DE TERRAIN (facultatif)
   par le nombre dessiné ; « Reprendre les anomalies pour les modifier »
   et « Sans objet » demandent avant de remplacer une autre saisie ; une
   paume posée sur le cadre de signature n'écrit pas avec le doigt ou le
-  stylet. Une fenêtre où vous avez saisi, choisi ou signé quelque chose
-  ne se ferme plus en touchant à côté : touchez l'un de ses boutons.
+  stylet. Le cadre n'écrit qu'une demi-seconde après son ouverture, et
+  un simple point ne vaut pas signature. « Retirer la dernière »
+  absence rend au dossier le statut que cette absence avait remplacé ;
+  un statut choisi à la main reste. Une fenêtre où vous avez saisi,
+  choisi ou signé quelque chose ne se ferme plus en touchant à côté :
+  touchez l'un de ses boutons.
 - Aides au dessin (Réglages, ou bouton aimant et palette d'accrochage
   dans le croquis) : traits parallèles au côté de bâti le plus proche,
   angles droits, accroche aux coins et façades, fin automatique d'un
@@ -753,7 +881,9 @@ CROQUIS DE TERRAIN (facultatif)
   à l'avant-projet, il marque le départ du tuyau projeté.
 - Sorties : plan de l'état des lieux et plan d'avant-projet en PDF, plan
   DXF pour la DAO (dans le croquis, « Sorties »), « Plan PDF » sur la page
-  du dossier. L'export de l'étude joint le plan PDF dans le dossier. Le
+  du dossier. L'export de l'étude joint le plan PDF dans le dossier. Un
+  plan DXF exporté puis rechargé dans l'application garde sa taille, même
+  dessiné sur un fond en millimètres (m259). Le
   plan de l'état des lieux imprime la conclusion choisie dans le constat
   (« Conclusion du constat »). Pour un constat signé, c'est celle qu'il
   atteste, choisie ou proposée au moment de la signature, même si le
@@ -780,6 +910,15 @@ CROQUIS DE TERRAIN (facultatif)
   bulle peut y couvrir un élément « Projet », sa bulle ou celle d'un
   raccord que ce plan ne montre pas, comme le piquage d'un tuyau
   « Projet » sur un tuyau existant (la déplacer au besoin).
+  Une étiquette posée d'office suit son texte (m243) : fiche remplie ou
+  type changé après la pose, objet raccordé (« Regard » devient « Regard
+  EU »), elle est reposée à côté de son symbole, dans le même pas
+  d'annulation. Une étiquette déplacée à la main ou masquée, ou dont le
+  texte n'a pas changé, reste où elle est : un croquis déjà fait garde
+  ses places jusqu'au prochain changement de chaque texte. Les
+  étiquettes et les bulles posées d'office évitent aussi les textes
+  libres : sur un plan déjà fait, une bulle posée d'office à côté d'un
+  texte peut changer de place à la prochaine impression.
   « Aperçu du plan », premier bouton de Sorties, montre la page 1 du PDF
   à l'échelle du livrable, compte et entoure d'orange les étiquettes,
   textes et bulles qui se chevauchent ou que le cadre coupe,
@@ -839,10 +978,17 @@ PHOTOS PENDANT LEUR ENREGISTREMENT
   autre étude : elles vont à l'anomalie, ou à la façade, pour laquelle
   on les a prises, et le message de fin nomme l'anomalie quand elle
   n'est plus affichée (« 3 photos ajoutées à A1 »). Attendez ce message
-  avant de fermer l'application (les photos en cours seraient perdues)
-  ou de lancer une sortie (elles n'y seraient pas).
+  avant de fermer l'application (les photos en cours seraient perdues).
+  Une fiche PDF ou un export lancés avant ce message attendent la fin de
+  l'enregistrement, et l'écran le dit.
 - Une photo que l'appareil n'a pas pu enregistrer est annoncée, avec la
   raison (« 2 photos ajoutées, 1 non enregistrée : … ») : reprenez-la.
+- « Photo introuvable » : l'anomalie, ou la façade, a une photo que
+  l'appareil n'a plus ou ne sait plus lire. Elle ne compte pas comme
+  photo. Une sauvegarde qui la contient peut la rendre ; sinon, sa croix
+  l'ôte.
+- Deux photos de la façade choisies dans deux fenêtres de l'application :
+  la dernière choisie reste.
 
 ANOMALIES TYPES ET NATURE DES ANOMALIES
 - Chaque anomalie a une nature : « Non-conformité », « Réserve » ou
@@ -905,7 +1051,8 @@ ANOMALIES TYPES ET NATURE DES ANOMALIES
   les natures qui changent. « Annuler » rend le barème d'avant, mais
   pas les photos supprimées ; « Rétablir » rend aussi le texte et la
   préconisation saisis ensuite dans Contrôles. Le bouton reste inactif
-  quand le croquis suit déjà le barème des Réglages.
+  quand le croquis suit déjà le barème des Réglages ; un barème changé
+  dans une autre fenêtre, croquis ouvert, est pris en compte.
 - Un rejet trouvé par le croquis et mis en réserve (règle du croquis
   réglée « Réserve », ou « Réserve » choisie dans Contrôles ou dans
   l'anomalie depuis cette version) rend sa ligne du constat conforme,
@@ -940,7 +1087,11 @@ SAUVEGARDE
   Exporter l'étude complète) : le fichier ZIP contient les fiches, les
   photos, les plans, le tableau récapitulatif et une sauvegarde
   restaurable sur n'importe quel appareil (accueil > Restaurer une
-  sauvegarde), croquis et fonds de plan compris.
+  sauvegarde), croquis et fonds de plan compris. Un dossier « À visiter »
+  y a sa fiche dès que quelque chose y est écrit (observation, note,
+  photo de la façade, croquis).
+- Fiches PDF (menu de l'étude) : « Un seul PDF » et constats signés « En
+  fichier séparé » donnent un ZIP de deux PDF, les fiches et les constats.
 - L'étude de l'appareil n'est remplacée qu'à la fin de la restauration.
   Si elle échoue, un message reste à l'écran, avec la raison, et l'étude
   de l'appareil n'a pas changé : libérez de la place si c'est elle qui
@@ -1208,8 +1359,12 @@ MISE À JOUR DE L'APPLICATION
   la signature (installations ou anomalies) sur une tablette restée en
   v1.7.7, ou plus ancienne, quand une anomalie nomme un WC, un
   lave-linge, une cuisine, une salle de bain ou une ligne ajoutée à la
-  main ; en v1.7.8 aussi, quand une même anomalie nomme l'évier et la
-  cuisine ou la salle de bain. Il est intact : n'y touchez pas
+  main ; en v1.7.8 aussi, et parfois en v1.7.9, quand une même anomalie
+  nomme l'évier et la cuisine ou la salle de bain ; en v1.7.9 aussi,
+  quand une anomalie dit le côté d'une descente (« Descente à
+  l'avant »), une installation à son bon réseau ou, si le constat a une
+  ligne ajoutée à la main, un lieu en tête de phrase ou plusieurs
+  installations. Il est intact : n'y touchez pas
   « Modifier », qui efface les signatures ; mettez d'abord la tablette
   à jour.
 - Une tablette restée en v1.7.8, ou plus ancienne, imprime autrement,
@@ -1233,3 +1388,33 @@ MISE À JOUR DE L'APPLICATION
   travers les dates d'un .ods. N'y restaurez pas une sauvegarde quand la
   place manque : elle efface l'étude avant de l'avoir remplacée. Un
   téléphone annoté ou étranger y est abîmé dès qu'on touche à sa case.
+- Une tablette restée en v1.7.9, ou plus ancienne, juge encore conforme
+  un rejet (puits, milieu naturel, collecteur de l'autre réseau) dessiné
+  après une boîte au réseau indiqué, compte autrement une fosse placée
+  après elle, et met en non-conformité le tampon béton d'un regard sans
+  réseau qui ne reçoit que des eaux pluviales. N'y ouvrez pas le croquis
+  d'un tel dossier et n'y signez pas son constat ; si c'est fait, ouvrez
+  puis refermez le croquis sur une tablette à jour.
+- Un constat signé sur une tablette à jour peut paraître changé depuis
+  la signature sur une tablette restée en v1.7.9, ou plus ancienne :
+  anomalie qui dit plusieurs lieux (« RDC : évier bouché. Étage : WC
+  descellé. ») ou dont la localisation redit l'installation (« WC de
+  l'étage descellé », localisation « WC ») quand le constat a une ligne
+  ajoutée à la main, anomalie qui dit le côté d'une descente (« Descente
+  à l'avant bouchée ») ou une installation à son bon réseau (« WC sur
+  EP. Salle de bain sur EU. »), observation qui commence par une puce ou
+  une case copiée d'un autre logiciel (« ☑ »), téléphone à neuf
+  chiffres. Il est intact : n'y touchez pas « Modifier ». Elle l'imprime
+  aussi autrement, sans le dire, quand un texte porte un signe que la
+  police n'a pas (« ≤ », « Ÿ »), ou quand « Demande du » ou un
+  « Nombre » est trop long : imprimez-le sur une tablette à jour.
+- Elle ne dit ni que les observations ne suivent plus le dossier, ni ce
+  qui a changé au constat depuis la signature du propriétaire : validez
+  sur une tablette à jour. Une anomalie « Écartée » sur une tablette à
+  jour, puis « Retenue » sur elle, reprend la nature du barème :
+  vérifiez-la.
+- Sur une tablette à jour, le plan PDF d'un constat signé avant la mise
+  à jour peut dire « À reprendre » à côté de la conclusion signée, quand
+  le croquis a un puits ou un autre rejet non conforme après une boîte
+  au réseau indiqué : la conclusion signée ne change pas ; gardez le
+  plan déjà remis, ou rouvrez le croquis.
