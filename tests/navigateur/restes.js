@@ -1,7 +1,10 @@
 // Dossier et tableau, petits restes (m256 ; défauts et décisions D1 à D9 de sa section, .claude/conception-mineurs.md), dans Chromium, sur des
 // données fictives (« Étude fictive », « 12 rue Fictive », « Nom Fictif », 99000 Ville-Exemple, 06 39 98 xx xx). Cas, lançables seuls par --cas=A1,J… :
 //   A1 photo citée que la base n'a plus : accueil, liste, rappel, carte, fiche de l'anomalie, croix, lecture refusée ; A2 la même, façade ; A3 export ZIP,
-//     fiche PDF, sauvegarde et restauration ; A4 second affichage ouvert ; A5 place pleine pendant l'ajout d'une photo, ou la croix.
+//     fiche PDF, sauvegarde et restauration ; A4 second affichage ouvert ; A5 place pleine pendant l'ajout d'une photo, ou la croix ;
+//   m267 : A6 photo que l'appareil n'a plus ou ne sait plus lire, aux exports (étude complète, fiches, fiche d'un dossier, tableau) ; A7 base fermée
+//     pendant un export ; A8 restauration par-dessus la panne, et d'une sauvegarde faite pendant la panne ; A9 l'écran après un export qui perd une photo ou
+//     la retrouve, tableau et CSV seuls, sur téléphone et sur grand écran (A6 à A9 seuls, avant m267 : voir LISEZMOI).
 //   B « Pas de photo pour cette anomalie » après une photo ajoutée puis supprimée. D liens d'appel de l'en-tête du dossier. E en-têtes du tableau sur
 //   deux lignes. F numéro écrit trois fois (témoin, m246). H rappels du dossier, étude quittée. J « Retirer la dernière » absence, suites de gestes ;
 //   m263 (D3) : motif choisi au dossier, puis ôté au constat (J seul, avant m263 : 24/30 ; après : 30/30).
@@ -77,12 +80,15 @@ async function choisir(p, sel, coul){   /* un écran pas encore relu refuse le g
 const GALERIE = '[data-act="photo-gal"]', FACADE = '[data-act="facade-gal"]', CROIX = '[data-act="photo-ote"]';
 const dit = (p, re) => attend(p, s => window.__msg.some(m => new RegExp(s).test(m)), re.source);
 const octets = `const versB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(u.subarray(i, i + 0x8000))); return btoa(s); }, deB64 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };`;
-/* export de l'étude affichée, en base 64 ; ce qu'il contient : fichiers (images et PDF), photos de la sauvegarde, colonnes « Photos » et « Fichiers photos » */
+/* export de l'étude affichée, en base 64 ; ce qu'il contient : fichiers (images et PDF), photos de la sauvegarde, colonnes « Photos » et « Fichiers photos » ;
+   m267 : csv (sa colonne « Photos »), accord (photos de la sauvegarde et images du ZIP, les mêmes), photos notées manquantes, photos citées par les anomalies et les façades */
 const exporter = p => p.evaluate(`(async () => { ${octets} const T = window.__VT, S0 = window.__VT_SAVE; let blob = null; window.__VT_SAVE = async b => { blob = b; return true; }; try { await T.exportEtude(); } finally { window.__VT_SAVE = S0; } return blob && versB64(new Uint8Array(await blob.arrayBuffer())); })()`);
 const lireZip = (p, b64) => p.evaluate(`(async b => { ${octets} const z = await JSZip.loadAsync(deB64(b)), noms = Object.keys(z.files).filter(n => !z.files[n].dir).sort(), js = JSON.parse(await z.file(noms.find(n => /sauvegarde\\.json$/.test(n))).async('string'));
   const wb = XLSX.read(await z.file(noms.find(n => /\\/Recapitulatif - [^/]*\\.xlsx$/.test(n))).async('uint8array'), {type: 'array'}), l = XLSX.utils.sheet_to_json(wb.Sheets.Anomalies, {header: 1}), images = {};
   for (const n of noms.filter(n => /\\.pdf$/.test(n))) images[n.replace(/^.*\\//, '')] = ((await z.file(n).async('binarystring')).match(/\\/Subtype \\/Image/g) || []).length;
-  return {photos: noms.filter(n => /\\.jpg$/.test(n)).map(n => n.replace(/^.*\\//, '')), images, sauvegarde: js.photos.map(x => x.id).sort(), recap: l.slice(1).map(x => x[8] + ' ' + x[9])}; })(${JSON.stringify(b64)})`);
+  const c = (await z.file(noms.find(n => /\\.csv$/.test(n))).async('string')).trim().split('\\r\\n').map(x => x.split(';')), csv = c.slice(1).map(x => x[c[0].indexOf('Photos')]).filter(Boolean);
+  const im = noms.filter(n => /\\.(jpg|png)$/.test(n)), accord = im.join() === js.photos.map(x => x.path).sort().join(), citees = js.anomalies.map(a => a.photos.join()).concat(js.visites.map(v => v.facade ? v.facade.pid : ''));
+  return {photos: im.map(n => n.replace(/^.*\\//, '')), images, sauvegarde: js.photos.map(x => x.id).sort(), recap: l.slice(1).map(x => x[8] + ' ' + x[9]), csv, accord, absentes: 'photosAbsentes' in js ? js.photosAbsentes : 'aucune', citees}; })(${JSON.stringify(b64)})`);
 /* fiche PDF du premier dossier avec la page de ses photos : nombre d'images, « Photo illisible » imprimé */
 const annexe = p => p.evaluate(async () => { const T = window.__VT, s = new TextDecoder('latin1').decode(await (await T.fichePdfBlob(T.S.visites[0], {photos: true})).arrayBuffer()); return [(s.match(/\/Subtype \/Image/g) || []).length, /Photo illisible/.test(s)]; });
 /* « Restaurer une sauvegarde », « Remplacer » confirmé si l'étude est là */
@@ -159,13 +165,13 @@ async function a3({p}){
   egal('A3 export d\'une étude à photos absentes : fait, les absentes sautées', [z1.photos, z1.sauvegarde, (await messages(p)).filter(m => /impossible|introuvable/i.test(m))], [z0.photos.filter(n => /_2\.jpg$/.test(n)), ['p1'], []]);
   egal('A3 fiches PDF de l\'export : la façade absente en moins, rien d\'autre', noms.map(n => z0.images[n] - z1.images[n]), [0, 1]);
   egal('A3 fiche PDF, page des photos : l\'absente en moins, sans « Photo illisible »', [i0, await annexe(p)], [[i0[0], false], [i0[0] - 1, false]]);
-  egal('A3 tableau récapitulatif : comme avant', z1.recap, z0.recap);
+  egal('A3 tableau récapitulatif : les photos jointes, et elles seules (m267)', [z0.recap, z1.recap], [['2 1_A1_1.jpg, 1_A1_2.jpg', '0 '], ['1 1_A1_2.jpg', '0 ']]);
   await aller(p, F(0, 0)); egal('A3 écran avant la restauration', await fiche(p), FICHE(['introuvable', 'p1'], 'cachée'));
   await restaurer(p, entier); await aller(p, F(0, 0)); egal('A3 sauvegarde plus ancienne restaurée : la photo est rendue, et montrée', [await fiche(p), await photosEnBase(p, 'a0')], [FICHE(['p0', 'p1'], 'cachée'), ['p0', 'p1']]);
   await aller(p, V(0)); egal('A3 … comptée', await carte(p, 'a0'), ['2', '']);
   await aller(p, V(1)); egal('A3 … façade comprise', await facade(p), ['photo'].concat(CHANGER));
   await p.evaluate(() => window.__VT.DB.delMany('photos', ['p0', 'p2']));   /* une photo encore là serait gardée, avec sa citation (m245 D8) */
-  await restaurer(p, troue); await aller(p, F(0, 0)); egal('A3 sauvegarde de l\'étude à photos absentes : plus d\'identifiant sans photo', [await fiche(p), await photosEnBase(p, 'a0'), await orphelines(p)], [FICHE(['p1'], 'cachée'), ['p1'], [0, 0]]);
+  await restaurer(p, troue); await aller(p, F(0, 0)); egal('A3 sauvegarde de l\'étude à photos absentes : elles restent citées, « Photo introuvable » (m267)', [await fiche(p), await photosEnBase(p, 'a0'), await orphelines(p)], [FICHE(['introuvable', 'p1'], 'cachée'), ['p0', 'p1'], [0, 2]]);
 }
 
 /* ---------- A4 : second affichage ouvert ---------- */
@@ -194,6 +200,159 @@ async function a5(A){
   await plein(p, []); await p.evaluate(() => window.__VT.flushSaves()); await attend(p, async () => !(await window.__VT.DB.get('anomalies', 'a0')).photos.length, null, 12000); egal('A5 … base', await photosEnBase(p, 'a0'), ['sans photo']);
   A.erreurs.length = 0;
   await choisir(p, GALERIE); await dit(p, /^Photo ajoutée/); await C.pause(p, 300); const f = await fiche(p); egal('A5 place revenue : la photo s\'ajoute', [f.vues.length, f.casePhoto, await orphelines(p)], [1, 'cachée', [0, 0]]);
+}
+
+/* ---------- A6 à A8 (m267) : photo que l'appareil n'a plus, ou ne sait plus lire : exports, base fermée pendant l'export, restauration ---------- */
+const JSZip = require(path.join(C.RACINE, 'lib', 'jszip.min.js')), NJ = 'Photo illisible, non jointe : ', FERMEE = 'fermez puis rouvrez l\'application';
+/* photos nommées illisibles, comme quand leur fichier manque à la base : lecture refusée, transaction annulée, base ouverte, clé et effacement gardés ; [] : lisibles */
+const illisibles = (p, l) => p.evaluate(l => { window.__ill = l; if (window.__ill0) return; window.__ill0 = true; const O = IDBObjectStore.prototype, lire = O.get;
+  O.get = function(k){ const tx = this.transaction, r = lire.apply(this, arguments); if (this.name !== 'photos' || window.__ill.indexOf(k) < 0) return r;
+    r.addEventListener('success', () => { Object.defineProperty(tx, 'error', {configurable: true, get: () => new DOMException('Data lost due to missing file. Affected record should be considered irrecoverable', 'NotReadableError')}); tx.abort(); }); return r; }; }, l);
+/* le système ferme la base à la prochaine lecture de la photo k ; reste : elle ne se rouvre qu'après rouvrir() */
+const fermerA = (p, k, reste) => p.evaluate(([k, reste]) => { const O = IDBObjectStore.prototype, F = IDBFactory.prototype, lire = O.get; window.__ferme = reste;
+  if (!window.__ouvre0){ const ouvre = window.__ouvre0 = F.open; F.open = function(){ if (window.__ferme) throw new DOMException('Internal error opening backing store for indexedDB.open.', 'UnknownError'); return ouvre.apply(this, arguments); }; }
+  O.get = function(x){ const tx = this.transaction, r = lire.apply(this, arguments); if (this.name === 'photos' && x === k){ O.get = lire; tx.db.close(); tx.abort(); } return r; }; }, [k, reste]);
+const rouvrir = p => p.evaluate(async () => { window.__ferme = false; await window.__VT.DB.get('meta', 'x'); await window.__VT.flushSaves(); });
+/* chaque PDF fini : pages, images, et ce que porte la page des photos (« N° 2 », « A1, photo 2 », « Photo illisible ») */
+const capterPdf = p => p.evaluate(() => { const J0 = window.jspdf.jsPDF, W = function(){ const d = new J0(...arguments), o = [1, 0, '']; let fini = false;
+    const env = (n, f) => { const g = d[n]; d[n] = function(){ f.apply(null, arguments); return g.apply(d, arguments); }; };
+    env('addPage', () => { o[0]++; }); env('addImage', () => { o[1]++; }); env('output', () => { if (!fini){ fini = true; window.__pdf.push(o); } });
+    env('text', t => { const x = [].concat(t).join(' '), m = /^(N° .+) : photos$/.exec(x) || /^(A\d+) .*(, photo \d+)$/.exec(x) || /^(Photo illisible)/.exec(x); if (m) o[2] += (o[2] && ' ') + m[1] + (m[2] || ''); }); return d; };
+  W.API = J0.API; window.jspdf.jsPDF = W; window.__pdf = []; });
+/* ce que fait fn de l'application : [sorte de fichier rendu, message, PDF finis] */
+const sortie = async (p, fn, o) => { await oublier(p); const f = await p.evaluate(`(async o => { const T = window.__VT; let n = ''; window.__pdf = []; window.__VT_SAVE = async (b, nom) => { n = nom; return true; }; try { await (${fn})(T, o); } finally { delete window.__VT_SAVE; } return [n.replace(/^.*\\./, ''), window.__pdf]; })(${JSON.stringify(o || {})})`);
+  return [f[0], (await messages(p)).join(' | '), f[1]]; };
+const fiches = (p, o) => sortie(p, 'async (T, o) => T.exportFichesPdf(Object.assign({quels: "tous", format: "zip", photos: true, constatMode: "non"}, o))', o);
+const ficheDe = async (p, vid) => { await C.pause(p, 1100); return sortie(p, 'async (T, o) => T.ACTIONS["dl-fiche"]({dataset: o})', {vid}); };   /* redemandée avant 1 s, la fiche est un second toucher, sans effet */
+/* menu de l'étude, depuis l'écran affiché, laissé tel quel : « xlsx » (tableau seul : nombre et nom des photos de chaque anomalie), « csv » (leur nombre), « pdf » (fiches avec les photos : le message) */
+async function parMenu(p, v){
+  await C.pause(p, 500); await oublier(p); await p.evaluate(() => { window.__t = null; window.__VT_SAVE = async b => { window.__t = new Uint8Array(await b.arrayBuffer()); return true; }; });
+  await p.click('[data-act="etude-menu"]'); await p.waitForSelector('#modal-root [data-v="' + v + '"]'); await C.pause(p, 500); await p.click('#modal-root [data-v="' + v + '"]');
+  if (v === 'pdf'){ await p.waitForSelector('#m-ph'); await C.pause(p, 500); await p.check('#m-ph'); await p.click('#modal-root .m-foot .btn.primary'); }
+  await attend(p, () => window.__t || window.__msg.length); const f = await p.evaluate(v => { delete window.__VT_SAVE; if (!window.__t || v === 'pdf') return [];
+    if (v === 'xlsx') return XLSX.utils.sheet_to_json(XLSX.read(window.__t, {type: 'array'}).Sheets.Anomalies, {header: 1}).slice(1).map(x => x[8] + ' ' + x[9]);
+    const c = new TextDecoder().decode(window.__t).trim().split('\r\n').map(x => x.split(';')); return c.slice(1).map(x => x[c[0].indexOf('Photos')]).filter(Boolean); }, v);
+  return v === 'pdf' ? (await messages(p)).join(' | ') : f;
+}
+
+async function a6(A){
+  const p = A.p, V9 = Array(9).fill(VIS); V9[8] = {};   /* le neuvième, « À visiter », n'a que sa façade */
+  await semer(p, {nb: 9, v: V9, a: [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i, {}]), ph: [[0, 'a0'], [0, 'a0'], [0, null], [1, 'a1'], [1, 'a1'], [2, null], [2, 'a2'], [3, 'a3'], [3, 'a3'], [4, 'a4'], [5, 'a5'], [6, 'a6'], [7, 'a7'], [8, null]]});
+  await p.evaluate(async () => { const D = window.__VT.DB, x = await D.get('photos', 'p8'), c = document.createElement('canvas'); c.width = 60; c.height = 40; c.getContext('2d').fillRect(0, 0, 30, 40); x.data = Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]), z => z.charCodeAt(0)).buffer; x.type = 'image/png'; await D.put('photos', x); });
+  await capterPdf(p); await aller(p, E); await oublier(p); const z0 = await lireZip(p, await exporter(p)), m0 = await messages(p), F0 = (await fiches(p))[2];
+  egal('A6 témoin, aucune panne : tout est joint, rien à dire, aucun champ de plus à la sauvegarde', [m0, z0.photos.length, z0.sauvegarde.length, z0.accord, z0.absentes, F0.length, F0[1][2]], [[], 14, 14, true, 'aucune', 8, 'N° 2 A1, photo 1 A1, photo 2']);
+  /* ill : photos illisibles, ote : ôtées de la base ; avis, avisF : dossiers nommés par l'étude complète, par les fiches ; moins : fichiers qui manquent au ZIP ; pages : dossier → [pages, page des photos] de sa fiche ; signale : liste */
+  const panne = async (quoi, ill, ote, avis, avisF, moins, pages, signale) => {
+    const n = 'A6 ' + quoi, perdues = ill.concat(ote).sort(), reste = x => x.replace(/^\d+ /, '').split(', ').filter(y => moins.indexOf(y) < 0), att = F0.map((x, i) => pages[i + 1] ? [pages[i + 1][0], x[1] - 1, pages[i + 1][1]] : x);
+    await illisibles(p, ill); if (ote.length) await p.evaluate(async l => { const T = window.__VT; await T.DB.delMany('photos', l); T.S.etude = null; }, ote);
+    await aller(p, E); await oublier(p); const b = await exporter(p), m = await messages(p);
+    if (!b) R.ok(false, n + ', étude complète : aucun fichier ; ' + m.join(' | '));
+    else { const z = await lireZip(p, b), fa = l => l.filter(x => /_facade/.test(x)).map(x => x.split('_')[0]);
+      egal(n + ', étude complète : tout le reste est joint, le dossier est nommé', [m, z0.photos.filter(x => z.photos.indexOf(x) < 0), z.photos.filter(x => z0.photos.indexOf(x) < 0)], [[NJ + avis], moins, []]);
+      egal(n + ', fiches du ZIP : la façade illisible en moins, rien d\'autre', Object.keys(z0.images).filter(x => z0.images[x] !== z.images[x]).map(x => /^Préco (\d+)/.exec(x)[1]), fa(moins));
+      egal(n + ', sauvegarde : ses photos sont les fichiers du ZIP, les autres sont notées, et citées comme avant', [z.accord, z0.sauvegarde.filter(x => z.sauvegarde.indexOf(x) < 0), [].concat(z.absentes).map(x => x.id).sort(), z.citees], [true, perdues, perdues, z0.citees]);
+      egal(n + ', tableau et CSV : ils comptent et nomment les photos jointes, et elles seules', [z.recap, z.csv], [z0.recap.map(x => { const l = reste(x); return l.length + ' ' + l.join(', '); }), z0.recap.map(x => String(reste(x).length))]);
+      egal(n + ', liste : un dossier sans autre photo est à compléter', await signales(p), signale); }
+    egal(n + ', fiches avec photos, un PDF par dossier', await fiches(p), ['zip', NJ + avisF, att]);
+    egal(n + ', fiches avec photos, un seul PDF', await fiches(p, {format: 'un'}), ['pdf', NJ + avisF, [[att.reduce((s, x) => s + x[0], 0), att.reduce((s, x) => s + x[1], 0), att.map(x => x[2]).filter(Boolean).join(' ')]]]);
+    A.erreurs.length = 0;   /* l'application note le refus dans la console */
+  };
+  const P2 = [2, 'N° 2 A1, photo 2'], P3 = [2, 'N° 3 A1, photo 1'], P4 = [2, 'N° 4 A1, photo 2'], RIEN = [1, ''];
+  await panne('photo d\'anomalie illisible', ['p3'], [], 'dossier 2', 'dossier 2', ['2_A1_1.jpg'], {2: P2}, []);
+  egal('A6 photo d\'anomalie illisible, fiches sans les photos : rien n\'y manque', (await fiches(p, {photos: false})).slice(0, 2), ['zip', '']);
+  await aller(p, E); egal('A6 photo d\'anomalie illisible, tableau et CSV seuls : ni comptée ni nommée, les suivantes gardent leur nom', [(await parMenu(p, 'xlsx')).slice(1, 4), (await parMenu(p, 'csv')).slice(1, 4)], [['1 2_A1_2.jpg', '1 3_A1_1.jpg', '2 4_A1_1.jpg, 4_A1_2.png'], ['1', '1', '2']]); A.erreurs.length = 0;
+  await panne('façade illisible', ['p5'], [], 'dossier 3', 'dossier 3', ['3_facade.jpg'], {3: P3}, []);
+  /* la fiche d'un dossier, par son bouton : vrai téléchargement ; l'avis suit son message, et reste affiché 9 s (temps compté dans la page) */
+  await aller(p, V(2)); await oublier(p); await p.evaluate(() => { const t = document.getElementById('toast'); let d = 0; window.__vu = 0; new MutationObserver(() => { const la = t.classList.contains('show') && /^Photo illisible/.test(t.textContent);
+    if (la && !d) d = performance.now(); else if (!la && d){ window.__vu = performance.now() - d; d = 0; } }).observe(t, {attributes: true, childList: true, characterData: true, subtree: true}); });
+  const [f] = await Promise.all([p.waitForEvent('download', {timeout: ATT}), p.click('[data-act="dl-fiche"]')]), pdf = fs.readFileSync(await f.path()).subarray(0, 4).toString('latin1'); await attend(p, () => window.__vu, null, 40000);
+  egal('A6 façade illisible, « Fiche PDF » du dossier : elle sort, et l\'avis reste à l\'écran', [pdf, (await messages(p)).map(x => x.slice(0, 40)), await p.evaluate(() => window.__vu > 8000)], ['%PDF', ['Téléchargement lancé : Préco 3 - Ville-E', NJ + 'dossier 3'], true]); A.erreurs.length = 0;
+  await panne('seule photo de l\'anomalie illisible', ['p9'], [], 'dossier 5', 'dossier 5', ['5_A1_1.jpg'], {5: RIEN}, ['v4']);
+  await panne('photo absente de la base', [], ['p7'], 'dossier 4', 'dossier 4', ['4_A1_1.jpg'], {4: P4}, []);
+  await panne('toutes ensemble', ['p3', 'p5', 'p9'], ['p7'], 'dossiers 2, 3, 4 et 5', 'dossiers 2, 3, 4 et 5', ['2_A1_1.jpg', '3_facade.jpg', '4_A1_1.jpg', '5_A1_1.jpg'], {2: P2, 3: P3, 4: P4, 5: RIEN}, ['v4']);
+  await panne('neuf dossiers', ['p0', 'p3', 'p5', 'p9', 'p10', 'p11', 'p12', 'p13'], ['p7'], 'dossiers 1, 2, 3, 4, 5 et 4 autres', 'dossiers 1, 2, 3, 4, 5 et 3 autres', ['1_A1_1.jpg', '2_A1_1.jpg', '3_facade.jpg', '4_A1_1.jpg', '5_A1_1.jpg', '6_A1_1.jpg', '7_A1_1.jpg', '8_A1_1.jpg', '9_facade.jpg'],
+    {1: [2, 'N° 1 A1, photo 2'], 2: P2, 3: P3, 4: P4, 5: RIEN, 6: RIEN, 7: RIEN, 8: RIEN}, ['v4', 'v5', 'v6', 'v7']);
+}
+
+/* ---------- A7 (m267) : base fermée par le système pendant un export ---------- */
+async function a7(A){
+  const p = A.p; await semer(p, {nb: 2, v: [VIS, VIS], a: [[0, {}], [1, {}]], ph: [[0, 'a0'], [1, 'a1'], [1, null]]}); await capterPdf(p); await aller(p, E);
+  const complet = async () => { await oublier(p); const b = await exporter(p), m = (await messages(p)).join(' | ') || 'rien', z = b && await lireZip(p, b); return [z ? z.photos.concat(z.absentes) : 'aucun fichier', m]; }, date = async () => (await enBase(p, 'etudes', 'e1')).lastExportAt;
+  const court = fn => async () => { const x = await fn(); return [x[0] ? x[2] : 'aucun fichier', x[1] || 'rien']; };
+  for (const [quoi, k, fn, dit] of [['étude complète, photo d\'une anomalie', 'p1', complet, 'Export impossible'], ['étude complète, façade', 'p2', complet, 'Export impossible'], ['fiches avec photos', 'p1', court(() => fiches(p)), 'Export PDF impossible'],
+    ['fiches avec photos, un seul PDF', 'p1', court(() => fiches(p, {format: 'un'})), 'Export PDF impossible'], ['fiches sans les photos, façade', 'p2', court(() => fiches(p, {photos: false})), 'Export PDF impossible'], ['fiche d\'un dossier, façade', 'p2', court(() => ficheDe(p, 'v1')), 'Fiche PDF impossible']]){
+    const bon = await fn(), d0 = await date(); await fermerA(p, k, true); const ko = await fn(), reste = await p.locator('#modal-root .modal-back').count(); await rouvrir(p);
+    egal('A7 ' + quoi + ', base fermée et pas rouverte : c\'est dit, aucun fichier, pas de « dernier export »', [ko, reste, await date() === d0], [['aucun fichier', dit + ' : ' + FERMEE], 0, true]);
+    await fermerA(p, k, false); egal('A7 ' + quoi + ', base fermée puis rouverte : tout est joint, rien à dire', [await fn(), bon[1]], [bon, 'rien']);
+  }
+  A.erreurs.length = 0;
+}
+
+/* ---------- A8 (m267) : restauration ---------- */
+/* sauvegarde choisie à l'accueil, « Remplacer » confirmé s'il est demandé ; f : la change d'abord ; rend la question et ce que l'écran dit */
+async function rendre(p, b64, f){
+  if (f){ const z = await JSZip.loadAsync(b64, {base64: true}), n = Object.keys(z.files).find(k => /sauvegarde\.json$/.test(k)), j = JSON.parse(await z.file(n).async('string')); f(j); z.file(n, JSON.stringify(j)); b64 = await z.generateAsync({type: 'base64'}); }
+  const OUI = '#modal-root .danger-solid', fini = '(window.__msg.some(m => /^Étude restaurée/.test(m)) || /^Restauration impossible/.test((document.querySelector("#modal-root .m-title") || {}).textContent || ""))'; let q = '';
+  await aller(p, '#/'); await oublier(p); await p.setInputFiles('#in-zip', {name: 'sauvegarde-fictive.zip', mimeType: 'application/zip', buffer: Buffer.from(b64, 'base64')});
+  await attend(p, '!!document.querySelector("' + OUI + '") || ' + fini); if (await p.locator(OUI).count()){ q = await p.textContent('#modal-root .m-body'); await C.pause(p, 600); await p.click(OUI); await attend(p, fini); } await C.pause(p, 300);
+  return [/photos? de façade[^.]*/.exec(q) ? /\d+ photos? de façade[^.]*/.exec(q)[0] : q ? 'Remplacer' : '', await p.evaluate(() => { const t = document.querySelector('#modal-root .m-title'); return t ? t.textContent : window.__msg.join(' | '); })];
+}
+/* ce que montrent l'anomalie a0 et la façade du second dossier : la photo d'origine (p0…), « neuve » sous un autre identifiant, ou « introuvable » ; puis photos orphelines */
+const montrees = async p => (await p.evaluate(async () => { const T = window.__VT, D = T.DB, emp = x => new Uint8Array(x.data).reduce((a, b) => (a * 31 + b) | 0, 7), l = []; await T.flushSaves();
+  const lire = async id => { const x = await D.get('photos', id).catch(() => null), n = x && window.__emp.indexOf(emp(x)); l.push(x ? 'p' + n + (id === 'p' + n ? '' : ' neuve') : 'introuvable'); };
+  window.__emp = window.__emp || await Promise.all(['p0', 'p1', 'p2'].map(async k => emp(await D.get('photos', k)))); for (const id of (await D.get('anomalies', 'a0')).photos) await lire(id); const f = (await D.get('visites', 'v1')).facade; if (f) await lire(f.pid); else l.push('aucune'); return l; })).concat((await orphelines(p))[0]);
+const auxEcrans = async p => { await aller(p, F(0, 0)); const f = (await fiche(p)).vues.map(x => x === 'introuvable' ? x : 'photo'); await aller(p, V(1)); return f.concat((await facade(p))[0]); };
+async function a8(A){
+  const p = A.p, O = {nb: 2, v: [VIS, VIS], a: [[0, {}], [1, {photoNonRequise: true}]], ph: [[0, 'a0'], [0, 'a0'], [1, null]]}, FAITE = 'Étude restaurée : 2 dossiers', TOUT = ['p0', 'p1', 'p2', 0], TROUS = ['introuvable', 'p1', 'introuvable', 0], ILL = ['p0', 'p2'];
+  await semer(p, O); await aller(p, E); const entier = await exporter(p); egal('A8 témoin', await montrees(p), TOUT);
+  egal('A8 même appareil, aucune panne : mêmes photos, mêmes identifiants', [await rendre(p, entier), await montrees(p)], [['Remplacer', FAITE], TOUT]);
+  await illisibles(p, ILL); egal('A8 photo et façade illisibles sur l\'appareil : la sauvegarde les rend', [await rendre(p, entier), await montrees(p), await auxEcrans(p)], [['Remplacer', FAITE], ['p0 neuve', 'p1', 'p2 neuve', 0], ['photo', 'photo', 'photo']]);
+  /* restauration refusée à la fin (place pleine) : rien n'a bougé, pas même les photos illisibles, qui peuvent l'être de nouveau */
+  await illisibles(p, []); await refaire(p, O); await illisibles(p, ILL); await plein(p, ['visites']); const r = await rendre(p, entier); await plein(p, []); await aller(p, '#/'); const t = await montrees(p); await illisibles(p, []);
+  egal('A8 … restauration refusée, place pleine : rien de l\'appareil n\'est perdu', [r, t, await montrees(p)], [['Remplacer', 'Restauration impossible'], TROUS, TOUT]);
+  /* sauvegarde faite pendant la panne */
+  await illisibles(p, ILL); await aller(p, E); const troue = await exporter(p); if (!troue){ R.ok(false, 'A8 sauvegarde faite pendant la panne : aucun fichier'); A.erreurs.length = 0; return; }
+  egal('A8 sauvegarde faite pendant la panne : les photos notées', (await lireZip(p, troue)).absentes, [{id: 'p0', anomalieId: 'a0', visiteId: 'v0'}, {id: 'p2', anomalieId: null, visiteId: 'v1', role: 'facade'}]);
+  egal('A8 … rendue au même appareil : « Photo introuvable », aucune façade dite perdue', [await rendre(p, troue), await montrees(p), await auxEcrans(p)], [['Remplacer', FAITE], TROUS, ['introuvable', 'photo', 'introuvable']]);
+  await illisibles(p, []); egal('A8 … lisibles de nouveau : elles sont là, et le restent après une autre restauration', [await montrees(p), await rendre(p, troue), await montrees(p)], [TOUT, ['Remplacer', FAITE], TOUT]);
+  await vider(p); egal('A8 … rendue à un appareil neuf : « Photo introuvable »', [await rendre(p, troue), await montrees(p), await auxEcrans(p)], [['', FAITE], TROUS, ['introuvable', 'photo', 'introuvable']]);
+  await choisir(p, FACADE); await dit(p, /^Photo de la façade enregistrée/); await C.pause(p, 300);
+  egal('A8 … une façade prise depuis, que la sauvegarde n\'a pas : dite effacée', [await rendre(p, troue), await montrees(p)], [['1 photo de façade de cet appareil, absente de cette sauvegarde, sera effacée', FAITE], TROUS]);
+  egal('A8 … puis la bonne sauvegarde : tout revient', [await rendre(p, entier), await montrees(p)], [['Remplacer', FAITE], TOUT]);
+  /* l'identifiant d'une photo manquante est celui d'une photo d'une autre étude de l'appareil : jamais montrée à sa place */
+  await vider(p); await p.evaluate(async () => window.__VT.DB.put('photos', {id: 'p0', anomalieId: 'ax', visiteId: 'vx', etudeId: 'ex', data: new Uint8Array([255, 216, 255, 1]).buffer, type: 'image/jpeg', w: 1, h: 1, createdAt: ''}));
+  const pris = [await rendre(p, troue), (await montrees(p)).slice(0, 3), (await enBase(p, 'photos', 'p0')).etudeId]; await p.evaluate(() => window.__VT.DB.del('photos', 'p0')); egal('A8 … identifiant pris par une autre étude : « Photo introuvable », et l\'autre étude garde la sienne', pris, [['', FAITE], TROUS.slice(0, 3), 'ex']);
+  /* sauvegarde d'avant (sans la liste), ou liste abîmée : lue comme en v1.7.10 */
+  for (const [quoi, x, att] of [['sans la liste', undefined, ['p1', 'aucune', 0]], ['liste abîmée', [null, {}, {id: 5, anomalieId: 'a0'}, {id: 'p1', anomalieId: 'a0'}, {id: 'p2', role: 'facade'}], ['p1', 'aucune', 0]], ['liste qui n\'en est pas une', 'p0', ['p1', 'aucune', 0]]]){
+    await vider(p); egal('A8 sauvegarde ' + quoi, [await rendre(p, troue, j => { j.photosAbsentes = x; }), await montrees(p)], [['', FAITE], att]); }
+  A.erreurs.length = 0;
+}
+
+/* ---------- A9 (m267) : l'écran après un export qui perd une photo, ou la retrouve ; tableau et CSV seuls ---------- */
+/* l'écran affiché, que rien ne touche : drapeaux et compteur de la liste ; dossier ouvert : ses rappels, la carte de a1 */
+const montre = async p => [await signales(p), await p.locator('#lp-stats .st-warn').allTextContents(), await rappels(p), await carte(p, 'a1')];
+/* ce que rend f, attendu jusqu'à att (5 s au plus) : l'écran se refait après le fichier */
+const enfin = async (p, f, att) => { let x; for (let k = 0; k < 50 && JSON.stringify(x = await f(p)) !== JSON.stringify(att); k++) await C.pause(p, 100); return x; };
+async function a9(A){
+  const p = A.p, TEL = {width: 390, height: 844}, AVIS = NJ + 'dossier 2';
+  await semer(p, {nb: 2, v: [VIS, VIS], a: [[0, {}], [1, {}]], ph: [[0, 'a0'], [1, 'a1'], [1, null]]});
+  /* la : ce que l'écran montre, la photo de l'anomalie du dossier 2 lisible ; sans : illisible */
+  for (const [ou, taille, h, la, sans] of [['téléphone, liste', TEL, E, [[], [], [], ['', '']], [['v1'], ['1 à compléter'], [], ['', '']]],
+    ['grand écran, liste et dossier 2', {width: 1280, height: 800}, V(1), [[], [], [], ['1', '']], [['v1'], ['1 à compléter'], ['A1 : aucune photo.'], ['', 'sans photo']]]]){
+    await p.setViewportSize(taille); await aller(p, h); await p.evaluate(() => { document.querySelector('#vlist').temoin = true; });
+    egal('A9 ' + ou + ', témoin, aucune panne : l\'écran n\'est pas refait', [await parMenu(p, 'pdf'), await montre(p), await p.evaluate(() => !!document.querySelector('#vlist').temoin)], ['', la, true]);
+    for (const [quoi, v, dit] of [['CSV seul', 'csv', ['1', '1']], ['tableau seul', 'xlsx', ['1 1_A1_1.jpg', '1 2_A1_1.jpg']], ['fiches', 'pdf', '']]){
+      await illisibles(p, ['p1']); egal('A9 ' + ou + ', fiches, une photo illisible : l\'avis, et l\'écran le montre sans qu\'on y touche', [await parMenu(p, 'pdf'), await enfin(p, montre, sans)], [AVIS, sans]);
+      await illisibles(p, []); egal('A9 ' + ou + ', photo de nouveau lisible, ' + quoi + ' : elle y est, et l\'écran le montre', [await parMenu(p, v), await enfin(p, montre, la)], [dit, la]);
+    }
+  }
+  /* la photo notée illisible, puis la base fermée par le système à sa relecture */
+  await illisibles(p, ['p1']); await parMenu(p, 'pdf'); await fermerA(p, 'p1', true); const ferme = [await parMenu(p, 'csv'), await parMenu(p, 'xlsx')]; await rouvrir(p);
+  egal('A9 base fermée : CSV et tableau seuls sortent quand même, d\'après ce que l\'écran montre', ferme, [['1', '0'], ['1 1_A1_1.jpg', '0 ']]);
+  await p.setViewportSize(TEL); await aller(p, V(1));
+  for (const [quoi, ill, dit, att] of [['devenue illisible', ['p2'], AVIS, 'introuvable'], ['de nouveau lisible', [], '', 'photo']]){ await illisibles(p, ill);
+    egal('A9 téléphone, dossier 2, « Fiche PDF », façade ' + quoi + ' : l\'écran le montre', [(await ficheDe(p, 'v1')).slice(0, 2), await enfin(p, async p => (await facade(p))[0], att)], [['pdf', dit], att]); }
+  A.erreurs.splice(0, A.erreurs.length, ...A.erreurs.filter(x => /^exception/.test(x)));   /* l'application note le refus dans la console */
 }
 
 /* ---------- B : « Pas de photo pour cette anomalie » ---------- */
@@ -604,7 +763,7 @@ async function n(A){
 
 /* ---------- Trois cas à la fois, chacun dans son navigateur ---------- */
 (async () => {
-  const file = [['A1', a1], ['N', n], ['J', j], ['M', m], ['K', k], ['A4', a4], ['A3', a3], ['A5', a5], ['L', l], ['B', b], ['A2', a2], ['D', d], ['E', e], ['F', f], ['H', h]].filter(x => !CHOIX.length || CHOIX.includes(x[0]));
+  const file = [['A6', a6], ['A8', a8], ['A9', a9], ['A1', a1], ['N', n], ['J', j], ['M', m], ['K', k], ['A7', a7], ['A4', a4], ['A3', a3], ['A5', a5], ['L', l], ['B', b], ['A2', a2], ['D', d], ['E', e], ['F', f], ['H', h]].filter(x => !CHOIX.length || CHOIX.includes(x[0]));
   await Promise.all([0, 1, 2].map(async () => { while (file.length){ const [cle, fn] = file.shift(), A = await C.ouvrir({fuseau: 'Europe/Paris'}); A.p.setDefaultTimeout(ATT);
     try { await capter(A.p); await cas(cle, () => fn(A)); egal(cle + ', aucune erreur de la page', A.erreurs, []); } finally { await A.fermer(); } } }));
   R.fin();

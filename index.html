@@ -1847,10 +1847,10 @@ async function ficheViewHtml(){
     + '<div class="fiche-wrap"><article class="fiche">' + ficheInner(S.etude, v, anomsOf(v.id), fa) + '</article></div>';
 }
 /* Photo de la façade sur la fiche Préco (m205 ; D6 de .claude/conception-facade.md) : l'enregistrement, s'il a des octets JPEG ou PNG ;
-   sinon null (photo absente ou illisible : la fiche reste celle d'avant, sans erreur) */
-async function facadeFiche(v){
+   sinon null (photo absente ou illisible : la fiche reste celle d'avant, sans erreur). ko (m267) : fiche qui sort, voir photoSortie */
+async function facadeFiche(v, ko){
   if (!v || !v.facade) return null;
-  try { var p = await DB.get('photos', v.facade.pid); return p && p.data && jpegOuPng(p.data) ? p : null; } catch(e){ return null; }
+  var p = ko && await photoSortie(v.facade.pid, v, ko); try { p = ko ? p : await DB.get('photos', v.facade.pid); return p && p.data && jpegOuPng(p.data) ? p : null; } catch(e){ return null; }
 }
 /* aperçu : adresse de la photo si le navigateur la lit ; au-delà de 3 s, montrée sans attendre davantage */
 async function facadeApercu(v){
@@ -1862,8 +1862,8 @@ async function facadeApercu(v){
 }
 /* PDF : la photo telle qu'enregistrée, mesurée par la bibliothèque PDF (une photo gardée brute a w = h = 0) ; alias propre à la photo :
    un seul exemplaire par PDF ; illisible : null */
-async function facadePdf(doc, v){
-  var p = await facadeFiche(v); if (!p) return null;
+async function facadePdf(doc, v, ko){
+  var p = await facadeFiche(v, ko); if (!p) return null;
   try {
     var png = bytes(p.data)[0] === 0x89, url = await abToDataUrl(p.data, png ? 'image/png' : 'image/jpeg'), ip = doc.getImageProperties(url);
     return ip.width > 0 && ip.height > 0 ? {url: url, fmt: png ? 'PNG' : 'JPEG', w: ip.width, h: ip.height, alias: 'facade-' + p.id} : null;
@@ -1984,15 +1984,15 @@ function drawFiche(doc, e, v, list, fa){
   if (fa){ try { var fk = Math.min((R - L) / fa.w, 150 / fa.h), fw = fa.w * fk, fh = fa.h * fk; if (y + 8 + fh > 806){ doc.addPage(); y = 32; } doc.addImage(fa.url, fa.fmt, MID - fw / 2, y + 8, fw, fh, fa.alias); y += fh + 10; posee = true; } catch(err){} }
   return drawTable(doc, y + 8, v, list, posee || Math.abs(y - t - 169) > 1);
 }
-async function drawPhotos(doc, v, list){
+async function drawPhotos(doc, v, list, ko){
   var ph = [];
-  list.forEach(function(a, i){ (a.photos || []).forEach(function(pid, k){ ph.push({pid: pid, cap: ['A' + (i + 1) + ' (' + a.reseau + ') : ', lignesSansPuce(a.observation, true).join(' '), ', photo ' + (k + 1)]}); }); });
-  if (!ph.length) return;
-  doc.addPage();
+  list.forEach(function(a, i){ (a.photos || []).forEach(function(pid, k){ ph.push({pid: pid, aid: a.id, cap: ['A' + (i + 1) + ' (' + a.reseau + ') : ', lignesSansPuce(a.observation, true).join(' '), ', photo ' + (k + 1)]}); }); });
+  /* m267 (D2) : une photo introuvable ou illisible est sautée, les autres gardent leur rang (« photo 2 »), celui de l'écran et du ZIP ; la page ne s'ouvre
+     qu'à la première photo lue */
   var colW = (595.28 - 56 - 14) / 2, cellH = 230, y = 58, n = 0;
-  setF(doc, 'bold', 11, PDFC.orange); doc.text(pdfText('N° ' + v.numero + ' : photos'), 30, 40);
   for (var j = 0; j < ph.length; j++){
-    var p = await DB.get('photos', ph[j].pid); if (!p) continue;
+    var p = await photoSortie(ph[j].pid, v, ko, ph[j].aid); if (!p) continue;
+    if (!n){ doc.addPage(); setF(doc, 'bold', 11, PDFC.orange); doc.text(pdfText('N° ' + v.numero + ' : photos'), 30, 40); }
     var col = n % 2;
     if (col === 0 && n > 0) y += cellH + 26;
     if (col === 0 && y + cellH + 16 > 820){ doc.addPage(); y = 40; }
@@ -2006,11 +2006,11 @@ async function drawPhotos(doc, v, list){
   }
 }
 async function fichePdfDoc(doc, v, opts, first){
-  var list = anomsOf(v.id), fa = await facadePdf(doc, v);
+  var list = anomsOf(v.id), fa = await facadePdf(doc, v, opts && opts.ko);
   if (opts && opts.constat && v.constat && v.constat.signeLe){ drawConstat(doc, v, list, first); first = false; }
   if (!first) doc.addPage();
   drawFiche(doc, S.etude, v, list, fa);
-  if (opts && opts.photos) await drawPhotos(doc, v, list);
+  if (opts && opts.photos) await drawPhotos(doc, v, list, opts.ko);
 }
 async function fichePdfBlob(v, opts){
   var doc = newPdf();
@@ -2022,7 +2022,7 @@ async function downloadFichePdf(vid){
   if (!pdfLibOk()) return false;
   await photosAttendues(); await flushSaves();
   var v = S.visites.find(function(x){ return x.id === vid; }); if (!v) return false;
-  try { return await saveFile(await fichePdfBlob(v, {photos: false}), ficheFileName(v)); }
+  var ko = []; try { return await fichesSortir(await fichePdfBlob(v, {photos: false, ko: ko}), ficheFileName(v), ko, [v]); }
   catch(err){ reportError(err, 'Fiche PDF impossible'); return false; }
 }
 
@@ -7481,7 +7481,8 @@ function uniqueName(fn, used){ var base = fn.replace(/\.pdf$/i, ''), out = fn, k
 function photoFileName(v, i, j, type){ return safeName(v.numero, 30) + '_A' + (i + 1) + '_' + (j + 1) + (/png/.test(type || '') ? '.png' : '.jpg'); }
 function facadeFileName(v, type){ return safeName(v.numero, 30) + '_facade' + (/png/.test(type || '') ? '.png' : '.jpg'); }
 /* m250 (D6) : noms des photos des anomalies tous comme dans le ZIP, et colonnes du tableau aux noms tous différents, études d'avant comprises
-   (makeHeaders laissait deux « Remarque (2) » : une valeur en remplaçait une autre) ; types : photo → type, « .jpg » pour celle qu'on n'a pas */
+   (makeHeaders laissait deux « Remarque (2) » : une valeur en remplaçait une autre) ; types : photo → type, « .jpg » pour celle qu'on n'a pas.
+   m267 (D3) : une photo introuvable (photosDe) n'est ni comptée ni nommée, ici comme au CSV : le ZIP ne l'a pas */
 function valeursTableau(v){ var l = v.excel || [], H = makeHeaders(l.map(function(p){ return p[0]; })); return new Map(l.map(function(p, i){ return [H[i], p[1]]; })); }
 function recapXlsx(e, vs, as, types){
   var by = groupBy(as, 'visiteId'), extra = makeHeaders((e.source && e.source.headers) || []);
@@ -7498,8 +7499,8 @@ function recapXlsx(e, vs, as, types){
   var aRows = [];
   vs.forEach(function(v){
     (by.get(v.id) || []).slice().sort(byCreated).forEach(function(a, i){
-      aRows.push([v.numero, v.adresse, 'A' + (i + 1), a.reseau || '', catLabel(anomCat(a)), a.localisation || '', a.observation || '', a.preconisation || '', (a.photos || []).length,
-        (a.photos || []).map(function(pid, j){ return photoFileName(v, i, j, types && types.get(pid)); }).join(', '), a.brouillon ? 'non' : 'oui', fmtDT(a.createdAt)]);
+      aRows.push([v.numero, v.adresse, 'A' + (i + 1), a.reseau || '', catLabel(anomCat(a)), a.localisation || '', a.observation || '', a.preconisation || '', photosDe(a).length,
+        (a.photos || []).map(function(pid, j){ return PHOTO_ABS.has(pid) ? '' : photoFileName(v, i, j, types && types.get(pid)); }).filter(Boolean).join(', '), a.brouillon ? 'non' : 'oui', fmtDT(a.createdAt)]);
     });
   });
   var ws2 = XLSX.utils.aoa_to_sheet([aHead].concat(aRows));
@@ -7520,7 +7521,7 @@ function etudeCsv(e, vs, as){
     var head = [v.numero, v.adresse, v.commune, ctc(v, 'nom'), fmtTel(fixTel(ctc(v, 'tel'))), ctc(v, 'mail'), ficheDomicile(v), stLabel(v.statut), fmtDate(v.dateVisite), v.aucuneAnomalie ? 'oui' : '', issuesOf(v, l).map(function(x){ return x.msg; }).join(' | ')];
     var tail = [v.obsEP || '', v.obsEU || '', v.observations || ''].concat(ctcExport(v), extra.map(function(h){ return xs.has(h) ? xs.get(h) : ''; }), [v.manuel ? 'oui' : '']);
     if (!l.length) rows.push(head.concat(['', '', '', '', '', '', '', '']).concat(tail));
-    l.forEach(function(a, i){ rows.push(head.concat(['A' + (i + 1), a.reseau || '', catLabel(anomCat(a)), a.observation || '', a.preconisation || '', a.localisation || '', (a.photos || []).length, a.brouillon ? 'non' : 'oui']).concat(tail)); });
+    l.forEach(function(a, i){ rows.push(head.concat(['A' + (i + 1), a.reseau || '', catLabel(anomCat(a)), a.observation || '', a.preconisation || '', a.localisation || '', photosDe(a).length, a.brouillon ? 'non' : 'oui']).concat(tail)); });
   });
   return '\ufeff' + rows.map(function(r){ return r.map(csvCell).join(';'); }).join('\r\n') + '\r\n';
 }
@@ -8104,13 +8105,13 @@ async function exportEtude(){
   var e = S.etude, vs = S.visites.slice(), as = S.anoms.slice(), busy = busyModal('Préparation de l\'export'), pdfOk = !!(window.jspdf && window.jspdf.jsPDF);
   try {
     var zip = new JSZip(), rootName = safeName('Obs & preco - ' + e.nom, 90), root = zip.folder(rootName);
-    var by = groupBy(as, 'visiteId'), photoIndex = [], used = new Set(), done = 0, plansKo = [], plansCoupes = [];
+    var by = groupBy(as, 'visiteId'), photoIndex = [], used = new Set(), done = 0, plansKo = [], plansCoupes = [], photosKo = [];
     for (var vi = 0; vi < vs.length; vi++){
       var v = vs[vi], list = (by.get(v.id) || []).slice().sort(byCreated);
       done++;
       /* dossier « À visiter » resté vide : pas exporté ; m250 (D6) : dès qu'il a quoi que ce soit d'écrit, photo de la façade comprise, il a
          son dossier et sa fiche */
-      var pf = v.facade ? await DB.get('photos', v.facade.pid) : null;
+      var pf = v.facade ? await photoSortie(v.facade.pid, v, photosKo) : null;
       if (!list.length && v.statut === 'a_visiter' && ![v.observations, v.obsEP, v.obsEU].some(plein) && !pf && !v.constat && !(vcPret() && planDe(v.id))) continue;
       var base = safeName(v.numero + (v.adresse ? ' - ' + v.adresse : ''), 80), folder = base, k = 2;
       while (used.has(folder.toLowerCase())) folder = base + ' (' + (k++) + ')';
@@ -8119,7 +8120,7 @@ async function exportEtude(){
       for (var i = 0; i < list.length; i++){
         var ids = list[i].photos || [];
         for (var j = 0; j < ids.length; j++){
-          var p = await DB.get('photos', ids[j]); if (!p) continue;
+          var p = await photoSortie(ids[j], v, photosKo, list[i].id); if (!p) continue;
           var fname = photoFileName(v, i, j, p.type);
           vf.file(fname, bytes(p.data), {binary: true});
           photoIndex.push({id: p.id, anomalieId: list[i].id, visiteId: v.id, path: rootName + '/' + folder + '/' + fname, type: p.type, w: p.w, h: p.h, createdAt: p.createdAt});
@@ -8127,7 +8128,7 @@ async function exportEtude(){
       }
       if (pf){ var ff = facadeFileName(v, pf.type); vf.file(ff, bytes(pf.data), {binary: true});
         photoIndex.push({id: pf.id, anomalieId: null, visiteId: v.id, role: 'facade', path: rootName + '/' + folder + '/' + ff, type: pf.type, w: pf.w, h: pf.h, createdAt: pf.createdAt}); }
-      if (pdfOk){ var d = newPdf(); d.setProperties({title: 'Préco ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); await fichePdfDoc(d, v, {}, true); vf.file(ficheFileName(v), d.output('arraybuffer'), {binary: true}); }
+      if (pdfOk){ var d = newPdf(); d.setProperties({title: 'Préco ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); await fichePdfDoc(d, v, {ko: photosKo}, true); vf.file(ficheFileName(v), d.output('arraybuffer'), {binary: true}); }
       if (pdfOk && vcPret() && planDe(v.id)){ try { var pls = await vcPlansPdf(v, list); pls.forEach(function(x){ vf.file(x.nom, x.ab, {binary: true}); }); if (pls.coupe) plansCoupes.push({numero: v.numero, apercu: pls.renvoiApercu, reglages: pls.renvoiReglages}); } catch(errP){ plansKo.push(v.numero); if (window.console) console.warn('Plan', v.numero, errP); } }
       if (pdfOk && v.constat && v.constat.signeLe){ var dc = newPdf(); dc.setProperties({title: 'Constat ' + v.numero, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'}); drawConstat(dc, v, list, true); vf.file(constatFileName(v), dc.output('arraybuffer'), {binary: true}); }
       busy.set('Dossiers préparés : ' + done + ' sur ' + vs.length, 0.5 * done / Math.max(1, vs.length));
@@ -8144,14 +8145,16 @@ async function exportEtude(){
       root.file(nf + '.f32', new Uint8Array(xy.buffer, xy.byteOffset, xy.byteLength), {binary: true, compression: 'DEFLATE'});
       fondsIdx.push({id: f.id, path: rootName + '/' + nf + '.json', xyPath: rootName + '/' + nf + '.f32'});
     });
-    root.file('_sauvegarde/vede-terrain-sauvegarde.json', JSON.stringify({format: 'vede-terrain', version: 1, app: VERSION, exportedAt: nowISO(), etude: e, visites: vs, anomalies: as, photos: photoIndex, biblio: biblio, plans: plans, fonds: fondsIdx}), {compression: 'DEFLATE'});
+    /* photosAbsentes (m267, D3) : les photos qui manquent, pour que la restauration garde leur lien ; aucune : pas de champ */
+    root.file('_sauvegarde/vede-terrain-sauvegarde.json', JSON.stringify({format: 'vede-terrain', version: 1, app: VERSION, exportedAt: nowISO(), etude: e, visites: vs, anomalies: as, photos: photoIndex, biblio: biblio, plans: plans, fonds: fondsIdx, photosAbsentes: photosKo.length ? photosKo : undefined}), {compression: 'DEFLATE'});
     var blob = await zip.generateAsync({type: 'blob', mimeType: 'application/zip'}, function(m){ busy.set('Compression : ' + Math.round(m.percent) + ' %', 0.5 + m.percent / 200); });
     busy.close();
     var ok = await saveFile(blob, safeName('Obs & preco - ' + e.nom + ' - ' + todayStr(), 120) + '.zip');
     /* après le message du téléchargement, qui ne les recouvre donc pas */
-    var avis = (plansKo.length ? 'Plan PDF non joint pour ' + plural(plansKo.length, 'dossier', 'dossiers') + ' (' + plansKo.slice(0, 5).join(', ') + ') : le croquis reste dans la sauvegarde. ' : '')
-      + avisPlansCoupes(plansCoupes);
-    if (ok && avis) toast(avis.trim(), 9000);
+    var avis = ((plansKo.length ? 'Plan PDF non joint pour ' + plural(plansKo.length, 'dossier', 'dossiers') + ' (' + plansKo.slice(0, 5).join(', ') + ') : le croquis reste dans la sauvegarde. ' : '')
+      + avisPlansCoupes(plansCoupes)).trim();
+    avis = [avisPhotos(photosKo, vs), avis].filter(Boolean).join('. ');
+    if (ok && avis) toast(avis, photosKo.length ? 12000 : 9000);
     if (ok){ e.lastExportAt = affVoir() > n0 ? t0 : nowISO();   /* m244 : modifiée ailleurs pendant l'export : « modifications non exportées » */
       if (e.updatedAt > e.lastExportAt) e.updatedAt = e.lastExportAt; await dbEcrire('etudes', e); render(); }
     return ok;
@@ -8159,15 +8162,15 @@ async function exportEtude(){
 }
 async function exportRecapOnly(){
   if (!libsOk()) return;
-  await photosAttendues(); await flushSaves();
+  await photosAttendues(); await flushSaves(); await photosRelues();
   /* m250 (D6) : le type de chaque photo, lue une à la fois : son nom est celui du ZIP ; base refusée (m245) : « .jpg », et le tableau sort quand même */
   var e = S.etude, vs = S.visites, as = S.anoms, types = new Map(), l = [].concat.apply([], as.map(function(a){ return a.photos || []; }));
-  try { for (var i = 0; i < l.length; i++){ var p = await DB.get('photos', l[i]); if (p) types.set(p.id, p.type); } } catch(err){}
+  for (var i = 0; i < l.length; i++) try { var p = await DB.get('photos', l[i]); if (p) types.set(p.id, p.type); } catch(err){ if (FILE.ferme) break; }   /* m267 : illisible, elle seule perd son type */
   var data = recapXlsx(e, vs, as, types);
   await saveFile(new Blob([data], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), safeName('Recapitulatif - ' + e.nom + ' - ' + todayStr(), 120) + '.xlsx');
 }
 async function exportCsv(){
-  await photosAttendues(); await flushSaves();
+  await photosAttendues(); await flushSaves(); await photosRelues();
   return saveFile(new Blob([etudeCsv(S.etude, S.visites, S.anoms)], {type: 'text/csv;charset=utf-8'}), safeNameFr(S.etude.nom + ' - ' + todayStr(), 120) + '.csv');
 }
 async function exportFichesPdf(preset){
@@ -8184,7 +8187,7 @@ async function exportFichesPdf(preset){
     actions: [{label: 'Annuler', value: null}, {label: 'Exporter', cls: 'primary', collect: function(w){ return {quels: w.querySelector('input[name="pq"]:checked').value, format: w.querySelector('input[name="pf"]:checked').value, photos: w.querySelector('#m-ph').checked, constatMode: w.querySelector('input[name="pc"]:checked').value}; }}]});
   if (!opts) return false;
   if (!opts.constatMode) opts.constatMode = opts.constat ? 'avant' : 'non';
-  opts.constat = opts.constatMode === 'avant';
+  opts.constat = opts.constatMode === 'avant'; opts.ko = [];   /* photos qui manquent aux fiches (m267) */
   var vs = S.visites.filter(function(v){ var l = by.get(v.id) || []; return opts.quels === 'tous' ? (v.statut === 'visitee' || l.length > 0) : l.length > 0; });
   if (!vs.length){ toast(opts.quels === 'tous' ? 'Aucun dossier visité pour l\'instant.' : 'Aucun dossier avec anomalie pour l\'instant.'); return false; }
   var busy = busyModal('Création des fiches PDF');
@@ -8195,7 +8198,7 @@ async function exportFichesPdf(preset){
       for (var i = 0; i < vs.length; i++){ await fichePdfDoc(doc, vs[i], opts, i === 0); busy.set('Fiches : ' + (i + 1) + ' sur ' + vs.length, (i + 1) / vs.length); }
       /* m250 (D6) : constats signés « En fichier séparé » : un second PDF, dans le même ordre, et les deux dans un ZIP ; aucun : le seul PDF des fiches */
       var nomUn = safeNameFr('Obs & préco - ' + e.nom, 120) + '.pdf', signes = opts.constatMode === 'separe' ? vs.filter(function(v){ return v.constat && v.constat.signeLe; }) : [];
-      if (!signes.length){ var one = doc.output('blob'); busy.close(); return await saveFile(one, nomUn); }
+      if (!signes.length){ var one = doc.output('blob'); busy.close(); return await fichesSortir(one, nomUn, opts.ko, vs); }
       var dcs = newPdf(); dcs.setProperties({title: 'Constats signés - ' + e.nom, author: 'SAS VÉDÉ Environnement', creator: 'VÉDÉ Terrain'});
       signes.forEach(function(v, n){ drawConstat(dcs, v, anomsOf(v.id), n === 0); });
       root.file(nomUn, doc.output('arraybuffer'), {binary: true}); root.file(safeNameFr('Constats signés - ' + e.nom, 120) + '.pdf', dcs.output('arraybuffer'), {binary: true});
@@ -8210,7 +8213,7 @@ async function exportFichesPdf(preset){
       busy.set('Fiches : ' + (j + 1) + ' sur ' + vs.length, 0.8 * (j + 1) / vs.length);
     }
     var z = await zip.generateAsync({type: 'blob', mimeType: 'application/zip'}); busy.close();
-    return await saveFile(z, safeNameFr('Obs & préco - ' + e.nom + ' - fiches PDF', 120) + '.zip');
+    return await fichesSortir(z, safeNameFr('Obs & préco - ' + e.nom + ' - fiches PDF', 120) + '.zip', opts.ko, vs);
   } catch(err){ busy.close(); reportError(err, 'Export PDF impossible'); return false; }
 }
 async function deleteEtudeData(eid){
@@ -8227,10 +8230,10 @@ async function deleteEtudeData(eid){
    dossiers de l'étude auxquels la règle de restoreZip (facades.get(fc.pid) === v.id) ne relie aucune photo de façade revenue : dossier ou
    v.facade absent de la sauvegarde (plus ancienne que la photo), ou photo absente (sauvegarde faite sur une tablette restée en v1.7.5, qui
    garde v.facade sans la photo). Une photo que la sauvegarde remplace par une autre ne compte pas ; ni celle, inscrite dans la sauvegarde mais
-   introuvable dans le fichier, que l'appareil a encore (m245, D8) */
+   introuvable dans le fichier, ou notée manquante (m267), que l'appareil a encore (m245, D8) */
 async function facadesPerdues(data, trouve){
   var ici = new Set(await DB.keysByIndex('photos', 'etudeId', data.etude.id)), fa = new Map(), vs = new Map();
-  (data.photos || []).forEach(function(p){ if (p && p.role === 'facade' && p.visiteId && (trouve(p.path) || ici.has(p.id))) fa.set(p.id, p.visiteId); });
+  (data.photos || []).concat(photosManquantes(data)).forEach(function(p){ if (p && p.role === 'facade' && p.visiteId && (trouve(p.path) || ici.has(p.id))) fa.set(p.id, p.visiteId); });
   (data.visites || []).forEach(function(v){ if (v) vs.set(v.id, v); });
   return (await DB.byIndex('visites', 'etudeId', data.etude.id)).filter(function(v){
     var fc = v.facade, s = vs.get(v.id), sf = s && s.facade;
@@ -8266,14 +8269,18 @@ async function restoreZip(file){
     /* rendues : photo de la sauvegarde → photo de l'appareil, de même identifiant sauf si une autre le porte déjà. Une photo que la sauvegarde n'a pas,
        ou plus (D8), est gardée tant que l'appareil l'a */
     var rendues = new Map(); (data.anomalies || []).forEach(function(a){ (a.photos || []).forEach(function(id){ if (ici.has(id) && !inscrites.has(id)) rendues.set(id, id); }); });
+    /* m267 (D3) : une photo que la sauvegarde note manquante reste citée : « Photo introuvable », ou la photo, si l'appareil l'a ; jamais celle, de même
+       identifiant, d'une autre étude */
+    photosManquantes(data).forEach(function(p){ rendues.set(p.id, toutes.has(p.id) && !ici.has(p.id) ? uid() : p.id); if (p.role === 'facade') facades.set(p.id, p.visiteId); });
     for (var i = 0; i < photos.length; i++){
       var p = photos[i], f = trouve(p.path), fa = p.role === 'facade', ab = null; if (fa && !p.visiteId) continue;
       try { if (f) ab = await f.async('arraybuffer'); } catch(errP){ if (window.console) console.warn('Photo', errP); }
-      var an = fa ? null : aIndex.get(p.anomalieId), d = toutes.has(p.id) ? await DB.get('photos', p.id) : null;
+      var an = fa ? null : aIndex.get(p.anomalieId), d = toutes.has(p.id) ? await photoLire(p.id) : null;
       var rec = {id: p.id, anomalieId: fa ? null : p.anomalieId, visiteId: p.visiteId || (an && an.visiteId), etudeId: eid, data: ab, type: p.type || 'image/jpeg', w: p.w || 0, h: p.h || 0, createdAt: p.createdAt || nowISO()};
       if (fa) rec.role = 'facade';
       if (!ab){ absentes++; if (!ici.has(p.id)) continue; }
-      else if (!d || d.etudeId !== eid || d.anomalieId !== rec.anomalieId || d.visiteId !== rec.visiteId || bytes(d.data).length !== ab.byteLength){ if (d) rec.id = uid(); ajoutees.push(rec.id); await DB.put('photos', rec); }
+      /* m267 (D4) : illisible sur l'appareil, c'est une autre : celle de la sauvegarde s'écrit à côté, et l'ancienne ne s'en va qu'avec l'étude remplacée */
+      else if (!d || d.etudeId !== eid || d.anomalieId !== rec.anomalieId || d.visiteId !== rec.visiteId || bytes(d.data).length !== ab.byteLength){ if (toutes.has(p.id)) rec.id = uid(); ajoutees.push(rec.id); await DB.put('photos', rec); }
       rendues.set(p.id, rec.id); if (fa) facades.set(p.id, p.visiteId);
       busy.set('Photos restaurées : ' + (i + 1) + ' sur ' + photos.length, (i + 1) / photos.length);
     }
@@ -8610,6 +8617,25 @@ async function photoLire(pid){   /* null : introuvable ; base fermée : l'erreur
   return p;
 }
 function photosDe(a){ return (a.photos || []).filter(function(id){ return !PHOTO_ABS.has(id); }); }
+/* m267 (D1, D2) : photo d'un fichier qui sort (étude complète, fiches) : introuvable ou illisible, elle seule y manque (null), notée une fois dans ko ; base
+   fermée : l'erreur, le fichier ne sort pas. aid : son anomalie ; sans aid, la façade. ko.rendue : une photo est redevenue lisible */
+async function photoSortie(pid, v, ko, aid){
+  var abs = PHOTO_ABS.has(pid), p = await photoLire(pid); if (p && abs && ko) ko.rendue = true;
+  if (!p && ko && !ko.some(function(x){ return x.id === pid; })) ko.push(aid ? {id: pid, anomalieId: aid, visiteId: v.id} : {id: pid, anomalieId: null, visiteId: v.id, role: 'facade'});
+  return p;
+}
+/* les dossiers de vs dont une photo manque au fichier, dans leur ordre, cinq au plus : « Photo illisible, non jointe : dossiers 3 et 12 » ; '' : aucun */
+function avisPhotos(ko, vs){
+  var n = vs.filter(function(v){ return ko.some(function(x){ return x.visiteId === v.id; }); }).map(function(v){ return v.numero; }), l = n.length > 5 ? n.slice(0, 5).concat(plural(n.length - 5, 'autre', 'autres')) : n;
+  return n.length ? 'Photo illisible, non jointe : ' + (n.length > 1 ? 'dossiers ' + l.slice(0, -1).join(', ') + ' et ' : 'dossier ') + l[l.length - 1] : '';
+}
+/* fiches rendues ; l'avis vient après le message du téléchargement, et l'écran montre la photo qui manque, ou qui est revenue, comme après l'étude complète */
+async function fichesSortir(blob, nom, ko, vs){ var ok = await saveFile(blob, nom), avis = avisPhotos(ko, vs); if (ok && avis) toast(avis, 9000); if (avis || ko.rendue) render(); return ok; }
+/* photos que la sauvegarde note manquantes (photosAbsentes ; rien avant m267) */
+function photosManquantes(data){
+  var la = new Set((data.photos || []).map(function(p){ return p && p.id; }));
+  return (Array.isArray(data.photosAbsentes) ? data.photosAbsentes : []).filter(function(p){ return p && typeof p.id === 'string' && !la.has(p.id); });
+}
 /* cherche les photos que citent ces dossiers et ces anomalies ; rend les photos de l'étude en base, ou null, sans lecture, si aucune n'est citée */
 async function photosLues(eid, vs, as){
   var ids = [].concat.apply(vs.map(function(v){ return v.facade && v.facade.pid; }), as.map(function(a){ return a.photos || []; })).filter(Boolean), la, s;
@@ -8618,6 +8644,8 @@ async function photosLues(eid, vs, as){
   for (var i = 0; i < ids.length; i++) if (!s.has(ids[i]) || PHOTO_ABS.has(ids[i])) await photoLire(ids[i]);
   return la;
 }
+/* m267 : avant le tableau ou le CSV seuls, qui suivent PHOTO_ABS : une photo redevenue lisible y compte, et l'écran le montre ; base fermée : ce qu'on en sait */
+async function photosRelues(){ var n = PHOTO_ABS.size; if (n) await photosLues(S.etude.id, S.visites, S.anoms).catch(function(){}); if (PHOTO_ABS.size !== n) render(); }
 /* étude relue (affLireBase) : une sauvegarde restaurée dans l'autre affichage a pu rendre une photo sans changer l'anomalie qui la cite */
 async function photosRendues(e){ var n = PHOTO_ABS.size; await photosLues(e.id, S.visites, S.anoms).catch(function(){}); if (PHOTO_ABS.size !== n && S.route) AFF.chg[S.route.vid] = AFF.chg.l = true; }
 function photoAbsHtml(pid, cls){ return '<span class="ph ph-abs' + (cls || '') + '">Photo introuvable<button type="button" data-act="photo-ote" data-pid="' + esc(pid) + '" aria-label="Ôter la photo introuvable">' + svg('M7 7l10 10M17 7L7 17', 20) + '</button></span>'; }

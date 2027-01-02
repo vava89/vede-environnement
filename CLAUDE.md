@@ -116,7 +116,11 @@
   m266 aussi : la date de visite écrite par l'application devient celle du jour quand le dossier repasse en « Visitée » un autre jour
   (motif ôté au constat compris, sauf le jour même où il a été posé) sans que rien n'y ait été noté ; la personne rencontrée est une note,
   le reste de la fiche contact non ; sinon, ou si l'opérateur l'a choisie, elle reste, et le message le dit (défaut trouvé le 2 janv.
-  2027).
+  2027) ;
+  m267 aussi : une photo que l'appareil n'a plus ou ne sait plus lire n'arrête plus l'étude complète, les fiches ni la restauration : elle
+  seule y manque, classeur et CSV compris, l'avis final nomme son dossier, la sauvegarde garde son lien, et une sauvegarde qui la contient
+  la rend sur le même appareil ; la fiche d'un dossier dit l'erreur quand la base est fermée, au lieu de sortir sans sa façade (défauts
+  trouvés le 2 janv. 2027).
 
 ## Façon de travailler
 - Correctifs numérotés (m76, m77…), au plus 20 sans fusion ; la fusion ne bloque pas le travail. Pour chaque correctif : un test qui

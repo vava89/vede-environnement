@@ -986,7 +986,9 @@ PHOTOS PENDANT LEUR ENREGISTREMENT
 - « Photo introuvable » : l'anomalie, ou la façade, a une photo que
   l'appareil n'a plus ou ne sait plus lire. Elle ne compte pas comme
   photo. Une sauvegarde qui la contient peut la rendre ; sinon, sa croix
-  l'ôte.
+  l'ôte. L'étude complète et les fiches PDF s'exportent sans elle ; le
+  message de fin nomme son dossier (« Photo illisible, non jointe :
+  dossier 3 »).
 - Deux photos de la façade choisies dans deux fenêtres de l'application :
   la dernière choisie reste.
 

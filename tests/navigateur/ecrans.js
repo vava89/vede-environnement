@@ -398,15 +398,15 @@ async function t6(p){
     egal('T6 ZIP : autant de PDF finis que de PDF rangés', r.pdf.length, pdfs.length);
     R.ok(/Observation EP fictive/.test(r.pdf[0].t.join('\n')) && /Observation EU fictive/.test(r.pdf[1].t.join('\n')), 'T6 ZIP : ces fiches impriment l\'observation');
     egal('T6 plan du ZIP : le nom réglé aujourd\'hui, ou celui du croquis', [/Nom Réglé/.test(txt('4')), /Technicien Fictif/.test(txt('7')), /Nom Réglé/.test(txt('7'))], [true, true, false]);
-    /* noms des photos : le même au classeur et dans le ZIP ; une photo introuvable garde « .jpg » */
+    /* noms des photos : le même au classeur et dans le ZIP ; une photo introuvable n'est ni dans l'un ni dans l'autre (m267) */
     const W = z.xlsx.Anomalies, noms = z.noms.map(n => n.split('/').pop()).filter(n => /_A1_/.test(n));
-    egal('T6 « Fichiers photos » : les noms du ZIP', [W[1][W[0].indexOf('Fichiers photos')], noms, z.json.photos.filter(x => x.anomalieId).map(x => x.path.split('/').pop())], ['7_A1_1.jpg, 7_A1_2.png, 7_A1_3.jpg, 7_A1_4.jpg', ['7_A1_1.jpg', '7_A1_2.png', '7_A1_3.jpg'], ['7_A1_1.jpg', '7_A1_2.png', '7_A1_3.jpg']]);
+    egal('T6 « Fichiers photos » : les noms du ZIP', [W[1][W[0].indexOf('Fichiers photos')], noms, z.json.photos.filter(x => x.anomalieId).map(x => x.path.split('/').pop())], ['7_A1_1.jpg, 7_A1_2.png, 7_A1_3.jpg', ['7_A1_1.jpg', '7_A1_2.png', '7_A1_3.jpg'], ['7_A1_1.jpg', '7_A1_2.png', '7_A1_3.jpg']]);
   });
   await cas('T6 tableau récapitulatif seul', async () => { const W = (await menu(p, 'xlsx')).f[0].xlsx; egal('T6 tableau récapitulatif seul : le même classeur que dans le ZIP', W, z.xlsx); });
   await cas('T6 photos illisibles', async () => {
     /* base refusée ou fermée par le système (m245) : le tableau récapitulatif, fait de ce que l'écran a en mémoire, sort quand même, comme en v1.7.9 */
     await p.evaluate(() => { const D = window.__VT.DB; window.__get = D.get; D.get = function(s){ return s === 'photos' ? Promise.reject(new Error('base refusée (essai)')) : window.__get.apply(D, arguments); }; });
-    try { const W = (await menu(p, 'xlsx')).f[0].xlsx, k = W.Anomalies[0].indexOf('Fichiers photos'), j = z.xlsx.Anomalies.map((r, i) => i === 1 ? r.map((x, c) => c === k ? '7_A1_1.jpg, 7_A1_2.jpg, 7_A1_3.jpg, 7_A1_4.jpg' : x) : r);
+    try { const W = (await menu(p, 'xlsx')).f[0].xlsx, k = W.Anomalies[0].indexOf('Fichiers photos'), j = z.xlsx.Anomalies.map((r, i) => i === 1 ? r.map((x, c) => c === k ? '7_A1_1.jpg, 7_A1_2.jpg, 7_A1_3.jpg' : x) : r);
       egal('T6 tableau récapitulatif seul, photos illisibles : il sort quand même, noms en « .jpg »', W, {Visites: z.xlsx.Visites, Anomalies: j}); }
     finally { await p.evaluate(() => { window.__VT.DB.get = window.__get; }); }
   });

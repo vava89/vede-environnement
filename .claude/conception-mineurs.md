@@ -4874,3 +4874,76 @@ repasse en « Visitée », au dossier ou en ôtant au constat un motif posé un 
 - Tests : cas N 16/71 avant, 71/71 après ; vingt-trois altérations vues ; dix-neuf suites du navigateur et dix sans navigateur vertes après la reprise.
   À surveiller dans la batterie : restes, dossier, fenetres, place, restes-ecrans, tableau, constat-suivi, ecrans, arbitrer, sorties.
 - Relecture : un défaut majeur (personne rencontrée) et un mineur (motif ôté au constat), corrigés à la reprise.
+
+## m267 : exports et restauration, une seule photo illisible n'arrête plus l'étude complète, les fiches ni la restauration (2 janv. 2027)
+
+Étape 0, sur la v1.7.10 (données fictives) :
+- Panne rejouée pour de vrai dans Chromium : le fichier d'une photo ôté du profil, navigateur fermé, puis rouvert (« Data lost due to missing file », la base reste ouverte). Étude complète : « Export impossible : l'appareil a
+  refusé l'opération », aucun fichier, dossier non nommé ; fiches avec photos, en ZIP ou en un seul PDF : « Export PDF impossible » ; bonne sauvegarde par-dessus : « Restauration impossible ». De même après un redémarrage.
+  Les clés se lisent encore ; une lecture de toutes les photos à la fois est refusée.
+- Bancs du tri (t3, t4, t9) : mêmes refus. Façade illisible : l'étude complète s'arrête ; les fiches et « Fiche PDF » sortent sans elle, sans un mot, même base fermée.
+- Photo absente de la base : tout sortait déjà, sans un mot ; le classeur la comptait et nommait un fichier que le ZIP n'a pas ; restaurée, l'étude perdait son lien ; une fiche sans autre photo avait une page « photos » vide.
+- Cas A3 et A6 à A9 de restes.js : 38 contrôles justes sur 74.
+
+Décisions (choix faits sans l'utilisateur : [p]) :
+- D1. photoSortie, sur photoLire (m256) : aux exports, une photo introuvable ou illisible est sautée et notée, le reste sort. Base fermée par le système : l'erreur, aucun fichier, pas de « dernier export ». Cela vaut aussi pour
+  la façade des fiches, qui manquait sans un mot [p]. « Dossiers seuls » n'existe pas au menu : compris comme « Fiche PDF » d'un dossier et tableau seul [p].
+- D2. « Photo illisible, non jointe : dossiers 3 et 12 », dans l'ordre de l'étude, cinq au plus puis « et 4 autres », après le message du téléchargement : 12 s pour l'étude complète, avec l'avis des plans s'il y en a un, 9 s pour les fiches.
+  À l'annexe, les autres photos gardent leur rang (« photo 2 »), celui de l'écran et du ZIP ; pas de case vide, et aucune page « photos » quand aucune n'est lue. Fiches sans photos : seules les façades comptent.
+- D3. La liste de la sauvegarde, les fichiers du ZIP, le classeur et le CSV disent les mêmes photos : une photo introuvable n'y est plus comptée ni nommée, comme à l'écran (limite de m250 et de m256 levée) [p]. Champ neuf
+  photosAbsentes (identifiant, anomalie ou façade, dossier), écrit seulement s'il en manque : la restauration garde le lien, et l'écran dit « Photo introuvable ». La v1.7.10 l'ignore : elle rend les photos du fichier, et annonce
+  avant de confirmer la façade qu'elle effacerait.
+- D4. À la restauration, une photo que l'appareil ne sait plus lire est une autre photo : celle de la sauvegarde s'écrit à côté, sous un identifiant neuf, et l'ancienne ne s'en va qu'avec l'étude remplacée, d'un seul coup (m245).
+  Place pleine : rien n'a changé. Une photo notée manquante que l'appareil a encore est gardée ; une photo de même identifiant d'une autre étude n'est jamais prise pour elle. Photo illisible dans la sauvegarde : règle d'avant.
+- D5. Autres lectures de la table des photos, vues et laissées, aucune n'arrête un geste entier : suppression d'une photo, d'une anomalie, d'un dossier, d'une étude, et étude remplacée : par clés, essayées sur la vraie panne ;
+  accueil, vignettes, façade du dossier, autre affichage relu : déjà par photoLire ; aperçu de la fiche : sans la façade ; photo agrandie : une seule, le refus est dit. Mail, plan, croquis, mise à jour par un tableau : ne lisent
+  pas cette table. Duplication, rotation, annotation : n'existent pas. Changée : tableau seul, qui sortait déjà ; une photo illisible n'y fait plus perdre leur vrai nom (« .png ») aux suivantes.
+- D6 (reprise, trois défauts mineurs de la première version trouvés à la relecture). Après les fiches, l'écran affiché montre de lui-même la photo ou la façade qui leur a manqué, ou qui est redevenue lisible : il est refait à la fin,
+  comme après l'étude complète (liste au téléphone et en portrait, dossier ouvert à côté sur grand écran) ; sans panne, il n'est pas touché. Tableau seul et CSV seul : les photos dites introuvables sont d'abord relues ; redevenue
+  lisible, une photo y est comptée et nommée, comme en v1.7.10, et l'écran le montre. Base fermée : ils sortent quand même, d'après ce que l'écran montre.
+- Constat signé, son PDF, croquis : rien ne change. Étude sans panne : fichiers identiques à ceux de la v1.7.10.
+
+Mesures, après :
+- Vraie panne (une photo et une façade du dossier 2) : tout sort avec « Photo illisible, non jointe : dossier 2 » ; restauration par-dessus : « Étude restaurée », anomalie et façade montrées, quatre photos, toutes lisibles après un
+  redémarrage. Quatre photos illisibles sur quatre : croix, anomalie, dossier puis étude supprimés sans erreur, aucune photo restante.
+- Étude sans panne (croquis, constat signé, trois façades, 17 photos), faite en v1.7.10 puis ouverte dans les deux versions : 17 sorties, 86 fichiers dont 51 PDF, identiques octet par octet, horloge arrêtée.
+- Au hasard, hors batterie, contre un modèle écrit à part : 500 études, 4 951 photos dont 1 250 illisibles ; étude complète, puis restauration sur le même appareil changé entre-temps, sur un appareil neuf et dans la v1.7.10
+  (480) ; identifiant pris par une autre étude (135), fichiers ôtés du ZIP (204), place pleine (50) : 8 430 contrôles, aucun écart.
+- Deux affichages : photo supprimée là-bas, étude exportée ici aussitôt : relue d'abord, aucun faux avis.
+- Reprise : texte tapé juste avant l'export (notes, anomalie, brouillon d'anomalie, constat), recherche, filtre et défilement gardés quand l'écran est refait ; « Fiche PDF », page défilée jusqu'en bas : le bouton ne bouge pas.
+  Rejoués sur le code final : la comparaison sans panne (86 fichiers identiques) et 60 études au hasard (994 contrôles), aucun écart.
+
+Scénarios, tests/navigateur/restes.js (`--cas=A3,A6,A7,A8,A9` : 38 sur 74 avant, 103 sur 103 après) :
+- A6 : photo d'anomalie illisible, façade illisible, seule photo d'une anomalie, photo absente, toutes ensemble, neuf dossiers ; pour chacune : étude complète (ZIP, sauvegarde, classeur, CSV, fiches), fiches avec photos dans les deux
+  formats ; fiches sans photos, tableau et CSV seuls, « Fiche PDF » par son bouton, durée de l'avis mesurée dans la page.
+- A7 : base fermée pendant chacune des six sorties : erreur dite, aucun fichier, pas de « dernier export » ; base rouverte : tout sort.
+- A8 : par-dessus la panne (photo et façade rendues), place pleine, sauvegarde faite pendant la panne (même appareil, appareil neuf), façade prise depuis, identifiant pris par une autre étude, liste oubliée ou abîmée.
+- A9 (reprise), par le menu de l'étude, au téléphone et sur grand écran : fiches avec une photo illisible, l'avis et l'écran ; photo de nouveau lisible, puis CSV, tableau ou fiches : elle y est, et l'écran le montre ; aucune panne ;
+  base fermée ; « Fiche PDF », façade devenue illisible, puis lisible. Première version de m267 : 7 sur 18 ; après : 18 sur 18.
+- Adaptés, le code n'étant pas en cause : restes.js, A3 (tableau, sauvegarde à photos absentes) et ecrans.js, T6 (deux contrôles) : ils fixaient les limites levées par D3.
+- Code altéré une ligne à la fois (22 altérations, puis 8 pour la reprise), cas ou essai au hasard relancés : toutes vues.
+
+Limites :
+- Un fond de plan que l'appareil ne sait plus lire (même panne, autre table) arrête encore l'étude complète et la restauration : hors du sujet, à traiter à part.
+- Le croquis compte encore la photo absente (limite de m256). Une photo lue, mais que le navigateur ne sait pas montrer (HEIC) : « Photo illisible » à l'annexe, comme avant, sans avis.
+- Tableau et CSV seuls : une photo illisible que rien n'a encore lue y est comptée, et nommée « .jpg » au tableau : décision de m250 (D6, essai T6), gardée ; l'étude complète, elle, les lit toutes.
+- Export interrompu en route (base fermée, fond de plan illisible) : la photo trouvée illisible avant l'arrêt n'est montrée qu'au prochain affichage ; sur grand écran, la liste la montre déjà.
+- L'avis dit « illisible » aussi d'une photo absente, et le dossier, pas l'anomalie : l'écran montre laquelle. « Dernier export » est noté. Toutes les lectures refusées, base ouverte : tout sort sans photo, avec l'avis.
+- À la restauration, le message de fin ne compte pas les photos que la sauvegarde note manquantes : l'écran les dit. Une sauvegarde d'une version d'avant perd le lien d'une photo absente, comme avant.
+
+Dérogation proposée à CLAUDE.md, au bout de celles des autres correctifs : « m267 aussi : une photo que l'appareil n'a plus ou ne sait plus lire n'arrête plus l'étude complète, les fiches ni la restauration : elle seule y manque,
+classeur et CSV compris, l'avis final nomme son dossier, que l'écran signale aussitôt, la sauvegarde garde son lien, et une sauvegarde qui la contient la rend sur le même appareil ; la fiche d'un dossier dit l'erreur quand la base est fermée, au lieu de sortir
+sans sa façade (défauts trouvés le 2 janv. 2027) ; »
+
+Notice de la prochaine version : « Une photo que l'appareil ne sait plus lire n'empêche plus d'exporter l'étude complète ni les fiches PDF : le message de fin nomme son dossier. Restaurer une sauvegarde qui la contient la rend. »
+
+À surveiller à la batterie : restes, ecrans (T6), place, sorties, facade, fiche-facade, photos, fenetres, restes-ecrans, tableau, dossier.
+
+### Carte « Fait » de m267
+- Fichiers : index.html (neuves, après photosDe : photoSortie, avisPhotos, fichesSortir, photosManquantes, photosRelues ; exportEtude, exportRecapOnly, exportCsv, exportFichesPdf, downloadFichePdf, recapXlsx, etudeCsv,
+  facadesPerdues, restoreZip ; 15 lignes changées avant la ligne 3863, aucune ajoutée, lignes fixes intactes), tests/navigateur/restes.js, ecrans.js, tests/LISEZMOI.md, LISEZMOI.txt (trois lignes). croquis/ n'est pas touché.
+- Fait : une photo illisible ou absente est sautée aux exports, son dossier nommé et montré à l'écran ; sauvegarde cohérente, lien gardé ; la restauration rend la photo. Reprise : écran refait après les fiches ; tableau et CSV seuls
+  relisent les photos dites introuvables.
+- Limites : fond de plan illisible, toujours bloquant ; tableau et CSV seuls, photo pas encore lue comptée ; export interrompu, écran à jour au prochain affichage ; croquis, photo absente comptée ; photo HEIC sans avis.
+- Verts, code final : restes 360, ecrans 351, place 342, facade 43, fiche-facade 58, photos 110, sorties 48, fenetres 254, restes-ecrans 245, fumee 10, tests/vm en entier. Première version, chemins non touchés depuis : dossier
+  10 018, tableau 691, constats, cadrage, rejets, arbitrer, bareme, sans-p. Batterie complète, commit et envoi : fil principal.
